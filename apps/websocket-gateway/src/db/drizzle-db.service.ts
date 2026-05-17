@@ -1,0 +1,52 @@
+import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
+import postgres from 'postgres';
+
+export interface CollectorRow {
+  collector_id: string;
+  tier: string;
+  is_active: boolean;
+}
+
+@Injectable()
+export class DrizzleDbService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(DrizzleDbService.name);
+  private sql!: ReturnType<typeof postgres>;
+  private databaseUrl!: string;
+
+  setDatabaseUrl(url: string): void {
+    this.databaseUrl = url;
+  }
+
+  async onModuleInit(): Promise<void> {
+    this.sql = postgres(this.databaseUrl, { max: 5 });
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.sql.end();
+  }
+
+  /**
+   * Looks up a collector by the SHA-256 hash of their API key.
+   * The collector_hash column stores this hash (HMAC-SHA256 of device/identity).
+   */
+  async queryCollectorByKeyHash(hash: string): Promise<CollectorRow | undefined> {
+    try {
+      const rows = await this.sql<CollectorRow[]>`
+        SELECT
+          collector_id,
+          trust_tier AS tier,
+          CASE WHEN deleted_at IS NULL AND active = true THEN true ELSE false END AS is_active
+        FROM collectors
+        WHERE collector_hash = ${hash}
+        LIMIT 1
+      `;
+      return rows[0];
+    } catch (err) {
+      this.logger.error({
+        event: 'db_query_error',
+        message: err instanceof Error ? err.message : String(err),
+      });
+      throw err;
+    }
+  }
+}
