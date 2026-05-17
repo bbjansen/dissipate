@@ -1,0 +1,35 @@
+// apps/api/src/app/modules/enterprise/enterprise-campaign.controller.ts
+import { Controller, Get, NotFoundException, Param, Query, UseGuards } from '@nestjs/common';
+import { EnterpriseApiKeyGuard } from '../../../../../../libs/common/guards/enterprise-api-key.guard';
+import { RolesGuard } from '../../../../../../libs/common/guards/roles.guard';
+import { Roles } from '../../../../../../libs/common/decorators/roles.decorator';
+import { StixExporterService } from './stix/stix-exporter.service';
+
+@Controller({ path: 'enterprise', version: '1' })
+@UseGuards(EnterpriseApiKeyGuard, RolesGuard)
+@Roles('enterprise')
+export class EnterpriseCampaignController {
+  constructor(
+    private readonly campaignRepository: any,
+    private readonly stixExporter: StixExporterService,
+  ) {}
+
+  @Get('campaigns')
+  async listCampaigns(@Query() query: Record<string, string>) {
+    const limit = query.limit ? parseInt(query.limit, 10) : 20;
+    const cursor = query.cursor ?? undefined;
+    return this.campaignRepository.findAll({ cursor, limit });
+  }
+
+  @Get('campaigns/:id/stix')
+  async getCampaignStix(@Param('id') id: string) {
+    const campaign = await this.campaignRepository.findById(id);
+    if (!campaign) throw new NotFoundException(`Campaign ${id} not found`);
+    return this.stixExporter.buildBundle(campaign);
+  }
+
+  @Get('taxii/collections')
+  redirectToTaxii() {
+    return { redirect: '/taxii2/roots/dissipate/collections/' };
+  }
+}
