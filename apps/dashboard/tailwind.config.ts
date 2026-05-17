@@ -1,0 +1,21 @@
+import type { Config } from 'tailwindcss'
+
+const config: Config = {
+  content: ['./src/**/*.{ts,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        'state-detected': '#3b82f6',
+        'state-under-review': '#f59e0b',
+        'state-confirmed': '#22c55e',
+        'state-disputed': '#f97316',
+        'state-retracted': '#ef4444',
+        'state-archived': '#374151',
+        'state-superseded': '#8b5cf6',
+      },
+    },
+  },
+  plugins: [],
+}
+
+export default config
