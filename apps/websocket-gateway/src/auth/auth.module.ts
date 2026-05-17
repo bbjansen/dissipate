@@ -2,40 +2,25 @@ import { Module } from '@nestjs/common';
 import { ApiKeyResolver, ApiKeyResolverOptions } from './api-key.resolver';
 import { AuthHandshakeGuard } from './auth-handshake.guard';
 import { DrizzleDbService } from '../db/drizzle-db.service';
-
-export const DB_URL_TOKEN = 'DATABASE_URL';
-export const REDIS_URL_TOKEN = 'REDIS_URL';
-export const API_KEY_CACHE_TTL_MS_TOKEN = 'API_KEY_CACHE_TTL_MS';
-export const API_KEY_CACHE_MAX_SIZE_TOKEN = 'API_KEY_CACHE_MAX_SIZE';
+import { loadAndValidateConfig } from '../config/gateway.config';
 
 @Module({
   providers: [
     DrizzleDbService,
     {
       provide: ApiKeyResolver,
-      useFactory: (
-        databaseUrl: string,
-        redisUrl: string,
-        cacheTtlMs: number,
-        cacheMaxSize: number,
-        db: DrizzleDbService,
-      ): ApiKeyResolver => {
-        db.setDatabaseUrl(databaseUrl);
+      useFactory: (db: DrizzleDbService): ApiKeyResolver => {
+        const config = loadAndValidateConfig();
+        db.setDatabaseUrl(config.DATABASE_URL);
         const options: ApiKeyResolverOptions = {
-          databaseUrl,
-          redisUrl,
-          cacheTtlMs,
-          cacheMaxSize,
+          databaseUrl: config.DATABASE_URL,
+          redisUrl: config.REDIS_URL,
+          cacheTtlMs: config.API_KEY_CACHE_TTL_MS,
+          cacheMaxSize: config.API_KEY_CACHE_MAX_SIZE,
         };
         return new ApiKeyResolver(options, db);
       },
-      inject: [
-        DB_URL_TOKEN,
-        REDIS_URL_TOKEN,
-        API_KEY_CACHE_TTL_MS_TOKEN,
-        API_KEY_CACHE_MAX_SIZE_TOKEN,
-        DrizzleDbService,
-      ],
+      inject: [DrizzleDbService],
     },
     AuthHandshakeGuard,
   ],
