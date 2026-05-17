@@ -1,6 +1,20 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
+// Minimal Worker stub for unit tests (service worker imports Worker at module level)
+if (typeof globalThis.Worker === 'undefined') {
+  (globalThis as Record<string, unknown>).Worker = class MockWorker {
+    postMessage() {}
+    terminate() {}
+    addEventListener() {}
+    removeEventListener() {}
+    dispatchEvent() { return true; }
+    onmessage = null;
+    onerror = null;
+    onmessageerror = null;
+  };
+}
+
 // Minimal chrome API stub for unit tests
 const storage = new Map<string, unknown>();
 
@@ -23,6 +37,9 @@ const storage = new Map<string, unknown>();
     onMessage: {
       addListener: () => {},
     },
+    onInstalled: {
+      addListener: () => {},
+    },
   },
   alarms: {
     create: () => {},
@@ -35,7 +52,7 @@ const storage = new Map<string, unknown>();
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   const url = input instanceof URL ? input.href : String(input);
-  if (url.endsWith('.wasm') || url.includes('wa-sqlite')) {
+  if (url.endsWith('.wasm') || url.endsWith('.mjs') || url.includes('wa-sqlite')) {
     // Map the URL to a local file path
     const filename = url.split('/').pop()!;
     const wasmDir = resolve(
@@ -45,9 +62,12 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise
     const filePath = resolve(wasmDir, filename);
     try {
       const buffer = readFileSync(filePath);
+      const contentType = filename.endsWith('.wasm')
+        ? 'application/wasm'
+        : 'text/javascript';
       return new Response(buffer, {
         status: 200,
-        headers: { 'Content-Type': 'application/wasm' },
+        headers: { 'Content-Type': contentType },
       });
     } catch {
       // Fall through to original fetch if file not found

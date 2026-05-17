@@ -6,18 +6,18 @@ describe('routeMessage', () => {
     vi.clearAllMocks();
   });
 
-  it('returns handled=false for unrecognised message type', () => {
-    const result = routeMessage({ type: 'DOES_NOT_EXIST', payload: null });
+  it('returns handled=false for unrecognised message type', async () => {
+    const result = await routeMessage({ type: 'DOES_NOT_EXIST', payload: null });
     expect(result.handled).toBe(false);
   });
 
-  it('returns handled=true for OBSERVATION_BATCH', () => {
-    const result = routeMessage({ type: 'OBSERVATION_BATCH', payload: [] });
-    expect(result.handled).toBe(true);
+  it('returns handled=false for OBSERVATION_BATCH when no HMAC key is set', async () => {
+    const result = await routeMessage({ type: 'OBSERVATION_BATCH', payload: [] });
+    expect(result.handled).toBe(false);
   });
 
-  it('returns handled=true for SELECTOR_VALIDATION', () => {
-    const result = routeMessage({ type: 'SELECTOR_VALIDATION', payload: {} });
+  it('returns handled=true for SELECTOR_VALIDATION', async () => {
+    const result = await routeMessage({ type: 'SELECTOR_VALIDATION', payload: {} });
     expect(result.handled).toBe(true);
   });
 });

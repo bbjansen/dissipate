@@ -7,13 +7,18 @@ import type { StoredObservation } from '../shared/types/observation.types';
 let obsRepo: LocalObservationRepo;
 let accountRepo: LocalAccountRepo;
 let ready = false;
+let initPromise: Promise<void> | null = null;
 
 async function init(): Promise<void> {
-  const store = await LocalSQLiteStore.open();
-  obsRepo = new LocalObservationRepo(store);
-  accountRepo = new LocalAccountRepo(store);
-  ready = true;
-  self.postMessage({ type: 'READY' });
+  if (initPromise) return initPromise;
+  initPromise = (async () => {
+    const store = await LocalSQLiteStore.open();
+    obsRepo = new LocalObservationRepo(store);
+    accountRepo = new LocalAccountRepo(store);
+    ready = true;
+    self.postMessage({ type: 'READY' });
+  })();
+  return initPromise;
 }
 
 self.onmessage = async (event: MessageEvent) => {
@@ -32,6 +37,15 @@ self.onmessage = async (event: MessageEvent) => {
   if (type === 'OBSERVATION_BATCH') {
     const observations = payload['observations'] as StoredObservation[];
     for (const obs of observations) {
+      await accountRepo.upsert({
+        author_id_hash: obs.author_id_hash,
+        platform: obs.platform,
+        first_seen_at: obs.observed_at,
+        last_seen_at: obs.observed_at,
+        obs_count: 0,
+        followers: null,
+        following: null,
+      });
       await obsRepo.upsert(obs);
     }
     self.postMessage({ type: 'BATCH_STORED', count: observations.length });
