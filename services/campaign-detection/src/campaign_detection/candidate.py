@@ -41,10 +41,10 @@ INSERT INTO cd_campaigns (
 MERGE_SQL = """
 UPDATE cd_campaigns
 SET member_account_ids = (
-        SELECT ARRAY(SELECT DISTINCT unnest FROM unnest(member_account_ids || $2::text[]))
+        SELECT ARRAY(SELECT DISTINCT e FROM unnest(member_account_ids || $2::text[]) AS e)
     ),
     member_count = (
-        SELECT COUNT(DISTINCT unnest) FROM unnest(member_account_ids || $2::text[])
+        SELECT COUNT(DISTINCT e) FROM unnest(member_account_ids || $2::text[]) AS e
     ),
     updated_at = NOW()
 WHERE id = $1

@@ -28,7 +28,7 @@ def detect_burst(
 
     threshold = mean + sigma_threshold * std
     if current_count > threshold:
-        z_score = (current_count - mean) / std if std > 0 else 99.0
+        z_score = (current_count - mean) / std if std > 0 else 99.0  # 99.0 sentinel: float("inf") is not valid RFC 7159 JSON
         confidence = min(1.0, (z_score - sigma_threshold) / sigma_threshold)
         return {
             "type": "burst",

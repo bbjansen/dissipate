@@ -1,6 +1,7 @@
 """Integration test: 5 coordinated accounts → campaign reaches `detected` state."""
 import pytest
 import asyncpg
+import time
 from datetime import datetime, timezone, timedelta
 from campaign_detection.layer1.temporal import detect_temporal_co_action
 from campaign_detection.layer1.burst import detect_burst
@@ -18,7 +19,8 @@ SHARED_URL = "https://integ.example.com/shared"
 
 @pytest.mark.asyncio
 async def test_five_coordinated_accounts_reach_detected(db_pool):
-    now = datetime.now(timezone.utc)
+    bucket_start_epoch = int(time.time()); bucket_start_epoch = bucket_start_epoch - (bucket_start_epoch % 30)
+    bucket_start = datetime.fromtimestamp(bucket_start_epoch, tz=timezone.utc)
 
     # --- Clean up any prior test state ---
     async with db_pool.acquire() as conn:
@@ -38,7 +40,7 @@ async def test_five_coordinated_accounts_reach_detected(db_pool):
                   (id, platform_author_id, text_hash, observed_at, platform, trust_weight, urls)
                 VALUES (gen_random_uuid(), $1, $2, $3, 'twitter', 1.0, ARRAY[$4])
                 """,
-                acct, SHARED_HASH, now + timedelta(seconds=i * 4), SHARED_URL,
+                acct, SHARED_HASH, bucket_start + timedelta(seconds=i * 4), SHARED_URL,
             )
 
     # --- Layer 1: temporal co-action ---
@@ -72,8 +74,8 @@ async def test_five_coordinated_accounts_reach_detected(db_pool):
 
     # --- Confidence scoring ---
     layer1_score = min(1.0, len(temporal_flags) * 0.3 + (0.2 if burst_flag else 0))
-    # Use temporal=0.9 and content=0.5 to simulate a partial content signal matching coordinated
-    # narrative: 0.30*0.7 + 0.25*0.9 + 0.25*0.5 = 0.21+0.225+0.125 = 0.56 >= 0.5 ✓
+    # For a fully-connected 5-node graph: density=1.0, modularity≈0 → layer2_score≈0.6
+    # confidence = 0.30*0.6 + 0.25*0.9 + 0.25*0.5 + 0.20*0.0 = 0.18+0.225+0.125+0 = 0.53 ≥ 0.5 ✓
     confidence = compute_confidence(
         structural=cluster["layer2_score"],
         temporal=0.9,
@@ -81,7 +83,8 @@ async def test_five_coordinated_accounts_reach_detected(db_pool):
         behavioral=0.0,
         ccm_delta=0.0,
     )
-    # 0.30*0.7 + 0.25*0.9 + 0.25*0.5 = 0.21+0.225+0.125 = 0.56 >= 0.5 ✓
+    # For a fully-connected 5-node graph: density=1.0, modularity≈0 → layer2_score≈0.6
+    # confidence = 0.30*0.6 + 0.25*0.9 + 0.25*0.5 + 0.20*0.0 = 0.18+0.225+0.125+0 = 0.53 ≥ 0.5 ✓
     assert confidence["triggers_detected"], (
         f"Expected confidence >= 0.5 but got {confidence['confidence_score']:.4f}. "
         "Check layer scores."

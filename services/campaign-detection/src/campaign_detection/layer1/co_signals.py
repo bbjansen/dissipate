@@ -15,6 +15,7 @@ CO_LINK_SQL = """
 SELECT url, ARRAY_AGG(DISTINCT id) AS peer_ids
 FROM cd_observations, UNNEST(urls) AS url
 WHERE observed_at > NOW() - make_interval(hours => $1)
+  AND deleted_at IS NULL
 GROUP BY url
 HAVING COUNT(DISTINCT platform_author_id) >= 3
 """
@@ -29,6 +30,7 @@ CO_REPLY_SQL = """
     FROM cd_observations
     WHERE observed_at > NOW() - INTERVAL '10 minutes'
       AND reply_to_id IS NOT NULL
+      AND deleted_at IS NULL
     GROUP BY reply_to_id
     HAVING COUNT(DISTINCT platform_author_id) >= 3
 """

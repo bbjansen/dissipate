@@ -1,11 +1,13 @@
 import pytest
+import time
 from datetime import datetime, timezone, timedelta
 from campaign_detection.layer1.temporal import detect_temporal_co_action
 
 
 @pytest.mark.asyncio
 async def test_returns_flag_when_3_authors_within_30s(db_pool):
-    now = datetime.now(timezone.utc)
+    bucket_start_epoch = int(time.time()); bucket_start_epoch = bucket_start_epoch - (bucket_start_epoch % 30)
+    bucket_start = datetime.fromtimestamp(bucket_start_epoch, tz=timezone.utc)
     # Seed three observations within 30 s of each other
     async with db_pool.acquire() as conn:
         await conn.execute("DELETE FROM cd_observations WHERE text_hash = 'test-co-action-hash'")
@@ -17,7 +19,7 @@ async def test_returns_flag_when_3_authors_within_30s(db_pool):
                 VALUES (gen_random_uuid(), $1, 'test-co-action-hash', $2, 'twitter', 1.0)
                 """,
                 f"author-{i}",
-                now + timedelta(seconds=i * 5),
+                bucket_start + timedelta(seconds=i * 5),
             )
 
     flags = await detect_temporal_co_action(

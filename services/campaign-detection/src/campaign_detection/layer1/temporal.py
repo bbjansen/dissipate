@@ -23,7 +23,7 @@ window_counts AS (
     SELECT
         window_start,
         COUNT(DISTINCT platform_author_id) AS distinct_authors,
-        ARRAY_AGG(id) AS peer_ids
+        ARRAY_AGG(DISTINCT id) AS peer_ids
     FROM bucketed
     GROUP BY window_start
 )

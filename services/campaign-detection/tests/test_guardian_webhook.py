@@ -1,5 +1,4 @@
 import pytest
-from unittest.mock import AsyncMock, patch
 from campaign_detection.guardian_webhook import handle_open_campaign, handle_guardian_vote
 
 
