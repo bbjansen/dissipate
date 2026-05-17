@@ -1,0 +1,47 @@
+# Isolated test environment — ports do NOT conflict with local dev compose.
+# Database is ephemeral (no volume mounts).
+
+services:
+  timescaledb-test:
+    image: timescale/timescaledb:2.21.0-pg16
+    environment:
+      POSTGRES_DB:       dissipate_test
+      POSTGRES_USER:     dissipate_test
+      POSTGRES_PASSWORD: test_only
+    ports: ["5433:5432"]
+    tmpfs: ["/var/lib/postgresql/data"]   # ephemeral — no persistence
+
+  rabbitmq-test:
+    image: rabbitmq:4.1.1-management
+    ports: ["5673:5672", "15673:15672"]
+    environment:
+      RABBITMQ_DEFAULT_USER: test
+      RABBITMQ_DEFAULT_PASS: test
+
+  redis-test:
+    image: redis:7.4.3
+    ports: ["6380:6379"]
+
+  api-test:
+    build:
+      context: ../../apps/api
+      dockerfile: Dockerfile.dev
+    ports:   ["3100:3000"]
+    environment:
+      NODE_ENV:      test
+      DATABASE_URL:  postgres://dissipate_test:test_only@timescaledb-test:5432/dissipate_test
+      REDIS_URL:     redis://redis-test:6379
+      RABBITMQ_URL:  amqp://test:test@rabbitmq-test:5672
+      HMAC_SERVER_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+    depends_on: [timescaledb-test, rabbitmq-test, redis-test]
+
+  test-runner:
+    build:
+      context: ../../
+      dockerfile: tests/integration/Dockerfile.testrunner
+    environment:
+      API_URL:       http://api-test:3000
+      RABBITMQ_URL:  amqp://test:test@rabbitmq-test:5672
+      DATABASE_URL:  postgres://dissipate_test:test_only@timescaledb-test:5432/dissipate_test
+    depends_on: [api-test]
+    command: pnpm vitest run tests/integration/e2e-pipeline.test.ts
