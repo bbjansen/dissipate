@@ -62,6 +62,9 @@ htmlcov/
 # TypeScript
 *.tsbuildinfo
 
+# Docker Compose local env (never commit)
+infra/docker-compose/.env
+
 # Kubernetes secrets (never commit)
 infra/k8s/secrets/*.yaml
 !infra/k8s/secrets/.gitkeep
