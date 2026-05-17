@@ -57,7 +57,7 @@ health_check "https://ingest-${ENV}.dissipate.io" "ingestion"
 # ── Stage 4: analysis-pipeline ───────────────────────────────────────────────
 log "Stage 4: analysis-pipeline (TS feature workers, Python ML/GPU workers)"
 kubectl set image deployment/analysis-worker \
-  worker="ghcr.io/dissipate/dissipate/api:${SHA}" \
+  worker="ghcr.io/dissipate/dissipate/analysis-worker:${SHA}" \
   -n dissipate-workers
 kubectl rollout status deployment/analysis-worker -n dissipate-workers --timeout=120s
 

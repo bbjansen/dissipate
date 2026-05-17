@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Exchanges, Queues, RoutingKeys } from '../src/index.js';
+import { Queues, RoutingKeys } from '../src/index.js';
 
 describe('RabbitMQ constants', () => {
   it('all DLQ names follow .dlq suffix convention', () => {

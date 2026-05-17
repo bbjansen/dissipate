@@ -10,6 +10,11 @@ services:
       POSTGRES_PASSWORD: test_only
     ports: ["5433:5432"]
     tmpfs: ["/var/lib/postgresql/data"]   # ephemeral — no persistence
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dissipate_test -d dissipate_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   rabbitmq-test:
     image: rabbitmq:4.1.1-management
@@ -17,10 +22,20 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: test
       RABBITMQ_DEFAULT_PASS: test
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   redis-test:
     image: redis:7.4.3
     ports: ["6380:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   api-test:
     build:
@@ -33,7 +48,13 @@ services:
       REDIS_URL:     redis://redis-test:6379
       RABBITMQ_URL:  amqp://test:test@rabbitmq-test:5672
       HMAC_SERVER_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
-    depends_on: [timescaledb-test, rabbitmq-test, redis-test]
+    depends_on:
+      timescaledb-test:
+        condition: service_healthy
+      rabbitmq-test:
+        condition: service_healthy
+      redis-test:
+        condition: service_healthy
 
   test-runner:
     build:

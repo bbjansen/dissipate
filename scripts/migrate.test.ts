@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 // Test the migration ordering logic, not DB connectivity
 import { getMigrationOrder } from './migrate.js';
 

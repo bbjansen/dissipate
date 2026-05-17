@@ -53,7 +53,7 @@ jobs:
           cache-to:   type=gha,mode=max
 
       - name: Build and push analysis-worker image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v6
         with:
           context: services/analysis
           push: true
@@ -62,7 +62,7 @@ jobs:
           cache-to:   type=gha,mode=max
 
       - name: Build and push campaign-detection image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v6
         with:
           context: services/campaign-detection
           push: true
