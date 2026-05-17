@@ -4,7 +4,7 @@
 **Status**: Active
 **Tags**: `statistics`, `network-analysis`, `information-theory`, `epidemiology`, `time-series`, `detection`, `algorithms`
 
-This document maps the mathematical and statistical techniques from the [evenwicht quantitative methods library](../../evenwicht/) to Dissipate's detection pipeline. Each section identifies the relevant evenwicht chapter, states the key definition or theorem, and explains where and how it applies.
+This document maps the mathematical and statistical techniques from the [evenwicht quantitative methods library](https://github.com/bbjansen/evenwicht) to Dissipate's detection pipeline. Each section identifies the relevant evenwicht chapter, states the key definition or theorem, and explains where and how it applies.
 
 ---
 
@@ -269,4 +269,4 @@ A campaign with R̂₀ > 1 is growing; one with R̂₀ < 1 is self-limiting. Thi
 - Kullback, S. & Leibler, R.A., "On Information and Sufficiency," *Annals of Mathematical Statistics*, 22(1), 1951
 - Brin, S. & Page, L., "The Anatomy of a Large-Scale Hypertextual Web Search Engine," *Proc. WWW*, 1998
 - Traag, V.A., Waltman, L. & van Eck, N.J., "From Louvain to Leiden," *Scientific Reports*, 9, 2019
-- evenwicht quantitative methods library: Chapters 15, 16, 21, 28, 30, 31 — `evenwicht/docs/domains/`
+- [evenwicht quantitative methods library](https://github.com/bbjansen/evenwicht): Chapters 15, 16, 21, 28, 30, 31 — `docs/domains/`
