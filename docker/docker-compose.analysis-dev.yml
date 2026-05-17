@@ -1,0 +1,39 @@
+version: '3.9'
+services:
+  rabbitmq:
+    image: rabbitmq:4.0-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: timescale/timescaledb-ha:pg16-latest
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: dissipate
+      POSTGRES_PASSWORD: dissipate
+      POSTGRES_DB: dissipate_dev
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dissipate"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.4-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
