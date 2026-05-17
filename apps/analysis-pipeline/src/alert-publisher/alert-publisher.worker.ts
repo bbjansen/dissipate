@@ -31,6 +31,13 @@ export class AlertPublisherWorker extends BaseWorker {
     channel: 'alert-channel',
     queueOptions: {
       durable: true,
+      arguments: {
+        'x-queue-type': 'quorum',
+        'x-dead-letter-exchange': EXCHANGE_NAMES.DLQ_QUARANTINE,
+        'x-dead-letter-routing-key': `${QUEUE_NAMES.ALERT_PUSH}.dead`,
+        'x-message-ttl': 86400000,
+        'x-delivery-limit': 3,
+      },
     },
   })
   async handleAlertPush(dto: ScorePushbackDto): Promise<void> {

@@ -38,12 +38,19 @@ export class TrustScoringWorker extends BaseWorker {
   }
 
   @RabbitSubscribe({
-    exchange: EXCHANGE_NAMES.INGEST_VALID,
-    routingKey: '#',
+    exchange: EXCHANGE_NAMES.ANALYSIS_FANOUT,
+    routingKey: '',
     queue: QUEUE_NAMES.TRUST_SCORE,
     channel: 'trust-channel',
     queueOptions: {
       durable: true,
+      arguments: {
+        'x-queue-type': 'quorum',
+        'x-dead-letter-exchange': EXCHANGE_NAMES.DLQ_QUARANTINE,
+        'x-dead-letter-routing-key': `${QUEUE_NAMES.TRUST_SCORE}.dead`,
+        'x-message-ttl': 86400000,
+        'x-delivery-limit': 3,
+      },
     },
   })
   async handleTrustScore(payload: ObservationPayload): Promise<void> {

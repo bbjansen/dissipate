@@ -5,9 +5,9 @@ export interface ModelSnapshot {
   model_type: string;
   checkpoint_at: string;
   /**
-   * S3 object key within the `dissipate-ml-checkpoints` bucket.
-   * Format: `weights/{model_name}/{version}/checkpoint.safetensors`
-   * Example: `weights/bot_scorer/v1.2.3/checkpoint.safetensors`
+   * Full S3 path including bucket prefix and key.
+   * Format: `dissipate-ml-checkpoints/weights/{model_name}/{version}/checkpoint.safetensors`
+   * Example: `dissipate-ml-checkpoints/weights/bot_scorer/v1.2.3/checkpoint.safetensors`
    */
   weights_location: string;
   validation_f1: number;

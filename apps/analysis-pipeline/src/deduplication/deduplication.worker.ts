@@ -15,6 +15,7 @@ export interface DeduplicationRepository {
     event_type: string;
     deduplicated: boolean;
   }): Promise<void>;
+  insertOutboxEntry(entry: { exchange: string; routing_key: string; payload: unknown }): Promise<void>;
 }
 
 /**
@@ -57,12 +58,19 @@ export class DeduplicationWorker extends BaseWorker {
   }
 
   @RabbitSubscribe({
-    exchange: EXCHANGE_NAMES.INGEST_VALID,
-    routingKey: '#',
+    exchange: EXCHANGE_NAMES.ANALYSIS_FANOUT,
+    routingKey: '',
     queue: QUEUE_NAMES.DEDUP,
     channel: 'dedup-channel',
     queueOptions: {
       durable: true,
+      arguments: {
+        'x-queue-type': 'quorum',
+        'x-dead-letter-exchange': EXCHANGE_NAMES.DLQ_QUARANTINE,
+        'x-dead-letter-routing-key': `${QUEUE_NAMES.DEDUP}.dead`,
+        'x-message-ttl': 86400000,
+        'x-delivery-limit': 3,
+      },
     },
   })
   async handleDedup(payload: ObservationPayload): Promise<void> {
@@ -98,6 +106,12 @@ export class DeduplicationWorker extends BaseWorker {
         collector_trust_score: payload.collector_trust_score,
         dp_epsilon: 0.5,  // default DP epsilon per spec §2.5; overridden by tier config
       };
+
+      await this.repo.insertOutboxEntry({
+        exchange: EXCHANGE_NAMES.ANALYSIS_READY,
+        routing_key: `${payload.platform}.${payload.tier}`,
+        payload: event,
+      });
 
       await this.amqp.publish(
         EXCHANGE_NAMES.ANALYSIS_READY,

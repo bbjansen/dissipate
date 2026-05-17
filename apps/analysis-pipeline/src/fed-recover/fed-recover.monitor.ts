@@ -3,7 +3,7 @@ import { FedRecoverService } from './fed-recover.service';
 
 /**
  * Thresholds from spec §8.3:
- * - F1 must drop more than 5% relative to baseline
+ * - F1 must drop more than 5% relative drop compared to baseline
  * - Quarantine rate must exceed 15% sustained over the last 48 hours
  * Both conditions must hold simultaneously before automatic rollback fires.
  */
@@ -43,14 +43,16 @@ export class FedRecoverMonitor {
   async evaluateRollback(
     input: RollbackEvaluationInput,
   ): Promise<RollbackEvaluationResult> {
-    const f1Drop = input.baseline_f1 - input.f1_score;
-    const f1DropExceeded = f1Drop > F1_DROP_THRESHOLD;
+    const f1DropRatio = input.baseline_f1 > 0
+      ? (input.baseline_f1 - input.f1_score) / input.baseline_f1
+      : 0;
+    const f1DropExceeded = f1DropRatio > F1_DROP_THRESHOLD;
     const quarantineRateExceeded = input.quarantine_rate_48h > QUARANTINE_RATE_THRESHOLD;
 
     if (f1DropExceeded && quarantineRateExceeded) {
       const reason =
-        `Automatic rollback triggered: f1_score dropped ${(f1Drop * 100).toFixed(1)}% ` +
-        `(${input.baseline_f1.toFixed(3)} → ${input.f1_score.toFixed(3)}, threshold ${F1_DROP_THRESHOLD * 100}%) ` +
+        `Automatic rollback triggered: f1_score dropped ${(f1DropRatio * 100).toFixed(1)}% ` +
+        `relative to baseline (${input.baseline_f1.toFixed(3)} → ${input.f1_score.toFixed(3)}, threshold ${F1_DROP_THRESHOLD * 100}%) ` +
         `AND quarantine_rate_48h ${(input.quarantine_rate_48h * 100).toFixed(1)}% ` +
         `exceeds threshold ${QUARANTINE_RATE_THRESHOLD * 100}%`;
 
@@ -60,7 +62,7 @@ export class FedRecoverMonitor {
     }
 
     const reason = !f1DropExceeded
-      ? `F1 drop ${(f1Drop * 100).toFixed(1)}% is below the ${F1_DROP_THRESHOLD * 100}% threshold`
+      ? `F1 drop ${(f1DropRatio * 100).toFixed(1)}% relative is below the ${F1_DROP_THRESHOLD * 100}% threshold`
       : `Quarantine rate ${(input.quarantine_rate_48h * 100).toFixed(1)}% is below the ${QUARANTINE_RATE_THRESHOLD * 100}% threshold`;
 
     return { should_rollback: false, reason };

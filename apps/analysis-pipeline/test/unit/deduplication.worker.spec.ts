@@ -5,11 +5,13 @@ import { ObservationPayload } from '../../src/common/observation-payload.interfa
 
 const mockUpsert = vi.fn();
 const mockInsertEvent = vi.fn();
+const mockInsertOutboxEntry = vi.fn();
 const mockPublish = vi.fn();
 
 const mockDb = {
   upsertObservation: mockUpsert,
   insertEvent: mockInsertEvent,
+  insertOutboxEntry: mockInsertOutboxEntry,
 } as never;
 
 const mockAmqp = {
@@ -53,6 +55,7 @@ describe('DeduplicationWorker', () => {
   it('publishes ObservationCreatedEvent to analysis.ready when row is newly inserted', async () => {
     mockUpsert.mockResolvedValue({ isNew: true });
     mockInsertEvent.mockResolvedValue(undefined);
+    mockInsertOutboxEntry.mockResolvedValue(undefined);
     mockPublish.mockResolvedValue(undefined);
 
     await worker.handleDedup(makePayload());
@@ -92,6 +95,7 @@ describe('DeduplicationWorker', () => {
   it('writes an event row with deduplicated=false when newly inserted', async () => {
     mockUpsert.mockResolvedValue({ isNew: true });
     mockInsertEvent.mockResolvedValue(undefined);
+    mockInsertOutboxEntry.mockResolvedValue(undefined);
     mockPublish.mockResolvedValue(undefined);
 
     await worker.handleDedup(makePayload());

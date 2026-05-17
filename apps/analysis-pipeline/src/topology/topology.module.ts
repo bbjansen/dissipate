@@ -4,6 +4,7 @@ import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
 export const EXCHANGE_NAMES = {
   INGEST_RAW:        'ingest.raw',
   INGEST_VALID:      'ingest.valid',
+  ANALYSIS_FANOUT:   'analysis.fanout',
   ANALYSIS_READY:    'analysis.ready',
   ANALYSIS_COMPLETE: 'analysis.complete',
   ALERTS_TRIGGER:    'alerts.trigger',
@@ -35,9 +36,10 @@ export const QUEUE_NAMES = {
       useFactory: () => ({
         uri: process.env['RABBITMQ_URL'] ?? 'amqp://guest:guest@localhost:5672',
         exchanges: [
-          { name: EXCHANGE_NAMES.INGEST_RAW,        type: 'topic', options: { durable: true } },
-          { name: EXCHANGE_NAMES.INGEST_VALID,       type: 'topic', options: { durable: true } },
-          { name: EXCHANGE_NAMES.ANALYSIS_READY,     type: 'topic', options: { durable: true } },
+          { name: EXCHANGE_NAMES.INGEST_RAW,        type: 'topic',  options: { durable: true } },
+          { name: EXCHANGE_NAMES.INGEST_VALID,       type: 'topic',  options: { durable: true } },
+          { name: EXCHANGE_NAMES.ANALYSIS_FANOUT,    type: 'fanout', options: { durable: true } },
+          { name: EXCHANGE_NAMES.ANALYSIS_READY,     type: 'topic',  options: { durable: true } },
           { name: EXCHANGE_NAMES.ANALYSIS_COMPLETE,  type: 'topic', options: { durable: true } },
           { name: EXCHANGE_NAMES.ALERTS_TRIGGER,     type: 'topic', options: { durable: true } },
           { name: EXCHANGE_NAMES.DLQ_QUARANTINE,     type: 'fanout', options: { durable: true } },
@@ -62,8 +64,8 @@ export const QUEUE_NAMES = {
               },
             },
             bindingOptions: {
-              exchange: EXCHANGE_NAMES.INGEST_VALID,
-              routingKey: '#',
+              exchange: EXCHANGE_NAMES.ANALYSIS_FANOUT,
+              routingKey: '',
             },
           },
           {
@@ -79,8 +81,8 @@ export const QUEUE_NAMES = {
               },
             },
             bindingOptions: {
-              exchange: EXCHANGE_NAMES.INGEST_VALID,
-              routingKey: '#',
+              exchange: EXCHANGE_NAMES.ANALYSIS_FANOUT,
+              routingKey: '',
             },
           },
           {
