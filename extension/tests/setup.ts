@@ -1,3 +1,6 @@
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+
 // Minimal chrome API stub for unit tests
 const storage = new Map<string, unknown>();
 
@@ -22,4 +25,30 @@ const storage = new Map<string, unknown>();
     create: () => {},
     onAlarm: { addListener: () => {} },
   },
+};
+
+// wa-sqlite loads its WASM via fetch(). In JSDOM/Node, we intercept
+// requests for .wasm files and serve them from disk.
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const url = input instanceof URL ? input.href : String(input);
+  if (url.endsWith('.wasm') || url.includes('wa-sqlite')) {
+    // Map the URL to a local file path
+    const filename = url.split('/').pop()!;
+    const wasmDir = resolve(
+      new URL(import.meta.url).pathname,
+      '../../node_modules/wa-sqlite/dist'
+    );
+    const filePath = resolve(wasmDir, filename);
+    try {
+      const buffer = readFileSync(filePath);
+      return new Response(buffer, {
+        status: 200,
+        headers: { 'Content-Type': 'application/wasm' },
+      });
+    } catch {
+      // Fall through to original fetch if file not found
+    }
+  }
+  return originalFetch(input, init);
 };
