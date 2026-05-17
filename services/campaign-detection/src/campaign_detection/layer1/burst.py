@@ -28,7 +28,7 @@ def detect_burst(
 
     threshold = mean + sigma_threshold * std
     if current_count > threshold:
-        z_score = (current_count - mean) / std if std > 0 else float("inf")
+        z_score = (current_count - mean) / std if std > 0 else 99.0
         confidence = min(1.0, (z_score - sigma_threshold) / sigma_threshold)
         return {
             "type": "burst",
