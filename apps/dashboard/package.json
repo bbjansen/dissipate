@@ -37,6 +37,7 @@
     "postcss": "8.4.38",
     "vitest": "1.6.0",
     "jsdom": "24.1.0",
-    "@vitejs/plugin-react": "4.3.1"
+    "@vitejs/plugin-react": "4.3.1",
+    "vite": "5.4.21"
   }
 }

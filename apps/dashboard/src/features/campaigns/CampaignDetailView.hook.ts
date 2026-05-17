@@ -1,12 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { apiClient } from '@/shared/api/api.client'
-import { useUiStore } from '@/store/ui.store'
 import type { CampaignDto } from './campaign.types'
 
 export function useCampaignDetail(id: string) {
   const queryClient = useQueryClient()
-  const { setFilters } = useUiStore()
   const [timeWindowFilter, setTimeWindowFilter] = useState<{ from: string; to: string } | null>(null)
 
   const query = useQuery<CampaignDto>({

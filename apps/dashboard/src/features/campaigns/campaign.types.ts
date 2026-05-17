@@ -52,4 +52,5 @@ export interface CampaignDto extends CampaignListItemDto {
   permalink_url: string | null
   recused: boolean
   guardian_review: GuardianReviewDto
+  primary_account_pseudonym: string | null
 }
