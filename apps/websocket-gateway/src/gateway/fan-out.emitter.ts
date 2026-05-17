@@ -17,6 +17,10 @@ export class FanOutEmitter {
   }
 
   emit(room: string, eventName: string, dto: EmittableDto, traceId: string): void {
+    if (!this.server) {
+      this.logger.warn({ event: 'server_not_ready', room, traceId });
+      throw new Error('Socket.IO server not yet initialised');
+    }
     const start = Date.now();
     // score_update must be emitted using the canonical ScoreUpdatePayload shape (spec §7)
     const payload = eventName === 'score_update'

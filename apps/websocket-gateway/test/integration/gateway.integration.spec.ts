@@ -127,8 +127,8 @@ describe('WebSocket Gateway Integration', () => {
       },
     });
 
-    await app.startAllMicroservices();
     await app.listen(TEST_PORT);
+    await app.startAllMicroservices();
   }, 120_000);
 
   afterAll(async () => {

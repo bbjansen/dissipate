@@ -1,5 +1,6 @@
 import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 import postgres from 'postgres';
+import { loadAndValidateConfig } from '../config/gateway.config';
 
 export interface CollectorRow {
   collector_id: string;
@@ -11,18 +12,18 @@ export interface CollectorRow {
 export class DrizzleDbService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(DrizzleDbService.name);
   private sql!: ReturnType<typeof postgres>;
-  private databaseUrl!: string;
-
-  setDatabaseUrl(url: string): void {
-    this.databaseUrl = url;
-  }
 
   async onModuleInit(): Promise<void> {
-    this.sql = postgres(this.databaseUrl, { max: 5 });
+    const url = loadAndValidateConfig().DATABASE_URL;
+    if (url) {
+      this.sql = postgres(url, { max: 5 });
+    }
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.sql.end();
+    if (this.sql) {
+      await this.sql.end();
+    }
   }
 
   /**

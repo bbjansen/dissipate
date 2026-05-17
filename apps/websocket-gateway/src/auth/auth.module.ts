@@ -11,7 +11,6 @@ import { loadAndValidateConfig } from '../config/gateway.config';
       provide: ApiKeyResolver,
       useFactory: (db: DrizzleDbService): ApiKeyResolver => {
         const config = loadAndValidateConfig();
-        db.setDatabaseUrl(config.DATABASE_URL);
         const options: ApiKeyResolverOptions = {
           databaseUrl: config.DATABASE_URL,
           redisUrl: config.REDIS_URL,

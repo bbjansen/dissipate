@@ -27,10 +27,15 @@ async function bootstrap() {
     },
   });
 
-  // Redis adapter is attached inside ScorePushbackGateway.afterInit() — no adapter
-  // call needed here. afterInit fires after app.listen() when this.server is ready.
-  await app.startAllMicroservices();
+  app.enableCors({
+    origin: config.CORS_ORIGINS.split(',').map((s: string) => s.trim()),
+    credentials: true,
+  });
+
+  // listen() first so the Socket.IO server (FanOutEmitter.server) is ready
+  // before RMQ messages start arriving via startAllMicroservices().
   await app.listen(config.PORT);
+  await app.startAllMicroservices();
 }
 
 bootstrap().catch((err) => {

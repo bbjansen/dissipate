@@ -6,6 +6,7 @@ import {
   OnGatewayInit,
   SubscribeMessage,
   MessageBody,
+  ConnectedSocket,
 } from '@nestjs/websockets';
 import { Inject, Logger } from '@nestjs/common';
 import type { Server, Socket } from 'socket.io';
@@ -17,7 +18,6 @@ import { GatewayConfig } from '../config/gateway.config';
 
 @WebSocketGateway({
   transports: ['websocket'],
-  cors: { origin: '*' }, // CORS is controlled at the NestJS app level; this is a placeholder
 })
 export class ScorePushbackGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
@@ -76,6 +76,16 @@ export class ScorePushbackGateway
   @SubscribeMessage('subscribe')
   handleSubscribe(@MessageBody() _data: unknown): void {
     // No-op: all events for the room are delivered regardless of subscription declarations
+  }
+
+  @SubscribeMessage('subscribe_campaign')
+  handleCampaignSubscribe(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() payload: { campaign_id: string },
+  ): void {
+    if (payload?.campaign_id) {
+      void client.join(`campaign:${payload.campaign_id}`);
+    }
   }
 
   fanOut(message: ParsedAlertMessage): void {
