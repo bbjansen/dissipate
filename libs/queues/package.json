@@ -12,6 +12,6 @@
     "test":      "vitest run"
   },
   "dependencies": {
-    "@dissipate/domain": "workspace:^"
+    "@dissipate/domain": "workspace:*"
   }
 }

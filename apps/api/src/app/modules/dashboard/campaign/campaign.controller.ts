@@ -1,8 +1,8 @@
 // apps/api/src/app/modules/dashboard/campaign/campaign.controller.ts
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, Request, UseGuards } from '@nestjs/common';
-import { JwtAuthGuard } from '../../../../../../libs/common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../../../../../libs/common/guards/roles.guard';
-import { Roles } from '../../../../../../libs/common/decorators/roles.decorator';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Request, UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../../../../../../../libs/common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../../../../../libs/common/guards/roles.guard';
+import { Roles } from '../../../../../../../libs/common/decorators/roles.decorator';
 import { CampaignService } from './campaign.service';
 import { CampaignListQueryDto } from './dto/campaign-list-query.dto';
 import { CampaignConfirmDto } from './dto/campaign-confirm.dto';
@@ -31,7 +31,7 @@ export class CampaignController {
 
   @Post(':id/open')
   @HttpCode(204)
-  async open(@Param('id', ParseUUIDPipe) id: string, @Req() req: any): Promise<void> {
+  async open(@Param('id', ParseUUIDPipe) id: string, @Request() req: any): Promise<void> {
     await this.campaignService.openCampaign(id, req.user.sub);
   }
 

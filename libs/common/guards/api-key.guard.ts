@@ -38,8 +38,8 @@ export class ApiKeyGuard implements CanActivate {
     const cacheKey = `apikey:${keyHash}`;
 
     const cached = await this.redis.get(cacheKey);
-    if (cached !== null && cached !== undefined) {
-      // Positive cache hit: cached payload object
+    if (cached !== undefined) {
+      if (cached === null) throw new UnauthorizedException('Invalid or revoked API key');
       this.attachPayload(request, cached as CollectorApiKeyPayload);
       return true;
     }

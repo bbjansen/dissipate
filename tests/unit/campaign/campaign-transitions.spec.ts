@@ -63,7 +63,7 @@ describe('CampaignService state transitions', () => {
   });
 
   it('opens a campaign in detected state → state becomes under_review', async () => {
-    mockDb.findCampaignById.mockResolvedValue({ campaign_id: 'abc', state: 'detected' });
+    mockDb.findCampaignById.mockResolvedValue({ campaign_id: 'abc', status: 'detected' });
     mockDb.transitionCampaignState.mockResolvedValue(undefined);
     // openCampaign resolves without returning a value (204 No Content)
     await expect(service.openCampaign('abc', 'analyst@test.com')).resolves.toBeUndefined();
@@ -71,7 +71,7 @@ describe('CampaignService state transitions', () => {
   });
 
   it('throws ConflictException when opening a campaign not in detected state', async () => {
-    mockDb.findCampaignById.mockResolvedValue({ campaign_id: 'abc', state: 'confirmed' });
+    mockDb.findCampaignById.mockResolvedValue({ campaign_id: 'abc', status: 'confirmed' });
     await expect(service.openCampaign('abc', 'analyst@test.com')).rejects.toThrow(ConflictException);
     expect(mockDb.transitionCampaignState).not.toHaveBeenCalled();
   });

@@ -49,14 +49,12 @@ describe('ApiKeyGuard', () => {
   });
 
   it('throws for revoked key (null cached)', async () => {
-    mockRedis.get.mockResolvedValue(null); // simulate negative cache
-    // Negative cache means null is stored — but get returns undefined on miss
-    // Guard must treat null from DB (not found) as rejected
-    mockRepo.findByHash.mockResolvedValue(null);
+    mockRedis.get.mockResolvedValue(null); // simulate negative cache hit (null stored = revoked)
     await expect(
       guard.canActivate(makeContext({ 'x-api-key': 'dsp_col_revokedkey' })),
     ).rejects.toThrow(UnauthorizedException);
-    expect(mockRedis.set).toHaveBeenCalledWith(expect.any(String), null, 60);
+    // With null found in cache, set is never called — the guard throws immediately
+    expect(mockRepo.findByHash).not.toHaveBeenCalled();
   });
 
   it('caches valid key for 300s and attaches payload', async () => {

@@ -62,8 +62,8 @@ export class CampaignService {
   async openCampaign(id: string, actorSub: string): Promise<void> {
     const campaign = await this.db.findCampaignById(id);
     if (!campaign) throw new NotFoundException(`Campaign ${id} not found`);
-    if (campaign.state !== 'detected') {
-      throw new ConflictException(`Cannot open campaign in state ${campaign.state}`);
+    if (campaign.status !== 'detected') {
+      throw new ConflictException(`Cannot open campaign in status ${campaign.status}`);
     }
     await this.db.transitionCampaignState(id, 'under_review', {}, actorSub);
   }

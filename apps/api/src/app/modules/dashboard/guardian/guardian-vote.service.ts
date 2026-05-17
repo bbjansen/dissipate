@@ -8,7 +8,7 @@ interface VoteRecord {
 }
 
 const VOTE_THRESHOLD = 0.66;
-const ENTROPY_THRESHOLD = 0.4;
+const CV_THRESHOLD = 0.4;
 const MIN_VOTES = 3;
 
 @Injectable()
@@ -75,7 +75,7 @@ export class GuardianVoteService {
     const weightedScore = this.computeWeightedScore(votes);
     const diversity = this.computeDiversityScore(votes);
 
-    if (diversity < ENTROPY_THRESHOLD) return { reached: false, decision: null };
+    if (diversity < CV_THRESHOLD) return { reached: false, decision: null };
 
     if (weightedScore >= VOTE_THRESHOLD) return { reached: true, decision: 'confirm' };
     if (weightedScore <= (1 - VOTE_THRESHOLD)) return { reached: true, decision: 'reject' };
