@@ -1,0 +1,77 @@
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+
+// Minimal Worker stub for unit tests (service worker imports Worker at module level)
+if (typeof globalThis.Worker === 'undefined') {
+  (globalThis as Record<string, unknown>).Worker = class MockWorker {
+    postMessage() {}
+    terminate() {}
+    addEventListener() {}
+    removeEventListener() {}
+    dispatchEvent() { return true; }
+    onmessage = null;
+    onerror = null;
+    onmessageerror = null;
+  };
+}
+
+// Minimal chrome API stub for unit tests
+const storage = new Map<string, unknown>();
+
+(globalThis as Record<string, unknown>).chrome = {
+  storage: {
+    local: {
+      get: (keys: string[], cb: (result: Record<string, unknown>) => void) => {
+        const result: Record<string, unknown> = {};
+        for (const k of keys) result[k] = storage.get(k);
+        cb(result);
+      },
+      set: (items: Record<string, unknown>, cb?: () => void) => {
+        for (const [k, v] of Object.entries(items)) storage.set(k, v);
+        cb?.();
+      },
+    },
+  },
+  runtime: {
+    sendMessage: () => {},
+    onMessage: {
+      addListener: () => {},
+    },
+    onInstalled: {
+      addListener: () => {},
+    },
+  },
+  alarms: {
+    create: () => {},
+    onAlarm: { addListener: () => {} },
+  },
+};
+
+// wa-sqlite loads its WASM via fetch(). In JSDOM/Node, we intercept
+// requests for .wasm files and serve them from disk.
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const url = input instanceof URL ? input.href : String(input);
+  if (url.endsWith('.wasm') || url.endsWith('.mjs') || url.includes('wa-sqlite')) {
+    // Map the URL to a local file path
+    const filename = url.split('/').pop()!;
+    const wasmDir = resolve(
+      new URL(import.meta.url).pathname,
+      '../../node_modules/wa-sqlite/dist'
+    );
+    const filePath = resolve(wasmDir, filename);
+    try {
+      const buffer = readFileSync(filePath);
+      const contentType = filename.endsWith('.wasm')
+        ? 'application/wasm'
+        : 'text/javascript';
+      return new Response(buffer, {
+        status: 200,
+        headers: { 'Content-Type': contentType },
+      });
+    } catch {
+      // Fall through to original fetch if file not found
+    }
+  }
+  return originalFetch(input, init);
+};

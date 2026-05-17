@@ -1,0 +1,8 @@
+{
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "dissipate@dissipate.io",
+      "strict_min_version": "128.0"
+    }
+  }
+}
