@@ -1,0 +1,220 @@
+# infra/k8s/network-policies/data-ingress.yaml
+# Permits the flows listed in spec section 2.2.
+# All traffic not listed here is blocked by the default-deny-all policy in each namespace.
+
+# ============================================================
+# Allow dissipate-ingestion -> pgBouncer (port 5432)
+# ============================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingestion-to-pgbouncer
+  namespace: dissipate-data
+spec:
+  podSelector:
+    matchLabels:
+      app: pgbouncer
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dissipate-ingestion
+      ports:
+        - port: 5432
+---
+# ============================================================
+# Allow dissipate-workers -> pgBouncer (port 5432)
+# ============================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-workers-to-pgbouncer
+  namespace: dissipate-data
+spec:
+  podSelector:
+    matchLabels:
+      app: pgbouncer
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dissipate-workers
+      ports:
+        - port: 5432
+---
+# ============================================================
+# Allow dissipate-api -> pgBouncer (port 5432)
+# ============================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-api-to-pgbouncer
+  namespace: dissipate-data
+spec:
+  podSelector:
+    matchLabels:
+      app: pgbouncer
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dissipate-api
+      ports:
+        - port: 5432
+---
+# ============================================================
+# Allow dissipate-ml -> pgBouncer (port 5432)
+# ============================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ml-to-pgbouncer
+  namespace: dissipate-data
+spec:
+  podSelector:
+    matchLabels:
+      app: pgbouncer
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dissipate-ml
+      ports:
+        - port: 5432
+---
+# ============================================================
+# pgBouncer -> TimescaleDB (internal within dissipate-data)
+# Only pgBouncer may reach TimescaleDB on port 5432.
+# ============================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-pgbouncer-to-timescaledb
+  namespace: dissipate-data
+spec:
+  podSelector:
+    matchLabels:
+      app: timescaledb
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: pgbouncer
+      ports:
+        - port: 5432
+---
+# ============================================================
+# Allow ingestion/workers/api/ml -> redis-ephemeral (port 6379)
+# ============================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-clients-to-redis-ephemeral
+  namespace: dissipate-data
+spec:
+  podSelector:
+    matchLabels:
+      app: redis-ephemeral
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dissipate-ingestion
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dissipate-workers
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dissipate-api
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dissipate-ml
+      ports:
+        - port: 6379
+---
+# ============================================================
+# Allow dissipate-api -> redis-auth (port 6379)
+# ONLY dissipate-api may access session store.
+# ============================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-api-to-redis-auth
+  namespace: dissipate-data
+spec:
+  podSelector:
+    matchLabels:
+      app: redis-auth
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dissipate-api
+      ports:
+        - port: 6379
+---
+# ============================================================
+# Allow ingestion/workers/api/ml -> RabbitMQ (port 5672)
+# ============================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-clients-to-rabbitmq
+  namespace: dissipate-data
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: dissipate-rabbitmq
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dissipate-ingestion
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dissipate-workers
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dissipate-api
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dissipate-ml
+      ports:
+        - port: 5672
+---
+# ============================================================
+# Allow dissipate-observability -> dissipate-data scrape targets
+# ============================================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-observability-scrape
+  namespace: dissipate-data
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dissipate-observability
+      ports:
+        - port: 9090   # Prometheus exporter metrics
+        - port: 15692  # RabbitMQ Prometheus plugin
