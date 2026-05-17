@@ -20,6 +20,9 @@ const storage = new Map<string, unknown>();
   },
   runtime: {
     sendMessage: () => {},
+    onMessage: {
+      addListener: () => {},
+    },
   },
   alarms: {
     create: () => {},
