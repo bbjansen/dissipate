@@ -26,6 +26,7 @@ echo ""
 echo "=== Applying Network Policies ==="
 kubectl apply -f "${K8S_DIR}/network-policies/data-ingress.yaml"
 kubectl apply -f "${K8S_DIR}/network-policies/data-egress.yaml"
+kubectl apply -f "${K8S_DIR}/network-policies/consumer-egress.yaml"
 
 echo ""
 echo "=== Waiting for rollouts ==="

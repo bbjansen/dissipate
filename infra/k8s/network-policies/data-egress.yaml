@@ -41,3 +41,34 @@ spec:
               app: timescaledb
       ports:
         - port: 5432
+---
+# RabbitMQ inter-node communication (needed for clustering and peer discovery)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-rabbitmq-internode-egress
+  namespace: dissipate-data
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: dissipate-rabbitmq
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dissipate-rabbitmq
+      ports:
+        - port: 4369
+        - port: 25672
+        - port: 5672
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP

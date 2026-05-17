@@ -3,9 +3,9 @@
 # Growth: set replicas: 3, add quorum queue policy.
 # Scale: add RabbitMQ Streams configuration.
 #
-# Queue/exchange topology is loaded via RABBITMQ_DEFINITIONS_FILE env var.
-# The operator injects this via additionalConfig management.load_definitions.
-# A ConfigMap (dissipate-rabbitmq-definitions) mounts the definitions.json.
+# Queue/exchange topology is loaded via management.load_definitions in rabbitmq.conf
+# (set in spec.rabbitmq.additionalConfig), pointing to the ConfigMap volume mounted at
+# /etc/rabbitmq/definitions/definitions.json
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -17,6 +17,14 @@ metadata:
 data:
   definitions.json: |
     {
+      "users": [
+        {
+          "name": "dissipate_admin",
+          "password_hash": "REPLACE_WITH_HASHED_PASSWORD",
+          "hashing_algorithm": "rabbit_password_hashing_sha256",
+          "tags": "administrator"
+        }
+      ],
       "vhosts": [
         { "name": "dissipate" }
       ],
@@ -373,8 +381,6 @@ spec:
   rabbitmq:
     additionalConfig: |
       default_vhost = dissipate
-      default_user = dissipate_admin
-      default_pass = CHANGE_ME_IN_PRODUCTION
       management.load_definitions = /etc/rabbitmq/definitions/definitions.json
       log.console = true
       log.console.level = warning

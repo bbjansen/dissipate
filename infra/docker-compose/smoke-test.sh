@@ -71,11 +71,11 @@ check "redis-ephemeral no aof" \
 
 # redis-auth: AOF enabled
 check "redis-auth ping" \
-  "docker exec dissipate-redis-auth redis-cli -p 6380 ping" \
+  "docker exec dissipate-redis-auth redis-cli ping" \
   "PONG"
 
 check "redis-auth aof enabled" \
-  "docker exec dissipate-redis-auth redis-cli -p 6380 config get appendonly" \
+  "docker exec dissipate-redis-auth redis-cli config get appendonly" \
   "yes"
 
 echo ""
