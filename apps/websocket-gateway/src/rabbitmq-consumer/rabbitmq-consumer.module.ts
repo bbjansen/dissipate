@@ -5,6 +5,9 @@ import { AlertMessageParser } from './alert-message.parser';
 
 @Module({
   imports: [GatewayModule],
-  providers: [AlertConsumer, AlertMessageParser],
+  // AlertConsumer must be in controllers (not providers) so NestJS microservices
+  // module scans it for @EventPattern/@MessagePattern decorated handler methods.
+  controllers: [AlertConsumer],
+  providers: [AlertMessageParser],
 })
 export class RabbitMQConsumerModule {}

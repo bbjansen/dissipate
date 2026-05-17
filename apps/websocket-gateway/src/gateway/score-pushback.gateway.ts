@@ -40,12 +40,20 @@ export class ScorePushbackGateway
   // afterInit fires after app.listen() resolves; this.server is fully initialised here.
   // Redis adapter is registered here per spec requirement — NOT in the module constructor.
   async afterInit(server: Server): Promise<void> {
-    // Attach Redis adapter so fan-out is cross-pod from the first message.
-    const adapter = await this.redisAdapterFactory(this.config.REDIS_URL);
-    server.adapter(adapter);
-
+    // Always set the server reference first so fan-out works even if Redis adapter setup fails.
     this.emitter.setServer(server);
-    this.logger.log({ event: 'gateway_init', message: 'ScorePushbackGateway initialised with Redis adapter' });
+
+    try {
+      // Attach Redis adapter so fan-out is cross-pod from the first message.
+      const adapter = await this.redisAdapterFactory(this.config.REDIS_URL);
+      server.adapter(adapter);
+      this.logger.log({ event: 'gateway_init', message: 'ScorePushbackGateway initialised with Redis adapter' });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error({ event: 'redis_adapter_init_failed', message });
+      // Fall back to in-memory adapter — single pod mode, no cross-pod fan-out
+      this.logger.warn({ event: 'gateway_init', message: 'ScorePushbackGateway initialised WITHOUT Redis adapter (single-pod mode)' });
+    }
   }
 
   async handleConnection(client: Socket): Promise<void> {

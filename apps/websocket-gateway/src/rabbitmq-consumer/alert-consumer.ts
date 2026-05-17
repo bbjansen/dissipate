@@ -1,9 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { MessagePattern, Payload, Ctx, RmqContext } from '@nestjs/microservices';
+import { Controller, Logger } from '@nestjs/common';
+import { EventPattern, Payload, Ctx, RmqContext } from '@nestjs/microservices';
 import { AlertMessageParser } from './alert-message.parser';
 import { ScorePushbackGateway } from '../gateway/score-pushback.gateway';
 
-@Injectable()
+@Controller()
 export class AlertConsumer {
   private readonly logger = new Logger(AlertConsumer.name);
 
@@ -12,7 +12,7 @@ export class AlertConsumer {
     private readonly gateway: ScorePushbackGateway,
   ) {}
 
-  @MessagePattern('q.alert.push')
+  @EventPattern('q.alert.push')
   async handleAlertPush(
     @Payload() data: unknown,
     @Ctx() context: RmqContext,
@@ -25,6 +25,7 @@ export class AlertConsumer {
       : typeof data === 'string'
       ? data
       : JSON.stringify(data);
+
 
     let parsed;
     try {
