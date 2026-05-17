@@ -51,15 +51,14 @@ docs/
 ├── research/           # Literature reviews and technical research (19 papers)
 ├── diagrams/           # System architecture, data pipeline, analysis engine,
 │                       # product flows, operational flows
-└── superpowers/
-    ├── specs/          # Master design spec + 9 component specs
-    └── plans/          # Implementation plans (10 components)
+├── specs/              # Master design spec + 9 component specs
+└── plans/              # Implementation plans (10 components)
 ```
 
 ## Key Documents
 
 ### Design
-- [Master Design Spec](docs/superpowers/specs/2026-05-17-dissipate-design.md)
+- [Master Design Spec](docs/specs/2026-05-17-dissipate-design.md)
 
 ### Architecture Decisions
 - [ADR-002 — TimescaleDB single-node](docs/decisions/002-timescaledb-single-node.md)
@@ -78,16 +77,16 @@ docs/
 - [All research →](docs/research/)
 
 ### Implementation Plans
-- [Project setup](docs/superpowers/plans/2026-05-17-project-setup-plan.md)
-- [Data layer](docs/superpowers/plans/2026-05-17-data-layer-plan.md)
-- [Ingestion service](docs/superpowers/plans/2026-05-17-ingestion-service-plan.md)
-- [API & auth](docs/superpowers/plans/2026-05-17-api-auth-plan.md)
-- [WebSocket gateway](docs/superpowers/plans/2026-05-17-websocket-gateway-plan.md)
-- [Analysis pipeline](docs/superpowers/plans/2026-05-17-analysis-pipeline-plan.md)
-- [Campaign detection](docs/superpowers/plans/2026-05-17-campaign-detection-plan.md)
-- [Analyst dashboard](docs/superpowers/plans/2026-05-17-analyst-dashboard-plan.md)
-- [Browser extension](docs/superpowers/plans/2026-05-17-browser-extension-plan.md)
-- [Infrastructure](docs/superpowers/plans/2026-05-17-infrastructure-plan.md)
+- [Project setup](docs/plans/2026-05-17-project-setup-plan.md)
+- [Data layer](docs/plans/2026-05-17-data-layer-plan.md)
+- [Ingestion service](docs/plans/2026-05-17-ingestion-service-plan.md)
+- [API & auth](docs/plans/2026-05-17-api-auth-plan.md)
+- [WebSocket gateway](docs/plans/2026-05-17-websocket-gateway-plan.md)
+- [Analysis pipeline](docs/plans/2026-05-17-analysis-pipeline-plan.md)
+- [Campaign detection](docs/plans/2026-05-17-campaign-detection-plan.md)
+- [Analyst dashboard](docs/plans/2026-05-17-analyst-dashboard-plan.md)
+- [Browser extension](docs/plans/2026-05-17-browser-extension-plan.md)
+- [Infrastructure](docs/plans/2026-05-17-infrastructure-plan.md)
 
 ## License
 
