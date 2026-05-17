@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dissipate</title>
+  <style>
+    body { font-family: system-ui, sans-serif; width: 320px; padding: 16px; margin: 0; color: #1a1a2e; background: #f8f9fa; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    .tier-card { border: 2px solid #dee2e6; border-radius: 8px; padding: 12px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.15s; }
+    .tier-card.selected { border-color: #4361ee; background: #eef2ff; }
+    .tier-card h3 { margin: 0 0 4px; font-size: 14px; }
+    .tier-card p { margin: 0; font-size: 12px; color: #6c757d; }
+    #status { font-size: 12px; color: #198754; margin-top: 8px; display: none; }
+  </style>
+</head>
+<body>
+  <h1>Dissipate</h1>
+  <p style="font-size:13px;margin-bottom:12px;">Choose how your observations are used:</p>
+
+  <div class="tier-card" id="tier-1" data-tier="1">
+    <h3>Tier 1 — Local Only</h3>
+    <p>All analysis stays on your device. No data leaves your browser. No account required.</p>
+  </div>
+
+  <div class="tier-card" id="tier-2" data-tier="2">
+    <h3>Tier 2 — Server Sync</h3>
+    <p>Pseudonymized observations sync to Dissipate servers. Receive global campaign alerts. Account required.</p>
+  </div>
+
+  <div class="tier-card" id="tier-3" data-tier="3">
+    <h3>Tier 3 — Anonymous Contribution</h3>
+    <p>Only aggregated signals leave your device. Individual observations never transmitted. Account required.</p>
+  </div>
+
+  <div id="status">Saved.</div>
+  <script type="module" src="popup.ts"></script>
+</body>
+</html>
