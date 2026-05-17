@@ -27,12 +27,12 @@ export const guardianVotes = pgTable(
     diversityMet: boolean('diversity_met'),
     escalated: boolean('escalated').default(false),
   },
-  (table) => ({
-    idxByCampaign: index('idx_votes_by_campaign').on(table.campaignId, table.createdAt),
-    idxByGuardian: index('idx_votes_by_guardian').on(table.guardianId, table.createdAt),
-    idxTransition: index('idx_votes_transition').on(table.campaignId, table.transitionType),
+  (table) => [
+    index('idx_votes_by_campaign').on(table.campaignId, table.createdAt),
+    index('idx_votes_by_guardian').on(table.guardianId, table.createdAt),
+    index('idx_votes_transition').on(table.campaignId, table.transitionType),
     // One vote per guardian per campaign per transition type
-    uqGuardianVote: uniqueIndex('uq_guardian_vote')
+    uniqueIndex('uq_guardian_vote')
       .on(table.campaignId, table.transitionType, table.guardianId),
-  }),
+  ],
 );

@@ -37,9 +37,9 @@ export const deletionLog = pgTable(
     verifiedAt: timestamp('verified_at', { withTimezone: true }),
     verifiedBy: text('verified_by'),
   },
-  (table) => ({
-    idxByDate: index('idx_deletion_log_date').on(table.createdAt),
-    idxByCollector: index('idx_deletion_log_collector').on(table.collectorHash),
-    idxByType: index('idx_deletion_log_type').on(table.deletionType, table.createdAt),
-  }),
+  (table) => [
+    index('idx_deletion_log_date').on(table.createdAt),
+    index('idx_deletion_log_collector').on(table.collectorHash),
+    index('idx_deletion_log_type').on(table.deletionType, table.createdAt),
+  ],
 );

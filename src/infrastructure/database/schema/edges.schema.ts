@@ -23,13 +23,13 @@ export const edges = pgTable(
       .references(() => campaigns.campaignId, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
   },
-  (table) => ({
-    idxSource: index('idx_edges_source').on(table.sourcePlatformAuthorId, table.createdAt),
-    idxTarget: index('idx_edges_target').on(table.targetPlatformAuthorId, table.createdAt),
-    idxCampaignSource: index('idx_edges_campaign_source')
+  (table) => [
+    index('idx_edges_source').on(table.sourcePlatformAuthorId, table.createdAt),
+    index('idx_edges_target').on(table.targetPlatformAuthorId, table.createdAt),
+    index('idx_edges_campaign_source')
       .on(table.campaignId, table.sourcePlatformAuthorId)
       .where(sql`campaign_id IS NOT NULL`),
-    idxEdgeType: index('idx_edges_type').on(table.edgeType, table.createdAt),
-    idxWindow: index('idx_edges_window').on(table.windowStart, table.windowEnd),
-  }),
+    index('idx_edges_type').on(table.edgeType, table.createdAt),
+    index('idx_edges_window').on(table.windowStart, table.windowEnd),
+  ],
 );

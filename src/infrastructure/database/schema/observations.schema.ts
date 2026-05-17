@@ -98,45 +98,44 @@ export const observations = pgTable(
     // Platform-specific escape hatch (e.g. Reddit subreddit, TikTok duet_info)
     platformData: text('platform_data').$type<Record<string, unknown>>(),
   },
-  (table) => ({
+  (table) => [
     // TimescaleDB requires the partition key (observed_at) in the PK.
-    pk: { columns: [table.observationId, table.observedAt] },
 
     // Unique: one canonical record per platform post.
     // observed_at must be included: TimescaleDB requires the partition key in all unique indexes.
-    uqPlatformPost: uniqueIndex('uq_observations_platform_post')
+    uniqueIndex('uq_observations_platform_post')
       .on(table.platform, table.platformPostId, table.observedAt),
 
     // B-tree indexes
-    idxPlatformAuthor: index('idx_obs_platform_author')
+    index('idx_obs_platform_author')
       .on(table.platform, table.platformAuthorId, table.observedAt),
-    idxObsType: index('idx_obs_type_time')
+    index('idx_obs_type_time')
       .on(table.obsType, table.observedAt),
-    idxCascadeRoot: index('idx_obs_cascade_root')
+    index('idx_obs_cascade_root')
       .on(table.cascadeRootId, table.cascadeDepth),
-    idxReplyTo: index('idx_obs_reply_to')
+    index('idx_obs_reply_to')
       .on(table.replyToId)
       .where(sql`reply_to_id IS NOT NULL`),
-    idxRepostOf: index('idx_obs_repost_of')
+    index('idx_obs_repost_of')
       .on(table.repostOfId)
       .where(sql`repost_of_id IS NOT NULL`),
-    idxStego: index('idx_obs_stego')
+    index('idx_obs_stego')
       .on(table.stegoFlag)
       .where(sql`stego_flag IN ('suspicious', 'confirmed_payload')`),
-    idxDeleted: index('idx_obs_deleted')
+    index('idx_obs_deleted')
       .on(table.deletedAt)
       .where(sql`deleted_at IS NOT NULL`),
-    idxTextHash: index('idx_obs_text_hash')
+    index('idx_obs_text_hash')
       .using('hash', table.textHash),
-    idxAuthorTime: index('idx_obs_author_time')
+    index('idx_obs_author_time')
       .on(table.platformAuthorId, table.observedAt),
-    idxCollector: index('idx_obs_collector')
+    index('idx_obs_collector')
       .on(table.firstCollectorId),
 
     // GIN indexes for array and trigram search
-    idxHashtags: index('idx_obs_hashtags').using('gin', table.hashtags),
-    idxUrls: index('idx_obs_urls').using('gin', table.urls),
-    idxTextTrgm: index('idx_obs_text_trgm')
+    index('idx_obs_hashtags').using('gin', table.hashtags),
+    index('idx_obs_urls').using('gin', table.urls),
+    index('idx_obs_text_trgm')
       .using('gin', sql`text_excerpt gin_trgm_ops`),
-  }),
+  ],
 );

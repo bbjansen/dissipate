@@ -1,6 +1,6 @@
 // src/infrastructure/database/schema/campaigns.schema.ts
 import {
-  pgTable, uuid, text, timestamp, smallint, integer, real, boolean, index,
+  pgTable, uuid, text, timestamp, smallint, integer, real, index, primaryKey,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum, edgeTypeEnum, campaignStatusEnum } from './enums.schema';
@@ -60,19 +60,19 @@ export const campaigns = pgTable(
 
     metadata: text('metadata').$type<Record<string, unknown>>(),
   },
-  (table) => ({
-    idxStatus: index('idx_campaigns_status').on(table.status, table.lastActivityAt),
-    idxScore: index('idx_campaigns_score')
+  (table) => [
+    index('idx_campaigns_status').on(table.status, table.lastActivityAt),
+    index('idx_campaigns_score')
       .on(table.coordinationScore)
       .where(sql`status IN ('confirmed', 'under_review')`),
-    idxPlatforms: index('idx_campaigns_platforms').using('gin', table.platforms),
-    idxSupersedes: index('idx_campaigns_supersedes')
+    index('idx_campaigns_platforms').using('gin', table.platforms),
+    index('idx_campaigns_supersedes')
       .on(table.supersedesId)
       .where(sql`supersedes_id IS NOT NULL`),
-    idxNarratives: index('idx_campaigns_narratives').using('gin', table.primaryNarratives),
-    idxHashtags: index('idx_campaigns_hashtags').using('gin', table.primaryHashtags),
-    idxTimeRange: index('idx_campaigns_time_range').on(table.firstActivityAt, table.lastActivityAt),
-  }),
+    index('idx_campaigns_narratives').using('gin', table.primaryNarratives),
+    index('idx_campaigns_hashtags').using('gin', table.primaryHashtags),
+    index('idx_campaigns_time_range').on(table.firstActivityAt, table.lastActivityAt),
+  ],
 );
 
 // Junction: which observations contribute evidence to which campaign.
@@ -90,9 +90,9 @@ export const campaignObservations = pgTable(
     contributionWeight: real('contribution_weight').default(1.0),
     contributedEdgeTypes: edgeTypeEnum('contributed_edge_types').array(),
   },
-  (table) => ({
-    pk: { columns: [table.campaignId, table.observationId] },
-    idxByCampaign: index('idx_co_by_campaign').on(table.campaignId, table.addedAt),
-    idxByObservation: index('idx_co_by_observation').on(table.observationId),
-  }),
+  (table) => [
+    primaryKey({ columns: [table.campaignId, table.observationId] }),
+    index('idx_co_by_campaign').on(table.campaignId, table.addedAt),
+    index('idx_co_by_observation').on(table.observationId),
+  ],
 );

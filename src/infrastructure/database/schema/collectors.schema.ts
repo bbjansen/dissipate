@@ -56,17 +56,17 @@ export const collectors = pgTable(
 
     collectorConfig: text('collector_config').$type<Record<string, unknown>>(),
   },
-  (table) => ({
-    idxTrust: index('idx_collectors_trust').on(table.trustTier, table.trustScore),
-    idxActive: index('idx_collectors_active')
+  (table) => [
+    index('idx_collectors_trust').on(table.trustTier, table.trustScore),
+    index('idx_collectors_active')
       .on(table.lastActiveAt)
       .where(sql`active = true`),
-    idxOverlap: index('idx_collectors_overlap')
+    index('idx_collectors_overlap')
       .on(table.overlapScore)
       .where(sql`overlap_score > 0.5`),
-    idxPlatforms: index('idx_collectors_platforms').using('gin', table.platformsCovered),
-    idxDeleted: index('idx_collectors_deleted')
+    index('idx_collectors_platforms').using('gin', table.platformsCovered),
+    index('idx_collectors_deleted')
       .on(table.deletedAt)
       .where(sql`deleted_at IS NOT NULL`),
-  }),
+  ],
 );

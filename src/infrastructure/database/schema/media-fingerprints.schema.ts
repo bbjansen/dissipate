@@ -25,9 +25,9 @@ export const mediaFingerprints = pgTable(
     mediaType: text('media_type').notNull(),  // 'image' | 'video' | 'audio'
     fingerprintedAt: timestamp('fingerprinted_at', { withTimezone: true }).notNull().default(sql`now()`),
   },
-  (table) => ({
-    idxObservation: index('idx_media_fp_observation').on(table.observationId),
-    idxPHash: index('idx_media_fp_phash').using('hash', table.pHash),
+  (table) => [
+    index('idx_media_fp_observation').on(table.observationId),
+    index('idx_media_fp_phash').using('hash', table.pHash),
     // HNSW index on clipEmbedding created via raw SQL in migration 0006.
-  }),
+  ],
 );

@@ -27,9 +27,9 @@ export const embeddings = pgTable(
     modelVersion: text('model_version').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
   },
-  (table) => ({
-    idxObservation: index('idx_embeddings_observation').on(table.observationId),
-    idxModel: index('idx_embeddings_model').on(table.modelVersion),
+  (table) => [
+    index('idx_embeddings_observation').on(table.observationId),
+    index('idx_embeddings_model').on(table.modelVersion),
     // HNSW index on embeddingVector is created via raw SQL in migration 0006 — not here.
-  }),
+  ],
 );

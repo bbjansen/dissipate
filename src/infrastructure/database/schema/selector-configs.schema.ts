@@ -1,6 +1,6 @@
 // src/infrastructure/database/schema/selector-configs.schema.ts
 import {
-  pgTable, uuid, text, timestamp, boolean, index,
+  pgTable, uuid, text, timestamp, boolean, index, unique,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum } from './enums.schema';
@@ -26,10 +26,10 @@ export const selectorConfigs = pgTable(
     publishedBy: text('published_by'),
     changeNotes: text('change_notes'),
   },
-  (table) => ({
-    idxActivePlatform: index('idx_selectors_active_platform')
+  (table) => [
+    index('idx_selectors_active_platform')
       .on(table.platform, table.active)
       .where(sql`active = true`),
-    uqPlatformVersion: { columns: [table.platform, table.version] },
-  }),
+    unique('uq_selector_platform_version').on(table.platform, table.version),
+  ],
 );

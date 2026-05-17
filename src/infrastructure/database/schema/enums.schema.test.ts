@@ -43,4 +43,16 @@ describe('enum schemas', () => {
       'not_checked', 'clean', 'suspicious', 'confirmed_payload', 'false_positive',
     ]);
   });
+
+  it('sentimentLabelEnum contains all 5 sentiment values', () => {
+    expect(sentimentLabelEnum.enumValues).toEqual([
+      'positive', 'negative', 'neutral', 'mixed', 'unknown',
+    ]);
+  });
+
+  it('trustTierEnum contains all 5 trust tier values', () => {
+    expect(trustTierEnum.enumValues).toEqual([
+      'unverified', 'provisional', 'trusted', 'verified', 'institutional',
+    ]);
+  });
 });

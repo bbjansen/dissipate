@@ -1,6 +1,6 @@
 // src/infrastructure/database/schema/events-log.schema.ts
 import {
-  pgTable, uuid, text, timestamp, integer, smallint, boolean, index,
+  pgTable, uuid, text, timestamp, integer, smallint, boolean, index, primaryKey,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum } from './enums.schema';
@@ -34,12 +34,12 @@ export const eventsLog = pgTable(
     // Event metadata rows are NEVER deleted — they are the audit trail.
     rawPayload: text('raw_payload').$type<Record<string, unknown> | null>(),
   },
-  (table) => ({
-    pk: { columns: [table.eventId, table.receivedAt] },
-    idxCollector: index('idx_events_collector').on(table.collectorId, table.receivedAt),
-    idxPlatformPost: index('idx_events_platform_post')
+  (table) => [
+    primaryKey({ columns: [table.eventId, table.receivedAt] }),
+    index('idx_events_collector').on(table.collectorId, table.receivedAt),
+    index('idx_events_platform_post')
       .on(table.platform, table.platformPostId, table.receivedAt),
-    idxPayloadHash: index('idx_events_payload_hash').using('hash', table.payloadHash),
-    idxEventType: index('idx_events_type').on(table.eventType, table.receivedAt),
-  }),
+    index('idx_events_payload_hash').using('hash', table.payloadHash),
+    index('idx_events_type').on(table.eventType, table.receivedAt),
+  ],
 );

@@ -1,6 +1,6 @@
 // src/infrastructure/database/schema/model-versions.schema.ts
 import {
-  pgTable, uuid, text, timestamp, integer, boolean, index,
+  pgTable, uuid, text, timestamp, integer, boolean, index, unique,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
@@ -31,11 +31,11 @@ export const modelVersions = pgTable(
     retiredAt: timestamp('retired_at', { withTimezone: true }),
     retiredReason: text('retired_reason'),
   },
-  (table) => ({
-    idxActive: index('idx_model_versions_active')
+  (table) => [
+    index('idx_model_versions_active')
       .on(table.modelName, table.active)
       .where(sql`active = true`),
-    uqModelVersion: { columns: [table.modelName, table.version] },
-    idxByType: index('idx_model_versions_type').on(table.modelType, table.createdAt),
-  }),
+    unique('uq_model_name_version').on(table.modelName, table.version),
+    index('idx_model_versions_type').on(table.modelType, table.createdAt),
+  ],
 );

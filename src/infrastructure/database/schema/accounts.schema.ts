@@ -40,12 +40,12 @@ export const accounts = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
   },
-  (table) => ({
-    idxPlatformAuthor: index('idx_accounts_platform_author').on(table.platform, table.platformAuthorId),
-    idxTrustScore: index('idx_accounts_trust_score').on(table.trustScoreCurrent),
-    idxDeleted: index('idx_accounts_deleted')
+  (table) => [
+    index('idx_accounts_platform_author').on(table.platform, table.platformAuthorId),
+    index('idx_accounts_trust_score').on(table.trustScoreCurrent),
+    index('idx_accounts_deleted')
       .on(table.deletedAt)
       .where(sql`deleted_at IS NOT NULL`),
-    idxLastSeen: index('idx_accounts_last_seen').on(table.lastSeenAt),
-  }),
+    index('idx_accounts_last_seen').on(table.lastSeenAt),
+  ],
 );
