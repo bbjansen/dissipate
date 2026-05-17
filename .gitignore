@@ -62,9 +62,12 @@ htmlcov/
 # TypeScript
 *.tsbuildinfo
 
-# Kubernetes secrets (never commit)
-infra/k8s/secrets/*.yaml
-!infra/k8s/secrets/.gitkeep
+# Docker Compose local env (never commit)
+infra/docker-compose/.env
+
+# Kubernetes secrets (never commit real credentials)
+# Placeholder secret manifests with REPLACE_ME values are tracked; real secrets are not.
+# infra/k8s/secrets/*.yaml
 
 # Terraform state
 *.tfstate

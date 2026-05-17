@@ -1,0 +1,158 @@
+# infra/docker-compose/docker-compose.yml
+version: "3.9"
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # ============================================================
+  # TimescaleDB (PostgreSQL 16 + TimescaleDB 2.21 + pgvector)
+  # ============================================================
+  postgres:
+    image: timescale/timescaledb-ha:pg16-latest
+    container_name: dissipate-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging: *default-logging
+    networks:
+      - dissipate-dev
+
+  # ============================================================
+  # pgBouncer (transaction pool mode -- sits between apps and Postgres)
+  # Port: 5433 (apps connect here, not directly to Postgres)
+  # ============================================================
+  pgbouncer:
+    image: bitnami/pgbouncer:1.22.1
+    container_name: dissipate-pgbouncer
+    environment:
+      POSTGRESQL_HOST: postgres
+      POSTGRESQL_PORT: 5432
+      POSTGRESQL_DATABASE: ${POSTGRES_DB}
+      PGBOUNCER_DATABASE: ${POSTGRES_DB}
+      PGBOUNCER_POOL_MODE: ${PGBOUNCER_POOL_MODE}
+      PGBOUNCER_MAX_CLIENT_CONN: ${PGBOUNCER_MAX_CLIENT_CONN}
+      PGBOUNCER_DEFAULT_POOL_SIZE: ${PGBOUNCER_DEFAULT_POOL_SIZE}
+      PGBOUNCER_AUTH_TYPE: plain
+      PGBOUNCER_AUTH_USER: ${POSTGRES_USER}
+      POSTGRESQL_USERNAME: ${POSTGRES_USER}
+      POSTGRESQL_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5433:5432"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -p 5432 -U ${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *default-logging
+    networks:
+      - dissipate-dev
+
+  # ============================================================
+  # redis-ephemeral: NO persistence (Socket.IO adapter, rate limits, score cache)
+  # Port: 6379
+  # ============================================================
+  redis-ephemeral:
+    image: redis:7.2-alpine
+    container_name: dissipate-redis-ephemeral
+    command: >
+      redis-server
+      --appendonly no
+      --save ""
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    logging: *default-logging
+    networks:
+      - dissipate-dev
+
+  # ============================================================
+  # redis-auth: AOF persistence (session tokens, API key revocation)
+  # Port: 6380
+  # appendfsync everysec: < 1 second data loss tolerance (spec section 11.3)
+  # ============================================================
+  redis-auth:
+    image: redis:7.2-alpine
+    container_name: dissipate-redis-auth
+    command: >
+      redis-server
+      --appendonly yes
+      --appendfsync everysec
+      --maxmemory 256mb
+      --maxmemory-policy noeviction
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_auth_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    logging: *default-logging
+    networks:
+      - dissipate-dev
+
+  # ============================================================
+  # RabbitMQ (4.x with management plugin)
+  # AMQP: 5672 | Management UI: 15672
+  # Loads queue/exchange topology from definitions.json on first start
+  # ============================================================
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: dissipate-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_DEFAULT_VHOST}
+      # RABBITMQ_DEFINITIONS_FILE is the correct approach for RabbitMQ 4.x.
+      # RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS with load_definitions is fragile in 4.x and removed here.
+      RABBITMQ_DEFINITIONS_FILE: /etc/rabbitmq/definitions.json
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./init/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    logging: *default-logging
+    networks:
+      - dissipate-dev
+
+volumes:
+  postgres_data:
+  redis_auth_data:
+  rabbitmq_data:
+
+networks:
+  dissipate-dev:
+    driver: bridge

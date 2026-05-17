@@ -1,0 +1,74 @@
+# infra/k8s/network-policies/data-egress.yaml
+# dissipate-data components initiate no outbound connections.
+# Only DNS (kube-dns) is permitted; everything else is blocked.
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-egress
+  namespace: dissipate-data
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+# pgBouncer -> TimescaleDB egress (internal pod-to-pod within dissipate-data)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-pgbouncer-egress-to-timescaledb
+  namespace: dissipate-data
+spec:
+  podSelector:
+    matchLabels:
+      app: pgbouncer
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: timescaledb
+      ports:
+        - port: 5432
+---
+# RabbitMQ inter-node communication (needed for clustering and peer discovery)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-rabbitmq-internode-egress
+  namespace: dissipate-data
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: dissipate-rabbitmq
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dissipate-rabbitmq
+      ports:
+        - port: 4369
+        - port: 25672
+        - port: 5672
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP

@@ -1,0 +1,96 @@
+# infra/k8s/data/redis-auth-deployment.yaml
+# AOF persistence with appendfsync everysec.
+# noeviction policy -- session tokens must not be silently dropped.
+# Serves session tokens and API key revocation sets.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-auth
+  namespace: dissipate-data
+  labels:
+    app: redis-auth
+    app.kubernetes.io/component: session-store
+    dissipate.io/persistence: "aof"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis-auth
+  template:
+    metadata:
+      labels:
+        app: redis-auth
+    spec:
+      containers:
+        - name: redis
+          image: redis:7.2-alpine
+          command:
+            - redis-server
+            - --appendonly
+            - "yes"
+            - --appendfsync
+            - "everysec"
+            - --maxmemory
+            - "1gb"
+            - --maxmemory-policy
+            - "noeviction"
+            - --dir
+            - /data
+          ports:
+            - containerPort: 6379
+              name: redis
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "1000m"
+              memory: "4Gi"
+          livenessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          volumeMounts:
+            - name: redis-auth-data
+              mountPath: /data
+      volumes:
+        - name: redis-auth-data
+          persistentVolumeClaim:
+            claimName: redis-auth-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-auth-data
+  namespace: dissipate-data
+  labels:
+    app: redis-auth
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-auth
+  namespace: dissipate-data
+  labels:
+    app: redis-auth
+spec:
+  selector:
+    app: redis-auth
+  ports:
+    - port: 6379
+      targetPort: 6379
+      name: redis
+  type: ClusterIP

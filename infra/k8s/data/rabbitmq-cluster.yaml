@@ -1,0 +1,412 @@
+# infra/k8s/data/rabbitmq-cluster.yaml
+# MVP: 1 replica (single node), classic queues.
+# Growth: set replicas: 3, add quorum queue policy.
+# Scale: add RabbitMQ Streams configuration.
+#
+# Queue/exchange topology is loaded via management.load_definitions in rabbitmq.conf
+# (set in spec.rabbitmq.additionalConfig), pointing to the ConfigMap volume mounted at
+# /etc/rabbitmq/definitions/definitions.json
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dissipate-rabbitmq-definitions
+  namespace: dissipate-data
+  labels:
+    app: rabbitmq
+    app.kubernetes.io/component: message-broker
+data:
+  definitions.json: |
+    {
+      "users": [
+        {
+          "name": "dissipate_admin",
+          "password_hash": "REPLACE_WITH_HASHED_PASSWORD",
+          "hashing_algorithm": "rabbit_password_hashing_sha256",
+          "tags": "administrator"
+        }
+      ],
+      "vhosts": [
+        { "name": "dissipate" }
+      ],
+      "exchanges": [
+        {
+          "name": "ingest.raw",
+          "vhost": "dissipate",
+          "type": "topic",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {}
+        },
+        {
+          "name": "analysis.fanout",
+          "vhost": "dissipate",
+          "type": "fanout",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {}
+        },
+        {
+          "name": "dlx",
+          "vhost": "dissipate",
+          "type": "direct",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {}
+        }
+      ],
+      "queues": [
+        {
+          "name": "q.validate",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {
+            "x-dead-letter-exchange": "dlx",
+            "x-dead-letter-routing-key": "q.validate.dlq",
+            "x-message-ttl": 3600000
+          }
+        },
+        {
+          "name": "q.validate.dlq",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {}
+        },
+        {
+          "name": "q.dedup",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {
+            "x-dead-letter-exchange": "dlx",
+            "x-dead-letter-routing-key": "q.dedup.dlq",
+            "x-message-ttl": 3600000
+          }
+        },
+        {
+          "name": "q.dedup.dlq",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {}
+        },
+        {
+          "name": "q.trust_score",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {
+            "x-dead-letter-exchange": "dlx",
+            "x-dead-letter-routing-key": "q.trust_score.dlq",
+            "x-message-ttl": 3600000
+          }
+        },
+        {
+          "name": "q.trust_score.dlq",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {}
+        },
+        {
+          "name": "q.feature.graph",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {
+            "x-dead-letter-exchange": "dlx",
+            "x-dead-letter-routing-key": "q.feature.graph.dlq",
+            "x-message-ttl": 7200000
+          }
+        },
+        {
+          "name": "q.feature.graph.dlq",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {}
+        },
+        {
+          "name": "q.feature.cognitive",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {
+            "x-dead-letter-exchange": "dlx",
+            "x-dead-letter-routing-key": "q.feature.cognitive.dlq",
+            "x-message-ttl": 7200000
+          }
+        },
+        {
+          "name": "q.feature.cognitive.dlq",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {}
+        },
+        {
+          "name": "q.feature.clip",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {
+            "x-dead-letter-exchange": "dlx",
+            "x-dead-letter-routing-key": "q.feature.clip.dlq",
+            "x-message-ttl": 7200000
+          }
+        },
+        {
+          "name": "q.feature.clip.dlq",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {}
+        },
+        {
+          "name": "q.feature.stego",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {
+            "x-dead-letter-exchange": "dlx",
+            "x-dead-letter-routing-key": "q.feature.stego.dlq",
+            "x-message-ttl": 7200000
+          }
+        },
+        {
+          "name": "q.feature.stego.dlq",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {}
+        },
+        {
+          "name": "q.feature.ml_score",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {
+            "x-dead-letter-exchange": "dlx",
+            "x-dead-letter-routing-key": "q.feature.ml_score.dlq",
+            "x-message-ttl": 7200000
+          }
+        },
+        {
+          "name": "q.feature.ml_score.dlq",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {}
+        },
+        {
+          "name": "q.consolidate",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {
+            "x-dead-letter-exchange": "dlx",
+            "x-dead-letter-routing-key": "q.consolidate.dlq",
+            "x-message-ttl": 14400000
+          }
+        },
+        {
+          "name": "q.consolidate.dlq",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {}
+        },
+        {
+          "name": "q.alert.push",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {
+            "x-dead-letter-exchange": "dlx",
+            "x-dead-letter-routing-key": "q.alert.push.dlq",
+            "x-message-ttl": 300000
+          }
+        },
+        {
+          "name": "q.alert.push.dlq",
+          "vhost": "dissipate",
+          "durable": true,
+          "auto_delete": false,
+          "arguments": {}
+        }
+      ],
+      "bindings": [
+        {
+          "source": "ingest.raw",
+          "vhost": "dissipate",
+          "destination": "q.validate",
+          "destination_type": "queue",
+          "routing_key": "observation.raw",
+          "arguments": {}
+        },
+        {
+          "source": "dlx",
+          "vhost": "dissipate",
+          "destination": "q.validate.dlq",
+          "destination_type": "queue",
+          "routing_key": "q.validate.dlq",
+          "arguments": {}
+        },
+        {
+          "source": "dlx",
+          "vhost": "dissipate",
+          "destination": "q.dedup.dlq",
+          "destination_type": "queue",
+          "routing_key": "q.dedup.dlq",
+          "arguments": {}
+        },
+        {
+          "source": "dlx",
+          "vhost": "dissipate",
+          "destination": "q.trust_score.dlq",
+          "destination_type": "queue",
+          "routing_key": "q.trust_score.dlq",
+          "arguments": {}
+        },
+        {
+          "source": "dlx",
+          "vhost": "dissipate",
+          "destination": "q.feature.graph.dlq",
+          "destination_type": "queue",
+          "routing_key": "q.feature.graph.dlq",
+          "arguments": {}
+        },
+        {
+          "source": "dlx",
+          "vhost": "dissipate",
+          "destination": "q.feature.cognitive.dlq",
+          "destination_type": "queue",
+          "routing_key": "q.feature.cognitive.dlq",
+          "arguments": {}
+        },
+        {
+          "source": "dlx",
+          "vhost": "dissipate",
+          "destination": "q.feature.clip.dlq",
+          "destination_type": "queue",
+          "routing_key": "q.feature.clip.dlq",
+          "arguments": {}
+        },
+        {
+          "source": "dlx",
+          "vhost": "dissipate",
+          "destination": "q.feature.stego.dlq",
+          "destination_type": "queue",
+          "routing_key": "q.feature.stego.dlq",
+          "arguments": {}
+        },
+        {
+          "source": "dlx",
+          "vhost": "dissipate",
+          "destination": "q.feature.ml_score.dlq",
+          "destination_type": "queue",
+          "routing_key": "q.feature.ml_score.dlq",
+          "arguments": {}
+        },
+        {
+          "source": "dlx",
+          "vhost": "dissipate",
+          "destination": "q.consolidate.dlq",
+          "destination_type": "queue",
+          "routing_key": "q.consolidate.dlq",
+          "arguments": {}
+        },
+        {
+          "source": "dlx",
+          "vhost": "dissipate",
+          "destination": "q.alert.push.dlq",
+          "destination_type": "queue",
+          "routing_key": "q.alert.push.dlq",
+          "arguments": {}
+        },
+        {
+          "source": "analysis.fanout",
+          "vhost": "dissipate",
+          "destination": "q.dedup",
+          "destination_type": "queue",
+          "routing_key": "",
+          "arguments": {}
+        },
+        {
+          "source": "analysis.fanout",
+          "vhost": "dissipate",
+          "destination": "q.trust_score",
+          "destination_type": "queue",
+          "routing_key": "",
+          "arguments": {}
+        }
+      ],
+      "permissions": [
+        {
+          "user": "dissipate_admin",
+          "vhost": "dissipate",
+          "configure": ".*",
+          "write": ".*",
+          "read": ".*"
+        }
+      ]
+    }
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: RabbitmqCluster
+metadata:
+  name: dissipate-rabbitmq
+  namespace: dissipate-data
+  labels:
+    app: rabbitmq
+    app.kubernetes.io/component: message-broker
+spec:
+  replicas: 1
+
+  image: rabbitmq:4-management
+
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "1Gi"
+    limits:
+      cpu: "2000m"
+      memory: "4Gi"
+
+  persistence:
+    storageClassName: ""   # Use cluster default StorageClass
+    storage: 20Gi          # MVP. Growth: 50Gi per node.
+
+  rabbitmq:
+    additionalConfig: |
+      default_vhost = dissipate
+      management.load_definitions = /etc/rabbitmq/definitions/definitions.json
+      log.console = true
+      log.console.level = warning
+
+    additionalPlugins:
+      - rabbitmq_management
+      - rabbitmq_prometheus
+
+  override:
+    statefulSet:
+      spec:
+        template:
+          spec:
+            containers:
+              - name: rabbitmq
+                volumeMounts:
+                  - name: rabbitmq-definitions
+                    mountPath: /etc/rabbitmq/definitions
+            volumes:
+              - name: rabbitmq-definitions
+                configMap:
+                  name: dissipate-rabbitmq-definitions
+
+  service:
+    type: ClusterIP
+
+  # Operator will create a Secret named dissipate-rabbitmq-default-user
+  # with keys: username, password, host, port, vhost
+  # Applications should read from that Secret, not hardcode credentials.
