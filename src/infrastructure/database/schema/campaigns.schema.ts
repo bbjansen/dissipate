@@ -65,12 +65,12 @@ export const campaigns = pgTable(
     idxScore: index('idx_campaigns_score')
       .on(table.coordinationScore)
       .where(sql`status IN ('confirmed', 'under_review')`),
-    idxPlatforms: index('idx_campaigns_platforms').using('gin').on(table.platforms),
+    idxPlatforms: index('idx_campaigns_platforms').using('gin', table.platforms),
     idxSupersedes: index('idx_campaigns_supersedes')
       .on(table.supersedesId)
       .where(sql`supersedes_id IS NOT NULL`),
-    idxNarratives: index('idx_campaigns_narratives').using('gin').on(table.primaryNarratives),
-    idxHashtags: index('idx_campaigns_hashtags').using('gin').on(table.primaryHashtags),
+    idxNarratives: index('idx_campaigns_narratives').using('gin', table.primaryNarratives),
+    idxHashtags: index('idx_campaigns_hashtags').using('gin', table.primaryHashtags),
     idxTimeRange: index('idx_campaigns_time_range').on(table.firstActivityAt, table.lastActivityAt),
   }),
 );

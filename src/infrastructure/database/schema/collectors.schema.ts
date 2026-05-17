@@ -64,7 +64,7 @@ export const collectors = pgTable(
     idxOverlap: index('idx_collectors_overlap')
       .on(table.overlapScore)
       .where(sql`overlap_score > 0.5`),
-    idxPlatforms: index('idx_collectors_platforms').using('gin').on(table.platformsCovered),
+    idxPlatforms: index('idx_collectors_platforms').using('gin', table.platformsCovered),
     idxDeleted: index('idx_collectors_deleted')
       .on(table.deletedAt)
       .where(sql`deleted_at IS NOT NULL`),

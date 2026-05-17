@@ -39,7 +39,7 @@ export const eventsLog = pgTable(
     idxCollector: index('idx_events_collector').on(table.collectorId, table.receivedAt),
     idxPlatformPost: index('idx_events_platform_post')
       .on(table.platform, table.platformPostId, table.receivedAt),
-    idxPayloadHash: index('idx_events_payload_hash').using('hash').on(table.payloadHash),
+    idxPayloadHash: index('idx_events_payload_hash').using('hash', table.payloadHash),
     idxEventType: index('idx_events_type').on(table.eventType, table.receivedAt),
   }),
 );

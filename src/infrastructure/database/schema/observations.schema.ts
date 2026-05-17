@@ -102,9 +102,10 @@ export const observations = pgTable(
     // TimescaleDB requires the partition key (observed_at) in the PK.
     pk: { columns: [table.observationId, table.observedAt] },
 
-    // Unique: one canonical record per platform post
+    // Unique: one canonical record per platform post.
+    // observed_at must be included: TimescaleDB requires the partition key in all unique indexes.
     uqPlatformPost: uniqueIndex('uq_observations_platform_post')
-      .on(table.platform, table.platformPostId),
+      .on(table.platform, table.platformPostId, table.observedAt),
 
     // B-tree indexes
     idxPlatformAuthor: index('idx_obs_platform_author')
@@ -126,21 +127,16 @@ export const observations = pgTable(
       .on(table.deletedAt)
       .where(sql`deleted_at IS NOT NULL`),
     idxTextHash: index('idx_obs_text_hash')
-      .using('hash')
-      .on(table.textHash),
+      .using('hash', table.textHash),
     idxAuthorTime: index('idx_obs_author_time')
       .on(table.platformAuthorId, table.observedAt),
     idxCollector: index('idx_obs_collector')
       .on(table.firstCollectorId),
 
     // GIN indexes for array and trigram search
-    idxHashtags: index('idx_obs_hashtags').using('gin').on(table.hashtags),
-    idxUrls: index('idx_obs_urls').using('gin').on(table.urls),
+    idxHashtags: index('idx_obs_hashtags').using('gin', table.hashtags),
+    idxUrls: index('idx_obs_urls').using('gin', table.urls),
     idxTextTrgm: index('idx_obs_text_trgm')
-      .using('gin')
-      .on(sql`text_excerpt gin_trgm_ops`),
-    idxPlatformData: index('idx_obs_platform_data')
-      .using('gin')
-      .on(sql`platform_data jsonb_path_ops`),
+      .using('gin', sql`text_excerpt gin_trgm_ops`),
   }),
 );
