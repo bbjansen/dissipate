@@ -31,6 +31,7 @@ export class CollectorRateLimiter {
     }
 
     await this.redis.zadd(key, now, `${now}-${Math.random()}`);
+    await this.redis.expire(key, 120); // 2× window for cleanup
     return { allowed: true };
   }
 }

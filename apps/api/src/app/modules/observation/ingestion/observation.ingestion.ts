@@ -1,5 +1,5 @@
 import { Injectable, Logger, Inject } from '@nestjs/common';
-import { sql } from 'drizzle-orm';
+import { sql, and, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { ObservationValidator } from '../validators/observation.validator';
 import { ObservationDedupChecker } from '../dedup/observation-dedup.checker';
@@ -39,8 +39,12 @@ export class ObservationIngestion {
       return { index, status: 'rejected', observation_id: null, rejection_code: validationResult.rejection_code ?? null };
     }
 
-    const { isDuplicate, contentHash } = await this.dedupChecker.check(item.platform, item.platform_post_id);
+    const { isDuplicate, contentHash } = await this.dedupChecker.check(item.platform, item.platform_author_id, item.platform_post_id);
     const receivedAt = new Date().toISOString();
+
+    // Strip plaintext fields before storing in raw_payload (privacy invariant)
+    const { text_excerpt, cc_citing, ...safePayload } = item;
+    void text_excerpt; void cc_citing;
 
     // spec §9.1: event insert + observation insert + outbox insert MUST be atomic
     const { eventId, observationId } = await this.db.transaction(async (tx) => {
@@ -53,7 +57,7 @@ export class ObservationIngestion {
         payload_hash: contentHash,
         payload_size: JSON.stringify(item).length,
         deduplicated: isDuplicate,
-        raw_payload: item as unknown as Record<string, unknown>,
+        raw_payload: safePayload as unknown as Record<string, unknown>,
       }).returning();
 
       let obsId: string | null = null;
@@ -80,6 +84,8 @@ export class ObservationIngestion {
           cc_sentiment: item.cc_sentiment,
           cascade_depth: item.cascade_depth ?? 0,
           cascade_root_id: item.cascade_root_id,
+          reply_to_id: item.reply_to_id ?? null,
+          repost_of_id: item.repost_of_id ?? null,
           likes: item.likes,
           reposts: item.reposts,
           replies: item.replies,
@@ -104,7 +110,7 @@ export class ObservationIngestion {
             last_seen_at: sql`now()`,
             updated_at: sql`now()`,
           })
-          .where(sql`${observations.platform} = ${item.platform} AND ${observations.platform_post_id} = ${item.platform_post_id}`);
+          .where(and(eq(observations.platform, item.platform), eq(observations.platform_post_id, item.platform_post_id)));
       }
 
       // 3. Insert outbox row (ensures at-least-once delivery even if broker is down at publish time)

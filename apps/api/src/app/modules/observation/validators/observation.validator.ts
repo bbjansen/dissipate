@@ -15,8 +15,11 @@ const MAX_PLATFORM_DATA_BYTES = 4096;
 export class ObservationValidator {
   validate(item: ObservationItemDto): ValidationResult {
     // Stage 4b: dp_epsilon NOT NULL (privacy invariant)
-    if (item.dp_epsilon == null || item.dp_epsilon < 0.1) {
+    if (item.dp_epsilon == null) {
       return { valid: false, rejection_code: 'DP_EPSILON_MISSING' };
+    }
+    if (item.dp_epsilon < 0.1 || item.dp_epsilon > 10.0) {
+      return { valid: false, rejection_code: 'DP_EPSILON_OUT_OF_RANGE' };
     }
 
     // Stage 4a: HMAC format check for all pseudonymized IDs

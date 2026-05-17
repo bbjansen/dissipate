@@ -5,4 +5,5 @@ export const REDIS_CONNECTION = Symbol('REDIS_CONNECTION');
 export const EXCHANGE = {
   INGEST_RAW:   'ingest.raw',
   INGEST_VALID: 'ingest.valid',
+  DELETION:     'dissipate.deletion',
 } as const;

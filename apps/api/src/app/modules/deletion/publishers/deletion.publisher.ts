@@ -9,6 +9,6 @@ export class DeletionPublisher {
   constructor(private readonly amqp: AmqpConnection) {}
 
   async publish(message: DeletionEventMessage): Promise<void> {
-    await this.amqp.publish(EXCHANGE.INGEST_RAW, 'system.gdpr_deletion', message, { persistent: true });
+    await this.amqp.publish(EXCHANGE.DELETION, 'system.gdpr_deletion', message, { persistent: true });
   }
 }

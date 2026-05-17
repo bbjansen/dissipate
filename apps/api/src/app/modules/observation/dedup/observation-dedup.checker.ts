@@ -18,9 +18,9 @@ export class ObservationDedupChecker {
     private readonly eventRepo: EventRepository,
   ) {}
 
-  async check(platform: string, platformPostId: string): Promise<DedupResult> {
+  async check(platform: string, platformAuthorId: string, platformPostId: string): Promise<DedupResult> {
     const contentHash = createHash('sha256')
-      .update(`${platform}:${platformPostId}`)
+      .update(`${platform}:${platformAuthorId}:${platformPostId}`)
       .digest('hex');
     const cacheKey = `dedup:${contentHash}`;
 

@@ -26,6 +26,7 @@ const mockRedis = {
   zadd: async () => 1,
   zcard: async () => 0,
   zremrangebyscore: async () => 0,
+  expire: async () => 1,
 };
 
 const TEST_COLLECTOR_ID = '00000000-0000-0000-0000-000000000001';

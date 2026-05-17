@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { CollectorRateLimiter } from '../../src/app/modules/collector-auth/rate-limiter/collector-rate-limiter';
 
-const mockRedis = { zadd: vi.fn(), zcard: vi.fn(), zremrangebyscore: vi.fn() };
+const mockRedis = { zadd: vi.fn(), zcard: vi.fn(), zremrangebyscore: vi.fn(), expire: vi.fn() };
 
 describe('CollectorRateLimiter', () => {
   let limiter: CollectorRateLimiter;

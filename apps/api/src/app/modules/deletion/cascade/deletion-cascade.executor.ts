@@ -25,13 +25,21 @@ export class DeletionCascadeExecutor {
     const rows = (holdResult as any).rows;
     const regulatory_hold: boolean = rows?.[0]?.regulatory_hold ?? false;
 
-    // Soft-delete observations where first_collector_id = collectorId AND collector_count = 1
-    const softDeleteResult = await this.db.execute(
-      sql`UPDATE observations SET deleted_at = now(), deletion_reason = 'gdpr_erasure'
-          WHERE first_collector_id = ${collectorId} AND collector_count = 1 AND deleted_at IS NULL
-          RETURNING observation_id`,
-    );
-    const softCount = (softDeleteResult as any).rows?.length ?? 0;
+    let softCount = 0;
+    if (immediate) {
+      await this.db.execute(
+        sql`DELETE FROM observations
+            WHERE first_collector_id = ${collectorId} AND collector_count = 1`,
+      );
+    } else {
+      // Soft-delete observations where first_collector_id = collectorId AND collector_count = 1
+      const softDeleteResult = await this.db.execute(
+        sql`UPDATE observations SET deleted_at = now(), deletion_reason = 'gdpr_erasure'
+            WHERE first_collector_id = ${collectorId} AND collector_count = 1 AND deleted_at IS NULL
+            RETURNING observation_id`,
+      );
+      softCount = (softDeleteResult as any).rows?.length ?? 0;
+    }
 
     // Tombstone events: replace collector_id with zero UUID, null out raw_payload
     const tombstoneResult = await this.db.execute(
