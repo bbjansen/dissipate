@@ -14,16 +14,16 @@ async function seed(): Promise<void> {
   const pool = new Pool({ connectionString: process.env['DATABASE_URL'] });
 
   console.log('[seed] Inserting test collectors...');
-  const apiKeyHash = createHash('sha256').update('test-api-key-tier2').digest('hex');
+  const collectorHash = createHash('sha256').update('test-api-key-tier2').digest('hex');
   await pool.query(`
-    INSERT INTO collectors (collector_id, api_key_hash, tier, trust_score, active)
+    INSERT INTO collectors (collector_id, collector_hash, trust_tier, trust_score, active)
     VALUES
-      ('00000000-0000-0000-0000-000000000001', $1, 'tier2', 1.0, true),
+      ('00000000-0000-0000-0000-000000000001', $1, 'trusted', 1.0, true),
       ('00000000-0000-0000-0000-000000000002',
         encode(digest('test-api-key-tier3', 'sha256'), 'hex'),
-        'tier3', 0.8, true)
-    ON CONFLICT DO NOTHING
-  `, [apiKeyHash]);
+        'verified', 0.8, true)
+    ON CONFLICT (collector_hash) DO NOTHING
+  `, [collectorHash]);
 
   console.log('[seed] Integration test data seeded successfully');
   await pool.end();

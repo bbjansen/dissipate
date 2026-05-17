@@ -1,61 +1,22 @@
-# Root compose — app-layer services only.
-# Data layer (Postgres, Redis, RabbitMQ) inherited from infra/docker-compose/docker-compose.yml
-
-include:
-  - infra/docker-compose/docker-compose.yml
+# docker-compose.yml
+version: '3.9'
 
 services:
-  api:
-    build:
-      context: apps/api
-      dockerfile: Dockerfile.dev
-    ports:   ["3000:3000"]
-    env_file: [.env]
+  db:
+    image: timescale/timescaledb-ha:pg16
     environment:
-      POSTGRES_HOST: timescaledb
-      REDIS_URL:     redis://redis:6379
-      RABBITMQ_URL:  amqp://dissipate:change_me@rabbitmq:5672
-    depends_on: [timescaledb, redis, rabbitmq]
+      POSTGRES_DB: dissipate_dev
+      POSTGRES_USER: dissipate
+      POSTGRES_PASSWORD: dissipate_dev
+    ports:
+      - '5432:5432'
     volumes:
-      - ./apps/api:/app
-      - /app/node_modules
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U dissipate -d dissipate_dev']
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
-  websocket-gateway:
-    build:
-      context: apps/websocket-gateway
-      dockerfile: Dockerfile.dev
-    ports:   ["3001:3001"]
-    env_file: [.env]
-    environment:
-      REDIS_URL:    redis://redis:6379
-      RABBITMQ_URL: amqp://dissipate:change_me@rabbitmq:5672
-    depends_on: [redis, rabbitmq]
-
-  dashboard:
-    build:
-      context: apps/dashboard
-      dockerfile: Dockerfile.dev
-    ports:   ["4000:4000"]
-    env_file: [.env]
-    environment:
-      API_URL: http://api:3000
-
-  analysis-worker:
-    build:
-      context: services/analysis
-      dockerfile: Dockerfile.dev
-    env_file: [.env]
-    environment:
-      POSTGRES_HOST: timescaledb
-      RABBITMQ_URL:  amqp://dissipate:change_me@rabbitmq:5672
-    depends_on: [timescaledb, rabbitmq]
-
-  campaign-detection:
-    build:
-      context: services/campaign-detection
-      dockerfile: Dockerfile.dev
-    env_file: [.env]
-    environment:
-      POSTGRES_HOST: timescaledb
-      RABBITMQ_URL:  amqp://dissipate:change_me@rabbitmq:5672
-    depends_on: [timescaledb, rabbitmq]
+volumes:
+  pgdata:

@@ -28,7 +28,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gin;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- Idempotent: CREATE IF NOT EXISTS hypertables
-SELECT create_hypertable('events',       'received_at', chunk_time_interval => INTERVAL '1 day',  if_not_exists => true);
+SELECT create_hypertable('events_log', 'received_at', chunk_time_interval => INTERVAL '1 day', if_not_exists => true);
 SELECT create_hypertable('observations', 'observed_at', chunk_time_interval => INTERVAL '7 days', if_not_exists => true);
 
 -- NOTE: Compression policies are a Stage 2 concern per ADR-002 (§"Stage 1: No compression yet").

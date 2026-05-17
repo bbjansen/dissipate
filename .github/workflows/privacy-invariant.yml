@@ -1,0 +1,73 @@
+# .github/workflows/privacy-invariant.yml
+name: Privacy Invariant CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+
+jobs:
+  privacy-invariant:
+    name: Privacy Invariant Verification
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: timescale/timescaledb-ha:pg16
+        env:
+          POSTGRES_DB: dissipate_test
+          POSTGRES_USER: dissipate
+          POSTGRES_PASSWORD: dissipate_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dissipate -d dissipate_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://dissipate:dissipate_test_password@localhost:5432/dissipate_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install PostgreSQL extensions
+        run: |
+          psql "$DATABASE_URL" -c "CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"
+          psql "$DATABASE_URL" -c "CREATE EXTENSION IF NOT EXISTS vector;"
+          psql "$DATABASE_URL" -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
+          psql "$DATABASE_URL" -c "CREATE EXTENSION IF NOT EXISTS btree_gin;"
+          psql "$DATABASE_URL" -c "CREATE EXTENSION IF NOT EXISTS pgcrypto;"
+
+      - name: Apply migrations
+        run: DATABASE_URL="$DATABASE_URL" bash src/infrastructure/database/migrations/apply-migration.sh
+
+      - name: Apply HNSW indexes
+        run: psql "$DATABASE_URL" -f src/infrastructure/database/migrations/0002_hnsw_indexes.sql
+
+      - name: Apply retention policies
+        run: psql "$DATABASE_URL" -f src/infrastructure/database/migrations/0003_retention_policies.sql
+
+      - name: Seed test data
+        run: npm run db:seed:test
+
+      - name: Privacy invariant checks
+        run: |
+          npm run test:privacy:no-raw-text
+          npm run test:privacy:no-raw-embeddings
+          npm run test:privacy:no-hmac-keys
+          npm run test:privacy:pseudonymized-ids
+
+      - name: Run privacy invariant tests
+        run: npx vitest run src/infrastructure/database/privacy-invariant.test.ts
