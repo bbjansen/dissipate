@@ -1,0 +1,74 @@
+# infra/k8s/data/redis-ephemeral-deployment.yaml
+# No PVC. No AOF. allkeys-lru eviction.
+# Serves Socket.IO adapter, rate limits, and score cache.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-ephemeral
+  namespace: dissipate-data
+  labels:
+    app: redis-ephemeral
+    app.kubernetes.io/component: cache
+    dissipate.io/persistence: "false"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis-ephemeral
+  template:
+    metadata:
+      labels:
+        app: redis-ephemeral
+    spec:
+      containers:
+        - name: redis
+          image: redis:7.2-alpine
+          command:
+            - redis-server
+            - --appendonly
+            - "no"
+            - --save
+            - ""
+            - --maxmemory
+            - "2gb"
+            - --maxmemory-policy
+            - "allkeys-lru"
+          ports:
+            - containerPort: 6379
+              name: redis
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "1000m"
+              memory: "4Gi"
+          livenessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          # No volumeMounts: data is intentionally ephemeral
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-ephemeral
+  namespace: dissipate-data
+  labels:
+    app: redis-ephemeral
+spec:
+  selector:
+    app: redis-ephemeral
+  ports:
+    - port: 6379
+      targetPort: 6379
+      name: redis
+  type: ClusterIP
