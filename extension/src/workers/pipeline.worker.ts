@@ -1,24 +1,47 @@
 /// <reference lib="webworker" />
 import { LocalSQLiteStore } from './storage/local-sqlite.store';
+import { LocalObservationRepo } from '../repositories/local-observation.repo';
+import { LocalAccountRepo } from '../repositories/local-account.repo';
+import type { StoredObservation } from '../shared/types/observation.types';
 
-const store = new LocalSQLiteStore();
+let obsRepo: LocalObservationRepo;
+let accountRepo: LocalAccountRepo;
 let ready = false;
 
 async function init(): Promise<void> {
-  await store.initialize();
+  const store = await LocalSQLiteStore.open();
+  obsRepo = new LocalObservationRepo(store);
+  accountRepo = new LocalAccountRepo(store);
   ready = true;
-  self.postMessage({ type: 'WORKER_READY' });
+  self.postMessage({ type: 'READY' });
 }
 
-self.addEventListener('message', async (event: MessageEvent) => {
+self.onmessage = async (event: MessageEvent) => {
+  const { type, payload } = event.data as { type: string; payload: Record<string, unknown> };
+
+  if (type === 'INIT') {
+    await init();
+    return;
+  }
+
   if (!ready) {
     self.postMessage({ type: 'WORKER_NOT_READY' });
     return;
   }
-  // Message routing added in Task 3 (repository layer)
-  void event;
-});
 
+  if (type === 'OBSERVATION_BATCH') {
+    const observations = payload['observations'] as StoredObservation[];
+    for (const obs of observations) {
+      await obsRepo.upsert(obs);
+    }
+    self.postMessage({ type: 'BATCH_STORED', count: observations.length });
+    return;
+  }
+
+  self.postMessage({ type: 'UNKNOWN_MESSAGE', originalType: type });
+};
+
+// Auto-init on worker startup
 init().catch(err => {
   self.postMessage({ type: 'WORKER_INIT_ERROR', error: String(err) });
 });
