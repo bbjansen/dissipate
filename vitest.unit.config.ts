@@ -2,6 +2,16 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  esbuild: {
+    target: 'es2022',
+    // NestJS uses experimental decorators (legacy TypeScript metadata)
+    tsconfigRaw: {
+      compilerOptions: {
+        experimentalDecorators: true,
+        emitDecoratorMetadata: true,
+      },
+    },
+  },
   test: {
     globals: true,
     environment: 'node',
