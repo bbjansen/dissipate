@@ -1,0 +1,27 @@
+{
+  "name": "dissipate",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "build":     "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint":      "pnpm -r lint",
+    "test":      "pnpm -r test",
+    "test:int":  "docker compose -f tests/integration/docker-compose.test.yml up --abort-on-container-exit --exit-code-from test-runner"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "8.32.0",
+    "@typescript-eslint/parser":        "8.32.0",
+    "@types/pg":                        "8.11.11",
+    "drizzle-orm":                      "0.43.1",
+    "eslint":                           "9.27.0",
+    "pg":                               "8.14.1",
+    "tsx":                              "4.19.2",
+    "typescript":                       "5.8.3",
+    "vitest":                           "3.2.2"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  }
+}

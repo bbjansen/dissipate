@@ -1,0 +1,61 @@
+# Root compose — app-layer services only.
+# Data layer (Postgres, Redis, RabbitMQ) inherited from infra/docker-compose/docker-compose.yml
+
+include:
+  - infra/docker-compose/docker-compose.yml
+
+services:
+  api:
+    build:
+      context: apps/api
+      dockerfile: Dockerfile.dev
+    ports:   ["3000:3000"]
+    env_file: [.env]
+    environment:
+      POSTGRES_HOST: timescaledb
+      REDIS_URL:     redis://redis:6379
+      RABBITMQ_URL:  amqp://dissipate:change_me@rabbitmq:5672
+    depends_on: [timescaledb, redis, rabbitmq]
+    volumes:
+      - ./apps/api:/app
+      - /app/node_modules
+
+  websocket-gateway:
+    build:
+      context: apps/websocket-gateway
+      dockerfile: Dockerfile.dev
+    ports:   ["3001:3001"]
+    env_file: [.env]
+    environment:
+      REDIS_URL:    redis://redis:6379
+      RABBITMQ_URL: amqp://dissipate:change_me@rabbitmq:5672
+    depends_on: [redis, rabbitmq]
+
+  dashboard:
+    build:
+      context: apps/dashboard
+      dockerfile: Dockerfile.dev
+    ports:   ["4000:4000"]
+    env_file: [.env]
+    environment:
+      API_URL: http://api:3000
+
+  analysis-worker:
+    build:
+      context: services/analysis
+      dockerfile: Dockerfile.dev
+    env_file: [.env]
+    environment:
+      POSTGRES_HOST: timescaledb
+      RABBITMQ_URL:  amqp://dissipate:change_me@rabbitmq:5672
+    depends_on: [timescaledb, rabbitmq]
+
+  campaign-detection:
+    build:
+      context: services/campaign-detection
+      dockerfile: Dockerfile.dev
+    env_file: [.env]
+    environment:
+      POSTGRES_HOST: timescaledb
+      RABBITMQ_URL:  amqp://dissipate:change_me@rabbitmq:5672
+    depends_on: [timescaledb, rabbitmq]

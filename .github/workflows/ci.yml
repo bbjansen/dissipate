@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-typecheck:
+    name: Lint & Type Check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.10.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Type check
+        run: pnpm typecheck
+
+  unit-tests-ts:
+    name: Unit Tests (TypeScript)
+    runs-on: ubuntu-24.04
+    needs: lint-typecheck
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.10.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build libs
+        run: |
+          pnpm --filter @dissipate/domain build
+          pnpm --filter @dissipate/queues build
+          pnpm --filter @dissipate/crypto build
+
+      - name: Run tests
+        run: pnpm test
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-ts
+          path: coverage/
+
+  unit-tests-python:
+    name: Unit Tests (Python)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dissipate-shared
+        run: pip install -e services/shared
+
+      - name: Run Python tests
+        run: python -m pytest services/shared/tests/ -v
+
+  privacy-invariant-tests:
+    name: Privacy Invariant Tests
+    runs-on: ubuntu-24.04
+    needs: [unit-tests-ts]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.10.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Privacy invariant checks
+        run: |
+          if grep -rn "HMAC_SERVER_KEY\|hmacKey\s*=" apps/ --include="*.ts" | grep -v "process.env" | grep -v "\.spec\.ts"; then
+            echo "FAIL: HMAC key hardcoded" && exit 1
+          fi
+          if grep -rn "raw_text\s*:" apps/ --include="*.ts" | grep -v "\/\/" | grep -v "\.spec\.ts"; then
+            echo "FAIL: raw_text field found in app code" && exit 1
+          fi
+          if grep -rn "\.embedding\s*=" apps/ --include="*.ts" | grep -v "dp_epsilon" | grep -v "\.spec\.ts"; then
+            echo "FAIL: embedding stored without dp_epsilon check" && exit 1
+          fi
+          if ! grep -r "dp_epsilon" libs/domain/src/ --include="*.ts"; then
+            echo "FAIL: dp_epsilon not in domain types" && exit 1
+          fi
+          if grep -rn "platform_author_id.*uuid\|pseudonym.*uuid" apps/ --include="*.ts" | grep -v "\.spec\.ts"; then
+            echo "FAIL: UUID used as pseudonym instead of HMAC hex" && exit 1
+          fi
+          echo "PASS: all privacy invariants satisfied"
