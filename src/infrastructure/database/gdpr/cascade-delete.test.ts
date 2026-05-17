@@ -11,6 +11,9 @@ describe('gdprCascadeDelete', () => {
   beforeAll(async () => {
     await runTestSeed();
     const db = getDb();
+    // Clean up any prior test deletion_log entries for idempotency
+    await db.execute(sql`DELETE FROM deletion_log WHERE request_reference IN ('DSAR-2026-001', 'HOLD-TEST-001')`);
+    await db.execute(sql`DELETE FROM collectors WHERE collector_hash = 'held-collector-hmac-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'`);
     const result = await db.execute(sql`
       SELECT collector_id FROM collectors
       WHERE collector_hash = 'test-collector-hmac-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'

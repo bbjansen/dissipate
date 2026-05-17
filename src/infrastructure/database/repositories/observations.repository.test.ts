@@ -1,15 +1,21 @@
 // src/infrastructure/database/repositories/observations.repository.test.ts
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { closeDb } from '../connection';
+import { closeDb, getDb } from '../connection';
 import { ObservationsRepository } from './observations.repository';
 import { runTestSeed } from '../seed/test-seed';
+import { sql } from 'drizzle-orm';
 
 const repo = new ObservationsRepository();
 const TEST_AUTHOR_ID = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 const TEST_PLATFORM = 'x_twitter' as const;
 
 describe('ObservationsRepository', () => {
-  beforeAll(async () => { await runTestSeed(); });
+  beforeAll(async () => {
+    await runTestSeed();
+    // Clean up any prior findByTextHash test data to ensure idempotency
+    const db = getDb();
+    await db.execute(sql`DELETE FROM observations WHERE platform_post_id = 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'`);
+  });
   afterAll(async () => { await closeDb(); });
 
   it('findByAuthor returns observations for a given author + platform', async () => {
