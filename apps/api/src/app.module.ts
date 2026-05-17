@@ -1,0 +1,27 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { ingestionConfigSchema } from './config/ingestion-config.schema';
+import { InfrastructureModule } from './app/modules/infrastructure/infrastructure.module';
+import { HealthModule } from './app/modules/health/health.module';
+import { ObservationModule } from './app/modules/observation/observation.module';
+import { DeletionModule } from './app/modules/deletion/deletion.module';
+import { CollectorAuthModule } from './app/modules/collector-auth/collector-auth.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validate: (config) => {
+        const parsed = ingestionConfigSchema.safeParse(config);
+        if (!parsed.success) throw new Error(parsed.error.toString());
+        return parsed.data;
+      },
+    }),
+    InfrastructureModule,
+    HealthModule,
+    CollectorAuthModule,
+    ObservationModule,
+    DeletionModule,
+  ],
+})
+export class AppModule {}

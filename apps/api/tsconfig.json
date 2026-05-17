@@ -1,8 +1,12 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "module": "CommonJS",
+    "moduleResolution": "node",
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true
+    "emitDecoratorMetadata": true,
+    "rootDir": "../..",
+    "paths": {}
   },
-  "include": ["src/**/*", "tests/**/*", "../../libs/**/*"]
+  "include": ["src/**/*", "tests/**/*", "vitest.config.ts", "../../infrastructure/**/*", "../../libs/**/*"]
 }
