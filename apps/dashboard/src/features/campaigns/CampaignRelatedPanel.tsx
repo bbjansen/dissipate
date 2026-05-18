@@ -15,6 +15,8 @@ interface Props {
   /** Narratives/hashtags of the current campaign, for highlighting shared items */
   currentNarratives?: string[] | null
   currentHashtags?: string[] | null
+  /** Current campaign ID for the compare feature */
+  currentCampaignId?: string
 }
 
 export function CampaignRelatedPanel({
@@ -22,6 +24,7 @@ export function CampaignRelatedPanel({
   isLoading,
   currentNarratives,
   currentHashtags,
+  currentCampaignId,
 }: Props) {
   if (isLoading) {
     return (
@@ -141,6 +144,15 @@ export function CampaignRelatedPanel({
                   <span className="rounded bg-gray-700 px-1.5 py-0.5 text-[10px] font-medium text-gray-300">
                     {simPct}% match
                   </span>
+                  {currentCampaignId && (
+                    <Link
+                      href={`/campaigns/compare?a=${currentCampaignId}&b=${related.campaign_id}`}
+                      onClick={e => e.stopPropagation()}
+                      className="rounded bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-400 ring-1 ring-cyan-500/20 hover:bg-cyan-500/20 transition-colors"
+                    >
+                      Compare
+                    </Link>
+                  )}
                 </div>
               </div>
 

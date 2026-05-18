@@ -148,6 +148,7 @@ export default function CampaignDetailView() {
           isLoading={isLoadingRelated}
           currentNarratives={campaign.primary_narratives}
           currentHashtags={campaign.primary_hashtags}
+          currentCampaignId={id}
         />
       </div>
 
