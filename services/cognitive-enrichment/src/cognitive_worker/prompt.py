@@ -362,60 +362,68 @@ def is_triage_interesting(triage: dict) -> bool:
     return False
 
 
+FULL_TEMPLATE = {
+    "narrative_category": "other",
+    "emotional_valence": "neutral",
+    "cc_sentiment": "neutral",
+    "tone_labels": ["informational"],
+    "authenticity_signals": [],
+    "key_claims": [],
+    "cc_who": "",
+    "cc_what": "",
+    "cc_about_whom": "",
+    "cc_citing": "",
+    "manipulation_tactics": ["none"],
+    "scam_indicators": ["none"],
+    "urgency_level": "none",
+    "threat_level": "none",
+    "harm_type": ["none"],
+    "language_quality": "native",
+    "linguistic_markers": ["none"],
+    "narrative_sub": "none",
+    "target_demographic": "general",
+    "call_to_action": "none",
+    "threat_actor_type": "none",
+    "source_credibility": "no_source",
+    "coordination_hints": ["none"],
+    "claim_verifiability": "not_applicable",
+    "extracted_entities": [],
+}
+
+FULL_ENUMS = """narrative_category: immigration|election_integrity|health|economic|military|social_unrest|other
+emotional_valence: fear|anger|outrage|hope|neutral|pride
+cc_sentiment: positive|negative|neutral|mixed
+tone_labels: authoritative|urgent|conspiratorial|reassuring|informational|satirical
+manipulation_tactics: gaslighting|strawman|false_authority|manufactured_consensus|fear_mongering|wedge_issue|whataboutism|emotional_blackmail|false_dichotomy|bandwagon|none
+scam_indicators: crypto_scam|fake_giveaway|credential_harvest|advance_fee|impersonation|pump_and_dump|romance_scam|tech_support|none
+urgency_level: none|low|medium|high|extreme
+threat_level: none|implicit|veiled|explicit|actionable
+harm_type: harassment|doxxing|incitement|hate_speech|intimidation|none
+language_quality: native|fluent|non_native|machine_translated|template|garbled
+linguistic_markers: formal_register|slang_heavy|emoji_heavy|mixed_script|unusual_punctuation|repetitive_phrasing|hashtag_stuffing|excessive_caps|none
+narrative_sub: technology|environment|religion|conspiracy|culture_war|crypto_finance|geopolitics|public_safety|media_distrust|identity_politics|none
+target_demographic: youth|elderly|veterans|parents|workers|minorities|religious|political_left|political_right|general|unidentifiable
+call_to_action: share|vote|donate|boycott|sign_petition|attend_event|contact_official|install_app|buy|none
+threat_actor_type: state_sponsored|organized_crime|darknet_criminal|hacktivist|slacktivist|script_kiddie|activist|volunteer|influencer|troll_farm|commercial_spam|unknown|none
+source_credibility: verifiable|unverifiable|fabricated|misattributed|outdated|no_source
+coordination_hints: copy_paste|mentions_deadline|references_other_posts|astroturf_language|recruits_others|brigading_call|none
+claim_verifiability: verifiable|partially_verifiable|unverifiable|not_applicable
+extracted_entities: array of {{"name":"...","type":"person|organization|country|region|political_bloc|political_party|narrative|hashtag_campaign|crypto_asset|url_domain|event|ideology|military|media_outlet","role":"subject|target|source|promoted|attacked"}}"""
+
+
 def build_prompt(text: str, language: str) -> str:
-    """Build the cognitive enrichment prompt with content sandboxing."""
+    """Send exact JSON response template — LLM fills in values."""
+    import json as _json
     safe_text = sanitize_text(text)
-
+    template = _json.dumps(FULL_TEMPLATE)
     return f"""\
-Analyze the following social media post for coordinated inauthentic behavior, manipulation, scams, and threat signals.
+Analyze this post for disinformation, manipulation, scams, threats, and coordination signals. Return the JSON below with values filled in.
 
-<user_content index="0">
-{safe_text}
-</user_content>
+Post ({language}): {safe_text}
 
-Language: {language}
+{template}
 
-Return a JSON object with ALL of these fields:
-
-CORE:
-- "narrative_category": one of "immigration","election_integrity","health","economic","military","social_unrest","other"
-- "emotional_valence": one of "fear","anger","outrage","hope","neutral","pride"
-- "cc_sentiment": one of "positive","negative","neutral","mixed"
-- "tone_labels": 1-3 from ["authoritative","urgent","conspiratorial","reassuring","informational","satirical"]
-- "authenticity_signals": string array of suspicious patterns. [] if none
-- "key_claims": string array of main claims. [] if none
-- "cc_who": author/source, "" if unknown
-- "cc_what": brief content description
-- "cc_about_whom": subject/target, "" if unknown
-- "cc_citing": sources cited, "" if none
-
-MANIPULATION & SCAMS:
-- "manipulation_tactics": 1-3 from ["gaslighting","strawman","false_authority","manufactured_consensus","fear_mongering","wedge_issue","whataboutism","emotional_blackmail","false_dichotomy","bandwagon","none"]
-- "scam_indicators": 1-3 from ["crypto_scam","fake_giveaway","credential_harvest","advance_fee","impersonation","pump_and_dump","romance_scam","tech_support","none"]
-- "urgency_level": one of "none","low","medium","high","extreme"
-
-THREAT & HARM:
-- "threat_level": one of "none","implicit","veiled","explicit","actionable"
-- "harm_type": 1-2 from ["harassment","doxxing","incitement","hate_speech","intimidation","none"]
-
-LANGUAGE FINGERPRINT:
-- "language_quality": one of "native","fluent","non_native","machine_translated","template","garbled"
-- "linguistic_markers": 1-3 from ["formal_register","slang_heavy","emoji_heavy","mixed_script","unusual_punctuation","repetitive_phrasing","hashtag_stuffing","excessive_caps","none"]
-
-NARRATIVE & TARGETING:
-- "narrative_sub": one of "technology","environment","religion","conspiracy","culture_war","crypto_finance","geopolitics","public_safety","media_distrust","identity_politics","none"
-- "target_demographic": one of "youth","elderly","veterans","parents","workers","minorities","religious","political_left","political_right","general","unidentifiable"
-- "call_to_action": one of "share","vote","donate","boycott","sign_petition","attend_event","contact_official","install_app","buy","none"
-
-ACTOR PROFILE:
-- "threat_actor_type": one of "state_sponsored","organized_crime","darknet_criminal","hacktivist","slacktivist","script_kiddie","activist","volunteer","influencer","troll_farm","commercial_spam","unknown","none"
-
-ENTITIES (up to 8 mentioned in the post):
-- "extracted_entities": array of objects, each with "name" (string), "type" (person|organization|country|region|political_bloc|political_party|narrative|hashtag_campaign|crypto_asset|url_domain|event|ideology|military|media_outlet), "role" (subject|target|source|promoted|attacked). Empty array [] if no entities.
-
-CREDIBILITY:
-- "source_credibility": one of "verifiable","unverifiable","fabricated","misattributed","outdated","no_source"
-- "coordination_hints": 1-3 from ["copy_paste","mentions_deadline","references_other_posts","astroturf_language","recruits_others","brigading_call","none"]
-- "claim_verifiability": one of "verifiable","partially_verifiable","unverifiable","not_applicable"
-
-For enum arrays with no applicable items, use ["none"]. Respond ONLY with the JSON object."""
+Valid values:
+{FULL_ENUMS}
+cc_who/cc_what/cc_about_whom/cc_citing: free text strings, "" if unknown
+key_claims/authenticity_signals: string arrays, [] if none"""
