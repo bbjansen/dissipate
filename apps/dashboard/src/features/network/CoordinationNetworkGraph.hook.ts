@@ -21,22 +21,29 @@ export function useCoordinationGraph({ containerRef, dto, onNodeSelect }: Option
 
     if (graph.order === 0) return
 
-    // Assign random initial positions then run layout
     graph.forEachNode((node) => {
       graph.setNodeAttribute(node, 'x', Math.random() * 100)
       graph.setNodeAttribute(node, 'y', Math.random() * 100)
     })
     forceAtlas2.assign(graph, {
-      iterations: 150,
-      settings: { gravity: 0.1, scalingRatio: 2 },
+      iterations: 200,
+      settings: {
+        gravity: 0.03,
+        scalingRatio: 6,
+        adjustSizes: true,
+      },
     })
+
+    let pulsePhase = 0
 
     const sigma = new Sigma(graph, container, {
       renderEdgeLabels: false,
       defaultEdgeType: 'line',
       defaultEdgeColor: '#374151',
       labelColor: { color: '#d1d5db' },
+      labelFont: 'JetBrains Mono, Menlo, monospace',
       labelSize: 10,
+      labelRenderedSizeThreshold: 10,
       edgeReducer: (_edge, attrs) => {
         const domainType = attrs.type as EdgeType
         return {
@@ -46,13 +53,32 @@ export function useCoordinationGraph({ containerRef, dto, onNodeSelect }: Option
           size: Math.max(1.5, EDGE_THICKNESS_MAP[domainType] ?? 2),
         }
       },
-      nodeReducer: (_node, attrs) => attrs,
+      nodeReducer: (_node, attrs) => {
+        const ht = attrs.highThreat as boolean
+        if (!ht) return attrs
+        const pulse = Math.sin(pulsePhase) * 0.15 + 1.0
+        return {
+          ...attrs,
+          size: (attrs.size as number) * pulse,
+          borderColor: attrs.color,
+          borderSize: 2,
+        }
+      },
     })
+
+    const pulseInterval = setInterval(() => {
+      pulsePhase = (pulsePhase + 0.03) % (Math.PI * 2)
+      sigma.refresh()
+    }, 50)
+
     sigmaRef.current = sigma
     if (onNodeSelect) {
       sigma.on('clickNode', ({ node }) => onNodeSelect(node))
     }
-    return () => { sigma.kill() }
+    return () => {
+      clearInterval(pulseInterval)
+      sigma.kill()
+    }
   }, [containerRef, dto, onNodeSelect])
 
   return sigmaRef

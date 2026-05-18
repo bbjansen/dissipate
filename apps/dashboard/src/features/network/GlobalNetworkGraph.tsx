@@ -35,14 +35,24 @@ const TOOLTIP_INITIAL: TooltipState = {
   platform: '',
 }
 
-function nodeColor(automationScore: number): string {
-  if (automationScore < 0.3) return '#22c55e'
-  if (automationScore <= 0.6) return '#eab308'
-  return '#ef4444'
+function nodeColor(automationScore: number, coordinationScore: number): string {
+  const threat = Math.max(automationScore, coordinationScore)
+  if (threat >= 0.8) return '#ef4444'
+  if (threat >= 0.6) return '#f97316'
+  if (threat >= 0.4) return '#eab308'
+  if (threat >= 0.2) return '#22c55e'
+  return '#06b6d4'
 }
 
-function nodeSize(coordinationScore: number): number {
-  return Math.max(4, Math.min(18, coordinationScore * 18 + 4))
+function nodeSize(coordinationScore: number, observationCount: number, degree: number): number {
+  const scoreComponent = coordinationScore * 12
+  const obsComponent = Math.min(Math.log2(observationCount + 1) * 2, 8)
+  const degreeComponent = Math.min(degree * 1.5, 10)
+  return Math.max(5, Math.min(28, scoreComponent + obsComponent + degreeComponent + 3))
+}
+
+function isHighThreat(aScore: number, cScore: number): boolean {
+  return Math.max(aScore, cScore) >= 0.6
 }
 
 function truncateId(id: string, maxLen = 16): string {
@@ -56,18 +66,20 @@ function buildGraph(data: NetworkGraphResponse): MultiGraph {
   for (const node of data.nodes) {
     const aScore = node.automation_score ?? 0
     const cScore = node.coordination_score ?? 0
+    const obs = node.observation_count ?? 0
     const nodeKey = (node as any).platform_author_id ?? node.id
     if (graph.hasNode(nodeKey)) continue
     graph.addNode(nodeKey, {
       label: truncateId(nodeKey),
       x: Math.random() * 100,
       y: Math.random() * 100,
-      size: nodeSize(cScore),
-      color: nodeColor(aScore),
+      size: 5, // placeholder — recalculated after edges
+      color: nodeColor(aScore, cScore),
       automation_score: aScore,
       coordination_score: cScore,
-      observation_count: node.observation_count ?? 0,
+      observation_count: obs,
       platform: node.platform ?? 'unknown',
+      highThreat: isHighThreat(aScore, cScore),
     })
   }
 
@@ -82,17 +94,32 @@ function buildGraph(data: NetworkGraphResponse): MultiGraph {
       type: edgeType,
       weight: w,
       color: EDGE_COLOR_MAP[edgeType] ?? '#374151',
-      size: baseSize * Math.max(0.5, Math.min(2, w)),
+      size: baseSize * Math.max(0.5, Math.min(2.5, w)),
     })
   }
 
+  // Recalculate node sizes now that degree is known
+  graph.forEachNode((node) => {
+    const attrs = graph.getNodeAttributes(node)
+    const degree = graph.degree(node)
+    graph.setNodeAttribute(node, 'size', nodeSize(
+      attrs.coordination_score ?? 0,
+      attrs.observation_count ?? 0,
+      degree,
+    ))
+  })
+
   if (graph.order > 0) {
     forceAtlas2.assign(graph, {
-      iterations: 200,
+      iterations: 300,
       settings: {
-        gravity: 0.05,
-        scalingRatio: 2,
-        barnesHutOptimize: graph.order > 100,
+        gravity: 0.02,
+        scalingRatio: 8,
+        strongGravityMode: false,
+        barnesHutOptimize: graph.order > 80,
+        barnesHutTheta: 0.5,
+        slowDown: 1,
+        adjustSizes: true,
       },
     })
   }
@@ -176,14 +203,23 @@ export function GlobalNetworkGraph({ data }: Props) {
     const graph = buildGraph(data)
     graphRef.current = graph
 
+    // Animated halo pulse for high-threat nodes
+    let pulsePhase = 0
+    const pulseInterval = setInterval(() => {
+      pulsePhase = (pulsePhase + 0.03) % (Math.PI * 2)
+      renderer.refresh()
+    }, 50)
+
     const renderer = new Sigma(graph, container, {
       renderEdgeLabels: false,
       defaultEdgeType: 'line',
-      defaultEdgeColor: '#374151',
+      defaultEdgeColor: '#1f2937',
       labelColor: { color: '#d1d5db' },
-      labelSize: 11,
-      labelRenderedSizeThreshold: 8,
+      labelFont: 'JetBrains Mono, Menlo, monospace',
+      labelSize: 10,
+      labelRenderedSizeThreshold: 10,
       allowInvalidContainer: true,
+      zIndex: true,
       edgeReducer: (_edge, attrs) => {
         const domainType = attrs.type as EdgeType
         const color = attrs.color ?? EDGE_COLOR_MAP[domainType] ?? '#374151'
@@ -191,10 +227,23 @@ export function GlobalNetworkGraph({ data }: Props) {
           ...attrs,
           type: 'line',
           color,
-          size: Math.max(1.5, attrs.size ?? EDGE_THICKNESS_MAP[domainType] ?? 2),
+          size: Math.max(1, attrs.size ?? EDGE_THICKNESS_MAP[domainType] ?? 2),
         }
       },
-      nodeReducer: (_node, attrs) => attrs,
+      nodeReducer: (_node, attrs) => {
+        const ht = attrs.highThreat as boolean
+        if (!ht) return { ...attrs, zIndex: 0 }
+
+        // Pulsing halo: modulate size for high-threat nodes
+        const pulse = Math.sin(pulsePhase) * 0.15 + 1.0
+        return {
+          ...attrs,
+          size: (attrs.size as number) * pulse,
+          zIndex: 1,
+          borderColor: attrs.color,
+          borderSize: 2,
+        }
+      },
     })
 
     sigmaRef.current = renderer
@@ -260,6 +309,7 @@ export function GlobalNetworkGraph({ data }: Props) {
     })
 
     return () => {
+      clearInterval(pulseInterval)
       sigmaContainer.removeEventListener('mousemove', handleMouseMove)
       sigmaContainer.removeEventListener('mouseup', handleMouseUp)
       sigmaContainer.removeEventListener('mouseleave', handleMouseUp)
