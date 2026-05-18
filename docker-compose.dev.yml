@@ -319,7 +319,7 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENAI_API_KEY: ${OPENROUTER_API_KEY:-${GROQ_API_KEY:-${OPENAI_API_KEY:-}}}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://openrouter.ai/api/v1}
-      OPENAI_MODEL: ${OPENAI_MODEL:-openrouter/auto}
+      OPENAI_MODEL: ${OPENAI_MODEL:-meta-llama/llama-3.1-8b-instruct:free}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.6:latest}
       LLM_MAX_RPM: ${LLM_MAX_RPM:-28}
