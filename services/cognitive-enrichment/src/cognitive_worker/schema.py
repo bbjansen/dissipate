@@ -102,12 +102,12 @@ def validate_enrichment(data: dict) -> dict:
                     )
 
         elif kind == "string":
-            # Auto-coerce None to empty string — LLMs sometimes return null
+            # Auto-coerce non-string values — LLMs return null, lists, ints
             if val is None:
                 data[name] = ""
+            elif isinstance(val, list):
+                data[name] = ", ".join(str(v) for v in val) if val else ""
             elif not isinstance(val, str):
-                raise SchemaValidationError(
-                    f"{name} must be a string, got {type(val)}"
-                )
+                data[name] = str(val)
 
     return data
