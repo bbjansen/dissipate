@@ -15,3 +15,5 @@ export { selectorConfigs } from './selector-configs.schema';
 export { trustScoreHistory } from './trust-score-history.schema';
 export { alerts } from './alerts.schema';
 export { accountScoreSnapshots } from './account-score-snapshots.schema';
+export { campaignAuditLog } from './campaign-audit-log.schema';
+export { observationAnnotations } from './observation-annotations.schema';
