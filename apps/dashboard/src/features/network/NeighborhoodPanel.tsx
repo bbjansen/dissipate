@@ -361,7 +361,7 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
           </div>
         </div>
 
-        {/* Ego graph — toggleable size */}
+        {/* Ego graph — inline preview + fullscreen modal */}
         <div>
           <div className="mb-1.5 flex items-center justify-between">
             <h4 className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">
@@ -369,28 +369,57 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
             </h4>
             <button
               type="button"
-              onClick={() => setEgoExpanded((v) => !v)}
+              onClick={() => setEgoExpanded(true)}
               className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
             >
-              {egoExpanded ? (
-                <>
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 14h6m0 0v6m0-6L3 21M20 10h-6m0 0V4m0 6l7-7" /></svg>
-                  Shrink
-                </>
-              ) : (
-                <>
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 3h6m0 0v6m0-6l-7 7M9 21H3m0 0v-6m0 6l7-7" /></svg>
-                  Expand
-                </>
-              )}
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 3h6m0 0v6m0-6l-7 7M9 21H3m0 0v-6m0 6l7-7" /></svg>
+              Fullscreen
             </button>
           </div>
           {graph && (
-            <div className={`transition-all duration-300 ${egoExpanded ? 'h-96' : 'h-48'}`}>
+            <div className="h-48">
               <MiniEgoGraph graph={graph} nodeId={nodeId} />
             </div>
           )}
         </div>
+
+        {/* Fullscreen ego graph modal */}
+        {egoExpanded && graph && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
+            <div className="relative h-[80vh] w-[80vw] rounded-xl border border-gray-700/50 bg-gray-950 shadow-2xl">
+              {/* Modal header */}
+              <div className="flex items-center justify-between border-b border-gray-800/50 px-5 py-3">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-cyan-500/10">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-cyan-400">
+                      <circle cx="12" cy="12" r="3" />
+                      <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83" />
+                    </svg>
+                  </div>
+                  <span className="text-sm font-semibold text-gray-200">
+                    Ego Network — {details.label}
+                  </span>
+                  <span className="rounded bg-gray-800 px-2 py-0.5 text-[10px] text-gray-400">
+                    {details.degree} connections
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEgoExpanded(false)}
+                  className="rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                    <path d="M4 4l8 8M12 4l-8 8" />
+                  </svg>
+                </button>
+              </div>
+              {/* Full-size ego graph */}
+              <div className="h-[calc(100%-48px)]">
+                <MiniEgoGraph graph={graph} nodeId={nodeId} />
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* 1-hop neighbors */}
         <div>
