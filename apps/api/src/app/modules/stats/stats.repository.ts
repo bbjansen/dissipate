@@ -28,7 +28,8 @@ export class StatsRepository extends BaseRepository {
           (SELECT count(*)::int FROM alerts
            WHERE created_at >= now() - interval '24 hours') AS alerts_24h,
           (SELECT count(*)::int FROM campaigns
-           WHERE status NOT IN ('retracted', 'archived'))  AS open_campaigns
+           WHERE status NOT IN ('retracted', 'archived'))  AS open_campaigns,
+          (SELECT count(*)::int FROM entities)              AS entities
       `);
       return result.rows[0] as any;
     });

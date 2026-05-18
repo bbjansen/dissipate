@@ -27,6 +27,8 @@ interface Props {
   animateFlows?: boolean
   /** Replay cutoff timestamp — edges after this are hidden via reducer (no rebuild) */
   replayCutoff?: Date | null
+  /** Called when the graphology instance is ready */
+  onGraphReady?: (graph: MultiGraph) => void
 }
 
 interface TooltipState {
@@ -222,7 +224,7 @@ function ScoreBar({
 }
 
 export const GlobalNetworkGraph = forwardRef<GlobalNetworkGraphHandle, Props>(
-function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, pathNodes, pathEdges, onNodeSelect, animateFlows, replayCutoff }, ref) {
+function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, pathNodes, pathEdges, onNodeSelect, animateFlows, replayCutoff, onGraphReady }, ref) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const sigmaRef = useRef<Sigma | null>(null)
   const graphRef = useRef<MultiGraph | null>(null)
@@ -281,6 +283,7 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
 
     const graph = buildGraph(data)
     graphRef.current = graph
+    onGraphReady?.(graph)
 
     // ----- Entrance animation state -----
     // Store final sizes/colors and compute staggered entrance delays

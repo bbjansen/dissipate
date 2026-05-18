@@ -228,9 +228,12 @@ export default function NetworkPage() {
     [],
   )
 
+  const handleGraphReady = useCallback((graph: any) => {
+    setLiveGraph(graph)
+  }, [])
+
   const handleNodeSelect = useCallback((nodeId: string) => {
     setSelectedNodeId((prev) => (prev === nodeId ? null : nodeId))
-    setLiveGraph(graphHandleRef.current?.getGraph() ?? null)
   }, [])
 
   const handleEdgeSelect = useCallback(
@@ -376,6 +379,7 @@ export default function NetworkPage() {
             onNodeSelect={handleNodeSelect}
             animateFlows={animateFlows}
             replayCutoff={replayTo}
+            onGraphReady={handleGraphReady}
           />
         )}
 
