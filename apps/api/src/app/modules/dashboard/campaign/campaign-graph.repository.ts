@@ -49,7 +49,7 @@ export class CampaignGraphRepository extends BaseRepository {
         return { nodes: [], edges: [] };
       }
 
-      const authorIds = nodesResult.rows.map((r: any) => r.id);
+      const authorIds = nodesResult.rows.map((r: any) => r.id) as string[];
 
       const edgesResult = await this.db.execute(sql`
         SELECT
@@ -59,8 +59,8 @@ export class CampaignGraphRepository extends BaseRepository {
           e.edge_type AS type,
           e.weight::real AS weight
         FROM edges e
-        WHERE e.source_platform_author_id = ANY(${authorIds})
-          AND e.target_platform_author_id = ANY(${authorIds})
+        WHERE e.source_platform_author_id = ANY(${sql.raw(`ARRAY[${authorIds.map(id => `'${id}'`).join(',')}]`)})
+          AND e.target_platform_author_id = ANY(${sql.raw(`ARRAY[${authorIds.map(id => `'${id}'`).join(',')}]`)})
         ORDER BY e.weight DESC
         LIMIT 500
       `);

@@ -95,8 +95,10 @@ BEGIN
             NEW.member_count, _obs_count, _edge_count,
             array_length(_platforms, 1), _platforms, _coord_types,
             NEW.confidence_score,
-            NEW.confidence_structural, NEW.confidence_temporal,
-            NEW.confidence_content, NEW.confidence_behavioral,
+            COALESCE(NEW.confidence_structural, NEW.layer2_score),
+            NEW.confidence_temporal,
+            NEW.confidence_content,
+            NEW.confidence_behavioral,
             'campaign-detection'
         )
         ON CONFLICT (campaign_id) DO UPDATE SET
@@ -114,6 +116,14 @@ BEGIN
             confidence_content = EXCLUDED.confidence_content,
             confidence_behavioral = EXCLUDED.confidence_behavioral,
             updated_at = NOW();
+
+        -- Link member accounts' observations to this campaign
+        INSERT INTO campaign_observations (campaign_id, observation_id, observed_at)
+        SELECT NEW.id, o.observation_id, o.observed_at
+        FROM observations o
+        WHERE o.platform_author_id = ANY(NEW.member_account_ids)
+          AND o.deleted_at IS NULL
+        ON CONFLICT (campaign_id, observation_id) DO NOTHING;
     END IF;
     RETURN NEW;
 END;
