@@ -1,7 +1,8 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { sql, gte, and, inArray } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
+import Redis from 'ioredis';
+import { DRIZZLE_CONNECTION, REDIS_CONNECTION } from '../../../../../../infrastructure/database/tokens';
 import { edges } from '../../../../../../infrastructure/database/schema/edges.schema';
 import { accounts } from '../../../../../../infrastructure/database/schema/accounts.schema';
 
@@ -19,14 +20,23 @@ export interface GraphResult {
   edges: Edge[];
 }
 
+const CACHE_TTL_S = 30;
+
 @Injectable()
 export class NetworkRepository {
-  constructor(@Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase) {}
+  constructor(
+    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
+    @Inject(REDIS_CONNECTION) private readonly redis: Redis,
+  ) {}
 
   async getGraph(params: GraphParams): Promise<GraphResult> {
     const minWeight = params.min_weight ?? 0.5;
     const hours = params.hours ?? 24;
     const limit = Math.min(params.limit ?? 500, 2000);
+
+    const cacheKey = `network:graph:${hours}:${minWeight}:${limit}`;
+    const cached = await this.redis.get(cacheKey);
+    if (cached) return JSON.parse(cached);
 
     const conditions = [
       gte(edges.weight, String(minWeight)),
@@ -54,6 +64,8 @@ export class NetworkRepository {
       .from(accounts)
       .where(inArray(accounts.platform_author_id, [...authorIds]));
 
-    return { nodes: nodeRows, edges: edgeRows };
+    const result: GraphResult = { nodes: nodeRows, edges: edgeRows };
+    await this.redis.set(cacheKey, JSON.stringify(result), 'EX', CACHE_TTL_S);
+    return result;
   }
 }
