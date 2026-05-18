@@ -2,7 +2,7 @@
 
 import {
   ComposedChart, Area, Line, XAxis, YAxis, Tooltip, ReferenceLine,
-  ResponsiveContainer, Legend, CartesianGrid,
+  ReferenceArea, Brush, ResponsiveContainer, Legend, CartesianGrid,
 } from 'recharts'
 
 interface TimelinePoint {
@@ -85,7 +85,7 @@ export function CampaignTimelinePanel({
       </div>
 
       {hasData ? (
-        <ResponsiveContainer width="100%" height={240}>
+        <ResponsiveContainer width="100%" height={data.length > 5 ? 290 : 240}>
           <ComposedChart
             data={data}
             onClick={e => {
@@ -163,6 +163,28 @@ export function CampaignTimelinePanel({
               activeDot={{ r: 4, fill: '#f59e0b', stroke: '#0e1117', strokeWidth: 2 }}
             />
 
+            {/* Peak activity highlight zone */}
+            {peakActivity && (() => {
+              const peakIdx = data.findIndex(d => d.timestamp === peakActivity)
+              if (peakIdx >= 0) {
+                const rangeStart = data[Math.max(0, peakIdx - 1)]?.timestamp ?? peakActivity
+                const rangeEnd = data[Math.min(data.length - 1, peakIdx + 1)]?.timestamp ?? peakActivity
+                return (
+                  <ReferenceArea
+                    yAxisId="left"
+                    x1={rangeStart}
+                    x2={rangeEnd}
+                    fill="#ef4444"
+                    fillOpacity={0.06}
+                    stroke="#ef4444"
+                    strokeOpacity={0.15}
+                    strokeDasharray="3 3"
+                  />
+                )
+              }
+              return null
+            })()}
+
             {/* Annotation markers */}
             {peakActivity && (
               <ReferenceLine
@@ -205,6 +227,18 @@ export function CampaignTimelinePanel({
                 position: 'top',
               }}
             />
+
+            {/* Brush for time range selection */}
+            {data.length > 5 && (
+              <Brush
+                dataKey="timestamp"
+                height={24}
+                stroke="#374151"
+                fill="#111827"
+                tickFormatter={formatTick}
+                travellerWidth={8}
+              />
+            )}
           </ComposedChart>
         </ResponsiveContainer>
       ) : (
