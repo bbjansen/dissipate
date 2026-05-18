@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ConnectionStatusIndicator } from './ConnectionStatusIndicator'
+import { ActivityPulse } from './ActivityPulse'
 import { useOverviewStats } from '@/features/home/hooks/useStats'
 
 const NAV_ITEMS = [
@@ -150,6 +151,10 @@ export function Sidebar() {
       {/* Bottom Section: Live Stats Summary */}
       <div className="mt-auto border-t border-gray-800/50 px-4 py-4">
         <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-medium tracking-widest text-gray-600 uppercase">Ingest Rate</span>
+            <ActivityPulse />
+          </div>
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-medium tracking-widest text-gray-600 uppercase">Collectors</span>
             <span className="text-xs font-mono text-gray-300">
