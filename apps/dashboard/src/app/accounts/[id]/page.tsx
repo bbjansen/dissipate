@@ -7,6 +7,7 @@ import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook'
 import type { AccountScoreUpdatedPayload } from '@/shared/types/socket.types'
 import dynamic from 'next/dynamic'
 import { useAccountDetail } from '@/features/accounts/hooks/useAccounts'
+import { AccountThreatProfile } from '@/features/accounts/AccountThreatProfile'
 import { AccountScoreCard } from '@/features/accounts/AccountScoreCard'
 import { ScoreHistoryChart } from '@/features/accounts/ScoreHistoryChart'
 import { AccountObservationTimeline } from '@/features/accounts/AccountObservationTimeline'
@@ -107,6 +108,7 @@ export default function AccountDetailPage() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Left column - Score + History */}
         <div className="space-y-6 xl:col-span-5">
+          <AccountThreatProfile account={account} />
           <AccountScoreCard account={account} />
           <ScoreHistoryChart accountId={id} />
         </div>

@@ -9,6 +9,8 @@ export interface Account {
   observation_count: number
   first_seen_at: string
   last_seen_at: string
+  posting_regularity?: number
+  burst_score?: number
 }
 
 export interface AccountListResponse {
