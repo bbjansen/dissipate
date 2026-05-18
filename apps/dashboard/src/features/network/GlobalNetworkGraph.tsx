@@ -23,6 +23,8 @@ interface Props {
   pathEdges?: Set<string> | null
   /** Called when a node is selected in the graph */
   onNodeSelect?: (nodeId: string) => void
+  /** Whether to animate flow dashes on high-weight edges */
+  animateFlows?: boolean
 }
 
 interface TooltipState {
@@ -215,7 +217,7 @@ function ScoreBar({
 }
 
 export const GlobalNetworkGraph = forwardRef<GlobalNetworkGraphHandle, Props>(
-function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, pathNodes, pathEdges, onNodeSelect }, ref) {
+function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, pathNodes, pathEdges, onNodeSelect, animateFlows }, ref) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const sigmaRef = useRef<Sigma | null>(null)
   const graphRef = useRef<MultiGraph | null>(null)
@@ -224,6 +226,7 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
   const hiddenEdgeTypesRef = useRef<Set<EdgeType>>(new Set())
   const pathNodesRef = useRef<Set<string> | null>(null)
   const pathEdgesRef = useRef<Set<string> | null>(null)
+  const animateFlowsRef = useRef<boolean>(false)
   const router = useRouter()
   const [tooltip, setTooltip] = useState<TooltipState>(TOOLTIP_INITIAL)
   const [edgeTooltip, setEdgeTooltip] = useState<EdgeTooltipState>(EDGE_TOOLTIP_INITIAL)
@@ -249,6 +252,10 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
     sigmaRef.current?.refresh()
   }, [pathNodes, pathEdges])
 
+  useEffect(() => {
+    animateFlowsRef.current = animateFlows ?? false
+  }, [animateFlows])
+
   const handleNodeClick = useCallback(
     (nodeId: string) => {
       router.push(`/accounts/${nodeId}`)
@@ -264,12 +271,108 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
     const graph = buildGraph(data)
     graphRef.current = graph
 
-    // Animated halo pulse for high-threat nodes
+    // ----- Entrance animation state -----
+    // Store final sizes/colors and compute staggered entrance delays
+    const nodeTargets = new Map<string, { size: number; color: string }>()
+    const nodeDelays = new Map<string, number>()
+    const maxDelay = 1500 // 1.5s total entrance duration
+    let maxDegree = 1
+    graph.forEachNode((node) => {
+      const deg = graph.degree(node)
+      if (deg > maxDegree) maxDegree = deg
+    })
+    graph.forEachNode((node) => {
+      const attrs = graph.getNodeAttributes(node)
+      const deg = graph.degree(node)
+      nodeTargets.set(node, { size: attrs.size as number, color: attrs.color as string })
+      // High-degree nodes appear first (lower delay)
+      const normalizedDeg = deg / maxDegree
+      const delay = (1 - normalizedDeg) * maxDelay
+      nodeDelays.set(node, delay)
+      // Start invisible
+      graph.setNodeAttribute(node, 'size', 0)
+      graph.setNodeAttribute(node, 'color', 'transparent')
+      graph.setNodeAttribute(node, '_entranceProgress', 0)
+    })
+
+    // Track whether entrance animation is complete
+    let entranceComplete = false
+    const entranceStart = performance.now()
+
+    // ----- Animation phases -----
     let pulsePhase = 0
-    const pulseInterval = setInterval(() => {
+    let flowOffset = 0
+
+    // Single animation loop drives all effects
+    let animFrameId: number
+    function animationLoop(now: number) {
+      let needsRefresh = false
+
+      // -- Entrance animation --
+      if (!entranceComplete) {
+        const elapsed = now - entranceStart
+        let allDone = true
+        graph.forEachNode((node) => {
+          const target = nodeTargets.get(node)
+          const delay = nodeDelays.get(node) ?? 0
+          if (!target) return
+
+          const localElapsed = elapsed - delay
+          if (localElapsed <= 0) {
+            allDone = false
+            return
+          }
+
+          const duration = 400 // each node's fade-in duration
+          const t = Math.min(1, localElapsed / duration)
+          // Ease-out cubic
+          const eased = 1 - Math.pow(1 - t, 3)
+
+          // Pulse: briefly overshoot to 120% then settle
+          const overshoot = t < 1 ? 1 + 0.2 * Math.sin(t * Math.PI) : 1
+          const currentSize = target.size * eased * overshoot
+
+          graph.setNodeAttribute(node, 'size', currentSize)
+          graph.setNodeAttribute(node, '_entranceProgress', eased)
+
+          // Fade color from transparent
+          if (eased > 0) {
+            graph.setNodeAttribute(node, 'color', target.color)
+          }
+
+          if (t < 1) allDone = false
+        })
+
+        if (allDone && elapsed > maxDelay + 400) {
+          entranceComplete = true
+          // Ensure final sizes are exact
+          graph.forEachNode((node) => {
+            const target = nodeTargets.get(node)
+            if (target) {
+              graph.setNodeAttribute(node, 'size', target.size)
+              graph.setNodeAttribute(node, 'color', target.color)
+              graph.setNodeAttribute(node, '_entranceProgress', 1)
+            }
+          })
+        }
+        needsRefresh = true
+      }
+
+      // -- Pulse phase for glow/halo effects (always runs) --
       pulsePhase = (pulsePhase + 0.03) % (Math.PI * 2)
-      renderer.refresh()
-    }, 50)
+      needsRefresh = true
+
+      // -- Flow offset for edge dashes --
+      if (animateFlowsRef.current) {
+        flowOffset = (flowOffset + 0.3) % 100
+      }
+
+      if (needsRefresh) {
+        renderer.refresh()
+      }
+
+      animFrameId = requestAnimationFrame(animationLoop)
+    }
 
     const renderer = new Sigma(graph, container, {
       renderEdgeLabels: false,
@@ -311,11 +414,28 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
           }
         }
 
+        // Edge flow animation: cycle opacity on high-weight edges
+        if (animateFlowsRef.current) {
+          const w = (attrs.weight as number) ?? 0
+          if (w > 0.7) {
+            const opacityCycle = 0.3 + 0.5 * (0.5 + 0.5 * Math.sin(flowOffset * 0.1 + (attrs.weight as number) * 10))
+            // Convert hex color to rgba with cycling opacity
+            const r = parseInt(color.slice(1, 3), 16)
+            const g = parseInt(color.slice(3, 5), 16)
+            const b = parseInt(color.slice(5, 7), 16)
+            return { ...attrs, type: 'line', color: `rgba(${r},${g},${b},${opacityCycle})`, size: size * 1.2 }
+          }
+        }
+
         return { ...attrs, type: 'line', color, size }
       },
       nodeReducer: (node, attrs) => {
         const ht = attrs.highThreat as boolean
         const isDragged = attrs.highlighted as boolean
+        const entranceProgress = (attrs._entranceProgress as number) ?? 1
+
+        // During entrance, hide label until node is mostly visible
+        const showLabel = entranceProgress > 0.7
 
         // Path highlight: bright cyan for path nodes, dim everything else
         const pn = pathNodesRef.current
@@ -363,19 +483,47 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
           }
         }
 
+        // Suppress label during entrance
+        if (!showLabel) {
+          return { ...attrs, label: '', zIndex: 0 }
+        }
+
         if (!ht) return { ...attrs, zIndex: 0 }
 
-        // Pulsing halo: modulate size for high-threat nodes
+        // Glow + pulsing halo for high-threat nodes (coordination_score > 0.7)
+        const coordScore = (attrs.coordination_score as number) ?? 0
+        const baseSize = attrs.size as number
+        const baseColor = attrs.color as string
+
+        if (coordScore > 0.7) {
+          // Pulse glow between 1.5x and 2.0x
+          const glowPulse = 1.5 + 0.5 * (0.5 + 0.5 * Math.sin(pulsePhase))
+          const glowSize = baseSize * glowPulse
+
+          return {
+            ...attrs,
+            size: baseSize,
+            zIndex: 1,
+            // Use border as the glow ring
+            borderColor: baseColor + '33', // 20% opacity
+            borderSize: glowSize - baseSize,
+          }
+        }
+
+        // Standard pulse for high-threat (non-glow) nodes
         const pulse = Math.sin(pulsePhase) * 0.15 + 1.0
         return {
           ...attrs,
-          size: (attrs.size as number) * pulse,
+          size: baseSize * pulse,
           zIndex: 1,
-          borderColor: attrs.color,
+          borderColor: baseColor,
           borderSize: 2,
         }
       },
     })
+
+    // Start the unified animation loop
+    animFrameId = requestAnimationFrame(animationLoop)
 
     sigmaRef.current = renderer
 
@@ -485,7 +633,7 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
     })
 
     return () => {
-      clearInterval(pulseInterval)
+      cancelAnimationFrame(animFrameId)
       sigmaContainer.removeEventListener('mousemove', handleMouseMove)
       sigmaContainer.removeEventListener('mouseup', handleMouseUp)
       sigmaContainer.removeEventListener('mouseleave', handleMouseUp)

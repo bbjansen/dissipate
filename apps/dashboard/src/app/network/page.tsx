@@ -144,6 +144,7 @@ export default function NetworkPage() {
   const [pathNodes, setPathNodes] = useState<Set<string> | null>(null)
   const [pathEdges, setPathEdges] = useState<Set<string> | null>(null)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
+  const [animateFlows, setAnimateFlows] = useState(false)
   const graphHandleRef = useRef<GlobalNetworkGraphHandle>(null)
   const { data, isLoading, isError, error } = useNetworkGraph(params)
 
@@ -345,6 +346,7 @@ export default function NetworkPage() {
             pathNodes={pathNodes}
             pathEdges={pathEdges}
             onNodeSelect={handleNodeSelect}
+            animateFlows={animateFlows}
           />
         )}
 
@@ -421,10 +423,24 @@ export default function NetworkPage() {
           </div>
         )}
 
-        {/* Legend - bottom right */}
+        {/* Flow toggle + Legend - bottom right */}
         {data && (
-          <div className="pointer-events-none absolute bottom-4 right-4">
-            <NetworkLegend />
+          <div className="absolute bottom-4 right-4 flex flex-col items-end gap-2">
+            <button
+              type="button"
+              onClick={() => setAnimateFlows((v) => !v)}
+              className={`pointer-events-auto flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[11px] font-medium backdrop-blur-md transition-all ${
+                animateFlows
+                  ? 'border-cyan-500/40 bg-cyan-500/10 text-cyan-400'
+                  : 'border-gray-700/30 bg-gray-900/70 text-gray-500 hover:text-gray-300'
+              }`}
+            >
+              <span className={`inline-block h-1.5 w-1.5 rounded-full transition-colors ${animateFlows ? 'bg-cyan-400' : 'bg-gray-600'}`} />
+              Animate flows
+            </button>
+            <div className="pointer-events-none">
+              <NetworkLegend />
+            </div>
           </div>
         )}
       </div>
