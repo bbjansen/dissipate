@@ -9,6 +9,8 @@ import { CampaignConfirmDto } from './dto/campaign-confirm.dto';
 import { CampaignDisputeDto } from './dto/campaign-dispute.dto';
 import { CampaignRetractDto } from './dto/campaign-retract.dto';
 import { PermalinkService } from './permalink.service';
+import { CampaignTimelineRepository } from './campaign-timeline.repository';
+import { CampaignGraphRepository } from './campaign-graph.repository';
 
 @Controller({ path: 'campaigns', version: '1' })
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -17,6 +19,8 @@ export class CampaignController {
   constructor(
     private readonly campaignService: CampaignService,
     private readonly permalinkService: PermalinkService,
+    private readonly timelineRepo: CampaignTimelineRepository,
+    private readonly graphRepo: CampaignGraphRepository,
   ) {}
 
   @Get()
@@ -49,6 +53,16 @@ export class CampaignController {
   @Roles('guardian', 'staff')
   retractCampaign(@Param('id') id: string, @Body() dto: CampaignRetractDto, @Request() req: any) {
     return this.campaignService.retractCampaign(id, dto, req.user.sub);
+  }
+
+  @Get(':id/timeline')
+  getTimeline(@Param('id') id: string) {
+    return this.timelineRepo.getTimeline(id);
+  }
+
+  @Get(':id/graph')
+  getGraph(@Param('id') id: string) {
+    return this.graphRepo.getGraph(id);
   }
 
   @Get(':id/permalink')
