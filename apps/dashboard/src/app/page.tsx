@@ -9,6 +9,7 @@ import { ScoreDistributionChart } from '@/features/home/ScoreDistributionChart'
 import { TopSuspiciousAccounts } from '@/features/home/TopSuspiciousAccounts'
 import { RecentAlertsFeed } from '@/features/home/RecentAlertsFeed'
 import { CollectorHealthSummary } from '@/features/home/CollectorHealthSummary'
+import { CampaignActivityHeatmap } from '@/features/home/CampaignActivityHeatmap'
 
 export default function HomePage() {
   const qc = useQueryClient()
@@ -58,6 +59,10 @@ export default function HomePage() {
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ThroughputSparkline />
         <ScoreDistributionChart />
+      </div>
+
+      <div className="mt-4">
+        <CampaignActivityHeatmap />
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
