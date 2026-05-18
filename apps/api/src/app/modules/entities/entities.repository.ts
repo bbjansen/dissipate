@@ -116,7 +116,7 @@ export class EntitiesRepository extends BaseRepository {
   async findCoOccurrences(entityId: string, limit = 20): Promise<CoOccurrence[]> {
     const safeLimit = Math.min(limit, 100);
 
-    const rows = await this.db.execute<CoOccurrence>(sql`
+    const result = await this.db.execute(sql`
       SELECT
         e.entity_id,
         e.entity_type,
@@ -134,13 +134,13 @@ export class EntitiesRepository extends BaseRepository {
       LIMIT ${safeLimit}
     `);
 
-    return rows.rows;
+    return result.rows as unknown as CoOccurrence[];
   }
 
   async findMentioningAccounts(entityId: string, limit = 20): Promise<MentioningAccount[]> {
     const safeLimit = Math.min(limit, 100);
 
-    const rows = await this.db.execute<MentioningAccount>(sql`
+    const result = await this.db.execute(sql`
       SELECT
         o.platform_author_id,
         o.platform::text AS platform,
@@ -153,13 +153,13 @@ export class EntitiesRepository extends BaseRepository {
       LIMIT ${safeLimit}
     `);
 
-    return rows.rows;
+    return result.rows as unknown as MentioningAccount[];
   }
 
   async getGraph(minMentions = 2, limit = 200): Promise<EntityGraph> {
     const safeLimit = Math.min(limit, 500);
 
-    const nodeRows = await this.db.execute<GraphNode>(sql`
+    const nodesResult = await this.db.execute(sql`
       SELECT
         entity_id,
         entity_type,
@@ -171,7 +171,7 @@ export class EntitiesRepository extends BaseRepository {
       LIMIT ${safeLimit}
     `);
 
-    const edgeRows = await this.db.execute<GraphEdge>(sql`
+    const edgesResult = await this.db.execute(sql`
       SELECT
         em1.entity_id AS source,
         em2.entity_id AS target,
@@ -191,8 +191,8 @@ export class EntitiesRepository extends BaseRepository {
     `);
 
     return {
-      nodes: nodeRows.rows,
-      edges: edgeRows.rows,
+      nodes: nodesResult.rows as unknown as GraphNode[],
+      edges: edgesResult.rows as unknown as GraphEdge[],
     };
   }
 }
