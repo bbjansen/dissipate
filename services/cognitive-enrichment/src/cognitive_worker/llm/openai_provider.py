@@ -69,12 +69,16 @@ class OpenAICompatibleProvider(LLMProvider):
     async def enrich(self, text: str, language: str) -> dict:
         if self._disabled:
             return {
-                "topics": [],
-                "sentiment": "neutral",
-                "named_entities": [],
-                "narrative_framing": "",
-                "manipulation_score": 0.0,
-                "language_confirmed": language,
+                "narrative_category": "other",
+                "emotional_valence": "neutral",
+                "cc_sentiment": "neutral",
+                "tone_labels": [],
+                "authenticity_signals": [],
+                "key_claims": [],
+                "cc_who": "",
+                "cc_what": "",
+                "cc_about_whom": "",
+                "cc_citing": "",
             }
 
         prompt = build_prompt(text, language)
