@@ -2,9 +2,39 @@
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
 import type MultiGraph from 'graphology'
-import { unweighted, edgePathFromNodePath } from 'graphology-shortest-path'
 
-const { bidirectional } = unweighted
+/** BFS shortest path — no external dependency needed */
+function bfsShortestPath(graph: MultiGraph, source: string, target: string): string[] | null {
+  if (source === target) return [source]
+  const visited = new Set<string>([source])
+  const prev = new Map<string, string>()
+  const queue = [source]
+  while (queue.length > 0) {
+    const current = queue.shift()!
+    for (const neighbor of graph.neighbors(current)) {
+      if (visited.has(neighbor)) continue
+      visited.add(neighbor)
+      prev.set(neighbor, current)
+      if (neighbor === target) {
+        const path: string[] = [target]
+        let node = target
+        while (prev.has(node)) { node = prev.get(node)!; path.unshift(node) }
+        return path
+      }
+      queue.push(neighbor)
+    }
+  }
+  return null
+}
+
+function edgesBetweenPath(graph: MultiGraph, nodePath: string[]): string[] {
+  const edges: string[] = []
+  for (let i = 0; i < nodePath.length - 1; i++) {
+    const edge = graph.edge(nodePath[i], nodePath[i + 1]) ?? graph.edge(nodePath[i + 1], nodePath[i])
+    if (edge) edges.push(edge)
+  }
+  return edges
+}
 
 interface PathResult {
   nodePath: string[]
@@ -146,14 +176,14 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
       return
     }
 
-    const nodePath = bidirectional(graph, sourceId, targetId)
+    const nodePath = bfsShortestPath(graph, sourceId, targetId)
     if (!nodePath) {
       setError('No path exists between these accounts in the current graph')
       onHighlightPath(null, null)
       return
     }
 
-    const edgePath = edgePathFromNodePath(graph, nodePath)
+    const edgePath = edgesBetweenPath(graph, nodePath)
 
     let totalWeight = 0
     for (const edgeKey of edgePath) {
