@@ -72,25 +72,33 @@ class OpenAICompatibleProvider(LLMProvider):
 
         sys_msg = "You are a disinformation analysis system. Respond ONLY with valid JSON. No other text."
 
-        # Pass 1: Free triage (6 key fields)
+        # Pass 1: Free triage (6 key fields) — retry once on failure
         triage_prompt = build_triage_prompt(text, language)
-        try:
-            triage_resp = await self._client.chat.completions.create(
-                model=self._triage_model,
-                max_tokens=512,
-                temperature=0.1,
-                messages=[
-                    {"role": "system", "content": sys_msg},
-                    {"role": "user", "content": triage_prompt},
-                ],
-                response_format={"type": "json_object"},
-            )
-            triage_raw = (triage_resp.choices[0].message.content or "").strip()
-            triage = self._parse_response(triage_raw, required_keys=TRIAGE_FIELDS)
-        except Exception as exc:
+        triage = None
+        last_err = None
+        for attempt in range(2):
+            try:
+                triage_resp = await self._client.chat.completions.create(
+                    model=self._triage_model,
+                    max_tokens=512,
+                    temperature=0.1 + (attempt * 0.1),
+                    messages=[
+                        {"role": "system", "content": sys_msg},
+                        {"role": "user", "content": triage_prompt},
+                    ],
+                    response_format={"type": "json_object"},
+                )
+                triage_raw = (triage_resp.choices[0].message.content or "").strip()
+                triage = self._parse_response(triage_raw, required_keys=TRIAGE_FIELDS)
+                break
+            except Exception as exc:
+                last_err = exc
+                if attempt == 0:
+                    log.debug("triage_retry", error=str(exc))
+        if triage is None:
             raise LLMProviderError(
-                f"Triage call failed ({self._provider_label}): {exc}"
-            ) from exc
+                f"Triage failed after 2 attempts ({self._provider_label}): {last_err}"
+            )
 
         # If triage shows nothing interesting → return with defaults, skip paid call
         if not is_triage_interesting(triage):
