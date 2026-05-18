@@ -126,9 +126,8 @@ function ScoreBar({ label, value }: { label: string; value: number }) {
   )
 }
 
-function MiniEgoGraph({ graph, nodeId, interactive }: { graph: MultiGraph; nodeId: string; interactive?: boolean }) {
+function MiniEgoGraph({ graph, nodeId, onNodeClick }: { graph: MultiGraph; nodeId: string; onNodeClick?: (id: string) => void }) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const router = useRouter()
 
   useEffect(() => {
     const container = containerRef.current
@@ -227,17 +226,19 @@ function MiniEgoGraph({ graph, nodeId, interactive }: { graph: MultiGraph; nodeI
         allowInvalidContainer: true,
       })
 
-      // Interactive mode: click nodes to navigate to account page
-      if (interactive) {
+      // Interactive mode: click nodes to trigger callback
+      if (onNodeClick) {
         renderer.on('clickNode', ({ node }: { node: string }) => {
-          router.push(`/accounts/${encodeURIComponent(node)}` as any)
+          onNodeClick(node)
         })
-        renderer.on('enterNode', () => {
-          renderer.getContainer().style.cursor = 'pointer'
-        })
-        renderer.on('leaveNode', () => {
-          renderer.getContainer().style.cursor = 'default'
-        })
+        if (renderer) {
+          renderer.on('enterNode', () => {
+            renderer.getContainer().style.cursor = 'pointer'
+          })
+          renderer.on('leaveNode', () => {
+            renderer.getContainer().style.cursor = 'default'
+          })
+        }
       }
     })()
 
@@ -391,7 +392,7 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
               Fullscreen
             </button>
           </div>
-          {graph && (
+          {graph && !egoExpanded && (
             <div className="h-48">
               <MiniEgoGraph graph={graph} nodeId={nodeId} />
             </div>
@@ -428,9 +429,9 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
                   </svg>
                 </button>
               </div>
-              {/* Full-size ego graph — interactive: click nodes to navigate */}
+              {/* Full-size ego graph — click nodes to navigate to account page */}
               <div className="h-[calc(100%-48px)]">
-                <MiniEgoGraph graph={graph} nodeId={nodeId} interactive />
+                <MiniEgoGraph graph={graph} nodeId={nodeId} onNodeClick={(id) => router.push(`/accounts/${encodeURIComponent(id)}` as any)} />
               </div>
             </div>
           </div>,
