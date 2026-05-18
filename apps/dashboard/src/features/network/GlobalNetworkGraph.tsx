@@ -434,11 +434,11 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
           }
         }
 
-        // Edge flow animation: cycle opacity on high-weight edges
+        // Edge flow animation: cycle opacity on edges above median weight
         if (animateFlowsRef.current) {
           const w = (attrs.weight as number) ?? 0
-          if (w > 0.7) {
-            const opacityCycle = 0.3 + 0.5 * (0.5 + 0.5 * Math.sin(flowOffset * 0.1 + (attrs.weight as number) * 10))
+          if (w > 0.3) {
+            const opacityCycle = 0.3 + 0.5 * (0.5 + 0.5 * Math.sin(flowOffset * 0.1 + w * 10))
             // Convert hex color to rgba with cycling opacity
             const r = parseInt(color.slice(1, 3), 16)
             const g = parseInt(color.slice(3, 5), 16)
