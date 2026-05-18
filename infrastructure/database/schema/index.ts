@@ -13,3 +13,5 @@ export { observations } from './observations.schema';
 export { outbox } from './outbox.schema';
 export { selectorConfigs } from './selector-configs.schema';
 export { trustScoreHistory } from './trust-score-history.schema';
+export { alerts } from './alerts.schema';
+export { accountScoreSnapshots } from './account-score-snapshots.schema';
