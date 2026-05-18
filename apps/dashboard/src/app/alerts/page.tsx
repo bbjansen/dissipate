@@ -7,6 +7,7 @@ import { AlertStats } from '@/features/alerts/AlertStats'
 import { AlertFilters, type FilterState } from '@/features/alerts/AlertFilters'
 import { AlertFeed } from '@/features/alerts/AlertFeed'
 import { useAlerts, useAcknowledgeAlert, useDismissAlert } from '@/features/alerts/hooks/useAlerts'
+import { useAuth } from '@/shared/hooks/useAuth.hook'
 
 const LIMIT = 20
 
@@ -49,6 +50,9 @@ export default function AlertsPage() {
 
   useSocketEvent('new_alert', handleNewAlert)
 
+  const { data: user } = useAuth()
+  const canManageAlerts = user && ['analyst', 'guardian', 'staff'].includes(user.role)
+
   const displayedAlerts = useMemo(() => {
     if (!data) return []
     if (filters.severities.length <= 1) return data.data
@@ -72,8 +76,8 @@ export default function AlertsPage() {
         <AlertFeed
           alerts={displayedAlerts}
           isLoading={isLoading}
-          onAcknowledge={(id) => acknowledge.mutate(id)}
-          onDismiss={(id) => dismiss.mutate(id)}
+          onAcknowledge={canManageAlerts ? (id) => acknowledge.mutate(id) : undefined}
+          onDismiss={canManageAlerts ? (id) => dismiss.mutate(id) : undefined}
         />
       </div>
     </div>

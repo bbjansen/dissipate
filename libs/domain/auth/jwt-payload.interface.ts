@@ -1,5 +1,5 @@
 // libs/domain/auth/jwt-payload.interface.ts
-export type AnalystRole = 'analyst' | 'guardian' | 'staff';
+export type AnalystRole = 'analyst' | 'guardian' | 'staff' | 'public';
 
 export interface JwtAccessPayload {
   sub: string;

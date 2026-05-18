@@ -1,8 +1,10 @@
 import {
   Controller, Get, Param, Query, NotFoundException,
-  ParseIntPipe, DefaultValuePipe,
+  ParseIntPipe, DefaultValuePipe, UseGuards,
 } from '@nestjs/common';
 import { AccountsRepository } from './accounts.repository';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RoleGuard } from '../auth/guards/role.guard';
 
 @Controller({ path: 'accounts', version: '1' })
 export class AccountsController {
@@ -37,6 +39,8 @@ export class AccountsController {
   }
 
   @Get(':id/observations')
+  @UseGuards(RoleGuard)
+  @Roles('analyst', 'guardian', 'staff')
   getObservations(
     @Param('id') id: string,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -46,6 +50,8 @@ export class AccountsController {
   }
 
   @Get(':id/edges')
+  @UseGuards(RoleGuard)
+  @Roles('analyst', 'guardian', 'staff')
   getEdges(@Param('id') id: string) {
     return this.repo.getEdges(id);
   }

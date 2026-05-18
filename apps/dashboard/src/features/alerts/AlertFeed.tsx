@@ -9,8 +9,8 @@ import type { Alert } from './hooks/useAlerts'
 interface AlertFeedProps {
   alerts: Alert[]
   isLoading: boolean
-  onAcknowledge: (id: string) => void
-  onDismiss: (id: string) => void
+  onAcknowledge?: (id: string) => void
+  onDismiss?: (id: string) => void
 }
 
 const SEVERITY_BORDER: Record<Alert['severity'], string> = {
@@ -86,8 +86,8 @@ export function AlertFeed({ alerts, isLoading, onAcknowledge, onDismiss }: Alert
 
 interface AlertCardProps {
   alert: Alert
-  onAcknowledge: (id: string) => void
-  onDismiss: (id: string) => void
+  onAcknowledge?: (id: string) => void
+  onDismiss?: (id: string) => void
 }
 
 function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
@@ -141,7 +141,7 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {!isAcknowledged && (
+          {onAcknowledge && !isAcknowledged && (
             <button
               onClick={() => onAcknowledge(alert.alert_id)}
               title="Acknowledge"
@@ -153,15 +153,17 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
               </svg>
             </button>
           )}
-          <button
-            onClick={() => onDismiss(alert.alert_id)}
-            title="Dismiss"
-            className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-red-400 transition-colors"
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+          {onDismiss && (
+            <button
+              onClick={() => onDismiss(alert.alert_id)}
+              title="Dismiss"
+              className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-red-400 transition-colors"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          )}
         </div>
       </div>
     </div>

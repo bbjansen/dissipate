@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-export type UserRole = 'analyst' | 'guardian' | 'staff'
+export type UserRole = 'analyst' | 'guardian' | 'staff' | 'public'
 
 export interface AuthUser {
   id: string
