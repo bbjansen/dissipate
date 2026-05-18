@@ -2,8 +2,9 @@
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
 import type MultiGraph from 'graphology'
-import { bidirectional } from 'graphology-shortest-path/unweighted'
-import { edgePathFromNodePath } from 'graphology-shortest-path'
+import { unweighted, edgePathFromNodePath } from 'graphology-shortest-path'
+
+const { bidirectional } = unweighted
 
 interface PathResult {
   nodePath: string[]
