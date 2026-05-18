@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc libpq-dev libgl1 libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
-COPY services/shared /app/dissipate_shared
+COPY services/shared /app/_dissipate_shared_pkg
 COPY services/worker-shared /app/shared
 COPY services/steganalysis/pyproject.toml /app/worker/pyproject.toml
 COPY services/steganalysis/src /app/worker/src
@@ -14,7 +14,7 @@ COPY services/steganalysis/models /app/worker/models
 
 RUN pip install --no-cache-dir \
     --extra-index-url https://download.pytorch.org/whl/cpu \
-    /app/dissipate_shared /app/worker
+    /app/_dissipate_shared_pkg /app/worker
 
 ENV PYTHONPATH="/app:/app/worker/src"
 ENV PYTHONUNBUFFERED=1
