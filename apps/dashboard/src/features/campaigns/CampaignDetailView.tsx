@@ -18,6 +18,7 @@ import { GuardianWorkflowPanel } from '@/features/guardian/GuardianWorkflowPanel
 import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
 import { CampaignNotesPanel } from './CampaignNotesPanel'
 import { CampaignReportExport } from './CampaignReportExport'
+import { ConfidenceTrendChart } from './ConfidenceTrendChart'
 import { useAuth } from '@/shared/hooks/useAuth.hook'
 import { useBookmarks } from '@/shared/hooks/useBookmarks.hook'
 import { StatusBadge } from '@/shared/components/StatusBadge'
@@ -34,6 +35,7 @@ export default function CampaignDetailView() {
   const { data: authUser } = useAuth()
   const { isBookmarked, toggleBookmark } = useBookmarks()
   const [selectedNode, setSelectedNode] = useState<string | null>(null)
+  const [timelineTab, setTimelineTab] = useState<'activity' | 'confidence'>('activity')
 
   if (isLoading) {
     return (
@@ -169,15 +171,47 @@ export default function CampaignDetailView() {
       {/* Narrative drift visualization */}
       <NarrativeDriftPanel campaign={campaign} />
 
-      {/* Two-column: Summary left, Timeline right */}
+      {/* Two-column: Summary left, Timeline/Confidence tabbed right */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <CampaignSummaryPanel campaign={campaign} />
-        <CampaignTimelinePanel
-          data={timelineData}
-          peakActivity={campaign.peak_activity_at ?? null}
-          firstObserved={campaign.first_activity_at}
-          lastObserved={campaign.last_activity_at}
-        />
+        <div>
+          {/* Tab switcher */}
+          <div className="mb-3 flex rounded-lg border border-gray-800 bg-gray-900/60 p-0.5 w-fit">
+            <button
+              onClick={() => setTimelineTab('activity')}
+              className={`rounded-md px-4 py-1.5 text-xs font-medium transition-all ${
+                timelineTab === 'activity'
+                  ? 'bg-gray-700 text-white shadow-sm'
+                  : 'text-gray-400 hover:text-gray-300'
+              }`}
+            >
+              Activity
+            </button>
+            <button
+              onClick={() => setTimelineTab('confidence')}
+              className={`rounded-md px-4 py-1.5 text-xs font-medium transition-all ${
+                timelineTab === 'confidence'
+                  ? 'bg-gray-700 text-white shadow-sm'
+                  : 'text-gray-400 hover:text-gray-300'
+              }`}
+            >
+              Confidence
+            </button>
+          </div>
+          {timelineTab === 'activity' ? (
+            <CampaignTimelinePanel
+              data={timelineData}
+              peakActivity={campaign.peak_activity_at ?? null}
+              firstObserved={campaign.first_activity_at}
+              lastObserved={campaign.last_activity_at}
+            />
+          ) : (
+            <ConfidenceTrendChart
+              campaign={campaign}
+              timelineData={timelineData}
+            />
+          )}
+        </div>
       </div>
 
       {/* Evidence feed and graph below */}
