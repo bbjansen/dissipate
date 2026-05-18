@@ -17,6 +17,11 @@ interface Props {
   onTimePointClick?: (timestamp: string) => void
 }
 
+function formatTick(ts: string): string {
+  const d = new Date(ts)
+  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${d.getHours()}:00`
+}
+
 export function CampaignTimelinePanel({
   data, peakActivity, firstObserved, lastObserved, onTimePointClick,
 }: Props) {
@@ -31,7 +36,7 @@ export function CampaignTimelinePanel({
             onTimePointClick(e.activePayload[0].payload.timestamp)
           }
         }}>
-          <XAxis dataKey="timestamp" tick={{ fontSize: 10, fill: '#9ca3af' }} />
+          <XAxis dataKey="timestamp" tick={{ fontSize: 10, fill: '#9ca3af' }} tickFormatter={formatTick} />
           <YAxis yAxisId="left" tick={{ fontSize: 10, fill: '#9ca3af' }} />
           <YAxis yAxisId="right" orientation="right" domain={[0, 1]} tick={{ fontSize: 10, fill: '#9ca3af' }} />
           <Tooltip contentStyle={{ background: '#1f2937', border: 'none', color: '#f9fafb' }} />
