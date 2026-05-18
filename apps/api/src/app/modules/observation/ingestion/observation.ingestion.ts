@@ -110,6 +110,10 @@ export class ObservationIngestion {
           urls: item.urls ?? [],
           stego_flag: item.stego_flag ?? 'not_checked',
           stego_score: item.stego_score,
+          source_app: item.source_app ?? null,
+          conversation_id: item.conversation_id ?? null,
+          possibly_sensitive: item.possibly_sensitive ?? null,
+          media_keys: item.media_keys ?? null,
           platform_data: item.platform_data ?? {},
         }).onConflictDoNothing()
           .returning();
