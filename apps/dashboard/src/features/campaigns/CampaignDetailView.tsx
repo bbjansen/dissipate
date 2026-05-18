@@ -9,6 +9,8 @@ import { CampaignSignalsPanel } from './CampaignSignalsPanel'
 import { CampaignRelatedPanel } from './CampaignRelatedPanel'
 import { CampaignEvolutionTimeline } from './CampaignEvolutionTimeline'
 import { NarrativeDriftPanel } from './NarrativeDriftPanel'
+import { BotScoreBreakdownPanel } from './BotScoreBreakdownPanel'
+import type { BotScoreData } from './BotScoreBreakdownPanel'
 import { CoordinationNetworkGraph } from '@/features/network/CoordinationNetworkGraph'
 import { GuardianWorkflowPanel } from '@/features/guardian/GuardianWorkflowPanel'
 import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
@@ -81,6 +83,17 @@ export default function CampaignDetailView() {
   const displayName = campaign.name ?? `Campaign ${campaign.slug}`
   const threatLevel = getThreatLevel(campaign.coordination_score)
   const threatColor = THREAT_COLORS[threatLevel]
+
+  // Mock bot score data derived from campaign metrics.
+  // Replace with actual aggregated member scores when the backend endpoint is available.
+  const botScoreData: BotScoreData = {
+    automation_score: Math.min(1, campaign.coordination_score * 0.9 + 0.05),
+    coordination_score: campaign.coordination_score,
+    posting_regularity: Math.min(1, campaign.coordination_score * 0.7 + 0.15),
+    burst_score: Math.min(1, campaign.coordination_score * 0.8 + 0.1),
+    total_accounts: campaign.account_count ?? 0,
+    high_score_count: Math.round((campaign.account_count ?? 0) * Math.min(1, campaign.coordination_score * 0.85)),
+  }
 
   return (
     <div className="space-y-5 p-6">
@@ -159,6 +172,9 @@ export default function CampaignDetailView() {
           currentCampaignId={id}
         />
       </div>
+
+      {/* Bot score breakdown */}
+      <BotScoreBreakdownPanel data={botScoreData} />
 
       {/* Workflow panel */}
       <div className="grid grid-cols-1">
