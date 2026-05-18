@@ -10,6 +10,8 @@ import { StatsModule } from './app/modules/stats/stats.module';
 import { AccountsModule } from './app/modules/accounts/accounts.module';
 import { AlertsModule } from './app/modules/alerts/alerts.module';
 import { NetworkModule } from './app/modules/network/network.module';
+import { AuthModule } from './app/modules/auth/auth.module';
+import { DashboardModule } from './app/modules/dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -30,6 +32,8 @@ import { NetworkModule } from './app/modules/network/network.module';
     AccountsModule,
     AlertsModule,
     NetworkModule,
+    AuthModule,
+    DashboardModule,
   ],
 })
 export class AppModule {}
