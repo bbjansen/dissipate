@@ -13,6 +13,7 @@ export class StatsRepository {
     edges: number;
     active_collectors: number;
     alerts_24h: number;
+    open_campaigns: number;
   }> {
     const result = await this.db.execute(sql`
       SELECT
@@ -22,7 +23,9 @@ export class StatsRepository {
         (SELECT count(*)::int FROM collectors
          WHERE active = true)                           AS active_collectors,
         (SELECT count(*)::int FROM alerts
-         WHERE created_at >= now() - interval '24 hours') AS alerts_24h
+         WHERE created_at >= now() - interval '24 hours') AS alerts_24h,
+        (SELECT count(*)::int FROM campaigns
+         WHERE state NOT IN ('retracted', 'archived'))  AS open_campaigns
     `);
     return result.rows[0] as any;
   }
@@ -39,6 +42,24 @@ export class StatsRepository {
       SELECT * FROM mv_score_distribution ORDER BY bucket ASC
     `);
     return rows.rows;
+  }
+
+  async getCollectorHealth(): Promise<Array<{
+    trust_tier: string;
+    count: number;
+    avg_trust_score: number;
+  }>> {
+    const result = await this.db.execute(sql`
+      SELECT
+        trust_tier,
+        count(*)::int AS count,
+        round(avg(trust_score)::numeric, 3)::real AS avg_trust_score
+      FROM collectors
+      WHERE active = true AND deleted_at IS NULL
+      GROUP BY trust_tier
+      ORDER BY trust_tier
+    `);
+    return result.rows as any;
   }
 
   async refreshMaterializedViews(): Promise<void> {

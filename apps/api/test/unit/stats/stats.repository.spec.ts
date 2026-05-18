@@ -58,6 +58,36 @@ describe('StatsRepository', () => {
     expect(result).toEqual(rows);
   });
 
+  it('getOverview includes open_campaigns field', async () => {
+    const overview = {
+      observations: 1200,
+      accounts: 340,
+      edges: 890,
+      active_collectors: 12,
+      alerts_24h: 5,
+      open_campaigns: 7,
+    };
+    mockExecute.mockResolvedValue({ rows: [overview] });
+
+    const result = await repo.getOverview();
+
+    expect(result).toHaveProperty('open_campaigns');
+    expect(result.open_campaigns).toBe(7);
+  });
+
+  it('getCollectorHealth executes SQL and returns rows', async () => {
+    const rows = [
+      { trust_tier: 'verified', count: 8, avg_trust_score: 0.92 },
+      { trust_tier: 'unverified', count: 3, avg_trust_score: 0.45 },
+    ];
+    mockExecute.mockResolvedValue({ rows });
+
+    const result = await repo.getCollectorHealth();
+
+    expect(mockExecute).toHaveBeenCalled();
+    expect(result).toEqual(rows);
+  });
+
   it('refreshMaterializedViews executes two REFRESH statements', async () => {
     mockExecute.mockResolvedValue(undefined);
 

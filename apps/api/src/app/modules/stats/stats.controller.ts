@@ -19,4 +19,9 @@ export class StatsController {
   getScoreDistribution() {
     return this.repo.getScoreDistribution();
   }
+
+  @Get('collector-health')
+  getCollectorHealth() {
+    return this.repo.getCollectorHealth();
+  }
 }

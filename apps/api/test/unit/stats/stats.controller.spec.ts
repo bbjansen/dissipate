@@ -5,6 +5,7 @@ const mockRepo = {
   getOverview: vi.fn(),
   getThroughput: vi.fn(),
   getScoreDistribution: vi.fn(),
+  getCollectorHealth: vi.fn(),
 };
 
 describe('StatsController', () => {
@@ -55,5 +56,18 @@ describe('StatsController', () => {
 
     expect(mockRepo.getScoreDistribution).toHaveBeenCalledOnce();
     expect(result).toEqual(distribution);
+  });
+
+  it('getCollectorHealth delegates to repo.getCollectorHealth', async () => {
+    const health = [
+      { trust_tier: 'verified', count: 8, avg_trust_score: 0.92 },
+      { trust_tier: 'unverified', count: 3, avg_trust_score: 0.45 },
+    ];
+    mockRepo.getCollectorHealth.mockResolvedValue(health);
+
+    const result = await controller.getCollectorHealth();
+
+    expect(mockRepo.getCollectorHealth).toHaveBeenCalledOnce();
+    expect(result).toEqual(health);
   });
 });
