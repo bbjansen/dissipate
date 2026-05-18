@@ -77,16 +77,12 @@ def validate_enrichment(data: dict) -> dict:
         val = data.get(name)
 
         if kind == "enum":
-            # Normalize hyphens to underscores — LLMs often use hyphens
-            if isinstance(val, str) and "-" in val:
-                normalized = val.replace("-", "_")
-                if normalized in valid_values:
-                    data[name] = normalized
-                    val = normalized
+            if isinstance(val, str):
+                val = val.strip().replace("-", "_").replace(" ", "_").lower()
+                data[name] = val
+            # If value not in enum, use a safe default instead of rejecting
             if val not in valid_values:
-                raise SchemaValidationError(
-                    f"Invalid {name}: {val!r}. Must be one of {valid_values}"
-                )
+                data[name] = "none" if "none" in valid_values else "other" if "other" in valid_values else sorted(valid_values)[0]
 
         elif kind == "enum_array":
             if not isinstance(val, list):
@@ -99,17 +95,14 @@ def validate_enrichment(data: dict) -> dict:
                 raise SchemaValidationError(
                     f"{name} must have at most {max_items} item(s)"
                 )
-            for i, item in enumerate(val):
-                # Normalize hyphens to underscores
-                if isinstance(item, str) and "-" in item:
-                    normalized = item.replace("-", "_")
-                    if normalized in valid_values:
-                        val[i] = normalized
-                        item = normalized
-                if item not in valid_values:
-                    raise SchemaValidationError(
-                        f"Invalid {name} value: {item!r}. Must be one of {valid_values}"
-                    )
+            cleaned = []
+            for item in val:
+                if isinstance(item, str):
+                    item = item.strip().replace("-", "_").replace(" ", "_").lower()
+                if item in (valid_values or set()):
+                    cleaned.append(item)
+                # Skip invalid values silently — LLMs hallucinate enum values
+            data[name] = cleaned if cleaned else ["none"] if valid_values and "none" in valid_values else cleaned
 
         elif kind == "string_array":
             if not isinstance(val, list):
