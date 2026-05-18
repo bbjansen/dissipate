@@ -30,7 +30,7 @@ const GlobalNetworkGraph = dynamic(
 )
 
 const DEFAULT_PARAMS: NetworkFilterParams = {
-  hours: 24,
+  hours: 1,
   min_weight: 0.5,
   limit: 500,
 }
