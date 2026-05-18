@@ -48,6 +48,10 @@ class AnalysisReadyMessage(BaseModel):
     analysis_stages:   list[str]    # e.g. ["graph_edges", "temporal", "cognitive"]
     priority:          int = Field(default=5, ge=1, le=10)
     trace_id:          Optional[str] = None
+    # Transient text — carried in-flight for LLM enrichment, never persisted in DB
+    text_excerpt:      Optional[str] = None
+    text_length:       Optional[int] = None
+    language:          Optional[str] = None
 
 
 class ScoreEntry(BaseModel):

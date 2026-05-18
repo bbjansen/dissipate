@@ -8,7 +8,9 @@ import {
   getThreatLevel,
   THREAT_BORDER_CLASSES,
   THREAT_TEXT_CLASSES,
+  THREAT_BG_CLASSES,
   PLATFORM_ICONS,
+  getPlatformBadge,
   formatRelativeTime,
 } from './campaign.types'
 
@@ -73,24 +75,24 @@ export function CampaignListRow({ campaign, selected, onToggleSelect, bookmarked
         </div>
 
         {/* Coordination score */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <CampaignScoreTrend scores={trendScores} />
-          <div className="flex items-baseline gap-1">
-            <span className={`text-lg font-bold tabular-nums ${scoreTextClass}`}>
+          <div className={`flex items-baseline gap-0.5 rounded-md px-2.5 py-1 ${
+            threatLevel === 'high'
+              ? 'bg-red-500/15'
+              : threatLevel === 'medium'
+              ? 'bg-amber-500/15'
+              : 'bg-green-500/15'
+          }`}>
+            <span className={`text-xl font-extrabold tabular-nums ${scoreTextClass}`}>
               {scorePct}
             </span>
-            <span className="text-xs text-gray-500">%</span>
+            <span className={`text-xs font-medium ${scoreTextClass} opacity-70`}>%</span>
           </div>
           {/* Mini bar */}
-          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-gray-700">
+          <div className="h-2 w-20 overflow-hidden rounded-full bg-gray-700">
             <div
-              className={`h-full rounded-full transition-all ${
-                threatLevel === 'high'
-                  ? 'bg-red-500'
-                  : threatLevel === 'medium'
-                  ? 'bg-amber-500'
-                  : 'bg-green-500'
-              }`}
+              className={`h-full rounded-full transition-all ${THREAT_BG_CLASSES[threatLevel]}`}
               style={{ width: `${scorePct}%` }}
             />
           </div>
@@ -102,15 +104,19 @@ export function CampaignListRow({ campaign, selected, onToggleSelect, bookmarked
         {/* Platform badges */}
         <div className="flex items-center gap-1">
           {campaign.platforms.length > 0 ? (
-            campaign.platforms.map(platform => (
-              <span
-                key={platform}
-                className="inline-flex items-center rounded bg-gray-800 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-400 ring-1 ring-gray-700"
-                title={platform}
-              >
-                {PLATFORM_ICONS[platform.toLowerCase()] ?? platform.slice(0, 2).toUpperCase()}
-              </span>
-            ))
+            campaign.platforms.map(platform => {
+              const badge = getPlatformBadge(platform)
+              return (
+                <span
+                  key={platform}
+                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${badge.bg} ${badge.text}`}
+                  title={platform}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
+                  {PLATFORM_ICONS[platform.toLowerCase()] ?? platform.slice(0, 2).toUpperCase()}
+                </span>
+              )
+            })
           ) : (
             <span className="text-gray-600">No platform</span>
           )}
@@ -144,13 +150,13 @@ export function CampaignListRow({ campaign, selected, onToggleSelect, bookmarked
               {campaign.coordination_types.slice(0, 2).map(t => (
                 <span
                   key={t}
-                  className="rounded bg-gray-800/80 px-1.5 py-0.5 text-[10px] text-gray-500"
+                  className="rounded-md bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-medium text-cyan-500/70 ring-1 ring-cyan-500/15"
                 >
                   {t.replace(/_/g, ' ')}
                 </span>
               ))}
               {campaign.coordination_types.length > 2 && (
-                <span className="text-gray-600">
+                <span className="text-gray-600 text-[10px]">
                   +{campaign.coordination_types.length - 2}
                 </span>
               )}

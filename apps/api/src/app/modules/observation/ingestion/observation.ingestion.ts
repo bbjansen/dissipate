@@ -86,7 +86,7 @@ export class ObservationIngestion {
           dp_epsilon: item.dp_epsilon,
           first_collector_id: collector.collector_id,
           language: item.language,
-          text_excerpt: item.text_excerpt,
+          text_excerpt: null, // Privacy: text is processed in-flight by LLM, never persisted
           text_hash: item.text_hash,
           text_length: item.text_length,
           cc_who: item.cc_who,

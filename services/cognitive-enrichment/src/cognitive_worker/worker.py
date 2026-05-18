@@ -250,10 +250,11 @@ class CognitiveWorker:
             await self._publish_completion(msg, success=False, error="observation_not_found")
             return
 
-        text_excerpt = row["text_excerpt"]
-        text_length = row["text_length"]
+        # Prefer text from message (in-flight, not persisted in DB)
+        text_excerpt = msg.text_excerpt or row.get("text_excerpt")
+        text_length = msg.text_length or row.get("text_length") or 0
         text_hash = row["text_hash"]
-        language = row["language"] or "und"
+        language = msg.language or row.get("language") or "und"
 
         # Step 4: Trust gate
         if text_excerpt is None or text_length < MIN_TEXT_LENGTH:

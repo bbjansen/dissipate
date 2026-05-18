@@ -18,6 +18,7 @@ import { GuardianWorkflowPanel } from '@/features/guardian/GuardianWorkflowPanel
 import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
 import { CampaignNotesPanel } from './CampaignNotesPanel'
 import { CampaignReportExport } from './CampaignReportExport'
+import { ThreatAssessmentPanel } from './ThreatAssessmentPanel'
 import { ConfidenceTrendChart } from './ConfidenceTrendChart'
 import { CampaignOverlapChart } from './CampaignOverlapChart'
 import { PlatformFlowChart } from './PlatformFlowChart'
@@ -175,9 +176,12 @@ export default function CampaignDetailView() {
       {/* Narrative drift visualization */}
       <NarrativeDriftPanel campaign={campaign} />
 
-      {/* Two-column: Summary left, Timeline/Confidence tabbed right */}
+      {/* Two-column: Assessment + Summary left, Timeline/Confidence tabbed right */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <CampaignSummaryPanel campaign={campaign} />
+        <div className="space-y-4">
+          <ThreatAssessmentPanel campaign={campaign} />
+          <CampaignSummaryPanel campaign={campaign} />
+        </div>
         <div>
           {/* Tab switcher */}
           <div className="mb-3 flex rounded-lg border border-gray-800 bg-gray-900/60 p-0.5 w-fit">

@@ -9,6 +9,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   CartesianGrid,
+  ReferenceLine,
 } from 'recharts'
 import { useThroughput } from './hooks/useStats'
 
@@ -69,6 +70,20 @@ export function ThroughputSparkline() {
       .sort((a, b) => new Date(a.bucket).getTime() - new Date(b.bucket).getTime())
   }, [data])
 
+  const { avgThroughput, nonZeroCount, maxValue } = useMemo(() => {
+    if (chartData.length === 0) return { avgThroughput: 0, nonZeroCount: 0, maxValue: 0 }
+    const nonZero = chartData.filter(d => d.obs_count > 0)
+    const total = chartData.reduce((s, d) => s + d.obs_count, 0)
+    const max = Math.max(...chartData.map(d => d.obs_count))
+    return {
+      avgThroughput: chartData.length > 0 ? Math.round(total / chartData.length) : 0,
+      nonZeroCount: nonZero.length,
+      maxValue: max,
+    }
+  }, [chartData])
+
+  const limitedData = chartData.length > 0 && nonZeroCount < 5
+
   const latestCount = chartData.length > 0 ? chartData[chartData.length - 1].obs_count : 0
 
   const panelHeader = (
@@ -113,6 +128,16 @@ export function ThroughputSparkline() {
   return (
     <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
       {panelHeader}
+      {limitedData && (
+        <div className="mb-2 flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 border border-amber-500/20">
+          <svg className="h-3.5 w-3.5 text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126z" />
+          </svg>
+          <span className="text-[10px] font-mono text-amber-400 uppercase tracking-wider">
+            Limited data &mdash; {nonZeroCount} of {chartData.length} data points have activity
+          </span>
+        </div>
+      )}
       <ResponsiveContainer width="100%" height={300}>
         <AreaChart
           data={chartData}
@@ -144,14 +169,30 @@ export function ThroughputSparkline() {
             tickLine={false}
             axisLine={false}
             width={52}
-            domain={[0, (dataMax: number) => {
-              if (dataMax <= 100) return 100
-              const magnitude = Math.pow(10, Math.floor(Math.log10(dataMax)))
-              return Math.ceil(dataMax / magnitude) * magnitude
+            domain={[0, () => {
+              const padded = Math.ceil(maxValue * 1.1)
+              if (padded <= 100) return 100
+              const magnitude = Math.pow(10, Math.floor(Math.log10(padded)))
+              return Math.ceil(padded / magnitude) * magnitude
             }]}
             allowDataOverflow={false}
           />
           <Tooltip content={<CustomTooltip />} />
+          {avgThroughput > 0 && (
+            <ReferenceLine
+              y={avgThroughput}
+              stroke="#4b5563"
+              strokeDasharray="4 4"
+              strokeWidth={1}
+              label={{
+                value: `avg ${formatYAxis(avgThroughput)}`,
+                position: 'right',
+                fill: '#6b7280',
+                fontSize: 9,
+                fontFamily: 'monospace',
+              }}
+            />
+          )}
           <Area
             type="monotone"
             dataKey="obs_count"
