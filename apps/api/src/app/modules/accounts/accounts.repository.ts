@@ -1,15 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import { sql, eq, or, gte, desc, and } from 'drizzle-orm';
+import { sql, eq, or, gte, desc, and, inArray } from 'drizzle-orm';
 import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
 import { accounts } from '../../../../../../infrastructure/database/schema/accounts.schema';
 import { observations } from '../../../../../../infrastructure/database/schema/observations.schema';
 import { edges } from '../../../../../../infrastructure/database/schema/edges.schema';
 import { accountScoreSnapshots } from '../../../../../../infrastructure/database/schema/account-score-snapshots.schema';
+import { campaigns } from '../../../../../../infrastructure/database/schema/campaigns.schema';
+import { campaignObservations } from '../../../../../../infrastructure/database/schema/campaign-observations.schema';
 
 type Account = typeof accounts.$inferSelect;
 type Observation = typeof observations.$inferSelect;
 type Edge = typeof edges.$inferSelect;
 type ScoreSnapshot = typeof accountScoreSnapshots.$inferSelect;
+type Campaign = typeof campaigns.$inferSelect;
 
 export interface PaginationMeta {
   total: number;
@@ -138,6 +141,64 @@ export class AccountsRepository extends BaseRepository {
         .where(eq(accountScoreSnapshots.platform_author_id, platformAuthorId))
         .orderBy(desc(accountScoreSnapshots.computed_at))
         .limit(200);
+    });
+  }
+
+  async findCampaignsForAccount(platformAuthorId: string): Promise<Campaign[]> {
+    return this.cached<Campaign[]>(`campaigns:${platformAuthorId}`, CACHE_TTL_MS, async () => {
+      // Find observation IDs for this account
+      const accountObs = await this.db
+        .select({ observation_id: observations.observation_id })
+        .from(observations)
+        .where(eq(observations.platform_author_id, platformAuthorId))
+        .limit(500);
+
+      if (accountObs.length === 0) return [];
+
+      const obsIds = accountObs.map((o) => o.observation_id);
+
+      // Find campaign IDs linked via campaign_observations
+      const campaignLinks = await this.db
+        .selectDistinct({ campaign_id: campaignObservations.campaign_id })
+        .from(campaignObservations)
+        .where(inArray(campaignObservations.observation_id, obsIds));
+
+      if (campaignLinks.length === 0) return [];
+
+      const campaignIds = campaignLinks.map((c) => c.campaign_id);
+
+      return this.db
+        .select()
+        .from(campaigns)
+        .where(inArray(campaigns.campaign_id, campaignIds))
+        .orderBy(desc(campaigns.coordination_score));
+    });
+  }
+
+  async getEntities(platformAuthorId: string): Promise<Array<{
+    entity_id: string;
+    entity_type: string;
+    name: string;
+    mention_count: number;
+  }>> {
+    return this.cached(`entities:${platformAuthorId}`, CACHE_TTL_MS, async () => {
+      const rows = await this.db.execute(sql`
+        SELECT e.entity_id, e.entity_type, e.name,
+               COUNT(em.observation_id)::int AS mention_count
+        FROM entities e
+        JOIN entity_mentions em ON em.entity_id = e.entity_id
+        JOIN observations o ON o.observation_id = em.observation_id
+        WHERE o.platform_author_id = ${platformAuthorId}
+        GROUP BY e.entity_id, e.entity_type, e.name
+        ORDER BY mention_count DESC
+        LIMIT 50
+      `);
+      return rows.rows as Array<{
+        entity_id: string;
+        entity_type: string;
+        name: string;
+        mention_count: number;
+      }>;
     });
   }
 }

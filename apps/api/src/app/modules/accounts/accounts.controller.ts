@@ -62,4 +62,18 @@ export class AccountsController {
   getScoreHistory(@Param('id') id: string) {
     return this.repo.getScoreHistory(id);
   }
+
+  @Get(':id/campaigns')
+  @UseGuards(RoleGuard)
+  @Roles('analyst', 'guardian', 'staff')
+  getCampaigns(@Param('id') id: string) {
+    return this.repo.findCampaignsForAccount(id);
+  }
+
+  @Get(':id/entities')
+  @UseGuards(RoleGuard)
+  @Roles('analyst', 'guardian', 'staff')
+  getEntities(@Param('id') id: string) {
+    return this.repo.getEntities(id);
+  }
 }

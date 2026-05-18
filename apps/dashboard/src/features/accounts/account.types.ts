@@ -45,6 +45,24 @@ export interface ScoreSnapshot {
   computed_at: string
 }
 
+export interface AccountCampaign {
+  campaign_id: string
+  name: string | null
+  slug: string | null
+  status: string
+  coordination_score: number
+  account_count: number
+  first_activity_at: string
+  last_activity_at: string
+}
+
+export interface AccountEntity {
+  entity_id: string
+  entity_type: string
+  name: string
+  mention_count: number
+}
+
 export type ScoreTier = 'watcher' | 'scout' | 'hunter' | 'sentinel' | 'guardian'
 
 export function getScoreTier(score: number): ScoreTier {

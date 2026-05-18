@@ -11,6 +11,7 @@ import { AccountThreatProfile } from '@/features/accounts/AccountThreatProfile'
 import { AccountScoreCard } from '@/features/accounts/AccountScoreCard'
 import { ScoreHistoryChart } from '@/features/accounts/ScoreHistoryChart'
 import { AccountObservationTimeline } from '@/features/accounts/AccountObservationTimeline'
+import { AccountCampaignList } from '@/features/accounts/AccountCampaignList'
 import { AccountEdgeList } from '@/features/accounts/AccountEdgeList'
 import { AccountActivityCalendar } from '@/features/accounts/AccountActivityCalendar'
 import { RoleGate } from '@/shared/components/RoleGate'
@@ -116,6 +117,7 @@ export default function AccountDetailPage() {
         {/* Right column - Intel */}
         <div className="space-y-6 xl:col-span-7">
           <RoleGate allowed={['analyst', 'guardian', 'staff']}>
+            <AccountCampaignList accountId={id} />
             <AccountObservationTimeline accountId={id} />
             <AccountEdgeList accountId={id} />
             <AccountNetworkMini

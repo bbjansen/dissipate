@@ -6,6 +6,8 @@ import type {
   Observation,
   Edge,
   ScoreSnapshot,
+  AccountCampaign,
+  AccountEntity,
 } from '../account.types'
 
 export interface AccountQueryParams {
@@ -73,6 +75,24 @@ export function useAccountScoreHistory(id: string) {
   return useQuery<ScoreSnapshot[]>({
     queryKey: ['account', id, 'score-history'],
     queryFn: () => apiClient<ScoreSnapshot[]>(`/accounts/${id}/score-history`),
+    staleTime: 30_000,
+    enabled: Boolean(id),
+  })
+}
+
+export function useAccountCampaigns(id: string) {
+  return useQuery<AccountCampaign[]>({
+    queryKey: ['account', id, 'campaigns'],
+    queryFn: () => apiClient<AccountCampaign[]>(`/accounts/${id}/campaigns`),
+    staleTime: 30_000,
+    enabled: Boolean(id),
+  })
+}
+
+export function useAccountEntities(id: string) {
+  return useQuery<AccountEntity[]>({
+    queryKey: ['account', id, 'entities'],
+    queryFn: () => apiClient<AccountEntity[]>(`/accounts/${id}/entities`),
     staleTime: 30_000,
     enabled: Boolean(id),
   })
