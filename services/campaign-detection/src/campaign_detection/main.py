@@ -19,6 +19,7 @@ import json
 import logging
 import os
 import signal
+import time
 from typing import Any
 
 import aio_pika
@@ -103,11 +104,31 @@ class DetectionEngine:
         self.pool = pool
         self._shutdown = asyncio.Event()
         self._similarity_config: SimilarityConfig | None = None
+        self._alert_channel: aio_pika.abc.AbstractChannel | None = None
+        self._alert_exchange: aio_pika.abc.AbstractExchange | None = None
+        self._recent_alerts: dict[str, float] = {}  # campaign_id -> timestamp
 
     async def _get_similarity_config(self) -> SimilarityConfig:
         if self._similarity_config is None:
             self._similarity_config = await load_similarity_config(self.pool)
         return self._similarity_config
+
+    async def _publish_alert(self, body: str) -> None:
+        """Publish alert to alerts.trigger exchange."""
+        try:
+            if not hasattr(self, '_alert_channel') or self._alert_channel is None or self._alert_channel.is_closed:
+                connection = await aio_pika.connect_robust(AMQP_URL)
+                self._alert_channel = await connection.channel()
+                self._alert_exchange = await self._alert_channel.declare_exchange(
+                    'alerts.trigger', aio_pika.ExchangeType.TOPIC, durable=True,
+                )
+            await self._alert_exchange.publish(
+                aio_pika.Message(body=body.encode(), content_type='application/json'),
+                routing_key='alert.campaign.detected',
+            )
+            logger.info("Published campaign alert to alerts.trigger")
+        except Exception:
+            logger.exception("Failed to publish campaign alert")
 
     # ── Layer 1: per-message handler ─────────────────────────────────────
 
@@ -217,6 +238,31 @@ class DetectionEngine:
                     logger.info("Campaign %s promoted to detected (confidence %.3f)",
                                 campaign_id, result["confidence_score"])
 
+                    # Publish campaign alert
+                    now = time.time()
+                    if campaign_id in self._recent_alerts and now - self._recent_alerts[campaign_id] < 900:
+                        logger.debug("Skipping alert for %s (throttled)", campaign_id)
+                    else:
+                        self._recent_alerts[campaign_id] = now
+                        alert_body = json.dumps({
+                            "alert_type": "campaign_detected",
+                            "entity_type": "campaign",
+                            "entity_id": campaign_id,
+                            "severity": "high" if result["confidence_score"] >= 0.7 else "medium",
+                            "title": f"Campaign detected — {len(member_ids)} accounts, confidence {result['confidence_score']:.0%}",
+                            "body": f"Automated detection flagged {len(member_ids)} coordinated accounts with {len(all_flags)} signals. Layer 1 score: {layer1_score:.2f}.",
+                            "scores": {
+                                "confidence": result["confidence_score"],
+                                "layer1": layer1_score,
+                            },
+                            "campaign": {
+                                "campaign_id": campaign_id,
+                                "member_count": len(member_ids),
+                                "signal_count": len(all_flags),
+                            },
+                        })
+                        await self._publish_alert(alert_body)
+
     async def _check_burst(self, platform_author_id: str) -> dict[str, Any] | None:
         """Fetch recent posting rate for an author and check for burst."""
         if not platform_author_id:
@@ -318,6 +364,32 @@ class DetectionEngine:
                     if promoted:
                         logger.info("Campaign %s promoted to detected via Layer 2 (score %.3f)",
                                     campaign_id, result["confidence_score"])
+
+                        # Publish campaign alert
+                        now = time.time()
+                        if campaign_id in self._recent_alerts and now - self._recent_alerts[campaign_id] < 900:
+                            logger.debug("Skipping alert for %s (throttled)", campaign_id)
+                        else:
+                            self._recent_alerts[campaign_id] = now
+                            member_count = len(cluster["platform_author_ids"])
+                            alert_body = json.dumps({
+                                "alert_type": "campaign_detected",
+                                "entity_type": "campaign",
+                                "entity_id": campaign_id,
+                                "severity": "high" if result["confidence_score"] >= 0.7 else "medium",
+                                "title": f"Campaign detected — {member_count} accounts, confidence {result['confidence_score']:.0%}",
+                                "body": f"Layer 2 Leiden analysis detected {member_count} coordinated accounts. Structural score: {cluster['layer2_score']:.2f}.",
+                                "scores": {
+                                    "confidence": result["confidence_score"],
+                                    "layer2": cluster["layer2_score"],
+                                },
+                                "campaign": {
+                                    "campaign_id": campaign_id,
+                                    "member_count": member_count,
+                                    "edge_density": cluster["edge_density"],
+                                },
+                            })
+                            await self._publish_alert(alert_body)
 
     async def auto_archive_stale_candidates(self) -> None:
         """Archive candidates below 0.3 confidence after 7 days."""
