@@ -150,10 +150,12 @@ export default function AccountsPage() {
         minCoordination={minCoordination}
         platform={platform}
         sort={sort}
+        order={order}
         onMinAutomationChange={(v) => { setMinAutomation(v); setPage(1) }}
         onMinCoordinationChange={(v) => { setMinCoordination(v); setPage(1) }}
         onPlatformChange={(v) => { setPlatform(v); setPage(1) }}
         onSortChange={handleSortChange}
+        onOrderChange={(v) => { setOrder(v); setPage(1) }}
       />
 
       {isLoading ? (

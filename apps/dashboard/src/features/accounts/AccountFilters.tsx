@@ -8,10 +8,12 @@ interface Props {
   minCoordination: number
   platform: string
   sort: string
+  order: 'asc' | 'desc'
   onMinAutomationChange: (val: number) => void
   onMinCoordinationChange: (val: number) => void
   onPlatformChange: (val: string) => void
   onSortChange: (val: string) => void
+  onOrderChange: (val: 'asc' | 'desc') => void
 }
 
 const SORT_OPTIONS = [
@@ -37,10 +39,12 @@ export function AccountFilters({
   minCoordination,
   platform,
   sort,
+  order,
   onMinAutomationChange,
   onMinCoordinationChange,
   onPlatformChange,
   onSortChange,
+  onOrderChange,
 }: Props) {
   return (
     <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
@@ -151,27 +155,46 @@ export function AccountFilters({
           </div>
         </div>
 
-        {/* Sort Dropdown */}
+        {/* Sort Dropdown + Order Toggle */}
         <div className="space-y-2">
           <label className="text-xs font-medium text-gray-400">Sort By</label>
-          <div className="relative">
-            <select
-              aria-label="Sort accounts"
-              value={sort}
-              onChange={(e) => onSortChange(e.target.value)}
-              className="w-full appearance-none rounded-lg border border-gray-700 bg-gray-800/80 px-3 py-2 pr-8 text-sm text-white transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
-            >
-              {SORT_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2">
-              <svg className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <select
+                aria-label="Sort accounts"
+                value={sort}
+                onChange={(e) => onSortChange(e.target.value)}
+                className="w-full appearance-none rounded-lg border border-gray-700 bg-gray-800/80 px-3 py-2 pr-8 text-sm text-white transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+              >
+                {SORT_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2">
+                <svg className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => onOrderChange(order === 'desc' ? 'asc' : 'desc')}
+              className="flex items-center gap-1 rounded-lg border border-gray-700 bg-gray-800/80 px-3 py-2 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:text-white"
+              title={order === 'desc' ? 'Descending — click for ascending' : 'Ascending — click for descending'}
+            >
+              {order === 'desc' ? (
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                </svg>
+              ) : (
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                </svg>
+              )}
+              {order === 'desc' ? 'DESC' : 'ASC'}
+            </button>
           </div>
         </div>
       </div>
