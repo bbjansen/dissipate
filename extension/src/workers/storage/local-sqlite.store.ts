@@ -57,6 +57,17 @@ CREATE INDEX IF NOT EXISTS idx_observations_author_time
 
 CREATE INDEX IF NOT EXISTS idx_observations_text_hash
   ON observations(text_hash, observed_at);
+
+-- Debug-only identity map: stores hash→raw_handle mappings
+-- Only populated when debug mode is enabled. Used to unmask
+-- pseudonymized accounts for algorithm verification in dev.
+CREATE TABLE IF NOT EXISTS debug_identity_map (
+  hash       TEXT PRIMARY KEY,
+  raw_value  TEXT NOT NULL,
+  field_type TEXT NOT NULL,  -- 'author' | 'post' | 'url'
+  platform   TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+) STRICT;
 `;
 
 type SQLiteCompatibleType = string | number | bigint | Uint8Array | null;

@@ -310,6 +310,31 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
         (message.payload as RawObservation[]).map(r => pseudonymize(r, hmacKey))
       );
 
+      // Debug mode: store hash→raw_handle mappings for algorithm verification
+      const debugEnabled = await configManager.getDebug();
+      if (debugEnabled) {
+        try {
+          const store = await getStore();
+          const rawBatch = message.payload as RawObservation[];
+          for (let i = 0; i < stored.length; i++) {
+            const raw = rawBatch[i]!;
+            const obs = stored[i]!;
+            await store.run(
+              `INSERT OR IGNORE INTO debug_identity_map (hash, raw_value, field_type, platform)
+               VALUES (?, ?, 'author', ?)`,
+              [obs.author_id_hash, raw.platform_author_id, raw.platform],
+            );
+            await store.run(
+              `INSERT OR IGNORE INTO debug_identity_map (hash, raw_value, field_type, platform)
+               VALUES (?, ?, 'post', ?)`,
+              [obs.post_id_hash, raw.platform_post_id, raw.platform],
+            );
+          }
+        } catch (err) {
+          console.warn('[Dissipate SW] Debug identity map storage failed:', err);
+        }
+      }
+
       // Tier 1: store locally in SQLite (direct, no sub-worker)
       try {
         const repos = await getRepos();
@@ -320,8 +345,8 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
             first_seen_at: obs.observed_at,
             last_seen_at: obs.observed_at,
             obs_count: 0,
-            followers: null,
-            following: null,
+            followers: obs.followers ?? null,
+            following: obs.following ?? null,
           });
           await repos.obsRepo.upsert(obs);
         }
@@ -365,6 +390,46 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
     case 'SELECTOR_VALIDATION':
       console.debug('[Dissipate SW] Selector validation:', message.payload);
       return { handled: true };
+
+    case 'LOOKUP_IDENTITY': {
+      // Dev-only: resolve a pseudonymized hash back to the raw handle
+      const configManager2 = new ConfigManager();
+      const isDebug = await configManager2.getDebug();
+      if (!isDebug) return { handled: true, data: null };
+      const { hash } = message.payload as { hash: string };
+      try {
+        const store = await getStore();
+        const rows = await store.query<{ raw_value: string; field_type: string; platform: string }>(
+          'SELECT raw_value, field_type, platform FROM debug_identity_map WHERE hash = ?',
+          [hash],
+        );
+        return { handled: true, data: rows[0] ?? null };
+      } catch {
+        return { handled: true, data: null };
+      }
+    }
+
+    case 'BULK_LOOKUP_IDENTITIES': {
+      // Dev-only: resolve multiple hashes at once
+      const configManager3 = new ConfigManager();
+      const isDebug2 = await configManager3.getDebug();
+      if (!isDebug2) return { handled: true, data: {} };
+      const { hashes } = message.payload as { hashes: string[] };
+      try {
+        const store = await getStore();
+        const result: Record<string, string> = {};
+        for (const h of hashes) {
+          const rows = await store.query<{ raw_value: string }>(
+            'SELECT raw_value FROM debug_identity_map WHERE hash = ?',
+            [h],
+          );
+          if (rows[0]) result[h] = rows[0].raw_value;
+        }
+        return { handled: true, data: result };
+      } catch {
+        return { handled: true, data: {} };
+      }
+    }
 
     case 'GET_STATS': {
       const configManager = new ConfigManager();
