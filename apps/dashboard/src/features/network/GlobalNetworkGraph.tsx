@@ -256,6 +256,20 @@ export function GlobalNetworkGraph({ data }: Props) {
       },
       nodeReducer: (_node, attrs) => {
         const ht = attrs.highThreat as boolean
+        const isDragged = attrs.highlighted as boolean
+
+        // Dragged node: boost size and add highlight border
+        if (isDragged) {
+          return {
+            ...attrs,
+            size: (attrs.size as number) * 1.15,
+            zIndex: 2,
+            borderColor: '#22d3ee',
+            borderSize: 3,
+            color: attrs.color,
+          }
+        }
+
         if (!ht) return { ...attrs, zIndex: 0 }
 
         // Pulsing halo: modulate size for high-threat nodes
@@ -278,7 +292,21 @@ export function GlobalNetworkGraph({ data }: Props) {
       graph.setNodeAttribute(node, 'highlighted', true)
       // Disable camera panning while dragging a node
       renderer.getCamera().disable()
+      renderer.getContainer().style.cursor = 'grabbing'
       event.preventSigmaDefault()
+    })
+
+    // Grab cursor on node hover (when not dragging)
+    renderer.on('enterNode', () => {
+      if (!dragStateRef.current?.isDragging) {
+        renderer.getContainer().style.cursor = 'grab'
+      }
+    })
+
+    renderer.on('leaveNode', () => {
+      if (!dragStateRef.current?.isDragging) {
+        renderer.getContainer().style.cursor = 'default'
+      }
     })
 
     const handleMouseMove = (e: MouseEvent) => {
@@ -295,6 +323,7 @@ export function GlobalNetworkGraph({ data }: Props) {
       graph.removeNodeAttribute(drag.node, 'highlighted')
       dragStateRef.current = null
       renderer.getCamera().enable()
+      renderer.getContainer().style.cursor = 'default'
     }
 
     const sigmaContainer = renderer.getContainer()
@@ -427,6 +456,8 @@ export function GlobalNetworkGraph({ data }: Props) {
           </span>
           <span className="text-[10px] text-gray-600">|</span>
           <span className="text-[10px] text-gray-500">drag to pan</span>
+          <span className="text-[10px] text-gray-600">|</span>
+          <span className="text-[10px] text-gray-500">drag node to reposition</span>
           <span className="text-[10px] text-gray-600">|</span>
           <span className="text-[10px] text-gray-500">
             click node to inspect
