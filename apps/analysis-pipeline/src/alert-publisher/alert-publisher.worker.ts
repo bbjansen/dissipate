@@ -62,6 +62,11 @@ export class AlertPublisherWorker extends BaseWorker implements OnModuleInit, On
   }
 
   async handleAlertPush(dto: ScorePushbackDto): Promise<void> {
+    if (dto.alert_type === 'campaign_detected') {
+      await this.handleCampaignDetected(dto);
+      return;
+    }
+
     const room = await this.repo.getSocketRoomForCollector(dto.entity_id);
 
     if (!room) {
@@ -82,7 +87,7 @@ export class AlertPublisherWorker extends BaseWorker implements OnModuleInit, On
       type: alertType,
       severity,
       title,
-      body: `automation=${dto.scores.automation}, coordination=${dto.scores.coordination}`,
+      body: `automation=${dto.scores.automation ?? 0}, coordination=${dto.scores.coordination ?? 0}`,
       account_id: dto.entity_type !== 'campaign' ? dto.entity_id : undefined,
       campaign_id: dto.entity_type === 'campaign' ? dto.entity_id : undefined,
     });
@@ -90,14 +95,37 @@ export class AlertPublisherWorker extends BaseWorker implements OnModuleInit, On
     await this.gateway.emitToRoom(room, dto);
   }
 
+  private async handleCampaignDetected(dto: ScorePushbackDto): Promise<void> {
+    const campaignId = dto.campaign?.campaign_id ?? dto.entity_id;
+
+    await this.repo.persistAlert({
+      type: 'campaign_detected',
+      severity: dto.severity ?? 'high',
+      title: dto.title ?? 'Campaign detected',
+      body: dto.body ?? '',
+      account_id: undefined,
+      campaign_id: campaignId,
+    });
+
+    this.logger.log(`Campaign alert persisted: ${campaignId}`);
+
+    // Attempt WebSocket push — campaign alerts may not have a collector room
+    const room = await this.repo.getSocketRoomForCollector(dto.entity_id);
+    if (room) {
+      await this.gateway.emitToRoom(room, dto);
+    }
+  }
+
   private deriveSeverity(dto: ScorePushbackDto): string {
     if (dto.entity_type === 'campaign') {
       return 'high';
     }
-    if (dto.scores.automation > 0.8 || dto.scores.coordination > 0.8) {
+    const automation = dto.scores.automation ?? 0;
+    const coordination = dto.scores.coordination ?? 0;
+    if (automation > 0.8 || coordination > 0.8) {
       return 'high';
     }
-    if (dto.scores.automation > 0.5 || dto.scores.coordination > 0.5) {
+    if (automation > 0.5 || coordination > 0.5) {
       return 'medium';
     }
     return 'low';
