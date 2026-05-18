@@ -158,7 +158,7 @@ async def main() -> None:
     await channel.set_qos(prefetch_count=PREFETCH)
 
     # Declare queue (passive=False — create if not exists)
-    queue = await channel.declare_queue(QUEUE_NAME, durable=True)
+    queue = await channel.declare_queue(QUEUE_NAME, durable=True, passive=True)
     await queue.consume(worker.handle_message)
 
     loop = asyncio.get_running_loop()
