@@ -1,6 +1,8 @@
+'use client'
+
 import {
-  ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, ReferenceLine,
-  ResponsiveContainer, Legend,
+  ComposedChart, Area, Line, XAxis, YAxis, Tooltip, ReferenceLine,
+  ResponsiveContainer, Legend, CartesianGrid,
 } from 'recharts'
 
 interface TimelinePoint {
@@ -11,7 +13,7 @@ interface TimelinePoint {
 
 interface Props {
   data: TimelinePoint[]
-  peakActivity: string
+  peakActivity: string | null
   firstObserved: string
   lastObserved: string
   onTimePointClick?: (timestamp: string) => void
@@ -19,35 +21,201 @@ interface Props {
 
 function formatTick(ts: string): string {
   const d = new Date(ts)
-  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${d.getHours()}:00`
+  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${String(d.getHours()).padStart(2, '0')}:00`
+}
+
+function formatTooltipTimestamp(ts: string): string {
+  return new Date(ts).toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function CustomTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; name: string; color: string }>; label?: string }) {
+  if (!active || !payload?.length || !label) return null
+  return (
+    <div className="rounded-lg border border-gray-700 bg-gray-900/95 px-3 py-2 shadow-xl backdrop-blur-sm">
+      <p className="mb-1.5 text-xs font-medium text-gray-400">
+        {formatTooltipTimestamp(label)}
+      </p>
+      {payload.map((entry, i) => (
+        <div key={i} className="flex items-center gap-2 text-xs">
+          <span
+            className="h-2 w-2 rounded-full"
+            style={{ backgroundColor: entry.color }}
+          />
+          <span className="text-gray-400">{entry.name}:</span>
+          <span className="font-mono font-medium text-white">
+            {entry.name === 'Coord. score'
+              ? `${Math.round(entry.value * 100)}%`
+              : entry.value.toLocaleString()
+            }
+          </span>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 export function CampaignTimelinePanel({
   data, peakActivity, firstObserved, lastObserved, onTimePointClick,
 }: Props) {
+  const hasData = data.length > 0
+
   return (
-    <section aria-label="Activity timeline" className="rounded-lg bg-gray-900 p-5">
-      <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-400">
-        Activity Timeline
-      </h3>
-      <ResponsiveContainer width="100%" height={200}>
-        <ComposedChart data={data} onClick={e => {
-          if (e?.activePayload?.[0]?.payload?.timestamp && onTimePointClick) {
-            onTimePointClick(e.activePayload[0].payload.timestamp)
-          }
-        }}>
-          <XAxis dataKey="timestamp" tick={{ fontSize: 10, fill: '#9ca3af' }} tickFormatter={formatTick} />
-          <YAxis yAxisId="left" tick={{ fontSize: 10, fill: '#9ca3af' }} />
-          <YAxis yAxisId="right" orientation="right" domain={[0, 1]} tick={{ fontSize: 10, fill: '#9ca3af' }} />
-          <Tooltip contentStyle={{ background: '#1f2937', border: 'none', color: '#f9fafb' }} />
-          <Legend />
-          <Bar yAxisId="left" dataKey="observation_count" fill="#3b82f6" name="Observations" />
-          <Line yAxisId="right" type="monotone" dataKey="coordination_score" stroke="#f59e0b" name="Coord. score" dot={false} />
-          <ReferenceLine yAxisId="left" x={peakActivity} stroke="#ef4444" label={{ value: 'Peak', fill: '#ef4444', fontSize: 10 }} />
-          <ReferenceLine yAxisId="left" x={firstObserved} stroke="#22c55e" label={{ value: 'First', fill: '#22c55e', fontSize: 10 }} />
-          <ReferenceLine yAxisId="left" x={lastObserved} stroke="#6b7280" label={{ value: 'Last', fill: '#6b7280', fontSize: 10 }} />
-        </ComposedChart>
-      </ResponsiveContainer>
+    <section aria-label="Activity timeline" className="rounded-lg border border-gray-800 bg-gray-900/80 p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
+          Activity Timeline
+        </h3>
+        {hasData && (
+          <div className="flex items-center gap-3 text-[10px] text-gray-500">
+            <span className="flex items-center gap-1">
+              <span className="h-1.5 w-3 rounded-full bg-cyan-500" />
+              Observations
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-0.5 w-3 bg-amber-500" />
+              Coordination
+            </span>
+          </div>
+        )}
+      </div>
+
+      {hasData ? (
+        <ResponsiveContainer width="100%" height={240}>
+          <ComposedChart
+            data={data}
+            onClick={e => {
+              if (e?.activePayload?.[0]?.payload?.timestamp && onTimePointClick) {
+                onTimePointClick(e.activePayload[0].payload.timestamp)
+              }
+            }}
+            margin={{ top: 5, right: 5, bottom: 0, left: -10 }}
+          >
+            <defs>
+              <linearGradient id="observationGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#06b6d4" stopOpacity={0.4} />
+                <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.02} />
+              </linearGradient>
+              <linearGradient id="coordGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.15} />
+                <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="#1f2937"
+              vertical={false}
+            />
+
+            <XAxis
+              dataKey="timestamp"
+              tick={{ fontSize: 10, fill: '#6b7280' }}
+              tickFormatter={formatTick}
+              axisLine={{ stroke: '#374151' }}
+              tickLine={{ stroke: '#374151' }}
+            />
+            <YAxis
+              yAxisId="left"
+              tick={{ fontSize: 10, fill: '#6b7280' }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              yAxisId="right"
+              orientation="right"
+              domain={[0, 1]}
+              tick={{ fontSize: 10, fill: '#6b7280' }}
+              axisLine={false}
+              tickLine={false}
+              tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
+            />
+
+            <Tooltip content={<CustomTooltip />} />
+            <Legend wrapperStyle={{ display: 'none' }} />
+
+            {/* Observation area with gradient fill */}
+            <Area
+              yAxisId="left"
+              type="monotone"
+              dataKey="observation_count"
+              fill="url(#observationGradient)"
+              stroke="#06b6d4"
+              strokeWidth={2}
+              name="Observations"
+              dot={false}
+              activeDot={{ r: 4, fill: '#06b6d4', stroke: '#0e1117', strokeWidth: 2 }}
+            />
+
+            {/* Coordination score line */}
+            <Line
+              yAxisId="right"
+              type="monotone"
+              dataKey="coordination_score"
+              stroke="#f59e0b"
+              strokeWidth={2}
+              name="Coord. score"
+              dot={false}
+              activeDot={{ r: 4, fill: '#f59e0b', stroke: '#0e1117', strokeWidth: 2 }}
+            />
+
+            {/* Annotation markers */}
+            {peakActivity && (
+              <ReferenceLine
+                yAxisId="left"
+                x={peakActivity}
+                stroke="#ef4444"
+                strokeDasharray="4 3"
+                label={{
+                  value: 'PEAK',
+                  fill: '#ef4444',
+                  fontSize: 9,
+                  fontWeight: 700,
+                  position: 'top',
+                }}
+              />
+            )}
+            <ReferenceLine
+              yAxisId="left"
+              x={firstObserved}
+              stroke="#22c55e"
+              strokeDasharray="4 3"
+              label={{
+                value: 'FIRST',
+                fill: '#22c55e',
+                fontSize: 9,
+                fontWeight: 700,
+                position: 'top',
+              }}
+            />
+            <ReferenceLine
+              yAxisId="left"
+              x={lastObserved}
+              stroke="#6b7280"
+              strokeDasharray="4 3"
+              label={{
+                value: 'LAST',
+                fill: '#6b7280',
+                fontSize: 9,
+                fontWeight: 700,
+                position: 'top',
+              }}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      ) : (
+        <div className="flex h-[240px] flex-col items-center justify-center text-center">
+          <svg className="mb-2 h-8 w-8 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+          </svg>
+          <p className="text-sm text-gray-500">No timeline data available yet</p>
+          <p className="mt-1 text-xs text-gray-600">Activity data will populate as observations are collected</p>
+        </div>
+      )}
     </section>
   )
 }

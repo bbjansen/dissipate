@@ -4,6 +4,15 @@ const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      animation: {
+        'pulse-subtle': 'pulse-subtle 2s ease-in-out 3',
+      },
+      keyframes: {
+        'pulse-subtle': {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0.85' },
+        },
+      },
       colors: {
         'state-candidate': '#64748b',
         'state-detected': '#3b82f6',

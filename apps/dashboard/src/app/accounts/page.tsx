@@ -27,6 +27,7 @@ export default function AccountsPage() {
 
   const accounts = data?.data ?? []
   const totalPages = data?.meta ? Math.ceil(data.meta.total / data.meta.limit) : 1
+  const totalAccounts = data?.meta?.total ?? 0
 
   function handleSortChange(col: string) {
     if (col === sort) {
@@ -40,21 +41,48 @@ export default function AccountsPage() {
 
   if (isError) {
     return (
-      <div className="p-6 text-center">
-        <p className="text-red-400">Failed to load accounts.</p>
-        <button
-          onClick={() => refetch()}
-          className="mt-3 rounded bg-gray-700 px-4 py-2 text-sm text-gray-300 hover:bg-gray-600"
-        >
-          Retry
-        </button>
+      <div className="flex min-h-[400px] items-center justify-center p-6">
+        <div className="text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-900/30">
+            <svg className="h-6 w-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+            </svg>
+          </div>
+          <p className="text-sm text-red-400">Failed to load accounts.</p>
+          <button
+            onClick={() => refetch()}
+            className="mt-3 rounded-lg border border-gray-700 bg-gray-800 px-4 py-2 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          >
+            Retry
+          </button>
+        </div>
       </div>
     )
   }
 
   return (
     <div className="space-y-6 p-6">
-      <h1 className="text-xl font-bold text-white">Account Explorer</h1>
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-white">Account Explorer</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Monitor and investigate detected accounts across platforms
+          </p>
+        </div>
+        {!isLoading && (
+          <div className="flex items-center gap-3">
+            <div className="rounded-lg border border-gray-800 bg-gray-900/60 px-3 py-1.5 text-center">
+              <span className="block font-mono text-lg font-bold text-white">{totalAccounts.toLocaleString()}</span>
+              <span className="text-[10px] uppercase tracking-wider text-gray-500">Total Accounts</span>
+            </div>
+            <div className="rounded-lg border border-gray-800 bg-gray-900/60 px-3 py-1.5 text-center">
+              <span className="block font-mono text-lg font-bold text-cyan-400">{accounts.length}</span>
+              <span className="text-[10px] uppercase tracking-wider text-gray-500">Showing</span>
+            </div>
+          </div>
+        )}
+      </div>
 
       <AccountFilters
         minAutomation={minAutomation}
@@ -69,7 +97,7 @@ export default function AccountsPage() {
 
       {isLoading ? (
         <div className="space-y-6">
-          <LoadingSkeleton count={1} className="h-72" />
+          <LoadingSkeleton count={1} className="h-80" />
           <LoadingSkeleton count={8} className="h-12" />
         </div>
       ) : (

@@ -42,7 +42,7 @@ export default function AccountDetailPage() {
     return (
       <div className="space-y-4 p-6">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-48 animate-pulse rounded-lg bg-gray-800" />
+          <div key={i} className="h-48 animate-pulse rounded-xl bg-gray-800/50" />
         ))}
       </div>
     )
@@ -50,21 +50,28 @@ export default function AccountDetailPage() {
 
   if (isError || !account) {
     return (
-      <div className="p-6 text-center">
-        <p className="text-red-400">Account not found or failed to load.</p>
-        <div className="mt-3 flex justify-center gap-3">
-          <button
-            onClick={() => refetch()}
-            className="rounded bg-gray-700 px-4 py-2 text-sm text-gray-300 hover:bg-gray-600"
-          >
-            Retry
-          </button>
-          <button
-            onClick={() => router.push('/accounts')}
-            className="rounded bg-gray-700 px-4 py-2 text-sm text-gray-300 hover:bg-gray-600"
-          >
-            Back to Explorer
-          </button>
+      <div className="flex min-h-[400px] items-center justify-center p-6">
+        <div className="text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-900/30">
+            <svg className="h-6 w-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+            </svg>
+          </div>
+          <p className="text-sm text-red-400">Account not found or failed to load.</p>
+          <div className="mt-3 flex justify-center gap-3">
+            <button
+              onClick={() => refetch()}
+              className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-2 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+            >
+              Retry
+            </button>
+            <button
+              onClick={() => router.push('/accounts')}
+              className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-2 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+            >
+              Back to Explorer
+            </button>
+          </div>
         </div>
       </div>
     )
@@ -72,20 +79,30 @@ export default function AccountDetailPage() {
 
   return (
     <div className="space-y-6 p-6">
-      <button
-        onClick={() => router.push('/accounts')}
-        className="text-sm text-gray-400 hover:text-white"
-      >
-        &larr; Back to Account Explorer
-      </button>
+      {/* Breadcrumb / Back */}
+      <div className="flex items-center gap-2">
+        <button
+          onClick={() => router.push('/accounts')}
+          className="group flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+        >
+          <svg className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          Account Explorer
+        </button>
+        <span className="text-gray-700">/</span>
+        <span className="font-mono text-sm text-gray-400">{id}</span>
+      </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        {/* Left column - Score + History */}
+        <div className="space-y-6 xl:col-span-5">
           <AccountScoreCard account={account} />
           <ScoreHistoryChart accountId={id} />
         </div>
 
-        <div className="space-y-6">
+        {/* Right column - Intel */}
+        <div className="space-y-6 xl:col-span-7">
           <RoleGate allowed={['analyst', 'guardian', 'staff']}>
             <AccountObservationTimeline accountId={id} />
             <AccountEdgeList accountId={id} />

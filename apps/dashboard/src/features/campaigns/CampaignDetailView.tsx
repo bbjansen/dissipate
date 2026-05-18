@@ -9,6 +9,12 @@ import { CoordinationNetworkGraph } from '@/features/network/CoordinationNetwork
 import { GuardianWorkflowPanel } from '@/features/guardian/GuardianWorkflowPanel'
 import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
 import { useAuth } from '@/shared/hooks/useAuth.hook'
+import { StatusBadge } from '@/shared/components/StatusBadge'
+import {
+  getThreatLevel,
+  THREAT_COLORS,
+  formatRelativeTime,
+} from './campaign.types'
 
 export default function CampaignDetailView() {
   const { id } = useParams<{ id: string }>()
@@ -20,56 +26,125 @@ export default function CampaignDetailView() {
   if (isLoading) {
     return (
       <div className="space-y-4 p-6">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-40 animate-pulse rounded-lg bg-gray-800" />
-        ))}
+        {/* Skeleton breadcrumb */}
+        <div className="flex items-center gap-3">
+          <div className="h-4 w-20 animate-pulse rounded bg-gray-800" />
+          <div className="h-5 w-48 animate-pulse rounded bg-gray-800" />
+        </div>
+        {/* Skeleton two-column */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="h-[480px] animate-pulse rounded-lg bg-gray-800/50" />
+          <div className="h-[480px] animate-pulse rounded-lg bg-gray-800/50" />
+        </div>
+        {/* Skeleton bottom */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="h-64 animate-pulse rounded-lg bg-gray-800/50" />
+          <div className="h-64 animate-pulse rounded-lg bg-gray-800/50" />
+        </div>
       </div>
     )
   }
 
   if (isError || !campaign) {
-    return <div className="p-6 text-red-400">Campaign not found or access denied.</div>
+    return (
+      <div className="flex flex-col items-center justify-center p-12 text-center">
+        <div className="mb-4 rounded-full bg-red-500/10 p-4">
+          <svg className="h-8 w-8 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008zm0 0a.375.375 0 11-.001-.001.375.375 0 01.001.001zM21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <p className="text-lg font-medium text-white">Campaign not found</p>
+        <p className="mt-1 text-sm text-gray-400">
+          This campaign may have been removed or you may not have permission to view it.
+        </p>
+        <button
+          onClick={() => router.push('/campaigns')}
+          className="mt-4 rounded-md border border-gray-700 px-4 py-2 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:text-white"
+        >
+          Back to campaigns
+        </button>
+      </div>
+    )
   }
 
   const isGuardian = (authUser?.role === 'guardian' || authUser?.role === 'staff')
   const displayName = campaign.name ?? `Campaign ${campaign.slug}`
+  const threatLevel = getThreatLevel(campaign.coordination_score)
+  const threatColor = THREAT_COLORS[threatLevel]
 
   return (
-    <div className="space-y-4 p-6">
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => router.push('/campaigns')}
-          className="text-sm text-gray-400 hover:text-white"
-        >
-          &larr; Campaigns
-        </button>
-        <h1 className="text-lg font-bold text-white">{displayName}</h1>
+    <div className="space-y-5 p-6">
+      {/* Breadcrumb header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            onClick={() => router.push('/campaigns')}
+            className="flex items-center gap-1.5 shrink-0 rounded-md px-2 py-1 text-sm text-gray-400 transition-colors hover:bg-gray-800 hover:text-white"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            </svg>
+            Campaigns
+          </button>
+          <svg className="h-4 w-4 shrink-0 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
+          <h1 className="truncate text-lg font-bold text-white">{displayName}</h1>
+          <StatusBadge status={campaign.status} />
+        </div>
+
+        {/* Quick stats in header */}
+        <div className="hidden shrink-0 items-center gap-4 lg:flex">
+          <div className="flex items-center gap-2">
+            <span
+              className="h-2.5 w-2.5 rounded-full"
+              style={{ backgroundColor: threatColor }}
+            />
+            <span className="text-sm font-bold tabular-nums text-white">
+              {Math.round(campaign.coordination_score * 100)}%
+            </span>
+            <span className="text-xs text-gray-500">coordination</span>
+          </div>
+          <span className="h-4 w-px bg-gray-800" />
+          <span className="text-xs text-gray-500" title={campaign.last_activity_at}>
+            Last active {formatRelativeTime(campaign.last_activity_at)}
+          </span>
+        </div>
       </div>
 
+      {/* Two-column: Summary left, Timeline right */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <CampaignSummaryPanel campaign={campaign} />
-      <CampaignTimelinePanel
-        data={timelineData}
-        peakActivity={campaign.peak_activity_at ?? null}
-        firstObserved={campaign.first_activity_at}
-        lastObserved={campaign.last_activity_at}
-      />
-      <CampaignEvidenceFeed campaignId={id} />
-      <CoordinationNetworkGraph
-        dto={graphData}
-        onNodeSelect={setSelectedNode}
-      />
-      {isGuardian ? (
-        <GuardianWorkflowPanel
-          campaign={campaign}
-          userTrustScore={authUser?.trust_score ?? 0}
+        <CampaignSummaryPanel campaign={campaign} />
+        <CampaignTimelinePanel
+          data={timelineData}
+          peakActivity={campaign.peak_activity_at ?? null}
+          firstObserved={campaign.first_activity_at}
+          lastObserved={campaign.last_activity_at}
         />
-      ) : (
-        <AnalystReviewPanel
-          campaign={campaign}
-          userTrustScore={authUser?.trust_score ?? 0}
+      </div>
+
+      {/* Evidence feed and graph below */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <CampaignEvidenceFeed campaignId={id} />
+        <CoordinationNetworkGraph
+          dto={graphData}
+          onNodeSelect={setSelectedNode}
         />
-      )}
+      </div>
+
+      {/* Workflow panel */}
+      <div className="grid grid-cols-1">
+        {isGuardian ? (
+          <GuardianWorkflowPanel
+            campaign={campaign}
+            userTrustScore={authUser?.trust_score ?? 0}
+          />
+        ) : (
+          <AnalystReviewPanel
+            campaign={campaign}
+            userTrustScore={authUser?.trust_score ?? 0}
+          />
+        )}
       </div>
     </div>
   )

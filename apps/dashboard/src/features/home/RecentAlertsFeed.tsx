@@ -1,7 +1,7 @@
 'use client'
 
 import clsx from 'clsx'
-import { useRecentAlerts, type AlertItem } from './hooks/useStats'
+import { useRecentAlerts } from './hooks/useStats'
 
 const SEVERITY_CONFIG: Record<
   string,

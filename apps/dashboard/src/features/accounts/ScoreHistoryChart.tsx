@@ -1,14 +1,15 @@
 'use client'
 
 import {
-  LineChart,
-  Line,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
   Legend,
+  ReferenceLine,
 } from 'recharts'
 import { useAccountScoreHistory } from './hooks/useAccounts'
 import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
@@ -38,12 +39,18 @@ interface CustomTooltipProps {
 function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded bg-gray-800 px-3 py-2 text-xs shadow-lg">
-      <p className="mb-1 text-gray-400">{label}</p>
+    <div className="rounded-lg border border-gray-700 bg-gray-900/95 px-4 py-3 shadow-xl backdrop-blur">
+      <p className="mb-2 text-xs font-semibold text-gray-400">{label}</p>
       {payload.map((p) => (
-        <p key={p.name} style={{ color: p.color }}>
-          {p.name}: {p.value.toFixed(3)}
-        </p>
+        <div key={p.name} className="flex items-center justify-between gap-4 text-xs">
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: p.color }} />
+            <span className="text-gray-400">{p.name}</span>
+          </span>
+          <span className="font-mono font-semibold" style={{ color: p.color }}>
+            {p.value.toFixed(3)}
+          </span>
+        </div>
       ))}
     </div>
   )
@@ -54,19 +61,19 @@ export function ScoreHistoryChart({ accountId }: Props) {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-        <LoadingSkeleton count={1} className="h-64" />
+      <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
+        <LoadingSkeleton count={1} className="h-72" />
       </div>
     )
   }
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-gray-800 bg-gray-900 p-4 text-center">
+      <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5 text-center">
         <p className="text-sm text-red-400">Failed to load score history.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded bg-gray-700 px-3 py-1 text-sm text-gray-300 hover:bg-gray-600"
+          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -81,37 +88,69 @@ export function ScoreHistoryChart({ accountId }: Props) {
   }))
 
   return (
-    <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-      <h3 className="mb-3 text-sm font-medium text-gray-300">Score History</h3>
+    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
+      <div className="mb-4 flex items-center gap-2">
+        <div className="h-1 w-3 rounded-full bg-cyan-500" />
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Score History</h3>
+      </div>
       {chartData.length === 0 ? (
-        <p className="py-8 text-center text-sm text-gray-500">No score history available.</p>
+        <p className="py-12 text-center text-sm text-gray-600">No score history available.</p>
       ) : (
-        <ResponsiveContainer width="100%" height={280}>
-          <LineChart data={chartData} margin={{ top: 5, right: 10, bottom: 5, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-            <XAxis dataKey="date" tick={{ fill: '#9ca3af', fontSize: 11 }} />
-            <YAxis domain={[0, 1]} tick={{ fill: '#9ca3af', fontSize: 11 }} />
+        <ResponsiveContainer width="100%" height={300}>
+          <AreaChart data={chartData} margin={{ top: 5, right: 10, bottom: 5, left: 0 }}>
+            <defs>
+              <linearGradient id="automationGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#ef4444" stopOpacity={0.25} />
+                <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+              </linearGradient>
+              <linearGradient id="coordinationGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.25} />
+                <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
+            <XAxis
+              dataKey="date"
+              tick={{ fill: '#6b7280', fontSize: 10 }}
+              tickLine={false}
+              axisLine={{ stroke: '#374151' }}
+            />
+            <YAxis
+              domain={[0, 1]}
+              ticks={[0, 0.25, 0.5, 0.75, 1]}
+              tick={{ fill: '#6b7280', fontSize: 10 }}
+              tickLine={false}
+              axisLine={{ stroke: '#374151' }}
+            />
+            <ReferenceLine y={0.5} stroke="#374151" strokeDasharray="6 4" />
             <Tooltip content={<ChartTooltip />} />
             <Legend
-              wrapperStyle={{ fontSize: 12, color: '#9ca3af' }}
+              wrapperStyle={{ fontSize: 11, paddingTop: '8px' }}
+              iconType="circle"
+              iconSize={8}
+              formatter={(value: string) => <span className="text-gray-400">{value}</span>}
             />
-            <Line
+            <Area
               type="monotone"
               dataKey="automation_score"
               stroke="#ef4444"
               strokeWidth={2}
+              fill="url(#automationGradient)"
               dot={false}
+              activeDot={{ r: 4, strokeWidth: 2, stroke: '#ef4444', fill: '#111827' }}
               name="Automation"
             />
-            <Line
+            <Area
               type="monotone"
               dataKey="coordination_score"
-              stroke="#3b82f6"
+              stroke="#06b6d4"
               strokeWidth={2}
+              fill="url(#coordinationGradient)"
               dot={false}
+              activeDot={{ r: 4, strokeWidth: 2, stroke: '#06b6d4', fill: '#111827' }}
               name="Coordination"
             />
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
       )}
     </div>

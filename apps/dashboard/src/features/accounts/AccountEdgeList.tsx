@@ -10,13 +10,27 @@ interface Props {
   accountId: string
 }
 
-const EDGE_TYPE_COLORS: Record<string, string> = {
-  co_timing: 'bg-red-700 text-red-200',
-  co_posts_text: 'bg-orange-700 text-orange-200',
-  semantic_similarity: 'bg-gray-600 text-gray-200',
-  co_retweet: 'bg-blue-700 text-blue-200',
-  co_hashtag: 'bg-purple-700 text-purple-200',
-  co_url: 'bg-green-700 text-green-200',
+const EDGE_TYPE_CONFIG: Record<string, { bg: string; text: string }> = {
+  co_timing:            { bg: 'bg-red-900/40',    text: 'text-red-300' },
+  co_posts_text:        { bg: 'bg-orange-900/40',  text: 'text-orange-300' },
+  semantic_similarity:  { bg: 'bg-gray-700/40',    text: 'text-gray-300' },
+  co_retweet:           { bg: 'bg-blue-900/40',    text: 'text-blue-300' },
+  co_hashtag:           { bg: 'bg-purple-900/40',  text: 'text-purple-300' },
+  co_url:               { bg: 'bg-green-900/40',   text: 'text-green-300' },
+}
+
+function weightColor(weight: number): string {
+  if (weight >= 0.8) return 'text-red-400'
+  if (weight >= 0.5) return 'text-amber-400'
+  if (weight >= 0.3) return 'text-yellow-400'
+  return 'text-gray-400'
+}
+
+function weightBarColor(weight: number): string {
+  if (weight >= 0.8) return 'bg-red-500'
+  if (weight >= 0.5) return 'bg-amber-500'
+  if (weight >= 0.3) return 'bg-yellow-500'
+  return 'bg-gray-600'
 }
 
 export function AccountEdgeList({ accountId }: Props) {
@@ -25,20 +39,20 @@ export function AccountEdgeList({ accountId }: Props) {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-        <h3 className="mb-3 text-sm font-medium text-gray-300">Connected Accounts</h3>
-        <LoadingSkeleton count={5} className="h-10" />
+      <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
+        <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-400">Connected Accounts</h3>
+        <LoadingSkeleton count={4} className="h-10" />
       </div>
     )
   }
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-gray-800 bg-gray-900 p-4 text-center">
+      <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5 text-center">
         <p className="text-sm text-red-400">Failed to load edges.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded bg-gray-700 px-3 py-1 text-sm text-gray-300 hover:bg-gray-600"
+          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -49,22 +63,30 @@ export function AccountEdgeList({ accountId }: Props) {
   const edgeList = edges ?? []
 
   return (
-    <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-      <h3 className="mb-3 text-sm font-medium text-gray-300">Connected Accounts</h3>
+    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
+      <div className="mb-4 flex items-center gap-2">
+        <div className="h-1 w-3 rounded-full bg-cyan-500" />
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Connected Accounts</h3>
+        {edgeList.length > 0 && (
+          <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-gray-500">
+            {edgeList.length}
+          </span>
+        )}
+      </div>
       {edgeList.length === 0 ? (
-        <p className="py-4 text-center text-sm text-gray-500">No connections found.</p>
+        <p className="py-8 text-center text-sm text-gray-600">No connections found.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-lg border border-gray-800/60">
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-gray-500">
+            <thead className="border-b border-gray-800 bg-gray-800/30 text-[10px] uppercase tracking-wider text-gray-600">
               <tr>
-                <th className="px-3 py-2">Peer</th>
-                <th className="px-3 py-2">Type</th>
-                <th className="px-3 py-2 text-right">Weight</th>
-                <th className="px-3 py-2">Window</th>
+                <th className="px-3 py-2">Peer Account</th>
+                <th className="px-3 py-2">Edge Type</th>
+                <th className="px-3 py-2">Weight</th>
+                <th className="px-3 py-2 text-right">Window</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-800">
+            <tbody className="divide-y divide-gray-800/40">
               {edgeList.map((edge, idx) => {
                 const peerId =
                   edge.source_author_id === accountId
@@ -74,34 +96,49 @@ export function AccountEdgeList({ accountId }: Props) {
                   edge.source_author_id === accountId
                     ? edge.target_pseudonym
                     : edge.source_pseudonym
+                const edgeConfig = EDGE_TYPE_CONFIG[edge.edge_type] ?? { bg: 'bg-gray-700/40', text: 'text-gray-300' }
 
                 return (
-                  <tr key={`${edge.edge_type}-${peerId}-${idx}`} className="hover:bg-gray-800/50">
-                    <td className="px-3 py-2">
+                  <tr
+                    key={`${edge.edge_type}-${peerId}-${idx}`}
+                    className="transition-colors hover:bg-gray-800/40"
+                  >
+                    <td className="px-3 py-2.5">
                       <button
                         onClick={() => router.push(`/accounts/${peerId}`)}
-                        className="font-mono text-blue-400 hover:text-blue-300 hover:underline"
+                        className="font-mono text-xs text-cyan-400 transition-colors hover:text-cyan-300 hover:underline"
                       >
                         {truncateHash(peerLabel ?? peerId)}
                       </button>
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-2.5">
                       <span
                         className={clsx(
-                          'inline-flex rounded-full px-2 py-0.5 text-xs font-medium',
-                          EDGE_TYPE_COLORS[edge.edge_type] ?? 'bg-gray-700 text-gray-300',
+                          'inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium',
+                          edgeConfig.bg,
+                          edgeConfig.text,
                         )}
                       >
                         {edge.edge_type.replace(/_/g, ' ')}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-right text-gray-300">
-                      {edge.weight.toFixed(3)}
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <div className="h-1 w-12 overflow-hidden rounded-full bg-gray-800">
+                          <div
+                            className={clsx('h-full rounded-full', weightBarColor(edge.weight))}
+                            style={{ width: `${Math.min(edge.weight * 100, 100)}%` }}
+                          />
+                        </div>
+                        <span className={clsx('font-mono text-xs font-semibold', weightColor(edge.weight))}>
+                          {edge.weight.toFixed(3)}
+                        </span>
+                      </div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-xs text-gray-500">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right text-[10px] text-gray-600">
                       {edge.window_start && edge.window_end
-                        ? `${new Date(edge.window_start).toLocaleDateString()} - ${new Date(edge.window_end).toLocaleDateString()}`
-                        : '-'}
+                        ? `${new Date(edge.window_start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} \u2013 ${new Date(edge.window_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+                        : '\u2014'}
                     </td>
                   </tr>
                 )

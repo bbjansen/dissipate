@@ -1,11 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import { NetworkFilters } from '@/features/network/NetworkFilters'
 import { NetworkLegend } from '@/features/network/NetworkLegend'
 import { NetworkStats } from '@/features/network/NetworkStats'
-import { useNetworkGraph, type NetworkFilterParams } from '@/features/network/hooks/useNetworkGraph'
+import {
+  useNetworkGraph,
+  type NetworkFilterParams,
+  type NetworkGraphResponse,
+} from '@/features/network/hooks/useNetworkGraph'
 
 const GlobalNetworkGraph = dynamic(
   () =>
@@ -21,46 +25,244 @@ const DEFAULT_PARAMS: NetworkFilterParams = {
   limit: 500,
 }
 
+function computeStats(data: NetworkGraphResponse) {
+  const nodeCount = data.nodes.length
+  const edgeCount = data.edges.length
+
+  let avgWeight = 0
+  if (edgeCount > 0) {
+    const total = data.edges.reduce((sum, e) => {
+      const w = typeof e.weight === 'string' ? parseFloat(e.weight) : e.weight
+      return sum + (Number.isFinite(w) ? w : 0)
+    }, 0)
+    avgWeight = total / edgeCount
+  }
+
+  // Estimate cluster count via connected-component heuristic:
+  // build adjacency and count components with union-find
+  const parent = new Map<string, string>()
+
+  function find(x: string): string {
+    let root = x
+    while (parent.get(root) !== root) {
+      root = parent.get(root) ?? root
+    }
+    // path compression
+    let cur = x
+    while (cur !== root) {
+      const next = parent.get(cur) ?? root
+      parent.set(cur, root)
+      cur = next
+    }
+    return root
+  }
+
+  function union(a: string, b: string) {
+    const ra = find(a)
+    const rb = find(b)
+    if (ra !== rb) parent.set(ra, rb)
+  }
+
+  for (const node of data.nodes) {
+    const key = (node as any).platform_author_id ?? node.id
+    parent.set(key, key)
+  }
+
+  for (const edge of data.edges) {
+    const source =
+      (edge as any).source_platform_author_id ?? edge.source
+    const target =
+      (edge as any).target_platform_author_id ?? edge.target
+    if (parent.has(source) && parent.has(target)) {
+      union(source, target)
+    }
+  }
+
+  const roots = new Set<string>()
+  for (const key of parent.keys()) {
+    roots.add(find(key))
+  }
+  const clusterCount = roots.size
+
+  return { nodeCount, edgeCount, avgWeight, clusterCount }
+}
+
 export default function NetworkPage() {
   const [params, setParams] = useState<NetworkFilterParams>(DEFAULT_PARAMS)
   const { data, isLoading, isError, error } = useNetworkGraph(params)
 
+  const stats = useMemo(() => {
+    if (!data) return null
+    return computeStats(data)
+  }, [data])
+
   return (
-    <div className="flex h-screen flex-col">
-      <div className="shrink-0 border-b border-gray-800 p-3">
-        <NetworkFilters
-          params={params}
-          onApply={setParams}
-          isLoading={isLoading}
-        />
+    <div className="flex h-screen flex-col bg-[#030712]">
+      {/* Header bar */}
+      <div className="shrink-0 border-b border-gray-800/50 bg-gray-950/80 px-4 py-2.5 backdrop-blur-sm">
+        <div className="flex items-center gap-4">
+          {/* Title cluster */}
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-cyan-500/10">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-cyan-400"
+              >
+                <circle cx="6" cy="6" r="2.5" />
+                <circle cx="18" cy="6" r="2.5" />
+                <circle cx="12" cy="18" r="2.5" />
+                <line x1="8.2" y1="7" x2="10.5" y2="16" />
+                <line x1="15.8" y1="7" x2="13.5" y2="16" />
+                <line x1="8.5" y1="6" x2="15.5" y2="6" />
+              </svg>
+            </div>
+            <div>
+              <h1 className="text-sm font-semibold text-gray-200">
+                Network Graph
+              </h1>
+              <p className="text-[10px] text-gray-500">
+                CIB relationship mapping
+              </p>
+            </div>
+          </div>
+
+          {/* Divider */}
+          <div className="h-8 w-px bg-gray-800/60" />
+
+          {/* Filters inline */}
+          <div className="flex-1">
+            <NetworkFilters
+              params={params}
+              onApply={setParams}
+              isLoading={isLoading}
+            />
+          </div>
+
+          {/* Live indicator */}
+          {data && !isLoading && (
+            <div className="flex items-center gap-1.5">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
+              <span className="text-[10px] text-emerald-400/80">Live</span>
+            </div>
+          )}
+        </div>
       </div>
 
+      {/* Graph area */}
       <div className="relative min-h-0 flex-1">
+        {/* Loading state */}
         {isLoading && !data && (
-          <div className="flex h-full items-center justify-center">
-            <p className="text-sm text-gray-400">Loading network graph...</p>
-          </div>
-        )}
-
-        {isError && (
-          <div className="flex h-full items-center justify-center">
-            <p className="text-sm text-red-400">
-              Failed to load network data: {error instanceof Error ? error.message : 'Unknown error'}
+          <div className="flex h-full flex-col items-center justify-center gap-3">
+            <svg
+              className="h-8 w-8 animate-spin text-cyan-500/60"
+              viewBox="0 0 24 24"
+              fill="none"
+            >
+              <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="3"
+              />
+              <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+              />
+            </svg>
+            <p className="text-xs text-gray-500">
+              Scanning network topology...
             </p>
           </div>
         )}
 
+        {/* Error state */}
+        {isError && (
+          <div className="flex h-full flex-col items-center justify-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-500/10">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                className="text-red-400"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="15" y1="9" x2="9" y2="15" />
+                <line x1="9" y1="9" x2="15" y2="15" />
+              </svg>
+            </div>
+            <div className="text-center">
+              <p className="text-sm font-medium text-red-400">
+                Network scan failed
+              </p>
+              <p className="mt-0.5 text-xs text-gray-500">
+                {error instanceof Error ? error.message : 'Unknown error'}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Graph */}
         {data && <GlobalNetworkGraph data={data} />}
 
-        {data && (
+        {/* Loading overlay when refreshing with existing data */}
+        {isLoading && data && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-gray-950/40 backdrop-blur-[1px]">
+            <div className="flex items-center gap-2 rounded-lg bg-gray-900/80 px-4 py-2">
+              <svg
+                className="h-4 w-4 animate-spin text-cyan-400"
+                viewBox="0 0 24 24"
+                fill="none"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                />
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                />
+              </svg>
+              <span className="text-xs text-gray-300">
+                Refreshing...
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Stats overlay - top right */}
+        {stats && (
           <div className="pointer-events-none absolute right-4 top-4">
             <NetworkStats
-              nodeCount={data.nodes.length}
-              edgeCount={data.edges.length}
+              nodeCount={stats.nodeCount}
+              edgeCount={stats.edgeCount}
+              avgWeight={stats.avgWeight}
+              clusterCount={stats.clusterCount}
             />
           </div>
         )}
 
+        {/* Legend - bottom right */}
         {data && (
           <div className="pointer-events-none absolute bottom-4 right-4">
             <NetworkLegend />
