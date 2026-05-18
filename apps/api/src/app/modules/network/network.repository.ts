@@ -29,8 +29,8 @@ export class NetworkRepository {
     const limit = Math.min(params.limit ?? 500, 2000);
 
     const conditions = [
-      gte(edges.weight, minWeight),
-      gte(edges.observed_at, sql`now() - ${`${hours} hours`}::interval`),
+      gte(edges.weight, String(minWeight)),
+      gte(edges.window_start, sql`now() - ${`${hours} hours`}::interval`),
     ];
 
     const edgeRows = await this.db
@@ -45,8 +45,8 @@ export class NetworkRepository {
 
     const authorIds = new Set<string>();
     for (const edge of edgeRows) {
-      authorIds.add(edge.source_author_id);
-      authorIds.add(edge.target_author_id);
+      authorIds.add(edge.source_platform_author_id);
+      authorIds.add(edge.target_platform_author_id);
     }
 
     const nodeRows = await this.db

@@ -2,10 +2,12 @@ import {
   Controller, Get, Param, Query, NotFoundException,
   ParseIntPipe, DefaultValuePipe, UseGuards,
 } from '@nestjs/common';
+import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { AccountsRepository } from './accounts.repository';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RoleGuard } from '../auth/guards/role.guard';
 
+@Public()
 @Controller({ path: 'accounts', version: '1' })
 export class AccountsController {
   constructor(private readonly repo: AccountsRepository) {}

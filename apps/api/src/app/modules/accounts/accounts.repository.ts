@@ -1,5 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { sql, eq, or, gte, asc, desc, and } from 'drizzle-orm';
+import { sql, eq, or, gte, desc, and } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
 import { accounts } from '../../../../../../infrastructure/database/schema/accounts.schema';
@@ -43,7 +43,6 @@ export class AccountsRepository {
     const limit = Math.min(params.limit ?? 25, 100);
     const offset = (page - 1) * limit;
     const sortCol = SORT_COLUMNS[params.sort ?? 'automation_score'] ?? accounts.automation_score;
-    const orderFn = params.order === 'asc' ? asc : desc;
 
     const conditions: any[] = [];
     if (params.min_score !== undefined) {
@@ -53,7 +52,7 @@ export class AccountsRepository {
       conditions.push(gte(accounts.coordination_score, params.min_coordination_score));
     }
     if (params.platform !== undefined) {
-      conditions.push(eq(accounts.platform, params.platform));
+      conditions.push(eq(accounts.platform, params.platform as any));
     }
 
     const where = conditions.length > 0
@@ -65,7 +64,7 @@ export class AccountsRepository {
       : this.db.select().from(accounts);
 
     const data = await (baseQuery as any)
-      .orderBy(orderFn(sortCol))
+      .orderBy(sql`${sortCol} ${sql.raw(params.order === 'asc' ? 'ASC' : 'DESC')} NULLS LAST`)
       .limit(limit)
       .offset(offset);
 
@@ -120,8 +119,8 @@ export class AccountsRepository {
       .from(edges)
       .where(
         or(
-          eq(edges.source_author_id, platformAuthorId),
-          eq(edges.target_author_id, platformAuthorId),
+          eq(edges.source_platform_author_id, platformAuthorId),
+          eq(edges.target_platform_author_id, platformAuthorId),
         ),
       )
       .orderBy(desc(edges.weight))

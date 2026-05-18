@@ -1,94 +1,49 @@
-import {
-  pgTable, pgEnum, uuid, timestamp, text, boolean,
-  integer, numeric, jsonb, index,
-} from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, smallint, integer, real, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-
-export const campaignStateEnum = pgEnum('campaign_state', [
-  'candidate',
-  'detected',
-  'under_review',
-  'confirmed',
-  'disputed',
-  'retracted',
-  'archived',
-]);
-
-export const coordinationTypeEnum = pgEnum('coordination_type', [
-  'temporal_co_action',
-  'co_tweet',
-  'co_link',
-  'co_reply',
-  'burst',
-  'account_age_cluster',
-  'media_fingerprint',
-  'cross_platform_identity',
-  'narrative_cluster',
-]);
+import { platformTypeEnum, edgeTypeEnum, campaignStatusEnum } from './enums.schema';
 
 export const campaigns = pgTable('campaigns', {
-  id:                       uuid('id').defaultRandom().primaryKey(),
-  slug:                     text('slug').notNull().unique(),
-
-  // Temporal extent
-  first_seen:               timestamp('first_seen', { withTimezone: true }).notNull(),
-  last_seen:                timestamp('last_seen', { withTimezone: true }).notNull(),
-  peak_activity_at:         timestamp('peak_activity_at', { withTimezone: true }),
-  duration_hours:           numeric('duration_hours', { precision: 10, scale: 2 }),
-
-  // Scope
-  platforms:                text('platforms').array().notNull(),
-  coordination_types:       text('coordination_types').array().notNull(),
-  member_count:             integer('member_count').notNull().default(0),
-
-  // Confidence breakdown
-  confidence_score:         numeric('confidence_score', { precision: 5, scale: 4 }).notNull().default('0'),
-  confidence_structural:    numeric('confidence_structural', { precision: 5, scale: 4 }).notNull().default('0'),
-  confidence_temporal:      numeric('confidence_temporal', { precision: 5, scale: 4 }).notNull().default('0'),
-  confidence_content:       numeric('confidence_content', { precision: 5, scale: 4 }).notNull().default('0'),
-  confidence_behavioral:    numeric('confidence_behavioral', { precision: 5, scale: 4 }).notNull().default('0'),
-  ccm_applied:              boolean('ccm_applied').notNull().default(false),
-  ccm_causal_confirmed:     boolean('ccm_causal_confirmed').notNull().default(false),
-
-  // Lifecycle
-  state:                    campaignStateEnum('state').notNull().default('candidate'),
-  state_changed_at:         timestamp('state_changed_at', { withTimezone: true }).notNull().default(sql`now()`),
-  analyst_id:               uuid('analyst_id'),
-
-  // Narrative
-  primary_narratives:       text('primary_narratives').array().default(sql`'{}'`),
-  top_hashtags:             text('top_hashtags').array().default(sql`'{}'`),
-  top_urls:                 text('top_urls').array().default(sql`'{}'`),
-  target_entities:          text('target_entities').array().default(sql`'{}'`),
-  llm_summary:              text('llm_summary'),
-
-  // Evidence (JSONB)
-  contributing_observations: jsonb('contributing_observations').default(sql`'[]'`),
-  evidence_chains:           jsonb('evidence_chains').default(sql`'[]'`),
-
-  // Guardian governance (JSONB)
-  guardian_votes:            jsonb('guardian_votes').default(sql`'[]'`),
-  panel_diversity_score:     numeric('panel_diversity_score', { precision: 5, scale: 4 }),
-  weighted_vote_result:      numeric('weighted_vote_result', { precision: 5, scale: 4 }),
-
-  // Supersession
-  supersedes_id:            uuid('supersedes_id'),
-  superseded_by_id:         uuid('superseded_by_id'),
-  merge_source_ids:         text('merge_source_ids').array().default(sql`'{}'`),
-
-  // Model provenance
-  detection_model_version:  text('detection_model_version'),
-  layer1_score:             numeric('layer1_score', { precision: 5, scale: 4 }),
-  layer2_score:             numeric('layer2_score', { precision: 5, scale: 4 }),
-  layer3_score:             numeric('layer3_score', { precision: 5, scale: 4 }),
-
-  // Audit
-  created_at:               timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-  updated_at:               timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+  campaign_id:            uuid('campaign_id').defaultRandom().primaryKey(),
+  created_at:             timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+  updated_at:             timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+  name:                   text('name'),
+  slug:                   text('slug').unique(),
+  status:                 campaignStatusEnum('status').notNull().default('detected'),
+  first_activity_at:      timestamp('first_activity_at', { withTimezone: true }).notNull(),
+  last_activity_at:       timestamp('last_activity_at', { withTimezone: true }).notNull(),
+  peak_activity_at:       timestamp('peak_activity_at', { withTimezone: true }),
+  duration_hours:         real('duration_hours'),
+  account_count:          integer('account_count').default(0),
+  observation_count:      integer('observation_count').default(0),
+  edge_count:             integer('edge_count').default(0),
+  platform_count:         smallint('platform_count').default(1),
+  platforms:              platformTypeEnum('platforms').array().notNull().default(sql`'{}'`),
+  primary_narratives:     text('primary_narratives').array(),
+  primary_hashtags:       text('primary_hashtags').array(),
+  primary_urls:           text('primary_urls').array(),
+  target_entities:        text('target_entities').array(),
+  languages:              text('languages').array(),
+  coordination_types:     edgeTypeEnum('coordination_types').array().default(sql`'{}'`),
+  mean_time_delta_s:      real('mean_time_delta_s'),
+  coordination_score:     real('coordination_score').notNull().default(0.0),
+  confidence_structural:  real('confidence_structural'),
+  confidence_temporal:    real('confidence_temporal'),
+  confidence_content:     real('confidence_content'),
+  confidence_behavioral:  real('confidence_behavioral'),
+  supersedes_id:          uuid('supersedes_id'),
+  superseded_by_id:       uuid('superseded_by_id'),
+  merge_source_ids:       uuid('merge_source_ids').array(),
+  detected_by:            text('detected_by').notNull().default('system'),
+  confirmed_by:           text('confirmed_by'),
+  confirmed_at:           timestamp('confirmed_at', { withTimezone: true }),
+  review_notes:           text('review_notes'),
+  public_summary:         text('public_summary'),
+  published_at:           timestamp('published_at', { withTimezone: true }),
+  report_url:             text('report_url'),
+  metadata:               text('metadata'),
 }, (table) => ({
-  stateIdx:           index('idx_campaigns_state').on(table.state),
-  confidenceIdx:      index('idx_campaigns_confidence').on(table.confidence_score),
-  firstSeenIdx:       index('idx_campaigns_first_seen').on(table.first_seen),
-  platformsIdx:       index('idx_campaigns_platforms').using('gin', table.platforms),
-  coordTypesIdx:      index('idx_campaigns_coordination_types').using('gin', table.coordination_types),
+  statusIdx:       index('idx_campaigns_status').on(table.status, table.last_activity_at),
+  scoreIdx:        index('idx_campaigns_score').on(table.coordination_score),
+  platformsIdx:    index('idx_campaigns_platforms').using('gin', table.platforms),
+  timeRangeIdx:    index('idx_campaigns_time_range').on(table.first_activity_at, table.last_activity_at),
 }));

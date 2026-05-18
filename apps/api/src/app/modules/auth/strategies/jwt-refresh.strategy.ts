@@ -1,15 +1,16 @@
-// apps/api/src/app/modules/auth/strategies/jwt-refresh.strategy.ts
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
+import Redis from 'ioredis';
+import { REDIS_AUTH_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
 import { JwtRefreshPayload } from '../../../../../../../libs/domain/auth/jwt-payload.interface';
 
 @Injectable()
 export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh') {
   constructor(
     configService: ConfigService,
-    private readonly refreshTokenRepository: any,
+    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
@@ -23,8 +24,8 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
   }
 
   async validate(req: any, payload: JwtRefreshPayload): Promise<JwtRefreshPayload> {
-    const record = await this.refreshTokenRepository.findByTokenId(payload.jti);
-    if (!record || record.revokedAt !== null) {
+    const stored = await this.redis.get(`refresh:${payload.jti}`);
+    if (!stored) {
       throw new UnauthorizedException('Refresh token revoked');
     }
     return payload;

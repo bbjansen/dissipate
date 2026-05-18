@@ -51,13 +51,15 @@ function truncateId(id: string, maxLen = 16): string {
 }
 
 function buildGraph(data: NetworkGraphResponse): MultiGraph {
-  const graph = new MultiGraph()
+  const graph = new MultiGraph({ multi: true })
 
   for (const node of data.nodes) {
     const aScore = node.automation_score ?? 0
     const cScore = node.coordination_score ?? 0
-    graph.addNode(node.id, {
-      label: truncateId(node.id),
+    const nodeKey = (node as any).platform_author_id ?? node.id
+    if (graph.hasNode(nodeKey)) continue
+    graph.addNode(nodeKey, {
+      label: truncateId(nodeKey),
       x: Math.random() * 100,
       y: Math.random() * 100,
       size: nodeSize(cScore),
@@ -70,18 +72,29 @@ function buildGraph(data: NetworkGraphResponse): MultiGraph {
   }
 
   for (const edge of data.edges) {
-    if (!graph.hasNode(edge.source) || !graph.hasNode(edge.target)) continue
-    const edgeType = edge.type as EdgeType
-    graph.addEdge(edge.source, edge.target, {
+    const source = (edge as any).source_platform_author_id ?? edge.source
+    const target = (edge as any).target_platform_author_id ?? edge.target
+    const edgeType = ((edge as any).edge_type ?? edge.type) as EdgeType
+    if (!graph.hasNode(source) || !graph.hasNode(target)) continue
+    const w = typeof edge.weight === 'string' ? parseFloat(edge.weight) : edge.weight
+    const baseSize = EDGE_THICKNESS_MAP[edgeType] ?? 2
+    graph.addEdge(source, target, {
       type: edgeType,
-      weight: edge.weight,
+      weight: w,
       color: EDGE_COLOR_MAP[edgeType] ?? '#374151',
-      size: EDGE_THICKNESS_MAP[edgeType] ?? 2,
+      size: baseSize * Math.max(0.5, Math.min(2, w)),
     })
   }
 
   if (graph.order > 0) {
-    forceAtlas2.assign(graph, { iterations: 100 })
+    forceAtlas2.assign(graph, {
+      iterations: 200,
+      settings: {
+        gravity: 0.05,
+        scalingRatio: 2,
+        barnesHutOptimize: graph.order > 100,
+      },
+    })
   }
 
   return graph
@@ -111,18 +124,22 @@ export function GlobalNetworkGraph({ data }: Props) {
 
     const renderer = new Sigma(graph, container, {
       renderEdgeLabels: false,
+      defaultEdgeType: 'line',
       defaultEdgeColor: '#374151',
       labelColor: { color: '#d1d5db' },
       labelSize: 11,
       labelRenderedSizeThreshold: 8,
-      edgeReducer: (edge, attrs) => ({
-        ...attrs,
-        color: attrs.color ?? EDGE_COLOR_MAP[attrs.type as EdgeType] ?? '#374151',
-        size: attrs.size ?? EDGE_THICKNESS_MAP[attrs.type as EdgeType] ?? 2,
-      }),
-      nodeReducer: (node, attrs) => ({
-        ...attrs,
-      }),
+      edgeReducer: (_edge, attrs) => {
+        const domainType = attrs.type as EdgeType
+        const color = attrs.color ?? EDGE_COLOR_MAP[domainType] ?? '#374151'
+        return {
+          ...attrs,
+          type: 'line',
+          color,
+          size: Math.max(1.5, attrs.size ?? EDGE_THICKNESS_MAP[domainType] ?? 2),
+        }
+      },
+      nodeReducer: (_node, attrs) => attrs,
     })
 
     sigmaRef.current = renderer

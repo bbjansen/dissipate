@@ -2,10 +2,12 @@ import {
   Controller, Get, Post, Param, Query, Request,
   NotFoundException, ParseIntPipe, DefaultValuePipe, UseGuards,
 } from '@nestjs/common';
+import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { AlertsRepository } from './alerts.repository';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RoleGuard } from '../auth/guards/role.guard';
 
+@Public()
 @Controller({ path: 'alerts', version: '1' })
 export class AlertsController {
   constructor(private readonly repo: AlertsRepository) {}

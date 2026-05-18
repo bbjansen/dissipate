@@ -1,12 +1,13 @@
 // apps/api/src/app/modules/enterprise/enterprise-campaign.controller.ts
 import { Controller, Get, NotFoundException, Param, Query, UseGuards } from '@nestjs/common';
 import { EnterpriseApiKeyGuard } from '../../../../../../libs/common/guards/enterprise-api-key.guard';
-import { RolesGuard } from '../../../../../../libs/common/guards/roles.guard';
 import { Roles } from '../../../../../../libs/common/decorators/roles.decorator';
+import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { StixExporterService } from './stix/stix-exporter.service';
 
+@Public()
 @Controller({ path: 'enterprise', version: '1' })
-@UseGuards(EnterpriseApiKeyGuard, RolesGuard)
+@UseGuards(EnterpriseApiKeyGuard)
 @Roles('enterprise')
 export class EnterpriseCampaignController {
   constructor(

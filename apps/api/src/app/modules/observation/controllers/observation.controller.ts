@@ -1,6 +1,7 @@
 import { Controller, Post, Body, UseGuards, Req, HttpCode } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { ApiKeyGuard } from '../../collector-auth/guards/api-key.guard';
+import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
 import { BatchObservationDto } from '../dto/request/batch-observation.dto';
 import { Tier3SignalDto } from '../dto/request/tier3-signal.dto';
 import { BatchIngestResultResponseDto } from '../dto/response/batch-ingest-result.response.dto';
@@ -8,6 +9,7 @@ import { Tier3IngestResultResponseDto } from '../dto/response/tier3-ingest-resul
 import { ObservationIngestion } from '../ingestion/observation.ingestion';
 import { Tier3IngestionService } from '../ingestion/tier3-ingestion.service';
 
+@Public()
 @Controller('v1/observations')
 @UseGuards(ApiKeyGuard)
 export class ObservationController {

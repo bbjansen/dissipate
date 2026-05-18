@@ -51,14 +51,14 @@ export class CampaignGraphRepository {
 
     const edgesResult = await this.db.execute(sql`
       SELECT
-        e.edge_id::text AS id,
-        e.source_author_id AS source,
-        e.target_author_id AS target,
+        e.id::text AS id,
+        e.source_platform_author_id AS source,
+        e.target_platform_author_id AS target,
         e.edge_type AS type,
         e.weight::real AS weight
       FROM edges e
-      WHERE e.source_author_id = ANY(${authorIds})
-        AND e.target_author_id = ANY(${authorIds})
+      WHERE e.source_platform_author_id = ANY(${authorIds})
+        AND e.target_platform_author_id = ANY(${authorIds})
       ORDER BY e.weight DESC
       LIMIT 500
     `);

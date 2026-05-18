@@ -1,5 +1,6 @@
-// apps/api/src/app/modules/dashboard/campaign/campaign.service.ts
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { RabbitmqService } from '../../../../../../../libs/common/rabbitmq/rabbitmq.service';
+import { CampaignRepository } from './campaign.repository';
 import { CampaignListQueryDto } from './dto/campaign-list-query.dto';
 import { CampaignConfirmDto } from './dto/campaign-confirm.dto';
 import { CampaignDisputeDto } from './dto/campaign-dispute.dto';
@@ -11,65 +12,67 @@ const RETRACTABLE = ['under_review', 'confirmed', 'disputed'];
 
 @Injectable()
 export class CampaignService {
-  constructor(private readonly db: any, private readonly queue?: any) {}
+  constructor(
+    private readonly repo: CampaignRepository,
+    @Optional() private readonly queue?: RabbitmqService,
+  ) {}
 
   async listCampaigns(query: CampaignListQueryDto) {
     const page = query.page ?? 1;
     const page_size = query.page_size ?? 20;
-    const { rows, total } = await this.db.findCampaigns({ ...query, page, page_size });
+    const { rows, total } = await this.repo.findCampaigns({ ...query, page, page_size });
     return { data: rows, meta: { total, page, page_size } };
   }
 
   async getCampaignById(id: string) {
-    const campaign = await this.db.findCampaignById(id);
+    const campaign = await this.repo.findCampaignById(id);
     if (!campaign) throw new NotFoundException(`Campaign ${id} not found`);
     return campaign;
   }
 
   async confirmCampaign(id: string, dto: CampaignConfirmDto, analystId: string) {
-    const campaign = await this.db.findCampaignById(id);
+    const campaign = await this.repo.findCampaignById(id);
     if (!campaign) throw new NotFoundException(`Campaign ${id} not found`);
     if (!CONFIRMABLE.includes(campaign.status)) {
-      throw new ConflictException(`Cannot confirm campaign in status '${campaign.status}'`);
+      throw new ConflictException(`Cannot confirm campaign in state '${campaign.status}'`);
     }
-    const result = await this.db.transitionCampaignState(id, 'confirmed', dto, analystId);
-    await this.queue?.publish('campaign.confirmed', { campaign_id: id, transitioned_by: analystId });
+    const result = await this.repo.transitionCampaignState(id, 'confirmed', dto, analystId);
+    await this.queue?.publishToExchange('campaigns', 'campaign.confirmed', { campaign_id: id, transitioned_by: analystId });
     return result;
   }
 
   async disputeCampaign(id: string, dto: CampaignDisputeDto, analystId: string) {
-    const campaign = await this.db.findCampaignById(id);
+    const campaign = await this.repo.findCampaignById(id);
     if (!campaign) throw new NotFoundException(`Campaign ${id} not found`);
     if (!DISPUTABLE.includes(campaign.status)) {
-      throw new ConflictException(`Cannot dispute campaign in status '${campaign.status}'`);
+      throw new ConflictException(`Cannot dispute campaign in state '${campaign.status}'`);
     }
-    const result = await this.db.transitionCampaignState(id, 'disputed', dto, analystId);
-    await this.queue?.publish('campaign.disputed', { campaign_id: id, transitioned_by: analystId });
+    const result = await this.repo.transitionCampaignState(id, 'disputed', dto, analystId);
+    await this.queue?.publishToExchange('campaigns', 'campaign.disputed', { campaign_id: id, transitioned_by: analystId });
     return result;
   }
 
   async retractCampaign(id: string, dto: CampaignRetractDto, guardianId: string) {
-    const campaign = await this.db.findCampaignById(id);
+    const campaign = await this.repo.findCampaignById(id);
     if (!campaign) throw new NotFoundException(`Campaign ${id} not found`);
     if (!RETRACTABLE.includes(campaign.status)) {
-      throw new ConflictException(`Cannot retract campaign in status '${campaign.status}'`);
+      throw new ConflictException(`Cannot retract campaign in state '${campaign.status}'`);
     }
-    const result = await this.db.transitionCampaignState(id, 'retracted', dto, guardianId);
-    await this.queue?.publish('campaign.retracted', { campaign_id: id, transitioned_by: guardianId });
+    const result = await this.repo.transitionCampaignState(id, 'retracted', dto, guardianId);
+    await this.queue?.publishToExchange('campaigns', 'campaign.retracted', { campaign_id: id, transitioned_by: guardianId });
     return result;
   }
 
   async openCampaign(id: string, actorSub: string): Promise<void> {
-    const campaign = await this.db.findCampaignById(id);
+    const campaign = await this.repo.findCampaignById(id);
     if (!campaign) throw new NotFoundException(`Campaign ${id} not found`);
     if (campaign.status !== 'detected') {
-      throw new ConflictException(`Cannot open campaign in status ${campaign.status}`);
+      throw new ConflictException(`Cannot open campaign in state ${campaign.status}`);
     }
-    await this.db.transitionCampaignState(id, 'under_review', {}, actorSub);
+    await this.repo.transitionCampaignState(id, 'under_review', {}, actorSub);
   }
 
   async getGuardianQueue(guardianId: string) {
-    // Returns campaigns in detected/under_review state where this guardian has not yet voted
-    return this.db.findCampaignsAwaitingGuardianVote(guardianId);
+    return this.repo.findCampaignsAwaitingGuardianVote(guardianId);
   }
 }
