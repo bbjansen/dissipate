@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import MultiGraph from 'graphology'
 import Sigma from 'sigma'
 import forceAtlas2 from 'graphology-layout-forceatlas2'
-import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP } from './network.constants'
+import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP, EDGE_LABEL_MAP } from './network.constants'
 import type { EdgeType } from './network.constants'
 import type { NetworkGraphResponse } from './hooks/useNetworkGraph'
 
@@ -33,6 +33,28 @@ const TOOLTIP_INITIAL: TooltipState = {
   coordinationScore: 0,
   observationCount: 0,
   platform: '',
+}
+
+interface EdgeTooltipState {
+  visible: boolean
+  x: number
+  y: number
+  edgeType: string
+  weight: number
+  sourceLabel: string
+  targetLabel: string
+  color: string
+}
+
+const EDGE_TOOLTIP_INITIAL: EdgeTooltipState = {
+  visible: false,
+  x: 0,
+  y: 0,
+  edgeType: '',
+  weight: 0,
+  sourceLabel: '',
+  targetLabel: '',
+  color: '',
 }
 
 function nodeColor(automationScore: number, coordinationScore: number): string {
@@ -187,6 +209,7 @@ export function GlobalNetworkGraph({ data }: Props) {
   const dragStateRef = useRef<{ node: string; isDragging: boolean } | null>(null)
   const router = useRouter()
   const [tooltip, setTooltip] = useState<TooltipState>(TOOLTIP_INITIAL)
+  const [edgeTooltip, setEdgeTooltip] = useState<EdgeTooltipState>(EDGE_TOOLTIP_INITIAL)
 
   const handleNodeClick = useCallback(
     (nodeId: string) => {
@@ -220,6 +243,7 @@ export function GlobalNetworkGraph({ data }: Props) {
       labelRenderedSizeThreshold: 10,
       allowInvalidContainer: true,
       zIndex: true,
+      enableEdgeEvents: true,
       edgeReducer: (_edge, attrs) => {
         const domainType = attrs.type as EdgeType
         const color = attrs.color ?? EDGE_COLOR_MAP[domainType] ?? '#374151'
@@ -300,6 +324,32 @@ export function GlobalNetworkGraph({ data }: Props) {
 
     renderer.on('leaveNode', () => {
       setTooltip(TOOLTIP_INITIAL)
+    })
+
+    // --- Edge hover tooltip ---
+    renderer.on('enterEdge', ({ edge, event }) => {
+      const edgeAttrs = graph.getEdgeAttributes(edge)
+      const source = graph.source(edge)
+      const target = graph.target(edge)
+      const edgeType = edgeAttrs.type as EdgeType
+
+      const mouseEvent = event.original as MouseEvent
+      const containerRect = renderer.getContainer().getBoundingClientRect()
+
+      setEdgeTooltip({
+        visible: true,
+        x: mouseEvent.clientX - containerRect.left,
+        y: mouseEvent.clientY - containerRect.top - 12,
+        edgeType: EDGE_LABEL_MAP[edgeType] ?? edgeType,
+        weight: edgeAttrs.weight ?? 0,
+        sourceLabel: truncateId(source, 20),
+        targetLabel: truncateId(target, 20),
+        color: EDGE_COLOR_MAP[edgeType] ?? '#374151',
+      })
+    })
+
+    renderer.on('leaveEdge', () => {
+      setEdgeTooltip(EDGE_TOOLTIP_INITIAL)
     })
 
     // --- Click to navigate (only if not dragging) ---
@@ -463,6 +513,48 @@ export function GlobalNetworkGraph({ data }: Props) {
             {/* Click hint */}
             <div className="mt-2 border-t border-gray-700/20 pt-1.5 text-center text-[10px] text-gray-600">
               Click to view account
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edge tooltip */}
+      {edgeTooltip.visible && (
+        <div
+          className="pointer-events-none absolute z-50"
+          style={{
+            left: edgeTooltip.x,
+            top: edgeTooltip.y,
+            transform: 'translate(-50%, -100%)',
+          }}
+        >
+          <div className="w-52 rounded-lg border border-gray-700/40 bg-gray-900/95 p-3 shadow-2xl shadow-black/40 backdrop-blur-md">
+            {/* Edge type badge */}
+            <div className="mb-2 flex items-center gap-2">
+              <span
+                className="inline-flex h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: edgeTooltip.color }}
+              />
+              <span className="text-xs font-medium text-gray-200">
+                {edgeTooltip.edgeType}
+              </span>
+            </div>
+
+            {/* Source -> Target */}
+            <div className="mb-2 flex items-center gap-1.5 text-[11px]">
+              <span className="truncate font-mono text-cyan-400">{edgeTooltip.sourceLabel}</span>
+              <svg width="12" height="8" viewBox="0 0 12 8" className="shrink-0 text-gray-500">
+                <path d="M0 4h9M7 1l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="truncate font-mono text-cyan-400">{edgeTooltip.targetLabel}</span>
+            </div>
+
+            {/* Weight */}
+            <div className="flex items-center justify-between border-t border-gray-700/30 pt-2">
+              <span className="text-[10px] text-gray-500">Weight</span>
+              <span className="text-xs font-semibold tabular-nums text-amber-400">
+                {edgeTooltip.weight.toFixed(3)}
+              </span>
             </div>
           </div>
         </div>
