@@ -8,6 +8,7 @@ import { NetworkStats } from '@/features/network/NetworkStats'
 import type { ClusterInfo } from '@/features/network/NetworkStats'
 import type { EdgeType } from '@/features/network/network.constants'
 import { NetworkTimeSlider } from '@/features/network/NetworkTimeSlider'
+import { TopEdgesPanel } from '@/features/network/TopEdgesPanel'
 import { PathFinderPanel } from '@/features/network/PathFinderPanel'
 import { NeighborhoodPanel } from '@/features/network/NeighborhoodPanel'
 import type { GlobalNetworkGraphHandle } from '@/features/network/GlobalNetworkGraph'
@@ -202,6 +203,14 @@ export default function NetworkPage() {
   const handleNodeSelect = useCallback((nodeId: string) => {
     setSelectedNodeId((prev) => (prev === nodeId ? null : nodeId))
   }, [])
+
+  const handleEdgeSelect = useCallback(
+    (source: string, target: string) => {
+      // Highlight both endpoints of the edge in the graph
+      setSelectedCluster(new Set([source, target]))
+    },
+    [],
+  )
 
   return (
     <div className="flex h-screen flex-col bg-[#030712]">
@@ -402,6 +411,13 @@ export default function NetworkPage() {
               nodeId={selectedNodeId}
               onClose={() => setSelectedNodeId(null)}
             />
+          </div>
+        )}
+
+        {/* Top edges panel - bottom left */}
+        {data && data.edges.length > 0 && (
+          <div className="absolute bottom-4 left-4 z-10 w-[420px]">
+            <TopEdgesPanel data={data} onEdgeSelect={handleEdgeSelect} />
           </div>
         )}
 
