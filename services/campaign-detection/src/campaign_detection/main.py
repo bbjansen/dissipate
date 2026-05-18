@@ -180,6 +180,10 @@ class DetectionEngine:
         # Compute Layer 1 score as mean of flag confidences
         layer1_score = sum(f["confidence"] for f in all_flags) / len(all_flags)
 
+        # Collect hashtags and URLs from the current observation for consolidation
+        obs_hashtags = body.get("hashtags") or []
+        obs_urls = body.get("urls") or []
+
         # Upsert campaign candidate (Jaccard merge if overlapping)
         campaign_id = await upsert_campaign_candidate(
             self.pool,
@@ -187,13 +191,21 @@ class DetectionEngine:
             signal_flags=all_flags,
             layer1_score=layer1_score,
             detection_model_version=MODEL_VERSION,
+            primary_hashtags=obs_hashtags,
+            primary_urls=obs_urls,
+            hashtag_jaccard_threshold=sim_config.hashtag_jaccard_merge,
+            url_jaccard_threshold=sim_config.url_jaccard_merge,
         )
 
-        # Compute initial confidence (Layer 1 only — temporal dimension)
+        # Content score: mean confidence of content-related signals
+        content_signals = [f for f in all_flags if f["type"] in ("co_text_paraphrase", "co_hashtag_variant", "co_tweet")]
+        content_score = sum(f["confidence"] for f in content_signals) / len(content_signals) if content_signals else 0.0
+
+        # Compute confidence with content dimension
         result = compute_confidence(
             structural=0.0,
             temporal=layer1_score,
-            content=0.0,
+            content=content_score,
             behavioral=0.0,
         )
 
