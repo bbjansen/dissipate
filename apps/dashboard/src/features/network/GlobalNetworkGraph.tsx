@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback, useImperativeHandle, forwardRef } from 'react'
 import { useRouter } from 'next/navigation'
 import MultiGraph from 'graphology'
 import Sigma from 'sigma'
@@ -9,10 +9,20 @@ import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP, EDGE_LABEL_MAP } from './network.co
 import type { EdgeType } from './network.constants'
 import type { NetworkGraphResponse } from './hooks/useNetworkGraph'
 
+export interface GlobalNetworkGraphHandle {
+  getGraph: () => MultiGraph | null
+}
+
 interface Props {
   data: NetworkGraphResponse
   highlightedNodes?: Set<string> | null
   hiddenEdgeTypes?: Set<EdgeType>
+  /** Set of node IDs on a highlighted path (bright cyan) */
+  pathNodes?: Set<string> | null
+  /** Set of edge keys on a highlighted path (thick cyan) */
+  pathEdges?: Set<string> | null
+  /** Called when a node is selected in the graph */
+  onNodeSelect?: (nodeId: string) => void
 }
 
 interface TooltipState {
@@ -204,16 +214,23 @@ function ScoreBar({
   )
 }
 
-export function GlobalNetworkGraph({ data, highlightedNodes, hiddenEdgeTypes }: Props) {
+export const GlobalNetworkGraph = forwardRef<GlobalNetworkGraphHandle, Props>(
+function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, pathNodes, pathEdges, onNodeSelect }, ref) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const sigmaRef = useRef<Sigma | null>(null)
   const graphRef = useRef<MultiGraph | null>(null)
   const dragStateRef = useRef<{ node: string; isDragging: boolean } | null>(null)
   const highlightedNodesRef = useRef<Set<string> | null>(null)
   const hiddenEdgeTypesRef = useRef<Set<EdgeType>>(new Set())
+  const pathNodesRef = useRef<Set<string> | null>(null)
+  const pathEdgesRef = useRef<Set<string> | null>(null)
   const router = useRouter()
   const [tooltip, setTooltip] = useState<TooltipState>(TOOLTIP_INITIAL)
   const [edgeTooltip, setEdgeTooltip] = useState<EdgeTooltipState>(EDGE_TOOLTIP_INITIAL)
+
+  useImperativeHandle(ref, () => ({
+    getGraph: () => graphRef.current,
+  }), [])
 
   // Keep refs in sync for use inside Sigma reducers
   useEffect(() => {
@@ -225,6 +242,12 @@ export function GlobalNetworkGraph({ data, highlightedNodes, hiddenEdgeTypes }: 
     hiddenEdgeTypesRef.current = hiddenEdgeTypes ?? new Set()
     sigmaRef.current?.refresh()
   }, [hiddenEdgeTypes])
+
+  useEffect(() => {
+    pathNodesRef.current = pathNodes ?? null
+    pathEdgesRef.current = pathEdges ?? null
+    sigmaRef.current?.refresh()
+  }, [pathNodes, pathEdges])
 
   const handleNodeClick = useCallback(
     (nodeId: string) => {
@@ -269,6 +292,15 @@ export function GlobalNetworkGraph({ data, highlightedNodes, hiddenEdgeTypes }: 
           return { ...attrs, type: 'line', color: 'transparent', size: 0, hidden: true }
         }
 
+        // Path highlight: bright cyan for path edges, dim everything else
+        const pe = pathEdgesRef.current
+        if (pe) {
+          if (pe.has(edge)) {
+            return { ...attrs, type: 'line', color: '#22d3ee', size: Math.max(4, size * 1.8), zIndex: 2 }
+          }
+          return { ...attrs, type: 'line', color: color + '15', size: size * 0.4 }
+        }
+
         // Cluster highlight: dim edges not within the selected cluster
         const hl = highlightedNodesRef.current
         if (hl) {
@@ -284,6 +316,27 @@ export function GlobalNetworkGraph({ data, highlightedNodes, hiddenEdgeTypes }: 
       nodeReducer: (node, attrs) => {
         const ht = attrs.highThreat as boolean
         const isDragged = attrs.highlighted as boolean
+
+        // Path highlight: bright cyan for path nodes, dim everything else
+        const pn = pathNodesRef.current
+        if (pn) {
+          if (pn.has(node)) {
+            return {
+              ...attrs,
+              color: '#22d3ee',
+              size: Math.max(10, (attrs.size as number) * 1.3),
+              borderColor: '#06b6d4',
+              borderSize: 3,
+              zIndex: 3,
+            }
+          }
+          return {
+            ...attrs,
+            color: (attrs.color as string) + '15',
+            label: '',
+            zIndex: 0,
+          }
+        }
 
         // Cluster highlight: dim nodes not in the selected cluster
         const hl = highlightedNodesRef.current
@@ -421,10 +474,14 @@ export function GlobalNetworkGraph({ data, highlightedNodes, hiddenEdgeTypes }: 
       setEdgeTooltip(EDGE_TOOLTIP_INITIAL)
     })
 
-    // --- Click to navigate (only if not dragging) ---
+    // --- Click to navigate or select (only if not dragging) ---
     renderer.on('clickNode', ({ node }) => {
       if (dragStateRef.current?.isDragging) return
-      handleNodeClick(node)
+      if (onNodeSelect) {
+        onNodeSelect(node)
+      } else {
+        handleNodeClick(node)
+      }
     })
 
     return () => {
@@ -632,4 +689,6 @@ export function GlobalNetworkGraph({ data, highlightedNodes, hiddenEdgeTypes }: 
       )}
     </div>
   )
-}
+})
+
+GlobalNetworkGraph.displayName = 'GlobalNetworkGraph'

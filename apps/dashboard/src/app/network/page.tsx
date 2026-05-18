@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import { NetworkFilters } from '@/features/network/NetworkFilters'
 import { NetworkLegend } from '@/features/network/NetworkLegend'
@@ -8,6 +8,9 @@ import { NetworkStats } from '@/features/network/NetworkStats'
 import type { ClusterInfo } from '@/features/network/NetworkStats'
 import type { EdgeType } from '@/features/network/network.constants'
 import { NetworkTimeSlider } from '@/features/network/NetworkTimeSlider'
+import { PathFinderPanel } from '@/features/network/PathFinderPanel'
+import { NeighborhoodPanel } from '@/features/network/NeighborhoodPanel'
+import type { GlobalNetworkGraphHandle } from '@/features/network/GlobalNetworkGraph'
 import {
   useNetworkGraph,
   type NetworkFilterParams,
@@ -137,6 +140,10 @@ export default function NetworkPage() {
   const [params, setParams] = useState<NetworkFilterParams>(DEFAULT_PARAMS)
   const [selectedCluster, setSelectedCluster] = useState<Set<string> | null>(null)
   const [hiddenEdgeTypes, setHiddenEdgeTypes] = useState<Set<EdgeType>>(new Set())
+  const [pathNodes, setPathNodes] = useState<Set<string> | null>(null)
+  const [pathEdges, setPathEdges] = useState<Set<string> | null>(null)
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
+  const graphHandleRef = useRef<GlobalNetworkGraphHandle>(null)
   const { data, isLoading, isError, error } = useNetworkGraph(params)
 
   const stats = useMemo(() => {
@@ -182,6 +189,18 @@ export default function NetworkPage() {
       }
       return next
     })
+  }, [])
+
+  const handleHighlightPath = useCallback(
+    (nodes: Set<string> | null, edges: Set<string> | null) => {
+      setPathNodes(nodes)
+      setPathEdges(edges)
+    },
+    [],
+  )
+
+  const handleNodeSelect = useCallback((nodeId: string) => {
+    setSelectedNodeId((prev) => (prev === nodeId ? null : nodeId))
   }, [])
 
   return (
@@ -308,7 +327,17 @@ export default function NetworkPage() {
         )}
 
         {/* Graph */}
-        {data && <GlobalNetworkGraph data={data} highlightedNodes={selectedCluster} hiddenEdgeTypes={hiddenEdgeTypes} />}
+        {data && (
+          <GlobalNetworkGraph
+            ref={graphHandleRef}
+            data={data}
+            highlightedNodes={selectedCluster}
+            hiddenEdgeTypes={hiddenEdgeTypes}
+            pathNodes={pathNodes}
+            pathEdges={pathEdges}
+            onNodeSelect={handleNodeSelect}
+          />
+        )}
 
         {/* Loading overlay when refreshing with existing data */}
         {isLoading && data && (
@@ -340,6 +369,16 @@ export default function NetworkPage() {
           </div>
         )}
 
+        {/* Path finder panel - top left */}
+        {data && (
+          <div className="absolute left-4 top-4 z-10 w-72">
+            <PathFinderPanel
+              graph={graphHandleRef.current?.getGraph() ?? null}
+              onHighlightPath={handleHighlightPath}
+            />
+          </div>
+        )}
+
         {/* Stats overlay - top right */}
         {stats && (
           <div className="absolute right-4 top-4">
@@ -351,6 +390,17 @@ export default function NetworkPage() {
               clusters={stats.clusters}
               onClusterSelect={handleClusterSelect}
               selectedCluster={selectedCluster}
+            />
+          </div>
+        )}
+
+        {/* Neighborhood panel - slides in from right when a node is selected */}
+        {data && selectedNodeId && (
+          <div className="absolute right-0 top-0 z-20 h-full w-80 animate-slide-in-right">
+            <NeighborhoodPanel
+              graph={graphHandleRef.current?.getGraph() ?? null}
+              nodeId={selectedNodeId}
+              onClose={() => setSelectedNodeId(null)}
             />
           </div>
         )}
