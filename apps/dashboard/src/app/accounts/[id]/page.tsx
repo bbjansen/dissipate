@@ -14,6 +14,7 @@ import { PostingPatternChart } from '@/features/accounts/PostingPatternChart'
 import { AccountObservationTimeline } from '@/features/accounts/AccountObservationTimeline'
 import { AccountCampaignList } from '@/features/accounts/AccountCampaignList'
 import { AccountEdgeList } from '@/features/accounts/AccountEdgeList'
+import { AccountEntityPanel } from '@/features/accounts/AccountEntityPanel'
 import { AccountActivityCalendar } from '@/features/accounts/AccountActivityCalendar'
 import { RoleGate } from '@/shared/components/RoleGate'
 
@@ -122,6 +123,7 @@ export default function AccountDetailPage() {
             <AccountCampaignList accountId={id} />
             <AccountObservationTimeline accountId={id} />
             <AccountEdgeList accountId={id} />
+            <AccountEntityPanel accountId={id} />
             <AccountNetworkMini
               accountId={id}
               automationScore={account.automation_score ?? 0}
