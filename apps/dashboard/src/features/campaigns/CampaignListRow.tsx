@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { StatusBadge } from '@/shared/components/StatusBadge'
+import { CampaignScoreTrend } from './CampaignScoreTrend'
 import type { CampaignListItemDto } from './campaign.types'
 import {
   getThreatLevel,
@@ -21,6 +22,13 @@ export function CampaignListRow({ campaign }: Props) {
   const borderClass = THREAT_BORDER_CLASSES[threatLevel]
   const scoreTextClass = THREAT_TEXT_CLASSES[threatLevel]
 
+  const trendScores = [
+    campaign.confidence_structural,
+    campaign.confidence_temporal,
+    campaign.confidence_content,
+    campaign.confidence_behavioral,
+  ].filter((v): v is number => v != null)
+
   return (
     <button
       aria-label={displayName}
@@ -38,6 +46,7 @@ export function CampaignListRow({ campaign }: Props) {
 
         {/* Coordination score */}
         <div className="flex items-center gap-2 shrink-0">
+          <CampaignScoreTrend scores={trendScores} />
           <div className="flex items-baseline gap-1">
             <span className={`text-lg font-bold tabular-nums ${scoreTextClass}`}>
               {scorePct}
