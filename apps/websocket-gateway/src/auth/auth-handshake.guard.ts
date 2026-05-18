@@ -21,6 +21,16 @@ export class AuthHandshakeGuard {
       return;
     }
 
+    // Allow internal dashboard connections via a shared static key
+    const internalKey = process.env['INTERNAL_WS_KEY'];
+    if (internalKey && rawKey === internalKey) {
+      client.data['collectorId'] = 'dashboard';
+      client.data['tier'] = 'internal';
+      await client.join('dashboard:overview');
+      await client.join('alerts:all');
+      return;
+    }
+
     try {
       const meta = await this.resolver.resolve(rawKey);
       if (!meta) {

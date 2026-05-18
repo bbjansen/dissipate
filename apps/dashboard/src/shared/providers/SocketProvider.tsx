@@ -15,6 +15,7 @@ export const SocketContext = createContext<SocketContextValue>({
 })
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? 'http://localhost:3002'
+const WS_KEY = process.env.NEXT_PUBLIC_WS_KEY ?? ''
 
 interface Props {
   children: ReactNode
@@ -25,11 +26,17 @@ export function SocketProvider({ children }: Props) {
   const [status, setStatus] = useState<ConnectionStatus>('disconnected')
 
   useEffect(() => {
+    if (!WS_KEY) {
+      setStatus('disconnected')
+      return
+    }
+
     const socket = io(WS_URL, {
       withCredentials: true,
       transports: ['websocket'],
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
+      auth: { token: WS_KEY },
     })
     socketRef.current = socket
 

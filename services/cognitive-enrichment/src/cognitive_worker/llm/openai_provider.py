@@ -28,6 +28,18 @@ class OpenAICompatibleProvider(LLMProvider):
             raise LLMProviderError("OPENAI_API_KEY not set")
 
         base_url = os.environ.get("OPENAI_BASE_URL") or None
+        if not base_url:
+            log.warning(
+                "llm_provider_disabled",
+                reason="OPENAI_BASE_URL not set — cognitive enrichment will return empty results",
+            )
+            self._disabled = True
+            self._model = os.environ.get("OPENAI_MODEL", "gpt-4.1-nano")
+            self._client = None
+            self._provider_label = "disabled"
+            return
+
+        self._disabled = False
         self._model = os.environ.get("OPENAI_MODEL", "gpt-4.1-nano")
         self._client = AsyncOpenAI(api_key=api_key, base_url=base_url)
 
@@ -55,6 +67,16 @@ class OpenAICompatibleProvider(LLMProvider):
         return f"OpenAICompatible({self._provider_label}/{self._model})"
 
     async def enrich(self, text: str, language: str) -> dict:
+        if self._disabled:
+            return {
+                "topics": [],
+                "sentiment": "neutral",
+                "named_entities": [],
+                "narrative_framing": "",
+                "manipulation_score": 0.0,
+                "language_confirmed": language,
+            }
+
         prompt = build_prompt(text, language)
         try:
             response = await self._client.chat.completions.create(
@@ -83,7 +105,8 @@ class OpenAICompatibleProvider(LLMProvider):
         return self._parse_response(raw)
 
     async def close(self) -> None:
-        await self._client.close()
+        if self._client:
+            await self._client.close()
 
     @staticmethod
     def _parse_response(raw: str) -> dict:

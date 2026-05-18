@@ -156,6 +156,7 @@ services:
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
       REDIS_URL: redis://redis-ephemeral:6379
       CORS_ORIGINS: "http://localhost:3000,http://localhost:5173"
+      INTERNAL_WS_KEY: dissipate-dashboard-dev
       LOG_LEVEL: debug
     ports:
       - "3001:3001"
@@ -213,6 +214,7 @@ services:
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:3000
       NEXT_PUBLIC_WS_URL: http://localhost:3001
+      NEXT_PUBLIC_WS_KEY: dissipate-dashboard-dev
     ports:
       - "3002:3002"
     volumes:
