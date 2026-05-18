@@ -198,10 +198,10 @@ export class CampaignRepository extends BaseRepository {
     `);
 
     // Return count of campaigns that now have hashtags
-    const [countRow] = await this.db.execute(sql`
+    const countResult = await this.db.execute(sql`
       SELECT count(*)::int AS cnt FROM campaigns WHERE primary_hashtags IS NOT NULL AND array_length(primary_hashtags, 1) > 0
     `);
-    return (countRow as any)?.cnt ?? 0;
+    return (countResult.rows[0] as any)?.cnt ?? 0;
   }
 
   async findRelatedCampaigns(campaignId: string, limit = 10): Promise<(Campaign & { similarity_score: number })[]> {
