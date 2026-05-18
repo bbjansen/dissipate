@@ -27,6 +27,8 @@ export interface NetworkFilterParams {
   hours: number
   min_weight: number
   limit: number
+  from_date?: string
+  to_date?: string
 }
 
 function buildQueryString(params: NetworkFilterParams): string {
@@ -34,6 +36,8 @@ function buildQueryString(params: NetworkFilterParams): string {
   qs.set('hours', String(params.hours))
   qs.set('min_weight', String(params.min_weight))
   qs.set('limit', String(params.limit))
+  if (params.from_date) qs.set('from_date', params.from_date)
+  if (params.to_date) qs.set('to_date', params.to_date)
   return qs.toString()
 }
 

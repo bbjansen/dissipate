@@ -12,7 +12,15 @@ export class NetworkController {
     @Query('min_weight', new DefaultValuePipe(0.5), ParseFloatPipe) minWeight: number,
     @Query('hours', new DefaultValuePipe(24), ParseIntPipe) hours: number,
     @Query('limit', new DefaultValuePipe(500), ParseIntPipe) limit: number,
+    @Query('from_date') fromDate?: string,
+    @Query('to_date') toDate?: string,
   ) {
-    return this.repo.getGraph({ min_weight: minWeight, hours, limit });
+    return this.repo.getGraph({
+      min_weight: minWeight,
+      hours,
+      limit,
+      from_date: fromDate,
+      to_date: toDate,
+    });
   }
 }

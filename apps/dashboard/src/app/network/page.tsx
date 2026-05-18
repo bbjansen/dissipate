@@ -7,6 +7,7 @@ import { NetworkLegend } from '@/features/network/NetworkLegend'
 import { NetworkStats } from '@/features/network/NetworkStats'
 import type { ClusterInfo } from '@/features/network/NetworkStats'
 import type { EdgeType } from '@/features/network/network.constants'
+import { NetworkTimeSlider } from '@/features/network/NetworkTimeSlider'
 import {
   useNetworkGraph,
   type NetworkFilterParams,
@@ -142,6 +143,30 @@ export default function NetworkPage() {
     if (!data) return null
     return computeStats(data)
   }, [data])
+
+  const earliestTimestamp = useMemo(() => {
+    if (!data || data.edges.length === 0) return null
+    let min = Infinity
+    for (const edge of data.edges) {
+      const ws = edge.window_start
+      if (ws) {
+        const t = new Date(ws).getTime()
+        if (t < min) min = t
+      }
+    }
+    return min === Infinity ? null : new Date(min)
+  }, [data])
+
+  const handleTimeWindowChange = useCallback(
+    (window: { from: Date; to: Date }) => {
+      setParams((prev) => ({
+        ...prev,
+        from_date: window.from.toISOString(),
+        to_date: window.to.toISOString(),
+      }))
+    },
+    [],
+  )
 
   const handleClusterSelect = useCallback((nodeIds: Set<string> | null) => {
     setSelectedCluster(nodeIds)
@@ -337,6 +362,17 @@ export default function NetworkPage() {
           </div>
         )}
       </div>
+
+      {/* Time slider for historical replay */}
+      {data && earliestTimestamp && (
+        <div className="shrink-0">
+          <NetworkTimeSlider
+            earliestTimestamp={earliestTimestamp}
+            onTimeWindowChange={handleTimeWindowChange}
+            isLoading={isLoading}
+          />
+        </div>
+      )}
     </div>
   )
 }

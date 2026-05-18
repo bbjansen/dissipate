@@ -11,6 +11,8 @@ export interface GraphParams {
   min_weight?: number;
   hours?: number;
   limit?: number;
+  from_date?: string;
+  to_date?: string;
 }
 
 export interface GraphResult {
@@ -28,15 +30,27 @@ export class NetworkRepository extends BaseRepository {
     const minWeight = params.min_weight ?? 0.5;
     const hours = params.hours ?? 24;
     const limit = Math.min(params.limit ?? 500, 2000);
+    const fromDate = params.from_date ?? null;
+    const toDate = params.to_date ?? null;
+
+    const cacheKey = fromDate && toDate
+      ? `graph:w${minWeight}:f${fromDate}:t${toDate}:l${limit}`
+      : `graph:w${minWeight}:h${hours}:l${limit}`;
 
     return this.cached<GraphResult>(
-      `graph:w${minWeight}:h${hours}:l${limit}`,
+      cacheKey,
       CACHE_TTL_MS,
       async () => {
         const conditions = [
           gte(edges.weight, String(minWeight)),
-          gte(edges.window_start, sql`now() - ${`${hours} hours`}::interval`),
         ];
+
+        if (fromDate && toDate) {
+          conditions.push(gte(edges.window_start, sql`${fromDate}::timestamptz`));
+          conditions.push(sql`${edges.window_end} <= ${toDate}::timestamptz`);
+        } else {
+          conditions.push(gte(edges.window_start, sql`now() - ${`${hours} hours`}::interval`));
+        }
 
         const edgeRows = await this.db
           .select()
