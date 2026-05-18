@@ -12,6 +12,7 @@ import { CampaignEvolutionTimeline } from './CampaignEvolutionTimeline'
 import { NarrativeDriftPanel } from './NarrativeDriftPanel'
 import { BotScoreBreakdownPanel } from './BotScoreBreakdownPanel'
 import type { BotScoreData } from './BotScoreBreakdownPanel'
+import { TemporalCoordinationHeatmap } from './TemporalCoordinationHeatmap'
 import { CoordinationNetworkGraph } from '@/features/network/CoordinationNetworkGraph'
 import { GuardianWorkflowPanel } from '@/features/guardian/GuardianWorkflowPanel'
 import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
@@ -187,6 +188,9 @@ export default function CampaignDetailView() {
           onNodeSelect={setSelectedNode}
         />
       </div>
+
+      {/* Temporal coordination heatmap */}
+      <TemporalCoordinationHeatmap data={timelineData} />
 
       {/* Signals and related campaigns */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
