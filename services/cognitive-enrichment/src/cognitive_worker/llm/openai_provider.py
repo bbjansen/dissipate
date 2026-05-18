@@ -60,8 +60,8 @@ class OpenAICompatibleProvider(LLMProvider):
         """Two-pass enrichment: free triage → paid full (if interesting)."""
         from .provider import LLMProviderError
         from ..prompt import (
-            build_triage_prompt, build_prompt, TRIAGE_DEFAULTS,
-            is_triage_interesting,
+            build_triage_prompt, build_prompt, TRIAGE_FIELDS,
+            TRIAGE_DEFAULTS, is_triage_interesting,
         )
 
         if self._disabled:
@@ -86,7 +86,7 @@ class OpenAICompatibleProvider(LLMProvider):
                 response_format={"type": "json_object"},
             )
             triage_raw = (triage_resp.choices[0].message.content or "").strip()
-            triage = self._parse_response(triage_raw)
+            triage = self._parse_response(triage_raw, required_keys=TRIAGE_FIELDS)
         except Exception as exc:
             raise LLMProviderError(
                 f"Triage call failed ({self._provider_label}): {exc}"
@@ -125,7 +125,7 @@ class OpenAICompatibleProvider(LLMProvider):
             await self._client.close()
 
     @staticmethod
-    def _parse_response(raw: str) -> dict:
+    def _parse_response(raw: str, required_keys: set[str] | None = None) -> dict:
         if raw.startswith("```"):
             lines = raw.split("\n")
             lines = lines[1:]
@@ -138,8 +138,8 @@ class OpenAICompatibleProvider(LLMProvider):
         except json.JSONDecodeError as exc:
             raise LLMProviderError(f"LLM returned invalid JSON: {exc}") from exc
 
-        required = set(ENRICHMENT_JSON_SCHEMA["required"])
-        missing = required - set(data.keys())
+        check = required_keys or set(ENRICHMENT_JSON_SCHEMA["required"])
+        missing = check - set(data.keys())
         if missing:
             raise LLMProviderError(f"LLM response missing keys: {missing}")
 
