@@ -1,6 +1,7 @@
 'use client'
 
-import { useMemo, useRef, useEffect } from 'react'
+import { useMemo, useRef, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import type MultiGraph from 'graphology'
 import MultiGraphConstructor from 'graphology'
 import forceAtlas2 from 'graphology-layout-forceatlas2'
@@ -233,13 +234,16 @@ function MiniEgoGraph({ graph, nodeId }: { graph: MultiGraph; nodeId: string }) 
   return (
     <div
       ref={containerRef}
-      className="h-48 w-full rounded-md border border-gray-700/30"
+      className="h-full w-full rounded-md border border-gray-700/30"
       style={{ backgroundColor: '#0a0f1a' }}
     />
   )
 }
 
 export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
+  const router = useRouter()
+  const [egoExpanded, setEgoExpanded] = useState(false)
+  const [showAllNeighbors, setShowAllNeighbors] = useState(false)
   const details = useMemo(() => {
     if (!graph) return null
     return computeNodeDetails(graph, nodeId)
@@ -312,7 +316,14 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
             >
               {details.platform}
             </span>
-            <span className="truncate text-sm font-medium text-white">{details.label}</span>
+            <button
+              type="button"
+              onClick={() => router.push(`/accounts/${encodeURIComponent(details.id)}` as any)}
+              className="truncate text-sm font-medium text-cyan-400 transition-colors hover:text-cyan-300 hover:underline"
+              title="View account details"
+            >
+              {details.label}
+            </button>
           </div>
 
           {/* Scores */}
@@ -350,12 +361,35 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
           </div>
         </div>
 
-        {/* Mini ego graph */}
+        {/* Ego graph — toggleable size */}
         <div>
-          <h4 className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-gray-500">
-            Ego Graph
-          </h4>
-          {graph && <MiniEgoGraph graph={graph} nodeId={nodeId} />}
+          <div className="mb-1.5 flex items-center justify-between">
+            <h4 className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">
+              Ego Graph
+            </h4>
+            <button
+              type="button"
+              onClick={() => setEgoExpanded((v) => !v)}
+              className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+            >
+              {egoExpanded ? (
+                <>
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 14h6m0 0v6m0-6L3 21M20 10h-6m0 0V4m0 6l7-7" /></svg>
+                  Shrink
+                </>
+              ) : (
+                <>
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 3h6m0 0v6m0-6l-7 7M9 21H3m0 0v-6m0 6l7-7" /></svg>
+                  Expand
+                </>
+              )}
+            </button>
+          </div>
+          {graph && (
+            <div className={`transition-all duration-300 ${egoExpanded ? 'h-96' : 'h-48'}`}>
+              <MiniEgoGraph graph={graph} nodeId={nodeId} />
+            </div>
+          )}
         </div>
 
         {/* 1-hop neighbors */}
@@ -368,13 +402,15 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
               {details.neighbors.length}
             </span>
           </div>
-          <div className="max-h-60 space-y-1 overflow-y-auto pr-1">
+          <div className={`space-y-1 overflow-y-auto pr-1 ${showAllNeighbors ? 'max-h-[600px]' : 'max-h-80'}`}>
             {details.neighbors.map((neighbor) => (
-              <div
+              <button
+                type="button"
                 key={neighbor.id}
-                className="flex items-center gap-2 rounded-md bg-gray-800/40 px-2.5 py-1.5"
+                onClick={() => router.push(`/accounts/${encodeURIComponent(neighbor.id)}` as any)}
+                className="flex w-full items-center gap-2 rounded-md bg-gray-800/40 px-2.5 py-1.5 text-left transition-colors hover:bg-gray-800/70"
               >
-                <span className="truncate text-[11px] font-mono text-gray-200">
+                <span className="truncate text-[11px] font-mono text-cyan-400 hover:underline">
                   {neighbor.label}
                 </span>
                 <span className="ml-auto shrink-0 rounded bg-gray-700/60 px-1.5 py-0.5 text-[10px] text-gray-400">
@@ -383,9 +419,18 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
                 <span className="shrink-0 text-[10px] font-semibold tabular-nums text-amber-400">
                   {neighbor.weight.toFixed(2)}
                 </span>
-              </div>
+              </button>
             ))}
           </div>
+          {details.neighbors.length > 10 && (
+            <button
+              type="button"
+              onClick={() => setShowAllNeighbors((v) => !v)}
+              className="mt-1 w-full rounded-md py-1 text-center text-[10px] text-gray-500 transition-colors hover:bg-gray-800/40 hover:text-gray-300"
+            >
+              {showAllNeighbors ? 'Show fewer' : `Show all ${details.neighbors.length} neighbors`}
+            </button>
+          )}
         </div>
       </div>
     </div>
