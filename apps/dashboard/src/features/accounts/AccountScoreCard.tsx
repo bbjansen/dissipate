@@ -1,5 +1,7 @@
 'use client'
 
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { RadialBarChart, RadialBar, ResponsiveContainer } from 'recharts'
 import clsx from 'clsx'
 import type { Account } from './account.types'
@@ -7,6 +9,14 @@ import { getScoreTier, TIER_CONFIG, truncateHash, formatRelativeTime, getThreatL
 
 interface Props {
   account: Account
+}
+
+const TIER_DESCRIPTIONS: Record<string, string> = {
+  watcher:  'Minimal risk signals. Account appears organic with no significant anomalies.',
+  scout:    'Low-level anomalies detected. Some behavioral signals warrant monitoring.',
+  hunter:   'Elevated risk indicators. Account shows patterns consistent with suspicious activity.',
+  sentinel: 'High-risk account. Strong automation or coordination signals detected.',
+  guardian: 'Critical threat level. Account exhibits definitive bot or coordinated behavior.',
 }
 
 interface GaugeProps {

@@ -14,6 +14,7 @@ SELECT
     platform::text AS platform,
     1.0::float AS trust_weight,
     urls,
+    hashtags,
     reply_to_id,
     deleted_at
 FROM observations;

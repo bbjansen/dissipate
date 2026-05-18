@@ -99,6 +99,10 @@ export class DeduplicationWorker extends BaseWorker implements OnModuleInit, OnM
         analysis_stages: ['graph_edges', 'temporal', 'cognitive', 'clip', 'stego', 'ml_score'],
         priority:        5,
         trace_id:        null,
+        // Transient text — carried in-flight for LLM enrichment, never persisted
+        text_excerpt:    payload.text_excerpt ?? null,
+        text_length:     payload.text_length ?? null,
+        language:        payload.language ?? null,
       };
 
       await this.repo.insertOutboxEntry({
