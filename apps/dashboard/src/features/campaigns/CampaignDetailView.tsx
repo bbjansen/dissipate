@@ -16,6 +16,7 @@ import { CoordinationNetworkGraph } from '@/features/network/CoordinationNetwork
 import { GuardianWorkflowPanel } from '@/features/guardian/GuardianWorkflowPanel'
 import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
 import { CampaignNotesPanel } from './CampaignNotesPanel'
+import { CampaignReportExport } from './CampaignReportExport'
 import { useAuth } from '@/shared/hooks/useAuth.hook'
 import { useBookmarks } from '@/shared/hooks/useBookmarks.hook'
 import { StatusBadge } from '@/shared/components/StatusBadge'
@@ -136,7 +137,7 @@ export default function CampaignDetailView() {
           </button>
         </div>
 
-        {/* Quick stats in header */}
+        {/* Quick stats and actions in header */}
         <div className="hidden shrink-0 items-center gap-4 lg:flex">
           <div className="flex items-center gap-2">
             <span
@@ -152,6 +153,12 @@ export default function CampaignDetailView() {
           <span className="text-xs text-gray-500" title={campaign.last_activity_at}>
             Last active {formatRelativeTime(campaign.last_activity_at)}
           </span>
+          <span className="h-4 w-px bg-gray-800" />
+          <CampaignReportExport
+            campaign={campaign}
+            campaignId={id}
+            relatedCampaigns={relatedCampaigns}
+          />
         </div>
       </div>
 
