@@ -8,5 +8,5 @@
     "rootDir": "../..",
     "paths": {}
   },
-  "include": ["src/**/*", "tests/**/*", "vitest.config.ts", "../../infrastructure/**/*", "../../libs/**/*"]
+  "include": ["src/**/*", "test/**/*", "vitest.config.ts", "../../infrastructure/**/*", "../../libs/**/*"]
 }
