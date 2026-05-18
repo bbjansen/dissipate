@@ -26,12 +26,39 @@ export class CampaignController {
     return this.campaignService.listCampaigns(query);
   }
 
+  // Sub-path GETs before the catch-all :id param
+  @Public()
+  @Get(':id/related')
+  getRelatedCampaigns(@Param('id') id: string, @Query('limit') limit?: number) {
+    return this.campaignService.getRelatedCampaigns(id, limit ?? 10);
+  }
+
+  @Public()
+  @Get(':id/timeline')
+  getTimeline(@Param('id') id: string) {
+    return this.timelineRepo.getTimeline(id);
+  }
+
+  @Public()
+  @Get(':id/graph')
+  getGraph(@Param('id') id: string) {
+    return this.graphRepo.getGraph(id);
+  }
+
+  @Public()
+  @Get(':id/permalink')
+  getPermalink(@Param('id') id: string) {
+    return this.permalinkService.getPermalink(id);
+  }
+
+  // Single campaign by ID — after sub-path routes
   @Public()
   @Get(':id')
   getCampaign(@Param('id') id: string) {
     return this.campaignService.getCampaignById(id);
   }
 
+  // Mutation routes
   @Post(':id/open')
   @Roles('analyst', 'guardian', 'staff')
   @HttpCode(204)
@@ -55,29 +82,5 @@ export class CampaignController {
   @Roles('guardian', 'staff')
   retractCampaign(@Param('id') id: string, @Body() dto: CampaignRetractDto, @Request() req: any) {
     return this.campaignService.retractCampaign(id, dto, req.user.sub);
-  }
-
-  @Public()
-  @Get(':id/related')
-  getRelatedCampaigns(@Param('id') id: string, @Query('limit') limit?: number) {
-    return this.campaignService.getRelatedCampaigns(id, limit ?? 10);
-  }
-
-  @Public()
-  @Get(':id/timeline')
-  getTimeline(@Param('id') id: string) {
-    return this.timelineRepo.getTimeline(id);
-  }
-
-  @Public()
-  @Get(':id/graph')
-  getGraph(@Param('id') id: string) {
-    return this.graphRepo.getGraph(id);
-  }
-
-  @Public()
-  @Get(':id/permalink')
-  getPermalink(@Param('id') id: string) {
-    return this.permalinkService.getPermalink(id);
   }
 }
