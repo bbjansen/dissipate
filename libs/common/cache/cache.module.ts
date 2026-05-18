@@ -1,6 +1,6 @@
 import { Module, DynamicModule, Global } from '@nestjs/common';
 import { CacheModule as NestCacheModule } from '@nestjs/cache-manager';
-import { ConfigService } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CacheService } from './cache.service';
 
 export interface CacheModuleOptions {
@@ -39,8 +39,10 @@ export class CacheModule {
       module: CacheModule,
       global: true,
       imports: [
+        ConfigModule,
         NestCacheModule.registerAsync({
           isGlobal: true,
+          imports: [ConfigModule],
           inject: [ConfigService],
           useFactory: async (cfg: ConfigService) => {
             const redisUrl = cfg.get<string>('REDIS_URL');

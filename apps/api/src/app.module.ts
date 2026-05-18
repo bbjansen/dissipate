@@ -5,7 +5,6 @@ import Redis from 'ioredis';
 import { ingestionConfigSchema } from './config/ingestion-config.schema';
 import { REDIS_AUTH_CONNECTION } from '../../../infrastructure/database/tokens';
 import { InfrastructureModule } from './app/modules/infrastructure/infrastructure.module';
-import { HealthModule } from './app/modules/health/health.module';
 import { ObservationModule } from './app/modules/observation/observation.module';
 import { DeletionModule } from './app/modules/deletion/deletion.module';
 import { CollectorAuthModule } from './app/modules/collector-auth/collector-auth.module';
@@ -29,7 +28,6 @@ import { RolesGuard } from '../../../libs/common/guards/roles.guard';
       },
     }),
     InfrastructureModule,
-    HealthModule,
     CollectorAuthModule,
     ObservationModule,
     DeletionModule,
