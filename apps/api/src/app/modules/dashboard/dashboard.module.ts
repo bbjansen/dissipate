@@ -6,15 +6,20 @@ import { CampaignService } from './campaign/campaign.service';
 import { PermalinkService } from './campaign/permalink.service';
 import { CampaignTimelineRepository } from './campaign/campaign-timeline.repository';
 import { CampaignGraphRepository } from './campaign/campaign-graph.repository';
+import { CampaignAuditRepository } from './campaign/campaign-audit.repository';
+import { AnnotationRepository } from './campaign/annotation.repository';
+import { AnnotationController } from './campaign/annotation.controller';
 import { EvidenceController } from './campaign/evidence.controller';
 import { GuardianController } from './guardian/guardian.controller';
 import { GuardianVoteRepository } from './guardian/guardian-vote.repository';
 import { GuardianVoteService } from './guardian/guardian-vote.service';
 
 @Module({
-  controllers: [CampaignController, EvidenceController, GuardianController],
+  controllers: [CampaignController, EvidenceController, AnnotationController, GuardianController],
   providers: [
     CampaignRepository,
+    CampaignAuditRepository,
+    AnnotationRepository,
     CampaignService,
     PermalinkService,
     GuardianVoteRepository,

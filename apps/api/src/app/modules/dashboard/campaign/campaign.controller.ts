@@ -28,6 +28,12 @@ export class CampaignController {
 
   // Sub-path GETs before the catch-all :id param
   @Public()
+  @Get(':id/audit')
+  getAuditLog(@Param('id') id: string) {
+    return this.campaignService.getAuditLog(id);
+  }
+
+  @Public()
   @Get(':id/related')
   getRelatedCampaigns(@Param('id') id: string, @Query('limit') limit?: number) {
     return this.campaignService.getRelatedCampaigns(id, limit ?? 10);
