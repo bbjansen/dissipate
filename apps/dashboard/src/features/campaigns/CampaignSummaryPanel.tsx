@@ -2,6 +2,7 @@
 
 import { StatusBadge } from '@/shared/components/StatusBadge'
 import { ConfidenceRadarChart } from './ConfidenceRadarChart'
+import { PlatformDistributionChart } from './PlatformDistributionChart'
 import type { CampaignDto } from './campaign.types'
 import {
   getThreatLevel,
@@ -122,68 +123,76 @@ export function CampaignSummaryPanel({ campaign }: Props) {
         </div>
       </div>
 
-      {/* Stats grid */}
-      <div className="grid grid-cols-2 gap-3">
-        <StatCell
-          label="Platforms"
-          value={
-            campaign.platforms.length > 0 ? (
-              <div className="flex flex-wrap gap-1">
-                {campaign.platforms.map(p => (
-                  <span
-                    key={p}
-                    className="inline-flex items-center rounded bg-gray-800 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-400 ring-1 ring-gray-700"
-                    title={p}
-                  >
-                    {PLATFORM_ICONS[p.toLowerCase()] ?? p.slice(0, 2).toUpperCase()}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <span className="text-gray-600">--</span>
-            )
-          }
-        />
-        <StatCell
-          label="Accounts"
-          value={
-            <span className="text-lg font-bold tabular-nums text-white">
-              {(campaign.account_count ?? 0).toLocaleString()}
-            </span>
-          }
-        />
-        <StatCell
-          label="Edges"
-          value={
-            <span className="text-lg font-bold tabular-nums text-white">
-              {(campaign.edge_count ?? 0).toLocaleString()}
-            </span>
-          }
-        />
-        <StatCell
-          label="Observations"
-          value={
-            <span className="text-lg font-bold tabular-nums text-white">
-              {(campaign.observation_count ?? 0).toLocaleString()}
-            </span>
-          }
-        />
-        <StatCell
-          label="First activity"
-          value={
-            <span className="text-sm text-white" title={campaign.first_activity_at}>
-              {formatRelativeTime(campaign.first_activity_at)}
-            </span>
-          }
-        />
-        <StatCell
-          label="Last activity"
-          value={
-            <span className="text-sm text-white" title={campaign.last_activity_at}>
-              {formatRelativeTime(campaign.last_activity_at)}
-            </span>
-          }
-        />
+      {/* Stats grid with platform donut */}
+      <div className="grid grid-cols-[1fr_auto] gap-3 items-start">
+        <div className="grid grid-cols-2 gap-3">
+          <StatCell
+            label="Platforms"
+            value={
+              campaign.platforms.length > 0 ? (
+                <div className="flex flex-wrap gap-1">
+                  {campaign.platforms.map(p => (
+                    <span
+                      key={p}
+                      className="inline-flex items-center rounded bg-gray-800 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-400 ring-1 ring-gray-700"
+                      title={p}
+                    >
+                      {PLATFORM_ICONS[p.toLowerCase()] ?? p.slice(0, 2).toUpperCase()}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <span className="text-gray-600">--</span>
+              )
+            }
+          />
+          <StatCell
+            label="Accounts"
+            value={
+              <span className="text-lg font-bold tabular-nums text-white">
+                {(campaign.account_count ?? 0).toLocaleString()}
+              </span>
+            }
+          />
+          <StatCell
+            label="Edges"
+            value={
+              <span className="text-lg font-bold tabular-nums text-white">
+                {(campaign.edge_count ?? 0).toLocaleString()}
+              </span>
+            }
+          />
+          <StatCell
+            label="Observations"
+            value={
+              <span className="text-lg font-bold tabular-nums text-white">
+                {(campaign.observation_count ?? 0).toLocaleString()}
+              </span>
+            }
+          />
+          <StatCell
+            label="First activity"
+            value={
+              <span className="text-sm text-white" title={campaign.first_activity_at}>
+                {formatRelativeTime(campaign.first_activity_at)}
+              </span>
+            }
+          />
+          <StatCell
+            label="Last activity"
+            value={
+              <span className="text-sm text-white" title={campaign.last_activity_at}>
+                {formatRelativeTime(campaign.last_activity_at)}
+              </span>
+            }
+          />
+        </div>
+        {campaign.platforms.length > 0 && (
+          <div className="flex flex-col items-center gap-1">
+            <p className="text-[10px] font-medium uppercase tracking-wider text-gray-500">Distribution</p>
+            <PlatformDistributionChart platforms={campaign.platforms} />
+          </div>
+        )}
       </div>
 
       {/* Coordination types */}
