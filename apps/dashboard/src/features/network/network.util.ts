@@ -25,7 +25,7 @@ export interface GraphDto {
 }
 
 export function buildGraphologyGraph(dto: GraphDto): MultiGraph {
-  const graph = new MultiGraph()
+  const graph = new MultiGraph({ multi: true })
   for (const node of dto.nodes) {
     graph.addNode(node.id, {
       label: node.pseudonym,
