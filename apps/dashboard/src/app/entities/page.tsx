@@ -59,13 +59,13 @@ export default function EntitiesPage() {
     const totalMentions = entities.reduce((sum, e) => sum + e.mention_count, 0)
     const typeCounts = new Map<string, number>()
     for (const e of entities) {
-      typeCounts.set(e.type, (typeCounts.get(e.type) ?? 0) + 1)
+      if (e.type) typeCounts.set(e.type, (typeCounts.get(e.type) ?? 0) + 1)
     }
     let topType = '--'
     let topTypeCount = 0
     for (const [type, count] of typeCounts) {
-      if (count > topTypeCount) {
-        topType = type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+      if (count > topTypeCount && type) {
+        topType = type.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())
         topTypeCount = count
       }
     }
