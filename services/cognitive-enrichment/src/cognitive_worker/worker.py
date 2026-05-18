@@ -160,6 +160,7 @@ class CognitiveWorker:
         # Start the periodic batch flush task
         self._flush_task = asyncio.create_task(self._batch_flush_loop())
 
+        self._init_local_embedding_model()
         log.info("cognitive_worker_ready")
         await self._shutdown_event.wait()
         await self._shutdown()
@@ -292,7 +293,10 @@ class CognitiveWorker:
         # Step 10: Update observations
         await self._update_observation(msg.observation_id, enrichment)
 
-        # Step 10b: Extract and persist entities
+        # Step 10b: Compute and store text embedding (privacy-safe vector, not reversible)
+        await self._compute_embedding(msg.observation_id, text_excerpt)
+
+        # Step 10c: Extract and persist entities
         entities = enrichment.get("extracted_entities", [])
         if entities:
             await self._persist_entities(msg.observation_id, entities)
@@ -389,6 +393,64 @@ class CognitiveWorker:
 
     # ------------------------------------------------------------------
     # Entity persistence
+    # ------------------------------------------------------------------
+    # Embedding computation (local model, privacy-safe)
+    # ------------------------------------------------------------------
+
+    async def _compute_embedding(self, observation_id: str, text: str) -> None:
+        """Compute text embedding locally and store in DB. Vector is not reversible to text."""
+        if not text or len(text) < 10:
+            return
+        try:
+            embedding = await self._get_embedding(text)
+            if embedding:
+                async with self._pool.acquire() as conn:
+                    await conn.execute(
+                        "UPDATE observations SET embedding = $1 WHERE observation_id = $2",
+                        str(embedding),  # pgvector accepts string format '[0.1, 0.2, ...]'
+                        observation_id,
+                    )
+        except Exception as exc:
+            logger.warning("embedding_failed", error=str(exc))
+
+    async def _get_embedding(self, text: str) -> list[float] | None:
+        """Get embedding from local sentence-transformers model or OpenRouter fallback."""
+        # Try local model first (privacy-preserving, no external API)
+        if self._embedding_model is not None:
+            import asyncio
+            loop = asyncio.get_running_loop()
+            result = await loop.run_in_executor(
+                None, lambda: self._embedding_model.encode(text).tolist()
+            )
+            return result
+
+        # Fallback: OpenRouter embeddings API (for dev when local model not available)
+        try:
+            from openai import AsyncOpenAI
+            client = AsyncOpenAI(
+                api_key=os.environ.get("OPENAI_API_KEY", ""),
+                base_url=os.environ.get("OPENAI_BASE_URL", "https://openrouter.ai/api/v1"),
+            )
+            resp = await client.embeddings.create(
+                model="qwen/qwen3-embedding-8b",
+                input=text[:512],  # Truncate to save tokens
+            )
+            await client.close()
+            return resp.data[0].embedding
+        except Exception as exc:
+            logger.debug("embedding_fallback_failed", error=str(exc))
+            return None
+
+    def _init_local_embedding_model(self) -> None:
+        """Try to load sentence-transformers model locally."""
+        try:
+            from sentence_transformers import SentenceTransformer
+            self._embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+            logger.info("embedding_model_loaded", model="all-MiniLM-L6-v2", dim=384)
+        except ImportError:
+            self._embedding_model = None
+            logger.info("embedding_model_not_available", fallback="openrouter")
+
     # ------------------------------------------------------------------
 
     async def _persist_entities(

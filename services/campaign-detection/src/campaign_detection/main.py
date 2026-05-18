@@ -246,24 +246,19 @@ class DetectionEngine:
     # ── Layer 2: batch graph analysis ────────────────────────────────────
 
     async def refresh_text_similarity(self) -> None:
-        """Refresh pg_trgm similarity materialized view and create co_posts_text edges."""
+        """Create co_posts_text edges from embedding cosine similarity (pgvector)."""
         try:
             async with self.pool.acquire() as conn:
-                await conn.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY mv_text_similarity")
-                result = await conn.execute("""
-                    INSERT INTO edges (
-                        source_platform_author_id, target_platform_author_id,
-                        platform, edge_type, weight, window_start, window_end
-                    )
-                    SELECT author_a, author_b, platform, 'co_posts_text', sim_score,
-                           LEAST(observed_a, observed_b), GREATEST(observed_a, observed_b)
-                    FROM mv_text_similarity
-                    WHERE sim_score >= 0.5
-                    ON CONFLICT DO NOTHING
-                """)
-                logger.info("text_similarity_refreshed", new_edges=result.split()[-1] if result else "0")
+                new_edges = await conn.fetchval(
+                    "SELECT refresh_embedding_similarity_edges($1, $2, $3)",
+                    0.85,  # cosine similarity threshold
+                    7,     # lookback days
+                    5000,  # max edges per cycle
+                )
+                if new_edges and new_edges > 0:
+                    logger.info("embedding_similarity_edges_created", new_edges=new_edges)
         except Exception:
-            logger.exception("text_similarity_refresh_failed")
+            logger.exception("embedding_similarity_refresh_failed")
 
     async def run_layer2_cycle(self) -> None:
         """Run a single Layer 2 Leiden community detection cycle."""
