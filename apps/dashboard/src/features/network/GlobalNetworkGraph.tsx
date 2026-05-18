@@ -437,17 +437,26 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
           }
         }
 
-        // Edge flow animation: cycle opacity on edges above median weight
+        // Edge flow animation: soft glow pulse with brightness cycling
         if (animateFlowsRef.current) {
           const w = (attrs.weight as number) ?? 0
-          if (w > 0.3) {
-            const opacityCycle = 0.3 + 0.5 * (0.5 + 0.5 * Math.sin(flowOffset * 0.1 + w * 10))
-            // Convert hex color to rgba with cycling opacity
-            const r = parseInt(color.slice(1, 3), 16)
-            const g = parseInt(color.slice(3, 5), 16)
-            const b = parseInt(color.slice(5, 7), 16)
-            return { ...attrs, type: 'line', color: `rgba(${r},${g},${b},${opacityCycle})`, size: size * 1.2 }
-          }
+          const phase = flowOffset * 0.08 + w * 8
+          const pulse = 0.5 + 0.5 * Math.sin(phase)
+
+          const r = parseInt(color.slice(1, 3), 16)
+          const g = parseInt(color.slice(3, 5), 16)
+          const b = parseInt(color.slice(5, 7), 16)
+          // Subtle brightening toward white at pulse peak
+          const brighten = pulse * 0.3
+          const lr = Math.min(255, Math.round(r + (255 - r) * brighten))
+          const lg = Math.min(255, Math.round(g + (255 - g) * brighten))
+          const lb = Math.min(255, Math.round(b + (255 - b) * brighten))
+          const alpha = 0.5 + 0.5 * pulse
+
+          // Gentle size pulse proportional to weight
+          const sizeMult = 1.0 + pulse * 0.4 * Math.min(w, 1)
+
+          return { ...attrs, type: 'line', color: `rgba(${lr},${lg},${lb},${alpha})`, size: size * sizeMult }
         }
 
         return { ...attrs, type: 'line', color, size }
@@ -523,6 +532,21 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
         // Suppress label during entrance
         if (!showLabel) {
           return { ...attrs, label: '', zIndex: 0 }
+        }
+
+        // When flows are animated, nodes get a soft glow halo
+        if (animateFlowsRef.current) {
+          const baseSize = attrs.size as number
+          const baseColor = attrs.color as string
+          const degree = graph.degree(node)
+          const nodePulse = 0.5 + 0.5 * Math.sin(pulsePhase * 0.8 + degree * 0.2)
+          return {
+            ...attrs,
+            size: baseSize,
+            borderColor: baseColor + Math.round(nodePulse * 30 + 10).toString(16).padStart(2, '0'),
+            borderSize: baseSize * 0.4 * nodePulse,
+            zIndex: ht ? 1 : 0,
+          }
         }
 
         if (!ht) return { ...attrs, zIndex: 0 }
@@ -723,6 +747,16 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
         className="h-full w-full"
         style={{ backgroundColor: '#030712' }}
       />
+      {/* CSS glow overlay when flows are active — gives depth/bloom effect */}
+      {animateFlows && (
+        <div
+          className="pointer-events-none absolute inset-0 mix-blend-screen opacity-20"
+          style={{
+            background: 'radial-gradient(ellipse at center, rgba(6,182,212,0.15) 0%, transparent 70%)',
+            filter: 'blur(40px)',
+          }}
+        />
+      )}
 
       {/* Zoom controls hint */}
       <div className="pointer-events-none absolute bottom-4 left-4">

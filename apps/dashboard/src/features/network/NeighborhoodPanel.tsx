@@ -126,8 +126,9 @@ function ScoreBar({ label, value }: { label: string; value: number }) {
   )
 }
 
-function MiniEgoGraph({ graph, nodeId }: { graph: MultiGraph; nodeId: string }) {
+function MiniEgoGraph({ graph, nodeId, interactive }: { graph: MultiGraph; nodeId: string; interactive?: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const router = useRouter()
 
   useEffect(() => {
     const container = containerRef.current
@@ -225,6 +226,19 @@ function MiniEgoGraph({ graph, nodeId }: { graph: MultiGraph; nodeId: string }) 
         labelRenderedSizeThreshold: 6,
         allowInvalidContainer: true,
       })
+
+      // Interactive mode: click nodes to navigate to account page
+      if (interactive) {
+        renderer.on('clickNode', ({ node }: { node: string }) => {
+          router.push(`/accounts/${encodeURIComponent(node)}` as any)
+        })
+        renderer.on('enterNode', () => {
+          renderer.getContainer().style.cursor = 'pointer'
+        })
+        renderer.on('leaveNode', () => {
+          renderer.getContainer().style.cursor = 'default'
+        })
+      }
     })()
 
     return () => {
@@ -414,9 +428,9 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
                   </svg>
                 </button>
               </div>
-              {/* Full-size ego graph */}
+              {/* Full-size ego graph — interactive: click nodes to navigate */}
               <div className="h-[calc(100%-48px)]">
-                <MiniEgoGraph graph={graph} nodeId={nodeId} />
+                <MiniEgoGraph graph={graph} nodeId={nodeId} interactive />
               </div>
             </div>
           </div>,
