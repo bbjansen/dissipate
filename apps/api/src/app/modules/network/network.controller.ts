@@ -1,0 +1,16 @@
+import { Controller, Get, Query, DefaultValuePipe, ParseIntPipe, ParseFloatPipe } from '@nestjs/common';
+import { NetworkRepository } from './network.repository';
+
+@Controller({ path: 'network', version: '1' })
+export class NetworkController {
+  constructor(private readonly repo: NetworkRepository) {}
+
+  @Get('graph')
+  getGraph(
+    @Query('min_weight', new DefaultValuePipe(0.5), ParseFloatPipe) minWeight: number,
+    @Query('hours', new DefaultValuePipe(24), ParseIntPipe) hours: number,
+    @Query('limit', new DefaultValuePipe(500), ParseIntPipe) limit: number,
+  ) {
+    return this.repo.getGraph({ min_weight: minWeight, hours, limit });
+  }
+}

@@ -1,0 +1,68 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { StatsRepository } from '../../../src/app/modules/stats/stats.repository';
+import { DRIZZLE_CONNECTION } from '../../../../../infrastructure/database/tokens';
+
+const mockExecute = vi.fn();
+
+const mockDb = {
+  execute: mockExecute,
+};
+
+describe('StatsRepository', () => {
+  let repo: StatsRepository;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    repo = new StatsRepository(mockDb as any);
+  });
+
+  it('getOverview executes SQL and returns row', async () => {
+    const overview = {
+      observations: 1200,
+      accounts: 340,
+      edges: 890,
+      active_collectors: 12,
+      alerts_24h: 5,
+    };
+    mockExecute.mockResolvedValue({ rows: [overview] });
+
+    const result = await repo.getOverview();
+
+    expect(mockExecute).toHaveBeenCalledOnce();
+    expect(result).toEqual(overview);
+  });
+
+  it('getThroughput executes SQL and returns rows', async () => {
+    const rows = [
+      { bucket: '2026-05-18T10:00:00Z', count: 42 },
+      { bucket: '2026-05-18T09:00:00Z', count: 38 },
+    ];
+    mockExecute.mockResolvedValue({ rows });
+
+    const result = await repo.getThroughput();
+
+    expect(mockExecute).toHaveBeenCalledOnce();
+    expect(result).toEqual(rows);
+  });
+
+  it('getScoreDistribution executes SQL and returns rows', async () => {
+    const rows = [
+      { bucket: 0.0, count: 100 },
+      { bucket: 0.1, count: 200 },
+    ];
+    mockExecute.mockResolvedValue({ rows });
+
+    const result = await repo.getScoreDistribution();
+
+    expect(mockExecute).toHaveBeenCalledOnce();
+    expect(result).toEqual(rows);
+  });
+
+  it('refreshMaterializedViews executes two REFRESH statements', async () => {
+    mockExecute.mockResolvedValue(undefined);
+
+    await repo.refreshMaterializedViews();
+
+    expect(mockExecute).toHaveBeenCalledTimes(2);
+  });
+});

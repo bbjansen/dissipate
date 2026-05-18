@@ -6,6 +6,10 @@ import { HealthModule } from './app/modules/health/health.module';
 import { ObservationModule } from './app/modules/observation/observation.module';
 import { DeletionModule } from './app/modules/deletion/deletion.module';
 import { CollectorAuthModule } from './app/modules/collector-auth/collector-auth.module';
+import { StatsModule } from './app/modules/stats/stats.module';
+import { AccountsModule } from './app/modules/accounts/accounts.module';
+import { AlertsModule } from './app/modules/alerts/alerts.module';
+import { NetworkModule } from './app/modules/network/network.module';
 
 @Module({
   imports: [
@@ -22,6 +26,10 @@ import { CollectorAuthModule } from './app/modules/collector-auth/collector-auth
     CollectorAuthModule,
     ObservationModule,
     DeletionModule,
+    StatsModule,
+    AccountsModule,
+    AlertsModule,
+    NetworkModule,
   ],
 })
 export class AppModule {}

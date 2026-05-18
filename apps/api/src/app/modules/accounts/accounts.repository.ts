@@ -1,0 +1,127 @@
+import { Injectable, Inject } from '@nestjs/common';
+import { sql, eq, or, gte, asc, desc } from 'drizzle-orm';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
+import { accounts } from '../../../../../../infrastructure/database/schema/accounts.schema';
+import { observations } from '../../../../../../infrastructure/database/schema/observations.schema';
+import { edges } from '../../../../../../infrastructure/database/schema/edges.schema';
+import { accountScoreSnapshots } from '../../../../../../infrastructure/database/schema/account-score-snapshots.schema';
+
+type Account = typeof accounts.$inferSelect;
+type Observation = typeof observations.$inferSelect;
+type Edge = typeof edges.$inferSelect;
+type ScoreSnapshot = typeof accountScoreSnapshots.$inferSelect;
+
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface FindAllParams {
+  page?: number;
+  limit?: number;
+  sort?: 'bot_score' | 'coordination_score' | 'observation_count';
+  order?: 'asc' | 'desc';
+  min_score?: number;
+}
+
+const SORT_COLUMNS = {
+  bot_score: accounts.bot_score,
+  coordination_score: accounts.coordination_score,
+  observation_count: accounts.observation_count,
+} as const;
+
+@Injectable()
+export class AccountsRepository {
+  constructor(@Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase) {}
+
+  async findAll(params: FindAllParams): Promise<{ data: Account[]; meta: PaginationMeta }> {
+    const page = params.page ?? 1;
+    const limit = Math.min(params.limit ?? 25, 100);
+    const offset = (page - 1) * limit;
+    const sortCol = SORT_COLUMNS[params.sort ?? 'bot_score'] ?? accounts.bot_score;
+    const orderFn = params.order === 'asc' ? asc : desc;
+
+    const conditions: any[] = [];
+    if (params.min_score !== undefined) {
+      conditions.push(gte(accounts.bot_score, params.min_score));
+    }
+
+    const baseQuery = conditions.length > 0
+      ? this.db.select().from(accounts).where(conditions[0])
+      : this.db.select().from(accounts);
+
+    const data = await (baseQuery as any)
+      .orderBy(orderFn(sortCol))
+      .limit(limit)
+      .offset(offset);
+
+    const [countRow] = conditions.length > 0
+      ? await this.db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(accounts)
+          .where(conditions[0])
+      : await this.db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(accounts);
+
+    return { data, meta: { total: countRow?.count ?? 0, page, limit } };
+  }
+
+  async findById(platformAuthorId: string): Promise<Account | null> {
+    const [row] = await this.db
+      .select()
+      .from(accounts)
+      .where(eq(accounts.platform_author_id, platformAuthorId))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async getObservations(
+    platformAuthorId: string,
+    params: { page?: number; limit?: number },
+  ): Promise<{ data: Observation[]; meta: PaginationMeta }> {
+    const page = params.page ?? 1;
+    const limit = Math.min(params.limit ?? 25, 100);
+    const offset = (page - 1) * limit;
+
+    const data = await this.db
+      .select()
+      .from(observations)
+      .where(eq(observations.platform_author_id, platformAuthorId))
+      .orderBy(desc(observations.observed_at))
+      .limit(limit)
+      .offset(offset);
+
+    const [countRow] = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(observations)
+      .where(eq(observations.platform_author_id, platformAuthorId));
+
+    return { data, meta: { total: countRow?.count ?? 0, page, limit } };
+  }
+
+  async getEdges(platformAuthorId: string): Promise<Edge[]> {
+    return this.db
+      .select()
+      .from(edges)
+      .where(
+        or(
+          eq(edges.source_author_id, platformAuthorId),
+          eq(edges.target_author_id, platformAuthorId),
+        ),
+      )
+      .orderBy(desc(edges.weight))
+      .limit(100);
+  }
+
+  async getScoreHistory(platformAuthorId: string): Promise<ScoreSnapshot[]> {
+    return this.db
+      .select()
+      .from(accountScoreSnapshots)
+      .where(eq(accountScoreSnapshots.platform_author_id, platformAuthorId))
+      .orderBy(desc(accountScoreSnapshots.computed_at))
+      .limit(200);
+  }
+}
