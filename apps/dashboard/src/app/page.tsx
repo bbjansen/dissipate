@@ -8,6 +8,7 @@ import { ThroughputSparkline } from '@/features/home/ThroughputSparkline'
 import { ScoreDistributionChart } from '@/features/home/ScoreDistributionChart'
 import { TopSuspiciousAccounts } from '@/features/home/TopSuspiciousAccounts'
 import { RecentAlertsFeed } from '@/features/home/RecentAlertsFeed'
+import { CollectorHealthSummary } from '@/features/home/CollectorHealthSummary'
 
 export default function HomePage() {
   const qc = useQueryClient()
@@ -32,6 +33,7 @@ export default function HomePage() {
       <h1 className="text-xl font-bold text-white">Overview</h1>
 
       <KpiCardRow />
+      <CollectorHealthSummary />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ThroughputSparkline />

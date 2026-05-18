@@ -6,6 +6,8 @@ export interface OverviewStats {
   accounts: number
   edges: number
   active_collectors: number
+  alerts_24h: number
+  open_campaigns: number
 }
 
 export interface ThroughputPoint {
@@ -70,6 +72,20 @@ export function useTopSuspiciousAccounts() {
       return res.data
     },
     staleTime: 30_000,
+  })
+}
+
+export interface CollectorHealthBucket {
+  trust_tier: string
+  count: number
+  avg_trust_score: number
+}
+
+export function useCollectorHealth() {
+  return useQuery<CollectorHealthBucket[]>({
+    queryKey: ['stats', 'collector-health'],
+    queryFn: () => apiClient<CollectorHealthBucket[]>('/stats/collector-health'),
+    staleTime: 60_000,
   })
 }
 
