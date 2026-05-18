@@ -11,6 +11,7 @@ import { AccountScoreCard } from '@/features/accounts/AccountScoreCard'
 import { ScoreHistoryChart } from '@/features/accounts/ScoreHistoryChart'
 import { AccountObservationTimeline } from '@/features/accounts/AccountObservationTimeline'
 import { AccountEdgeList } from '@/features/accounts/AccountEdgeList'
+import { AccountActivityCalendar } from '@/features/accounts/AccountActivityCalendar'
 import { RoleGate } from '@/shared/components/RoleGate'
 
 const AccountNetworkMini = dynamic(
@@ -95,6 +96,13 @@ export default function AccountDetailPage() {
           {id.length > 14 ? `${id.slice(0, 8)}\u2026${id.slice(-4)}` : id}
         </span>
       </div>
+
+      {/* Activity heatmap */}
+      <AccountActivityCalendar
+        firstSeenAt={account.first_seen_at}
+        lastSeenAt={account.last_seen_at}
+        observationCount={account.observation_count ?? 0}
+      />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Left column - Score + History */}
