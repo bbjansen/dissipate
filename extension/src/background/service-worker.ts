@@ -104,8 +104,11 @@ async function pseudonymize(raw: RawObservation, hmacKey: CryptoKey): Promise<St
     sha256Hex(raw.raw_text),
     ...raw.urls.map(u => hmacHex(u, hmacKey)),
   ]);
-  // Extract text_excerpt (first 280 chars) before discarding raw_text.
-  // Per spec §3.3: raw_text is consumed here and never stored or returned.
+  const reply_to_id_hash = raw.reply_to_id
+    ? await hmacHex(raw.reply_to_id.toLowerCase(), hmacKey) : null;
+  const repost_of_id_hash = raw.repost_of_id
+    ? await hmacHex(raw.repost_of_id.toLowerCase(), hmacKey) : null;
+
   const textExcerpt = raw.raw_text ? raw.raw_text.slice(0, 280) : null;
 
   return {
@@ -125,6 +128,8 @@ async function pseudonymize(raw: RawObservation, hmacKey: CryptoKey): Promise<St
     hashtags: raw.hashtags,
     urls_hashed: urlHashes,
     cascade_depth: raw.cascade_depth,
+    reply_to_id_hash,
+    repost_of_id_hash,
     bot_score: null,
     session_id: raw.collector_session_id,
   };
@@ -217,6 +222,8 @@ async function uploadToApi(
     hashtags: obs.hashtags,
     urls: obs.urls_hashed,
     cascade_depth: obs.cascade_depth,
+    reply_to_id: obs.reply_to_id_hash,
+    repost_of_id: obs.repost_of_id_hash,
   }));
 
   const response = await fetch(`${apiBaseUrl}/v1/observations/batch`, {

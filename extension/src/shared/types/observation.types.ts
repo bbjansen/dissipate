@@ -23,6 +23,8 @@ export interface RawObservation {
   has_media: boolean;
   cascade_depth: number;
   cascade_root_id?: string;
+  reply_to_id?: string;
+  repost_of_id?: string;
   account_creation_date?: string;
   followers?: number;
   following?: number;
@@ -52,6 +54,8 @@ export interface StoredObservation {
   hashtags: string[];
   urls_hashed: string[];    // HMAC'd URLs
   cascade_depth: number;
+  reply_to_id_hash: string | null;
+  repost_of_id_hash: string | null;
   bot_score: number | null;
   session_id: string;
 }

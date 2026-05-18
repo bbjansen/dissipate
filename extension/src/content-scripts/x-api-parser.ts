@@ -177,11 +177,20 @@ function parseTweetResult(
 
   const fullText = ((legacy.full_text ?? legacy.text) as string) ?? '';
 
-  // obs_type
+  // obs_type + interaction IDs
   let obsType: ObservationType = 'post';
-  if (legacy.retweeted_status_id_str) obsType = 'repost';
-  else if (legacy.in_reply_to_status_id_str) obsType = 'reply';
-  else if (legacy.quoted_status_id_str) obsType = 'quote';
+  let replyToId: string | undefined;
+  let repostOfId: string | undefined;
+  if (legacy.retweeted_status_id_str) {
+    obsType = 'repost';
+    repostOfId = legacy.retweeted_status_id_str as string;
+  } else if (legacy.in_reply_to_status_id_str) {
+    obsType = 'reply';
+    replyToId = legacy.in_reply_to_status_id_str as string;
+  } else if (legacy.quoted_status_id_str) {
+    obsType = 'quote';
+    replyToId = legacy.quoted_status_id_str as string;
+  }
 
   // Entities
   const entities = legacy.entities as Record<string, unknown> | undefined;
@@ -229,6 +238,8 @@ function parseTweetResult(
   };
 
   if (lang) obs.language = lang;
+  if (replyToId) obs.reply_to_id = replyToId;
+  if (repostOfId) obs.repost_of_id = repostOfId;
   if (accountCreatedAt) obs.account_creation_date = new Date(accountCreatedAt).toISOString();
   if (followersCount !== undefined) obs.followers = followersCount;
   if (followingCount !== undefined) obs.following = followingCount;
