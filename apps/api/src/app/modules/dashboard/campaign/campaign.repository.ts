@@ -109,4 +109,20 @@ export class CampaignRepository extends BaseRepository {
     `);
     return result.rows as unknown as Campaign[];
   }
+
+  async findRelatedCampaigns(campaignId: string, limit = 10): Promise<Campaign[]> {
+    const result = await this.db.execute(sql`
+      SELECT DISTINCT c2.*
+      FROM campaigns c1
+      CROSS JOIN LATERAL unnest(c1.primary_narratives) AS n1
+      JOIN campaigns c2 ON c2.campaign_id != c1.campaign_id
+      CROSS JOIN LATERAL unnest(c2.primary_narratives) AS n2
+      WHERE c1.campaign_id = ${campaignId}
+        AND c2.status NOT IN ('retracted', 'archived')
+        AND similarity(n1, n2) > 0.5
+      ORDER BY max(similarity(n1, n2)) OVER (PARTITION BY c2.campaign_id) DESC
+      LIMIT ${limit}
+    `);
+    return result.rows as unknown as Campaign[];
+  }
 }
