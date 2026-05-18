@@ -41,6 +41,9 @@ export function ConfidenceRadarChart({ confidence }: Props) {
           fill="#06b6d4"
           fillOpacity={0.2}
           dot={{ r: 3, fill: '#06b6d4', stroke: '#0e1117', strokeWidth: 2 }}
+          animationBegin={100}
+          animationDuration={1000}
+          animationEasing="ease-out"
         />
       </RadarChart>
     </ResponsiveContainer>

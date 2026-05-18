@@ -149,6 +149,9 @@ export function CampaignTimelinePanel({
               name="Observations"
               dot={false}
               activeDot={{ r: 4, fill: '#06b6d4', stroke: '#0e1117', strokeWidth: 2 }}
+              animationBegin={0}
+              animationDuration={1200}
+              animationEasing="ease-out"
             />
 
             {/* Coordination score line */}
@@ -161,6 +164,9 @@ export function CampaignTimelinePanel({
               name="Coord. score"
               dot={false}
               activeDot={{ r: 4, fill: '#f59e0b', stroke: '#0e1117', strokeWidth: 2 }}
+              animationBegin={400}
+              animationDuration={1000}
+              animationEasing="ease-out"
             />
 
             {/* Peak activity highlight zone */}

@@ -145,6 +145,9 @@ export function ThroughputSparkline() {
               stroke: '#083344',
               strokeWidth: 2,
             }}
+            animationBegin={100}
+            animationDuration={1200}
+            animationEasing="ease-out"
           />
         </AreaChart>
       </ResponsiveContainer>
