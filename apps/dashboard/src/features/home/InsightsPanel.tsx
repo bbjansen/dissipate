@@ -28,6 +28,10 @@ function useCampaignsForInsights() {
   })
 }
 
+function formatLabel(s: string): string {
+  return s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+}
+
 function TrendArrow({ trend }: { trend: 'up' | 'down' | 'neutral' }) {
   if (trend === 'neutral') {
     return (
@@ -88,7 +92,7 @@ export function InsightsPanel() {
       }
     }
     const topType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0]
-    const topTypeName = topType ? topType[0].replace(/_/g, ' ') : 'none'
+    const topTypeName = topType ? formatLabel(topType[0]) : 'None'
     const topTypeCount = topType ? topType[1] : 0
 
     // Platform with most activity (by observation count)
