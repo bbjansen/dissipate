@@ -19,6 +19,7 @@ from shared.events import AnalysisReadyMessage, FeatureCompletedEvent
 
 from .llm import LLMProvider, create_provider
 from .llm.provider import LLMProviderError
+from .rate_limiter import LLMRateLimiter
 from .schema import SchemaValidationError, validate_enrichment
 
 log = structlog.get_logger()
@@ -82,6 +83,7 @@ class CognitiveWorker:
         self._redis: Optional[redis.Redis] = None
         self._provider: Optional[LLMProvider] = None
         self._shutdown_event = asyncio.Event()
+        self._rate_limiter: Optional[LLMRateLimiter] = None
 
         # Batching state
         self._batch: list[AnalysisReadyMessage] = []
@@ -116,6 +118,7 @@ class CognitiveWorker:
 
         self._redis = redis.from_url(REDIS_URL, decode_responses=True)
         self._provider = create_provider()
+        self._rate_limiter = LLMRateLimiter()
 
         self._connection = await aio_pika.connect_robust(get_rabbitmq_url())
 
@@ -247,9 +250,10 @@ class CognitiveWorker:
             await self._publish_completion(msg, success=True)
             return
 
-        # Step 5-6: Call LLM with sanitized input
+        # Step 5-6: Call LLM with sanitized input (rate-limited)
         try:
-            enrichment = await self._provider.enrich(text_excerpt, language)
+            async with self._rate_limiter:
+                enrichment = await self._provider.enrich(text_excerpt, language)
         except LLMProviderError as exc:
             logger.warning("llm_call_failed", error=str(exc))
             await self._publish_completion(msg, success=False, error=str(exc))

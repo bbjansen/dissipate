@@ -14,6 +14,7 @@ from cognitive_worker.prompt import (
     sanitize_text,
 )
 from cognitive_worker.schema import SchemaValidationError, validate_enrichment
+from cognitive_worker.rate_limiter import LLMRateLimiter
 from cognitive_worker.worker import CognitiveWorker
 
 
@@ -281,6 +282,7 @@ class TestTrustGate:
         worker._redis = AsyncMock()
         worker._provider = AsyncMock()
         worker._exchange = AsyncMock()
+        worker._rate_limiter = LLMRateLimiter(max_rpm=0, max_concurrent=10)
 
         msg = MagicMock()
         msg.observation_id = "obs-1"
@@ -314,6 +316,7 @@ class TestTrustGate:
         worker._redis = AsyncMock()
         worker._provider = AsyncMock()
         worker._exchange = AsyncMock()
+        worker._rate_limiter = LLMRateLimiter(max_rpm=0, max_concurrent=10)
 
         msg = MagicMock()
         msg.observation_id = "obs-2"

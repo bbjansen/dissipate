@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""OpenAI-compatible provider for cognitive enrichment.
+
+Works with any API that implements the OpenAI chat completions interface:
+OpenAI, Groq, Cerebras, OpenRouter, vLLM, LM Studio, etc.
+Configure via OPENAI_API_KEY, OPENAI_BASE_URL, and OPENAI_MODEL.
+"""
+from __future__ import annotations
+
+import json
+import os
+
+import structlog
+from openai import AsyncOpenAI
+
+from .provider import LLMProvider, LLMProviderError
+from ..prompt import build_prompt, ENRICHMENT_JSON_SCHEMA
+
+log = structlog.get_logger()
+
+
+class OpenAICompatibleProvider(LLMProvider):
+    """Calls any OpenAI-compatible API for cognitive enrichment."""
+
+    def __init__(self) -> None:
+        api_key = os.environ.get("OPENAI_API_KEY", "")
+        if not api_key:
+            raise LLMProviderError("OPENAI_API_KEY not set")
+
+        base_url = os.environ.get("OPENAI_BASE_URL") or None
+        self._model = os.environ.get("OPENAI_MODEL", "gpt-4.1-nano")
+        self._client = AsyncOpenAI(api_key=api_key, base_url=base_url)
+
+        provider_label = "openai"
+        if base_url:
+            if "groq" in base_url:
+                provider_label = "groq"
+            elif "cerebras" in base_url:
+                provider_label = "cerebras"
+            elif "openrouter" in base_url:
+                provider_label = "openrouter"
+            else:
+                provider_label = base_url.rstrip("/").rsplit("/", 1)[-1]
+        self._provider_label = provider_label
+
+        log.info(
+            "llm_provider_init",
+            provider=self._provider_label,
+            model=self._model,
+            base_url=base_url or "https://api.openai.com/v1",
+        )
+
+    @property
+    def label(self) -> str:
+        return f"OpenAICompatible({self._provider_label}/{self._model})"
+
+    async def enrich(self, text: str, language: str) -> dict:
+        prompt = build_prompt(text, language)
+        try:
+            response = await self._client.chat.completions.create(
+                model=self._model,
+                max_tokens=1024,
+                temperature=0.1,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are a disinformation analysis system. "
+                            "Respond ONLY with valid JSON matching the provided schema. "
+                            "Do not include any other text."
+                        ),
+                    },
+                    {"role": "user", "content": prompt},
+                ],
+                response_format={"type": "json_object"},
+            )
+        except Exception as exc:
+            raise LLMProviderError(
+                f"OpenAI-compatible API call failed ({self._provider_label}): {exc}"
+            ) from exc
+
+        raw = (response.choices[0].message.content or "").strip()
+        return self._parse_response(raw)
+
+    async def close(self) -> None:
+        await self._client.close()
+
+    @staticmethod
+    def _parse_response(raw: str) -> dict:
+        if raw.startswith("```"):
+            lines = raw.split("\n")
+            lines = lines[1:]
+            if lines and lines[-1].strip() == "```":
+                lines = lines[:-1]
+            raw = "\n".join(lines)
+
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise LLMProviderError(f"LLM returned invalid JSON: {exc}") from exc
+
+        required = set(ENRICHMENT_JSON_SCHEMA["required"])
+        missing = required - set(data.keys())
+        if missing:
+            raise LLMProviderError(f"LLM response missing keys: {missing}")
+
+        return data
