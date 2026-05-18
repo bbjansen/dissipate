@@ -201,44 +201,58 @@ async function refreshBadge(): Promise<void> {
   }
 }
 
+// Tier 1: Local only (no upload)
+// Tier 2: Minimal — metadata only (timing, engagement, edges. No text content)
+// Tier 3: Full — metadata + text for LLM enrichment + embeddings
+
 async function uploadToApi(
   observations: StoredObservation[],
   collectorHash: string,
   apiBaseUrl: string,
+  tier: 2 | 3 = 3,
 ): Promise<void> {
-  const items = observations.map(obs => ({
-    platform: obs.platform,
-    platform_post_id: obs.post_id_hash,
-    platform_author_id: obs.author_id_hash,
-    observed_at: obs.observed_at,
-    obs_type: obs.obs_type,
-    dp_epsilon: DEFAULT_DP_EPSILON,
-    text_hash: obs.text_hash,
-    text_length: obs.text_length,
-    text_excerpt: obs.text_excerpt,
-    language: obs.language,
-    likes: obs.likes,
-    reposts: obs.reposts,
-    replies: obs.replies,
-    quotes: obs.quotes,
-    views: obs.views,
-    bookmarks: obs.bookmarks,
-    has_url: obs.has_url,
-    has_media: obs.has_media,
-    media_count: obs.media_count,
-    hashtags: obs.hashtags,
-    urls: obs.urls_hashed,
-    cascade_depth: obs.cascade_depth,
-    reply_to_id: obs.reply_to_id_hash,
-    repost_of_id: obs.repost_of_id_hash,
-    source_app: obs.source_app ?? undefined,
-    conversation_id: obs.conversation_id ?? undefined,
-    possibly_sensitive: obs.possibly_sensitive ?? undefined,
-    media_keys: obs.media_keys?.length ? obs.media_keys : undefined,
-    account_creation_date: obs.account_creation_date ?? undefined,
-    followers: obs.followers ?? undefined,
-    following: obs.following ?? undefined,
-  }));
+  const items = observations.map(obs => {
+    // Base: metadata that all upload tiers include
+    const item: Record<string, unknown> = {
+      platform: obs.platform,
+      platform_post_id: obs.post_id_hash,
+      platform_author_id: obs.author_id_hash,
+      observed_at: obs.observed_at,
+      obs_type: obs.obs_type,
+      dp_epsilon: DEFAULT_DP_EPSILON,
+      text_hash: obs.text_hash,
+      text_length: obs.text_length,
+      likes: obs.likes,
+      reposts: obs.reposts,
+      replies: obs.replies,
+      quotes: obs.quotes,
+      views: obs.views,
+      bookmarks: obs.bookmarks,
+      has_url: obs.has_url,
+      has_media: obs.has_media,
+      media_count: obs.media_count,
+      hashtags: obs.hashtags,
+      urls: obs.urls_hashed,
+      cascade_depth: obs.cascade_depth,
+      reply_to_id: obs.reply_to_id_hash,
+      repost_of_id: obs.repost_of_id_hash,
+    };
+
+    // Tier 3 only: text content for LLM enrichment + embeddings
+    if (tier >= 3) {
+      item.text_excerpt = obs.text_excerpt;
+      item.language = obs.language;
+      item.source_app = obs.source_app ?? undefined;
+      item.conversation_id = obs.conversation_id ?? undefined;
+      item.possibly_sensitive = obs.possibly_sensitive ?? undefined;
+      item.media_keys = obs.media_keys?.length ? obs.media_keys : undefined;
+      item.account_creation_date = obs.account_creation_date ?? undefined;
+      item.followers = obs.followers ?? undefined;
+      item.following = obs.following ?? undefined;
+    }
+
+    return item;
+  });
 
   const response = await fetch(`${apiBaseUrl}/v1/observations/batch`, {
     method: 'POST',
@@ -359,12 +373,13 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
       // Refresh badge count after new observations are stored
       refreshBadge();
 
-      // Tier 2: upload to API if collector hash is configured
+      // Upload to API if tier >= 2 and collector hash is configured
+      const tier = await configManager.getTier();
       const collectorHash = await configManager.getCollectorHash();
       const apiBaseUrl = await configManager.getApiBaseUrl();
-      console.log('[DISSIPATE D9] Tier 2 upload | collectorHash:', collectorHash ? 'SET' : 'NULL', '| apiBaseUrl:', apiBaseUrl);
-      if (collectorHash) {
-        uploadToApi(stored, collectorHash, apiBaseUrl)
+      console.log('[DISSIPATE D9] Upload | tier:', tier, '| collectorHash:', collectorHash ? 'SET' : 'NULL');
+      if (tier >= 2 && collectorHash) {
+        uploadToApi(stored, collectorHash, apiBaseUrl, tier as 2 | 3)
           .then(() => {
             chrome.storage.local.set({
               dissipate_last_sync_time: new Date().toISOString(),
