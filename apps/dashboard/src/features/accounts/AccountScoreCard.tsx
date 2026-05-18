@@ -63,13 +63,24 @@ function formatPlatformLabel(p: string): string {
 }
 
 export function AccountScoreCard({ account }: Props) {
+  const router = useRouter()
+  const [copied, setCopied] = useState(false)
   const maxScore = Math.max(account.automation_score ?? 0, account.coordination_score ?? 0)
   const tier = getScoreTier(maxScore)
   const tierInfo = TIER_CONFIG[tier]
+  const tierDesc = TIER_DESCRIPTIONS[tier]
   const threat = getThreatLevel(account)
   const threatColors = THREAT_COLORS[threat]
   const badge = PLATFORM_BADGES[account.platform] ?? { bg: 'bg-gray-800', text: 'text-gray-300', dot: 'bg-gray-500' }
   const risk = getRiskSummary(account)
+  const fullPseudonym = account.pseudonym ?? account.platform_author_id
+
+  function handleCopyPseudonym() {
+    navigator.clipboard.writeText(fullPseudonym).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
+  }
 
   return (
     <div className="space-y-4">
@@ -78,7 +89,7 @@ export function AccountScoreCard({ account }: Props) {
         <div className="mb-5 flex items-start justify-between">
           <div>
             <h2 className="font-mono text-lg font-bold text-white">
-              {truncateHash(account.pseudonym ?? account.platform_author_id)}
+              {truncateHash(fullPseudonym)}
             </h2>
             <div className="mt-1.5 flex items-center gap-2">
               <span
@@ -97,14 +108,45 @@ export function AccountScoreCard({ account }: Props) {
               </span>
             </div>
           </div>
-          <span
-            className={clsx(
-              'inline-flex rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider',
-              tierInfo.cls,
-            )}
-          >
-            {tierInfo.label}
+          <div className="flex flex-col items-end gap-1">
+            <span
+              className={clsx(
+                'inline-flex rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider',
+                tierInfo.cls,
+              )}
+              title={tierDesc}
+            >
+              {tierInfo.label}
+            </span>
+            <span className="max-w-[180px] text-right text-[10px] leading-tight text-gray-600">
+              {tierDesc}
+            </span>
+          </div>
+        </div>
+
+        {/* Pseudonym copyable field */}
+        <div className="mb-5 flex items-center gap-2 rounded-lg border border-gray-700/50 bg-gray-800/40 px-3 py-2">
+          <svg className="h-3.5 w-3.5 flex-shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          </svg>
+          <span className="flex-1 truncate font-mono text-xs text-gray-400" title={fullPseudonym}>
+            {fullPseudonym}
           </span>
+          <button
+            onClick={handleCopyPseudonym}
+            className="flex-shrink-0 rounded px-1.5 py-0.5 text-[10px] text-gray-500 transition-colors hover:bg-gray-700 hover:text-gray-300"
+            title="Copy pseudonym"
+          >
+            {copied ? (
+              <svg className="h-3.5 w-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            ) : (
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            )}
+          </button>
         </div>
 
         {/* Score Gauges */}
@@ -128,21 +170,54 @@ export function AccountScoreCard({ account }: Props) {
         {/* Metadata Grid */}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-lg bg-gray-800/50 px-3 py-2">
-            <span className="text-[10px] uppercase tracking-wider text-gray-500">Observations</span>
+            <div className="flex items-center gap-1.5">
+              <svg className="h-3 w-3 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <span className="text-[10px] uppercase tracking-wider text-gray-500">Observations</span>
+            </div>
             <p className="mt-0.5 font-mono text-sm font-semibold text-white">{account.observation_count.toLocaleString()}</p>
           </div>
           <div className="rounded-lg bg-gray-800/50 px-3 py-2">
-            <span className="text-[10px] uppercase tracking-wider text-gray-500">Bot Score</span>
+            <div className="flex items-center gap-1.5">
+              <svg className="h-3 w-3 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              <span className="text-[10px] uppercase tracking-wider text-gray-500">Bot Score</span>
+            </div>
             <p className="mt-0.5 font-mono text-sm font-semibold text-white">{(Number.isFinite(account.bot_score) ? account.bot_score : 0).toFixed(2)}</p>
           </div>
           <div className="rounded-lg bg-gray-800/50 px-3 py-2">
-            <span className="text-[10px] uppercase tracking-wider text-gray-500">First Seen</span>
+            <div className="flex items-center gap-1.5">
+              <svg className="h-3 w-3 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span className="text-[10px] uppercase tracking-wider text-gray-500">First Seen</span>
+            </div>
             <p className="mt-0.5 text-sm text-white">{formatRelativeTime(account.first_seen_at)}</p>
           </div>
           <div className="rounded-lg bg-gray-800/50 px-3 py-2">
-            <span className="text-[10px] uppercase tracking-wider text-gray-500">Last Seen</span>
+            <div className="flex items-center gap-1.5">
+              <svg className="h-3 w-3 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span className="text-[10px] uppercase tracking-wider text-gray-500">Last Seen</span>
+            </div>
             <p className="mt-0.5 text-sm text-white">{formatRelativeTime(account.last_seen_at)}</p>
           </div>
+        </div>
+
+        {/* View in Network button */}
+        <div className="mt-4">
+          <button
+            onClick={() => router.push(`/network?highlight=${account.platform_author_id}`)}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-gray-700 bg-gray-800/50 px-4 py-2 text-sm text-gray-300 transition-colors hover:border-cyan-500/40 hover:bg-cyan-950/20 hover:text-cyan-300"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            View in Network
+          </button>
         </div>
       </div>
 
