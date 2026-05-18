@@ -247,7 +247,7 @@ class CognitiveWorker:
         # Step 2: Fetch observation data
         row = await self._fetch_observation(msg.observation_id)
         if row is None:
-            logger.warning("observation_not_found")
+            log.warning("observation_not_found")
             await self._publish_completion(msg, success=False, error="observation_not_found")
             return
 
@@ -259,7 +259,7 @@ class CognitiveWorker:
 
         # Step 4: Trust gate
         if text_excerpt is None or text_length < MIN_TEXT_LENGTH:
-            logger.info("trust_gate_skipped", reason="text_too_short_or_none")
+            log.info("trust_gate_skipped", reason="text_too_short_or_none")
             await self._publish_completion(msg, success=True)
             return
 
@@ -267,7 +267,7 @@ class CognitiveWorker:
         cache_key = f"llm_enrich:v2:{text_hash}"
         cached = await self._redis.get(cache_key)
         if cached:
-            logger.info("cache_hit", text_hash=text_hash)
+            log.info("cache_hit", text_hash=text_hash)
             enrichment = json.loads(cached)
             await self._update_observation(msg.observation_id, enrichment)
             await self._publish_completion(msg, success=True)
@@ -278,7 +278,7 @@ class CognitiveWorker:
             async with self._rate_limiter:
                 enrichment = await self._provider.enrich(text_excerpt, language)
         except LLMProviderError as exc:
-            logger.warning("llm_call_failed", error=str(exc))
+            log.warning("llm_call_failed", error=str(exc))
             await self._publish_completion(msg, success=False, error=str(exc))
             return
 
@@ -286,7 +286,7 @@ class CognitiveWorker:
         try:
             enrichment = validate_enrichment(enrichment)
         except SchemaValidationError as exc:
-            logger.warning("schema_validation_failed", error=str(exc))
+            log.warning("schema_validation_failed", error=str(exc))
             await self._publish_completion(msg, success=False, error=str(exc))
             return
 
@@ -308,7 +308,7 @@ class CognitiveWorker:
 
         # Step 12: Publish completion
         await self._publish_completion(msg, success=True)
-        logger.info("enrichment_complete")
+        log.info("enrichment_complete")
 
     # ------------------------------------------------------------------
     # Database operations
@@ -411,7 +411,7 @@ class CognitiveWorker:
                         observation_id,
                     )
         except Exception as exc:
-            logger.warning("embedding_failed", error=str(exc))
+            log.warning("embedding_failed", error=str(exc))
 
     async def _get_embedding(self, text: str) -> list[float] | None:
         """Get embedding from local sentence-transformers model or OpenRouter fallback."""
@@ -438,7 +438,7 @@ class CognitiveWorker:
             await client.close()
             return resp.data[0].embedding
         except Exception as exc:
-            logger.debug("embedding_fallback_failed", error=str(exc))
+            log.debug("embedding_fallback_failed", error=str(exc))
             return None
 
     def _init_local_embedding_model(self) -> None:
@@ -446,10 +446,10 @@ class CognitiveWorker:
         try:
             from sentence_transformers import SentenceTransformer
             self._embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
-            logger.info("embedding_model_loaded", model="all-MiniLM-L6-v2", dim=384)
+            log.info("embedding_model_loaded", model="all-MiniLM-L6-v2", dim=384)
         except ImportError:
             self._embedding_model = None
-            logger.info("embedding_model_not_available", fallback="openrouter")
+            log.info("embedding_model_not_available", fallback="openrouter")
 
     # ------------------------------------------------------------------
 
@@ -480,7 +480,7 @@ class CognitiveWorker:
                             ON CONFLICT DO NOTHING
                         """, observation_id, row["entity_id"], role)
                 except Exception as exc:
-                    logger.warning("entity_persist_failed", entity=name, error=str(exc))
+                    log.warning("entity_persist_failed", entity=name, error=str(exc))
 
     # ------------------------------------------------------------------
     # Completion publishing
