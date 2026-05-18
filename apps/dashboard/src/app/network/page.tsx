@@ -303,7 +303,7 @@ export default function NetworkPage() {
       {/* Graph area */}
       <div className="relative min-h-0 flex-1">
         {/* Loading state */}
-        {isLoading && !data && (
+        {isLoading && !filteredData && (
           <div className="flex h-full flex-col items-center justify-center gap-3">
             <svg
               className="h-8 w-8 animate-spin text-cyan-500/60"
@@ -360,22 +360,21 @@ export default function NetworkPage() {
         )}
 
         {/* Graph */}
-        {data && (
+        {filteredData && (
           <GlobalNetworkGraph
             ref={graphHandleRef}
-            data={data}
+            data={filteredData}
             highlightedNodes={selectedCluster}
             hiddenEdgeTypes={hiddenEdgeTypes}
             pathNodes={pathNodes}
             pathEdges={pathEdges}
             onNodeSelect={handleNodeSelect}
             animateFlows={animateFlows}
-            replayCutoff={replayTo}
           />
         )}
 
         {/* Loading overlay when refreshing with existing data */}
-        {isLoading && data && (
+        {isLoading && filteredData && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-gray-950/40 backdrop-blur-[1px]">
             <div className="flex items-center gap-2 rounded-lg bg-gray-900/80 px-4 py-2">
               <svg

@@ -25,8 +25,6 @@ interface Props {
   onNodeSelect?: (nodeId: string) => void
   /** Whether to animate flow dashes on high-weight edges */
   animateFlows?: boolean
-  /** Replay cutoff — edges with window_start after this are hidden. null = show all */
-  replayCutoff?: Date | null
 }
 
 interface TooltipState {
@@ -128,13 +126,11 @@ function buildGraph(data: NetworkGraphResponse): MultiGraph {
     if (!graph.hasNode(source) || !graph.hasNode(target)) continue
     const w = typeof edge.weight === 'string' ? parseFloat(edge.weight) : edge.weight
     const baseSize = EDGE_THICKNESS_MAP[edgeType] ?? 2
-    const windowStart = (edge as any).window_start
     graph.addEdge(source, target, {
       type: edgeType,
       weight: w,
       color: EDGE_COLOR_MAP[edgeType] ?? '#374151',
       size: baseSize * Math.max(0.5, Math.min(2.5, w)),
-      _windowStart: windowStart ? new Date(windowStart).getTime() : undefined,
     })
   }
 
@@ -221,7 +217,7 @@ function ScoreBar({
 }
 
 export const GlobalNetworkGraph = forwardRef<GlobalNetworkGraphHandle, Props>(
-function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, pathNodes, pathEdges, onNodeSelect, animateFlows, replayCutoff }, ref) {
+function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, pathNodes, pathEdges, onNodeSelect, animateFlows }, ref) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const sigmaRef = useRef<Sigma | null>(null)
   const graphRef = useRef<MultiGraph | null>(null)
@@ -231,7 +227,6 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
   const pathNodesRef = useRef<Set<string> | null>(null)
   const pathEdgesRef = useRef<Set<string> | null>(null)
   const animateFlowsRef = useRef<boolean>(false)
-  const replayCutoffRef = useRef<number | null>(null)
   const router = useRouter()
   const [tooltip, setTooltip] = useState<TooltipState>(TOOLTIP_INITIAL)
   const [edgeTooltip, setEdgeTooltip] = useState<EdgeTooltipState>(EDGE_TOOLTIP_INITIAL)
@@ -260,11 +255,6 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
   useEffect(() => {
     animateFlowsRef.current = animateFlows ?? false
   }, [animateFlows])
-
-  useEffect(() => {
-    replayCutoffRef.current = replayCutoff ? replayCutoff.getTime() : null
-    sigmaRef.current?.refresh()
-  }, [replayCutoff])
 
   const handleNodeClick = useCallback(
     (nodeId: string) => {
@@ -313,11 +303,8 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
     let pulsePhase = 0
     let flowOffset = 0
 
-    // Single animation loop drives all effects — throttled after entrance
+    // Single animation loop drives all effects
     let animFrameId: number
-    let lastRefreshTime = 0
-    const IDLE_REFRESH_INTERVAL = 100 // Only refresh every 100ms after entrance (10fps for glow)
-
     function animationLoop(now: number) {
       let needsRefresh = false
 
@@ -336,15 +323,19 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
             return
           }
 
-          const duration = 400
+          const duration = 400 // each node's fade-in duration
           const t = Math.min(1, localElapsed / duration)
+          // Ease-out cubic
           const eased = 1 - Math.pow(1 - t, 3)
+
+          // Pulse: briefly overshoot to 120% then settle
           const overshoot = t < 1 ? 1 + 0.2 * Math.sin(t * Math.PI) : 1
           const currentSize = target.size * eased * overshoot
 
           graph.setNodeAttribute(node, 'size', currentSize)
           graph.setNodeAttribute(node, '_entranceProgress', eased)
 
+          // Fade color from transparent
           if (eased > 0) {
             graph.setNodeAttribute(node, 'color', target.color)
           }
@@ -354,6 +345,7 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
 
         if (allDone && elapsed > maxDelay + 400) {
           entranceComplete = true
+          // Ensure final sizes are exact
           graph.forEachNode((node) => {
             const target = nodeTargets.get(node)
             if (target) {
@@ -366,29 +358,17 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
         needsRefresh = true
       }
 
-      // -- Pulse + flow: throttled to IDLE_REFRESH_INTERVAL after entrance --
-      const timeSinceRefresh = now - lastRefreshTime
-      if (entranceComplete && timeSinceRefresh < IDLE_REFRESH_INTERVAL) {
-        animFrameId = requestAnimationFrame(animationLoop)
-        return
-      }
+      // -- Pulse phase for glow/halo effects (always runs) --
+      pulsePhase = (pulsePhase + 0.03) % (Math.PI * 2)
+      needsRefresh = true
 
-      pulsePhase = (pulsePhase + 0.03 * (timeSinceRefresh / 16)) % (Math.PI * 2)
-
+      // -- Flow offset for edge dashes --
       if (animateFlowsRef.current) {
-        flowOffset = (flowOffset + 0.3 * (timeSinceRefresh / 16)) % 100
-        needsRefresh = true
-      }
-
-      // Only refresh for glow pulse if there are high-threat nodes
-      if (entranceComplete && !animateFlowsRef.current) {
-        // Glow pulse is subtle — refresh at low rate is fine
-        needsRefresh = true
+        flowOffset = (flowOffset + 0.3) % 100
       }
 
       if (needsRefresh) {
         renderer.refresh()
-        lastRefreshTime = now
       }
 
       animFrameId = requestAnimationFrame(animationLoop)
@@ -409,15 +389,6 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
         const domainType = attrs.type as EdgeType
         const color = attrs.color ?? EDGE_COLOR_MAP[domainType] ?? '#374151'
         const size = Math.max(1, attrs.size ?? EDGE_THICKNESS_MAP[domainType] ?? 2)
-
-        // Replay cutoff: hide edges beyond the time window
-        const cutoff = replayCutoffRef.current
-        if (cutoff !== null) {
-          const ws = attrs._windowStart as number | undefined
-          if (ws && ws > cutoff) {
-            return { ...attrs, type: 'line', color: 'transparent', size: 0, hidden: true }
-          }
-        }
 
         // Edge type filter: hide edges whose type is toggled off
         if (hiddenEdgeTypesRef.current.has(domainType)) {
