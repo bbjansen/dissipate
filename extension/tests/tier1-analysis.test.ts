@@ -24,7 +24,8 @@ function obs(postHash: string, authorHash: string, observedAt: string, textHash 
   return {
     platform: 'x_twitter', post_id_hash: postHash, author_id_hash: authorHash,
     observed_at: observedAt, obs_type: 'post', text_hash: textHash,
-    text_length: 50, likes: 0, reposts: 0, replies: 0, quotes: 0, views: 0, bookmarks: 0,
+    text_length: 50, text_excerpt: null, language: null,
+    likes: 0, reposts: 0, replies: 0, quotes: 0, views: 0, bookmarks: 0,
     has_url: false, has_media: false, media_count: 0, hashtags: [], urls_hashed: [],
     cascade_depth: 0, bot_score: null, session_id: 'test-session',
   };
@@ -50,7 +51,7 @@ describe('detectTemporalCoAction', () => {
     accRepo = new LocalAccountRepo(store);
 
     // Three authors posting identical text within 30s window
-    for (const [a, p, t] of [[A1, P1, minus10], [A2, P2, minus20], [A3, P3, minus10]]) {
+    for (const [a, p, t] of [[A1, P1, minus10], [A2, P2, minus20], [A3, P3, minus10]] as const) {
       await accRepo.upsert(account(a));
       await obsRepo.upsert(obs(p, a, t));
     }

@@ -178,7 +178,7 @@ Example:
 | **ML pipeline** | Python (PyTorch, scikit-learn, NetworkX) | Model training, graph algorithms, CLIP inference, steganalysis |
 | **HTTP transport** | @nestjs/platform-fastify | 2-3x throughput over Express; Fastify compiles JSON Schema validation at startup |
 | **ORM** | drizzle-orm + drizzle-kit | Fastest Node.js ORM; native pgvector `vector()` column type; compiles to raw SQL with zero runtime overhead |
-| **RabbitMQ client** | @golevelup/nestjs-rabbitmq | Declarative queue/exchange binding; DLQ configuration; nack-with-requeue control |
+| **RabbitMQ client** | amqplib + RabbitmqService | Custom NestJS service wrapping amqplib; exchange/queue assertion, publisher channel, per-worker consumer channels with prefetch, nack-with-requeue control |
 | **WebSocket scale** | @socket.io/redis-adapter | Multi-pod WebSocket room fan-out; Redis is adapter only — RabbitMQ carries the upstream signal |
 | **LLM — server (dev)** | Anthropic Claude API | Used in development and early production; cloud-managed |
 | **LLM — server (production)** | Ollama + Mistral/Llama (self-hosted, GPU) | Self-hosted in K8s; observations never leave infrastructure |
@@ -1531,7 +1531,7 @@ src/
 │   └── decorators/            # Custom parameter/method decorators
 ├── infrastructure/            # External integrations
 │   ├── database/              # Drizzle schema files, migrations, repositories
-│   ├── queue/                 # RabbitMQ setup (@golevelup/nestjs-rabbitmq)
+│   ├── queue/                 # RabbitMQ setup (libs/common/rabbitmq/RabbitmqService)
 │   ├── cache/                 # Redis via @nestjs/cache-manager
 │   └── http/                  # External HTTP API clients
 └── app/modules/               # Feature modules (business logic)

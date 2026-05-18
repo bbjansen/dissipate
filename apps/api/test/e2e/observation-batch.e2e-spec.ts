@@ -5,7 +5,6 @@ import { INestApplication, ValidationPipe, Module, Global } from '@nestjs/common
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import request from 'supertest';
 
-// Set test env before importing modules that read process.env at load time
 process.env['DATABASE_URL']  = 'postgresql://dissipate:dissipate_test_pw@localhost:5433/dissipate_test';
 process.env['REDIS_URL']     = 'redis://localhost:6380';
 process.env['RABBITMQ_URL']  = 'amqp://dissipate:dissipate_test_pw@localhost:5673';
@@ -17,9 +16,8 @@ import { DRIZZLE_CONNECTION, REDIS_CONNECTION } from '../../../../infrastructure
 import { CollectorAuthModule } from '../../src/app/modules/collector-auth/collector-auth.module';
 import { ObservationModule } from '../../src/app/modules/observation/observation.module';
 import { DeletionModule } from '../../src/app/modules/deletion/deletion.module';
-import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
 
-// Mock Redis — enough for ApiKeyResolver and CollectorRateLimiter
 const mockRedis = {
   get: async (_key: string) => null,
   set: async () => 'OK',
@@ -31,8 +29,6 @@ const mockRedis = {
 
 const TEST_COLLECTOR_ID = '00000000-0000-0000-0000-000000000001';
 
-// Mock DB — returns a valid collector for all API key lookups
-// In a real test, this would be seeded with specific test data
 const mockTx = {
   insert: (_table: unknown) => ({
     values: (_data: unknown) => ({
@@ -62,36 +58,34 @@ const mockDb = {
   transaction: async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx),
 };
 
-// Mock AMQP connection
-const mockAmqp = {
-  publish: async () => undefined,
+const mockRabbitmq = {
+  publishToExchange: async () => undefined,
 };
 
-// Global module that provides the infrastructure tokens to all sub-modules
 @Global()
 @Module({
   providers: [
-    { provide: REDIS_CONNECTION, useValue: mockRedis },
+    { provide: REDIS_CONNECTION,  useValue: mockRedis },
     { provide: DRIZZLE_CONNECTION, useValue: mockDb },
-    { provide: AmqpConnection, useValue: mockAmqp },
+    { provide: RabbitmqService,   useValue: mockRabbitmq },
   ],
-  exports: [REDIS_CONNECTION, DRIZZLE_CONNECTION, AmqpConnection],
+  exports: [REDIS_CONNECTION, DRIZZLE_CONNECTION, RabbitmqService],
 })
 class MockInfrastructureModule {}
 
 const HEX64 = 'a'.repeat(64);
 const VALID_ITEM = {
-  platform: 'x_twitter',
-  platform_post_id: HEX64,
+  platform:          'x_twitter',
+  platform_post_id:  HEX64,
   platform_author_id: 'b'.repeat(64),
-  observed_at: new Date().toISOString(),
-  obs_type: 'post',
-  dp_epsilon: 1.0,
+  observed_at:       new Date().toISOString(),
+  obs_type:          'post',
+  dp_epsilon:        1.0,
 };
 
 describe('POST /v1/observations/batch (e2e)', () => {
   let app: INestApplication;
-  const TEST_API_KEY = 'test-key-' + 'a'.repeat(54); // 64 chars
+  const TEST_API_KEY = 'test-key-' + 'a'.repeat(54);
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -140,8 +134,6 @@ describe('POST /v1/observations/batch (e2e)', () => {
       .expect(400));
 
   it('returns 202 Accepted with valid payload', async () => {
-    // The mock DB returns a valid collector for all API keys
-    // The mock transaction returns obs-test as the observation_id
     const res = await request(app.getHttpServer())
       .post('/v1/observations/batch')
       .set('X-API-Key', TEST_API_KEY)

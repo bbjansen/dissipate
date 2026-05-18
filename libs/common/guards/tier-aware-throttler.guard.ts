@@ -1,6 +1,11 @@
 // libs/common/guards/tier-aware-throttler.guard.ts
 import { ExecutionContext, Injectable } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import {
+  ThrottlerGuard,
+  ThrottlerOptions,
+  ThrottlerGetTrackerFunction,
+  ThrottlerGenerateKeyFunction,
+} from '@nestjs/throttler';
 import { CollectorApiKeyPayload } from './api-key.guard';
 
 const TIER_TTL_SECONDS = 1;
@@ -22,21 +27,20 @@ export class TierAwareThrottlerGuard extends ThrottlerGuard {
     return `throttle:ip:${(req as any).ip ?? 'unknown'}`;
   }
 
-  protected getDefaultOptions() {
-    return { ttl: TIER_TTL_SECONDS, limit: TIER_LIMITS['free'] };
-  }
-
   async handleRequest(
     context: ExecutionContext,
-    limit: number,
-    ttl: number,
+    _limit: number,
+    _ttl: number,
+    throttler: ThrottlerOptions,
+    getTracker: ThrottlerGetTrackerFunction,
+    generateKey: ThrottlerGenerateKeyFunction,
   ): Promise<boolean> {
     const req = context.switchToHttp().getRequest<any>();
     const payload = req.collectorPayload as CollectorApiKeyPayload | undefined;
 
     const tier = payload?.tier ?? 'free';
-    const effectiveLimit = TIER_LIMITS[tier] ?? TIER_LIMITS['free'];
+    const effectiveLimit = TIER_LIMITS[tier] ?? TIER_LIMITS['free'] ?? 1;
 
-    return super.handleRequest(context, effectiveLimit, TIER_TTL_SECONDS);
+    return super.handleRequest(context, effectiveLimit, TIER_TTL_SECONDS, throttler, getTracker, generateKey);
   }
 }

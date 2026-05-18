@@ -1,4 +1,4 @@
-import { PlatformType } from '../../domain/src/enums/platform-type.enum';
+import type { PlatformType } from '@dissipate/domain';
 
 export interface IngestRawMessage {
   event_id:             string;

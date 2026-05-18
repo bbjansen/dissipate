@@ -28,7 +28,14 @@ export class ObservationCollector {
     }
 
     const validationResult = this.config.adapter.validateSelectors();
-    chrome.runtime.sendMessage({ type: 'SELECTOR_VALIDATION', payload: validationResult });
+    try {
+      chrome.runtime.sendMessage(
+        { type: 'SELECTOR_VALIDATION', payload: validationResult },
+        () => { void chrome.runtime.lastError; },
+      );
+    } catch {
+      // Extension context invalidated — ignore
+    }
 
     this.observer = new MutationObserver((mutations) => {
       for (const mutation of mutations) {
@@ -71,9 +78,12 @@ export class ObservationCollector {
     if (this.queue.length === 0) return;
     const batch = this.queue.splice(0);
     try {
-      chrome.runtime.sendMessage({ type: 'OBSERVATION_BATCH', payload: batch });
+      chrome.runtime.sendMessage(
+        { type: 'OBSERVATION_BATCH', payload: batch },
+        () => { void chrome.runtime.lastError; },
+      );
     } catch {
-      // SW may have terminated; in-flight queue loss is acceptable for Tier 1
+      // Extension context invalidated (e.g. extension reloaded) — drop batch silently
     }
   }
 

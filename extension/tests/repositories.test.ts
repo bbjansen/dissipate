@@ -26,6 +26,8 @@ const FAKE_OBS: StoredObservation = {
   obs_type: 'post',
   text_hash: TEXT_HASH,
   text_length: 42,
+  text_excerpt: null,
+  language: null,
   likes: 10,
   reposts: 2,
   replies: 1,

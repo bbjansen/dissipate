@@ -63,9 +63,18 @@ describe('FLDetectorService', () => {
       })).toBe(false);
     });
 
-    it('returns true when 3+ consecutive anomalies with no recovery', () => {
+    it('returns false when 3+ anomalies but trust_score is healthy', () => {
       expect(service.shouldQuarantine({
         trust_score: 0.3,
+        days_below_threshold: 0,
+        consecutive_anomalies: 3,
+        acceptance_rate: 0.5,
+      })).toBe(false);
+    });
+
+    it('returns true when 3+ anomalies AND trust_score is degraded', () => {
+      expect(service.shouldQuarantine({
+        trust_score: 0.04,
         days_below_threshold: 0,
         consecutive_anomalies: 3,
         acceptance_rate: 0.5,

@@ -37,7 +37,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     let title: string;
     let detail: string;
 
-    if (exception instanceof HttpException) {
+    // Duck-type check instead of instanceof to survive multi-version monorepo installs
+    const isHttp = (e: unknown): e is HttpException =>
+      e != null && typeof (e as HttpException).getStatus === 'function';
+
+    if (isHttp(exception)) {
       statusCode = exception.getStatus();
       errorCode = HttpStatus[statusCode] ?? 'HTTP_ERROR';
       title = exception.message;

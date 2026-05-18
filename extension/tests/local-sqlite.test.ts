@@ -88,6 +88,8 @@ describe('pipeline.worker.ts message handler', () => {
       obs_type: 'post',
       text_hash: 'z'.repeat(64),
       text_length: 10,
+      text_excerpt: null,
+      language: null,
       likes: 0, reposts: 0, replies: 0, quotes: 0, views: 0, bookmarks: 0,
       has_url: false, has_media: false, media_count: 0,
       hashtags: [], urls_hashed: [],

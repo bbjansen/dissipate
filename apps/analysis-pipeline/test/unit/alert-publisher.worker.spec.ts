@@ -2,6 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AlertPublisherWorker } from '../../src/alert-publisher/alert-publisher.worker';
 import { ScorePushbackDto } from '../../src/common/score-pushback.dto';
 
+const mockRabbitmq = {
+  createConsumerChannel: vi.fn(),
+  publishToExchange: vi.fn(),
+} as any;
+
 const mockGetRoom = vi.fn();
 const mockEmitToRoom = vi.fn();
 
@@ -29,7 +34,7 @@ describe('AlertPublisherWorker', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    worker = new AlertPublisherWorker(mockRepo, mockGateway);
+    worker = new AlertPublisherWorker(mockRepo, mockGateway, mockRabbitmq);
   });
 
   it('emits the DTO to the correct socket.io room', async () => {

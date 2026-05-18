@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Inject } from '@nestjs/common';
+import { FED_RECOVER_REPO } from './fed-recover-repo.token';
+import { FED_RECOVER_AMQP } from './fed-recover-amqp.token';
 
 export interface ModelSnapshot {
   snapshot_id: string;
@@ -27,8 +29,8 @@ export interface FedRecoverAmqp {
 @Injectable()
 export class FedRecoverService {
   constructor(
-    private readonly repo: FedRecoverRepository,
-    private readonly amqp: FedRecoverAmqp,
+    @Inject(FED_RECOVER_REPO) private readonly repo: FedRecoverRepository,
+    @Inject(FED_RECOVER_AMQP) private readonly amqp: FedRecoverAmqp,
   ) {}
 
   /**

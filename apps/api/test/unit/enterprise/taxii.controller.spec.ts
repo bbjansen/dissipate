@@ -1,6 +1,6 @@
 // tests/unit/enterprise/taxii.controller.spec.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { TaxiiController } from '../../../apps/api/src/app/modules/enterprise/taxii/taxii.controller';
+import { TaxiiController } from '../../../src/app/modules/enterprise/taxii/taxii.controller';
 
 function makeMockRes() {
   const res: any = {};

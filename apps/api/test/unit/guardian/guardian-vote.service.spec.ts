@@ -1,6 +1,6 @@
 // tests/unit/guardian/guardian-vote.service.spec.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { GuardianVoteService } from '../../../apps/api/src/app/modules/dashboard/guardian/guardian-vote.service';
+import { GuardianVoteService } from '../../../src/app/modules/dashboard/guardian/guardian-vote.service';
 
 // Weighted formula: Σ(vote_i × bridging_score_i) / Σ(bridging_score_i) >= 0.66
 // vote_i: 1 for 'confirm', 0 for 'reject'

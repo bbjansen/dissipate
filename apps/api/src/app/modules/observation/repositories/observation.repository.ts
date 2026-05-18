@@ -16,7 +16,7 @@ export class ObservationRepository {
     const [row] = await this.db
       .insert(observations)
       .values(data)
-      .onConflictDoNothing({ target: [observations.platform, observations.platform_post_id] })
+      .onConflictDoNothing()
       .returning();
     return row ?? null;
   }

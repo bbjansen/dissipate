@@ -6,7 +6,7 @@
 
 **Architecture:** NestJS monorepo app (`apps/api`). Six-stage validation pipeline. Transactional outbox pattern for RabbitMQ reliability. HMAC-SHA256 pseudonymization with per-platform keys (done at the extension — the server trusts pseudonymized IDs as presented and enforces structural format checks only).
 
-**Tech Stack:** NestJS 10, Drizzle ORM, @golevelup/nestjs-rabbitmq, amqp-connection-manager, class-validator, class-transformer, ioredis, opossum, @nestjs/terminus, Zod, Vitest, Supertest
+**Tech Stack:** NestJS 10, Drizzle ORM, amqplib (via custom `RabbitmqService`), class-validator, class-transformer, ioredis, opossum, @nestjs/terminus, Zod, Vitest, Supertest
 
 ---
 
@@ -151,7 +151,6 @@ Expected: `Error: Cannot find module '../../src/app.module'`
     "test:e2e": "vitest run tests/e2e"
   },
   "dependencies": {
-    "@golevelup/nestjs-rabbitmq": "2.6.0",
     "@nestjs/common": "10.3.9",
     "@nestjs/config": "3.2.2",
     "@nestjs/core": "10.3.9",
@@ -1453,24 +1452,23 @@ Expected: `Cannot find module '...observation.ingestion'`
 ```typescript
 // apps/api/src/app/modules/observation/publishers/observation.publisher.ts
 import { Injectable } from '@nestjs/common';
-import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import { RabbitmqService } from '../../../../../../libs/common/rabbitmq/rabbitmq.service';
 import { EXCHANGE } from '../../../../../../infrastructure/database/tokens';
 import { IngestRawMessage } from '../../../../../../libs/queues/src/schemas/ingest-raw.message';
 import { IngestValidMessage } from '../../../../../../libs/queues/src/schemas/ingest-valid.message';
 
 @Injectable()
 export class ObservationPublisher {
-  // AmqpConnection is provided directly by @golevelup/nestjs-rabbitmq — no custom token needed
-  constructor(private readonly amqp: AmqpConnection) {}
+  constructor(private readonly rabbitmq: RabbitmqService) {}
 
   async publishToIngestRaw(message: IngestRawMessage): Promise<void> {
     const routingKey = `${message.platform}.${message.tier}`;
-    await this.amqp.publish(EXCHANGE.INGEST_RAW, routingKey, message, { persistent: true });
+    await this.rabbitmq.publishToExchange(EXCHANGE.INGEST_RAW, routingKey, message);
   }
 
   async publishToIngestValid(message: IngestValidMessage): Promise<void> {
     const routingKey = `${message.platform}.tier2`;
-    await this.amqp.publish(EXCHANGE.INGEST_VALID, routingKey, message, { persistent: true });
+    await this.rabbitmq.publishToExchange(EXCHANGE.INGEST_VALID, routingKey, message);
   }
 }
 ```
@@ -1730,7 +1728,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { OutboxPublisherJob } from '../../apps/api/src/app/modules/observation/outbox/outbox-publisher.job';
 
 const mockDb = { select: vi.fn(), update: vi.fn() };
-const mockAmqp = { publish: vi.fn() };
+const mockRabbitmq = { publishToExchange: vi.fn() };
 
 describe('OutboxPublisherJob', () => {
   // @Cron('*/5 * * * * *') — every 5 seconds (6-field cron string)
@@ -1738,7 +1736,7 @@ describe('OutboxPublisherJob', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    job = new OutboxPublisherJob(mockDb as any, mockAmqp as any);
+    job = new OutboxPublisherJob(mockDb as any, mockRabbitmq as any);
   });
 
   it('publishes pending rows and marks them as published', async () => {
@@ -1751,11 +1749,11 @@ describe('OutboxPublisherJob', () => {
       .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }) }) })
       .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }) }) });
     mockDb.update.mockReturnValue({ set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }) });
-    mockAmqp.publish.mockResolvedValue(undefined);
+    mockRabbitmq.publishToExchange.mockResolvedValue(undefined);
 
     await job.run();
 
-    expect(mockAmqp.publish).toHaveBeenCalledWith('ingest.raw', 'x_twitter.tier2', row.payload, { persistent: true });
+    expect(mockRabbitmq.publishToExchange).toHaveBeenCalledWith('ingest.raw', 'x_twitter.tier2', row.payload);
     expect(mockDb.update).toHaveBeenCalled();
   });
 
@@ -1768,7 +1766,7 @@ describe('OutboxPublisherJob', () => {
       .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }) }) })
       .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }) }) });
     mockDb.update.mockReturnValue({ set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }) });
-    mockAmqp.publish.mockRejectedValue(new Error('broker down'));
+    mockRabbitmq.publishToExchange.mockRejectedValue(new Error('broker down'));
 
     await job.run();
 
@@ -1794,7 +1792,7 @@ import { Injectable, Inject, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { isNull, lt, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import { RabbitmqService } from '../../../../../../libs/common/rabbitmq/rabbitmq.service';
 import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
 import { outbox } from '../../../../../../infrastructure/database/schema/outbox.schema';
 
@@ -1807,8 +1805,7 @@ export class OutboxPublisherJob {
 
   constructor(
     @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
-    // AmqpConnection is provided directly by @golevelup/nestjs-rabbitmq — no custom token needed
-    private readonly amqp: AmqpConnection,
+    private readonly rabbitmq: RabbitmqService,
   ) {}
 
   // Every 5 seconds (6-field cron: second minute hour dom month dow)
@@ -1825,7 +1822,7 @@ export class OutboxPublisherJob {
 
       for (const row of rows) {
         try {
-          await this.amqp.publish(row.exchange, row.routing_key, row.payload, { persistent: true });
+          await this.rabbitmq.publishToExchange(row.exchange, row.routing_key, row.payload);
           await this.db
             .update(outbox)
             .set({ published_at: sql`now()` })
@@ -2404,17 +2401,16 @@ export class DeletionAuditRepository {
 ```typescript
 // apps/api/src/app/modules/deletion/publishers/deletion.publisher.ts
 import { Injectable } from '@nestjs/common';
-import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import { RabbitmqService } from '../../../../../../libs/common/rabbitmq/rabbitmq.service';
 import { EXCHANGE } from '../../../../../../infrastructure/database/tokens';
 import { DeletionEventMessage } from '../../../../../../libs/queues/src/schemas/deletion-event.message';
 
 @Injectable()
 export class DeletionPublisher {
-  // AmqpConnection is provided directly by @golevelup/nestjs-rabbitmq — no custom token needed
-  constructor(private readonly amqp: AmqpConnection) {}
+  constructor(private readonly rabbitmq: RabbitmqService) {}
 
   async publish(message: DeletionEventMessage): Promise<void> {
-    await this.amqp.publish(EXCHANGE.INGEST_RAW, 'system.gdpr_deletion', message, { persistent: true });
+    await this.rabbitmq.publishToExchange(EXCHANGE.INGEST_RAW, 'system.gdpr_deletion', message);
   }
 }
 ```

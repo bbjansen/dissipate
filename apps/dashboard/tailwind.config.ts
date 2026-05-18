@@ -5,6 +5,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        'state-candidate': '#64748b',
         'state-detected': '#3b82f6',
         'state-under-review': '#f59e0b',
         'state-confirmed': '#22c55e',

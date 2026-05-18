@@ -1,0 +1,140 @@
+services:
+  # ── CLIP Worker (CPU) ────────────────────────────────────────────────────
+  clip-worker:
+    build:
+      context: .
+      dockerfile: clip/Dockerfile
+    container_name: dissipate-clip-worker
+    environment:
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      PREFETCH_COUNT: "4"
+      CLIP_MODEL_NAME: ViT-B-32
+      CLIP_PRETRAINED: laion2b_s34b_b79k
+    volumes:
+      - ./shared:/app/shared:ro
+      - ./clip/src:/app/clip/src:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - dissipate-dev
+
+  # ── Steganalysis Worker (CPU) ────────────────────────────────────────────
+  stego-worker:
+    build:
+      context: .
+      dockerfile: stego/Dockerfile
+    container_name: dissipate-stego-worker
+    environment:
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      PREFETCH_COUNT: "2"
+      STEGO_MODEL_PATH: /app/stego/models/stego_efficientnet.pt
+    volumes:
+      - ./shared:/app/shared:ro
+      - ./stego/src:/app/stego/src:ro
+      - ./stego/models:/app/stego/models:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - dissipate-dev
+
+  # ── Graph Feature Worker ──────────────────────────────────────────────────
+  graph-worker:
+    build:
+      context: .
+      dockerfile: graph/Dockerfile
+    container_name: dissipate-graph-worker
+    environment:
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      PREFETCH_COUNT: "10"
+      CO_TIMING_WINDOW_SECONDS: "30"
+      CO_URL_WINDOW_SECONDS: "3600"
+      CO_HASHTAG_WINDOW_SECONDS: "3600"
+    volumes:
+      - ./shared:/app/shared:ro
+      - ./graph/src:/app/graph/src:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - dissipate-dev
+
+  # ── Temporal Feature Worker ──────────────────────────────────────────────
+  temporal-worker:
+    build:
+      context: .
+      dockerfile: temporal/Dockerfile
+    container_name: dissipate-temporal-worker
+    environment:
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      PREFETCH_COUNT: "10"
+      TEMPORAL_HISTORY_LIMIT: "200"
+      BURST_THRESHOLD_COUNT: "5"
+      BURST_WINDOW_SECONDS: "60"
+    volumes:
+      - ./shared:/app/shared:ro
+      - ./temporal/src:/app/temporal/src:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - dissipate-dev
+
+  # ── Infrastructure (reference — normally started from root docker-compose.dev.yml) ──
+  postgres:
+    image: timescale/timescaledb-ha:pg16
+    container_name: dissipate-postgres
+    environment:
+      POSTGRES_USER: dissipate
+      POSTGRES_PASSWORD: dissipate_dev
+      POSTGRES_DB: dissipate_dev
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dissipate -d dissipate_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - dissipate-dev
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: dissipate-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: dissipate_dev
+      RABBITMQ_DEFAULT_PASS: dissipate_dev
+      RABBITMQ_DEFAULT_VHOST: dissipate
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - dissipate-dev
+
+networks:
+  dissipate-dev:
+    driver: bridge

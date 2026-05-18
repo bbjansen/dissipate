@@ -1,7 +1,7 @@
 // tests/unit/campaign/campaign-transitions.spec.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import { CampaignService } from '../../../apps/api/src/app/modules/dashboard/campaign/campaign.service';
+import { CampaignService } from '../../../src/app/modules/dashboard/campaign/campaign.service';
 
 const mockDb = {
   findCampaigns: vi.fn(),

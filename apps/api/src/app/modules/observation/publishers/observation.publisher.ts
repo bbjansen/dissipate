@@ -1,21 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import { RabbitmqService } from '../../../../../../../libs/common/rabbitmq/rabbitmq.service';
 import { EXCHANGE } from '../../../../../../../infrastructure/database/tokens';
 import { IngestRawMessage } from '../../../../../../../libs/queues/src/schemas/ingest-raw.message';
 import { IngestValidMessage } from '../../../../../../../libs/queues/src/schemas/ingest-valid.message';
 
 @Injectable()
 export class ObservationPublisher {
-  // AmqpConnection is provided directly by @golevelup/nestjs-rabbitmq — no custom token needed
-  constructor(private readonly amqp: AmqpConnection) {}
+  constructor(private readonly rabbitmq: RabbitmqService) {}
 
   async publishToIngestRaw(message: IngestRawMessage): Promise<void> {
     const routingKey = `${message.platform}.${message.tier}`;
-    await this.amqp.publish(EXCHANGE.INGEST_RAW, routingKey, message, { persistent: true });
+    await this.rabbitmq.publishToExchange(EXCHANGE.INGEST_RAW, routingKey, message);
   }
 
   async publishToIngestValid(message: IngestValidMessage): Promise<void> {
     const routingKey = `${message.platform}.tier2`;
-    await this.amqp.publish(EXCHANGE.INGEST_VALID, routingKey, message, { persistent: true });
+    await this.rabbitmq.publishToExchange(EXCHANGE.INGEST_VALID, routingKey, message);
   }
 }

@@ -1,0 +1,5 @@
+# Development override: removes pgbouncer (apps connect directly to postgres:5432)
+services:
+  pgbouncer:
+    deploy:
+      replicas: 0

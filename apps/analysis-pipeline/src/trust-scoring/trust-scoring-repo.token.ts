@@ -1,0 +1,1 @@
+export const TRUST_SCORING_REPO = Symbol('TRUST_SCORING_REPO');

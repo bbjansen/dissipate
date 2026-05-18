@@ -1,4 +1,5 @@
 export type CampaignState =
+  | 'candidate'
   | 'detected'
   | 'under_review'
   | 'confirmed'

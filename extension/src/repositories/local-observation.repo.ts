@@ -8,10 +8,11 @@ export class LocalObservationRepo {
     await this.store.run(
       `INSERT INTO observations
          (platform, post_id_hash, author_id_hash, observed_at, obs_type,
-          text_hash, text_length, likes, reposts, replies, quotes, views, bookmarks,
+          text_hash, text_length, text_excerpt, language,
+          likes, reposts, replies, quotes, views, bookmarks,
           has_url, has_media, media_count, hashtags_json, urls_hashed_json,
           cascade_depth, bot_score, session_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(platform, post_id_hash) DO UPDATE SET
          bot_score = COALESCE(excluded.bot_score, observations.bot_score),
          likes     = MAX(excluded.likes,    observations.likes),
@@ -26,6 +27,8 @@ export class LocalObservationRepo {
         obs.obs_type,
         obs.text_hash,
         obs.text_length,
+        obs.text_excerpt,
+        obs.language,
         obs.likes,
         obs.reposts,
         obs.replies,
@@ -83,6 +86,8 @@ interface RawRow {
   obs_type: string;
   text_hash: string;
   text_length: number;
+  text_excerpt: string | null;
+  language: string | null;
   likes: number;
   reposts: number;
   replies: number;
@@ -108,6 +113,8 @@ function rowToObs(row: RawRow): StoredObservation {
     obs_type: row.obs_type as StoredObservation['obs_type'],
     text_hash: row.text_hash,
     text_length: row.text_length,
+    text_excerpt: row.text_excerpt,
+    language: row.language,
     likes: row.likes,
     reposts: row.reposts,
     replies: row.replies,

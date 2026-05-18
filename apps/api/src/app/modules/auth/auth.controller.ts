@@ -2,15 +2,8 @@
 import { Body, Controller, HttpCode, Post, Request, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../../../libs/common/guards/jwt-auth.guard';
 import { AuthService } from './auth.service';
-
-export class LoginDto {
-  email: string;
-  password: string;
-}
-
-export class RefreshDto {
-  refresh_token: string;
-}
+import { LoginDto } from './dto/login.dto';
+import { RefreshDto } from './dto/refresh.dto';
 
 @Controller({ path: 'auth', version: '1' })
 export class AuthController {

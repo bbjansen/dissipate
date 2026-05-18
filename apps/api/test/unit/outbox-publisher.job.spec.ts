@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { OutboxPublisherJob } from '../../src/app/modules/observation/outbox/outbox-publisher.job';
 
 const mockDb = { select: vi.fn(), update: vi.fn() };
-const mockAmqp = { publish: vi.fn() };
+const mockRabbitmq = { publishToExchange: vi.fn() };
 
 describe('OutboxPublisherJob', () => {
   // @Cron('*/5 * * * * *') — every 5 seconds (6-field cron string)
@@ -10,7 +10,7 @@ describe('OutboxPublisherJob', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
-    job = new OutboxPublisherJob(mockDb as any, mockAmqp as any);
+    job = new OutboxPublisherJob(mockDb as any, mockRabbitmq as any);
   });
 
   it('publishes pending rows and marks them as published', async () => {
@@ -23,11 +23,11 @@ describe('OutboxPublisherJob', () => {
       .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }) }) })
       .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }) }) });
     mockDb.update.mockReturnValue({ set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }) });
-    mockAmqp.publish.mockResolvedValue(undefined);
+    mockRabbitmq.publishToExchange.mockResolvedValue(undefined);
 
     await job.run();
 
-    expect(mockAmqp.publish).toHaveBeenCalledWith('ingest.raw', 'x_twitter.tier2', row.payload, { persistent: true });
+    expect(mockRabbitmq.publishToExchange).toHaveBeenCalledWith('ingest.raw', 'x_twitter.tier2', row.payload);
     expect(mockDb.update).toHaveBeenCalled();
   });
 
@@ -40,7 +40,7 @@ describe('OutboxPublisherJob', () => {
       .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }) }) })
       .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }) }) });
     mockDb.update.mockReturnValue({ set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }) });
-    mockAmqp.publish.mockRejectedValue(new Error('broker down'));
+    mockRabbitmq.publishToExchange.mockRejectedValue(new Error('broker down'));
 
     await job.run();
 

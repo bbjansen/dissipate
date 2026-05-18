@@ -53,8 +53,14 @@ export class FLDetectorService {
   /**
    * Evaluates all quarantine conditions from spec §4.7.
    * Returns true if any condition is met.
+   *
+   * Consecutive anomalies alone do not trigger quarantine — a healthy collector
+   * observing diverse content naturally produces variable trust signals. Anomalies
+   * only warrant quarantine when trust_score is already degraded, confirming the
+   * anomalies reflect genuinely bad data rather than content diversity.
    */
   shouldQuarantine(input: QuarantineCheckInput): boolean {
+    // Sustained low trust score (e.g. poisoning attack)
     if (
       input.trust_score < TRUST_QUARANTINE_THRESHOLD
       && input.days_below_threshold > TRUST_QUARANTINE_DAYS
@@ -62,10 +68,15 @@ export class FLDetectorService {
       return true;
     }
 
-    if (input.consecutive_anomalies >= CONSECUTIVE_ANOMALY_QUARANTINE) {
+    // Consecutive anomalies with degraded trust — confirms pattern is adversarial
+    if (
+      input.consecutive_anomalies >= CONSECUTIVE_ANOMALY_QUARANTINE
+      && input.trust_score < TRUST_QUARANTINE_THRESHOLD
+    ) {
       return true;
     }
 
+    // Extremely low acceptance rate (near-zero useful submissions)
     if (input.acceptance_rate < ACCEPTANCE_RATE_QUARANTINE) {
       return true;
     }

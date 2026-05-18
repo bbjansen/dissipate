@@ -14,8 +14,8 @@ import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        privateKey: config.get<string>('JWT_PRIVATE_KEY'),
-        publicKey: config.get<string>('JWT_PUBLIC_KEY'),
+        privateKey: config.get<string>('JWT_PRIVATE_KEY') ?? '',
+        publicKey: config.get<string>('JWT_PUBLIC_KEY') ?? '',
         signOptions: {
           algorithm: 'RS256',
           issuer: 'https://api.dissipate.io',

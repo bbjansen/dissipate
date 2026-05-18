@@ -24,7 +24,7 @@ export const collectors = pgTable(
     acceptedSubmissions: integer('accepted_submissions').default(0),
     rejectedSubmissions: integer('rejected_submissions').default(0),
     uniqueObservations: integer('unique_observations').default(0),
-    acceptanceRate: real('acceptance_rate').default(0.0),
+    acceptanceRate: real('acceptance_rate').default(0.5),
 
     platformsCovered: platformTypeEnum('platforms_covered').array().default(sql`'{}'`),
     primaryPlatform: platformTypeEnum('primary_platform'),

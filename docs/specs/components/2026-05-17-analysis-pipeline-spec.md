@@ -73,7 +73,7 @@ Each worker is a discrete, independently deployable process. NestJS workers run 
 
 ### 2.1 DeduplicationWorker
 
-**Runtime**: TypeScript / NestJS (`@golevelup/nestjs-rabbitmq`)
+**Runtime**: TypeScript / NestJS (`amqplib` via `RabbitmqService`)
 **Deployment**: NestJS microservice process (co-located with ValidationWorker in the ingestion-service pod or as a dedicated `dedup-worker` pod)
 
 **Input queue**: `q.dedup` — binds to `ingest.valid.#`
@@ -96,7 +96,7 @@ Each worker is a discrete, independently deployable process. NestJS workers run 
 
 ### 2.2 TrustScoringWorker
 
-**Runtime**: TypeScript / NestJS (`@golevelup/nestjs-rabbitmq`)
+**Runtime**: TypeScript / NestJS (`amqplib` via `RabbitmqService`)
 **Deployment**: NestJS microservice process (standalone `trust-worker` pod)
 
 **Input queue**: `q.trust_score` — binds to `ingest.valid.#`
@@ -248,7 +248,7 @@ Accuracy impact: 3-8% vs. raw embeddings, decreasing with corpus size.
 
 ### 2.9 AlertPublisherWorker
 
-**Runtime**: TypeScript / NestJS (`@golevelup/nestjs-rabbitmq`)
+**Runtime**: TypeScript / NestJS (`amqplib` via `RabbitmqService`)
 **Deployment**: NestJS microservice process (standalone `alert-worker` pod or co-located with the WebSocket gateway)
 
 **Input queue**: `q.alert.push` — binds to `alerts.trigger.#`
@@ -860,7 +860,7 @@ Messages landing in `q.quarantine` trigger an alert to the operations team. A de
 
 All queues are durable and all messages are persistent (`delivery_mode = 2`). Worker crashes do not result in message loss. On restart:
 
-1. The RabbitMQ channel is re-opened by `@golevelup/nestjs-rabbitmq` (TypeScript) or `aio-pika` (Python) with automatic connection recovery.
+1. The RabbitMQ channel is re-opened by `RabbitmqService` (TypeScript, via `amqplib` reconnect logic) or `aio-pika` (Python) with automatic connection recovery.
 2. Un-acked messages from the crashed channel are requeued by RabbitMQ automatically.
 3. If the crash occurred mid-processing (worker ack'd PostgreSQL write but not the message): the redelivered message results in a no-op UPSERT — PostgreSQL idempotency ensures no duplication.
 4. If the crash occurred before any write: full reprocessing occurs on redelivery.
@@ -903,7 +903,7 @@ On `None` return, the observation is written to PostgreSQL without LLM enrichmen
 
 If a PostgreSQL write fails (connection error, constraint violation, timeout):
 
-1. TypeScript workers: `@golevelup/nestjs-rabbitmq` nacks with `requeue = true`, triggering the retry/DLQ cycle.
+1. TypeScript workers: the consumer channel calls `nack(msg, false, false)`, routing the message to the DLQ via the dead-letter exchange.
 2. Python workers: `asyncpg` raises an exception; the worker catches it, nacks with `requeue = true`, and logs to Prometheus (`dissipate_db_write_errors_total{worker, error_type}`).
 
 Database connection pool exhaustion triggers a health check failure (`/health` endpoint returns 503), which causes Kubernetes to restart the pod.

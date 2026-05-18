@@ -4,9 +4,9 @@
 
 **Goal:** Implement the three TypeScript NestJS workers (DeduplicationWorker, TrustScoringWorker, AlertPublisherWorker) and the FedRecover snapshot mechanism that form the trust-pipeline foundation of the Analysis Pipeline.
 
-**Architecture:** Workers live in `apps/analysis-pipeline` as a NestJS microservice application consuming RabbitMQ via `@golevelup/nestjs-rabbitmq`. Each worker is a decorated class that handles a single queue, writes to PostgreSQL (Drizzle ORM), reads/writes Redis, and is independently deployable as a Kubernetes Deployment. The workers share a common `BaseWorker` abstract class handling AMQP connection setup, DLQ configuration, prefetch, and error wrapping.
+**Architecture:** Workers live in `apps/analysis-pipeline` as a NestJS microservice application consuming RabbitMQ via a custom `RabbitmqService` wrapping `amqplib` directly. Each worker implements `OnModuleInit`/`OnModuleDestroy` to manage its own consumer channel, writes to PostgreSQL (Drizzle ORM), reads/writes Redis, and is independently deployable as a Kubernetes Deployment. The workers share a common `BaseWorker` abstract class handling DLQ configuration and error wrapping.
 
-**Tech Stack:** TypeScript 5.x, NestJS 10.x, `@golevelup/nestjs-rabbitmq`, Drizzle ORM, `ioredis`, `amqp-connection-manager`, Vitest, `testcontainers` (for integration tests), Docker Compose (for local dev).
+**Tech Stack:** TypeScript 5.x, NestJS 10.x, `amqplib` (via custom `RabbitmqService`), Drizzle ORM, `ioredis`, Vitest, `testcontainers` (for integration tests), Docker Compose (for local dev).
 
 ---
 
@@ -126,11 +126,9 @@ Create `apps/analysis-pipeline/package.json`:
     "test:integration": "vitest run test/integration"
   },
   "dependencies": {
-    "@golevelup/nestjs-rabbitmq": "3.6.0",
     "@nestjs/common": "10.4.15",
     "@nestjs/core": "10.4.15",
     "@nestjs/platform-express": "10.4.15",
-    "amqp-connection-manager": "4.1.14",
     "amqplib": "0.10.8",
     "drizzle-orm": "0.38.4",
     "ioredis": "5.3.2",
@@ -432,11 +430,11 @@ Create `apps/analysis-pipeline/src/common/base.worker.ts`:
 
 ```typescript
 /**
- * Shared DLQ configuration builder and handler wrapper utilities.
+ * Shared DLQ configuration builder utilities.
  *
  * Each NestJS worker extends this class and calls buildDlqArgs() when
- * registering its queue with @golevelup/nestjs-rabbitmq to ensure the
- * correct dead-letter and quorum queue arguments are applied uniformly.
+ * asserting its queue via RabbitmqService to ensure the correct
+ * dead-letter and quorum queue arguments are applied uniformly.
  */
 export abstract class BaseWorker {
   abstract readonly queueName: string;
@@ -458,21 +456,6 @@ export abstract class BaseWorker {
     };
   }
 
-  /**
-   * Wraps a message handler to catch unexpected errors.
-   * In production, callers nack-with-requeue on error; the wrapper here
-   * just ensures the error propagates so @golevelup can nack it.
-   */
-  wrapHandler<T>(fn: (msg: T) => Promise<void>): (msg: T) => Promise<void> {
-    return async (msg: T): Promise<void> => {
-      try {
-        await fn(msg);
-      } catch (err) {
-        // @golevelup/nestjs-rabbitmq will nack if the handler throws.
-        throw err;
-      }
-    };
-  }
 }
 ```
 
@@ -605,8 +588,9 @@ Expected: FAIL — `Cannot find module '../../src/topology/topology.module'`
 Create `apps/analysis-pipeline/src/topology/topology.module.ts`:
 
 ```typescript
-import { Module } from '@nestjs/common';
-import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
+import { Module, OnModuleInit } from '@nestjs/common';
+import { RabbitmqModule } from '../../../../libs/common/rabbitmq/rabbitmq.module';
+import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
 
 export const EXCHANGE_NAMES = {
   INGEST_RAW:        'ingest.raw',
@@ -630,102 +614,53 @@ export const QUEUE_NAMES = {
  * Python workers declare their own queues at startup via aio-pika.
  *
  * All queues use quorum type for durability and x-delivery-limit enforcement.
- * Per-worker prefetch counts are set via named channels so each worker type
- * has independent flow control (spec §3.4):
+ * Per-worker prefetch counts are set on each worker's own consumer channel
+ * (spec §3.4):
  *   - DeduplicationWorker: prefetch 50
  *   - TrustScoringWorker:  prefetch 20
  *   - AlertPublisherWorker: prefetch 100
  */
 @Module({
-  imports: [
-    RabbitMQModule.forRootAsync(RabbitMQModule, {
-      useFactory: () => ({
-        uri: process.env['RABBITMQ_URL'] ?? 'amqp://guest:guest@localhost:5672',
-        exchanges: [
-          { name: EXCHANGE_NAMES.INGEST_RAW,        type: 'topic', options: { durable: true } },
-          { name: EXCHANGE_NAMES.INGEST_VALID,       type: 'topic', options: { durable: true } },
-          { name: EXCHANGE_NAMES.ANALYSIS_READY,     type: 'topic', options: { durable: true } },
-          { name: EXCHANGE_NAMES.ANALYSIS_COMPLETE,  type: 'topic', options: { durable: true } },
-          { name: EXCHANGE_NAMES.ALERTS_TRIGGER,     type: 'topic', options: { durable: true } },
-          { name: EXCHANGE_NAMES.DLQ_QUARANTINE,     type: 'fanout', options: { durable: true } },
-          { name: EXCHANGE_NAMES.MODEL_EVENTS,       type: 'topic', options: { durable: true } },
-        ],
-        channels: {
-          'dedup-channel':  { prefetchCount: 50,  default: false },
-          'trust-channel':  { prefetchCount: 20,  default: false },
-          'alert-channel':  { prefetchCount: 100, default: false },
-        },
-        queues: [
-          {
-            name: QUEUE_NAMES.DEDUP,
-            options: {
-              durable: true,
-              arguments: {
-                'x-dead-letter-exchange': EXCHANGE_NAMES.DLQ_QUARANTINE,
-                'x-dead-letter-routing-key': `${QUEUE_NAMES.DEDUP}.dead`,
-                'x-message-ttl': 86400000,
-                'x-delivery-limit': 3,
-                'x-queue-type': 'quorum',
-              },
-            },
-            bindingOptions: {
-              exchange: EXCHANGE_NAMES.INGEST_VALID,
-              routingKey: '#',
-            },
-          },
-          {
-            name: QUEUE_NAMES.TRUST_SCORE,
-            options: {
-              durable: true,
-              arguments: {
-                'x-dead-letter-exchange': EXCHANGE_NAMES.DLQ_QUARANTINE,
-                'x-dead-letter-routing-key': `${QUEUE_NAMES.TRUST_SCORE}.dead`,
-                'x-message-ttl': 86400000,
-                'x-delivery-limit': 3,
-                'x-queue-type': 'quorum',
-              },
-            },
-            bindingOptions: {
-              exchange: EXCHANGE_NAMES.INGEST_VALID,
-              routingKey: '#',
-            },
-          },
-          {
-            name: QUEUE_NAMES.ALERT_PUSH,
-            options: {
-              durable: true,
-              arguments: {
-                'x-dead-letter-exchange': EXCHANGE_NAMES.DLQ_QUARANTINE,
-                'x-dead-letter-routing-key': `${QUEUE_NAMES.ALERT_PUSH}.dead`,
-                'x-message-ttl': 86400000,
-                'x-delivery-limit': 3,
-                'x-queue-type': 'quorum',
-              },
-            },
-            bindingOptions: {
-              exchange: EXCHANGE_NAMES.ALERTS_TRIGGER,
-              routingKey: '#',
-            },
-          },
-          {
-            name: QUEUE_NAMES.QUARANTINE,
-            options: {
-              durable: true,
-              arguments: { 'x-queue-type': 'quorum' },
-            },
-            bindingOptions: {
-              exchange: EXCHANGE_NAMES.DLQ_QUARANTINE,
-              routingKey: '#',
-            },
-          },
-        ],
-        connectionInitOptions: { wait: false },
-      }),
-    }),
-  ],
-  exports: [RabbitMQModule],
+  imports: [RabbitmqModule],
+  exports: [RabbitmqModule],
 })
-export class TopologyModule {}
+export class TopologyModule implements OnModuleInit {
+  constructor(private readonly rabbitmq: RabbitmqService) {}
+
+  async onModuleInit() {
+    // Exchanges
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.INGEST_RAW,        'topic',  { durable: true });
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.INGEST_VALID,       'topic',  { durable: true });
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_READY,     'topic',  { durable: true });
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_COMPLETE,  'topic',  { durable: true });
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ALERTS_TRIGGER,     'topic',  { durable: true });
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.DLQ_QUARANTINE,     'fanout', { durable: true });
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.MODEL_EVENTS,       'topic',  { durable: true });
+
+    // Queues with DLQ arguments
+    const dlqArgs = (queueName: string) => ({
+      durable: true,
+      arguments: {
+        'x-dead-letter-exchange': EXCHANGE_NAMES.DLQ_QUARANTINE,
+        'x-dead-letter-routing-key': `${queueName}.dead`,
+        'x-message-ttl': 86400000,
+        'x-delivery-limit': 3,
+        'x-queue-type': 'quorum',
+      },
+    });
+
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.DEDUP,       dlqArgs(QUEUE_NAMES.DEDUP));
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.TRUST_SCORE, dlqArgs(QUEUE_NAMES.TRUST_SCORE));
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.ALERT_PUSH,  dlqArgs(QUEUE_NAMES.ALERT_PUSH));
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.QUARANTINE,  { durable: true, arguments: { 'x-queue-type': 'quorum' } });
+
+    // Bindings
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.DEDUP,       EXCHANGE_NAMES.INGEST_VALID,   '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.TRUST_SCORE, EXCHANGE_NAMES.INGEST_VALID,   '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.ALERT_PUSH,  EXCHANGE_NAMES.ALERTS_TRIGGER, '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.QUARANTINE,  EXCHANGE_NAMES.DLQ_QUARANTINE, '#');
+  }
+}
 ```
 
 - [ ] **Step 4: Run tests to verify they pass**
@@ -793,7 +728,7 @@ Create `apps/analysis-pipeline/test/unit/deduplication.worker.spec.ts`:
 ```typescript
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DeduplicationWorker } from '../../src/deduplication/deduplication.worker';
-import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
 import { ObservationPayload } from '../../src/common/observation-payload.interface';
 
 const mockUpsert = vi.fn();
@@ -805,9 +740,9 @@ const mockDb = {
   insertEvent: mockInsertEvent,
 } as never;
 
-const mockAmqp = {
-  publish: mockPublish,
-} as unknown as AmqpConnection;
+const mockRabbitmq = {
+  publishToExchange: mockPublish,
+} as unknown as RabbitmqService;
 
 function makePayload(overrides: Partial<ObservationPayload> = {}): ObservationPayload {
   return {
@@ -840,7 +775,7 @@ describe('DeduplicationWorker', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    worker = new DeduplicationWorker(mockDb, mockAmqp);
+    worker = new DeduplicationWorker(mockDb, mockRabbitmq);
   });
 
   it('publishes ObservationCreatedEvent to analysis.ready when row is newly inserted', async () => {
@@ -929,8 +864,9 @@ Expected: FAIL — `Cannot find module '../../src/deduplication/deduplication.wo
 Create `apps/analysis-pipeline/src/deduplication/deduplication.worker.ts`:
 
 ```typescript
-import { Injectable } from '@nestjs/common';
-import { RabbitSubscribe, AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import type * as amqp from 'amqplib';
+import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
 import { BaseWorker } from '../common/base.worker';
 import { ObservationPayload } from '../common/observation-payload.interface';
 import { EXCHANGE_NAMES, QUEUE_NAMES } from '../topology/topology.module';
@@ -977,25 +913,36 @@ export interface ObservationCreatedEvent {
 }
 
 @Injectable()
-export class DeduplicationWorker extends BaseWorker {
+export class DeduplicationWorker extends BaseWorker implements OnModuleInit, OnModuleDestroy {
   readonly queueName = QUEUE_NAMES.DEDUP;
+  private channel: amqp.Channel | null = null;
 
   constructor(
     private readonly repo: DeduplicationRepository,
-    private readonly amqp: AmqpConnection,
+    private readonly rabbitmq: RabbitmqService,
   ) {
     super();
   }
 
-  @RabbitSubscribe({
-    exchange: EXCHANGE_NAMES.INGEST_VALID,
-    routingKey: '#',
-    queue: QUEUE_NAMES.DEDUP,
-    channel: 'dedup-channel',
-    queueOptions: {
-      durable: true,
-    },
-  })
+  async onModuleInit() {
+    this.channel = await this.rabbitmq.createConsumerChannel();
+    await this.channel.prefetch(50);
+    await this.channel.consume(QUEUE_NAMES.DEDUP, async (msg) => {
+      if (!msg) return;
+      try {
+        const payload = JSON.parse(msg.content.toString()) as ObservationPayload;
+        await this.handleDedup(payload);
+        this.channel!.ack(msg);
+      } catch {
+        this.channel!.nack(msg, false, false);
+      }
+    });
+  }
+
+  async onModuleDestroy() {
+    await this.channel?.close();
+  }
+
   async handleDedup(payload: ObservationPayload): Promise<void> {
     const { isNew } = await this.repo.upsertObservation(payload);
 
@@ -1030,7 +977,7 @@ export class DeduplicationWorker extends BaseWorker {
         dp_epsilon: 0.5,  // default DP epsilon per spec §2.5; overridden by tier config
       };
 
-      await this.amqp.publish(
+      await this.rabbitmq.publishToExchange(
         EXCHANGE_NAMES.ANALYSIS_READY,
         `${payload.platform}.${payload.tier}`,
         event,
@@ -1758,8 +1705,9 @@ Expected: FAIL — `Cannot find module '../../src/trust-scoring/trust-scoring.wo
 Create `apps/analysis-pipeline/src/trust-scoring/trust-scoring.worker.ts`:
 
 ```typescript
-import { Injectable } from '@nestjs/common';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import type * as amqp from 'amqplib';
+import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
 import { BaseWorker } from '../common/base.worker';
 import { ObservationPayload } from '../common/observation-payload.interface';
 import { EXCHANGE_NAMES, QUEUE_NAMES } from '../topology/topology.module';
@@ -1786,26 +1734,38 @@ export interface TrustScoringRepository {
 }
 
 @Injectable()
-export class TrustScoringWorker extends BaseWorker {
+export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnModuleDestroy {
   readonly queueName = QUEUE_NAMES.TRUST_SCORE;
+  private channel: amqp.Channel | null = null;
 
   constructor(
     private readonly repo: TrustScoringRepository,
     private readonly flTrust: FLTrustService,
     private readonly flDetector: FLDetectorService,
+    private readonly rabbitmq: RabbitmqService,
   ) {
     super();
   }
 
-  @RabbitSubscribe({
-    exchange: EXCHANGE_NAMES.INGEST_VALID,
-    routingKey: '#',
-    queue: QUEUE_NAMES.TRUST_SCORE,
-    channel: 'trust-channel',
-    queueOptions: {
-      durable: true,
-    },
-  })
+  async onModuleInit() {
+    this.channel = await this.rabbitmq.createConsumerChannel();
+    await this.channel.prefetch(20);
+    await this.channel.consume(QUEUE_NAMES.TRUST_SCORE, async (msg) => {
+      if (!msg) return;
+      try {
+        const payload = JSON.parse(msg.content.toString()) as ObservationPayload;
+        await this.handleTrustScore(payload);
+        this.channel!.ack(msg);
+      } catch {
+        this.channel!.nack(msg, false, false);
+      }
+    });
+  }
+
+  async onModuleDestroy() {
+    await this.channel?.close();
+  }
+
   async handleTrustScore(payload: ObservationPayload): Promise<void> {
     const state = await this.repo.getCollector(payload.collector_id);
 
@@ -2238,8 +2198,9 @@ Expected: FAIL — `Cannot find module '../../src/alert-publisher/alert-publishe
 Create `apps/analysis-pipeline/src/alert-publisher/alert-publisher.worker.ts`:
 
 ```typescript
-import { Injectable, Logger } from '@nestjs/common';
-import { RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
+import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import type * as amqp from 'amqplib';
+import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
 import { BaseWorker } from '../common/base.worker';
 import { ScorePushbackDto } from '../common/score-pushback.dto';
 import { EXCHANGE_NAMES, QUEUE_NAMES } from '../topology/topology.module';
@@ -2253,26 +2214,38 @@ export interface ScorePushGateway {
 }
 
 @Injectable()
-export class AlertPublisherWorker extends BaseWorker {
+export class AlertPublisherWorker extends BaseWorker implements OnModuleInit, OnModuleDestroy {
   readonly queueName = QUEUE_NAMES.ALERT_PUSH;
   private readonly logger = new Logger(AlertPublisherWorker.name);
+  private channel: amqp.Channel | null = null;
 
   constructor(
     private readonly repo: AlertPublisherRepository,
     private readonly gateway: ScorePushGateway,
+    private readonly rabbitmq: RabbitmqService,
   ) {
     super();
   }
 
-  @RabbitSubscribe({
-    exchange: EXCHANGE_NAMES.ALERTS_TRIGGER,
-    routingKey: '#',
-    queue: QUEUE_NAMES.ALERT_PUSH,
-    channel: 'alert-channel',
-    queueOptions: {
-      durable: true,
-    },
-  })
+  async onModuleInit() {
+    this.channel = await this.rabbitmq.createConsumerChannel();
+    await this.channel.prefetch(100);
+    await this.channel.consume(QUEUE_NAMES.ALERT_PUSH, async (msg) => {
+      if (!msg) return;
+      try {
+        const dto = JSON.parse(msg.content.toString()) as ScorePushbackDto;
+        await this.handleAlertPush(dto);
+        this.channel!.ack(msg);
+      } catch {
+        this.channel!.nack(msg, false, false);
+      }
+    });
+  }
+
+  async onModuleDestroy() {
+    await this.channel?.close();
+  }
+
   async handleAlertPush(dto: ScorePushbackDto): Promise<void> {
     const room = await this.repo.getSocketRoomForCollector(dto.entity_id);
 
@@ -2406,7 +2379,7 @@ import {
   Wait,
 } from 'testcontainers';
 import * as amqplib from 'amqplib';
-import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
+import { RabbitmqModule } from '../../../../libs/common/rabbitmq/rabbitmq.module';
 import { DeduplicationWorker } from '../../src/deduplication/deduplication.worker';
 import { EXCHANGE_NAMES, QUEUE_NAMES } from '../../src/topology/topology.module';
 import { ObservationPayload } from '../../src/common/observation-payload.interface';
@@ -2474,18 +2447,7 @@ describe('DeduplicationWorker integration', () => {
     repo = new InMemoryDedupRepo();
 
     const moduleRef = await Test.createTestingModule({
-      imports: [
-        RabbitMQModule.forRoot(RabbitMQModule, {
-          uri: rabbitUrl,
-          exchanges: [
-            { name: EXCHANGE_NAMES.INGEST_VALID,   type: 'topic' },
-            { name: EXCHANGE_NAMES.ANALYSIS_READY, type: 'topic' },
-          ],
-          queues: [
-            { name: QUEUE_NAMES.DEDUP, options: { durable: false } },
-          ],
-        }),
-      ],
+      imports: [RabbitmqModule],
       providers: [
         DeduplicationWorker,
         { provide: 'DeduplicationRepository', useValue: repo },
@@ -2795,7 +2757,7 @@ import {
   StartedTestContainer,
   Wait,
 } from 'testcontainers';
-import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
+import { RabbitmqModule } from '../../../../libs/common/rabbitmq/rabbitmq.module';
 import { AlertPublisherWorker } from '../../src/alert-publisher/alert-publisher.worker';
 import { EXCHANGE_NAMES, QUEUE_NAMES } from '../../src/topology/topology.module';
 import { ScorePushbackDto } from '../../src/common/score-pushback.dto';
@@ -2825,17 +2787,7 @@ describe('AlertPublisherWorker integration', () => {
     const rabbitUrl = `amqp://guest:guest@${rabbitMqContainer.getHost()}:${rabbitMqContainer.getMappedPort(5672)}`;
 
     const moduleRef = await Test.createTestingModule({
-      imports: [
-        RabbitMQModule.forRoot(RabbitMQModule, {
-          uri: rabbitUrl,
-          exchanges: [
-            { name: EXCHANGE_NAMES.ALERTS_TRIGGER, type: 'topic' },
-          ],
-          queues: [
-            { name: QUEUE_NAMES.ALERT_PUSH, options: { durable: false } },
-          ],
-        }),
-      ],
+      imports: [RabbitmqModule],
       providers: [
         AlertPublisherWorker,
         { provide: 'AlertPublisherRepository', useValue: mockRepo },

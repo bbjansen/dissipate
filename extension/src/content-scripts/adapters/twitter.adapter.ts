@@ -118,7 +118,7 @@ export class TwitterAdapter implements PlatformAdapter {
       feed_found: !!feedEl,
       posts_found_count: postEls.length,
       fields_matched: fields,
-      first_failure: Object.entries(fields).find(([, v]) => !v)?.[0],
+      first_failure: Object.entries(fields).find(([, v]) => !v)?.[0] ?? null,
       validated_at: new Date().toISOString(),
     };
   }

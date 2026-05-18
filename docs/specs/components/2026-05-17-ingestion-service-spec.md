@@ -987,7 +987,7 @@ export class ObservationPublisher {
 
 ### 5.5 Publisher confirmation
 
-The `@golevelup/nestjs-rabbitmq` `AmqpConnection.publish()` method uses publisher confirms. A publish call resolves only after the broker has confirmed the message is durably written to the queue, providing at-least-once delivery. If the broker is unavailable, `publish()` throws, and the outbox fallback path activates (see §9.1).
+`RabbitmqService.publishToExchange()` serialises the message to JSON, calls `channel.publish()` with `persistent: true`, and awaits a drain event if the channel's write buffer is full. If the broker is unavailable (channel null or connection state not `connected`), `publishToExchange()` throws, and the outbox fallback path activates (see §9.1).
 
 ---
 
@@ -1666,7 +1666,7 @@ npm run test:config:key-not-in-env        # Assert no secret appears in environm
 |---|---|---|
 | **TimescaleDB** | Drizzle ORM over `pg` connection pool | Writes to `events` and `observations` hypertables. Reads from `collectors` for auth. Reads from `events` for dedup. Schema defined in `libs/domain/database/schema/`. |
 | **Redis** | `ioredis` client | API key cache (60s TTL), dedup cache (24h TTL), idempotency store (24h TTL), rate limit sorted-set counters. |
-| **RabbitMQ** | `@golevelup/nestjs-rabbitmq` AmqpConnection | Publishes to `ingest.raw` and `ingest.valid` exchanges. Does not consume any queues — consumption is `apps/worker`. |
+| **RabbitMQ** | `RabbitmqService` (amqplib) | Publishes to `ingest.raw` and `ingest.valid` exchanges via `publishToExchange()`. Does not consume any queues — consumption is `apps/worker`. |
 | **Analysis Pipeline workers (`apps/worker`)** | Consume from `q.validate` (bound to `ingest.raw.#`) and `q.dedup`, `q.trust_score` (bound to `ingest.valid.#`) | These workers handle post-ingestion validation, deduplication confirmation, and trust scoring. The Ingestion Service has no awareness of them beyond publishing correctly. |
 | **`libs/domain`** | TypeScript enums: `PlatformType`, `ObservationTypeEnum`, `SentimentLabel`, `StegoTriage`, `CollectorTier` | Shared type definitions. Any change to enums requires a PostgreSQL migration if the enum is stored natively. |
 | **`libs/queues`** | `IngestRawMessage`, `IngestValidMessage`, `DeletionEventMessage` interfaces; exchange and routing key constants | All message schema definitions live here for consumer-driven contract testing. The Ingestion Service and `apps/worker` both import from this shared library. |

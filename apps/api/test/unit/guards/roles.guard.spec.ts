@@ -1,9 +1,6 @@
 // tests/unit/guards/roles.guard.spec.ts
 import { describe, it, expect, vi } from 'vitest';
-import { ExecutionContext, ForbiddenException, UnauthorizedException } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import { RolesGuard } from '../../../libs/common/guards/roles.guard';
-import { ROLES_KEY } from '../../../libs/common/decorators/roles.decorator';
+import { RolesGuard } from '../../../../../libs/common/guards/roles.guard';
 
 function makeCtx(requestOverrides: Record<string, unknown>, requiredRoles: string[]) {
   const reflector = { getAllAndOverride: vi.fn().mockReturnValue(requiredRoles) } as any;
@@ -27,29 +24,29 @@ describe('RolesGuard', () => {
     expect(guard.canActivate(ctx)).toBe(true);
   });
 
-  it('throws ForbiddenException when role not in allowed list', () => {
+  it('throws 403 when role not in allowed list', () => {
     const { guard, ctx } = makeCtx({ user: { role: 'analyst' } }, ['guardian', 'staff']);
-    expect(() => guard.canActivate(ctx)).toThrow(ForbiddenException);
+    expect(() => guard.canActivate(ctx)).toThrowError();
+    let err: any;
+    try { guard.canActivate(ctx); } catch (e) { err = e; }
+    expect(err?.status).toBe(403);
   });
 
-  it('throws UnauthorizedException when no auth context', () => {
+  it('throws 401 when no auth context', () => {
     const { guard, ctx } = makeCtx({}, ['analyst']);
-    expect(() => guard.canActivate(ctx)).toThrow(UnauthorizedException);
+    expect(() => guard.canActivate(ctx)).toThrowError();
+    let err: any;
+    try { guard.canActivate(ctx); } catch (e) { err = e; }
+    expect(err?.status).toBe(401);
   });
 
   it('resolves enterprise role from enterprisePayload', () => {
-    const { guard, ctx } = makeCtx(
-      { enterprisePayload: { subscriberId: 's1' } },
-      ['enterprise'],
-    );
+    const { guard, ctx } = makeCtx({ enterprisePayload: { subscriberId: 's1' } }, ['enterprise']);
     expect(guard.canActivate(ctx)).toBe(true);
   });
 
   it('resolves collector role from collectorPayload', () => {
-    const { guard, ctx } = makeCtx(
-      { collectorPayload: { collectorId: 'c1' } },
-      ['collector'],
-    );
+    const { guard, ctx } = makeCtx({ collectorPayload: { collectorId: 'c1' } }, ['collector']);
     expect(guard.canActivate(ctx)).toBe(true);
   });
 });

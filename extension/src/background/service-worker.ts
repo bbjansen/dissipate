@@ -3,36 +3,97 @@
 import { ConfigManager } from './config.manager';
 import { importHmacKey, hmacHex, sha256Hex } from '../shared/crypto/hmac';
 import type { RawObservation, StoredObservation } from '../shared/types/observation.types';
+import { LocalSQLiteStore } from '../workers/storage/local-sqlite.store';
+import { LocalObservationRepo } from '../repositories/local-observation.repo';
+import { LocalAccountRepo } from '../repositories/local-account.repo';
 
 // MV3 Service Workers terminate after ~30s of inactivity.
-// chrome.alarms is the only reliable keep-alive mechanism — it wakes the SW
-// on a schedule. No persistent background page is available in MV3.
+// chrome.alarms is the only reliable keep-alive mechanism.
 const KEEPALIVE_ALARM = 'dissipate_keepalive';
-
-const pipelineWorker = new Worker(
-  new URL('../workers/pipeline.worker.ts', import.meta.url),
-  { type: 'module' },
-);
 
 chrome.alarms.create(KEEPALIVE_ALARM, { periodInMinutes: 0.4 }); // Every ~25s
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === KEEPALIVE_ALARM) {
-    // No-op: alarm wakes the SW; nothing to do for Tier 1.
+    // No-op: alarm wakes the SW.
   }
 });
 
-chrome.runtime.onInstalled.addListener(() => { ensureHmacKey().catch(console.error); });
+// Lazy-initialized SQLite repos — opened on first use, not at SW startup.
+let sqliteStore: LocalSQLiteStore | null = null;
+let obsRepo: LocalObservationRepo | null = null;
+let accountRepo: LocalAccountRepo | null = null;
+let storeInitPromise: Promise<void> | null = null;
+
+async function getRepos(): Promise<{ obsRepo: LocalObservationRepo; accountRepo: LocalAccountRepo }> {
+  if (!storeInitPromise) {
+    storeInitPromise = (async () => {
+      sqliteStore = await LocalSQLiteStore.open();
+      obsRepo = new LocalObservationRepo(sqliteStore);
+      accountRepo = new LocalAccountRepo(sqliteStore);
+    })();
+  }
+  await storeInitPromise;
+  return { obsRepo: obsRepo!, accountRepo: accountRepo! };
+}
+
+async function getStore(): Promise<LocalSQLiteStore> {
+  await getRepos(); // ensures initialization
+  return sqliteStore!;
+}
+
+// Dev-only: seed the test collector hash on first install.
+const DEV_COLLECTOR_HASH = 'test-collector-dev-key-hash-64chars-xxxxxxxxxxxxxxxxxxxxxxxxxx';
+
+chrome.runtime.onInstalled.addListener(() => {
+  ensureHmacKey().catch(console.error);
+  ensureDevCollectorHash().catch(console.error);
+  ensureInterceptorRegistered().catch(console.error);
+});
+
+// Register the MAIN world fetch interceptor via chrome.scripting.
+// This bypasses the page's CSP — unlike <script> tag injection, Chrome
+// injects the file directly into V8 without consulting the page's policy.
+// The registration is persistent; duplicates are silently ignored.
+async function ensureInterceptorRegistered(): Promise<void> {
+  try {
+    await chrome.scripting.registerContentScripts([{
+      id: 'dissipate-main-world-interceptor',
+      matches: ['*://x.com/*', '*://twitter.com/*'],
+      js: ['content-scripts/interceptor.js'],
+      world: 'MAIN',
+      runAt: 'document_start',
+      persistAcrossSessions: true,
+    }]);
+    console.log('[DISSIPATE SW] Main world interceptor registered');
+  } catch (err) {
+    const msg = String(err);
+    if (msg.includes('Duplicate script ID') || msg.includes('already registered')) {
+      console.log('[DISSIPATE SW] Interceptor already registered');
+    } else {
+      console.error('[DISSIPATE SW] Failed to register interceptor:', err);
+    }
+  }
+}
+
+async function ensureDevCollectorHash(): Promise<void> {
+  const configManager = new ConfigManager();
+  const existing = await configManager.getCollectorHash();
+  if (!existing) {
+    await configManager.setCollectorHash(DEV_COLLECTOR_HASH);
+    console.log('[Dissipate SW] Dev collector hash initialized');
+  }
+}
 
 async function ensureHmacKey(): Promise<void> {
   const configManager = new ConfigManager();
-  let bytes = await configManager.getHmacKeyBytes();
+  const bytes = await configManager.getHmacKeyBytes();
   if (!bytes) {
     const key = await crypto.subtle.generateKey(
       { name: 'HMAC', hash: 'SHA-256' }, true, ['sign']
     );
     const exported = await crypto.subtle.exportKey('raw', key);
-    await configManager.setHmacKeyBytes(new Uint8Array(exported));
+    await configManager.setHmacKeyBytes(exported as ArrayBuffer);
   }
 }
 
@@ -43,6 +104,10 @@ async function pseudonymize(raw: RawObservation, hmacKey: CryptoKey): Promise<St
     sha256Hex(raw.raw_text),
     ...raw.urls.map(u => hmacHex(u, hmacKey)),
   ]);
+  // Extract text_excerpt (first 280 chars) before discarding raw_text.
+  // Per spec §3.3: raw_text is consumed here and never stored or returned.
+  const textExcerpt = raw.raw_text ? raw.raw_text.slice(0, 280) : null;
+
   return {
     platform: raw.platform,
     post_id_hash,
@@ -51,6 +116,8 @@ async function pseudonymize(raw: RawObservation, hmacKey: CryptoKey): Promise<St
     obs_type: raw.obs_type,
     text_hash,
     text_length: raw.text_length,
+    text_excerpt: textExcerpt,
+    language: raw.language ?? null,
     likes: raw.likes, reposts: raw.reposts, replies: raw.replies,
     quotes: raw.quotes, views: raw.views, bookmarks: raw.bookmarks,
     has_url: raw.has_url, has_media: raw.has_media,
@@ -70,6 +137,54 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
   return true; // Keep message channel open for async handlers
 });
 
+const EXTENSION_VERSION = '0.1.0';
+const DEFAULT_DP_EPSILON = 0.5;
+
+async function uploadToApi(
+  observations: StoredObservation[],
+  collectorHash: string,
+  apiBaseUrl: string,
+): Promise<void> {
+  const items = observations.map(obs => ({
+    platform: obs.platform,
+    platform_post_id: obs.post_id_hash,
+    platform_author_id: obs.author_id_hash,
+    observed_at: obs.observed_at,
+    obs_type: obs.obs_type,
+    dp_epsilon: DEFAULT_DP_EPSILON,
+    text_hash: obs.text_hash,
+    text_length: obs.text_length,
+    text_excerpt: obs.text_excerpt,
+    language: obs.language,
+    likes: obs.likes,
+    reposts: obs.reposts,
+    replies: obs.replies,
+    quotes: obs.quotes,
+    views: obs.views,
+    bookmarks: obs.bookmarks,
+    has_url: obs.has_url,
+    has_media: obs.has_media,
+    media_count: obs.media_count,
+    hashtags: obs.hashtags,
+    urls: obs.urls_hashed,
+    cascade_depth: obs.cascade_depth,
+  }));
+
+  const response = await fetch(`${apiBaseUrl}/v1/observations/batch`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-API-Key': collectorHash,
+    },
+    body: JSON.stringify({ observations: items, extension_version: EXTENSION_VERSION }),
+  });
+
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new Error(`API ${response.status}: ${text}`);
+  }
+}
+
 export interface MessageEnvelope {
   type: string;
   payload: unknown;
@@ -78,29 +193,205 @@ export interface MessageEnvelope {
 export interface RoutingResult {
   handled: boolean;
   error?: string;
+  data?: unknown;
 }
 
-/**
- * Routes an incoming chrome.runtime message to its handler.
- * Exported for unit testing; not part of the extension public API.
- */
+export interface ExtensionStats {
+  totalObservations: number;
+  todayObservations: number;
+  weekObservations: number;
+  topPlatforms: Array<{ platform: string; count: number }>;
+  coordinationAlerts: number;
+  lastSyncTime: string | null;
+  pendingSync: number;
+  tier: 1 | 2 | 3;
+  collectorHash: string | null;
+  apiBaseUrl: string;
+  extensionVersion: string;
+}
+
 export async function routeMessage(message: MessageEnvelope): Promise<RoutingResult> {
   switch (message.type) {
     case 'OBSERVATION_BATCH': {
       const configManager = new ConfigManager();
       const keyBytes = await configManager.getHmacKeyBytes();
-      if (!keyBytes) return { handled: false };
+      console.log('[DISSIPATE D7] OBSERVATION_BATCH received, items:', (message.payload as RawObservation[]).length, '| hmacKey present:', !!keyBytes);
+      if (!keyBytes) {
+        console.warn('[DISSIPATE D7] HMAC key not set — dropping batch. Re-triggering key init.');
+        await ensureHmacKey();
+        return { handled: false };
+      }
       const hmacKey = await importHmacKey(keyBytes);
       const stored: StoredObservation[] = await Promise.all(
         (message.payload as RawObservation[]).map(r => pseudonymize(r, hmacKey))
       );
-      pipelineWorker.postMessage({ type: 'OBSERVATION_BATCH', payload: { observations: stored } });
+
+      // Tier 1: store locally in SQLite (direct, no sub-worker)
+      try {
+        const repos = await getRepos();
+        for (const obs of stored) {
+          await repos.accountRepo.upsert({
+            author_id_hash: obs.author_id_hash,
+            platform: obs.platform,
+            first_seen_at: obs.observed_at,
+            last_seen_at: obs.observed_at,
+            obs_count: 0,
+            followers: null,
+            following: null,
+          });
+          await repos.obsRepo.upsert(obs);
+        }
+      } catch (err) {
+        console.warn('[Dissipate SW] Tier 1 storage failed:', err);
+      }
+
+      console.log('[DISSIPATE D8] Tier 1 stored', stored.length, 'observations locally');
+
+      // Tier 2: upload to API if collector hash is configured
+      const collectorHash = await configManager.getCollectorHash();
+      const apiBaseUrl = await configManager.getApiBaseUrl();
+      console.log('[DISSIPATE D9] Tier 2 upload | collectorHash:', collectorHash ? 'SET' : 'NULL', '| apiBaseUrl:', apiBaseUrl);
+      if (collectorHash) {
+        uploadToApi(stored, collectorHash, apiBaseUrl)
+          .then(() => {
+            chrome.storage.local.set({
+              dissipate_last_sync_time: new Date().toISOString(),
+              dissipate_pending_sync: 0,
+            });
+            console.log('[DISSIPATE D9] Tier 2 upload succeeded, sync time recorded');
+          })
+          .catch((err: unknown) => {
+            chrome.storage.local.get({ dissipate_pending_sync: 0 }, (data) => {
+              chrome.storage.local.set({
+                dissipate_pending_sync: ((data['dissipate_pending_sync'] as number) ?? 0) + stored.length,
+              });
+            });
+            console.warn('[DISSIPATE D9] Tier 2 upload failed:', err);
+          });
+      }
+
       return { handled: true };
     }
 
     case 'SELECTOR_VALIDATION':
       console.debug('[Dissipate SW] Selector validation:', message.payload);
       return { handled: true };
+
+    case 'GET_STATS': {
+      const configManager = new ConfigManager();
+      const tier = await configManager.getTier();
+      const collectorHash = await configManager.getCollectorHash();
+      const apiBaseUrl = await configManager.getApiBaseUrl();
+
+      let totalObservations = 0;
+      let todayObservations = 0;
+      let weekObservations = 0;
+      let coordinationAlerts = 0;
+      let topPlatforms: Array<{ platform: string; count: number }> = [];
+      let lastSyncTime: string | null = null;
+      let pendingSync = 0;
+
+      try {
+        const store = await getStore();
+
+        const totalRows = await store.query<{ cnt: number }>(
+          'SELECT COUNT(*) as cnt FROM observations'
+        );
+        totalObservations = totalRows[0]?.cnt ?? 0;
+
+        const todayStart = new Date();
+        todayStart.setHours(0, 0, 0, 0);
+        const todayRows = await store.query<{ cnt: number }>(
+          'SELECT COUNT(*) as cnt FROM observations WHERE observed_at >= ?',
+          [todayStart.toISOString()]
+        );
+        todayObservations = todayRows[0]?.cnt ?? 0;
+
+        const weekStart = new Date();
+        weekStart.setDate(weekStart.getDate() - 7);
+        weekStart.setHours(0, 0, 0, 0);
+        const weekRows = await store.query<{ cnt: number }>(
+          'SELECT COUNT(*) as cnt FROM observations WHERE observed_at >= ?',
+          [weekStart.toISOString()]
+        );
+        weekObservations = weekRows[0]?.cnt ?? 0;
+
+        const platformRows = await store.query<{ platform: string; cnt: number }>(
+          'SELECT platform, COUNT(*) as cnt FROM observations GROUP BY platform ORDER BY cnt DESC LIMIT 5'
+        );
+        topPlatforms = platformRows.map(r => ({ platform: r.platform, count: r.cnt }));
+
+        // Coordination alerts: same text_hash by different authors within 24h
+        const alertCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        const alertRows = await store.query<{ cnt: number }>(
+          `SELECT COUNT(*) as cnt FROM (
+            SELECT text_hash FROM observations
+            WHERE observed_at >= ?
+            GROUP BY text_hash
+            HAVING COUNT(DISTINCT author_id_hash) > 1
+          )`,
+          [alertCutoff]
+        );
+        coordinationAlerts = alertRows[0]?.cnt ?? 0;
+      } catch (err) {
+        console.warn('[Dissipate SW] GET_STATS SQLite query failed:', err);
+      }
+
+      // Read last sync time from chrome.storage.local
+      try {
+        const syncData = await new Promise<Record<string, unknown>>((resolve) => {
+          chrome.storage.local.get(
+            { dissipate_last_sync_time: null, dissipate_pending_sync: 0 },
+            resolve,
+          );
+        });
+        lastSyncTime = (syncData['dissipate_last_sync_time'] as string) ?? null;
+        pendingSync = (syncData['dissipate_pending_sync'] as number) ?? 0;
+      } catch (err) {
+        console.warn('[Dissipate SW] GET_STATS sync data read failed:', err);
+      }
+
+      const stats: ExtensionStats = {
+        totalObservations,
+        todayObservations,
+        weekObservations,
+        topPlatforms,
+        coordinationAlerts,
+        lastSyncTime,
+        pendingSync,
+        tier,
+        collectorHash,
+        apiBaseUrl,
+        extensionVersion: EXTENSION_VERSION,
+      };
+
+      return { handled: true, data: stats };
+    }
+
+    case 'CLEAR_DATA': {
+      try {
+        const store = await getStore();
+        await store.run('DELETE FROM observations');
+        await store.run('DELETE FROM accounts');
+        console.log('[Dissipate SW] Local data cleared');
+        return { handled: true };
+      } catch (err) {
+        console.warn('[Dissipate SW] CLEAR_DATA failed:', err);
+        return { handled: false, error: String(err) };
+      }
+    }
+
+    case 'SET_API_BASE_URL': {
+      const configManager = new ConfigManager();
+      await configManager.setApiBaseUrl(message.payload as string);
+      return { handled: true };
+    }
+
+    case 'SET_TIER': {
+      const configManager = new ConfigManager();
+      await configManager.setTier(message.payload as 1 | 2 | 3);
+      return { handled: true };
+    }
 
     default:
       return { handled: false, error: `Unknown message type: ${message.type}` };

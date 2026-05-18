@@ -2,7 +2,7 @@ import { Injectable, Inject, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import { RabbitmqService } from '../../../../../../../libs/common/rabbitmq/rabbitmq.service';
 import { DRIZZLE_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
 import { outbox } from '../../../../../../../infrastructure/database/schema/outbox.schema';
 
@@ -15,11 +15,9 @@ export class OutboxPublisherJob {
 
   constructor(
     @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
-    // AmqpConnection is provided directly by @golevelup/nestjs-rabbitmq — no custom token needed
-    private readonly amqp: AmqpConnection,
+    private readonly rabbitmq: RabbitmqService,
   ) {}
 
-  // Every 5 seconds (6-field cron: second minute hour dom month dow)
   @Cron('*/5 * * * * *')
   async run(): Promise<void> {
     let rows: (typeof outbox.$inferSelect)[];
@@ -33,7 +31,7 @@ export class OutboxPublisherJob {
 
       for (const row of rows) {
         try {
-          await this.amqp.publish(row.exchange, row.routing_key, row.payload, { persistent: true });
+          await this.rabbitmq.publishToExchange(row.exchange, row.routing_key, row.payload);
           await this.db
             .update(outbox)
             .set({ published_at: sql`now()` })
@@ -43,7 +41,7 @@ export class OutboxPublisherJob {
           await this.db
             .update(outbox)
             .set({
-              attempts: sql`${outbox.attempts} + 1`,
+              attempts:   sql`${outbox.attempts} + 1`,
               last_error: (err as Error).message,
             })
             .where(sql`${outbox.outbox_id} = ${row.outbox_id}`);

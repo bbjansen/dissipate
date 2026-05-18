@@ -4,3 +4,4 @@ export * from './score-pushback.js';
 export * from './campaign.js';
 export * from './observation.js';
 export * from './account.js';
+export * from './detection.js';

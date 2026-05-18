@@ -17,7 +17,7 @@ The throughput benchmarks from research 011 quantify the tradeoff. RabbitMQ clas
 
 RabbitMQ's exchange/queue/binding model maps directly to Dissipate's pipeline requirements. Topic exchanges route messages by routing key without custom dispatch code. Per-queue dead-letter queue (DLQ) configuration allows different retry behaviours for different stages — a transient failure in the ML feature extraction queue does not affect the deduplication queue. The `nack-with-requeue` mechanism provides fine-grained control over message redelivery within a consumer without requiring a separate retry topic. Quorum queues provide durability guarantees appropriate for a pipeline where losing observations would degrade detection quality. RabbitMQ 4.3 (released April 2026) reduced per-message memory overhead for quorum queues by approximately 50% via a compact packed integer representation, improving the economics of running quorum queues at growth stage.
 
-The NestJS integration story is materially better with RabbitMQ. The `@golevelup/nestjs-rabbitmq` package provides declarative queue and exchange binding via decorators, DLQ configuration, prefetch control, and nack-with-requeue handling, eliminating the boilerplate that would otherwise be required to wire consumers to queues. The `@nestjs/microservices` package includes RabbitMQ as a native transport. Python ML workers connect via the `aio-pika` library, which is the de facto async RabbitMQ client for Python.
+The NestJS integration story is materially better with RabbitMQ. A thin `RabbitmqService` wrapping `amqplib` directly provides exchange/queue assertion, per-worker consumer channels, prefetch control, and nack-with-requeue handling, while keeping the dependency tree clean and avoiding version-conflict issues introduced by third-party NestJS RabbitMQ wrappers. Python ML workers connect via the `aio-pika` library, which is the de facto async RabbitMQ client for Python.
 
 There is one genuine capability gap: Kafka's log retention and consumer group replay. Kafka retains messages as an immutable ordered log; any consumer can re-read from any offset at any time, enabling reprocessing of historical events when a model or algorithm changes. RabbitMQ does not retain messages after they are acknowledged. This is the canonical argument for choosing Kafka in a detection pipeline.
 
@@ -36,7 +36,7 @@ The four scaling stages are:
 | 3 (Scale) | < 50M events/day | RabbitMQ Streams for high-throughput paths |
 | 4 (Hyperscale) | > 50M events/day | Evaluate Kafka for streaming; retain RabbitMQ for routing |
 
-Use `@golevelup/nestjs-rabbitmq` for declarative consumer registration and DLQ configuration in all NestJS workers. Use `aio-pika` for Python ML workers.
+Use a custom `RabbitmqService` (wrapping `amqplib` directly) for connection management, exchange/queue topology, publisher channel, and consumer channel factory in all NestJS workers. Workers implement `OnModuleInit` to start consuming with per-channel prefetch. Use `aio-pika` for Python ML workers.
 
 ## Consequences
 
@@ -44,7 +44,7 @@ Use `@golevelup/nestjs-rabbitmq` for declarative consumer registration and DLQ c
 
 - RabbitMQ's topic exchange routing, per-queue DLQ configuration, and nack-with-requeue control map directly to the pipeline's 10+ queue topology without custom routing code.
 - The single-node MVP configuration is operationally simple: one process, no distributed coordination, no partition planning, no consumer group offset management.
-- `@golevelup/nestjs-rabbitmq` provides first-class NestJS integration with declarative queue/exchange binding, reducing boilerplate and keeping consumer definitions close to the business logic they implement.
+- The custom `RabbitmqService` (wrapping `amqplib`) keeps the dependency tree clean, avoids peer-dependency version conflicts, and provides the same queue/exchange binding and prefetch control without third-party wrappers.
 - RabbitMQ 4.3 quorum queue memory reduction (~50% per-message overhead) makes the Stage 2 cluster configuration more economical than it would have been under earlier versions.
 - Operational familiarity with a single broker across all three pre-hyperscale stages reduces cognitive overhead and onboarding cost for new contributors.
 

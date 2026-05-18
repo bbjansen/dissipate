@@ -7,6 +7,7 @@ export interface ObservationPayload {
   collector_trust_score: number;
   tier: 'tier2' | 'tier3';
   observed_at: string; // ISO 8601
+  obs_type: string;    // 'post' | 'reply' | 'repost' | 'quote' | 'comment'
 
   text_hash: string | null;
   text_length: number | null;

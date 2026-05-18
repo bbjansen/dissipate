@@ -16,7 +16,7 @@ export const sentimentLabelEnum = pgEnum('sentiment_label', [
 ]);
 
 export const campaignStatusEnum = pgEnum('campaign_status', [
-  'detected', 'under_review', 'confirmed', 'disputed',
+  'candidate', 'detected', 'under_review', 'confirmed', 'disputed',
   'superseded', 'retracted', 'archived',
 ]);
 

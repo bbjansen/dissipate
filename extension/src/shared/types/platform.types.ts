@@ -33,6 +33,6 @@ export interface SelectorValidationResult {
   feed_found: boolean;
   posts_found_count: number;
   fields_matched: Record<string, boolean>;
-  first_failure?: string;
+  first_failure: string | null;
   validated_at: string;
 }

@@ -9,7 +9,7 @@
     "exactOptionalPropertyTypes": true,
     "types": ["chrome"],
     "outDir": "build",
-    "rootDir": "src",
+    "rootDir": ".",
     "sourceMap": true,
     "skipLibCheck": true
   },

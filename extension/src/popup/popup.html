@@ -5,35 +5,503 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dissipate</title>
   <style>
-    body { font-family: system-ui, sans-serif; width: 320px; padding: 16px; margin: 0; color: #1a1a2e; background: #f8f9fa; }
-    h1 { font-size: 18px; margin: 0 0 12px; }
-    .tier-card { border: 2px solid #dee2e6; border-radius: 8px; padding: 12px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.15s; }
-    .tier-card.selected { border-color: #4361ee; background: #eef2ff; }
-    .tier-card h3 { margin: 0 0 4px; font-size: 14px; }
-    .tier-card p { margin: 0; font-size: 12px; color: #6c757d; }
-    #status { font-size: 12px; color: #198754; margin-top: 8px; display: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      width: 360px;
+      min-height: 480px;
+      background: #f8f9fa;
+      color: #1a1a2e;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────── */
+    .header {
+      background: #1a1a2e;
+      color: #ffffff;
+      padding: 14px 16px 0;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .header h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .header .version {
+      font-size: 11px;
+      color: #8b8fa3;
+      font-weight: 400;
+    }
+
+    /* ── Tabs ──────────────────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      gap: 0;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 8px 0;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: #8b8fa3;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .tab:hover { color: #c0c4d6; }
+
+    .tab.active {
+      color: #ffffff;
+      border-bottom-color: #4361ee;
+    }
+
+    /* ── Content area ─────────────────────────────────────────── */
+    .content {
+      padding: 16px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Stats grid ───────────────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: #ffffff;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .stat-card.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: #6c757d;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1a1a2e;
+      line-height: 1.2;
+    }
+
+    .stat-value.small {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .stat-value.accent { color: #4361ee; }
+    .stat-value.warning { color: #e07c24; }
+    .stat-value.danger { color: #dc2626; }
+
+    /* ── Section headings ─────────────────────────────────────── */
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #6c757d;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 8px;
+      margin-top: 8px;
+    }
+
+    /* ── Platforms list ────────────────────────────────────────── */
+    .platform-list {
+      background: #ffffff;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .platform-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+
+    .platform-row + .platform-row {
+      border-top: 1px solid #f0f0f0;
+    }
+
+    .platform-name {
+      font-weight: 500;
+      color: #1a1a2e;
+    }
+
+    .platform-count {
+      font-weight: 600;
+      color: #4361ee;
+      font-size: 12px;
+    }
+
+    .empty-state {
+      padding: 12px;
+      text-align: center;
+      color: #adb5bd;
+      font-size: 12px;
+    }
+
+    /* ── Sync status bar ──────────────────────────────────────── */
+    .sync-bar {
+      background: #ffffff;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+    }
+
+    .sync-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .sync-label { color: #6c757d; }
+
+    .sync-value {
+      font-weight: 500;
+      color: #1a1a2e;
+    }
+
+    .sync-value.ok { color: #198754; }
+    .sync-value.pending { color: #e07c24; }
+
+    .sync-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .sync-dot.green { background: #198754; }
+    .sync-dot.yellow { background: #e07c24; }
+    .sync-dot.gray { background: #adb5bd; }
+
+    /* ── Settings ─────────────────────────────────────────────── */
+    .settings-section {
+      margin-bottom: 16px;
+    }
+
+    .settings-section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #6c757d;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 8px;
+    }
+
+    /* ── Tier cards ────────────────────────────────────────────── */
+    .tier-card {
+      background: #ffffff;
+      border: 2px solid #e9ecef;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .tier-card:hover { border-color: #c5cad4; }
+
+    .tier-card.selected {
+      border-color: #4361ee;
+      background: #f0f3ff;
+    }
+
+    .tier-card h3 {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .tier-card p {
+      font-size: 11px;
+      color: #6c757d;
+      line-height: 1.4;
+    }
+
+    /* ── Form fields ──────────────────────────────────────────── */
+    .field-group {
+      background: #ffffff;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      color: #6c757d;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 6px 8px;
+      font-size: 13px;
+      font-family: inherit;
+      border: 1px solid #dee2e6;
+      border-radius: 4px;
+      background: #f8f9fa;
+      color: #1a1a2e;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field-input:focus {
+      border-color: #4361ee;
+      background: #ffffff;
+    }
+
+    .field-input.readonly {
+      background: #e9ecef;
+      color: #6c757d;
+      cursor: default;
+    }
+
+    .field-value {
+      font-size: 12px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      color: #495057;
+      word-break: break-all;
+    }
+
+    /* ── Buttons ──────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+      width: 100%;
+    }
+
+    .btn-danger {
+      background: #dc2626;
+      color: #ffffff;
+    }
+
+    .btn-danger:hover { background: #b91c1c; }
+
+    .btn-primary {
+      background: #4361ee;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover { background: #3651d4; }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ── Status toast ─────────────────────────────────────────── */
+    .toast {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1a1a2e;
+      color: #ffffff;
+      font-size: 12px;
+      padding: 8px 16px;
+      border-radius: 6px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    .toast.visible { opacity: 1; }
+
+    /* ── Loading state ────────────────────────────────────────── */
+    .loading {
+      text-align: center;
+      padding: 32px 0;
+      color: #adb5bd;
+      font-size: 13px;
+    }
+
+    .loading-spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #e9ecef;
+      border-top-color: #4361ee;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      margin-bottom: 8px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
-  <h1>Dissipate</h1>
-  <p style="font-size:13px;margin-bottom:12px;">Choose how your observations are used:</p>
-
-  <div class="tier-card" id="tier-1" data-tier="1">
-    <h3>Tier 1 — Local Only</h3>
-    <p>All analysis stays on your device. No data leaves your browser. No account required.</p>
+  <!-- ── Header + Tabs ──────────────────────────────────────── -->
+  <div class="header">
+    <div class="header-top">
+      <h1>Dissipate</h1>
+      <span class="version" id="version-label">v0.1.0</span>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="dashboard">Dashboard</button>
+      <button class="tab" data-tab="settings">Settings</button>
+    </div>
   </div>
 
-  <div class="tier-card" id="tier-2" data-tier="2">
-    <h3>Tier 2 — Server Sync</h3>
-    <p>Pseudonymized observations sync to Dissipate servers. Receive global campaign alerts. Account required.</p>
+  <div class="content">
+    <!-- ── Dashboard Tab ──────────────────────────────────────── -->
+    <div class="tab-panel active" id="panel-dashboard">
+      <div id="dashboard-loading" class="loading">
+        <div class="loading-spinner"></div>
+        <div>Loading stats...</div>
+      </div>
+
+      <div id="dashboard-content" style="display:none;">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total Collected</div>
+            <div class="stat-value accent" id="stat-total">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Today</div>
+            <div class="stat-value" id="stat-today">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">This Week</div>
+            <div class="stat-value" id="stat-week">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Alerts (24h)</div>
+            <div class="stat-value" id="stat-alerts">0</div>
+          </div>
+        </div>
+
+        <div class="section-title">Top Platforms</div>
+        <div class="platform-list" id="platform-list">
+          <div class="empty-state">No observations yet</div>
+        </div>
+
+        <div class="section-title">Sync Status</div>
+        <div class="sync-bar">
+          <div class="sync-row">
+            <span class="sync-label">Status</span>
+            <span class="sync-value" id="sync-status">
+              <span class="sync-dot gray"></span>Idle
+            </span>
+          </div>
+          <div class="sync-row" style="margin-top:6px;">
+            <span class="sync-label">Last sync</span>
+            <span class="sync-value" id="sync-last-time">Never</span>
+          </div>
+          <div class="sync-row" style="margin-top:6px;">
+            <span class="sync-label">Pending</span>
+            <span class="sync-value" id="sync-pending">0 observations</span>
+          </div>
+        </div>
+
+        <div class="section-title">Current Tier</div>
+        <div class="sync-bar">
+          <div class="sync-row">
+            <span class="sync-label">Active tier</span>
+            <span class="sync-value accent" id="current-tier">Tier 1 -- Local Only</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Settings Tab ───────────────────────────────────────── -->
+    <div class="tab-panel" id="panel-settings">
+      <div class="settings-section">
+        <div class="settings-section-title">Privacy Tier</div>
+        <div class="tier-card" id="tier-1" data-tier="1">
+          <h3>Tier 1 -- Local Only</h3>
+          <p>All analysis stays on your device. No data leaves your browser. No account required.</p>
+        </div>
+        <div class="tier-card" id="tier-2" data-tier="2">
+          <h3>Tier 2 -- Server Sync</h3>
+          <p>Pseudonymized observations sync to Dissipate servers. Receive global campaign alerts.</p>
+        </div>
+        <div class="tier-card" id="tier-3" data-tier="3">
+          <h3>Tier 3 -- Anonymous Contribution</h3>
+          <p>Only aggregated signals leave your device. Individual observations never transmitted.</p>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">API Configuration</div>
+        <div class="field-group">
+          <label class="field-label" for="api-url-input">API Base URL</label>
+          <input type="url" id="api-url-input" class="field-input" placeholder="http://localhost:3000" />
+        </div>
+        <button class="btn btn-primary" id="save-api-url" style="margin-bottom:8px;">Save URL</button>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Collector Identity</div>
+        <div class="field-group">
+          <label class="field-label">Collector Hash (read-only)</label>
+          <div class="field-value" id="collector-hash-display">Not configured</div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Data Management</div>
+        <button class="btn btn-danger" id="clear-data-btn">Clear All Local Data</button>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">About</div>
+        <div class="field-group">
+          <label class="field-label">Extension Version</label>
+          <div class="field-value" id="about-version">0.1.0</div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <div class="tier-card" id="tier-3" data-tier="3">
-    <h3>Tier 3 — Anonymous Contribution</h3>
-    <p>Only aggregated signals leave your device. Individual observations never transmitted. Account required.</p>
-  </div>
+  <!-- ── Toast notification ───────────────────────────────────── -->
+  <div class="toast" id="toast"></div>
 
-  <div id="status">Saved.</div>
   <script type="module" src="popup.ts"></script>
 </body>
 </html>

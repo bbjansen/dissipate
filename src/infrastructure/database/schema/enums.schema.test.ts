@@ -25,9 +25,9 @@ describe('enum schemas', () => {
     ]);
   });
 
-  it('campaignStatusEnum contains all 7 campaign status values', () => {
+  it('campaignStatusEnum contains all 8 campaign status values', () => {
     expect(campaignStatusEnum.enumValues).toEqual([
-      'detected', 'under_review', 'confirmed', 'disputed',
+      'candidate', 'detected', 'under_review', 'confirmed', 'disputed',
       'superseded', 'retracted', 'archived',
     ]);
   });

@@ -1,7 +1,7 @@
 // tests/unit/enterprise/enterprise-campaign.controller.spec.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
-import { EnterpriseCampaignController } from '../../../apps/api/src/app/modules/enterprise/enterprise-campaign.controller';
+import { EnterpriseCampaignController } from '../../../src/app/modules/enterprise/enterprise-campaign.controller';
 
 const mockCampaignRepo = {
   findAll: vi.fn(),

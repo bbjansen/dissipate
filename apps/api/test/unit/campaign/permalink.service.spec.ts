@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as crypto from 'crypto';
 import { NotFoundException } from '@nestjs/common';
-import { PermalinkService } from '../../../apps/api/src/app/modules/dashboard/campaign/permalink.service';
+import { PermalinkService } from '../../../src/app/modules/dashboard/campaign/permalink.service';
 
 const mockDb = {
   findCampaignById: vi.fn(),

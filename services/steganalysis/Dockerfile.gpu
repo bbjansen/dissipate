@@ -1,0 +1,35 @@
+# SteganalysisWorker — GPU variant (CUDA 12.1)
+FROM nvidia/cuda:12.1.0-runtime-ubuntu22.04 AS base
+
+ENV DEBIAN_FRONTEND=noninteractive
+WORKDIR /app
+
+# Install Python 3.11 and system dependencies
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        software-properties-common && \
+    add-apt-repository ppa:deadsnakes/ppa && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
+        python3.11 python3.11-venv python3.11-dev python3-pip \
+        libgl1-mesa-glx libglib2.0-0 && \
+    rm -rf /var/lib/apt/lists/* && \
+    update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.11 1 && \
+    update-alternatives --install /usr/bin/python python /usr/bin/python3.11 1
+
+# Install shared package
+COPY ../shared /app/shared
+COPY stego/pyproject.toml /app/stego/
+COPY stego/src /app/stego/src
+COPY stego/models /app/stego/models
+
+RUN pip install --no-cache-dir /app/stego[dev] && \
+    pip install --no-cache-dir /app/shared 2>/dev/null || true
+
+ENV PYTHONPATH="/app/stego/src:/app"
+ENV PYTHONUNBUFFERED=1
+ENV STEGO_MODEL_PATH="/app/stego/models/stego_efficientnet.pt"
+ENV NVIDIA_VISIBLE_DEVICES=all
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+CMD ["python", "-m", "stego_worker"]

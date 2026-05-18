@@ -1,0 +1,1 @@
+export const SCORE_PUSH_GATEWAY = Symbol('SCORE_PUSH_GATEWAY');

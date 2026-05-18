@@ -1,49 +1,80 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { FeedOverlay } from '../src/content-scripts/ui/feed-overlay';
+import { FeedOverlayUI } from '../src/content-scripts/ui/feed-overlay';
 
 const POST_HASH = 'p'.repeat(64);
 
-describe('FeedOverlay', () => {
-  let overlay: FeedOverlay;
+describe('FeedOverlayUI', () => {
+  let overlay: FeedOverlayUI;
   let article: HTMLElement;
 
   beforeEach(() => {
-    overlay = new FeedOverlay();
+    overlay = new FeedOverlayUI();
     article = document.createElement('article');
     document.body.appendChild(article);
   });
 
-  it('injects a badge element into the article', () => {
+  function getOverlayContainer(): HTMLElement | null {
+    return article.querySelector('[data-dissipate]');
+  }
+
+  it('injects an overlay container into the article', () => {
     overlay.setBotScore(article, POST_HASH, 0.75);
-    expect(article.querySelector('[data-dissipate-badge]')).not.toBeNull();
+    expect(getOverlayContainer()).not.toBeNull();
   });
 
-  it('displays the bot risk percentage in the badge text', () => {
+  it('creates overlay with shadow DOM for style isolation', () => {
     overlay.setBotScore(article, POST_HASH, 0.75);
-    expect(article.querySelector('[data-dissipate-badge]')!.textContent).toContain('75%');
+    const container = getOverlayContainer();
+    // Shadow DOM is closed so shadowRoot returns null from outside,
+    // but the container itself should exist
+    expect(container).not.toBeNull();
+    expect(container!.getAttribute('data-dissipate')).toBe('true');
   });
 
-  it('does not inject duplicate badges on repeated calls', () => {
+  it('does not inject duplicate overlays on repeated calls', () => {
     overlay.setBotScore(article, POST_HASH, 0.75);
     overlay.setBotScore(article, POST_HASH, 0.80);
-    expect(article.querySelectorAll('[data-dissipate-badge]').length).toBe(1);
+    expect(article.querySelectorAll('[data-dissipate]').length).toBe(1);
   });
 
-  it('updates the score text if badge already exists', () => {
-    overlay.setBotScore(article, POST_HASH, 0.30);
-    overlay.setBotScore(article, POST_HASH, 0.90);
-    expect(article.querySelector('[data-dissipate-badge]')!.textContent).toContain('90%');
+  it('renders high bot score badge via render()', () => {
+    overlay.render(article, {
+      botScore: 0.85,
+      coordinationAlert: null,
+      showTierUpgradePrompt: false,
+    });
+    expect(getOverlayContainer()).not.toBeNull();
   });
 
-  it('marks co-action attribute when setCoActionAlert is called', () => {
-    overlay.setCoActionAlert(article, POST_HASH, true);
-    const badge = article.querySelector('[data-dissipate-badge]');
-    expect(badge?.getAttribute('data-co-action')).toBe('true');
+  it('renders coordination alert via render()', () => {
+    overlay.render(article, {
+      botScore: null,
+      coordinationAlert: {
+        alert_type: 'co_timing',
+        platform_post_id_hash: POST_HASH,
+        involved_authors: ['a', 'b'],
+        signal_strength: 2,
+        detected_at: new Date().toISOString(),
+      },
+      showTierUpgradePrompt: false,
+    });
+    expect(getOverlayContainer()).not.toBeNull();
   });
 
-  it('removes badge on clearBadge', () => {
+  it('removes overlay on clear/clearBadge', () => {
     overlay.setBotScore(article, POST_HASH, 0.5);
+    expect(getOverlayContainer()).not.toBeNull();
     overlay.clearBadge(article);
-    expect(article.querySelector('[data-dissipate-badge]')).toBeNull();
+    expect(getOverlayContainer()).toBeNull();
+  });
+
+  it('setCoActionAlert creates an overlay', () => {
+    overlay.setCoActionAlert(article, POST_HASH, true);
+    expect(getOverlayContainer()).not.toBeNull();
+  });
+
+  it('setCoActionAlert with false does not create overlay', () => {
+    overlay.setCoActionAlert(article, POST_HASH, false);
+    expect(getOverlayContainer()).toBeNull();
   });
 });

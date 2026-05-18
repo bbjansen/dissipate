@@ -4,6 +4,11 @@ import { FLTrustService, FeatureVector } from '../../src/trust-scoring/fltrust.s
 import { FLDetectorService } from '../../src/trust-scoring/fldetector.service';
 import { ObservationPayload } from '../../src/common/observation-payload.interface';
 
+const mockRabbitmq = {
+  createConsumerChannel: vi.fn(),
+  publishToExchange: vi.fn(),
+} as any;
+
 // Minimal mock of the repository
 const mockGetCollector = vi.fn();
 const mockGetCentroid = vi.fn();
@@ -29,6 +34,7 @@ function makePayload(): ObservationPayload {
     collector_trust_score: 0.7,
     tier: 'tier2',
     observed_at: '2026-05-17T10:00:00Z',
+    obs_type: 'post',
     text_hash: null, text_length: 100, text_excerpt: 'hello', language: 'en',
     likes: 10, reposts: 2, replies: 1, quotes: 0, views: 200,
     hashtags: [], urls: [],
@@ -50,7 +56,7 @@ describe('TrustScoringWorker', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    worker = new TrustScoringWorker(mockRepo, new FLTrustService(), new FLDetectorService());
+    worker = new TrustScoringWorker(mockRepo, new FLTrustService(), new FLDetectorService(), mockRabbitmq);
   });
 
   it('calls updateCollector with a trust score between 0 and 1', async () => {
@@ -95,6 +101,31 @@ describe('TrustScoringWorker', () => {
     await worker.handleTrustScore(makePayload());
 
     expect(mockQuarantineCollector).toHaveBeenCalledWith('c1', expect.any(String));
+  });
+
+  it('does NOT quarantine a fresh collector with DB-default acceptance_rate', async () => {
+    // Regression: acceptance_rate defaulted to 0 in the schema, which caused
+    // immediate quarantine because 0.1 * trustSignal + 0.9 * 0 < 0.02
+    // for any trustSignal below 0.2. Schema default is now 0.5.
+    mockGetCollector.mockResolvedValue({
+      acceptance_rate: 0.5,       // schema default (was 0, causing quarantine)
+      consistency_score: 0.5,
+      freshness_score: 0.5,
+      unique_observation_ratio: 0.5,
+      cross_validation_bonus: 0,
+      days_since_last_contribution: 0,
+      consecutive_anomalies: 0,
+      days_below_threshold: 0,
+    });
+    mockGetCentroid.mockResolvedValue(makeCentroid());
+    mockGetHistory.mockResolvedValue([]);
+    mockUpdateCollector.mockResolvedValue(undefined);
+
+    await worker.handleTrustScore(makePayload());
+
+    expect(mockQuarantineCollector).not.toHaveBeenCalled();
+    const call = mockUpdateCollector.mock.calls[0][0] as { acceptance_rate: number };
+    expect(call.acceptance_rate).toBeGreaterThan(0.02);
   });
 
   it('does NOT call quarantineCollector when trust_score is healthy', async () => {

@@ -2,6 +2,7 @@ import type { CampaignState } from '@/features/campaigns/campaign.types'
 import clsx from 'clsx'
 
 const STATE_CONFIG: Record<CampaignState, { label: string; cls: string }> = {
+  candidate:    { label: 'Candidate',    cls: 'bg-slate-500' },
   detected:     { label: 'Detected',     cls: 'bg-blue-500' },
   under_review: { label: 'Under Review', cls: 'bg-amber-500' },
   confirmed:    { label: 'Confirmed',    cls: 'bg-green-500' },

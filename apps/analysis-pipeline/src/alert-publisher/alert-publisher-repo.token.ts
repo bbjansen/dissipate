@@ -1,0 +1,1 @@
+export const ALERT_PUBLISHER_REPO = Symbol('ALERT_PUBLISHER_REPO');

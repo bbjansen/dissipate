@@ -1,0 +1,393 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""CognitiveWorker — LLM enrichment pipeline per spec section 2.5 / 5."""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+from datetime import datetime, timezone
+from typing import Optional
+
+import aio_pika
+import asyncpg
+import redis.asyncio as redis
+import structlog
+
+from shared.config import get_database_url, get_rabbitmq_url
+from shared.db import create_pool
+from shared.events import AnalysisReadyMessage, FeatureCompletedEvent
+
+from .llm import LLMProvider, create_provider
+from .llm.provider import LLMProviderError
+from .schema import SchemaValidationError, validate_enrichment
+
+log = structlog.get_logger()
+
+BATCH_SIZE = int(os.environ.get("COGNITIVE_BATCH_SIZE", "20"))
+BATCH_TIMEOUT_S = float(os.environ.get("COGNITIVE_BATCH_TIMEOUT_S", "5.0"))
+REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379")
+CACHE_TTL_DEFAULT = 24 * 3600          # 24 hours
+CACHE_TTL_HIGH_CONFIDENCE = 72 * 3600  # 72 hours
+TRUST_SCORE_THRESHOLD = 0.1
+MIN_TEXT_LENGTH = 10
+
+# --------------------------------------------------------------------------
+# Columns that need to exist in the observations table
+# --------------------------------------------------------------------------
+_ENRICHMENT_COLUMNS = [
+    ("narrative_category", "text"),
+    ("emotional_valence", "text"),
+    ("tone_labels", "text[]"),
+    ("authenticity_signals", "text[]"),
+    ("key_claims", "text[]"),
+    ("llm_enriched_at", "timestamptz"),
+    ("llm_provider", "text"),
+]
+
+
+async def _ensure_enrichment_columns(pool: asyncpg.Pool) -> None:
+    """Add LLM enrichment columns to observations if they don't exist."""
+    async with pool.acquire() as conn:
+        for col_name, col_type in _ENRICHMENT_COLUMNS:
+            await conn.execute(
+                f"""
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM information_schema.columns
+                        WHERE table_name = 'observations'
+                          AND column_name = '{col_name}'
+                    ) THEN
+                        ALTER TABLE observations ADD COLUMN {col_name} {col_type};
+                    END IF;
+                END $$;
+                """
+            )
+    log.info("enrichment_columns_ensured")
+
+
+class CognitiveWorker:
+    """Batched LLM enrichment worker.
+
+    Accumulates messages up to ``BATCH_SIZE`` or ``BATCH_TIMEOUT_S``,
+    then processes them in parallel through the configured LLM provider.
+    """
+
+    def __init__(self) -> None:
+        self._pool: Optional[asyncpg.Pool] = None
+        self._connection: Optional[aio_pika.abc.AbstractRobustConnection] = None
+        self._channel: Optional[aio_pika.abc.AbstractChannel] = None
+        self._publish_channel: Optional[aio_pika.abc.AbstractChannel] = None
+        self._exchange: Optional[aio_pika.abc.AbstractExchange] = None
+        self._redis: Optional[redis.Redis] = None
+        self._provider: Optional[LLMProvider] = None
+        self._shutdown_event = asyncio.Event()
+
+        # Batching state
+        self._batch: list[AnalysisReadyMessage] = []
+        self._batch_lock = asyncio.Lock()
+        self._flush_task: Optional[asyncio.Task] = None
+
+    # ------------------------------------------------------------------
+    # Lifecycle
+    # ------------------------------------------------------------------
+
+    async def start(self) -> None:
+        import signal
+
+        structlog.configure(
+            processors=[
+                structlog.contextvars.merge_contextvars,
+                structlog.processors.add_log_level,
+                structlog.processors.TimeStamper(fmt="iso"),
+                structlog.dev.ConsoleRenderer(),
+            ],
+            wrapper_class=structlog.make_filtering_bound_logger(0),
+        )
+
+        loop = asyncio.get_running_loop()
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            loop.add_signal_handler(sig, self._shutdown_event.set)
+
+        log.info("cognitive_worker_starting")
+
+        self._pool = await create_pool(get_database_url(), min_size=2, max_size=10)
+        await _ensure_enrichment_columns(self._pool)
+
+        self._redis = redis.from_url(REDIS_URL, decode_responses=True)
+        self._provider = create_provider()
+
+        self._connection = await aio_pika.connect_robust(get_rabbitmq_url())
+
+        # Consumer channel
+        self._channel = await self._connection.channel()
+        await self._channel.set_qos(prefetch_count=5)
+        queue = await self._channel.declare_queue(
+            "q.feature.cognitive", durable=True, passive=True
+        )
+        await queue.consume(self._on_message)
+
+        # Publisher channel
+        self._publish_channel = await self._connection.channel()
+        self._exchange = await self._publish_channel.declare_exchange(
+            "analysis.complete", aio_pika.ExchangeType.TOPIC, durable=True
+        )
+
+        # Start the periodic batch flush task
+        self._flush_task = asyncio.create_task(self._batch_flush_loop())
+
+        log.info("cognitive_worker_ready")
+        await self._shutdown_event.wait()
+        await self._shutdown()
+
+    async def _shutdown(self) -> None:
+        log.info("cognitive_worker_shutting_down")
+
+        if self._flush_task and not self._flush_task.done():
+            self._flush_task.cancel()
+            try:
+                await self._flush_task
+            except asyncio.CancelledError:
+                pass
+
+        # Flush remaining batch
+        if self._batch:
+            await self._process_batch(list(self._batch))
+            self._batch.clear()
+
+        if self._provider:
+            await self._provider.close()
+        if self._redis:
+            await self._redis.aclose()
+        if self._connection and not self._connection.is_closed:
+            await self._connection.close()
+        if self._pool:
+            await self._pool.close()
+
+        log.info("cognitive_worker_shutdown_complete")
+
+    # ------------------------------------------------------------------
+    # Message ingestion + batching
+    # ------------------------------------------------------------------
+
+    async def _on_message(self, message: aio_pika.IncomingMessage) -> None:
+        async with message.process(requeue=True):
+            try:
+                msg = AnalysisReadyMessage.model_validate_json(message.body)
+            except Exception:
+                log.warning("invalid_message", body=message.body[:200])
+                return
+
+            if "cognitive" not in msg.analysis_stages:
+                return
+
+            batch_to_process: list[AnalysisReadyMessage] | None = None
+            async with self._batch_lock:
+                self._batch.append(msg)
+                if len(self._batch) >= BATCH_SIZE:
+                    batch_to_process = list(self._batch)
+                    self._batch.clear()
+
+            if batch_to_process is not None:
+                await self._process_batch(batch_to_process)
+
+    async def _batch_flush_loop(self) -> None:
+        """Periodically flush the batch on timeout."""
+        while not self._shutdown_event.is_set():
+            await asyncio.sleep(BATCH_TIMEOUT_S)
+            async with self._batch_lock:
+                if self._batch:
+                    batch = list(self._batch)
+                    self._batch.clear()
+                else:
+                    continue
+            await self._process_batch(batch)
+
+    # ------------------------------------------------------------------
+    # Batch processing
+    # ------------------------------------------------------------------
+
+    async def _process_batch(self, batch: list[AnalysisReadyMessage]) -> None:
+        log.info("processing_batch", size=len(batch))
+        tasks = [self._process_single(msg) for msg in batch]
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def _process_single(self, msg: AnalysisReadyMessage) -> None:
+        logger = log.bind(
+            observation_id=msg.observation_id,
+            platform=msg.platform,
+            trace_id=msg.trace_id,
+        )
+
+        # Step 2: Fetch observation data
+        row = await self._fetch_observation(msg.observation_id)
+        if row is None:
+            logger.warning("observation_not_found")
+            await self._publish_completion(msg, success=False, error="observation_not_found")
+            return
+
+        text_excerpt = row["text_excerpt"]
+        text_length = row["text_length"]
+        text_hash = row["text_hash"]
+        language = row["language"] or "und"
+
+        # Step 4: Trust gate
+        if text_excerpt is None or text_length < MIN_TEXT_LENGTH:
+            logger.info("trust_gate_skipped", reason="text_too_short_or_none")
+            await self._publish_completion(msg, success=True)
+            return
+
+        # Step 3: Content-hash dedup cache
+        cache_key = f"llm_enrich:{text_hash}"
+        cached = await self._redis.get(cache_key)
+        if cached:
+            logger.info("cache_hit", text_hash=text_hash)
+            enrichment = json.loads(cached)
+            await self._update_observation(msg.observation_id, enrichment)
+            await self._publish_completion(msg, success=True)
+            return
+
+        # Step 5-6: Call LLM with sanitized input
+        try:
+            enrichment = await self._provider.enrich(text_excerpt, language)
+        except LLMProviderError as exc:
+            logger.warning("llm_call_failed", error=str(exc))
+            await self._publish_completion(msg, success=False, error=str(exc))
+            return
+
+        # Step 9: Validate against schema
+        try:
+            enrichment = validate_enrichment(enrichment)
+        except SchemaValidationError as exc:
+            logger.warning("schema_validation_failed", error=str(exc))
+            await self._publish_completion(msg, success=False, error=str(exc))
+            return
+
+        # Step 10: Update observations
+        await self._update_observation(msg.observation_id, enrichment)
+
+        # Step 11: Cache result
+        confidence = self._assess_confidence(enrichment)
+        ttl = CACHE_TTL_HIGH_CONFIDENCE if confidence >= 0.8 else CACHE_TTL_DEFAULT
+        await self._redis.setex(cache_key, ttl, json.dumps(enrichment))
+
+        # Step 12: Publish completion
+        await self._publish_completion(msg, success=True)
+        logger.info("enrichment_complete")
+
+    # ------------------------------------------------------------------
+    # Database operations
+    # ------------------------------------------------------------------
+
+    async def _fetch_observation(self, observation_id: str) -> Optional[dict]:
+        async with self._pool.acquire() as conn:
+            row = await conn.fetchrow(
+                """
+                SELECT text_excerpt, text_length, text_hash, language,
+                       platform_author_id, platform_post_id
+                FROM observations
+                WHERE observation_id = $1
+                """,
+                observation_id,
+            )
+        if row is None:
+            return None
+        return dict(row)
+
+    async def _update_observation(
+        self, observation_id: str, enrichment: dict
+    ) -> None:
+        async with self._pool.acquire() as conn:
+            await conn.execute(
+                """
+                UPDATE observations
+                SET cc_who       = $2,
+                    cc_whom      = $3,
+                    cc_citing    = $4,
+                    cc_sentiment = $5,
+                    narrative_category   = $6,
+                    emotional_valence    = $7,
+                    tone_labels          = $8,
+                    authenticity_signals = $9,
+                    key_claims           = $10,
+                    llm_enriched_at      = $11,
+                    llm_provider         = $12
+                WHERE observation_id = $1
+                """,
+                observation_id,
+                enrichment.get("cc_who", ""),
+                enrichment.get("cc_about_whom", ""),
+                enrichment.get("cc_citing", ""),
+                enrichment.get("cc_sentiment", "neutral"),
+                enrichment.get("narrative_category", "other"),
+                enrichment.get("emotional_valence", "neutral"),
+                enrichment.get("tone_labels", []),
+                enrichment.get("authenticity_signals", []),
+                enrichment.get("key_claims", []),
+                datetime.now(timezone.utc),
+                self._provider.__class__.__name__,
+            )
+
+    # ------------------------------------------------------------------
+    # Completion publishing
+    # ------------------------------------------------------------------
+
+    async def _publish_completion(
+        self,
+        msg: AnalysisReadyMessage,
+        success: bool,
+        error: Optional[str] = None,
+    ) -> None:
+        event = FeatureCompletedEvent(
+            observation_id=msg.observation_id,
+            worker="cognitive",
+            platform=msg.platform,
+            completed_at=datetime.now(timezone.utc),
+            success=success,
+            error_message=error,
+        )
+        routing_key = f"{msg.platform}.cognitive_done"
+        await self._exchange.publish(
+            aio_pika.Message(
+                body=event.model_dump_json().encode(),
+                content_type="application/json",
+                delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+            ),
+            routing_key=routing_key,
+        )
+
+    # ------------------------------------------------------------------
+    # Confidence assessment
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _assess_confidence(enrichment: dict) -> float:
+        """Heuristic confidence score based on enrichment completeness.
+
+        Returns a float 0.0-1.0 indicating how confident we are in the
+        enrichment result. Used to determine cache TTL.
+        """
+        score = 0.0
+        # Category is not "other"
+        if enrichment.get("narrative_category") != "other":
+            score += 0.2
+        # Sentiment is not "mixed" (more decisive)
+        if enrichment.get("cc_sentiment") != "mixed":
+            score += 0.1
+        # Has at least one key claim
+        if enrichment.get("key_claims"):
+            score += 0.2
+        # Has specific cc_who
+        if enrichment.get("cc_who"):
+            score += 0.15
+        # Has specific cc_what
+        if enrichment.get("cc_what"):
+            score += 0.15
+        # Has authenticity signals
+        if enrichment.get("authenticity_signals"):
+            score += 0.1
+        # Has tone labels beyond just "informational"
+        tones = enrichment.get("tone_labels", [])
+        if tones and tones != ["informational"]:
+            score += 0.1
+        return min(score, 1.0)

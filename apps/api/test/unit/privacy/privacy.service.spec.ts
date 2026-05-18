@@ -1,6 +1,6 @@
 // tests/unit/privacy/privacy.service.spec.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { PrivacyService } from '../../../apps/api/src/app/modules/privacy/privacy.service';
+import { PrivacyService } from '../../../src/app/modules/privacy/privacy.service';
 
 const mockDb = {
   findByPseudonym: vi.fn(),

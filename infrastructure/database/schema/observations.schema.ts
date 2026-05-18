@@ -49,7 +49,8 @@ export const observations = pgTable('observations', {
   platform_data:      jsonb('platform_data').default(sql`'{}'`),
 }, (table) => ({
   pk:                primaryKey({ columns: [table.observation_id, table.observed_at] }),
-  platformPostUq:    uniqueIndex('uq_observations_platform_post').on(table.platform, table.platform_post_id),
+  // TimescaleDB requires the partition key (observed_at) in all unique indexes
+  platformPostUq:    uniqueIndex('uq_observations_platform_post').on(table.platform, table.platform_post_id, table.observed_at),
   platformAuthorIdx: index('idx_obs_platform_author').on(table.platform, table.platform_author_id, table.observed_at),
-  textHashIdx:       index('idx_obs_text_hash').using('hash').on(table.text_hash),
+  textHashIdx:       index('idx_obs_text_hash').using('hash', table.text_hash),
 }));

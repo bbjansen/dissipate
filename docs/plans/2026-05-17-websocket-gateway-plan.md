@@ -6,7 +6,7 @@
 
 **Architecture:** A standalone NestJS microservice — no HTTP endpoints, no DB writes, no business logic. RabbitMQ messages enter via `@nestjs/microservices` RabbitMQ transport, are parsed and validated by `AlertMessageParser`, and are emitted to the correct `analyst:{analyst_id}` or `campaign:{campaign_id}` Socket.IO room by `FanOutEmitter`. The `@socket.io/redis-adapter` (`redis-ephemeral` instance) synchronises room fan-out across Kubernetes pods. Authentication is API-key-based, validated at the Socket.IO handshake via `AuthHandshakeGuard` before the connection enters any room.
 
-**Tech Stack:** NestJS 10, `@nestjs/websockets`, `socket.io` 4.x, `@socket.io/redis-adapter`, `redis` (node-redis v4), `@nestjs/microservices` (RabbitMQ transport), `@golevelup/nestjs-rabbitmq`, `class-validator`, `class-transformer`, `zod`, `lru-cache`, `drizzle-orm`, Vitest, `socket.io-client` (tests), `testcontainers` (integration tests)
+**Tech Stack:** NestJS 10, `@nestjs/websockets`, `socket.io` 4.x, `@socket.io/redis-adapter`, `redis` (node-redis v4), `amqplib` (via custom `RabbitmqService`), `class-validator`, `class-transformer`, `zod`, `lru-cache`, `drizzle-orm`, Vitest, `socket.io-client` (tests), `testcontainers` (integration tests)
 
 ---
 
@@ -97,7 +97,7 @@ AppModule
     "lint": "eslint src --ext .ts"
   },
   "dependencies": {
-    "@golevelup/nestjs-rabbitmq": "5.4.0",
+    "amqplib": "0.10.8",
     "@nestjs/common": "10.3.10",
     "@nestjs/core": "10.3.10",
     "@nestjs/microservices": "10.3.10",

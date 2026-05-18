@@ -1,13 +1,13 @@
 import { Module } from '@nestjs/common';
 import { DeduplicationWorker } from './deduplication.worker';
+import { DeduplicationRepoDrizzle } from './deduplication-repo.drizzle';
+import { DEDUPLICATION_REPO } from './deduplication-repo.token';
 
-/**
- * DeduplicationModule wires the worker.
- * The repository (DB adapter) is provided by the DatabaseModule
- * and must be registered in the root AnalysisPipelineModule.
- */
 @Module({
-  providers: [DeduplicationWorker],
+  providers: [
+    { provide: DEDUPLICATION_REPO, useClass: DeduplicationRepoDrizzle },
+    DeduplicationWorker,
+  ],
   exports: [DeduplicationWorker],
 })
 export class DeduplicationModule {}

@@ -1,5 +1,5 @@
-import { Module } from '@nestjs/common';
-import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
+import { Module, OnModuleInit, Logger } from '@nestjs/common';
+import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
 
 export const EXCHANGE_NAMES = {
   INGEST_RAW:        'ingest.raw',
@@ -13,111 +13,82 @@ export const EXCHANGE_NAMES = {
 } as const;
 
 export const QUEUE_NAMES = {
-  DEDUP:         'q.dedup',
-  TRUST_SCORE:   'q.trust_score',
-  ALERT_PUSH:    'q.alert.push',
-  QUARANTINE:    'q.quarantine',
+  DEDUP:             'q.dedup',
+  TRUST_SCORE:       'q.trust_score',
+  FEATURE_GRAPH:     'q.feature.graph',
+  FEATURE_TEMPORAL:  'q.feature.temporal',
+  FEATURE_COGNITIVE: 'q.feature.cognitive',
+  FEATURE_CLIP:      'q.feature.clip',
+  FEATURE_STEGO:     'q.feature.stego',
+  FEATURE_ML_SCORE:  'q.feature.ml_score',
+  ALERT_PUSH:        'q.alert.push',
+  QUARANTINE:        'q.quarantine',
 } as const;
 
 /**
- * Declares all exchanges and the three NestJS-owned queues with DLQ arguments.
- * Python workers declare their own queues at startup via aio-pika.
- *
- * All queues use quorum type for durability and x-delivery-limit enforcement.
- * Per-worker prefetch counts are set via named channels so each worker type
- * has independent flow control (spec §3.4):
- *   - DeduplicationWorker: prefetch 50
- *   - TrustScoringWorker:  prefetch 20
- *   - AlertPublisherWorker: prefetch 100
+ * Declares all exchanges and queues on startup via RabbitmqService.
+ * Quorum queues are used for durability and x-delivery-limit enforcement.
+ * Per-worker prefetch is configured by each worker's consumer channel.
  */
-@Module({
-  imports: [
-    RabbitMQModule.forRootAsync(RabbitMQModule, {
-      useFactory: () => ({
-        uri: process.env['RABBITMQ_URL'] ?? 'amqp://guest:guest@localhost:5672',
-        exchanges: [
-          { name: EXCHANGE_NAMES.INGEST_RAW,        type: 'topic',  options: { durable: true } },
-          { name: EXCHANGE_NAMES.INGEST_VALID,       type: 'topic',  options: { durable: true } },
-          { name: EXCHANGE_NAMES.ANALYSIS_FANOUT,    type: 'fanout', options: { durable: true } },
-          { name: EXCHANGE_NAMES.ANALYSIS_READY,     type: 'topic',  options: { durable: true } },
-          { name: EXCHANGE_NAMES.ANALYSIS_COMPLETE,  type: 'topic', options: { durable: true } },
-          { name: EXCHANGE_NAMES.ALERTS_TRIGGER,     type: 'topic', options: { durable: true } },
-          { name: EXCHANGE_NAMES.DLQ_QUARANTINE,     type: 'fanout', options: { durable: true } },
-          { name: EXCHANGE_NAMES.MODEL_EVENTS,       type: 'topic', options: { durable: true } },
-        ],
-        channels: {
-          'dedup-channel':  { prefetchCount: 50,  default: false },
-          'trust-channel':  { prefetchCount: 20,  default: false },
-          'alert-channel':  { prefetchCount: 100, default: false },
-        },
-        queues: [
-          {
-            name: QUEUE_NAMES.DEDUP,
-            options: {
-              durable: true,
-              arguments: {
-                'x-dead-letter-exchange': EXCHANGE_NAMES.DLQ_QUARANTINE,
-                'x-dead-letter-routing-key': `${QUEUE_NAMES.DEDUP}.dead`,
-                'x-message-ttl': 86400000,
-                'x-delivery-limit': 3,
-                'x-queue-type': 'quorum',
-              },
-            },
-            bindingOptions: {
-              exchange: EXCHANGE_NAMES.ANALYSIS_FANOUT,
-              routingKey: '',
-            },
-          },
-          {
-            name: QUEUE_NAMES.TRUST_SCORE,
-            options: {
-              durable: true,
-              arguments: {
-                'x-dead-letter-exchange': EXCHANGE_NAMES.DLQ_QUARANTINE,
-                'x-dead-letter-routing-key': `${QUEUE_NAMES.TRUST_SCORE}.dead`,
-                'x-message-ttl': 86400000,
-                'x-delivery-limit': 3,
-                'x-queue-type': 'quorum',
-              },
-            },
-            bindingOptions: {
-              exchange: EXCHANGE_NAMES.ANALYSIS_FANOUT,
-              routingKey: '',
-            },
-          },
-          {
-            name: QUEUE_NAMES.ALERT_PUSH,
-            options: {
-              durable: true,
-              arguments: {
-                'x-dead-letter-exchange': EXCHANGE_NAMES.DLQ_QUARANTINE,
-                'x-dead-letter-routing-key': `${QUEUE_NAMES.ALERT_PUSH}.dead`,
-                'x-message-ttl': 86400000,
-                'x-delivery-limit': 3,
-                'x-queue-type': 'quorum',
-              },
-            },
-            bindingOptions: {
-              exchange: EXCHANGE_NAMES.ALERTS_TRIGGER,
-              routingKey: '#',
-            },
-          },
-          {
-            name: QUEUE_NAMES.QUARANTINE,
-            options: {
-              durable: true,
-              arguments: { 'x-queue-type': 'quorum' },
-            },
-            bindingOptions: {
-              exchange: EXCHANGE_NAMES.DLQ_QUARANTINE,
-              routingKey: '#',
-            },
-          },
-        ],
-        connectionInitOptions: { wait: false },
-      }),
-    }),
-  ],
-  exports: [RabbitMQModule],
-})
-export class TopologyModule {}
+@Module({})
+export class TopologyModule implements OnModuleInit {
+  private readonly logger = new Logger(TopologyModule.name);
+
+  constructor(private readonly rabbitmq: RabbitmqService) {}
+
+  async onModuleInit(): Promise<void> {
+    await this.declareTopology();
+    this.logger.log('RabbitMQ topology declared');
+  }
+
+  private async declareTopology(): Promise<void> {
+    // Exchanges
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.INGEST_RAW,        'topic');
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.INGEST_VALID,       'topic');
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_FANOUT,    'fanout');
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_READY,     'topic');
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_COMPLETE,  'topic');
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ALERTS_TRIGGER,     'topic');
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.DLQ_QUARANTINE,     'fanout');
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.MODEL_EVENTS,       'topic');
+
+    // Queues with quorum type and DLQ routing
+    const dlqArgs = (queue: string) => ({
+      'x-dead-letter-exchange':    EXCHANGE_NAMES.DLQ_QUARANTINE,
+      'x-dead-letter-routing-key': `${queue}.dead`,
+      'x-message-ttl':             86_400_000,
+      'x-delivery-limit':          3,
+      'x-queue-type':              'quorum',
+    });
+
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.DEDUP,       { durable: true, arguments: dlqArgs(QUEUE_NAMES.DEDUP) });
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.TRUST_SCORE, { durable: true, arguments: dlqArgs(QUEUE_NAMES.TRUST_SCORE) });
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.ALERT_PUSH,  { durable: true, arguments: dlqArgs(QUEUE_NAMES.ALERT_PUSH) });
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.QUARANTINE,  { durable: true, arguments: { 'x-queue-type': 'quorum' } });
+
+    // Feature extraction queues (consumed by Python workers)
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.FEATURE_GRAPH,     { durable: true, arguments: dlqArgs(QUEUE_NAMES.FEATURE_GRAPH) });
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.FEATURE_TEMPORAL,  { durable: true, arguments: dlqArgs(QUEUE_NAMES.FEATURE_TEMPORAL) });
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.FEATURE_COGNITIVE, { durable: true, arguments: dlqArgs(QUEUE_NAMES.FEATURE_COGNITIVE) });
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.FEATURE_CLIP,      { durable: true, arguments: dlqArgs(QUEUE_NAMES.FEATURE_CLIP) });
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.FEATURE_STEGO,     { durable: true, arguments: dlqArgs(QUEUE_NAMES.FEATURE_STEGO) });
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.FEATURE_ML_SCORE,  { durable: true, arguments: dlqArgs(QUEUE_NAMES.FEATURE_ML_SCORE) });
+
+    // Exchange-to-exchange: validated observations flow into the analysis fanout
+    await this.rabbitmq.bindExchange(EXCHANGE_NAMES.ANALYSIS_FANOUT, EXCHANGE_NAMES.INGEST_VALID, '#');
+
+    // Queue bindings — ingestion pipeline
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.DEDUP,       EXCHANGE_NAMES.ANALYSIS_FANOUT, '');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.TRUST_SCORE, EXCHANGE_NAMES.ANALYSIS_FANOUT, '');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.ALERT_PUSH,  EXCHANGE_NAMES.ALERTS_TRIGGER,  '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.QUARANTINE,  EXCHANGE_NAMES.DLQ_QUARANTINE,  '#');
+
+    // Queue bindings — feature extraction (all bind to analysis.ready)
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.FEATURE_GRAPH,     EXCHANGE_NAMES.ANALYSIS_READY, '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.FEATURE_TEMPORAL,  EXCHANGE_NAMES.ANALYSIS_READY, '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.FEATURE_COGNITIVE, EXCHANGE_NAMES.ANALYSIS_READY, '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.FEATURE_CLIP,      EXCHANGE_NAMES.ANALYSIS_READY, '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.FEATURE_STEGO,     EXCHANGE_NAMES.ANALYSIS_READY, '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.FEATURE_ML_SCORE,  EXCHANGE_NAMES.ANALYSIS_READY, '#');
+  }
+}

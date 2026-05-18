@@ -1,0 +1,25 @@
+FROM node:22-alpine
+
+# Install pnpm
+RUN npm install -g pnpm@10.20.0
+
+# Install nodemon globally for hot-reload across all services
+RUN npm install -g nodemon@3
+
+WORKDIR /app
+
+# ── Dependency layer (cached unless manifests change) ───────────────────────
+# Copy only package manifests so Docker caches the install layer.
+# Source files are mounted via volumes at runtime.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+
+COPY apps/api/package.json                apps/api/package.json
+COPY apps/analysis-pipeline/package.json  apps/analysis-pipeline/package.json
+COPY apps/websocket-gateway/package.json  apps/websocket-gateway/package.json
+
+COPY libs/crypto/package.json  libs/crypto/package.json
+COPY libs/domain/package.json  libs/domain/package.json
+COPY libs/queues/package.json  libs/queues/package.json
+
+# Install all workspace deps for the target Linux platform
+RUN pnpm install --frozen-lockfile

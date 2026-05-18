@@ -38,6 +38,8 @@ export interface StoredObservation {
   obs_type: ObservationType;
   text_hash: string;        // SHA-256 hex, exactly 64 chars
   text_length: number;
+  text_excerpt: string | null; // First 280 chars of raw_text; raw_text discarded after extraction
+  language: string | null;
   likes: number;
   reposts: number;
   replies: number;

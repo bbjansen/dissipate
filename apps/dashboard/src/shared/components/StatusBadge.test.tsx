@@ -3,6 +3,7 @@ import { StatusBadge } from './StatusBadge'
 
 describe('StatusBadge', () => {
   it.each([
+    ['candidate',   'Candidate',    'bg-slate-500'],
     ['detected',    'Detected',     'bg-blue-500'],
     ['under_review','Under Review', 'bg-amber-500'],
     ['confirmed',   'Confirmed',    'bg-green-500'],

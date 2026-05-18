@@ -1,15 +1,13 @@
 // tests/unit/guards/jwt-auth.guard.spec.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
-import { JwtAuthGuard } from '../../../libs/common/guards/jwt-auth.guard';
+import { ExecutionContext } from '@nestjs/common';
+import { JwtAuthGuard } from '../../../../../libs/common/guards/jwt-auth.guard';
 
 const mockRevocation = { isRevoked: vi.fn() };
 
 function makeContext(user: Record<string, unknown> | null) {
   return {
-    switchToHttp: () => ({
-      getRequest: () => ({ user }),
-    }),
+    switchToHttp: () => ({ getRequest: () => ({ user }) }),
     getType: () => 'http',
     getHandler: () => ({}),
     getClass: () => ({}),
@@ -22,10 +20,9 @@ describe('JwtAuthGuard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     guard = new JwtAuthGuard(mockRevocation as any);
-    // Stub parent AuthGuard canActivate to resolve immediately with the user already set
     vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(guard)), 'canActivate')
-      .mockImplementation(async (ctx: ExecutionContext) => {
-        // user is already set on request by makeContext
+      .mockImplementation(async (...args: unknown[]) => {
+        const ctx = args[0] as ExecutionContext;
         return ctx.switchToHttp().getRequest().user !== null;
       });
   });
@@ -33,21 +30,20 @@ describe('JwtAuthGuard', () => {
   it('returns true when token is valid and not revoked', async () => {
     mockRevocation.isRevoked.mockResolvedValue(false);
     const ctx = makeContext({ sub: 'user-1', role: 'analyst', jti: 'jti-abc' });
-    const result = await guard.canActivate(ctx);
-    expect(result).toBe(true);
+    expect(await guard.canActivate(ctx)).toBe(true);
     expect(mockRevocation.isRevoked).toHaveBeenCalledWith('jti-abc');
   });
 
-  it('throws UnauthorizedException when JTI is revoked', async () => {
+  it('throws 401 when JTI is revoked', async () => {
     mockRevocation.isRevoked.mockResolvedValue(true);
     const ctx = makeContext({ sub: 'user-2', role: 'analyst', jti: 'jti-revoked' });
-    await expect(guard.canActivate(ctx)).rejects.toThrow(UnauthorizedException);
+    await expect(guard.canActivate(ctx)).rejects.toMatchObject({ status: 401 });
     expect(mockRevocation.isRevoked).toHaveBeenCalledWith('jti-revoked');
   });
 
-  it('throws UnauthorizedException when no user is set (invalid token)', async () => {
+  it('throws 401 when no user is set (invalid token)', async () => {
     const ctx = makeContext(null);
-    await expect(guard.canActivate(ctx)).rejects.toThrow(UnauthorizedException);
+    await expect(guard.canActivate(ctx)).rejects.toMatchObject({ status: 401 });
     expect(mockRevocation.isRevoked).not.toHaveBeenCalled();
   });
 });

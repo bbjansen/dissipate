@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common';
-import { RabbitSubscribe, AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import { Injectable, Logger, OnModuleInit, OnModuleDestroy, Inject } from '@nestjs/common';
+import { DEDUPLICATION_REPO } from './deduplication-repo.token';
+import type * as amqp from 'amqplib';
+import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
 import { BaseWorker } from '../common/base.worker';
 import { ObservationPayload } from '../common/observation-payload.interface';
 import { EXCHANGE_NAMES, QUEUE_NAMES } from '../topology/topology.module';
@@ -29,94 +31,86 @@ export interface ObservationCreatedEvent {
   platform_author_id: string;
   observed_at: string;
   content_type: string;
-  // engagement
   like_count: number;
   repost_count: number;
   reply_count: number;
-  // text
   text_length: number;
   hashtags: string[];
   urls: string[];
-  // media
   has_media: boolean;
   media_urls: string[];
-  // collector
   collector_id: string;
   collector_trust_score: number;
   dp_epsilon: number;
 }
 
 @Injectable()
-export class DeduplicationWorker extends BaseWorker {
+export class DeduplicationWorker extends BaseWorker implements OnModuleInit, OnModuleDestroy {
   readonly queueName = QUEUE_NAMES.DEDUP;
+  private readonly logger = new Logger(DeduplicationWorker.name);
+  private channel: amqp.Channel | null = null;
 
   constructor(
-    private readonly repo: DeduplicationRepository,
-    private readonly amqp: AmqpConnection,
+    @Inject(DEDUPLICATION_REPO) private readonly repo: DeduplicationRepository,
+    private readonly rabbitmq: RabbitmqService,
   ) {
     super();
   }
 
-  @RabbitSubscribe({
-    exchange: EXCHANGE_NAMES.ANALYSIS_FANOUT,
-    routingKey: '',
-    queue: QUEUE_NAMES.DEDUP,
-    channel: 'dedup-channel',
-    queueOptions: {
-      durable: true,
-      arguments: {
-        'x-queue-type': 'quorum',
-        'x-dead-letter-exchange': EXCHANGE_NAMES.DLQ_QUARANTINE,
-        'x-dead-letter-routing-key': `${QUEUE_NAMES.DEDUP}.dead`,
-        'x-message-ttl': 86400000,
-        'x-delivery-limit': 3,
-      },
-    },
-  })
+  async onModuleInit(): Promise<void> {
+    this.channel = await this.rabbitmq.createConsumerChannel();
+    await this.channel.prefetch(50);
+    await this.channel.consume(this.queueName, async (msg) => {
+      if (!msg) return;
+      try {
+        const payload: ObservationPayload = JSON.parse(msg.content.toString()) as ObservationPayload;
+        await this.handleDedup(payload);
+        this.channel!.ack(msg);
+      } catch (err) {
+        this.logger.error(`DeduplicationWorker error: ${(err as Error).message}`);
+        this.channel!.nack(msg, false, false);
+      }
+    });
+    this.logger.log('DeduplicationWorker consuming from ' + this.queueName);
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.channel?.close();
+    this.channel = null;
+  }
+
   async handleDedup(payload: ObservationPayload): Promise<void> {
     const { isNew } = await this.repo.upsertObservation(payload);
+    this.logger.log(`handleDedup: obs=${payload.observation_id} platform=${payload.platform} isNew=${isNew}`);
 
     await this.repo.insertEvent({
       observation_id: payload.observation_id,
-      event_type: 'received',
-      deduplicated: !isNew,
+      event_type:     'received',
+      deduplicated:   !isNew,
     });
 
     if (isNew) {
-      const event: ObservationCreatedEvent = {
-        observation_id: payload.observation_id,
-        platform: payload.platform,
-        platform_post_id: payload.platform_post_id,
-        platform_author_id: payload.platform_author_id,
-        observed_at: payload.observed_at,
-        content_type: payload.has_media ? 'media' : 'text',
-        // engagement
-        like_count: payload.likes,
-        repost_count: payload.reposts,
-        reply_count: payload.replies,
-        // text
-        text_length: payload.text_length ?? 0,
-        hashtags: payload.hashtags,
-        urls: payload.urls,
-        // media
-        has_media: payload.has_media,
-        media_urls: [],  // populated by CollectorService when media is present
-        // collector
-        collector_id: payload.collector_id,
-        collector_trust_score: payload.collector_trust_score,
-        dp_epsilon: 0.5,  // default DP epsilon per spec §2.5; overridden by tier config
+      this.logger.log(`Publishing to analysis.ready: ${payload.observation_id}`);
+
+      // AnalysisReadyMessage format expected by Python feature workers
+      const analysisReady = {
+        observation_id:  payload.observation_id,
+        platform:        payload.platform,
+        analysis_stages: ['graph_edges', 'temporal', 'cognitive', 'clip', 'stego', 'ml_score'],
+        priority:        5,
+        trace_id:        null,
       };
 
       await this.repo.insertOutboxEntry({
-        exchange: EXCHANGE_NAMES.ANALYSIS_READY,
+        exchange:    EXCHANGE_NAMES.ANALYSIS_READY,
         routing_key: `${payload.platform}.${payload.tier}`,
-        payload: event,
+        payload:     analysisReady,
       });
 
-      await this.amqp.publish(
+      await this.rabbitmq.publishToExchange(
         EXCHANGE_NAMES.ANALYSIS_READY,
         `${payload.platform}.${payload.tier}`,
-        event,
+        analysisReady,
       );
     }
   }

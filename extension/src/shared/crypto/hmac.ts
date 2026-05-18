@@ -16,7 +16,7 @@ const ALGORITHM = { name: 'HMAC', hash: 'SHA-256' } as const;
 export async function generateHmacKey(): Promise<CryptoKey> {
   // extractable: false — CryptoKey used inside the worker must not be extractable (ADR-006).
   // Use exportHmacKeyBytes() (which requires a separately generated extractable key) for storage.
-  return crypto.subtle.generateKey(ALGORITHM, /* extractable */ false, ['sign']);
+  return crypto.subtle.generateKey(ALGORITHM, /* extractable */ false, ['sign']) as Promise<CryptoKey>;
 }
 
 export async function exportHmacKeyBytes(key: CryptoKey): Promise<ArrayBuffer> {

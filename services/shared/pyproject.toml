@@ -8,5 +8,8 @@ version     = "0.0.1"
 requires-python = ">=3.11"
 dependencies    = ["pydantic==2.11.4"]
 
+[tool.setuptools.packages.find]
+include = ["dissipate_shared*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

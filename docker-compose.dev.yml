@@ -1,0 +1,329 @@
+services:
+  # ── Infrastructure ───────────────────────────────────────────────────────
+  postgres:
+    image: timescale/timescaledb-ha:pg16
+    container_name: dissipate-postgres
+    environment:
+      POSTGRES_USER: dissipate
+      POSTGRES_PASSWORD: dissipate_dev
+      POSTGRES_DB: dissipate_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/docker-compose/init/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dissipate -d dissipate_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - dissipate-dev
+
+  redis-ephemeral:
+    image: redis:7.2-alpine
+    container_name: dissipate-redis-ephemeral
+    command: >
+      redis-server --appendonly no --save "" --maxmemory 512mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - dissipate-dev
+
+  redis-auth:
+    image: redis:7.2-alpine
+    container_name: dissipate-redis-auth
+    command: >
+      redis-server --appendonly yes --appendfsync everysec --maxmemory 256mb --maxmemory-policy noeviction
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_auth_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - dissipate-dev
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: dissipate-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: dissipate_dev
+      RABBITMQ_DEFAULT_PASS: dissipate_dev
+      RABBITMQ_DEFAULT_VHOST: dissipate
+      RABBITMQ_DEFINITIONS_FILE: /etc/rabbitmq/definitions.json
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./infra/docker-compose/init/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - dissipate-dev
+
+  # ── Database migrations (run once: docker compose -f docker-compose.dev.yml run --rm migrate) ──
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: dissipate-migrate
+    working_dir: /app
+    command: >
+      sh -c "pnpm run db:migrate && node infra/db/seed-dev.mjs"
+    environment:
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+    volumes:
+      - .:/app
+      - api_root_modules:/app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+    restart: "no"
+    profiles:
+      - migrate
+
+  # ── Application services ─────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: dissipate-api
+    working_dir: /app/apps/api
+    command: >
+      nodemon
+        --watch src
+        --watch ../../libs
+        --watch ../../infrastructure
+        --ext ts,json
+        --legacy-watch
+        --exec "node -r @swc-node/register -r reflect-metadata src/main.ts"
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      REDIS_URL: redis://redis-ephemeral:6379
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - api_root_modules:/app/node_modules
+      - api_app_modules:/app/apps/api/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis-ephemeral:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
+  websocket-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: dissipate-websocket-gateway
+    working_dir: /app/apps/websocket-gateway
+    command: >
+      nodemon
+        --watch src
+        --watch ../../libs
+        --ext ts,json
+        --legacy-watch
+        --exec "node_modules/.bin/ts-node -r tsconfig-paths/register src/main.ts"
+    environment:
+      NODE_ENV: development
+      PORT: "3001"
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      REDIS_URL: redis://redis-ephemeral:6379
+      CORS_ORIGINS: "http://localhost:3000,http://localhost:5173"
+      LOG_LEVEL: debug
+    ports:
+      - "3001:3001"
+    volumes:
+      - .:/app
+      - gw_root_modules:/app/node_modules
+      - gw_app_modules:/app/apps/websocket-gateway/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis-ephemeral:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
+  analysis-pipeline:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: dissipate-analysis-pipeline
+    working_dir: /app/apps/analysis-pipeline
+    command: >
+      nodemon
+        --watch src
+        --watch ../../libs
+        --ext ts,json
+        --legacy-watch
+        --exec "node_modules/.bin/ts-node -r tsconfig-paths/register src/main.ts"
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      REDIS_URL: redis://redis-ephemeral:6379
+    volumes:
+      - .:/app
+      - pipeline_root_modules:/app/node_modules
+      - pipeline_app_modules:/app/apps/analysis-pipeline/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis-ephemeral:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
+  # ── Python Feature Workers ─────────────────────────────────────────────
+  graph-worker:
+    build:
+      context: .
+      dockerfile: services/graph-features/Dockerfile
+    container_name: dissipate-graph-worker
+    environment:
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      PREFETCH_COUNT: "10"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
+  temporal-worker:
+    build:
+      context: .
+      dockerfile: services/temporal-features/Dockerfile
+    container_name: dissipate-temporal-worker
+    environment:
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      PREFETCH_COUNT: "10"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
+  cognitive-worker:
+    build:
+      context: .
+      dockerfile: services/cognitive-enrichment/Dockerfile
+    container_name: dissipate-cognitive-worker
+    environment:
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      REDIS_URL: redis://redis-ephemeral:6379
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.6:latest}
+      PREFETCH_COUNT: "5"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis-ephemeral:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
+  clip-worker:
+    build:
+      context: .
+      dockerfile: services/clip-embeddings/Dockerfile
+    container_name: dissipate-clip-worker
+    environment:
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      PREFETCH_COUNT: "4"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
+  stego-worker:
+    build:
+      context: .
+      dockerfile: services/steganalysis/Dockerfile
+    container_name: dissipate-stego-worker
+    environment:
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      PREFETCH_COUNT: "2"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
+  ml-ensemble-worker:
+    build:
+      context: .
+      dockerfile: services/ml-ensemble/Dockerfile
+    container_name: dissipate-ml-ensemble-worker
+    environment:
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      PREFETCH_COUNT: "10"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
+volumes:
+  pgdata:
+  redis_auth_data:
+  rabbitmq_data:
+  api_root_modules:
+  api_app_modules:
+  gw_root_modules:
+  gw_app_modules:
+  pipeline_root_modules:
+  pipeline_app_modules:
+
+networks:
+  dissipate-dev:
+    driver: bridge

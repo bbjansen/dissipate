@@ -3,24 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import Redis from 'ioredis';
-import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
-import { DRIZZLE_CONNECTION, REDIS_CONNECTION } from '../../../../../infrastructure/database/tokens';
+import { RabbitmqModule } from '../../../../../../libs/common/rabbitmq/rabbitmq.module';
+import { DRIZZLE_CONNECTION, REDIS_CONNECTION } from '../../../../../../infrastructure/database/tokens';
 
 @Global()
 @Module({
-  imports: [
-    RabbitMQModule.forRootAsync({
-      useFactory: (cfg: ConfigService) => ({
-        exchanges: [
-          { name: 'ingest.raw',   type: 'topic', options: { durable: true } },
-          { name: 'ingest.valid', type: 'topic', options: { durable: true } },
-        ],
-        uri: cfg.get<string>('RABBITMQ_URL')!,
-        connectionInitOptions: { wait: false },
-      }),
-      inject: [ConfigService],
-    }),
-  ],
+  imports: [RabbitmqModule],
   providers: [
     {
       provide: DRIZZLE_CONNECTION,
@@ -36,6 +24,6 @@ import { DRIZZLE_CONNECTION, REDIS_CONNECTION } from '../../../../../infrastruct
       inject: [ConfigService],
     },
   ],
-  exports: [DRIZZLE_CONNECTION, REDIS_CONNECTION, RabbitMQModule],
+  exports: [DRIZZLE_CONNECTION, REDIS_CONNECTION, RabbitmqModule],
 })
 export class InfrastructureModule {}

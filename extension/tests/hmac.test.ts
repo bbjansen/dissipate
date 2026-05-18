@@ -45,7 +45,7 @@ describe('key round-trip', () => {
     // To test the storage round-trip, use an extractable key (as ConfigManager.getOrCreateHmacKeyBytes()
     // does) for export, then importHmacKey() for the worker-side non-extractable import.
     const ALGORITHM = { name: 'HMAC', hash: 'SHA-256' } as const;
-    const exportableKey = await crypto.subtle.generateKey(ALGORITHM, /* extractable */ true, ['sign']);
+    const exportableKey = await crypto.subtle.generateKey(ALGORITHM, /* extractable */ true, ['sign']) as CryptoKey;
     const bytes = await exportHmacKeyBytes(exportableKey);
     const importedKey = await importHmacKey(bytes);
     // Both keys must produce the same HMAC output for the same input

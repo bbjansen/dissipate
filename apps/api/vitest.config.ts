@@ -1,7 +1,13 @@
 import { defineConfig } from 'vitest/config';
 import swc from 'unplugin-swc';
+import { resolve } from 'path';
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      amqplib: resolve(__dirname, 'node_modules/amqplib'),
+    },
+  },
   plugins: [
     swc.vite({
       module: { type: 'es6' },
@@ -15,7 +21,7 @@ export default defineConfig({
           legacyDecorator: true,
         },
       },
-    }),
+    }) as any,
   ],
   test: {
     globals: true,

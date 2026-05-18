@@ -1,7 +1,7 @@
 // tests/unit/stix/stix-exporter.service.spec.ts
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ForbiddenException } from '@nestjs/common';
-import { StixExporterService } from '../../../apps/api/src/app/modules/enterprise/stix/stix-exporter.service';
+import { StixExporterService } from '../../../src/app/modules/enterprise/stix/stix-exporter.service';
 
 const confirmedCampaign = {
   campaign_id: 'dsp-camp-001',
@@ -40,8 +40,8 @@ describe('StixExporterService', () => {
   it('STIX IDs are deterministic (same input → same UUID)', () => {
     const bundle1 = service.buildBundle(confirmedCampaign);
     const bundle2 = service.buildBundle(confirmedCampaign);
-    const campaign1 = bundle1.objects.find((o: any) => o.type === 'campaign');
-    const campaign2 = bundle2.objects.find((o: any) => o.type === 'campaign');
+    const campaign1 = bundle1.objects.find((o: any) => o.type === 'campaign')!;
+    const campaign2 = bundle2.objects.find((o: any) => o.type === 'campaign')!;
     expect(campaign1.id).toBe(campaign2.id);
   });
 
@@ -64,7 +64,7 @@ describe('StixExporterService', () => {
 
   it('assigns TLP:WHITE for coordination_score >= 0.85', () => {
     const bundle = service.buildBundle(confirmedCampaign); // score=0.87
-    const campaign = bundle.objects.find((o: any) => o.type === 'campaign');
+    const campaign = bundle.objects.find((o: any) => o.type === 'campaign')!;
     expect(campaign.object_marking_refs).toEqual(
       expect.arrayContaining([expect.stringContaining('marking-definition')]),
     );

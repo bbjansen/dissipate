@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DeduplicationWorker } from '../../src/deduplication/deduplication.worker';
-import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { ObservationPayload } from '../../src/common/observation-payload.interface';
 
 const mockUpsert = vi.fn();
@@ -14,9 +13,10 @@ const mockDb = {
   insertOutboxEntry: mockInsertOutboxEntry,
 } as never;
 
-const mockAmqp = {
-  publish: mockPublish,
-} as unknown as AmqpConnection;
+const mockRabbitmq = {
+  publishToExchange: mockPublish,
+  createConsumerChannel: vi.fn(),
+} as any;
 
 function makePayload(overrides: Partial<ObservationPayload> = {}): ObservationPayload {
   return {
@@ -28,6 +28,7 @@ function makePayload(overrides: Partial<ObservationPayload> = {}): ObservationPa
     collector_trust_score: 0.8,
     tier: 'tier2',
     observed_at: '2026-05-17T10:00:00Z',
+    obs_type: 'post',
     text_hash: 'abc123',
     text_length: 120,
     text_excerpt: 'Some post text',
@@ -49,7 +50,7 @@ describe('DeduplicationWorker', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    worker = new DeduplicationWorker(mockDb, mockAmqp);
+    worker = new DeduplicationWorker(mockDb, mockRabbitmq);
   });
 
   it('publishes ObservationCreatedEvent to analysis.ready when row is newly inserted', async () => {
@@ -64,21 +65,21 @@ describe('DeduplicationWorker', () => {
       'analysis.ready',
       'x_twitter.tier2',
       expect.objectContaining({
-        observation_id: 'obs-uuid-1',
-        platform: 'x_twitter',
-        platform_post_id: 'post-123',
-        platform_author_id: 'author-456',
-        like_count: 10,
-        repost_count: 5,
-        reply_count: 2,
-        text_length: 120,
-        hashtags: ['#news'],
-        urls: [],
-        has_media: false,
-        media_urls: [],
-        collector_id: 'collector-789',
+        observation_id:       'obs-uuid-1',
+        platform:             'x_twitter',
+        platform_post_id:     'post-123',
+        platform_author_id:   'author-456',
+        like_count:           10,
+        repost_count:         5,
+        reply_count:          2,
+        text_length:          120,
+        hashtags:             ['#news'],
+        urls:                 [],
+        has_media:            false,
+        media_urls:           [],
+        collector_id:         'collector-789',
         collector_trust_score: 0.8,
-        dp_epsilon: 0.5,
+        dp_epsilon:           0.5,
       }),
     );
   });
@@ -103,8 +104,8 @@ describe('DeduplicationWorker', () => {
     expect(mockInsertEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         observation_id: 'obs-uuid-1',
-        event_type: 'received',
-        deduplicated: false,
+        event_type:     'received',
+        deduplicated:   false,
       }),
     );
   });
@@ -118,8 +119,8 @@ describe('DeduplicationWorker', () => {
     expect(mockInsertEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         observation_id: 'obs-uuid-1',
-        event_type: 'received',
-        deduplicated: true,
+        event_type:     'received',
+        deduplicated:   true,
       }),
     );
   });

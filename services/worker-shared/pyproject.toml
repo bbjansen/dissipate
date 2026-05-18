@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools==75.8.2", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "python-workers"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "aio-pika==9.4.3",
+    "asyncpg==0.30.0",
+    "networkx==3.3",
+    "numpy==2.1.3",
+    "scipy==1.14.1",
+    "pydantic==2.11.4",
+    "structlog==24.4.0",
+    "httpx==0.27.0",
+    "Pillow==10.4.0",
+    "pgvector==0.3.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.2.2",
+    "pytest-asyncio==0.23.8",
+    "pytest-mock==3.14.0",
+]
+
+[tool.setuptools.packages.find]
+where = [
+    "shared",
+    "graph/src",
+    "temporal/src",
+    "clip/src",
+    "stego/src",
+    "cognitive/src",
+    "ml_ensemble/src",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = [
+    "tests",
+    "cognitive/tests",
+    "ml_ensemble/tests",
+]
+pythonpath = [
+    ".",
+    "shared",
+    "graph/src",
+    "temporal/src",
+    "clip/src",
+    "stego/src",
+    "cognitive/src",
+    "ml_ensemble/src",
+    "../shared",
+]

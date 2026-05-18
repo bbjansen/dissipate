@@ -1,10 +1,9 @@
-// tests/unit/guardian/guardian.controller.spec.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { GuardianController } from '../../../apps/api/src/app/modules/dashboard/guardian/guardian.controller';
+import { GuardianController } from '../../../src/app/modules/dashboard/guardian/guardian.controller';
 
 const mockVoteService = { castVote: vi.fn() };
 const mockCampaignService = { getGuardianQueue: vi.fn() };
-const mockAmqp = { publish: vi.fn() };
+const mockRabbitmq = { publishToExchange: vi.fn() };
 
 const mockReq = (sub: string) => ({ user: { sub } });
 
@@ -16,7 +15,7 @@ describe('GuardianController', () => {
     controller = new GuardianController(
       mockVoteService as any,
       mockCampaignService as any,
-      mockAmqp as any,
+      mockRabbitmq as any,
     );
   });
 
@@ -31,10 +30,10 @@ describe('GuardianController', () => {
   });
 
   it('escalate publishes to RabbitMQ campaigns exchange and returns escalated_at', async () => {
-    mockAmqp.publish.mockResolvedValue(undefined);
+    mockRabbitmq.publishToExchange.mockResolvedValue(undefined);
     const dto = { campaign_id: 'c1', escalation_reason: 'Needs senior review due to severity level.' };
     const result = await controller.escalate(dto as any, mockReq('g1') as any);
-    expect(mockAmqp.publish).toHaveBeenCalledWith(
+    expect(mockRabbitmq.publishToExchange).toHaveBeenCalledWith(
       'campaigns',
       'campaign.escalation',
       expect.objectContaining({

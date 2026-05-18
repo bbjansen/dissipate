@@ -27,6 +27,7 @@ function makeAdapter(overrides: Partial<PlatformAdapter> = {}): PlatformAdapter 
       feed_found: true,
       posts_found_count: 0,
       fields_matched: {},
+      first_failure: null,
       validated_at: new Date().toISOString(),
     }),
     ...overrides,
@@ -110,7 +111,7 @@ describe('ObservationCollector', () => {
     await flushMutations();
 
     const batchCalls = sendSpy.mock.calls.filter(
-      ([msg]) => (msg as { type: string }).type === 'OBSERVATION_BATCH',
+      ([msg]) => (msg as unknown as { type: string }).type === 'OBSERVATION_BATCH',
     );
     expect(batchCalls.length).toBe(1);
     collector.stop();
@@ -120,7 +121,7 @@ describe('ObservationCollector', () => {
     const obs = makeObs({ platform_post_id: 'unique-post-999' });
     const captured: RawObservation[] = [];
     const adapter = makeAdapter({ extractObservation: () => obs });
-    vi.spyOn(chrome.runtime, 'sendMessage').mockImplementation((msg: unknown) => {
+    vi.spyOn(chrome.runtime, 'sendMessage').mockImplementation(async (msg: unknown) => {
       const envelope = msg as { type: string; payload: RawObservation[] };
       if (envelope.type === 'OBSERVATION_BATCH') captured.push(...envelope.payload);
     });

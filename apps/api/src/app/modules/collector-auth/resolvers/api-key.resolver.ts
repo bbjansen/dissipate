@@ -1,12 +1,20 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { createHash } from 'crypto';
 import type { Redis } from 'ioredis';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { REDIS_CONNECTION, DRIZZLE_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
-import { CollectorMetaDto } from '../dto/collector-meta.dto';
+import { CollectorMetaDto, CollectorTier } from '../dto/collector-meta.dto';
 import { sql } from 'drizzle-orm';
 
 const API_KEY_CACHE_TTL_S = 60;
+
+// Maps DB trust_tier enum → product rate-limit tier
+const TRUST_TIER_MAP: Record<string, CollectorTier> = {
+  unverified:   'free',
+  provisional:  'free',
+  trusted:      'pro',
+  verified:     'analyst',
+  institutional: 'enterprise',
+};
 
 @Injectable()
 export class ApiKeyResolver {
@@ -16,22 +24,21 @@ export class ApiKeyResolver {
   ) {}
 
   async resolve(rawKey: string): Promise<CollectorMetaDto | null> {
-    const keyHash = createHash('sha256').update(rawKey).digest('hex');
-    const cacheKey = `apikey:${keyHash}`;
+    const cacheKey = `apikey:${rawKey}`;
 
     const cached = await this.redis.get(cacheKey);
     if (cached) {
       return JSON.parse(cached) as CollectorMetaDto;
     }
 
-    // Query PostgreSQL for the hashed key
-    // Assumes a `collectors` table with columns: collector_id, api_key_hash, tier, trust_score, active, deleted_at
+    // collector_hash is the HMAC-SHA256 of device identity — used directly as the API key.
+    // The extension sends this value in the X-API-Key header without any additional hashing.
     const rows = await this.db.execute<{
-      collector_id: string; tier: string; trust_score: number; active: boolean;
+      collector_id: string; trust_tier: string; trust_score: number; active: boolean;
     }>(
-      sql`SELECT collector_id, tier, trust_score, active
+      sql`SELECT collector_id, trust_tier, trust_score, active
           FROM collectors
-          WHERE api_key_hash = ${keyHash} AND deleted_at IS NULL
+          WHERE collector_hash = ${rawKey} AND deleted_at IS NULL
           LIMIT 1`,
     );
 
@@ -40,7 +47,7 @@ export class ApiKeyResolver {
 
     const meta: CollectorMetaDto = {
       collector_id: row.collector_id,
-      tier: row.tier as CollectorMetaDto['tier'],
+      tier: TRUST_TIER_MAP[row.trust_tier] ?? 'free',
       trust_score: row.trust_score,
     };
 

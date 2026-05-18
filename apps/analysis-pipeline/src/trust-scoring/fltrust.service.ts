@@ -56,8 +56,13 @@ export class FLTrustService {
   /**
    * FLTrust trust signal with ReLU clip.
    * Negative cosine (submission contrary to ground truth) contributes 0.
+   * Returns neutral 0.5 when centroid has zero norm (no ground truth data),
+   * preventing false quarantines during cold-start.
    */
   computeTrustSignal(v: FeatureVector, ck: FeatureVector): number {
+    const centroidNorm = ck.reduce((s, x) => s + x * x, 0);
+    const vectorNorm = v.reduce((s, x) => s + x * x, 0);
+    if (centroidNorm === 0 || vectorNorm === 0) return 0.5;
     return Math.max(0, this.cosineSimilarity(v, ck));
   }
 

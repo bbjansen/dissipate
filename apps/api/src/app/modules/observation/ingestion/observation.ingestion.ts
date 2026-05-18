@@ -7,13 +7,14 @@ import { ObservationPublisher } from '../publishers/observation.publisher';
 import { ObservationItemDto } from '../dto/request/observation-item.dto';
 import { ObservationResultDto } from '../dto/response/batch-ingest-result.response.dto';
 import { DRIZZLE_CONNECTION, EXCHANGE } from '../../../../../../../infrastructure/database/tokens';
+import { collectors } from '../../../../../../../infrastructure/database/schema/collectors.schema';
 import { events } from '../../../../../../../infrastructure/database/schema/events.schema';
 import { observations } from '../../../../../../../infrastructure/database/schema/observations.schema';
 import { outbox } from '../../../../../../../infrastructure/database/schema/outbox.schema';
+import { StegoTriage } from '../../../../../../../libs/domain/src/enums/stego-triage.enum';
 
 interface CollectorMeta {
   collector_id: string;
-  tier: 'tier2' | 'tier3';
   trust_score: number;
 }
 
@@ -60,10 +61,20 @@ export class ObservationIngestion {
         raw_payload: safePayload as unknown as Record<string, unknown>,
       }).returning();
 
+      // 2. Upsert account row — ensures downstream workers can find the author
+      await tx.execute(sql`
+        INSERT INTO accounts (platform_author_id, platform, first_seen_at, last_seen_at, observation_count)
+        VALUES (${item.platform_author_id}, ${item.platform}, now(), now(), 1)
+        ON CONFLICT (platform_author_id) DO UPDATE SET
+          last_seen_at = now(),
+          observation_count = accounts.observation_count + 1,
+          updated_at = now()
+      `);
+
       let obsId: string | null = null;
 
       if (!isDuplicate) {
-        // 2. Insert observation row
+        // 3. Insert observation row
         const [obsRow] = await tx.insert(observations).values({
           platform: item.platform,
           platform_post_id: item.platform_post_id,
@@ -100,7 +111,7 @@ export class ObservationIngestion {
           stego_flag: item.stego_flag ?? 'not_checked',
           stego_score: item.stego_score,
           platform_data: item.platform_data ?? {},
-        }).onConflictDoNothing({ target: [observations.platform, observations.platform_post_id] })
+        }).onConflictDoNothing()
           .returning();
         obsId = obsRow?.observation_id ?? null;
       } else {
@@ -113,14 +124,25 @@ export class ObservationIngestion {
           .where(and(eq(observations.platform, item.platform), eq(observations.platform_post_id, item.platform_post_id)));
       }
 
-      // 3. Insert outbox row (ensures at-least-once delivery even if broker is down at publish time)
+      // 3. Update collector stats atomically
+      await tx.update(collectors)
+        .set({
+          total_submissions:    sql`${collectors.total_submissions} + 1`,
+          accepted_submissions: isDuplicate ? sql`${collectors.accepted_submissions}` : sql`${collectors.accepted_submissions} + 1`,
+          unique_observations:  isDuplicate ? sql`${collectors.unique_observations}` : sql`${collectors.unique_observations} + 1`,
+          last_active_at:       sql`now()`,
+          updated_at:           sql`now()`,
+        })
+        .where(eq(collectors.collector_id, collector.collector_id));
+
+      // 4. Insert outbox row (ensures at-least-once delivery even if broker is down at publish time)
       await tx.insert(outbox).values({
         exchange: EXCHANGE.INGEST_RAW,
-        routing_key: `${item.platform}.${collector.tier}`,
+        routing_key: `${item.platform}.tier2`,
         payload: {
           event_id: eventRow!.event_id,
           collector_id: collector.collector_id,
-          tier: collector.tier,
+          tier: 'tier2',
           platform: item.platform,
           observation: {
             platform_post_id: item.platform_post_id,
@@ -138,14 +160,14 @@ export class ObservationIngestion {
         } as Record<string, unknown>,
       });
 
-      return { eventId: eventRow!.event_id, observationId: obsId };
+      return { eventId: eventRow!.event_id as string, observationId: obsId };
     });
 
     // 4. Publish to RabbitMQ AFTER transaction commits (outside tx)
     const rawMessage = {
       event_id: eventId,
       collector_id: collector.collector_id,
-      tier: collector.tier,
+      tier: 'tier2' as const,
       platform: item.platform as any,
       observation: {
         platform_post_id: item.platform_post_id,
@@ -169,19 +191,46 @@ export class ObservationIngestion {
           observation_id: observationId,
           event_id: eventId,
           collector_id: collector.collector_id,
+          collector_trust_score: collector.trust_score,
           platform: item.platform as any,
-          observation: {
-            platform_post_id: item.platform_post_id,
-            platform_author_id: item.platform_author_id,
-            platform: item.platform,
-            observed_at: item.observed_at,
-            obs_type: item.obs_type,
-            dp_epsilon: item.dp_epsilon,
-          },
+          tier: 'tier2',
           received_at: receivedAt,
           is_first_seen: true,
           dp_epsilon: item.dp_epsilon,
           analysis_stages: ['graph_edges', 'url_resolution', 'temporal', 'cognitive', 'ml_score'],
+
+          platform_post_id:    item.platform_post_id,
+          platform_author_id:  item.platform_author_id,
+          observed_at:         item.observed_at,
+          obs_type:            item.obs_type,
+
+          text_hash:           item.text_hash ?? null,
+          text_length:         item.text_length ?? null,
+          text_excerpt:        item.text_excerpt ?? null,
+          language:            item.language ?? null,
+
+          likes:               item.likes ?? 0,
+          reposts:             item.reposts ?? 0,
+          replies:             item.replies ?? 0,
+          quotes:              item.quotes ?? 0,
+          views:               item.views ?? 0,
+
+          hashtags:            item.hashtags ?? [],
+          urls:                item.urls ?? [],
+          cascade_depth:       item.cascade_depth ?? 0,
+          cascade_root_id:     item.cascade_root_id ?? null,
+          reply_to_id:         item.reply_to_id ?? null,
+          media_count:         item.media_count ?? 0,
+          has_url:             item.has_url ?? false,
+          has_media:           item.has_media ?? false,
+
+          stego_flag:          item.stego_flag === StegoTriage.SUSPICIOUS || item.stego_flag === StegoTriage.CONFIRMED,
+          stego_score:         item.stego_score ?? null,
+
+          account_creation_date: item.account_creation_date ?? null,
+          followers:           item.followers ?? 0,
+          following:           item.following ?? 0,
+          posting_regularity:  item.posting_regularity ?? null,
         });
       }
     } catch (err) {

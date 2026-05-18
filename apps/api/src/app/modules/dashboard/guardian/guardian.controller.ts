@@ -1,6 +1,5 @@
-// apps/api/src/app/modules/dashboard/guardian/guardian.controller.ts
-import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { Body, Controller, Get, Post, Request, UseGuards } from '@nestjs/common';
+import { RabbitmqService } from '../../../../../../../libs/common/rabbitmq/rabbitmq.service';
 import { JwtAuthGuard } from '../../../../../../../libs/common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../../../../libs/common/guards/roles.guard';
 import { Roles } from '../../../../../../../libs/common/decorators/roles.decorator';
@@ -16,7 +15,7 @@ export class GuardianController {
   constructor(
     private readonly voteService: GuardianVoteService,
     private readonly campaignService: CampaignService,
-    private readonly amqp: AmqpConnection,
+    private readonly rabbitmq: RabbitmqService,
   ) {}
 
   @Get('queue')
@@ -32,11 +31,11 @@ export class GuardianController {
   @Post('escalate')
   async escalate(@Body() dto: GuardianEscalateDto, @Request() req: any) {
     const escalated_at = new Date().toISOString();
-    await this.amqp.publish('campaigns', 'campaign.escalation', {
-      campaign_id: dto.campaign_id,
-      escalated_by: req.user.sub,
+    await this.rabbitmq.publishToExchange('campaigns', 'campaign.escalation', {
+      campaign_id:   dto.campaign_id,
+      escalated_by:  req.user.sub,
       escalated_at,
-      reason: dto.escalation_reason,
+      reason:        dto.escalation_reason,
     });
     return { campaign_id: dto.campaign_id, escalated_at };
   }

@@ -1,7 +1,7 @@
 // tests/unit/platform-config/platform-config.service.spec.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
-import { PlatformConfigService } from '../../../apps/api/src/app/modules/platform-config/platform-config.service';
+import { PlatformConfigService } from '../../../src/app/modules/platform-config/platform-config.service';
 
 const mockDb = {
   findCurrentConfig: vi.fn(),

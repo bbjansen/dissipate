@@ -1,0 +1,9 @@
+# Never send node_modules or build artefacts to the Docker build context
+node_modules
+apps/*/node_modules
+libs/*/node_modules
+apps/*/dist
+extension
+.git
+*.log
+.env*

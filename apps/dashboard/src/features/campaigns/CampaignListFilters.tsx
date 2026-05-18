@@ -1,7 +1,7 @@
 import { useUiStore } from '@/store/ui.store'
 import type { CampaignState } from './campaign.types'
 
-const STATES: CampaignState[] = ['detected','under_review','confirmed','disputed','retracted','archived','superseded']
+const STATES: CampaignState[] = ['candidate','detected','under_review','confirmed','disputed','retracted','archived','superseded']
 const PLATFORMS = ['twitter','facebook','instagram','telegram','youtube','reddit']
 
 export function CampaignListFilters() {

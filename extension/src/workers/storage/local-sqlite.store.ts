@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS observations (
   obs_type              TEXT NOT NULL,
   text_hash             TEXT NOT NULL,
   text_length           INTEGER NOT NULL,
+  text_excerpt          TEXT,
+  language              TEXT,
   likes                 INTEGER NOT NULL DEFAULT 0,
   reposts               INTEGER NOT NULL DEFAULT 0,
   replies               INTEGER NOT NULL DEFAULT 0,

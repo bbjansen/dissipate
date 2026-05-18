@@ -1,0 +1,154 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""CLIPWorker — generates ViT-B/32 embeddings for media observations.
+
+Queue: q.feature.clip  |  Exchange: analysis.ready  |  Prefetch: 4
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+import asyncpg
+import structlog
+from pgvector.asyncpg import register_vector
+
+from clip_worker.embedder import generate_embedding
+from clip_worker.media import download_image
+from shared.base_worker import BaseWorker
+from shared.events import AnalysisReadyMessage
+
+logger = structlog.get_logger()
+
+
+class CLIPWorker(BaseWorker):
+    @property
+    def worker_name(self) -> str:
+        return "clip"
+
+    @property
+    def queue_name(self) -> str:
+        return "q.feature.clip"
+
+    @property
+    def prefetch_count(self) -> int:
+        return 4
+
+    @property
+    def stage_name(self) -> str:
+        return "clip"
+
+    async def start(self) -> None:
+        """Override to register pgvector codec after pool creation."""
+        await super().start()
+
+    async def _register_pgvector(self, conn: asyncpg.Connection) -> None:
+        await register_vector(conn)
+
+    async def process(
+        self,
+        msg: AnalysisReadyMessage,
+        pool: asyncpg.Pool,
+    ) -> bool:
+        log = logger.bind(
+            worker=self.worker_name,
+            observation_id=msg.observation_id,
+        )
+
+        async with pool.acquire() as conn:
+            await self._register_pgvector(conn)
+
+            # Fetch observation
+            row = await conn.fetchrow(
+                "SELECT has_media, platform_data, platform "
+                "FROM observations WHERE observation_id = $1",
+                msg.observation_id,
+            )
+            if row is None:
+                log.warning("observation.not_found")
+                return False
+
+            # Skip non-media observations
+            if not row["has_media"]:
+                log.debug("observation.no_media")
+                return True
+
+            # Extract media URL from platform_data JSON
+            media_url = self._extract_media_url(row["platform_data"])
+            if media_url is None:
+                log.warning("media_url.not_found")
+                return False
+
+            # Download media
+            image = await download_image(media_url)
+            if image is None:
+                log.warning("media.download_failed", url=media_url)
+                return False
+
+            # Generate CLIP embedding
+            embedding = generate_embedding(image)
+            log.info("clip.embedding_generated", shape=embedding.shape)
+
+            # Determine media type from URL or default
+            media_type = self._guess_media_type(media_url)
+
+            # Insert into media_fingerprints
+            await conn.execute(
+                """
+                INSERT INTO media_fingerprints
+                    (observation_id, media_url, clip_embedding, media_type, fingerprinted_at)
+                VALUES ($1, $2, $3, $4, $5)
+                ON CONFLICT DO NOTHING
+                """,
+                msg.observation_id,
+                media_url,
+                embedding,
+                media_type,
+                datetime.now(timezone.utc),
+            )
+
+            log.info("clip.fingerprint_stored")
+            return True
+
+    @staticmethod
+    def _extract_media_url(platform_data: Optional[str]) -> Optional[str]:
+        """Extract the first media URL from the platform_data JSON text."""
+        if not platform_data:
+            return None
+        try:
+            data: Any = json.loads(platform_data)
+        except (json.JSONDecodeError, TypeError):
+            return None
+
+        # Try common locations for media URLs in platform data
+        if isinstance(data, dict):
+            # Direct media_url field
+            if "media_url" in data:
+                return str(data["media_url"])
+            # media array (X/Twitter pattern)
+            media_list = data.get("media", [])
+            if isinstance(media_list, list) and media_list:
+                first = media_list[0]
+                if isinstance(first, dict):
+                    return first.get("url") or first.get("media_url")
+                if isinstance(first, str):
+                    return first
+            # attachments (Reddit/Bluesky pattern)
+            attachments = data.get("attachments", [])
+            if isinstance(attachments, list) and attachments:
+                first = attachments[0]
+                if isinstance(first, dict):
+                    return first.get("url")
+                if isinstance(first, str):
+                    return first
+        return None
+
+    @staticmethod
+    def _guess_media_type(url: str) -> str:
+        """Heuristic media type from URL extension."""
+        lower = url.lower()
+        if any(ext in lower for ext in (".mp4", ".webm", ".mov")):
+            return "video"
+        if any(ext in lower for ext in (".gif",)):
+            return "gif"
+        return "image"
