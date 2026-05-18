@@ -235,7 +235,11 @@ export default function CampaignDetailView() {
       </div>
 
       {/* Temporal coordination heatmap */}
-      <TemporalCoordinationHeatmap data={timelineData} />
+      <TemporalCoordinationHeatmap
+        data={timelineData}
+        firstActivityAt={campaign.first_activity_at}
+        lastActivityAt={campaign.last_activity_at}
+      />
 
       {/* IO tactic mapping */}
       <TacticMappingPanel campaign={campaign} />

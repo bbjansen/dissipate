@@ -44,6 +44,9 @@ function formatDate(d: Date): string {
 /**
  * Generate synthetic daily activity data based on the account's
  * first_seen_at, last_seen_at, and total observation_count.
+ *
+ * Produces realistic-looking counts (1-20) weighted toward recent days,
+ * with zero for days outside the active window.
  */
 function generateSyntheticData(
   firstSeen: Date,
@@ -65,6 +68,11 @@ function generateSyntheticData(
   const firstSeenMs = firstSeen.getTime()
   const lastSeenMs = lastSeen.getTime()
 
+  // Clamp the active window to the heatmap's visible range
+  const windowStart = Math.max(firstSeenMs, startMs)
+  const windowEnd = Math.min(lastSeenMs, now.getTime())
+  const windowSpan = windowEnd - windowStart
+
   for (let i = 0; i < days; i++) {
     const dayMs = startMs + i * 86400000
     const d = new Date(dayMs)
@@ -76,19 +84,22 @@ function generateSyntheticData(
       continue
     }
 
+    // Recency weight: days closer to lastSeenAt get more activity
+    const recency = windowSpan > 0
+      ? (dayMs - windowStart) / windowSpan  // 0 (oldest) to 1 (newest)
+      : 0.5
+    // Base probability of having activity increases with recency
+    const activityProb = 0.4 + recency * 0.45 // 40% to 85%
+
     const r = nextRandom()
-    // Create a realistic distribution: most days low, some spikes
-    if (r < 0.25) {
+    if (r > activityProb) {
       result[key] = 0
-    } else if (r < 0.6) {
-      result[key] = Math.floor(nextRandom() * 5) + 1
-    } else if (r < 0.85) {
-      result[key] = Math.floor(nextRandom() * 15) + 5
-    } else if (r < 0.95) {
-      result[key] = Math.floor(nextRandom() * 30) + 20
-    } else {
-      result[key] = Math.floor(nextRandom() * 50) + 50
+      continue
     }
+
+    // Generate counts from 1-20, weighted by recency
+    const maxCount = Math.ceil(5 + recency * 15) // 5 for old days, up to 20 for recent
+    result[key] = Math.max(1, Math.floor(nextRandom() * maxCount) + 1)
   }
 
   return result
