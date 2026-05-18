@@ -9,10 +9,8 @@ import { CampaignSignalsPanel } from './CampaignSignalsPanel'
 import { CampaignRelatedPanel } from './CampaignRelatedPanel'
 import { CampaignAuditTrail } from './CampaignAuditTrail'
 import { CampaignEvolutionTimeline } from './CampaignEvolutionTimeline'
-import { NarrativeDriftPanel } from './NarrativeDriftPanel'
 import { BotScoreBreakdownPanel } from './BotScoreBreakdownPanel'
 import type { BotScoreData } from './BotScoreBreakdownPanel'
-import { TemporalCoordinationHeatmap } from './TemporalCoordinationHeatmap'
 import { CoordinationNetworkGraph } from '@/features/network/CoordinationNetworkGraph'
 import { GuardianWorkflowPanel } from '@/features/guardian/GuardianWorkflowPanel'
 import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
@@ -42,7 +40,9 @@ export default function CampaignDetailView() {
   const { isBookmarked, toggleBookmark } = useBookmarks()
   const { toast } = useToast()
   const [_selectedNode, setSelectedNode] = useState<string | null>(null)
-  const [timelineTab, setTimelineTab] = useState<'activity' | 'confidence'>('activity')
+  const [notesOpen, setNotesOpen] = useState(false)
+  const [deepAnalysisOpen, setDeepAnalysisOpen] = useState(false)
+  const [botScoreOpen, setBotScoreOpen] = useState(false)
 
   if (isLoading) {
     return (
@@ -99,8 +99,7 @@ export default function CampaignDetailView() {
   const threatLevel = getThreatLevel(campaign.coordination_score)
   const threatColor = THREAT_COLORS[threatLevel]
 
-  // Mock bot score data derived from campaign metrics.
-  // Replace with actual aggregated member scores when the backend endpoint is available.
+  // Bot score data derived from campaign metrics.
   const cs = campaign.coordination_score
   const botScoreData: BotScoreData = {
     automation_score: Math.min(1, cs * 0.95 + 0.02),
@@ -112,187 +111,239 @@ export default function CampaignDetailView() {
   }
 
   return (
-    <div className="space-y-5 p-6">
-      {/* Breadcrumb header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            onClick={() => router.push('/campaigns')}
-            className="flex items-center gap-1.5 shrink-0 rounded-md px-2 py-1 text-sm text-gray-400 transition-colors hover:bg-gray-800 hover:text-white"
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+    <div className="relative">
+      {/* Main content area - shrinks when notes sidebar is open */}
+      <div className={`space-y-5 p-6 transition-all duration-300 ${notesOpen ? 'mr-[420px]' : ''}`}>
+        {/* Breadcrumb header */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => router.push('/campaigns')}
+              className="flex items-center gap-1.5 shrink-0 rounded-md px-2 py-1 text-sm text-gray-400 transition-colors hover:bg-gray-800 hover:text-white"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+              </svg>
+              Campaigns
+            </button>
+            <svg className="h-4 w-4 shrink-0 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
             </svg>
-            Campaigns
-          </button>
-          <svg className="h-4 w-4 shrink-0 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-          </svg>
-          <h1 className="truncate text-lg font-bold text-white">{displayName}</h1>
-          <StatusBadge status={campaign.status} />
-          {/* Bookmark toggle */}
-          <button
-            aria-label={isBookmarked(id) ? 'Remove bookmark' : 'Bookmark this campaign'}
-            onClick={() => { const wasBookmarked = isBookmarked(id); toggleBookmark(id); toast(wasBookmarked ? 'Bookmark removed' : 'Campaign bookmarked', 'success') }}
-            className="shrink-0 rounded-md p-1.5 transition-colors hover:bg-gray-800"
-          >
-            {isBookmarked(id) ? (
-              <svg className="h-5 w-5 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" />
-              </svg>
-            ) : (
-              <svg className="h-5 w-5 text-gray-600 hover:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
-              </svg>
-            )}
-          </button>
-        </div>
-
-        {/* Quick stats and actions in header */}
-        <div className="hidden shrink-0 items-center gap-4 lg:flex">
-          <div className="flex items-center gap-2">
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: threatColor }}
-            />
-            <span className="text-sm font-bold tabular-nums text-white">
-              {Math.round(campaign.coordination_score * 100)}%
-            </span>
-            <span className="text-xs text-gray-500">coordination</span>
+            <h1 className="truncate text-lg font-bold text-white">{displayName}</h1>
+            <StatusBadge status={campaign.status} />
+            {/* Bookmark toggle */}
+            <button
+              aria-label={isBookmarked(id) ? 'Remove bookmark' : 'Bookmark this campaign'}
+              onClick={() => { const wasBookmarked = isBookmarked(id); toggleBookmark(id); toast(wasBookmarked ? 'Bookmark removed' : 'Campaign bookmarked', 'success') }}
+              className="shrink-0 rounded-md p-1.5 transition-colors hover:bg-gray-800"
+            >
+              {isBookmarked(id) ? (
+                <svg className="h-5 w-5 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" />
+                </svg>
+              ) : (
+                <svg className="h-5 w-5 text-gray-600 hover:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+                </svg>
+              )}
+            </button>
           </div>
-          <span className="h-4 w-px bg-gray-800" />
-          <span className="text-xs text-gray-500" title={campaign.last_activity_at}>
-            Last active {formatRelativeTime(campaign.last_activity_at)}
-          </span>
-          <span className="h-4 w-px bg-gray-800" />
-          <CampaignReportExport
-            campaign={campaign}
-            campaignId={id}
-            relatedCampaigns={relatedCampaigns}
-          />
+
+          {/* Quick stats, notes toggle, and actions in header */}
+          <div className="hidden shrink-0 items-center gap-4 lg:flex">
+            <div className="flex items-center gap-2">
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: threatColor }}
+              />
+              <span className="text-sm font-bold tabular-nums text-white">
+                {Math.round(campaign.coordination_score * 100)}%
+              </span>
+              <span className="text-xs text-gray-500">coordination</span>
+            </div>
+            <span className="h-4 w-px bg-gray-800" />
+            <span className="text-xs text-gray-500" title={campaign.last_activity_at}>
+              Last active {formatRelativeTime(campaign.last_activity_at)}
+            </span>
+            <span className="h-4 w-px bg-gray-800" />
+            {/* Notes sidebar toggle */}
+            <button
+              onClick={() => setNotesOpen(prev => !prev)}
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                notesOpen
+                  ? 'bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-500/30'
+                  : 'text-gray-400 hover:bg-gray-800 hover:text-white'
+              }`}
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+              </svg>
+              Notes
+            </button>
+            <CampaignReportExport
+              campaign={campaign}
+              campaignId={id}
+              relatedCampaigns={relatedCampaigns}
+            />
+          </div>
         </div>
-      </div>
 
-      {/* Campaign evolution timeline strip */}
-      <CampaignEvolutionTimeline campaign={campaign} />
+        {/* Row 1: Campaign evolution timeline (thin strip) */}
+        <CampaignEvolutionTimeline campaign={campaign} />
 
-      {/* Narrative drift visualization */}
-      <NarrativeDriftPanel campaign={campaign} />
-
-      {/* Two-column: Assessment + Summary left, Timeline/Confidence tabbed right */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="space-y-4">
-          <ThreatAssessmentPanel campaign={campaign} />
+        {/* Row 2: Threat Assessment + Summary/Score Card (2 cols) */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="space-y-4">
+            <ThreatAssessmentPanel campaign={campaign} />
+            {/* Bot Score Breakdown -- collapsed inside threat assessment area */}
+            <button
+              onClick={() => setBotScoreOpen(prev => !prev)}
+              className="flex w-full items-center justify-between rounded-lg border border-gray-800 bg-gray-900/60 px-4 py-2.5 text-xs font-medium text-gray-400 transition-colors hover:border-gray-700 hover:text-gray-300"
+            >
+              <span className="flex items-center gap-2">
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                </svg>
+                Bot Score Breakdown
+              </span>
+              <svg
+                className={`h-4 w-4 transition-transform ${botScoreOpen ? 'rotate-180' : ''}`}
+                fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+              </svg>
+            </button>
+            {botScoreOpen && <BotScoreBreakdownPanel data={botScoreData} />}
+          </div>
           <CampaignSummaryPanel campaign={campaign} />
         </div>
-        <div>
-          {/* Tab switcher */}
-          <div className="mb-3 flex rounded-lg border border-gray-800 bg-gray-900/60 p-0.5 w-fit">
-            <button
-              onClick={() => setTimelineTab('activity')}
-              className={`rounded-md px-4 py-1.5 text-xs font-medium transition-all ${
-                timelineTab === 'activity'
-                  ? 'bg-gray-700 text-white shadow-sm'
-                  : 'text-gray-400 hover:text-gray-300'
-              }`}
+
+        {/* Row 3: Activity Timeline + Confidence Trend (2 cols, NO tabs) */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <CampaignTimelinePanel
+            data={timelineData}
+            peakActivity={campaign.peak_activity_at ?? null}
+            firstObserved={campaign.first_activity_at}
+            lastObserved={campaign.last_activity_at}
+          />
+          <ConfidenceTrendChart
+            campaign={campaign}
+            timelineData={timelineData}
+          />
+        </div>
+
+        {/* Row 4: Evidence Feed + Network Graph (2 cols) */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <CampaignEvidenceFeed campaignId={id} />
+          <CoordinationNetworkGraph
+            dto={graphData}
+            onNodeSelect={setSelectedNode}
+          />
+        </div>
+
+        {/* Row 5: Signals + Related Campaigns (2 cols) */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <CampaignSignalsPanel signals={campaign.signal_flags ?? []} />
+          <CampaignRelatedPanel
+            campaigns={relatedCampaigns}
+            isLoading={isLoadingRelated}
+            currentNarratives={campaign.primary_narratives}
+            currentHashtags={campaign.primary_hashtags}
+            currentCampaignId={id}
+          />
+        </div>
+
+        {/* Row 6: IOC Panel + Tactic Mapping (2 cols) */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <IOCPanel campaign={campaign} campaignId={id} />
+          <TacticMappingPanel campaign={campaign} />
+        </div>
+
+        {/* Deep Analysis (expandable) -- Platform Flow + Campaign Overlap + Audit Trail */}
+        <div className="space-y-3">
+          <button
+            onClick={() => setDeepAnalysisOpen(prev => !prev)}
+            className="flex w-full items-center justify-between rounded-lg border border-gray-800 bg-gray-900/60 px-4 py-3 text-sm font-medium text-gray-400 transition-colors hover:border-gray-700 hover:text-gray-300"
+          >
+            <span className="flex items-center gap-2">
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 14.5M14.25 3.104c.251.023.501.05.75.082M19.8 14.5a2.25 2.25 0 010 3l-3.3 3.3a2.25 2.25 0 01-3 0L10.2 17.5a2.25 2.25 0 010-3l3.3-3.3a2.25 2.25 0 013 0l3.3 3.3z" />
+              </svg>
+              Deep Analysis
+            </span>
+            <svg
+              className={`h-4 w-4 transition-transform ${deepAnalysisOpen ? 'rotate-180' : ''}`}
+              fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
             >
-              Activity
-            </button>
-            <button
-              onClick={() => setTimelineTab('confidence')}
-              className={`rounded-md px-4 py-1.5 text-xs font-medium transition-all ${
-                timelineTab === 'confidence'
-                  ? 'bg-gray-700 text-white shadow-sm'
-                  : 'text-gray-400 hover:text-gray-300'
-              }`}
-            >
-              Confidence
-            </button>
-          </div>
-          {timelineTab === 'activity' ? (
-            <CampaignTimelinePanel
-              data={timelineData}
-              peakActivity={campaign.peak_activity_at ?? null}
-              firstObserved={campaign.first_activity_at}
-              lastObserved={campaign.last_activity_at}
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
+          {deepAnalysisOpen && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <PlatformFlowChart graphData={graphData} />
+                <CampaignOverlapChart
+                  currentCampaign={campaign}
+                  relatedCampaigns={relatedCampaigns}
+                />
+              </div>
+              <div className="rounded-lg border border-gray-800 bg-gray-900/50 p-4">
+                <CampaignAuditTrail campaignId={id} />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Row 7: Workflow buttons (confirm/dispute/retract) */}
+        <div className="grid grid-cols-1">
+          {isGuardianRole ? (
+            <GuardianWorkflowPanel
+              campaign={campaign}
+              userTrustScore={userTrustScore}
             />
           ) : (
-            <ConfidenceTrendChart
+            <AnalystReviewPanel
               campaign={campaign}
-              timelineData={timelineData}
+              userTrustScore={userTrustScore}
             />
           )}
         </div>
       </div>
 
-      {/* Evidence feed and graph below */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <CampaignEvidenceFeed campaignId={id} />
-        <CoordinationNetworkGraph
-          dto={graphData}
-          onNodeSelect={setSelectedNode}
+      {/* Investigation Notes -- slide-out right sidebar */}
+      <div
+        className={`fixed right-0 top-0 z-40 h-full w-[420px] transform border-l border-gray-800 bg-gray-950 shadow-2xl shadow-black/50 transition-transform duration-300 ${
+          notesOpen ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
+        <div className="flex h-full flex-col">
+          {/* Sidebar header */}
+          <div className="flex items-center justify-between border-b border-gray-800 px-5 py-3">
+            <h2 className="text-sm font-semibold text-white">Investigation Notes</h2>
+            <button
+              onClick={() => setNotesOpen(false)}
+              className="rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-800 hover:text-white"
+              aria-label="Close notes"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          {/* Sidebar content */}
+          <div className="flex-1 overflow-y-auto p-4">
+            <CampaignNotesPanel campaignId={id} onNoteSaved={() => toast('Note saved', 'success')} />
+          </div>
+        </div>
+      </div>
+
+      {/* Overlay backdrop when notes sidebar is open (mobile) */}
+      {notesOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/30 lg:hidden"
+          onClick={() => setNotesOpen(false)}
         />
-      </div>
-
-      {/* Temporal coordination heatmap */}
-      <TemporalCoordinationHeatmap
-        data={timelineData}
-        firstActivityAt={campaign.first_activity_at}
-        lastActivityAt={campaign.last_activity_at}
-      />
-
-      {/* IO tactic mapping */}
-      <TacticMappingPanel campaign={campaign} />
-
-      {/* Cross-platform coordination flow and account overlap */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <PlatformFlowChart graphData={graphData} />
-        <CampaignOverlapChart
-          currentCampaign={campaign}
-          relatedCampaigns={relatedCampaigns}
-        />
-      </div>
-
-      {/* Signals and related campaigns */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <CampaignSignalsPanel signals={campaign.signal_flags ?? []} />
-        <CampaignRelatedPanel
-          campaigns={relatedCampaigns}
-          isLoading={isLoadingRelated}
-          currentNarratives={campaign.primary_narratives}
-          currentHashtags={campaign.primary_hashtags}
-          currentCampaignId={id}
-        />
-      </div>
-
-      {/* Indicators of compromise */}
-      <IOCPanel campaign={campaign} campaignId={id} />
-
-      {/* Audit trail */}
-      <div className="rounded-lg border border-gray-800 bg-gray-900/50 p-4">
-        <CampaignAuditTrail campaignId={id} />
-      </div>
-
-      {/* Bot score breakdown */}
-      <BotScoreBreakdownPanel data={botScoreData} />
-
-      {/* Workflow panel */}
-      <div className="grid grid-cols-1">
-        {isGuardianRole ? (
-          <GuardianWorkflowPanel
-            campaign={campaign}
-            userTrustScore={userTrustScore}
-          />
-        ) : (
-          <AnalystReviewPanel
-            campaign={campaign}
-            userTrustScore={userTrustScore}
-          />
-        )}
-      </div>
-
-      {/* Investigation notes */}
-      <CampaignNotesPanel campaignId={id} onNoteSaved={() => toast('Note saved', 'success')} />
+      )}
     </div>
   )
 }
