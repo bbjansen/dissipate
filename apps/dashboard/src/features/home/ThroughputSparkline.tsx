@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo } from 'react'
 import {
   AreaChart,
   Area,
@@ -57,6 +58,19 @@ function CustomTooltip({
 export function ThroughputSparkline() {
   const { data, isLoading, isError } = useThroughput()
 
+  // Normalize: cast obs_count to number, sort chronologically
+  const chartData = useMemo(() => {
+    if (!data || data.length === 0) return []
+    return data
+      .map((d) => ({
+        bucket: d.bucket,
+        obs_count: typeof d.obs_count === 'string' ? parseInt(d.obs_count, 10) || 0 : d.obs_count ?? 0,
+      }))
+      .sort((a, b) => new Date(a.bucket).getTime() - new Date(b.bucket).getTime())
+  }, [data])
+
+  const latestCount = chartData.length > 0 ? chartData[chartData.length - 1].obs_count : 0
+
   const panelHeader = (
     <div className="mb-4 flex items-center justify-between">
       <div>
@@ -67,10 +81,10 @@ export function ThroughputSparkline() {
           Events per hour &mdash; 24h window
         </p>
       </div>
-      {data && data.length > 0 && (
+      {chartData.length > 0 && (
         <div className="text-right">
           <p className="font-mono text-lg font-bold text-cyan-400">
-            {Number(data[data.length - 1]?.obs_count ?? 0).toLocaleString()}
+            {latestCount.toLocaleString()}
           </p>
           <p className="text-[10px] text-gray-600 font-mono">latest hour</p>
         </div>
@@ -101,7 +115,7 @@ export function ThroughputSparkline() {
       {panelHeader}
       <ResponsiveContainer width="100%" height={300}>
         <AreaChart
-          data={data ?? []}
+          data={chartData}
           margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
         >
           <defs>
