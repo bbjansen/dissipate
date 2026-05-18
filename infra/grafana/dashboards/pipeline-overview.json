@@ -42,8 +42,8 @@
       },
       "targets": [
         {
-          "expr": "rabbitmq_queue_messages{vhost=\"dissipate\"}",
-          "legendFormat": "{{queue}}",
+          "expr": "rabbitmq_queue_messages",
+          "legendFormat": "total",
           "refId": "A"
         }
       ],
@@ -77,8 +77,8 @@
       },
       "targets": [
         {
-          "expr": "rabbitmq_queue_messages_ready{vhost=\"dissipate\"}",
-          "legendFormat": "{{queue}}",
+          "expr": "rabbitmq_queue_messages_ready",
+          "legendFormat": "ready",
           "refId": "A"
         }
       ],
@@ -112,13 +112,13 @@
       },
       "targets": [
         {
-          "expr": "rate(rabbitmq_queue_messages_published_total{vhost=\"dissipate\"}[1m])",
-          "legendFormat": "pub {{queue}}",
+          "expr": "rate(rabbitmq_queue_messages_published_total[1m])",
+          "legendFormat": "published",
           "refId": "A"
         },
         {
-          "expr": "rate(rabbitmq_queue_messages_delivered_total{vhost=\"dissipate\"}[1m])",
-          "legendFormat": "del {{queue}}",
+          "expr": "rate(rabbitmq_queue_messages_delivered_total[1m])",
+          "legendFormat": "delivered",
           "refId": "B"
         }
       ],
@@ -152,13 +152,13 @@
       },
       "targets": [
         {
-          "expr": "rate(rabbitmq_queue_messages_acked_total{vhost=\"dissipate\"}[1m])",
-          "legendFormat": "ack {{queue}}",
+          "expr": "rate(rabbitmq_queue_messages_acked_total[1m])",
+          "legendFormat": "acked",
           "refId": "A"
         },
         {
-          "expr": "rabbitmq_queue_messages_unacked{vhost=\"dissipate\"}",
-          "legendFormat": "unacked {{queue}}",
+          "expr": "rabbitmq_queue_messages_unacked",
+          "legendFormat": "unacked",
           "refId": "B"
         }
       ],
@@ -289,7 +289,7 @@
           "refId": "A"
         },
         {
-          "expr": "redis_memory_max_bytes > 0",
+          "expr": "redis_config_maxmemory > 0",
           "legendFormat": "max memory",
           "refId": "B"
         }

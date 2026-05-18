@@ -42,7 +42,7 @@
       },
       "targets": [
         {
-          "expr": "pg_stat_activity_count{datname=\"dissipate\"}",
+          "expr": "pg_stat_activity_count{datname=\"dissipate_dev\"}",
           "legendFormat": "{{state}}",
           "refId": "A"
         }
@@ -84,7 +84,7 @@
       },
       "targets": [
         {
-          "expr": "sum(pg_stat_activity_count{datname=\"dissipate\"}) / pg_settings_max_connections * 100",
+          "expr": "sum(pg_stat_activity_count{datname=\"dissipate_dev\"}) / pg_settings_max_connections * 100",
           "legendFormat": "utilization",
           "refId": "A"
         }
@@ -126,8 +126,8 @@
       },
       "targets": [
         {
-          "expr": "pg_database_size_bytes{datname=\"dissipate\"}",
-          "legendFormat": "dissipate",
+          "expr": "pg_database_size_bytes{datname=\"dissipate_dev\"}",
+          "legendFormat": "dissipate_dev",
           "refId": "A"
         }
       ],
@@ -161,7 +161,7 @@
       },
       "targets": [
         {
-          "expr": "pg_stat_user_tables_n_live_tup{datname=\"dissipate\"}",
+          "expr": "pg_stat_user_tables_n_live_tup{datname=\"dissipate_dev\"}",
           "legendFormat": "{{relname}}",
           "refId": "A"
         }
@@ -203,12 +203,12 @@
       },
       "targets": [
         {
-          "expr": "rate(pg_stat_user_tables_seq_scan{datname=\"dissipate\"}[5m])",
+          "expr": "rate(pg_stat_user_tables_seq_scan{datname=\"dissipate_dev\"}[5m])",
           "legendFormat": "seq {{relname}}",
           "refId": "A"
         },
         {
-          "expr": "rate(pg_stat_user_tables_idx_scan{datname=\"dissipate\"}[5m])",
+          "expr": "rate(pg_stat_user_tables_idx_scan{datname=\"dissipate_dev\"}[5m])",
           "legendFormat": "idx {{relname}}",
           "refId": "B"
         }
@@ -243,17 +243,17 @@
       },
       "targets": [
         {
-          "expr": "rate(pg_stat_user_tables_n_tup_ins{datname=\"dissipate\"}[5m])",
+          "expr": "rate(pg_stat_user_tables_n_tup_ins{datname=\"dissipate_dev\"}[5m])",
           "legendFormat": "ins {{relname}}",
           "refId": "A"
         },
         {
-          "expr": "rate(pg_stat_user_tables_n_tup_upd{datname=\"dissipate\"}[5m])",
+          "expr": "rate(pg_stat_user_tables_n_tup_upd{datname=\"dissipate_dev\"}[5m])",
           "legendFormat": "upd {{relname}}",
           "refId": "B"
         },
         {
-          "expr": "rate(pg_stat_user_tables_n_tup_del{datname=\"dissipate\"}[5m])",
+          "expr": "rate(pg_stat_user_tables_n_tup_del{datname=\"dissipate_dev\"}[5m])",
           "legendFormat": "del {{relname}}",
           "refId": "C"
         }

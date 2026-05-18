@@ -55,7 +55,7 @@
           "refId": "A"
         },
         {
-          "expr": "redis_memory_max_bytes > 0",
+          "expr": "redis_config_maxmemory > 0",
           "legendFormat": "max memory",
           "refId": "B"
         }
@@ -97,7 +97,7 @@
       },
       "targets": [
         {
-          "expr": "(redis_memory_used_bytes / redis_memory_max_bytes) * 100",
+          "expr": "(redis_memory_used_bytes / redis_config_maxmemory) * 100",
           "legendFormat": "utilization",
           "refId": "A"
         }

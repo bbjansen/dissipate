@@ -42,8 +42,8 @@
       },
       "targets": [
         {
-          "expr": "rate(rabbitmq_queue_messages_acked_total{vhost=\"dissipate\"}[1m])",
-          "legendFormat": "{{queue}}",
+          "expr": "rate(rabbitmq_queue_messages_acked_total[1m])",
+          "legendFormat": "acked",
           "refId": "A"
         }
       ],
@@ -77,8 +77,8 @@
       },
       "targets": [
         {
-          "expr": "rabbitmq_queue_messages_unacked{vhost=\"dissipate\"}",
-          "legendFormat": "{{queue}}",
+          "expr": "rabbitmq_queue_messages_unacked",
+          "legendFormat": "unacked",
           "refId": "A"
         }
       ],
@@ -119,8 +119,8 @@
       },
       "targets": [
         {
-          "expr": "rabbitmq_queue_messages_ready{vhost=\"dissipate\"} / (rate(rabbitmq_queue_messages_delivered_total{vhost=\"dissipate\"}[1m]) > 0)",
-          "legendFormat": "{{queue}}",
+          "expr": "rabbitmq_queue_messages_ready / (rate(rabbitmq_queue_messages_delivered_total[1m]) > 0)",
+          "legendFormat": "wait time",
           "refId": "A"
         }
       ],
