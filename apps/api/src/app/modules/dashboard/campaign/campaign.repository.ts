@@ -123,6 +123,87 @@ export class CampaignRepository extends BaseRepository {
     return result.rows;
   }
 
+  /**
+   * Populate primary_hashtags and primary_urls on a campaign by aggregating
+   * from its linked observations via campaign_observations.
+   */
+  async enrichCampaignMetadata(campaignId: string): Promise<void> {
+    // Aggregate hashtags
+    const hashtagResult = await this.db.execute(sql`
+      SELECT array_agg(DISTINCT tag ORDER BY tag) AS tags
+      FROM campaign_observations co
+      JOIN observations o ON co.observation_id = o.observation_id
+      CROSS JOIN LATERAL unnest(o.hashtags) AS tag
+      WHERE co.campaign_id = ${campaignId}
+        AND o.hashtags IS NOT NULL
+        AND array_length(o.hashtags, 1) > 0
+    `);
+    const hashtags = (hashtagResult.rows[0] as any)?.tags ?? null;
+
+    // Aggregate URLs
+    const urlResult = await this.db.execute(sql`
+      SELECT array_agg(DISTINCT u ORDER BY u) AS urls
+      FROM campaign_observations co
+      JOIN observations o ON co.observation_id = o.observation_id
+      CROSS JOIN LATERAL unnest(o.urls) AS u
+      WHERE co.campaign_id = ${campaignId}
+        AND o.urls IS NOT NULL
+        AND array_length(o.urls, 1) > 0
+    `);
+    const urls = (urlResult.rows[0] as any)?.urls ?? null;
+
+    const updates: Record<string, any> = { updated_at: new Date() };
+    if (hashtags) updates.primary_hashtags = hashtags;
+    if (urls) updates.primary_urls = urls;
+
+    await this.db
+      .update(campaigns)
+      .set(updates)
+      .where(eq(campaigns.campaign_id, campaignId));
+
+    await this.invalidate(`id:${campaignId}`);
+  }
+
+  /**
+   * Bulk-enrich all campaigns that have linked observations but are missing
+   * primary_hashtags. Intended as a one-time seed operation.
+   */
+  async seedAllCampaignMetadata(): Promise<number> {
+    // Populate primary_hashtags
+    await this.db.execute(sql`
+      UPDATE campaigns c SET primary_hashtags = sub.tags
+      FROM (
+        SELECT co.campaign_id, array_agg(DISTINCT tag ORDER BY tag) AS tags
+        FROM campaign_observations co
+        JOIN observations o ON co.observation_id = o.observation_id
+        CROSS JOIN LATERAL unnest(o.hashtags) AS tag
+        WHERE o.hashtags IS NOT NULL AND array_length(o.hashtags, 1) > 0
+        GROUP BY co.campaign_id
+      ) sub
+      WHERE c.campaign_id = sub.campaign_id
+    `);
+
+    // Populate primary_urls
+    await this.db.execute(sql`
+      UPDATE campaigns c SET primary_urls = sub.urls
+      FROM (
+        SELECT co.campaign_id, array_agg(DISTINCT u ORDER BY u) AS urls
+        FROM campaign_observations co
+        JOIN observations o ON co.observation_id = o.observation_id
+        CROSS JOIN LATERAL unnest(o.urls) AS u
+        WHERE o.urls IS NOT NULL AND array_length(o.urls, 1) > 0
+        GROUP BY co.campaign_id
+      ) sub
+      WHERE c.campaign_id = sub.campaign_id
+    `);
+
+    // Return count of campaigns that now have hashtags
+    const [countRow] = await this.db.execute(sql`
+      SELECT count(*)::int AS cnt FROM campaigns WHERE primary_hashtags IS NOT NULL AND array_length(primary_hashtags, 1) > 0
+    `);
+    return (countRow as any)?.cnt ?? 0;
+  }
+
   async findRelatedCampaigns(campaignId: string, limit = 10): Promise<(Campaign & { similarity_score: number })[]> {
     const result = await this.db.execute(sql`
       SELECT c2.*, best.similarity_score

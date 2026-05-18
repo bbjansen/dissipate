@@ -35,8 +35,9 @@ export class CampaignController {
 
   @Public()
   @Get(':id/related')
-  getRelatedCampaigns(@Param('id') id: string, @Query('limit') limit?: number) {
-    return this.campaignService.getRelatedCampaigns(id, limit ?? 10);
+  getRelatedCampaigns(@Param('id') id: string, @Query('limit') limit?: string) {
+    const parsedLimit = Number(limit);
+    return this.campaignService.getRelatedCampaigns(id, Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 10);
   }
 
   @Public()
@@ -53,8 +54,9 @@ export class CampaignController {
 
   @Public()
   @Get(':id/observations')
-  getObservations(@Param('id') id: string, @Query('limit') limit?: number) {
-    return this.campaignService.getObservations(id, limit ?? 50);
+  getObservations(@Param('id') id: string, @Query('limit') limit?: string) {
+    const parsedLimit = Number(limit);
+    return this.campaignService.getObservations(id, Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 50);
   }
 
   @Public()
@@ -94,5 +96,17 @@ export class CampaignController {
   @Roles('guardian', 'staff')
   retractCampaign(@Param('id') id: string, @Body() dto: CampaignRetractDto, @Request() req: any) {
     return this.campaignService.retractCampaign(id, dto, req.user.sub);
+  }
+
+  @Post(':id/enrich')
+  @Roles('analyst', 'guardian', 'staff')
+  enrichMetadata(@Param('id', ParseUUIDPipe) id: string) {
+    return this.campaignService.enrichCampaignMetadata(id);
+  }
+
+  @Post('seed-metadata')
+  @Roles('guardian', 'staff')
+  seedMetadata() {
+    return this.campaignService.seedAllCampaignMetadata();
   }
 }

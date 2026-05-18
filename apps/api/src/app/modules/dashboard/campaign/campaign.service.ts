@@ -113,6 +113,18 @@ export class CampaignService {
     return this.repo.findObservationsForCampaign(id, limit);
   }
 
+  async enrichCampaignMetadata(id: string) {
+    const campaign = await this.repo.findCampaignById(id);
+    if (!campaign) throw new NotFoundException(`Campaign ${id} not found`);
+    await this.repo.enrichCampaignMetadata(id);
+    return { status: 'enriched', campaign_id: id };
+  }
+
+  async seedAllCampaignMetadata() {
+    const enrichedCount = await this.repo.seedAllCampaignMetadata();
+    return { status: 'seeded', enriched_count: enrichedCount };
+  }
+
   async getGuardianQueue(guardianId: string) {
     return this.repo.findCampaignsAwaitingGuardianVote(guardianId);
   }
