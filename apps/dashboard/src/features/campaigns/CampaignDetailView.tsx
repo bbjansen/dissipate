@@ -5,6 +5,8 @@ import { useCampaignDetail } from './CampaignDetailView.hook'
 import { CampaignSummaryPanel } from './CampaignSummaryPanel'
 import { CampaignEvidenceFeed } from './CampaignEvidenceFeed'
 import { CampaignTimelinePanel } from './CampaignTimelinePanel'
+import { CampaignSignalsPanel } from './CampaignSignalsPanel'
+import { CampaignRelatedPanel } from './CampaignRelatedPanel'
 import { CoordinationNetworkGraph } from '@/features/network/CoordinationNetworkGraph'
 import { GuardianWorkflowPanel } from '@/features/guardian/GuardianWorkflowPanel'
 import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
@@ -19,7 +21,7 @@ import {
 export default function CampaignDetailView() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
-  const { campaign, isLoading, isError, timelineData, graphData } = useCampaignDetail(id)
+  const { campaign, isLoading, isError, timelineData, graphData, relatedCampaigns, isLoadingRelated } = useCampaignDetail(id)
   const { data: authUser } = useAuth()
   const [selectedNode, setSelectedNode] = useState<string | null>(null)
 
@@ -40,6 +42,11 @@ export default function CampaignDetailView() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="h-64 animate-pulse rounded-lg bg-gray-800/50" />
           <div className="h-64 animate-pulse rounded-lg bg-gray-800/50" />
+        </div>
+        {/* Skeleton signals/related */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="h-48 animate-pulse rounded-lg bg-gray-800/50" />
+          <div className="h-48 animate-pulse rounded-lg bg-gray-800/50" />
         </div>
       </div>
     )
@@ -67,7 +74,8 @@ export default function CampaignDetailView() {
     )
   }
 
-  const isGuardian = (authUser?.role === 'guardian' || authUser?.role === 'staff')
+  const isGuardianRole = (authUser?.role === 'guardian' || authUser?.role === 'staff')
+  const userTrustScore = isGuardianRole ? 1.0 : 0.5
   const displayName = campaign.name ?? `Campaign ${campaign.slug}`
   const threatLevel = getThreatLevel(campaign.coordination_score)
   const threatColor = THREAT_COLORS[threatLevel]
@@ -132,17 +140,28 @@ export default function CampaignDetailView() {
         />
       </div>
 
+      {/* Signals and related campaigns */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <CampaignSignalsPanel signals={campaign.signal_flags ?? []} />
+        <CampaignRelatedPanel
+          campaigns={relatedCampaigns}
+          isLoading={isLoadingRelated}
+          currentNarratives={campaign.primary_narratives}
+          currentHashtags={campaign.primary_hashtags}
+        />
+      </div>
+
       {/* Workflow panel */}
       <div className="grid grid-cols-1">
-        {isGuardian ? (
+        {isGuardianRole ? (
           <GuardianWorkflowPanel
             campaign={campaign}
-            userTrustScore={authUser?.trust_score ?? 0}
+            userTrustScore={userTrustScore}
           />
         ) : (
           <AnalystReviewPanel
             campaign={campaign}
-            userTrustScore={authUser?.trust_score ?? 0}
+            userTrustScore={userTrustScore}
           />
         )}
       </div>
