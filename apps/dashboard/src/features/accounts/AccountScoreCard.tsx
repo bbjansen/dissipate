@@ -44,7 +44,7 @@ function ScoreGauge({ value, label, color, bgColor }: GaugeProps) {
 }
 
 export function AccountScoreCard({ account }: Props) {
-  const maxScore = Math.max(account.automation_score, account.coordination_score)
+  const maxScore = Math.max(account.automation_score ?? 0, account.coordination_score ?? 0)
   const tier = getScoreTier(maxScore)
   const tierInfo = TIER_CONFIG[tier]
 
@@ -66,13 +66,13 @@ export function AccountScoreCard({ account }: Props) {
 
       <div className="flex justify-center gap-8">
         <ScoreGauge
-          value={account.automation_score}
+          value={account.automation_score ?? 0}
           label="Automation Score"
           color="#ef4444"
           bgColor="#451a1a"
         />
         <ScoreGauge
-          value={account.coordination_score}
+          value={account.coordination_score ?? 0}
           label="Coordination Score"
           color="#3b82f6"
           bgColor="#1e2a4a"

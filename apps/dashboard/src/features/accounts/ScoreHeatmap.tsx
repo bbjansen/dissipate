@@ -62,8 +62,8 @@ export function ScoreHeatmap({ accounts }: Props) {
   const data: HeatmapDot[] = accounts.map((a) => ({
     id: a.id,
     pseudonym: truncateHash(a.pseudonym ?? a.platform_author_id),
-    x: a.automation_score,
-    y: a.coordination_score,
+    x: a.automation_score ?? 0,
+    y: a.coordination_score ?? 0,
     fill: observationFill(a.observation_count),
   }))
 

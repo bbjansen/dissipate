@@ -98,16 +98,16 @@ export function AccountTable({
                     {account.platform.replace('_', ' ')}
                   </span>
                 </td>
-                <td className={clsx('px-4 py-3 font-medium', scoreColor(account.automation_score))}>
-                  {account.automation_score.toFixed(2)}
+                <td className={clsx('px-4 py-3 font-medium', scoreColor(account.automation_score ?? 0))}>
+                  {(account.automation_score ?? 0).toFixed(2)}
                 </td>
                 <td
                   className={clsx(
                     'px-4 py-3 font-medium',
-                    scoreColor(account.coordination_score),
+                    scoreColor(account.coordination_score ?? 0),
                   )}
                 >
-                  {account.coordination_score.toFixed(2)}
+                  {(account.coordination_score ?? 0).toFixed(2)}
                 </td>
                 <td className="px-4 py-3 text-gray-300">
                   {account.observation_count.toLocaleString()}
