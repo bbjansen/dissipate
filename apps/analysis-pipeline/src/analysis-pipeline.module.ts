@@ -10,7 +10,7 @@ import { AlertPublisherModule } from './alert-publisher/alert-publisher.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot(),
+    ConfigModule.forRoot({ isGlobal: true }),
     InfrastructureModule,
     RabbitmqModule,
     TopologyModule,

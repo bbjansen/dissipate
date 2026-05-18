@@ -1,4 +1,5 @@
 import { Module, DynamicModule, Global } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { DRIZZLE_CONNECTION } from '../../../infrastructure/database/tokens';
 
 export interface DrizzleModuleOptions {
@@ -13,6 +14,7 @@ export class DrizzleModule {
     return {
       module: DrizzleModule,
       global: true,
+      imports: [ConfigModule],
       providers: [
         {
           provide: DRIZZLE_CONNECTION,
