@@ -4,7 +4,7 @@ import { apiClient } from '@/shared/api/api.client'
 // --- Types ---
 
 export interface Entity {
-  id: string
+  entity_id: string
   name: string
   type: string
   mention_count: number

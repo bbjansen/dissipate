@@ -1,6 +1,6 @@
 import {
   Controller, Get, Param, Query, NotFoundException,
-  ParseIntPipe, DefaultValuePipe,
+  ParseIntPipe, ParseUUIDPipe, DefaultValuePipe,
 } from '@nestjs/common';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { EntitiesRepository } from './entities.repository';
@@ -36,7 +36,7 @@ export class EntitiesController {
   }
 
   @Get(':id')
-  async findById(@Param('id') id: string) {
+  async findById(@Param('id', ParseUUIDPipe) id: string) {
     const entity = await this.repo.findById(id);
     if (!entity) throw new NotFoundException(`Entity ${id} not found`);
     return entity;
@@ -44,7 +44,7 @@ export class EntitiesController {
 
   @Get(':id/co-occurrences')
   getCoOccurrences(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
   ) {
     return this.repo.findCoOccurrences(id, limit);
@@ -52,7 +52,7 @@ export class EntitiesController {
 
   @Get(':id/accounts')
   getMentioningAccounts(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
   ) {
     return this.repo.findMentioningAccounts(id, limit);

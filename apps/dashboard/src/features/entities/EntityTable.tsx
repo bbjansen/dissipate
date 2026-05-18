@@ -87,16 +87,16 @@ export function EntityTable({
               const typeColor = ENTITY_TYPE_COLORS[entity.type] ?? '#6b7280'
               return (
                 <tr
-                  key={entity.id}
+                  key={entity.entity_id}
                   className="cursor-pointer transition-colors hover:bg-gray-800/80"
-                  onClick={() => router.push(`/entities/${encodeURIComponent(entity.id)}` as any)}
+                  onClick={() => router.push(`/entities/${encodeURIComponent(entity.entity_id)}` as any)}
                 >
                   <td className="px-4 py-3">
                     <button
                       className="font-mono text-sm text-cyan-400 transition-colors hover:text-cyan-300 hover:underline"
                       onClick={(e) => {
                         e.stopPropagation()
-                        router.push(`/entities/${encodeURIComponent(entity.id)}` as any)
+                        router.push(`/entities/${encodeURIComponent(entity.entity_id)}` as any)
                       }}
                     >
                       {entity.name}

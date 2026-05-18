@@ -9,6 +9,7 @@ SELECT
     observation_id AS id,
     platform_author_id,
     text_hash,
+    text_excerpt,
     observed_at,
     platform::text AS platform,
     1.0::float AS trust_weight,
