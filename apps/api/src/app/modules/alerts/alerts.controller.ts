@@ -1,8 +1,10 @@
 import {
   Controller, Get, Post, Param, Query, Request,
-  NotFoundException, ParseIntPipe, DefaultValuePipe,
+  NotFoundException, ParseIntPipe, DefaultValuePipe, UseGuards,
 } from '@nestjs/common';
 import { AlertsRepository } from './alerts.repository';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RoleGuard } from '../auth/guards/role.guard';
 
 @Controller({ path: 'alerts', version: '1' })
 export class AlertsController {
@@ -26,6 +28,8 @@ export class AlertsController {
   }
 
   @Post(':id/acknowledge')
+  @UseGuards(RoleGuard)
+  @Roles('analyst', 'guardian', 'staff')
   async acknowledge(@Param('id') id: string, @Request() req: any) {
     const result = await this.repo.acknowledge(id, req.user.sub);
     if (!result) throw new NotFoundException(`Alert ${id} not found`);
@@ -33,6 +37,8 @@ export class AlertsController {
   }
 
   @Post(':id/dismiss')
+  @UseGuards(RoleGuard)
+  @Roles('guardian', 'staff')
   async dismiss(@Param('id') id: string, @Request() req: any) {
     const result = await this.repo.dismiss(id, req.user.sub);
     if (!result) throw new NotFoundException(`Alert ${id} not found`);
