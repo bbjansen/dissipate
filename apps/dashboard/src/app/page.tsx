@@ -10,6 +10,7 @@ import { TopSuspiciousAccounts } from '@/features/home/TopSuspiciousAccounts'
 import { RecentAlertsFeed } from '@/features/home/RecentAlertsFeed'
 import { CollectorHealthSummary } from '@/features/home/CollectorHealthSummary'
 import { CampaignActivityHeatmap } from '@/features/home/CampaignActivityHeatmap'
+import { QuickActionsPanel } from '@/features/home/QuickActionsPanel'
 
 export default function HomePage() {
   const qc = useQueryClient()
@@ -51,6 +52,10 @@ export default function HomePage() {
       </div>
 
       <KpiCardRow />
+
+      <div className="mt-4">
+        <QuickActionsPanel />
+      </div>
 
       <div className="mt-4">
         <CollectorHealthSummary />
