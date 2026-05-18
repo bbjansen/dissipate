@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import {
   BarChart,
   Bar,
@@ -9,6 +10,7 @@ import {
   ResponsiveContainer,
   CartesianGrid,
   Cell,
+  LabelList,
 } from 'recharts'
 import { useScoreDistribution } from './hooks/useStats'
 
@@ -53,8 +55,32 @@ function CustomTooltip({
   )
 }
 
+function BarLabel(props: { x?: number; y?: number; width?: number; value?: number }) {
+  const { x = 0, y = 0, width = 0, value } = props
+  if (!value || value === 0) return null
+  return (
+    <text
+      x={x + width / 2}
+      y={y - 6}
+      fill="#9ca3af"
+      fontSize={9}
+      fontFamily="monospace"
+      textAnchor="middle"
+    >
+      {value}
+    </text>
+  )
+}
+
 export function ScoreDistributionChart() {
   const { data, isLoading, isError } = useScoreDistribution()
+  const router = useRouter()
+
+  function handleBarClick(bucket: number) {
+    const minScore = bucket / 100
+    const maxScore = (bucket + 10) / 100
+    router.push(`/accounts?min_automation=${minScore}&max_automation=${maxScore}`)
+  }
 
   const panelHeader = (
     <div className="mb-4 flex items-center justify-between">
@@ -63,7 +89,7 @@ export function ScoreDistributionChart() {
           Automation Score Distribution
         </h2>
         <p className="mt-0.5 text-[10px] text-gray-600 font-mono">
-          Account scoring histogram
+          Account scoring histogram &mdash; click a bar to filter
         </p>
       </div>
       <div className="flex items-center gap-3">
@@ -108,8 +134,26 @@ export function ScoreDistributionChart() {
       <ResponsiveContainer width="100%" height={220}>
         <BarChart
           data={data ?? []}
-          margin={{ top: 4, right: 4, bottom: 0, left: -8 }}
+          margin={{ top: 20, right: 4, bottom: 0, left: -8 }}
         >
+          <defs>
+            {(data ?? []).map((entry, i) => {
+              const baseColor = getThreatColor(entry.bucket)
+              return (
+                <linearGradient
+                  key={`grad-${i}`}
+                  id={`bar-gradient-${i}`}
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
+                >
+                  <stop offset="0%" stopColor={baseColor} stopOpacity={1} />
+                  <stop offset="100%" stopColor={baseColor} stopOpacity={0.4} />
+                </linearGradient>
+              )
+            })}
+          </defs>
           <CartesianGrid
             strokeDasharray="3 3"
             stroke="#1f2937"
@@ -129,14 +173,24 @@ export function ScoreDistributionChart() {
             width={42}
           />
           <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
-          <Bar dataKey="count" radius={[3, 3, 0, 0]} maxBarSize={32}>
+          <Bar
+            dataKey="count"
+            radius={[3, 3, 0, 0]}
+            maxBarSize={32}
+            animationDuration={800}
+            animationEasing="ease-out"
+            className="cursor-pointer"
+            onClick={(_data: { bucket: number }) => {
+              if (_data?.bucket != null) handleBarClick(_data.bucket)
+            }}
+          >
             {(data ?? []).map((entry, i) => (
               <Cell
                 key={`cell-${i}`}
-                fill={getThreatColor(entry.bucket)}
-                fillOpacity={0.85}
+                fill={`url(#bar-gradient-${i})`}
               />
             ))}
+            <LabelList content={<BarLabel />} dataKey="count" />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
