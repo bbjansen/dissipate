@@ -66,6 +66,12 @@ def validate_enrichment(data: dict) -> dict:
         val = data.get(name)
 
         if kind == "enum":
+            # Normalize hyphens to underscores — LLMs often use hyphens
+            if isinstance(val, str) and "-" in val:
+                normalized = val.replace("-", "_")
+                if normalized in valid_values:
+                    data[name] = normalized
+                    val = normalized
             if val not in valid_values:
                 raise SchemaValidationError(
                     f"Invalid {name}: {val!r}. Must be one of {valid_values}"
@@ -82,7 +88,13 @@ def validate_enrichment(data: dict) -> dict:
                 raise SchemaValidationError(
                     f"{name} must have at most {max_items} item(s)"
                 )
-            for item in val:
+            for i, item in enumerate(val):
+                # Normalize hyphens to underscores
+                if isinstance(item, str) and "-" in item:
+                    normalized = item.replace("-", "_")
+                    if normalized in valid_values:
+                        val[i] = normalized
+                        item = normalized
                 if item not in valid_values:
                     raise SchemaValidationError(
                         f"Invalid {name} value: {item!r}. Must be one of {valid_values}"
