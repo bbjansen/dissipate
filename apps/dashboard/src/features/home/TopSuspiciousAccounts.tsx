@@ -53,25 +53,25 @@ export function TopSuspiciousAccounts() {
           </thead>
           <tbody>
             {accounts.map((account) => (
-              <tr key={account.id} className="border-b border-gray-800/50 last:border-0">
+              <tr key={account.platform_author_id} className="border-b border-gray-800/50 last:border-0">
                 <td className="py-2">
                   <Link
-                    href={`/accounts/${account.id}` as Route}
+                    href={`/accounts/${account.platform_author_id}` as Route}
                     className="font-mono text-blue-400 hover:text-blue-300 hover:underline"
                   >
-                    {truncateHash(account.pseudonym)}
+                    {truncateHash(account.platform_author_id)}
                   </Link>
                 </td>
                 <td className="py-2 text-gray-300">{account.platform}</td>
                 <td className="py-2 text-right">
                   <span className={
-                    account.coordination_score >= 0.8
+                    (account.coordination_score ?? 0) >= 0.8
                       ? 'text-red-400 font-semibold'
-                      : account.coordination_score >= 0.5
+                      : (account.coordination_score ?? 0) >= 0.5
                         ? 'text-yellow-400'
                         : 'text-gray-300'
                   }>
-                    {(account.coordination_score * 100).toFixed(0)}%
+                    {((account.coordination_score ?? 0) * 100).toFixed(0)}%
                   </span>
                 </td>
                 <td className="py-2 text-right text-gray-300">

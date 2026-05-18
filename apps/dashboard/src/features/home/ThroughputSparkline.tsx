@@ -37,7 +37,7 @@ export function ThroughputSparkline() {
           </defs>
           <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
           <XAxis
-            dataKey="hour"
+            dataKey="bucket"
             tick={{ fill: '#6b7280', fontSize: 11 }}
             tickLine={false}
             axisLine={false}
@@ -59,7 +59,7 @@ export function ThroughputSparkline() {
           />
           <Area
             type="monotone"
-            dataKey="count"
+            dataKey="obs_count"
             stroke="#3b82f6"
             strokeWidth={2}
             fill="url(#throughputGradient)"

@@ -21,13 +21,13 @@ export interface PaginationMeta {
 export interface FindAllParams {
   page?: number;
   limit?: number;
-  sort?: 'bot_score' | 'coordination_score' | 'observation_count';
+  sort?: 'automation_score' | 'coordination_score' | 'observation_count';
   order?: 'asc' | 'desc';
   min_score?: number;
 }
 
 const SORT_COLUMNS = {
-  bot_score: accounts.bot_score,
+  automation_score: accounts.automation_score,
   coordination_score: accounts.coordination_score,
   observation_count: accounts.observation_count,
 } as const;
@@ -40,12 +40,12 @@ export class AccountsRepository {
     const page = params.page ?? 1;
     const limit = Math.min(params.limit ?? 25, 100);
     const offset = (page - 1) * limit;
-    const sortCol = SORT_COLUMNS[params.sort ?? 'bot_score'] ?? accounts.bot_score;
+    const sortCol = SORT_COLUMNS[params.sort ?? 'automation_score'] ?? accounts.automation_score;
     const orderFn = params.order === 'asc' ? asc : desc;
 
     const conditions: any[] = [];
     if (params.min_score !== undefined) {
-      conditions.push(gte(accounts.bot_score, params.min_score));
+      conditions.push(gte(accounts.automation_score, params.min_score));
     }
 
     const baseQuery = conditions.length > 0

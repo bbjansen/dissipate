@@ -6,8 +6,8 @@
 // Nothing to do here for injection -- this script is the isolated-world bridge.
 
 // ── Status indicator ────────────────────────────────────────────────────────
-// A subtle, non-intrusive status bar that shows pipeline health. Replaces the
-// crude green-on-black debug overlay.
+// A minimal, auto-fading status dot that appears briefly on state changes
+// (batch received, sync complete, error) then fades out. No persistent UI.
 
 const statusBar = document.createElement('div');
 statusBar.id = '__dissipate_status';
@@ -17,8 +17,8 @@ const statusStyle = document.createElement('style');
 statusStyle.textContent = `
   :host {
     position: fixed;
-    bottom: 8px;
-    right: 8px;
+    bottom: 12px;
+    right: 12px;
     z-index: 2147483647;
     pointer-events: none;
     font-family: system-ui, -apple-system, sans-serif;
@@ -27,18 +27,19 @@ statusStyle.textContent = `
     display: flex;
     align-items: center;
     gap: 6px;
-    background: rgba(26, 26, 46, 0.85);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    color: #e0e0e0;
-    font-size: 11px;
-    padding: 4px 10px;
-    border-radius: 6px;
+    background: rgba(15, 15, 20, 0.9);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #a1a1aa;
+    font-size: 10px;
+    padding: 4px 8px;
+    border-radius: 12px;
     line-height: 1;
-    opacity: 0.7;
-    transition: opacity 0.2s;
+    opacity: 0;
+    transition: opacity 0.3s ease;
   }
-  .bar:hover { opacity: 1; }
+  .bar.show { opacity: 0.85; }
+  .bar:hover { opacity: 1; pointer-events: auto; }
   .dot {
     width: 6px;
     height: 6px;
@@ -46,7 +47,7 @@ statusStyle.textContent = `
     flex-shrink: 0;
   }
   .dot.ok { background: #22c55e; }
-  .dot.sending { background: #facc15; }
+  .dot.sending { background: #f59e0b; }
   .dot.error { background: #ef4444; }
   .label { white-space: nowrap; }
 `;
@@ -60,7 +61,7 @@ dotEl.className = 'dot ok';
 
 const labelEl = document.createElement('span');
 labelEl.className = 'label';
-labelEl.textContent = 'Dissipate: 0 obs';
+labelEl.textContent = '';
 
 barEl.appendChild(dotEl);
 barEl.appendChild(labelEl);
@@ -68,22 +69,37 @@ statusShadow.appendChild(barEl);
 document.documentElement.appendChild(statusBar);
 
 let obsTotal = 0;
-let lastStatus: 'ok' | 'sending' | 'error' = 'ok';
+let fadeTimer: ReturnType<typeof setTimeout> | null = null;
+
+const FADE_DELAY_OK = 3000;
+const FADE_DELAY_ERROR = 8000;
+
+function showBar(): void {
+  barEl.classList.add('show');
+  if (fadeTimer) clearTimeout(fadeTimer);
+}
+
+function scheduleFade(delayMs: number): void {
+  if (fadeTimer) clearTimeout(fadeTimer);
+  fadeTimer = setTimeout(() => barEl.classList.remove('show'), delayMs);
+}
 
 function updateStatus(status: 'ok' | 'sending' | 'error', detail?: string): void {
-  lastStatus = status;
   dotEl.className = `dot ${status}`;
-  const statusText = detail
-    ? `Dissipate: ${obsTotal} obs \u00B7 ${detail}`
-    : `Dissipate: ${obsTotal} obs`;
-  labelEl.textContent = statusText;
+  labelEl.textContent = detail ?? `${obsTotal} collected`;
+  showBar();
+
+  if (status === 'ok') {
+    scheduleFade(FADE_DELAY_OK);
+  } else if (status === 'error') {
+    scheduleFade(FADE_DELAY_ERROR);
+  }
+  // 'sending' stays visible until resolved
 }
 
 // ── Isolated-world message bridge ─────────────────────────────────────────
 // Receives batches posted by the MAIN world interceptor via window.postMessage,
 // then forwards them to the service worker via chrome.runtime.sendMessage.
-
-console.log('[DISSIPATE D5] bridge loaded');
 
 const DISSIPATE_MSG_TYPE = 'DISSIPATE_OBSERVATIONS';
 
@@ -95,26 +111,20 @@ window.addEventListener('message', (event: MessageEvent) => {
   if (!Array.isArray(batch) || batch.length === 0) return;
 
   obsTotal += batch.length;
-  updateStatus('sending');
-
-  console.log('[DISSIPATE D6] bridge received', batch.length, 'obs \u2192 sendMessage');
+  updateStatus('sending', `+${batch.length}`);
 
   try {
     chrome.runtime.sendMessage(
       { type: 'OBSERVATION_BATCH', payload: batch },
-      (resp) => {
+      () => {
         if (chrome.runtime.lastError) {
           updateStatus('error', chrome.runtime.lastError.message ?? 'SW error');
-          console.warn('[DISSIPATE D6] sendMessage error:', chrome.runtime.lastError.message);
         } else {
-          const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          updateStatus('ok', `synced ${time}`);
-          console.log('[DISSIPATE D6] sendMessage ack:', resp);
+          updateStatus('ok', `${obsTotal} collected`);
         }
       },
     );
   } catch (err) {
     updateStatus('error', String(err));
-    console.warn('[DISSIPATE D6] sendMessage threw:', err);
   }
 });

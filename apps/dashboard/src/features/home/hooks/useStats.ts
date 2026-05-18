@@ -9,34 +9,37 @@ export interface OverviewStats {
 }
 
 export interface ThroughputPoint {
-  hour: string
-  count: number
+  bucket: string
+  obs_count: string | number
 }
 
 export interface ScoreBucket {
-  range: string
-  count: number
+  bucket: number
+  count: string | number
 }
 
 export interface SuspiciousAccount {
-  id: string
-  pseudonym: string
+  platform_author_id: string
   platform: string
-  coordination_score: number
+  automation_score: number | null
+  coordination_score: number | null
   observation_count: number
 }
 
 export interface AlertItem {
-  id: string
-  severity: 'critical' | 'high' | 'medium' | 'low' | 'info'
+  alert_id: string
+  type: string
+  severity: string
   title: string
+  body: string | null
   created_at: string
+  acknowledged_at: string | null
 }
 
 export function useOverviewStats() {
   return useQuery<OverviewStats>({
     queryKey: ['stats', 'overview'],
-    queryFn: () => apiClient<OverviewStats>('/v1/stats/overview'),
+    queryFn: () => apiClient<OverviewStats>('/stats/overview'),
     staleTime: 30_000,
   })
 }
@@ -44,7 +47,7 @@ export function useOverviewStats() {
 export function useThroughput() {
   return useQuery<ThroughputPoint[]>({
     queryKey: ['stats', 'throughput'],
-    queryFn: () => apiClient<ThroughputPoint[]>('/v1/stats/throughput'),
+    queryFn: () => apiClient<ThroughputPoint[]>('/stats/throughput'),
     staleTime: 30_000,
   })
 }
@@ -52,7 +55,7 @@ export function useThroughput() {
 export function useScoreDistribution() {
   return useQuery<ScoreBucket[]>({
     queryKey: ['stats', 'score-distribution'],
-    queryFn: () => apiClient<ScoreBucket[]>('/v1/stats/score-distribution'),
+    queryFn: () => apiClient<ScoreBucket[]>('/stats/score-distribution'),
     staleTime: 30_000,
   })
 }
@@ -60,10 +63,12 @@ export function useScoreDistribution() {
 export function useTopSuspiciousAccounts() {
   return useQuery<SuspiciousAccount[]>({
     queryKey: ['accounts', 'top-suspicious'],
-    queryFn: () =>
-      apiClient<SuspiciousAccount[]>(
-        '/v1/accounts?sort=coordination_score&order=desc&limit=5',
-      ),
+    queryFn: async () => {
+      const res = await apiClient<{ data: SuspiciousAccount[]; meta: unknown }>(
+        '/accounts?sort=coordination_score&order=desc&limit=5',
+      )
+      return res.data
+    },
     staleTime: 30_000,
   })
 }
@@ -71,7 +76,12 @@ export function useTopSuspiciousAccounts() {
 export function useRecentAlerts() {
   return useQuery<AlertItem[]>({
     queryKey: ['alerts', 'recent'],
-    queryFn: () => apiClient<AlertItem[]>('/v1/alerts?limit=10'),
+    queryFn: async () => {
+      const res = await apiClient<{ data: AlertItem[]; meta: unknown }>(
+        '/alerts?limit=10',
+      )
+      return res.data
+    },
     staleTime: 30_000,
   })
 }

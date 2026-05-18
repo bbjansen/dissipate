@@ -7,6 +7,7 @@ const KEY_TIER = 'dissipate_tier';
 const KEY_HMAC = 'dissipate_hmac_key_bytes';
 const KEY_COLLECTOR_HASH = 'dissipate_collector_hash';
 const KEY_API_BASE_URL = 'dissipate_api_base_url';
+const KEY_DEBUG = 'dissipate_debug';
 
 // Default dev API base URL — override via setApiBaseUrl() in the popup
 const DEFAULT_API_BASE_URL = 'http://localhost:3000';
@@ -76,6 +77,20 @@ export class ConfigManager {
   async setApiBaseUrl(url: string): Promise<void> {
     return new Promise((resolve) => {
       chrome.storage.local.set({ [KEY_API_BASE_URL]: url }, resolve);
+    });
+  }
+
+  async getDebug(): Promise<boolean> {
+    return new Promise((resolve) => {
+      chrome.storage.local.get([KEY_DEBUG], (result) => {
+        resolve(result[KEY_DEBUG] === true);
+      });
+    });
+  }
+
+  async setDebug(enabled: boolean): Promise<void> {
+    return new Promise((resolve) => {
+      chrome.storage.local.set({ [KEY_DEBUG]: enabled }, resolve);
     });
   }
 }

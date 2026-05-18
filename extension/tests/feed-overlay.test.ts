@@ -61,6 +61,21 @@ describe('FeedOverlayUI', () => {
     expect(getOverlayContainer()).not.toBeNull();
   });
 
+  it('renders coordination alert with signal strength bars', () => {
+    overlay.render(article, {
+      botScore: null,
+      coordinationAlert: {
+        alert_type: 'co_url',
+        platform_post_id_hash: POST_HASH,
+        involved_authors: ['a', 'b', 'c'],
+        signal_strength: 3,
+        detected_at: new Date().toISOString(),
+      },
+      showTierUpgradePrompt: false,
+    });
+    expect(getOverlayContainer()).not.toBeNull();
+  });
+
   it('removes overlay on clear/clearBadge', () => {
     overlay.setBotScore(article, POST_HASH, 0.5);
     expect(getOverlayContainer()).not.toBeNull();

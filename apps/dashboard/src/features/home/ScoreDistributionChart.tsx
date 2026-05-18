@@ -31,7 +31,7 @@ export function ScoreDistributionChart() {
         <BarChart data={data ?? []} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
           <XAxis
-            dataKey="range"
+            dataKey="bucket"
             tick={{ fill: '#6b7280', fontSize: 11 }}
             tickLine={false}
             axisLine={false}

@@ -3,13 +3,14 @@
 import clsx from 'clsx'
 import { useRecentAlerts, type AlertItem } from './hooks/useStats'
 
-const SEVERITY_CONFIG: Record<AlertItem['severity'], { label: string; cls: string }> = {
+const SEVERITY_CONFIG: Record<string, { label: string; cls: string }> = {
   critical: { label: 'Critical', cls: 'bg-red-600 text-white' },
   high:     { label: 'High',     cls: 'bg-orange-500 text-white' },
   medium:   { label: 'Medium',   cls: 'bg-amber-500 text-gray-900' },
   low:      { label: 'Low',      cls: 'bg-blue-500 text-white' },
   info:     { label: 'Info',     cls: 'bg-gray-600 text-gray-200' },
 }
+const DEFAULT_SEVERITY = { label: 'Unknown', cls: 'bg-gray-600 text-gray-200' }
 
 function formatTimeAgo(isoDate: string): string {
   const seconds = Math.floor((Date.now() - new Date(isoDate).getTime()) / 1000)
@@ -57,10 +58,10 @@ export function RecentAlertsFeed() {
       ) : (
         <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
           {alerts.map((alert) => {
-            const severity = SEVERITY_CONFIG[alert.severity]
+            const severity = SEVERITY_CONFIG[alert.severity] ?? DEFAULT_SEVERITY
             return (
               <div
-                key={alert.id}
+                key={alert.alert_id}
                 className="flex items-start gap-3 rounded-lg bg-gray-800/50 px-3 py-2.5"
               >
                 <span

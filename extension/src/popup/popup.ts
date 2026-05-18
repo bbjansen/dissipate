@@ -32,21 +32,6 @@ function showToast(message: string): void {
   toastTimer = setTimeout(() => toast.classList.remove('visible'), 2000);
 }
 
-// ── Tab switching ───────────────────────────────────────────────────────────
-
-function initTabs(): void {
-  const tabs = document.querySelectorAll<HTMLButtonElement>('.tab');
-  const panels = document.querySelectorAll<HTMLDivElement>('.tab-panel');
-
-  tabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      const target = tab.dataset['tab'];
-      tabs.forEach(t => t.classList.toggle('active', t === tab));
-      panels.forEach(p => p.classList.toggle('active', p.id === `panel-${target}`));
-    });
-  });
-}
-
 // ── Platform display names ──────────────────────────────────────────────────
 
 const PLATFORM_LABELS: Record<string, string> = {
@@ -62,13 +47,13 @@ const PLATFORM_LABELS: Record<string, string> = {
   telegram: 'Telegram',
 };
 
-// ── Dashboard ───────────────────────────────────────────────────────────────
-
-const TIER_LABELS: Record<number, string> = {
-  1: 'Tier 1 -- Local Only',
-  2: 'Tier 2 -- Server Sync',
-  3: 'Tier 3 -- Anonymous',
+const TIER_PILL_LABELS: Record<number, string> = {
+  1: 'Private',
+  2: 'Connected',
+  3: 'Aggregate',
 };
+
+// ── Formatting ──────────────────────────────────────────────────────────────
 
 function formatNumber(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -83,6 +68,31 @@ function formatRelativeTime(iso: string): string {
   if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
   return `${Math.floor(diff / 86_400_000)}d ago`;
 }
+
+// ── View switching ──────────────────────────────────────────────────────────
+
+function showSettings(): void {
+  $('main-view').style.display = 'none';
+  $('alert-banner').classList.remove('visible');
+  $('settings-panel').classList.add('visible');
+}
+
+function showMain(): void {
+  $('settings-panel').classList.remove('visible');
+  $('main-view').style.display = 'block';
+  loadDashboard();
+}
+
+// ── Tier pill ───────────────────────────────────────────────────────────────
+
+function updateTierPill(tier: number): void {
+  const pill = $('tier-pill');
+  pill.textContent = TIER_PILL_LABELS[tier] ?? `Tier ${tier}`;
+  pill.dataset['tier'] = String(tier);
+  $('footer-tier').textContent = TIER_PILL_LABELS[tier] ?? `Tier ${tier}`;
+}
+
+// ── Dashboard ───────────────────────────────────────────────────────────────
 
 function buildPlatformRow(name: string, count: string): HTMLDivElement {
   const row = document.createElement('div');
@@ -101,14 +111,6 @@ function buildPlatformRow(name: string, count: string): HTMLDivElement {
   return row;
 }
 
-function setSyncDot(parent: HTMLElement, color: 'green' | 'yellow' | 'gray', label: string): void {
-  parent.textContent = '';
-  const dot = document.createElement('span');
-  dot.className = `sync-dot ${color}`;
-  parent.appendChild(dot);
-  parent.appendChild(document.createTextNode(label));
-}
-
 async function loadDashboard(): Promise<void> {
   const loadingEl = $('dashboard-loading');
   const contentEl = $('dashboard-content');
@@ -123,18 +125,21 @@ async function loadDashboard(): Promise<void> {
 
     const stats = response.data;
 
-    // Populate stat cards
+    // Stats
     $('stat-total').textContent = formatNumber(stats.totalObservations);
     $('stat-today').textContent = formatNumber(stats.todayObservations);
     $('stat-week').textContent = formatNumber(stats.weekObservations);
 
-    const alertsEl = $('stat-alerts');
-    alertsEl.textContent = formatNumber(stats.coordinationAlerts);
+    // Alert banner
+    const alertBanner = $('alert-banner');
     if (stats.coordinationAlerts > 0) {
-      alertsEl.classList.add('warning');
+      $('alert-count').textContent = String(stats.coordinationAlerts);
+      alertBanner.classList.add('visible');
+    } else {
+      alertBanner.classList.remove('visible');
     }
 
-    // Platform list — built via DOM methods to avoid innerHTML
+    // Platforms
     const platformList = $('platform-list');
     platformList.textContent = '';
     if (stats.topPlatforms.length > 0) {
@@ -149,46 +154,52 @@ async function loadDashboard(): Promise<void> {
       platformList.appendChild(empty);
     }
 
-    // Sync status
-    const syncStatusEl = $('sync-status');
-    const syncLastEl = $('sync-last-time');
-    const syncPendingEl = $('sync-pending');
+    // Sync row — only show for tier 2/3
+    const syncRow = $('sync-row');
+    const syncDot = $('sync-dot');
+    const syncText = $('sync-status-text');
+    const syncDetail = $('sync-detail');
 
-    if (stats.tier === 1) {
-      setSyncDot(syncStatusEl, 'gray', 'Local only');
-      syncLastEl.textContent = 'N/A (Tier 1)';
-      syncPendingEl.textContent = 'N/A';
-    } else if (stats.lastSyncTime) {
-      setSyncDot(syncStatusEl, 'green', 'Connected');
-      syncStatusEl.classList.add('ok');
-      syncLastEl.textContent = formatRelativeTime(stats.lastSyncTime);
-      syncPendingEl.textContent = `${stats.pendingSync} observations`;
-      if (stats.pendingSync > 0) {
-        syncPendingEl.classList.add('pending');
+    if (stats.tier >= 2) {
+      syncRow.classList.add('visible');
+      if (stats.lastSyncTime) {
+        syncDot.className = 'sync-dot green';
+        syncText.textContent = 'Synced';
+        syncDetail.textContent = formatRelativeTime(stats.lastSyncTime);
+      } else if (stats.pendingSync > 0) {
+        syncDot.className = 'sync-dot yellow';
+        syncText.textContent = 'Pending';
+        syncDetail.textContent = `${stats.pendingSync} queued`;
+      } else {
+        syncDot.className = 'sync-dot gray';
+        syncText.textContent = 'Idle';
+        syncDetail.textContent = 'Never synced';
       }
     } else {
-      setSyncDot(syncStatusEl, 'yellow', 'Not yet synced');
-      syncStatusEl.classList.add('pending');
-      syncLastEl.textContent = 'Never';
-      syncPendingEl.textContent = `${stats.pendingSync} observations`;
+      syncRow.classList.remove('visible');
     }
 
-    // Current tier display
-    $('current-tier').textContent = TIER_LABELS[stats.tier] ?? `Tier ${stats.tier}`;
+    // Tier pill
+    updateTierPill(stats.tier);
 
-    // Version label in header
+    // Version
     $('version-label').textContent = `v${stats.extensionVersion}`;
 
-    // Show content, hide loading
     loadingEl.style.display = 'none';
     contentEl.style.display = 'block';
   } catch (err) {
     console.error('[Dissipate Popup] Failed to load stats:', err);
-    loadingEl.textContent = 'Failed to connect to service worker';
+    loadingEl.textContent = 'Failed to connect';
   }
 }
 
 // ── Settings ────────────────────────────────────────────────────────────────
+
+function selectTierCard(tier: number): void {
+  document.querySelectorAll('.tier-card').forEach((card) => {
+    card.classList.toggle('selected', card.id === `tier-${tier}`);
+  });
+}
 
 async function loadSettings(): Promise<void> {
   try {
@@ -196,15 +207,11 @@ async function loadSettings(): Promise<void> {
     if (!response.handled || !response.data) return;
 
     const stats = response.data;
-
-    // Select current tier card
     selectTierCard(stats.tier);
 
-    // API URL
     const apiInput = $('api-url-input') as HTMLInputElement;
     apiInput.value = stats.apiBaseUrl;
 
-    // Collector hash (truncated for display)
     const hashDisplay = $('collector-hash-display');
     if (stats.collectorHash) {
       const hash = stats.collectorHash;
@@ -215,26 +222,25 @@ async function loadSettings(): Promise<void> {
     } else {
       hashDisplay.textContent = 'Not configured';
     }
-
-    // Version
-    $('about-version').textContent = stats.extensionVersion;
   } catch (err) {
     console.error('[Dissipate Popup] Failed to load settings:', err);
   }
 }
 
-function selectTierCard(tier: number): void {
-  document.querySelectorAll('.tier-card').forEach((card) => {
-    card.classList.toggle('selected', card.id === `tier-${tier}`);
-  });
-}
-
 function initSettings(): void {
+  // Settings toggle
+  $('settings-btn').addEventListener('click', () => {
+    showSettings();
+    loadSettings();
+  });
+  $('settings-back').addEventListener('click', showMain);
+
   // Tier selection
   document.querySelectorAll<HTMLDivElement>('.tier-card').forEach((card) => {
     card.addEventListener('click', async () => {
       const tier = parseInt(card.dataset['tier'] ?? '1', 10) as 1 | 2 | 3;
       selectTierCard(tier);
+      updateTierPill(tier);
       await sendMessage('SET_TIER', tier);
       showToast('Tier updated');
     });
@@ -245,20 +251,20 @@ function initSettings(): void {
     const input = $('api-url-input') as HTMLInputElement;
     const url = input.value.trim();
     if (!url) {
-      showToast('Please enter a URL');
+      showToast('Enter a URL');
       return;
     }
     try {
-      new URL(url); // validate
+      new URL(url);
     } catch {
-      showToast('Invalid URL format');
+      showToast('Invalid URL');
       return;
     }
     await sendMessage('SET_API_BASE_URL', url);
-    showToast('API URL saved');
+    showToast('Saved');
   });
 
-  // Clear data button
+  // Clear data
   $('clear-data-btn').addEventListener('click', async () => {
     const btn = $('clear-data-btn') as HTMLButtonElement;
     if (btn.dataset['confirming'] === 'true') {
@@ -266,19 +272,17 @@ function initSettings(): void {
       btn.textContent = 'Clearing...';
       try {
         await sendMessage('CLEAR_DATA');
-        showToast('Local data cleared');
-        // Refresh dashboard stats
+        showToast('Data cleared');
         await loadDashboard();
-      } catch (err) {
-        showToast('Failed to clear data');
-        console.error('[Dissipate Popup] Clear data error:', err);
+      } catch {
+        showToast('Failed to clear');
       }
       btn.disabled = false;
       btn.textContent = 'Clear All Local Data';
       delete btn.dataset['confirming'];
     } else {
       btn.dataset['confirming'] = 'true';
-      btn.textContent = 'Confirm Clear?';
+      btn.textContent = 'Confirm?';
       setTimeout(() => {
         if (btn.dataset['confirming'] === 'true') {
           btn.textContent = 'Clear All Local Data';
@@ -292,9 +296,8 @@ function initSettings(): void {
 // ── Init ────────────────────────────────────────────────────────────────────
 
 async function init(): Promise<void> {
-  initTabs();
   initSettings();
-  await Promise.all([loadDashboard(), loadSettings()]);
+  await loadDashboard();
 }
 
 init();

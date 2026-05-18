@@ -140,6 +140,38 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
 const EXTENSION_VERSION = '0.1.0';
 const DEFAULT_DP_EPSILON = 0.5;
 
+function updateBadge(alertCount: number): void {
+  try {
+    if (alertCount > 0) {
+      chrome.action.setBadgeText({ text: alertCount > 99 ? '99+' : String(alertCount) });
+      chrome.action.setBadgeBackgroundColor({ color: '#f59e0b' });
+    } else {
+      chrome.action.setBadgeText({ text: '' });
+    }
+  } catch {
+    // Badge API may not be available in all contexts
+  }
+}
+
+async function refreshBadge(): Promise<void> {
+  try {
+    const store = await getStore();
+    const alertCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const rows = await store.query<{ cnt: number }>(
+      `SELECT COUNT(*) as cnt FROM (
+        SELECT text_hash FROM observations
+        WHERE observed_at >= ?
+        GROUP BY text_hash
+        HAVING COUNT(DISTINCT author_id_hash) > 1
+      )`,
+      [alertCutoff]
+    );
+    updateBadge(rows[0]?.cnt ?? 0);
+  } catch {
+    // Non-critical — badge update is best-effort
+  }
+}
+
 async function uploadToApi(
   observations: StoredObservation[],
   collectorHash: string,
@@ -196,6 +228,17 @@ export interface RoutingResult {
   data?: unknown;
 }
 
+export interface DebugStats {
+  uniqueAuthors: number;
+  duplicateObservations: number;
+  dbSizeRows: number;
+  hmacKeyPresent: boolean;
+  collectorHashFull: string | null;
+  apiBaseUrl: string;
+  lastUploadError: string | null;
+  storageBytes: number;
+}
+
 export interface ExtensionStats {
   totalObservations: number;
   todayObservations: number;
@@ -208,6 +251,8 @@ export interface ExtensionStats {
   collectorHash: string | null;
   apiBaseUrl: string;
   extensionVersion: string;
+  debug: boolean;
+  debugStats: DebugStats | null;
 }
 
 export async function routeMessage(message: MessageEnvelope): Promise<RoutingResult> {
@@ -247,6 +292,9 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
 
       console.log('[DISSIPATE D8] Tier 1 stored', stored.length, 'observations locally');
 
+      // Refresh badge count after new observations are stored
+      refreshBadge();
+
       // Tier 2: upload to API if collector hash is configured
       const collectorHash = await configManager.getCollectorHash();
       const apiBaseUrl = await configManager.getApiBaseUrl();
@@ -261,9 +309,11 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
             console.log('[DISSIPATE D9] Tier 2 upload succeeded, sync time recorded');
           })
           .catch((err: unknown) => {
+            const errMsg = err instanceof Error ? err.message : String(err);
             chrome.storage.local.get({ dissipate_pending_sync: 0 }, (data) => {
               chrome.storage.local.set({
                 dissipate_pending_sync: ((data['dissipate_pending_sync'] as number) ?? 0) + stored.length,
+                dissipate_last_upload_error: `${new Date().toISOString()} — ${errMsg}`,
               });
             });
             console.warn('[DISSIPATE D9] Tier 2 upload failed:', err);
@@ -333,6 +383,9 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
           [alertCutoff]
         );
         coordinationAlerts = alertRows[0]?.cnt ?? 0;
+
+        // Update extension icon badge with alert count
+        updateBadge(coordinationAlerts);
       } catch (err) {
         console.warn('[Dissipate SW] GET_STATS SQLite query failed:', err);
       }
@@ -351,6 +404,71 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
         console.warn('[Dissipate SW] GET_STATS sync data read failed:', err);
       }
 
+      // Debug stats — only computed when debug mode is enabled
+      const debugEnabled = await configManager.getDebug();
+      let debugStats: DebugStats | null = null;
+
+      if (debugEnabled) {
+        try {
+          const store = await getStore();
+          const hmacKeyBytes = await configManager.getHmacKeyBytes();
+
+          const authorRows = await store.query<{ cnt: number }>(
+            'SELECT COUNT(DISTINCT author_id_hash) as cnt FROM observations'
+          );
+          const uniqueAuthors = authorRows[0]?.cnt ?? 0;
+
+          const dupRows = await store.query<{ cnt: number }>(
+            `SELECT SUM(c - 1) as cnt FROM (
+              SELECT COUNT(*) as c FROM observations GROUP BY post_id_hash HAVING c > 1
+            )`
+          );
+          const duplicateObservations = dupRows[0]?.cnt ?? 0;
+
+          const dbRows = await store.query<{ obs: number; acc: number }>(
+            `SELECT
+              (SELECT COUNT(*) FROM observations) as obs,
+              (SELECT COUNT(*) FROM accounts) as acc`
+          );
+          const dbSizeRows = (dbRows[0]?.obs ?? 0) + (dbRows[0]?.acc ?? 0);
+
+          // Estimate storage usage from chrome.storage.local
+          let storageBytes = 0;
+          try {
+            const usage = await new Promise<number>((resolve) => {
+              chrome.storage.local.getBytesInUse(null, resolve);
+            });
+            storageBytes = usage;
+          } catch {
+            // getBytesInUse may not be available in all contexts
+          }
+
+          // Read last upload error
+          let lastUploadError: string | null = null;
+          try {
+            const errData = await new Promise<Record<string, unknown>>((resolve) => {
+              chrome.storage.local.get({ dissipate_last_upload_error: null }, resolve);
+            });
+            lastUploadError = (errData['dissipate_last_upload_error'] as string) ?? null;
+          } catch {
+            // Non-critical
+          }
+
+          debugStats = {
+            uniqueAuthors,
+            duplicateObservations,
+            dbSizeRows,
+            hmacKeyPresent: !!hmacKeyBytes,
+            collectorHashFull: collectorHash,
+            apiBaseUrl,
+            lastUploadError,
+            storageBytes,
+          };
+        } catch (err) {
+          console.warn('[Dissipate SW] Debug stats query failed:', err);
+        }
+      }
+
       const stats: ExtensionStats = {
         totalObservations,
         todayObservations,
@@ -363,6 +481,8 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
         collectorHash,
         apiBaseUrl,
         extensionVersion: EXTENSION_VERSION,
+        debug: debugEnabled,
+        debugStats,
       };
 
       return { handled: true, data: stats };
@@ -390,6 +510,12 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
     case 'SET_TIER': {
       const configManager = new ConfigManager();
       await configManager.setTier(message.payload as 1 | 2 | 3);
+      return { handled: true };
+    }
+
+    case 'SET_DEBUG': {
+      const configManager = new ConfigManager();
+      await configManager.setDebug(message.payload as boolean);
       return { handled: true };
     }
 
