@@ -3,21 +3,35 @@ import type { ObservationType } from '../shared/types/platform.types';
 
 // X GraphQL endpoint path segments that carry timeline data
 const TIMELINE_PATH_SEGMENTS = [
+  // Home
   'HomeTimeline',
   'HomeLatestTimeline',
+  // Search
   'SearchTimeline',
+  // Profiles
   'UserTweets',
   'UserTweetsAndReplies',
+  'UserMedia',
+  'Likes',
+  // Single tweet
   'TweetDetail',
-  'ListLatestTweetsTimeline',
-  'GenericTimelineById',
   'TweetResultByRestId',
+  // Lists
+  'ListLatestTweetsTimeline',
+  // Bookmarks
+  'Bookmarks',
   // Trending / Explore
+  'GenericTimelineById',
   'ExploreTrending',
   'Explore',
   'ExplorePage',
+  'ExplorePageQueryHomeTimeline',
   'TrendTweets',
+  // Communities
   'CommunityTweetsTimeline',
+  'CommunitiesTimelineQuery',
+  // Notifications (GraphQL variant)
+  'NotificationsTimeline',
 ];
 
 export function isXTimelineUrl(url: string): boolean {
@@ -249,8 +263,10 @@ function parseTweetResult(
   const followingCount = (userLegacy?.friends_count ?? userCore?.friends_count) as number | undefined;
 
   // Source app (e.g. "Twitter Web App", "TweetDeck") — valuable for bot detection
-  const sourceObj = tweet.source as Record<string, unknown> | undefined;
-  const sourceApp = (sourceObj?.name ?? legacy.source) as string | undefined;
+  // X's legacy.source is an HTML string like '<a href="...">Twitter Web App</a>'
+  const rawSource = (legacy.source as string) ?? '';
+  const sourceMatch = rawSource.match(/>([^<]+)</);
+  const sourceApp = sourceMatch ? sourceMatch[1] : (rawSource || undefined);
 
   // Conversation thread ID
   const conversationId = legacy.conversation_id_str as string | undefined;

@@ -90,6 +90,18 @@ export class ObservationItemDto {
   @IsOptional() @IsInt() @Min(0) following?: number;
   @IsOptional() @IsNumber() @Min(0) posting_regularity?: number;
 
+  @IsOptional() @IsString() @Length(0, 200)
+  source_app?: string;
+
+  @IsOptional() @IsString() @Length(0, 64)
+  conversation_id?: string;
+
+  @IsOptional() @IsBoolean()
+  possibly_sensitive?: boolean;
+
+  @IsOptional() @IsArray() @IsString({ each: true }) @ArrayMaxSize(10)
+  media_keys?: string[];
+
   @IsOptional()
   platform_data?: Record<string, unknown>;
 }
