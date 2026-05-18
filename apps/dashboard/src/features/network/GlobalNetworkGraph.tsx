@@ -12,6 +12,7 @@ import type { NetworkGraphResponse } from './hooks/useNetworkGraph'
 interface Props {
   data: NetworkGraphResponse
   highlightedNodes?: Set<string> | null
+  hiddenEdgeTypes?: Set<EdgeType>
 }
 
 interface TooltipState {
@@ -203,21 +204,27 @@ function ScoreBar({
   )
 }
 
-export function GlobalNetworkGraph({ data, highlightedNodes }: Props) {
+export function GlobalNetworkGraph({ data, highlightedNodes, hiddenEdgeTypes }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const sigmaRef = useRef<Sigma | null>(null)
   const graphRef = useRef<MultiGraph | null>(null)
   const dragStateRef = useRef<{ node: string; isDragging: boolean } | null>(null)
   const highlightedNodesRef = useRef<Set<string> | null>(null)
+  const hiddenEdgeTypesRef = useRef<Set<EdgeType>>(new Set())
   const router = useRouter()
   const [tooltip, setTooltip] = useState<TooltipState>(TOOLTIP_INITIAL)
   const [edgeTooltip, setEdgeTooltip] = useState<EdgeTooltipState>(EDGE_TOOLTIP_INITIAL)
 
-  // Keep highlighted nodes ref in sync for use inside Sigma reducers
+  // Keep refs in sync for use inside Sigma reducers
   useEffect(() => {
     highlightedNodesRef.current = highlightedNodes ?? null
     sigmaRef.current?.refresh()
   }, [highlightedNodes])
+
+  useEffect(() => {
+    hiddenEdgeTypesRef.current = hiddenEdgeTypes ?? new Set()
+    sigmaRef.current?.refresh()
+  }, [hiddenEdgeTypes])
 
   const handleNodeClick = useCallback(
     (nodeId: string) => {
@@ -256,6 +263,11 @@ export function GlobalNetworkGraph({ data, highlightedNodes }: Props) {
         const domainType = attrs.type as EdgeType
         const color = attrs.color ?? EDGE_COLOR_MAP[domainType] ?? '#374151'
         const size = Math.max(1, attrs.size ?? EDGE_THICKNESS_MAP[domainType] ?? 2)
+
+        // Edge type filter: hide edges whose type is toggled off
+        if (hiddenEdgeTypesRef.current.has(domainType)) {
+          return { ...attrs, type: 'line', color: 'transparent', size: 0, hidden: true }
+        }
 
         // Cluster highlight: dim edges not within the selected cluster
         const hl = highlightedNodesRef.current

@@ -6,6 +6,7 @@ import { NetworkFilters } from '@/features/network/NetworkFilters'
 import { NetworkLegend } from '@/features/network/NetworkLegend'
 import { NetworkStats } from '@/features/network/NetworkStats'
 import type { ClusterInfo } from '@/features/network/NetworkStats'
+import type { EdgeType } from '@/features/network/network.constants'
 import {
   useNetworkGraph,
   type NetworkFilterParams,
@@ -134,6 +135,7 @@ function computeStats(data: NetworkGraphResponse) {
 export default function NetworkPage() {
   const [params, setParams] = useState<NetworkFilterParams>(DEFAULT_PARAMS)
   const [selectedCluster, setSelectedCluster] = useState<Set<string> | null>(null)
+  const [hiddenEdgeTypes, setHiddenEdgeTypes] = useState<Set<EdgeType>>(new Set())
   const { data, isLoading, isError, error } = useNetworkGraph(params)
 
   const stats = useMemo(() => {
@@ -143,6 +145,18 @@ export default function NetworkPage() {
 
   const handleClusterSelect = useCallback((nodeIds: Set<string> | null) => {
     setSelectedCluster(nodeIds)
+  }, [])
+
+  const handleToggleEdgeType = useCallback((edgeType: EdgeType) => {
+    setHiddenEdgeTypes((prev) => {
+      const next = new Set(prev)
+      if (next.has(edgeType)) {
+        next.delete(edgeType)
+      } else {
+        next.add(edgeType)
+      }
+      return next
+    })
   }, [])
 
   return (
@@ -191,6 +205,8 @@ export default function NetworkPage() {
               params={params}
               onApply={setParams}
               isLoading={isLoading}
+              hiddenEdgeTypes={hiddenEdgeTypes}
+              onToggleEdgeType={handleToggleEdgeType}
             />
           </div>
 
@@ -267,7 +283,7 @@ export default function NetworkPage() {
         )}
 
         {/* Graph */}
-        {data && <GlobalNetworkGraph data={data} highlightedNodes={selectedCluster} />}
+        {data && <GlobalNetworkGraph data={data} highlightedNodes={selectedCluster} hiddenEdgeTypes={hiddenEdgeTypes} />}
 
         {/* Loading overlay when refreshing with existing data */}
         {isLoading && data && (
