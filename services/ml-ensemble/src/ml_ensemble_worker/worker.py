@@ -126,6 +126,11 @@ class MLEnsembleWorker(BaseWorker):
             pool, platform_author_id, platform, automation_score, coordination_score
         )
 
+        # Step 6b: Append score snapshot for historical tracking
+        await self._insert_score_snapshot(
+            pool, platform_author_id, automation_score, coordination_score
+        )
+
         # Step 7: Alert if thresholds exceeded
         if (
             automation_score >= AUTOMATION_ALERT_THRESHOLD
@@ -187,6 +192,25 @@ class MLEnsembleWorker(BaseWorker):
                 automation_score,
                 coordination_score,
                 datetime.now(timezone.utc),
+            )
+
+    @staticmethod
+    async def _insert_score_snapshot(
+        pool: asyncpg.Pool,
+        platform_author_id: str,
+        automation_score: float,
+        coordination_score: float,
+    ) -> None:
+        async with pool.acquire() as conn:
+            await conn.execute(
+                """
+                INSERT INTO account_score_snapshots
+                    (platform_author_id, automation_score, coordination_score)
+                VALUES ($1, $2, $3)
+                """,
+                platform_author_id,
+                automation_score,
+                coordination_score,
             )
 
     # ------------------------------------------------------------------
