@@ -21,12 +21,21 @@ const TIMELINE_PATH_SEGMENTS = [
 ];
 
 export function isXTimelineUrl(url: string): boolean {
+  // GraphQL endpoints
   const isGraphQL =
-    url.includes('/i/api/graphql/') ||        // old: x.com/i/api/graphql/<id>/<op>
-    url.includes('api.x.com/graphql/') ||     // new: api.x.com/graphql/<id>/<op>
-    url.includes('api.twitter.com/graphql/'); // twitter.com variant
-  if (!isGraphQL) return false;
-  return TIMELINE_PATH_SEGMENTS.some(seg => url.includes(seg));
+    url.includes('/i/api/graphql/') ||
+    url.includes('api.x.com/graphql/') ||
+    url.includes('api.twitter.com/graphql/');
+  if (isGraphQL) {
+    return TIMELINE_PATH_SEGMENTS.some(seg => url.includes(seg));
+  }
+  // REST API v2 endpoints used by explore/trending pages
+  if (url.includes('/i/api/2/') || url.includes('api.x.com/2/')) {
+    return url.includes('/guide') ||
+           url.includes('/timeline/') ||
+           url.includes('/search/');
+  }
+  return false;
 }
 
 // Normalize any X GraphQL response shape to a flat instructions array.
@@ -113,6 +122,31 @@ function extractInstructions(body: unknown): unknown[] {
   if (communityTimeline?.timeline) {
     const tl = communityTimeline.timeline as Record<string, unknown>;
     return ((tl.instructions as unknown[]) ?? []);
+  }
+
+  // REST v2 /guide response (explore/trending pages)
+  // These responses have a different structure: { timeline: { instructions: [...] } } at top level
+  const topTimeline = (body as Record<string, unknown>).timeline as Record<string, unknown> | undefined;
+  if (topTimeline?.instructions) {
+    return ((topTimeline.instructions as unknown[]) ?? []);
+  }
+  // Or wrapped in globalObjects: { tweets: {...}, users: {...} } — older format
+  const globalObjects = (body as Record<string, unknown>).globalObjects as Record<string, unknown> | undefined;
+  if (globalObjects?.tweets) {
+    // Convert globalObjects.tweets map to synthetic instructions
+    const tweets = globalObjects.tweets as Record<string, Record<string, unknown>>;
+    const entries = Object.values(tweets).map(tw => ({
+      content: {
+        entryType: 'TimelineTimelineItem',
+        __typename: 'TimelineTimelineItem',
+        itemContent: {
+          itemType: 'TimelineTweet',
+          __typename: 'TimelineTweet',
+          tweet_results: { result: tw },
+        },
+      },
+    }));
+    return [{ type: 'TimelineAddEntries', entries }];
   }
 
   // TweetResultByRestId (single tweet lookup / quoted tweet pre-fetch)
@@ -214,6 +248,22 @@ function parseTweetResult(
   const followersCount = (userLegacy?.followers_count ?? userCore?.followers_count) as number | undefined;
   const followingCount = (userLegacy?.friends_count ?? userCore?.friends_count) as number | undefined;
 
+  // Source app (e.g. "Twitter Web App", "TweetDeck") — valuable for bot detection
+  const sourceObj = tweet.source as Record<string, unknown> | undefined;
+  const sourceApp = (sourceObj?.name ?? legacy.source) as string | undefined;
+
+  // Conversation thread ID
+  const conversationId = legacy.conversation_id_str as string | undefined;
+
+  // Possibly sensitive flag
+  const possiblySensitive = legacy.possibly_sensitive as boolean | undefined;
+
+  // Media keys for fingerprinting
+  const extMedia = (legacy.extended_entities as Record<string, unknown>)?.media as Array<Record<string, unknown>> | undefined;
+  const mediaKeys = (extMedia ?? [])
+    .map(m => (m.media_key ?? m.id_str) as string | undefined)
+    .filter(Boolean) as string[];
+
   const obs: RawObservation = {
     platform: 'x_twitter',
     platform_post_id: postId,
@@ -240,6 +290,10 @@ function parseTweetResult(
   if (lang) obs.language = lang;
   if (replyToId) obs.reply_to_id = replyToId;
   if (repostOfId) obs.repost_of_id = repostOfId;
+  if (conversationId) obs.conversation_id = conversationId;
+  if (sourceApp) obs.source_app = sourceApp;
+  if (possiblySensitive != null) obs.possibly_sensitive = possiblySensitive;
+  if (mediaKeys.length > 0) obs.media_keys = mediaKeys;
   if (accountCreatedAt) obs.account_creation_date = new Date(accountCreatedAt).toISOString();
   if (followersCount !== undefined) obs.followers = followersCount;
   if (followingCount !== undefined) obs.following = followingCount;

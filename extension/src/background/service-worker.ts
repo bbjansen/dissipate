@@ -130,6 +130,13 @@ async function pseudonymize(raw: RawObservation, hmacKey: CryptoKey): Promise<St
     cascade_depth: raw.cascade_depth,
     reply_to_id_hash,
     repost_of_id_hash,
+    conversation_id: raw.conversation_id ?? null,
+    source_app: raw.source_app ?? null,
+    possibly_sensitive: raw.possibly_sensitive ?? null,
+    media_keys: raw.media_keys ?? [],
+    account_creation_date: raw.account_creation_date ?? null,
+    followers: raw.followers ?? null,
+    following: raw.following ?? null,
     bot_score: null,
     session_id: raw.collector_session_id,
   };
@@ -224,6 +231,13 @@ async function uploadToApi(
     cascade_depth: obs.cascade_depth,
     reply_to_id: obs.reply_to_id_hash,
     repost_of_id: obs.repost_of_id_hash,
+    source_app: obs.source_app ?? undefined,
+    conversation_id: obs.conversation_id ?? undefined,
+    possibly_sensitive: obs.possibly_sensitive ?? undefined,
+    media_keys: obs.media_keys?.length ? obs.media_keys : undefined,
+    account_creation_date: obs.account_creation_date ?? undefined,
+    followers: obs.followers ?? undefined,
+    following: obs.following ?? undefined,
   }));
 
   const response = await fetch(`${apiBaseUrl}/v1/observations/batch`, {

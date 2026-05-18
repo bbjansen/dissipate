@@ -25,6 +25,10 @@ export interface RawObservation {
   cascade_root_id?: string;
   reply_to_id?: string;
   repost_of_id?: string;
+  conversation_id?: string;
+  source_app?: string;
+  possibly_sensitive?: boolean;
+  media_keys?: string[];
   account_creation_date?: string;
   followers?: number;
   following?: number;
@@ -56,6 +60,13 @@ export interface StoredObservation {
   cascade_depth: number;
   reply_to_id_hash: string | null;
   repost_of_id_hash: string | null;
+  conversation_id: string | null;
+  source_app: string | null;
+  possibly_sensitive: boolean | null;
+  media_keys: string[];
+  account_creation_date: string | null;
+  followers: number | null;
+  following: number | null;
   bot_score: number | null;
   session_id: string;
 }
