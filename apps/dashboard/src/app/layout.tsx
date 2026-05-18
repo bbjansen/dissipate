@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Toaster } from 'react-hot-toast'
 import { SocketProvider } from '@/shared/providers/SocketProvider'
 import { Sidebar } from '@/shared/components/Sidebar'
+import { CommandPalette } from '@/shared/components/CommandPalette'
 import '../globals.css'
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -16,6 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="bg-gray-950 text-gray-100 h-screen flex antialiased">
         <QueryClientProvider client={queryClient}>
           <SocketProvider>
+            <CommandPalette />
             <Sidebar />
             <main className="flex-1 overflow-y-auto bg-gray-950">
               {children}
