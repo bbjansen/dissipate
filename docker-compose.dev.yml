@@ -275,6 +275,7 @@ services:
       context: .
       dockerfile: services/graph-features/Dockerfile
     container_name: dissipate-graph-worker
+    restart: on-failure
     environment:
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
@@ -292,6 +293,7 @@ services:
       context: .
       dockerfile: services/temporal-features/Dockerfile
     container_name: dissipate-temporal-worker
+    restart: on-failure
     environment:
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
@@ -309,6 +311,7 @@ services:
       context: .
       dockerfile: services/cognitive-enrichment/Dockerfile
     container_name: dissipate-cognitive-worker
+    restart: on-failure
     environment:
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
@@ -337,6 +340,7 @@ services:
       context: .
       dockerfile: services/clip-embeddings/Dockerfile
     container_name: dissipate-clip-worker
+    restart: on-failure
     environment:
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
@@ -354,6 +358,7 @@ services:
       context: .
       dockerfile: services/steganalysis/Dockerfile
     container_name: dissipate-stego-worker
+    restart: on-failure
     environment:
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
@@ -371,6 +376,7 @@ services:
       context: .
       dockerfile: services/ml-ensemble/Dockerfile
     container_name: dissipate-ml-ensemble-worker
+    restart: on-failure
     environment:
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
