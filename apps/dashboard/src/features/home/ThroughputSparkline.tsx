@@ -99,10 +99,10 @@ export function ThroughputSparkline() {
   return (
     <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
       {panelHeader}
-      <ResponsiveContainer width="100%" height={220}>
+      <ResponsiveContainer width="100%" height={300}>
         <AreaChart
           data={data ?? []}
-          margin={{ top: 4, right: 4, bottom: 0, left: -8 }}
+          margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
         >
           <defs>
             <linearGradient id="throughputGrad" x1="0" y1="0" x2="0" y2="1">
@@ -129,7 +129,13 @@ export function ThroughputSparkline() {
             tickFormatter={formatYAxis}
             tickLine={false}
             axisLine={false}
-            width={42}
+            width={52}
+            domain={[0, (dataMax: number) => {
+              if (dataMax <= 100) return 100
+              const magnitude = Math.pow(10, Math.floor(Math.log10(dataMax)))
+              return Math.ceil(dataMax / magnitude) * magnitude
+            }]}
+            allowDataOverflow={false}
           />
           <Tooltip content={<CustomTooltip />} />
           <Area
