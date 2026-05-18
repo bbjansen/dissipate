@@ -130,10 +130,11 @@ async function loadDashboard(): Promise<void> {
     $('stat-today').textContent = formatNumber(stats.todayObservations);
     $('stat-week').textContent = formatNumber(stats.weekObservations);
 
-    // Alert banner
+    // Alert banner — combine local coordination alerts + backend alerts
     const alertBanner = $('alert-banner');
-    if (stats.coordinationAlerts > 0) {
-      $('alert-count').textContent = String(stats.coordinationAlerts);
+    const totalAlerts = stats.coordinationAlerts + (stats.backendAlerts ?? 0);
+    if (totalAlerts > 0) {
+      $('alert-count').textContent = String(totalAlerts);
       alertBanner.classList.add('visible');
     } else {
       alertBanner.classList.remove('visible');

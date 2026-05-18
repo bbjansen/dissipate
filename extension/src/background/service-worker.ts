@@ -153,6 +153,21 @@ function updateBadge(alertCount: number): void {
   }
 }
 
+async function fetchBackendAlertCount(): Promise<number> {
+  try {
+    const configManager = new ConfigManager();
+    const apiBaseUrl = await configManager.getApiBaseUrl();
+    const response = await fetch(`${apiBaseUrl}/v1/alerts?limit=1`, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+    if (!response.ok) return 0;
+    const data = await response.json() as { meta?: { total?: number } };
+    return data?.meta?.total ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 async function refreshBadge(): Promise<void> {
   try {
     const store = await getStore();
@@ -166,7 +181,9 @@ async function refreshBadge(): Promise<void> {
       )`,
       [alertCutoff]
     );
-    updateBadge(rows[0]?.cnt ?? 0);
+    const localAlerts = rows[0]?.cnt ?? 0;
+    const backendAlerts = await fetchBackendAlertCount();
+    updateBadge(localAlerts + backendAlerts);
   } catch {
     // Non-critical — badge update is best-effort
   }
@@ -245,6 +262,7 @@ export interface ExtensionStats {
   weekObservations: number;
   topPlatforms: Array<{ platform: string; count: number }>;
   coordinationAlerts: number;
+  backendAlerts: number;
   lastSyncTime: string | null;
   pendingSync: number;
   tier: 1 | 2 | 3;
@@ -384,11 +402,15 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
         );
         coordinationAlerts = alertRows[0]?.cnt ?? 0;
 
-        // Update extension icon badge with alert count
-        updateBadge(coordinationAlerts);
       } catch (err) {
         console.warn('[Dissipate SW] GET_STATS SQLite query failed:', err);
       }
+
+      // Fetch backend alerts
+      const backendAlerts = await fetchBackendAlertCount();
+
+      // Update extension icon badge with combined count
+      updateBadge(coordinationAlerts + backendAlerts);
 
       // Read last sync time from chrome.storage.local
       try {
@@ -475,6 +497,7 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
         weekObservations,
         topPlatforms,
         coordinationAlerts,
+        backendAlerts,
         lastSyncTime,
         pendingSync,
         tier,
