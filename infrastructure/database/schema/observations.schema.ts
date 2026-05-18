@@ -1,31 +1,33 @@
-import { pgTable, uuid, timestamp, text, boolean,
-         integer, smallint, real, jsonb, index,
-         uniqueIndex, primaryKey } from 'drizzle-orm/pg-core';
+import {
+  pgTable, uuid, text, timestamp, smallint, integer, real,
+  boolean, index, uniqueIndex,
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+import {
+  platformTypeEnum, observationTypeEnum, sentimentLabelEnum, stegoTriageEnum,
+} from './enums.schema';
 
 export const observations = pgTable('observations', {
   observation_id:     uuid('observation_id').defaultRandom().notNull(),
+  observed_at:        timestamp('observed_at', { withTimezone: true }).notNull(),
   created_at:         timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
   updated_at:         timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
-  platform:           text('platform').notNull(),
+  platform:           platformTypeEnum('platform').notNull(),
   platform_post_id:   text('platform_post_id').notNull(),
   platform_author_id: text('platform_author_id').notNull(),
-  observed_at:        timestamp('observed_at', { withTimezone: true }).notNull(),
   first_seen_at:      timestamp('first_seen_at', { withTimezone: true }).notNull(),
   last_seen_at:       timestamp('last_seen_at', { withTimezone: true }).notNull(),
-  obs_type:           text('obs_type').notNull(),
+  obs_type:           observationTypeEnum('obs_type').notNull(),
   language:           text('language'),
   text_excerpt:       text('text_excerpt'),
   text_hash:          text('text_hash'),
   text_length:        integer('text_length'),
-  /** Privacy invariant: NOT NULL — every stored observation must record its dp_epsilon */
-  dp_epsilon:         real('dp_epsilon').notNull(),
   cc_who:             text('cc_who'),
   cc_whom:            text('cc_whom'),
   cc_citing:          text('cc_citing'),
-  cc_sentiment:       text('cc_sentiment').default('unknown'),
+  cc_sentiment:       sentimentLabelEnum('cc_sentiment').default('unknown'),
   cascade_depth:      smallint('cascade_depth').default(0),
-  cascade_root_id:    text('cascade_root_id'),
+  cascade_root_id:    uuid('cascade_root_id'),
   reply_to_id:        text('reply_to_id'),
   repost_of_id:       text('repost_of_id'),
   likes:              integer('likes'),
@@ -39,18 +41,19 @@ export const observations = pgTable('observations', {
   has_media:          boolean('has_media').default(false),
   hashtags:           text('hashtags').array(),
   urls:               text('urls').array(),
-  stego_flag:         text('stego_flag').default('not_checked'),
+  stego_flag:         stegoTriageEnum('stego_flag').default('not_checked'),
   stego_score:        real('stego_score'),
   stego_checked_at:   timestamp('stego_checked_at', { withTimezone: true }),
   collector_count:    smallint('collector_count').default(1),
   first_collector_id: uuid('first_collector_id').notNull(),
+  dp_epsilon:         real('dp_epsilon').notNull(),
   deleted_at:         timestamp('deleted_at', { withTimezone: true }),
   deletion_reason:    text('deletion_reason'),
-  platform_data:      jsonb('platform_data').default(sql`'{}'`),
+  platform_data:      text('platform_data'),
 }, (table) => ({
-  pk:                primaryKey({ columns: [table.observation_id, table.observed_at] }),
-  // TimescaleDB requires the partition key (observed_at) in all unique indexes
-  platformPostUq:    uniqueIndex('uq_observations_platform_post').on(table.platform, table.platform_post_id, table.observed_at),
-  platformAuthorIdx: index('idx_obs_platform_author').on(table.platform, table.platform_author_id, table.observed_at),
-  textHashIdx:       index('idx_obs_text_hash').using('hash', table.text_hash),
+  platformAuthorIdx:  index('idx_obs_platform_author').on(table.platform, table.platform_author_id, table.observed_at),
+  typeTimeIdx:        index('idx_obs_type_time').on(table.obs_type, table.observed_at),
+  authorTimeIdx:      index('idx_obs_author_time').on(table.platform_author_id, table.observed_at),
+  textHashIdx:        index('idx_obs_text_hash').using('hash', table.text_hash),
+  hashtagsIdx:        index('idx_obs_hashtags').using('gin', table.hashtags),
 }));

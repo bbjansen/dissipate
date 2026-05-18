@@ -42,12 +42,12 @@ export const EDGE_LABEL_MAP: Record<EdgeType, string> = {
 }
 
 export const EDGE_THICKNESS_MAP: Record<EdgeType, number> = {
-  co_timing:          2,
-  co_posts_text:      2,
-  co_posts_url:       2,
-  co_posts_hashtag:   2,
-  co_posts_media:     2,
-  co_replies_target:  2,
-  semantic_similarity:1,
-  cross_platform:     4,
+  co_timing:          3,
+  co_posts_text:      3,
+  co_posts_url:       3,
+  co_posts_hashtag:   3,
+  co_posts_media:     3,
+  co_replies_target:  3,
+  semantic_similarity:2,
+  cross_platform:     5,
 }

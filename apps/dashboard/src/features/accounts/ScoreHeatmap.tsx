@@ -27,11 +27,10 @@ interface HeatmapDot {
 }
 
 function observationFill(count: number): string {
-  if (count > 500) return '#ef4444'
-  if (count > 200) return '#f97316'
-  if (count > 50) return '#eab308'
-  if (count > 10) return '#6b7280'
-  return '#374151'
+  if (count >= 20) return '#ef4444'
+  if (count >= 8) return '#f97316'
+  if (count >= 3) return '#eab308'
+  return '#6b7280'
 }
 
 interface TooltipPayloadEntry {

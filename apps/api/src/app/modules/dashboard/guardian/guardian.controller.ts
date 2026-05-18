@@ -1,7 +1,5 @@
-import { Body, Controller, Get, Post, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Request } from '@nestjs/common';
 import { RabbitmqService } from '../../../../../../../libs/common/rabbitmq/rabbitmq.service';
-import { JwtAuthGuard } from '../../../../../../../libs/common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../../../../../../libs/common/guards/roles.guard';
 import { Roles } from '../../../../../../../libs/common/decorators/roles.decorator';
 import { CampaignService } from '../campaign/campaign.service';
 import { GuardianVoteService } from './guardian-vote.service';
@@ -9,7 +7,6 @@ import { GuardianVoteDto } from './dto/guardian-vote.dto';
 import { GuardianEscalateDto } from './dto/guardian-escalate.dto';
 
 @Controller({ path: 'guardian', version: '1' })
-@UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('guardian', 'staff')
 export class GuardianController {
   constructor(

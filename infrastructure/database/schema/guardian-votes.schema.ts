@@ -1,18 +1,19 @@
-import {
-  pgTable, uuid, timestamp, text, real, index,
-} from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, boolean, index, uniqueIndex } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 export const guardianVotes = pgTable('guardian_votes', {
-  vote_id:                    uuid('vote_id').defaultRandom().primaryKey(),
-  campaign_id:                uuid('campaign_id').notNull(),
-  guardian_pseudonym:          text('guardian_pseudonym').notNull(),
-  decision:                   text('decision').notNull(),
-  confidence_annotation:       real('confidence_annotation'),
-  bridging_score_at_review:    real('bridging_score_at_review'),
-  recusal_status:              text('recusal_status').notNull().default('active'),
-  voted_at:                   timestamp('voted_at', { withTimezone: true }).notNull().default(sql`now()`),
+  vote_id:          uuid('vote_id').defaultRandom().primaryKey(),
+  created_at:       timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+  campaign_id:      uuid('campaign_id').notNull(),
+  transition_type:  text('transition_type').notNull(),
+  guardian_id:      text('guardian_id').notNull(),
+  vote:             text('vote').notNull(),
+  reasoning_note:   text('reasoning_note'),
+  diversity_met:    boolean('diversity_met'),
+  escalated:        boolean('escalated').default(false),
 }, (table) => ({
-  campaignIdx:    index('idx_guardian_votes_campaign').on(table.campaign_id),
-  guardianIdx:    index('idx_guardian_votes_guardian').on(table.guardian_pseudonym),
+  campaignIdx:    index('idx_votes_by_campaign').on(table.campaign_id, table.created_at),
+  guardianIdx:    index('idx_votes_by_guardian').on(table.guardian_id, table.created_at),
+  transitionIdx:  index('idx_votes_transition').on(table.campaign_id, table.transition_type),
+  uniqueVote:     uniqueIndex('uq_guardian_vote').on(table.campaign_id, table.transition_type, table.guardian_id),
 }));

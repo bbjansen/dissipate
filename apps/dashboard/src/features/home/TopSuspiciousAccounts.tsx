@@ -4,7 +4,8 @@ import Link from 'next/link'
 import type { Route } from 'next'
 import { useTopSuspiciousAccounts } from './hooks/useStats'
 
-function truncateHash(hash: string, len = 8): string {
+function truncateHash(hash: string | null | undefined, len = 8): string {
+  if (!hash) return '—'
   if (hash.length <= len * 2 + 3) return hash
   return `${hash.slice(0, len)}...${hash.slice(-len)}`
 }

@@ -1,22 +1,34 @@
-// libs/common/guards/jwt-auth.guard.ts
-import { ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ExecutionContext, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
+import Redis from 'ioredis';
+import { REDIS_AUTH_CONNECTION } from '../../../infrastructure/database/tokens';
+import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { JwtAccessPayload } from '../../domain/auth/jwt-payload.interface';
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {
-  constructor(private readonly tokenRevocationService: any) {
+  constructor(
+    @Inject(Reflector) private readonly reflector: Reflector,
+    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis,
+  ) {
     super();
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (isPublic) return true;
+
     const isValid = await super.canActivate(context);
 
     const request = context.switchToHttp().getRequest();
     const payload = request.user as JwtAccessPayload;
     if (!isValid || !payload) throw new UnauthorizedException('Invalid token');
-    const isRevoked = await this.tokenRevocationService.isRevoked(payload.jti);
-    if (isRevoked) throw new UnauthorizedException('Token has been revoked');
+    const revoked = await this.redis.get(`revoked:${payload.jti}`);
+    if (revoked) throw new UnauthorizedException('Token has been revoked');
     return true;
   }
 

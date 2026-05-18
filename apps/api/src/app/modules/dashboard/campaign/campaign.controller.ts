@@ -1,7 +1,6 @@
 // apps/api/src/app/modules/dashboard/campaign/campaign.controller.ts
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Request, UseGuards } from '@nestjs/common';
-import { JwtAuthGuard } from '../../../../../../../libs/common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../../../../../../libs/common/guards/roles.guard';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Request } from '@nestjs/common';
+import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
 import { Roles } from '../../../../../../../libs/common/decorators/roles.decorator';
 import { CampaignService } from './campaign.service';
 import { CampaignListQueryDto } from './dto/campaign-list-query.dto';
@@ -13,8 +12,6 @@ import { CampaignTimelineRepository } from './campaign-timeline.repository';
 import { CampaignGraphRepository } from './campaign-graph.repository';
 
 @Controller({ path: 'campaigns', version: '1' })
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('analyst', 'guardian', 'staff')
 export class CampaignController {
   constructor(
     private readonly campaignService: CampaignService,
@@ -23,28 +20,33 @@ export class CampaignController {
     private readonly graphRepo: CampaignGraphRepository,
   ) {}
 
+  @Public()
   @Get()
   listCampaigns(@Query() query: CampaignListQueryDto) {
     return this.campaignService.listCampaigns(query);
   }
 
+  @Public()
   @Get(':id')
   getCampaign(@Param('id') id: string) {
     return this.campaignService.getCampaignById(id);
   }
 
   @Post(':id/open')
+  @Roles('analyst', 'guardian', 'staff')
   @HttpCode(204)
   async open(@Param('id', ParseUUIDPipe) id: string, @Request() req: any): Promise<void> {
     await this.campaignService.openCampaign(id, req.user.sub);
   }
 
   @Post(':id/confirm')
+  @Roles('analyst', 'guardian', 'staff')
   confirmCampaign(@Param('id') id: string, @Body() dto: CampaignConfirmDto, @Request() req: any) {
     return this.campaignService.confirmCampaign(id, dto, req.user.sub);
   }
 
   @Post(':id/dispute')
+  @Roles('analyst', 'guardian', 'staff')
   disputeCampaign(@Param('id') id: string, @Body() dto: CampaignDisputeDto, @Request() req: any) {
     return this.campaignService.disputeCampaign(id, dto, req.user.sub);
   }
@@ -55,16 +57,19 @@ export class CampaignController {
     return this.campaignService.retractCampaign(id, dto, req.user.sub);
   }
 
+  @Public()
   @Get(':id/timeline')
   getTimeline(@Param('id') id: string) {
     return this.timelineRepo.getTimeline(id);
   }
 
+  @Public()
   @Get(':id/graph')
   getGraph(@Param('id') id: string) {
     return this.graphRepo.getGraph(id);
   }
 
+  @Public()
   @Get(':id/permalink')
   getPermalink(@Param('id') id: string) {
     return this.permalinkService.getPermalink(id);

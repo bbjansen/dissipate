@@ -1,6 +1,8 @@
 import { Controller, Get } from '@nestjs/common';
+import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { StatsRepository } from './stats.repository';
 
+@Public()
 @Controller({ path: 'stats', version: '1' })
 export class StatsController {
   constructor(private readonly repo: StatsRepository) {}

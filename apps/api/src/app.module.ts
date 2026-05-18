@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD, Reflector } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
+import Redis from 'ioredis';
 import { ingestionConfigSchema } from './config/ingestion-config.schema';
+import { REDIS_AUTH_CONNECTION } from '../../../infrastructure/database/tokens';
 import { InfrastructureModule } from './app/modules/infrastructure/infrastructure.module';
 import { HealthModule } from './app/modules/health/health.module';
 import { ObservationModule } from './app/modules/observation/observation.module';
@@ -12,6 +15,8 @@ import { AlertsModule } from './app/modules/alerts/alerts.module';
 import { NetworkModule } from './app/modules/network/network.module';
 import { AuthModule } from './app/modules/auth/auth.module';
 import { DashboardModule } from './app/modules/dashboard/dashboard.module';
+import { JwtAuthGuard } from '../../../libs/common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../libs/common/guards/roles.guard';
 
 @Module({
   imports: [
@@ -34,6 +39,18 @@ import { DashboardModule } from './app/modules/dashboard/dashboard.module';
     NetworkModule,
     AuthModule,
     DashboardModule,
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useFactory: (reflector: Reflector, redis: Redis) => new JwtAuthGuard(reflector, redis),
+      inject: [Reflector, REDIS_AUTH_CONNECTION],
+    },
+    {
+      provide: APP_GUARD,
+      useFactory: (reflector: Reflector) => new RolesGuard(reflector),
+      inject: [Reflector],
+    },
   ],
 })
 export class AppModule {}

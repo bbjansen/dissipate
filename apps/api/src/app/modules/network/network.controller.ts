@@ -1,6 +1,8 @@
 import { Controller, Get, Query, DefaultValuePipe, ParseIntPipe, ParseFloatPipe } from '@nestjs/common';
+import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { NetworkRepository } from './network.repository';
 
+@Public()
 @Controller({ path: 'network', version: '1' })
 export class NetworkController {
   constructor(private readonly repo: NetworkRepository) {}

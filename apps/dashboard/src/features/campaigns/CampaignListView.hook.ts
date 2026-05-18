@@ -15,7 +15,10 @@ export function useCampaignList() {
 
   const query = useQuery<CampaignListItemDto[]>({
     queryKey: ['campaigns', filters],
-    queryFn: () => apiClient<CampaignListItemDto[]>(`/v1/campaigns${qs ? `?${qs}` : ''}`),
+    queryFn: async () => {
+      const res = await apiClient<{ data: CampaignListItemDto[]; meta: unknown }>(`/v1/campaigns${qs ? `?${qs}` : ''}`)
+      return res.data
+    },
     staleTime: 30_000,
   })
 

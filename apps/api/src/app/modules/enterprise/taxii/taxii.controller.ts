@@ -2,7 +2,9 @@
 import { BadRequestException, Controller, Get, Headers, Param, Query, Res, UseGuards } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
 import { EnterpriseApiKeyGuard } from '../../../../../../../libs/common/guards/enterprise-api-key.guard';
+import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
 
+@Public()
 @Controller('taxii2')
 export class TaxiiController {
   @Get()

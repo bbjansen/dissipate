@@ -120,6 +120,46 @@ services:
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
       REDIS_URL: redis://redis-ephemeral:6379
+      REDIS_AUTH_URL: redis://redis-auth:6379
+      JWT_PRIVATE_KEY: |
+        -----BEGIN PRIVATE KEY-----
+        MIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQDIMIrN8Bh6Wz7/
+        ha224DQF6xN2CwGQ5auwQNHnBz81gXU5Gy875jTkURIySkCEuGLSQnX8tYS/RZ2O
+        9QjPakasY0K+fn4HW3SlxvnyehshaqHAceuAJogVFIFAtKIGIy97caVWGjUdR+CI
+        m8wkd61NoCAZlGYJbTB2E6ru/FFIJ4e5GYGcQtcoC8UIm4LlOkDp61pfP5DotR8T
+        j1k51I3Dg9QgQUhNtmUBfy/++DRTfVuoNxli2TpiGDpWjOfvrBDB+4+CEPg5RjyO
+        ndyEdxGocSGE950fOen1XMDzFKwvNzrziWFEPwrvyoBYEjysPtxj02PBSpYmfrCf
+        te5TT4cRAgMBAAECgf9AH0xWqpEsoA2Ny0PZT/dZ7fJN3TijMO3NhvW1Cp00hkMG
+        B68ZgKNwfodVlHMWD/mXX7JrP7lFiwbsw5AO3/vDPAgk/F9h++lhMFrfUD1gdsdY
+        3SSR58Wu+uJr13AOhzauU7ih28Mnnd5N45mAFNVuB9xAVUhZvJ/JMoOOCUP/2Bia
+        YKfDzmSmPtGlxOzFxHiiUKee0ux8KHccbL3a5qqT92CyxFREmeT1Xl1dIMI/lmUl
+        5y+rZFSsEU0yGjFTYHyOeAJsZU1rafCfh7si6YGxSJ7eM68Thu/n58AjYQ0E9Glu
+        1SmkBnCwMPfpPYGqKty3CXyW9odxnBkzPALLPwkCgYEA4z0I4s/BdZu12zLEP1iI
+        I4nyHLhcEHl4qiYPVm5gqmTkFeC4YrgUi8STAhOOMo5/Hd0t6Ekxy7Y04GrPqt+q
+        j5cB5Ttpf680O16IQPVGKAhJcFjMNwqnzK4iBQeAv72dh4uiaMUA4PwYJZFApAo2
+        dZPW+mi8b/p4UFdpo4MY0JcCgYEA4YcS74Zhqw12yvM5YRPmbUrJgolL8vt37df9
+        WVXvI29hcT8VTH//ABOEJWOh0cPpgC4B54H+2J4oHcgjDOWkbqTe7Cxp40MmvGOw
+        mXpzlpEzM9Iv63SxSsF6PugNFug3kvne3gsk74eUNP5cx8JFMhs6OI9YtIMBj7SG
+        809pMpcCgYEAtO+JXsfcG+AjGmk+182PgPS64mFtdPSzvo9VkRWMRMDW2BC54GkA
+        exXHlFSr2deaodXWUunNC46GZdbGiiFT9sdfi/4Vj8Say1cHGOnztbZ7e0hJOt5y
+        I8jXb7e8rW+2uhHV/KQ4gexY8bjJhpRXLqHMAFFbEbKXECm6BKdDH/sCgYEA0FXU
+        EzrDbJ2CeJbZEamtepbUseadJ3hP4IJfgrBUuhpBHLlWtpWi/fIJZ/Sy3rEpOgTG
+        M5Ot1XO8wU5JurdFAAUD/Y5FvvAgj3VUBWPN9XBqqVtocw0YXmN+xy/cL6YS+I4k
+        6F/JHhDTw2SaVtpKy6/FR8x7+DzxK0xsQcXA+z8CgYAZa9gfYi6DabQaVecNofif
+        NGKAwzDyDQLjDOzJZ3dNVX28QeZKQr/sgmkQ57emg9R5fm6RWP5p3k+G7slwCQKb
+        BgeEE7E7H35DHHefsFf+ta87ac0Kk9vmKQj/ABGnKwwNTnMVjq4IXODRHCG2Qk9I
+        8Yoq2g2Gyj6lo1bPNmcRRw==
+        -----END PRIVATE KEY-----
+      JWT_PUBLIC_KEY: |
+        -----BEGIN PUBLIC KEY-----
+        MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyDCKzfAYels+/4WttuA0
+        BesTdgsBkOWrsEDR5wc/NYF1ORsvO+Y05FESMkpAhLhi0kJ1/LWEv0WdjvUIz2pG
+        rGNCvn5+B1t0pcb58nobIWqhwHHrgCaIFRSBQLSiBiMve3GlVho1HUfgiJvMJHet
+        TaAgGZRmCW0wdhOq7vxRSCeHuRmBnELXKAvFCJuC5TpA6etaXz+Q6LUfE49ZOdSN
+        w4PUIEFITbZlAX8v/vg0U31bqDcZYtk6Yhg6Vozn76wQwfuPghD4OUY8jp3chHcR
+        qHEhhPedHznp9VzA8xSsLzc684lhRD8K78qAWBI8rD7cY9NjwUqWJn6wn7XuU0+H
+        EQIDAQAB
+        -----END PUBLIC KEY-----
     ports:
       - "3000:3000"
     volumes:
