@@ -32,8 +32,9 @@ export default function HomePage() {
     <div className="min-h-screen bg-gray-950 p-4 lg:p-6">
       <div className="mb-5 flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-semibold tracking-wide text-gray-100 uppercase">
-            Threat Operations Center
+          <h1 className="relative text-lg font-semibold tracking-wide text-gray-100 uppercase">
+            <span className="relative z-10">Threat Operations Center</span>
+            <span className="absolute -inset-x-3 -inset-y-1.5 -z-0 rounded-lg bg-gradient-to-r from-cyan-500/10 via-transparent to-cyan-500/10 opacity-60 blur-sm animate-pulse" />
           </h1>
           <p className="mt-0.5 text-xs text-gray-500 font-mono">
             CIB Detection Platform &mdash; Real-time Overview

@@ -86,16 +86,17 @@ export function AlertStats() {
     )
   }
 
+  const hasData = !!recent.data
   const totalAlerts = Object.values(counts).reduce((sum, c) => sum + c, 0)
 
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {SEVERITY_CARDS.map((s) => {
-          const count = counts[s.key]
+          const count = hasData ? counts[s.key] : null
           const prev = prevCounts[s.key]
-          const diff = count - prev
-          const hasTrend = previous.data && prev > 0
+          const diff = count != null ? count - prev : 0
+          const hasTrend = hasData && previous.data && prev > 0
 
           return (
             <div
@@ -127,7 +128,9 @@ export function AlertStats() {
                   </span>
                 )}
               </div>
-              <p className={clsx('mt-2 text-3xl font-bold tabular-nums', s.text)}>{count}</p>
+              <p className={clsx('mt-2 text-3xl font-bold tabular-nums', s.text)}>
+                {count != null ? count : <span className="text-gray-600">&mdash;</span>}
+              </p>
               <p className="text-[10px] text-gray-500 mt-1">Last 24h</p>
             </div>
           )
@@ -135,7 +138,7 @@ export function AlertStats() {
       </div>
       <div className="flex items-center justify-between">
         <p className="text-xs text-gray-500">
-          <span className="font-medium text-gray-400">{totalAlerts}</span> total alerts in the last 24 hours
+          <span className="font-medium text-gray-400 tabular-nums">{hasData ? totalAlerts : '\u2014'}</span> total alerts in the last 24 hours
         </p>
       </div>
     </div>

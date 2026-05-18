@@ -18,9 +18,10 @@ interface GaugeProps {
 }
 
 function ScoreGauge({ value, label, color, bgColor, trailColor }: GaugeProps) {
-  const data = [{ value: value * 100, fill: color }]
-  const tier = value >= 0.8 ? 'Critical' : value >= 0.6 ? 'High' : value >= 0.3 ? 'Moderate' : 'Low'
-  const tierColor = value >= 0.8 ? 'text-red-400' : value >= 0.6 ? 'text-amber-400' : value >= 0.3 ? 'text-yellow-400' : 'text-emerald-400'
+  const safeValue = Number.isFinite(value) ? value : 0
+  const data = [{ value: safeValue * 100, fill: color }]
+  const tier = safeValue >= 0.8 ? 'Critical' : safeValue >= 0.6 ? 'High' : safeValue >= 0.3 ? 'Moderate' : 'Low'
+  const tierColor = safeValue >= 0.8 ? 'text-red-400' : safeValue >= 0.6 ? 'text-amber-400' : safeValue >= 0.3 ? 'text-yellow-400' : 'text-emerald-400'
 
   return (
     <div className={clsx('flex flex-col items-center rounded-xl border p-4', bgColor)}>
@@ -38,7 +39,7 @@ function ScoreGauge({ value, label, color, bgColor, trailColor }: GaugeProps) {
           </RadialBarChart>
         </ResponsiveContainer>
         <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
-          <span className="font-mono text-3xl font-bold text-white">{value.toFixed(2)}</span>
+          <span className="font-mono text-3xl font-bold text-white">{safeValue.toFixed(2)}</span>
           <span className={clsx('mt-0.5 text-xs font-semibold', tierColor)}>{tier}</span>
         </div>
       </div>
@@ -122,7 +123,7 @@ export function AccountScoreCard({ account }: Props) {
           </div>
           <div className="rounded-lg bg-gray-800/50 px-3 py-2">
             <span className="text-[10px] uppercase tracking-wider text-gray-500">Bot Score</span>
-            <p className="mt-0.5 font-mono text-sm font-semibold text-white">{(account.bot_score ?? 0).toFixed(2)}</p>
+            <p className="mt-0.5 font-mono text-sm font-semibold text-white">{(Number.isFinite(account.bot_score) ? account.bot_score : 0).toFixed(2)}</p>
           </div>
           <div className="rounded-lg bg-gray-800/50 px-3 py-2">
             <span className="text-[10px] uppercase tracking-wider text-gray-500">First Seen</span>

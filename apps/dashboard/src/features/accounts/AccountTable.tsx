@@ -43,16 +43,17 @@ const COLUMNS = [
 ]
 
 function ScoreProgressBar({ value }: { value: number }) {
+  const safeValue = Number.isFinite(value) ? value : 0
   return (
     <div className="flex items-center gap-2">
       <div className="h-1.5 w-16 overflow-hidden rounded-full bg-gray-800">
         <div
-          className={clsx('h-full rounded-full transition-all', scoreBarColor(value))}
-          style={{ width: `${Math.min(value * 100, 100)}%` }}
+          className={clsx('h-full rounded-full transition-all', scoreBarColor(safeValue))}
+          style={{ width: `${Math.min(safeValue * 100, 100)}%` }}
         />
       </div>
-      <span className={clsx('font-mono text-xs font-semibold', scoreTextColor(value))}>
-        {value.toFixed(2)}
+      <span className={clsx('font-mono text-xs font-semibold', scoreTextColor(safeValue))}>
+        {safeValue.toFixed(2)}
       </span>
     </div>
   )

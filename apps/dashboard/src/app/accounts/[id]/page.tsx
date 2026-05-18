@@ -91,7 +91,9 @@ export default function AccountDetailPage() {
           Account Explorer
         </button>
         <span className="text-gray-700">/</span>
-        <span className="font-mono text-sm text-gray-400">{id}</span>
+        <span className="font-mono text-sm text-gray-400">
+          {id.length > 14 ? `${id.slice(0, 8)}\u2026${id.slice(-4)}` : id}
+        </span>
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
