@@ -7,6 +7,7 @@ import { CampaignEvidenceFeed } from './CampaignEvidenceFeed'
 import { CampaignTimelinePanel } from './CampaignTimelinePanel'
 import { CampaignSignalsPanel } from './CampaignSignalsPanel'
 import { CampaignRelatedPanel } from './CampaignRelatedPanel'
+import { CampaignEvolutionTimeline } from './CampaignEvolutionTimeline'
 import { CoordinationNetworkGraph } from '@/features/network/CoordinationNetworkGraph'
 import { GuardianWorkflowPanel } from '@/features/guardian/GuardianWorkflowPanel'
 import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
@@ -119,6 +120,9 @@ export default function CampaignDetailView() {
           </span>
         </div>
       </div>
+
+      {/* Campaign evolution timeline strip */}
+      <CampaignEvolutionTimeline campaign={campaign} />
 
       {/* Two-column: Summary left, Timeline right */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
