@@ -10,29 +10,32 @@ import re
 
 ENRICHMENT_JSON_SCHEMA: dict = {
     "type": "object",
+    "additionalProperties": False,
     "required": [
-        "narrative_category",
-        "emotional_valence",
-        "cc_sentiment",
-        "tone_labels",
-        "authenticity_signals",
-        "key_claims",
-        "cc_who",
-        "cc_what",
-        "cc_about_whom",
-        "cc_citing",
+        # Core
+        "narrative_category", "emotional_valence", "cc_sentiment",
+        "tone_labels", "authenticity_signals", "key_claims",
+        "cc_who", "cc_what", "cc_about_whom", "cc_citing",
+        # Manipulation & Scam
+        "manipulation_tactics", "scam_indicators", "urgency_level",
+        # Threat & Harm
+        "threat_level", "harm_type",
+        # Language Fingerprinting
+        "language_quality", "linguistic_markers",
+        # Narrative & Targeting
+        "narrative_sub", "target_demographic", "call_to_action",
+        # Actor Profiling
+        "threat_actor_type",
+        # Credibility & Coordination
+        "source_credibility", "coordination_hints", "claim_verifiability",
     ],
     "properties": {
+        # ── Core ─────────────────────────────────────────────────────
         "narrative_category": {
             "type": "string",
             "enum": [
-                "immigration",
-                "election_integrity",
-                "health",
-                "economic",
-                "military",
-                "social_unrest",
-                "other",
+                "immigration", "election_integrity", "health", "economic",
+                "military", "social_unrest", "other",
             ],
         },
         "emotional_valence": {
@@ -44,46 +47,186 @@ ENRICHMENT_JSON_SCHEMA: dict = {
             "enum": ["positive", "negative", "neutral", "mixed"],
         },
         "tone_labels": {
-            "type": "array",
+            "type": "array", "minItems": 1, "maxItems": 3,
             "items": {
                 "type": "string",
                 "enum": [
-                    "authoritative",
-                    "urgent",
-                    "conspiratorial",
-                    "reassuring",
-                    "informational",
-                    "satirical",
+                    "authoritative", "urgent", "conspiratorial",
+                    "reassuring", "informational", "satirical",
                 ],
             },
         },
         "authenticity_signals": {
-            "type": "array",
+            "type": "array", "maxItems": 5,
             "items": {"type": "string"},
         },
         "key_claims": {
-            "type": "array",
+            "type": "array", "maxItems": 5,
             "items": {"type": "string"},
         },
         "cc_who": {"type": "string"},
         "cc_what": {"type": "string"},
         "cc_about_whom": {"type": "string"},
         "cc_citing": {"type": "string"},
+
+        # ── Manipulation & Scam ──────────────────────────────────────
+        "manipulation_tactics": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "gaslighting", "strawman", "false_authority",
+                    "manufactured_consensus", "fear_mongering", "wedge_issue",
+                    "whataboutism", "emotional_blackmail", "false_dichotomy",
+                    "bandwagon", "none",
+                ],
+            },
+        },
+        "scam_indicators": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "crypto_scam", "fake_giveaway", "credential_harvest",
+                    "advance_fee", "impersonation", "pump_and_dump",
+                    "romance_scam", "tech_support", "none",
+                ],
+            },
+        },
+        "urgency_level": {
+            "type": "string",
+            "enum": ["none", "low", "medium", "high", "extreme"],
+        },
+
+        # ── Threat & Harm ────────────────────────────────────────────
+        "threat_level": {
+            "type": "string",
+            "enum": ["none", "implicit", "veiled", "explicit", "actionable"],
+        },
+        "harm_type": {
+            "type": "array", "minItems": 1, "maxItems": 2,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "harassment", "doxxing", "incitement",
+                    "hate_speech", "intimidation", "none",
+                ],
+            },
+        },
+
+        # ── Language Fingerprinting ──────────────────────────────────
+        "language_quality": {
+            "type": "string",
+            "enum": [
+                "native", "fluent", "non_native",
+                "machine_translated", "template", "garbled",
+            ],
+        },
+        "linguistic_markers": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "formal_register", "slang_heavy", "emoji_heavy",
+                    "mixed_script", "unusual_punctuation", "repetitive_phrasing",
+                    "hashtag_stuffing", "excessive_caps", "none",
+                ],
+            },
+        },
+
+        # ── Narrative & Targeting ────────────────────────────────────
+        "narrative_sub": {
+            "type": "string",
+            "enum": [
+                "technology", "environment", "religion", "conspiracy",
+                "culture_war", "crypto_finance", "geopolitics",
+                "public_safety", "media_distrust", "identity_politics", "none",
+            ],
+        },
+        "target_demographic": {
+            "type": "string",
+            "enum": [
+                "youth", "elderly", "veterans", "parents", "workers",
+                "minorities", "religious", "political_left", "political_right",
+                "general", "unidentifiable",
+            ],
+        },
+        "call_to_action": {
+            "type": "string",
+            "enum": [
+                "share", "vote", "donate", "boycott", "sign_petition",
+                "attend_event", "contact_official", "install_app", "buy", "none",
+            ],
+        },
+
+        # ── Actor Profiling ───────────────────────────────────────────
+        "threat_actor_type": {
+            "type": "string",
+            "enum": [
+                "state_sponsored", "organized_crime", "darknet_criminal",
+                "hacktivist", "slacktivist", "script_kiddie",
+                "activist", "volunteer", "influencer", "troll_farm",
+                "commercial_spam", "unknown", "none",
+            ],
+        },
+
+        # ── Credibility & Coordination ───────────────────────────────
+        "source_credibility": {
+            "type": "string",
+            "enum": [
+                "verifiable", "unverifiable", "fabricated",
+                "misattributed", "outdated", "no_source",
+            ],
+        },
+        "coordination_hints": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "copy_paste", "mentions_deadline", "references_other_posts",
+                    "astroturf_language", "recruits_others", "brigading_call",
+                    "none",
+                ],
+            },
+        },
+        "claim_verifiability": {
+            "type": "string",
+            "enum": [
+                "verifiable", "partially_verifiable",
+                "unverifiable", "not_applicable",
+            ],
+        },
     },
 }
 
-VALID_NARRATIVE_CATEGORIES = set(
-    ENRICHMENT_JSON_SCHEMA["properties"]["narrative_category"]["enum"]
-)
-VALID_EMOTIONAL_VALENCES = set(
-    ENRICHMENT_JSON_SCHEMA["properties"]["emotional_valence"]["enum"]
-)
-VALID_SENTIMENTS = set(
-    ENRICHMENT_JSON_SCHEMA["properties"]["cc_sentiment"]["enum"]
-)
-VALID_TONE_LABELS = set(
-    ENRICHMENT_JSON_SCHEMA["properties"]["tone_labels"]["items"]["enum"]
-)
+# --------------------------------------------------------------------------
+# Derived constant sets for validation
+# --------------------------------------------------------------------------
+
+def _enum_set(field: str) -> set[str]:
+    prop = ENRICHMENT_JSON_SCHEMA["properties"][field]
+    if prop["type"] == "array":
+        return set(prop["items"]["enum"])
+    return set(prop["enum"])
+
+VALID_NARRATIVE_CATEGORIES = _enum_set("narrative_category")
+VALID_EMOTIONAL_VALENCES   = _enum_set("emotional_valence")
+VALID_SENTIMENTS           = _enum_set("cc_sentiment")
+VALID_TONE_LABELS          = _enum_set("tone_labels")
+VALID_MANIPULATION_TACTICS = _enum_set("manipulation_tactics")
+VALID_SCAM_INDICATORS      = _enum_set("scam_indicators")
+VALID_URGENCY_LEVELS       = _enum_set("urgency_level")
+VALID_THREAT_LEVELS        = _enum_set("threat_level")
+VALID_HARM_TYPES           = _enum_set("harm_type")
+VALID_LANGUAGE_QUALITY     = _enum_set("language_quality")
+VALID_LINGUISTIC_MARKERS   = _enum_set("linguistic_markers")
+VALID_NARRATIVE_SUBS       = _enum_set("narrative_sub")
+VALID_TARGET_DEMOGRAPHICS  = _enum_set("target_demographic")
+VALID_CALLS_TO_ACTION      = _enum_set("call_to_action")
+VALID_THREAT_ACTOR_TYPES   = _enum_set("threat_actor_type")
+VALID_SOURCE_CREDIBILITY   = _enum_set("source_credibility")
+VALID_COORDINATION_HINTS   = _enum_set("coordination_hints")
+VALID_CLAIM_VERIFIABILITY  = _enum_set("claim_verifiability")
 
 # --------------------------------------------------------------------------
 # Input sanitization — strip prompt injection patterns
@@ -114,16 +257,12 @@ def sanitize_text(text: str) -> str:
 # Prompt builder
 # --------------------------------------------------------------------------
 
-
 def build_prompt(text: str, language: str) -> str:
-    """Build the cognitive enrichment prompt with content sandboxing.
-
-    User text is wrapped in ``<user_content>`` tags per spec section 5.
-    """
+    """Build the cognitive enrichment prompt with content sandboxing."""
     safe_text = sanitize_text(text)
 
     return f"""\
-Analyze the following social media post for disinformation signals.
+Analyze the following social media post for coordinated inauthentic behavior, manipulation, scams, and threat signals.
 
 <user_content index="0">
 {safe_text}
@@ -131,16 +270,44 @@ Analyze the following social media post for disinformation signals.
 
 Language: {language}
 
-Return a JSON object with exactly these fields:
-- "narrative_category": one of "immigration", "election_integrity", "health", "economic", "military", "social_unrest", "other"
-- "emotional_valence": one of "fear", "anger", "outrage", "hope", "neutral", "pride"
-- "cc_sentiment": one of "positive", "negative", "neutral", "mixed"
-- "tone_labels": array of one or more from "authoritative", "urgent", "conspiratorial", "reassuring", "informational", "satirical"
-- "authenticity_signals": array of strings describing suspicious patterns (e.g. "template_phrasing", "bot_like_timing"). Empty array if none.
-- "key_claims": array of strings with the main claims made in the text. Empty array if none.
-- "cc_who": the author or attributed source (empty string if unknown)
-- "cc_what": brief description of the content/action
-- "cc_about_whom": the subject or target of the content (empty string if unknown)
-- "cc_citing": any sources or evidence cited (empty string if none)
+Return a JSON object with ALL of these fields:
 
-Respond ONLY with the JSON object. No explanation, no markdown fences."""
+CORE:
+- "narrative_category": one of "immigration","election_integrity","health","economic","military","social_unrest","other"
+- "emotional_valence": one of "fear","anger","outrage","hope","neutral","pride"
+- "cc_sentiment": one of "positive","negative","neutral","mixed"
+- "tone_labels": 1-3 from ["authoritative","urgent","conspiratorial","reassuring","informational","satirical"]
+- "authenticity_signals": string array of suspicious patterns. [] if none
+- "key_claims": string array of main claims. [] if none
+- "cc_who": author/source, "" if unknown
+- "cc_what": brief content description
+- "cc_about_whom": subject/target, "" if unknown
+- "cc_citing": sources cited, "" if none
+
+MANIPULATION & SCAMS:
+- "manipulation_tactics": 1-3 from ["gaslighting","strawman","false_authority","manufactured_consensus","fear_mongering","wedge_issue","whataboutism","emotional_blackmail","false_dichotomy","bandwagon","none"]
+- "scam_indicators": 1-3 from ["crypto_scam","fake_giveaway","credential_harvest","advance_fee","impersonation","pump_and_dump","romance_scam","tech_support","none"]
+- "urgency_level": one of "none","low","medium","high","extreme"
+
+THREAT & HARM:
+- "threat_level": one of "none","implicit","veiled","explicit","actionable"
+- "harm_type": 1-2 from ["harassment","doxxing","incitement","hate_speech","intimidation","none"]
+
+LANGUAGE FINGERPRINT:
+- "language_quality": one of "native","fluent","non_native","machine_translated","template","garbled"
+- "linguistic_markers": 1-3 from ["formal_register","slang_heavy","emoji_heavy","mixed_script","unusual_punctuation","repetitive_phrasing","hashtag_stuffing","excessive_caps","none"]
+
+NARRATIVE & TARGETING:
+- "narrative_sub": one of "technology","environment","religion","conspiracy","culture_war","crypto_finance","geopolitics","public_safety","media_distrust","identity_politics","none"
+- "target_demographic": one of "youth","elderly","veterans","parents","workers","minorities","religious","political_left","political_right","general","unidentifiable"
+- "call_to_action": one of "share","vote","donate","boycott","sign_petition","attend_event","contact_official","install_app","buy","none"
+
+ACTOR PROFILE:
+- "threat_actor_type": one of "state_sponsored","organized_crime","darknet_criminal","hacktivist","slacktivist","script_kiddie","activist","volunteer","influencer","troll_farm","commercial_spam","unknown","none"
+
+CREDIBILITY:
+- "source_credibility": one of "verifiable","unverifiable","fabricated","misattributed","outdated","no_source"
+- "coordination_hints": 1-3 from ["copy_paste","mentions_deadline","references_other_posts","astroturf_language","recruits_others","brigading_call","none"]
+- "claim_verifiability": one of "verifiable","partially_verifiable","unverifiable","not_applicable"
+
+For enum arrays with no applicable items, use ["none"]. Respond ONLY with the JSON object."""

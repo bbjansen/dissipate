@@ -22,6 +22,20 @@ def _valid_enrichment() -> dict:
         "cc_what": "Claims about election fraud",
         "cc_about_whom": "Election officials",
         "cc_citing": "",
+        "manipulation_tactics": ["fear_mongering"],
+        "scam_indicators": ["none"],
+        "urgency_level": "high",
+        "threat_level": "implicit",
+        "harm_type": ["incitement"],
+        "language_quality": "native",
+        "linguistic_markers": ["excessive_caps"],
+        "narrative_sub": "conspiracy",
+        "target_demographic": "political_right",
+        "call_to_action": "share",
+        "threat_actor_type": "troll_farm",
+        "source_credibility": "unverifiable",
+        "coordination_hints": ["astroturf_language"],
+        "claim_verifiability": "unverifiable",
     }
 
 

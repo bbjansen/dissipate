@@ -69,16 +69,34 @@ class OpenAICompatibleProvider(LLMProvider):
     async def enrich(self, text: str, language: str) -> dict:
         if self._disabled:
             return {
+                # Core
                 "narrative_category": "other",
                 "emotional_valence": "neutral",
                 "cc_sentiment": "neutral",
                 "tone_labels": ["informational"],
                 "authenticity_signals": [],
                 "key_claims": [],
-                "cc_who": "",
-                "cc_what": "",
-                "cc_about_whom": "",
-                "cc_citing": "",
+                "cc_who": "", "cc_what": "", "cc_about_whom": "", "cc_citing": "",
+                # Manipulation & Scam
+                "manipulation_tactics": ["none"],
+                "scam_indicators": ["none"],
+                "urgency_level": "none",
+                # Threat & Harm
+                "threat_level": "none",
+                "harm_type": ["none"],
+                # Language
+                "language_quality": "native",
+                "linguistic_markers": ["none"],
+                # Narrative & Targeting
+                "narrative_sub": "none",
+                "target_demographic": "general",
+                "call_to_action": "none",
+                # Actor
+                "threat_actor_type": "none",
+                # Credibility
+                "source_credibility": "no_source",
+                "coordination_hints": ["none"],
+                "claim_verifiability": "not_applicable",
             }
 
         prompt = build_prompt(text, language)

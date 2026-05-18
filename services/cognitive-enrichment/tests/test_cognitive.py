@@ -26,6 +26,7 @@ from cognitive_worker.worker import CognitiveWorker
 def _valid_enrichment() -> dict:
     """Return a valid enrichment dict conforming to the schema."""
     return {
+        # Core
         "narrative_category": "election_integrity",
         "emotional_valence": "fear",
         "cc_sentiment": "negative",
@@ -36,6 +37,26 @@ def _valid_enrichment() -> dict:
         "cc_what": "Claims about election fraud",
         "cc_about_whom": "Election officials",
         "cc_citing": "",
+        # Manipulation & Scam
+        "manipulation_tactics": ["fear_mongering", "false_authority"],
+        "scam_indicators": ["none"],
+        "urgency_level": "high",
+        # Threat & Harm
+        "threat_level": "implicit",
+        "harm_type": ["incitement"],
+        # Language
+        "language_quality": "native",
+        "linguistic_markers": ["excessive_caps"],
+        # Narrative & Targeting
+        "narrative_sub": "conspiracy",
+        "target_demographic": "political_right",
+        "call_to_action": "share",
+        # Actor
+        "threat_actor_type": "troll_farm",
+        # Credibility
+        "source_credibility": "unverifiable",
+        "coordination_hints": ["astroturf_language"],
+        "claim_verifiability": "unverifiable",
     }
 
 
@@ -250,10 +271,21 @@ class TestCacheBehavior:
             "tone_labels": ["informational"],
             "authenticity_signals": [],
             "key_claims": [],
-            "cc_who": "",
-            "cc_what": "",
-            "cc_about_whom": "",
-            "cc_citing": "",
+            "cc_who": "", "cc_what": "", "cc_about_whom": "", "cc_citing": "",
+            "manipulation_tactics": ["none"],
+            "scam_indicators": ["none"],
+            "urgency_level": "none",
+            "threat_level": "none",
+            "harm_type": ["none"],
+            "language_quality": "native",
+            "linguistic_markers": ["none"],
+            "narrative_sub": "none",
+            "target_demographic": "general",
+            "call_to_action": "none",
+            "threat_actor_type": "none",
+            "source_credibility": "no_source",
+            "coordination_hints": ["none"],
+            "claim_verifiability": "not_applicable",
         }
         confidence = CognitiveWorker._assess_confidence(enrichment)
         assert confidence < 0.5

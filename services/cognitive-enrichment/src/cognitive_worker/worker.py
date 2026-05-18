@@ -36,6 +36,7 @@ MIN_TEXT_LENGTH = 10
 # Columns that need to exist in the observations table
 # --------------------------------------------------------------------------
 _ENRICHMENT_COLUMNS = [
+    # Core
     ("narrative_category", "text"),
     ("emotional_valence", "text"),
     ("tone_labels", "text[]"),
@@ -43,6 +44,26 @@ _ENRICHMENT_COLUMNS = [
     ("key_claims", "text[]"),
     ("llm_enriched_at", "timestamptz"),
     ("llm_provider", "text"),
+    # Manipulation & Scam
+    ("manipulation_tactics", "text[]"),
+    ("scam_indicators", "text[]"),
+    ("urgency_level", "text"),
+    # Threat & Harm
+    ("threat_level", "text"),
+    ("harm_type", "text[]"),
+    # Language Fingerprinting
+    ("language_quality", "text"),
+    ("linguistic_markers", "text[]"),
+    # Narrative & Targeting
+    ("narrative_sub", "text"),
+    ("target_demographic", "text"),
+    ("call_to_action", "text"),
+    # Actor Profiling
+    ("threat_actor_type", "text"),
+    # Credibility & Coordination
+    ("source_credibility", "text"),
+    ("coordination_hints", "text[]"),
+    ("claim_verifiability", "text"),
 ]
 
 
@@ -241,7 +262,7 @@ class CognitiveWorker:
             return
 
         # Step 3: Content-hash dedup cache
-        cache_key = f"llm_enrich:{text_hash}"
+        cache_key = f"llm_enrich:v2:{text_hash}"
         cached = await self._redis.get(cache_key)
         if cached:
             logger.info("cache_hit", text_hash=text_hash)
@@ -305,17 +326,31 @@ class CognitiveWorker:
             await conn.execute(
                 """
                 UPDATE observations
-                SET cc_who       = $2,
-                    cc_whom      = $3,
-                    cc_citing    = $4,
-                    cc_sentiment = $5,
+                SET cc_who               = $2,
+                    cc_whom              = $3,
+                    cc_citing            = $4,
+                    cc_sentiment         = $5,
                     narrative_category   = $6,
                     emotional_valence    = $7,
                     tone_labels          = $8,
                     authenticity_signals = $9,
                     key_claims           = $10,
                     llm_enriched_at      = $11,
-                    llm_provider         = $12
+                    llm_provider         = $12,
+                    manipulation_tactics = $13,
+                    scam_indicators      = $14,
+                    urgency_level        = $15,
+                    threat_level         = $16,
+                    harm_type            = $17,
+                    language_quality     = $18,
+                    linguistic_markers   = $19,
+                    narrative_sub        = $20,
+                    target_demographic   = $21,
+                    call_to_action       = $22,
+                    threat_actor_type    = $23,
+                    source_credibility   = $24,
+                    coordination_hints   = $25,
+                    claim_verifiability  = $26
                 WHERE observation_id = $1
                 """,
                 observation_id,
@@ -325,11 +360,25 @@ class CognitiveWorker:
                 enrichment.get("cc_sentiment", "neutral"),
                 enrichment.get("narrative_category", "other"),
                 enrichment.get("emotional_valence", "neutral"),
-                enrichment.get("tone_labels", []),
+                enrichment.get("tone_labels", ["informational"]),
                 enrichment.get("authenticity_signals", []),
                 enrichment.get("key_claims", []),
                 datetime.now(timezone.utc),
                 self._provider.__class__.__name__,
+                enrichment.get("manipulation_tactics", ["none"]),
+                enrichment.get("scam_indicators", ["none"]),
+                enrichment.get("urgency_level", "none"),
+                enrichment.get("threat_level", "none"),
+                enrichment.get("harm_type", ["none"]),
+                enrichment.get("language_quality", "native"),
+                enrichment.get("linguistic_markers", ["none"]),
+                enrichment.get("narrative_sub", "none"),
+                enrichment.get("target_demographic", "general"),
+                enrichment.get("call_to_action", "none"),
+                enrichment.get("threat_actor_type", "none"),
+                enrichment.get("source_credibility", "no_source"),
+                enrichment.get("coordination_hints", ["none"]),
+                enrichment.get("claim_verifiability", "not_applicable"),
             )
 
     # ------------------------------------------------------------------
@@ -372,26 +421,40 @@ class CognitiveWorker:
         enrichment result. Used to determine cache TTL.
         """
         score = 0.0
-        # Category is not "other"
+        # Core fields
         if enrichment.get("narrative_category") != "other":
-            score += 0.2
-        # Sentiment is not "mixed" (more decisive)
-        if enrichment.get("cc_sentiment") != "mixed":
             score += 0.1
-        # Has at least one key claim
+        if enrichment.get("cc_sentiment") != "mixed":
+            score += 0.05
         if enrichment.get("key_claims"):
-            score += 0.2
-        # Has specific cc_who
+            score += 0.1
         if enrichment.get("cc_who"):
-            score += 0.15
-        # Has specific cc_what
+            score += 0.05
         if enrichment.get("cc_what"):
-            score += 0.15
-        # Has authenticity signals
+            score += 0.05
         if enrichment.get("authenticity_signals"):
             score += 0.1
-        # Has tone labels beyond just "informational"
         tones = enrichment.get("tone_labels", [])
         if tones and tones != ["informational"]:
+            score += 0.05
+        # Manipulation & Scam — high CIB weight
+        tactics = enrichment.get("manipulation_tactics", ["none"])
+        if tactics != ["none"]:
+            score += 0.15
+        scams = enrichment.get("scam_indicators", ["none"])
+        if scams != ["none"]:
+            score += 0.1
+        # Threat & Harm
+        if enrichment.get("threat_level", "none") != "none":
+            score += 0.05
+        # Language fingerprinting
+        if enrichment.get("language_quality") in ("machine_translated", "template", "garbled"):
+            score += 0.1
+        # Coordination signals from text — strong CIB indicator
+        hints = enrichment.get("coordination_hints", ["none"])
+        if hints != ["none"]:
+            score += 0.15
+        # Actor type identified
+        if enrichment.get("threat_actor_type", "none") not in ("none", "unknown"):
             score += 0.1
         return min(score, 1.0)
