@@ -20,6 +20,7 @@ import { CampaignNotesPanel } from './CampaignNotesPanel'
 import { CampaignReportExport } from './CampaignReportExport'
 import { ThreatAssessmentPanel } from './ThreatAssessmentPanel'
 import { TacticMappingPanel } from './TacticMappingPanel'
+import { IOCPanel } from './IOCPanel'
 import { ConfidenceTrendChart } from './ConfidenceTrendChart'
 import { CampaignOverlapChart } from './CampaignOverlapChart'
 import { PlatformFlowChart } from './PlatformFlowChart'
@@ -259,6 +260,9 @@ export default function CampaignDetailView() {
           currentCampaignId={id}
         />
       </div>
+
+      {/* Indicators of compromise */}
+      <IOCPanel campaign={campaign} campaignId={id} />
 
       {/* Audit trail */}
       <div className="rounded-lg border border-gray-800 bg-gray-900/50 p-4">
