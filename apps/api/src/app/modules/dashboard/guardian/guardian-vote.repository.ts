@@ -1,8 +1,6 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { BaseRepository } from '../../../../../../../libs/common/database/base.repository';
-import { CacheService } from '../../../../../../../libs/common/cache/cache.service';
 import { guardianVotes } from '../../../../../../../infrastructure/database/schema/guardian-votes.schema';
 import { campaigns } from '../../../../../../../infrastructure/database/schema/campaigns.schema';
 
@@ -21,13 +19,6 @@ const CACHE_TTL_MS = 30_000; // 30 seconds
 @Injectable()
 export class GuardianVoteRepository extends BaseRepository {
   protected readonly cachePrefix = 'guardian-vote';
-
-  constructor(
-    db: NodePgDatabase,
-    @Optional() cache?: CacheService,
-  ) {
-    super(db, cache);
-  }
 
   async findCampaign(campaignId: string): Promise<Campaign | null> {
     return this.cached<Campaign | null>(`campaign:${campaignId}`, CACHE_TTL_MS, async () => {

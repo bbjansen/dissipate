@@ -1,8 +1,6 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { sql, eq, or, gte, desc, and } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
-import { CacheService } from '../../../../../../libs/common/cache/cache.service';
 import { accounts } from '../../../../../../infrastructure/database/schema/accounts.schema';
 import { observations } from '../../../../../../infrastructure/database/schema/observations.schema';
 import { edges } from '../../../../../../infrastructure/database/schema/edges.schema';
@@ -40,13 +38,6 @@ const CACHE_TTL_MS = 30_000; // 30 seconds
 @Injectable()
 export class AccountsRepository extends BaseRepository {
   protected readonly cachePrefix = 'accounts';
-
-  constructor(
-    db: NodePgDatabase,
-    @Optional() cache?: CacheService,
-  ) {
-    super(db, cache);
-  }
 
   async findAll(params: FindAllParams): Promise<{ data: Account[]; meta: PaginationMeta }> {
     const page = params.page ?? 1;

@@ -1,10 +1,8 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { scrypt, randomBytes, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
 import { eq } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
-import { CacheService } from '../../../../../../libs/common/cache/cache.service';
 import { dashboardUsers } from '../../../../../../infrastructure/database/schema/dashboard-users.schema';
 
 type DashboardUser = typeof dashboardUsers.$inferSelect;
@@ -16,13 +14,6 @@ const CACHE_TTL_MS = 60_000; // 60 seconds
 @Injectable()
 export class AuthAccountRepository extends BaseRepository {
   protected readonly cachePrefix = 'auth-account';
-
-  constructor(
-    db: NodePgDatabase,
-    @Optional() cache?: CacheService,
-  ) {
-    super(db, cache);
-  }
 
   async findByEmail(email: string): Promise<DashboardUser | null> {
     return this.cached<DashboardUser | null>(`email:${email}`, CACHE_TTL_MS, async () => {

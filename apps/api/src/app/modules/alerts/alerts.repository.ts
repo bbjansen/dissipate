@@ -1,8 +1,6 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { sql, eq, and, isNull, desc, gte } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
-import { CacheService } from '../../../../../../libs/common/cache/cache.service';
 import { alerts } from '../../../../../../infrastructure/database/schema/alerts.schema';
 
 type Alert = typeof alerts.$inferSelect;
@@ -24,13 +22,6 @@ export interface FindAllParams {
 @Injectable()
 export class AlertsRepository extends BaseRepository {
   protected readonly cachePrefix = 'alerts';
-
-  constructor(
-    db: NodePgDatabase,
-    @Optional() cache?: CacheService,
-  ) {
-    super(db, cache);
-  }
 
   async findAll(params: FindAllParams): Promise<{ data: Alert[]; meta: PaginationMeta }> {
     const page = params.page ?? 1;

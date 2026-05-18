@@ -1,8 +1,6 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
-import { CacheService } from '../../../../../../libs/common/cache/cache.service';
 
 const OVERVIEW_CACHE_TTL_MS = 30_000; // 30 seconds
 const THROUGHPUT_CACHE_TTL_MS = 60_000; // 60 seconds
@@ -10,13 +8,6 @@ const THROUGHPUT_CACHE_TTL_MS = 60_000; // 60 seconds
 @Injectable()
 export class StatsRepository extends BaseRepository {
   protected readonly cachePrefix = 'stats';
-
-  constructor(
-    db: NodePgDatabase,
-    @Optional() cache?: CacheService,
-  ) {
-    super(db, cache);
-  }
 
   async getOverview(): Promise<{
     observations: number;

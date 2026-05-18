@@ -18,11 +18,7 @@ export class CampaignService {
   ) {}
 
   async listCampaigns(query: CampaignListQueryDto) {
-    const { status, platform, created_after, created_before, min_confidence, sort_by, sort_dir } = query;
-    return this.repo.findCampaigns(
-      { status, platform, created_after, created_before, min_confidence, sort_by, sort_dir },
-      query,
-    );
+    return this.repo.findCampaigns(query, query);
   }
 
   async getCampaignById(id: string) {

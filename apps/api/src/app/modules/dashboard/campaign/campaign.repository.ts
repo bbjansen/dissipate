@@ -1,21 +1,19 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { sql, eq, and, gte, lte, asc, desc } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { BaseRepository } from '../../../../../../../libs/common/database/base.repository';
-import { CacheService } from '../../../../../../../libs/common/cache/cache.service';
 import { PaginatedQuery, PaginatedResponse } from '../../../../../../../libs/common/database/pagination.dto';
 import { campaigns } from '../../../../../../../infrastructure/database/schema/campaigns.schema';
 
 type Campaign = typeof campaigns.$inferSelect;
 
 export interface FindCampaignsParams {
-  status?: string;
-  platform?: string;
-  created_after?: string;
-  created_before?: string;
-  min_confidence?: number;
-  sort_by?: string;
-  sort_dir?: string;
+  status?: string | undefined;
+  platform?: string | undefined;
+  created_after?: string | undefined;
+  created_before?: string | undefined;
+  min_confidence?: number | undefined;
+  sort_by?: string | undefined;
+  sort_dir?: string | undefined;
 }
 
 const SORT_COLUMNS: Record<string, any> = {
@@ -29,13 +27,6 @@ const CACHE_TTL_MS = 30_000; // 30 seconds
 @Injectable()
 export class CampaignRepository extends BaseRepository {
   protected readonly cachePrefix = 'campaign';
-
-  constructor(
-    db: NodePgDatabase,
-    @Optional() cache?: CacheService,
-  ) {
-    super(db, cache);
-  }
 
   async findCampaigns(
     params: FindCampaignsParams,
