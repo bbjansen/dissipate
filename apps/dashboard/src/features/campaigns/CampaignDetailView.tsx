@@ -19,6 +19,7 @@ import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
 import { CampaignNotesPanel } from './CampaignNotesPanel'
 import { CampaignReportExport } from './CampaignReportExport'
 import { ThreatAssessmentPanel } from './ThreatAssessmentPanel'
+import { TacticMappingPanel } from './TacticMappingPanel'
 import { ConfidenceTrendChart } from './ConfidenceTrendChart'
 import { CampaignOverlapChart } from './CampaignOverlapChart'
 import { PlatformFlowChart } from './PlatformFlowChart'
@@ -233,6 +234,9 @@ export default function CampaignDetailView() {
 
       {/* Temporal coordination heatmap */}
       <TemporalCoordinationHeatmap data={timelineData} />
+
+      {/* IO tactic mapping */}
+      <TacticMappingPanel campaign={campaign} />
 
       {/* Cross-platform coordination flow and account overlap */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
