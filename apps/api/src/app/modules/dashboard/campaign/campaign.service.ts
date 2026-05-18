@@ -69,6 +69,12 @@ export class CampaignService {
     await this.repo.transitionCampaignState(id, 'under_review', {}, actorSub);
   }
 
+  async getRelatedCampaigns(id: string, limit = 10) {
+    const campaign = await this.repo.findCampaignById(id);
+    if (!campaign) throw new NotFoundException(`Campaign ${id} not found`);
+    return this.repo.findRelatedCampaigns(id, limit);
+  }
+
   async getGuardianQueue(guardianId: string) {
     return this.repo.findCampaignsAwaitingGuardianVote(guardianId);
   }

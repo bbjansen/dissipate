@@ -88,6 +88,7 @@ BEGIN
             coordination_score,
             confidence_structural, confidence_temporal,
             confidence_content, confidence_behavioral,
+            signal_flags,
             detected_by
         ) VALUES (
             NEW.id, NEW.slug, _name, 'detected',
@@ -99,6 +100,7 @@ BEGIN
             NEW.confidence_temporal,
             NEW.confidence_content,
             NEW.confidence_behavioral,
+            COALESCE(NEW.signal_flags, '[]'::jsonb),
             'campaign-detection'
         )
         ON CONFLICT (campaign_id) DO UPDATE SET
@@ -115,6 +117,7 @@ BEGIN
             confidence_temporal = EXCLUDED.confidence_temporal,
             confidence_content = EXCLUDED.confidence_content,
             confidence_behavioral = EXCLUDED.confidence_behavioral,
+            signal_flags = EXCLUDED.signal_flags,
             updated_at = NOW();
 
         -- Link member accounts' observations to this campaign

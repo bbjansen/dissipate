@@ -58,6 +58,12 @@ export class CampaignController {
   }
 
   @Public()
+  @Get(':id/related')
+  getRelatedCampaigns(@Param('id') id: string, @Query('limit') limit?: number) {
+    return this.campaignService.getRelatedCampaigns(id, limit ?? 10);
+  }
+
+  @Public()
   @Get(':id/timeline')
   getTimeline(@Param('id') id: string) {
     return this.timelineRepo.getTimeline(id);

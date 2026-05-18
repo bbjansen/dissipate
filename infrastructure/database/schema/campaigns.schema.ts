@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, smallint, integer, real, index } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, smallint, integer, real, jsonb, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum, edgeTypeEnum, campaignStatusEnum } from './enums.schema';
 
@@ -24,6 +24,7 @@ export const campaigns = pgTable('campaigns', {
   target_entities:        text('target_entities').array(),
   languages:              text('languages').array(),
   coordination_types:     edgeTypeEnum('coordination_types').array().default(sql`'{}'`),
+  signal_flags:           jsonb('signal_flags').default(sql`'[]'`),
   mean_time_delta_s:      real('mean_time_delta_s'),
   coordination_score:     real('coordination_score').notNull().default(0.0),
   confidence_structural:  real('confidence_structural'),
