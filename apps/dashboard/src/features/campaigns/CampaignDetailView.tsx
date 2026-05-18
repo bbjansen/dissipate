@@ -7,6 +7,7 @@ import { CampaignEvidenceFeed } from './CampaignEvidenceFeed'
 import { CampaignTimelinePanel } from './CampaignTimelinePanel'
 import { CampaignSignalsPanel } from './CampaignSignalsPanel'
 import { CampaignRelatedPanel } from './CampaignRelatedPanel'
+import { CampaignAuditTrail } from './CampaignAuditTrail'
 import { CampaignEvolutionTimeline } from './CampaignEvolutionTimeline'
 import { NarrativeDriftPanel } from './NarrativeDriftPanel'
 import { BotScoreBreakdownPanel } from './BotScoreBreakdownPanel'
@@ -172,6 +173,11 @@ export default function CampaignDetailView() {
           currentHashtags={campaign.primary_hashtags}
           currentCampaignId={id}
         />
+      </div>
+
+      {/* Audit trail */}
+      <div className="rounded-lg border border-gray-800 bg-gray-900/50 p-4">
+        <CampaignAuditTrail campaignId={id} />
       </div>
 
       {/* Bot score breakdown */}
