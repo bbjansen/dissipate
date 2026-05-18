@@ -41,8 +41,6 @@ export class AccountsController {
   }
 
   @Get(':id/observations')
-  @UseGuards(RoleGuard)
-  @Roles('analyst', 'guardian', 'staff')
   getObservations(
     @Param('id') id: string,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -52,8 +50,6 @@ export class AccountsController {
   }
 
   @Get(':id/edges')
-  @UseGuards(RoleGuard)
-  @Roles('analyst', 'guardian', 'staff')
   getEdges(@Param('id') id: string) {
     return this.repo.getEdges(id);
   }
@@ -64,15 +60,11 @@ export class AccountsController {
   }
 
   @Get(':id/campaigns')
-  @UseGuards(RoleGuard)
-  @Roles('analyst', 'guardian', 'staff')
   getCampaigns(@Param('id') id: string) {
     return this.repo.findCampaignsForAccount(id);
   }
 
   @Get(':id/entities')
-  @UseGuards(RoleGuard)
-  @Roles('analyst', 'guardian', 'staff')
   getEntities(@Param('id') id: string) {
     return this.repo.getEntities(id);
   }
