@@ -112,7 +112,12 @@ class OpenAICompatibleProvider(LLMProvider):
                 response_format={"type": "json_object"},
             )
             full_raw = (full_resp.choices[0].message.content or "").strip()
-            return self._parse_response(full_raw)
+            full = self._parse_response(full_raw, required_keys=set())  # Don't reject on missing keys
+            # Merge: triage defaults → triage result → full result (full wins)
+            result = {**TRIAGE_DEFAULTS}
+            result.update(triage)
+            result.update(full)
+            return result
         except Exception as exc:
             # If paid call fails, still return triage results with defaults
             log.warning("full_enrichment_failed_using_triage", error=str(exc))
