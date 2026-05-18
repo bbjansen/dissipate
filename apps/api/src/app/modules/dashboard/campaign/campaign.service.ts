@@ -18,10 +18,11 @@ export class CampaignService {
   ) {}
 
   async listCampaigns(query: CampaignListQueryDto) {
-    const page = query.page ?? 1;
-    const page_size = query.page_size ?? 20;
-    const { rows, total } = await this.repo.findCampaigns({ ...query, page, page_size });
-    return { data: rows, meta: { total, page, page_size } };
+    const { status, platform, created_after, created_before, min_confidence, sort_by, sort_dir } = query;
+    return this.repo.findCampaigns(
+      { status, platform, created_after, created_before, min_confidence, sort_by, sort_dir },
+      query,
+    );
   }
 
   async getCampaignById(id: string) {

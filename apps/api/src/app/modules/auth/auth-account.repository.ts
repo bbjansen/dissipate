@@ -1,36 +1,49 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { scrypt, randomBytes, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
 import { eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
+import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
+import { CacheService } from '../../../../../../libs/common/cache/cache.service';
 import { dashboardUsers } from '../../../../../../infrastructure/database/schema/dashboard-users.schema';
 
 type DashboardUser = typeof dashboardUsers.$inferSelect;
 
 const scryptAsync = promisify(scrypt);
 const KEY_LENGTH = 64;
+const CACHE_TTL_MS = 60_000; // 60 seconds
 
 @Injectable()
-export class AuthAccountRepository {
-  constructor(@Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase) {}
+export class AuthAccountRepository extends BaseRepository {
+  protected readonly cachePrefix = 'auth-account';
+
+  constructor(
+    db: NodePgDatabase,
+    @Optional() cache?: CacheService,
+  ) {
+    super(db, cache);
+  }
 
   async findByEmail(email: string): Promise<DashboardUser | null> {
-    const [row] = await this.db
-      .select()
-      .from(dashboardUsers)
-      .where(eq(dashboardUsers.email, email))
-      .limit(1);
-    return row ?? null;
+    return this.cached<DashboardUser | null>(`email:${email}`, CACHE_TTL_MS, async () => {
+      const [row] = await this.db
+        .select()
+        .from(dashboardUsers)
+        .where(eq(dashboardUsers.email, email))
+        .limit(1);
+      return row ?? null;
+    });
   }
 
   async findById(id: string): Promise<DashboardUser | null> {
-    const [row] = await this.db
-      .select()
-      .from(dashboardUsers)
-      .where(eq(dashboardUsers.id, id))
-      .limit(1);
-    return row ?? null;
+    return this.cached<DashboardUser | null>(`id:${id}`, CACHE_TTL_MS, async () => {
+      const [row] = await this.db
+        .select()
+        .from(dashboardUsers)
+        .where(eq(dashboardUsers.id, id))
+        .limit(1);
+      return row ?? null;
+    });
   }
 
   async verifyPassword(userId: string, password: string): Promise<boolean> {

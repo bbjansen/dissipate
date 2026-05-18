@@ -12,11 +12,20 @@ process.env['NODE_ENV']      = 'test';
 
 import { ConfigModule } from '@nestjs/config';
 import { HealthModule } from '../../src/app/modules/health/health.module';
-import { DRIZZLE_CONNECTION, REDIS_CONNECTION } from '../../../../infrastructure/database/tokens';
+import { DRIZZLE_CONNECTION, REDIS_RATELIMIT_CONNECTION } from '../../../../infrastructure/database/tokens';
 import { CollectorAuthModule } from '../../src/app/modules/collector-auth/collector-auth.module';
 import { ObservationModule } from '../../src/app/modules/observation/observation.module';
 import { DeletionModule } from '../../src/app/modules/deletion/deletion.module';
 import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
+import { CacheService } from '../../../../libs/common/cache/cache.service';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+
+const mockCacheStore = new Map<string, unknown>();
+const mockCacheManager = {
+  get: async (key: string) => mockCacheStore.get(key),
+  set: async (key: string, value: unknown) => { mockCacheStore.set(key, value); },
+  del: async (key: string) => { mockCacheStore.delete(key); },
+};
 
 const mockRedis = {
   get: async (_key: string) => null,
@@ -65,11 +74,13 @@ const mockRabbitmq = {
 @Global()
 @Module({
   providers: [
-    { provide: REDIS_CONNECTION,  useValue: mockRedis },
+    { provide: REDIS_RATELIMIT_CONNECTION, useValue: mockRedis },
     { provide: DRIZZLE_CONNECTION, useValue: mockDb },
     { provide: RabbitmqService,   useValue: mockRabbitmq },
+    { provide: CACHE_MANAGER, useValue: mockCacheManager },
+    CacheService,
   ],
-  exports: [REDIS_CONNECTION, DRIZZLE_CONNECTION, RabbitmqService],
+  exports: [REDIS_RATELIMIT_CONNECTION, DRIZZLE_CONNECTION, RabbitmqService, CacheService],
 })
 class MockInfrastructureModule {}
 

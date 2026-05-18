@@ -1,7 +1,8 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { eq, and, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
+import { BaseRepository } from '../../../../../../../libs/common/database/base.repository';
+import { CacheService } from '../../../../../../../libs/common/cache/cache.service';
 import { observations } from '../../../../../../../infrastructure/database/schema/observations.schema';
 import { PlatformType } from '../../../../../../../libs/domain/src/enums/platform-type.enum';
 
@@ -9,8 +10,15 @@ export type NewObservation = typeof observations.$inferInsert;
 export type Observation = typeof observations.$inferSelect;
 
 @Injectable()
-export class ObservationRepository {
-  constructor(@Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase) {}
+export class ObservationRepository extends BaseRepository {
+  protected readonly cachePrefix = 'observation';
+
+  constructor(
+    db: NodePgDatabase,
+    @Optional() cache?: CacheService,
+  ) {
+    super(db, cache);
+  }
 
   async insert(data: NewObservation): Promise<Observation | null> {
     const [row] = await this.db

@@ -1,7 +1,8 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { sql, gte, and, inArray } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
+import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
+import { CacheService } from '../../../../../../libs/common/cache/cache.service';
 import { edges } from '../../../../../../infrastructure/database/schema/edges.schema';
 import { accounts } from '../../../../../../infrastructure/database/schema/accounts.schema';
 
@@ -20,8 +21,15 @@ export interface GraphResult {
 }
 
 @Injectable()
-export class NetworkRepository {
-  constructor(@Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase) {}
+export class NetworkRepository extends BaseRepository {
+  protected readonly cachePrefix = 'network';
+
+  constructor(
+    db: NodePgDatabase,
+    @Optional() cache?: CacheService,
+  ) {
+    super(db, cache);
+  }
 
   async getGraph(params: GraphParams): Promise<GraphResult> {
     const minWeight = params.min_weight ?? 0.5;

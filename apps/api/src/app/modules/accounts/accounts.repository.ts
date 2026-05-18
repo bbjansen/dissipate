@@ -1,7 +1,8 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { sql, eq, or, gte, desc, and } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
+import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
+import { CacheService } from '../../../../../../libs/common/cache/cache.service';
 import { accounts } from '../../../../../../infrastructure/database/schema/accounts.schema';
 import { observations } from '../../../../../../infrastructure/database/schema/observations.schema';
 import { edges } from '../../../../../../infrastructure/database/schema/edges.schema';
@@ -34,9 +35,18 @@ const SORT_COLUMNS = {
   observation_count: accounts.observation_count,
 } as const;
 
+const CACHE_TTL_MS = 30_000; // 30 seconds
+
 @Injectable()
-export class AccountsRepository {
-  constructor(@Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase) {}
+export class AccountsRepository extends BaseRepository {
+  protected readonly cachePrefix = 'accounts';
+
+  constructor(
+    db: NodePgDatabase,
+    @Optional() cache?: CacheService,
+  ) {
+    super(db, cache);
+  }
 
   async findAll(params: FindAllParams): Promise<{ data: Account[]; meta: PaginationMeta }> {
     const page = params.page ?? 1;
@@ -81,12 +91,14 @@ export class AccountsRepository {
   }
 
   async findById(platformAuthorId: string): Promise<Account | null> {
-    const [row] = await this.db
-      .select()
-      .from(accounts)
-      .where(eq(accounts.platform_author_id, platformAuthorId))
-      .limit(1);
-    return row ?? null;
+    return this.cached<Account | null>(`id:${platformAuthorId}`, CACHE_TTL_MS, async () => {
+      const [row] = await this.db
+        .select()
+        .from(accounts)
+        .where(eq(accounts.platform_author_id, platformAuthorId))
+        .limit(1);
+      return row ?? null;
+    });
   }
 
   async getObservations(
@@ -128,11 +140,13 @@ export class AccountsRepository {
   }
 
   async getScoreHistory(platformAuthorId: string): Promise<ScoreSnapshot[]> {
-    return this.db
-      .select()
-      .from(accountScoreSnapshots)
-      .where(eq(accountScoreSnapshots.platform_author_id, platformAuthorId))
-      .orderBy(desc(accountScoreSnapshots.computed_at))
-      .limit(200);
+    return this.cached<ScoreSnapshot[]>(`scores:${platformAuthorId}`, CACHE_TTL_MS, async () => {
+      return this.db
+        .select()
+        .from(accountScoreSnapshots)
+        .where(eq(accountScoreSnapshots.platform_author_id, platformAuthorId))
+        .orderBy(desc(accountScoreSnapshots.computed_at))
+        .limit(200);
+    });
   }
 }

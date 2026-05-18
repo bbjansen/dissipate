@@ -2,6 +2,7 @@ export const DRIZZLE_CONNECTION = Symbol('DRIZZLE_CONNECTION');
 export const RABBITMQ_CONNECTION = Symbol('RABBITMQ_CONNECTION');
 export const REDIS_CONNECTION = Symbol('REDIS_CONNECTION');
 export const REDIS_AUTH_CONNECTION = Symbol('REDIS_AUTH_CONNECTION');
+export const REDIS_RATELIMIT_CONNECTION = Symbol('REDIS_RATELIMIT_CONNECTION');
 
 // Re-export canonical exchange names for modules that import from infrastructure/
 // Canonical source: libs/queues/src/exchanges.ts

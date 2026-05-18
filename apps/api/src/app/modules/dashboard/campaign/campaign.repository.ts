@@ -1,7 +1,9 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { sql, eq, and, gte, lte, asc, desc } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
+import { BaseRepository } from '../../../../../../../libs/common/database/base.repository';
+import { CacheService } from '../../../../../../../libs/common/cache/cache.service';
+import { PaginatedQuery, PaginatedResponse } from '../../../../../../../libs/common/database/pagination.dto';
 import { campaigns } from '../../../../../../../infrastructure/database/schema/campaigns.schema';
 
 type Campaign = typeof campaigns.$inferSelect;
@@ -12,8 +14,6 @@ export interface FindCampaignsParams {
   created_after?: string;
   created_before?: string;
   min_confidence?: number;
-  page: number;
-  page_size: number;
   sort_by?: string;
   sort_dir?: string;
 }
@@ -24,12 +24,23 @@ const SORT_COLUMNS: Record<string, any> = {
   updated_at: campaigns.updated_at,
 } as const;
 
-@Injectable()
-export class CampaignRepository {
-  constructor(@Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase) {}
+const CACHE_TTL_MS = 30_000; // 30 seconds
 
-  async findCampaigns(params: FindCampaignsParams): Promise<{ rows: Campaign[]; total: number }> {
-    const offset = (params.page - 1) * params.page_size;
+@Injectable()
+export class CampaignRepository extends BaseRepository {
+  protected readonly cachePrefix = 'campaign';
+
+  constructor(
+    db: NodePgDatabase,
+    @Optional() cache?: CacheService,
+  ) {
+    super(db, cache);
+  }
+
+  async findCampaigns(
+    params: FindCampaignsParams,
+    pagination: PaginatedQuery,
+  ): Promise<PaginatedResponse<Campaign>> {
     const sortCol = SORT_COLUMNS[params.sort_by ?? 'created_at'] ?? campaigns.created_at;
     const orderFn = params.sort_dir === 'asc' ? asc : desc;
 
@@ -50,23 +61,25 @@ export class CampaignRepository {
 
     const rows = await (baseQuery as any)
       .orderBy(orderFn(sortCol))
-      .limit(params.page_size)
-      .offset(offset);
+      .limit(pagination.limit)
+      .offset(pagination.skip);
 
     const [countRow] = where
       ? await this.db.select({ count: sql<number>`count(*)::int` }).from(campaigns).where(where)
       : await this.db.select({ count: sql<number>`count(*)::int` }).from(campaigns);
 
-    return { rows, total: countRow?.count ?? 0 };
+    return this.buildPaginatedResponse(rows, countRow?.count ?? 0, pagination);
   }
 
   async findCampaignById(id: string): Promise<Campaign | null> {
-    const [row] = await this.db
-      .select()
-      .from(campaigns)
-      .where(eq(campaigns.campaign_id, id))
-      .limit(1);
-    return row ?? null;
+    return this.cached<Campaign | null>(`id:${id}`, CACHE_TTL_MS, async () => {
+      const [row] = await this.db
+        .select()
+        .from(campaigns)
+        .where(eq(campaigns.campaign_id, id))
+        .limit(1);
+      return row ?? null;
+    });
   }
 
   async transitionCampaignState(
@@ -86,6 +99,8 @@ export class CampaignRepository {
       })
       .where(eq(campaigns.campaign_id, id))
       .returning();
+
+    await this.invalidate(`id:${id}`);
     return updated!;
   }
 

@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import type { Redis } from 'ioredis';
-import { REDIS_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
+import { REDIS_RATELIMIT_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
 import { CollectorTier } from '../dto/collector-meta.dto';
 
 interface RateLimitConfig { perMinute: number; perDayObservations: number; }
@@ -15,7 +15,7 @@ const TIER_LIMITS: Record<CollectorTier, RateLimitConfig> = {
 
 @Injectable()
 export class CollectorRateLimiter {
-  constructor(@Inject(REDIS_CONNECTION) private readonly redis: Redis) {}
+  constructor(@Inject(REDIS_RATELIMIT_CONNECTION) private readonly redis: Redis) {}
 
   async check(collectorId: string, tier: CollectorTier): Promise<CheckResult> {
     const config = TIER_LIMITS[tier];
