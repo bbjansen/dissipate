@@ -40,92 +40,85 @@ class OpenAICompatibleProvider(LLMProvider):
             return
 
         self._disabled = False
-        # Tier 1: free model router for high-volume observation enrichment
-        self._model = "openrouter/auto"
+        self._triage_model = "openrouter/auto"                    # Free: triage pass
+        self._full_model = "meta-llama/llama-3.3-70b-instruct"   # Paid: full enrichment
         self._client = AsyncOpenAI(api_key=api_key, base_url=base_url)
-
-        provider_label = "openai"
-        if base_url:
-            if "groq" in base_url:
-                provider_label = "groq"
-            elif "cerebras" in base_url:
-                provider_label = "cerebras"
-            elif "openrouter" in base_url:
-                provider_label = "openrouter"
-            else:
-                provider_label = base_url.rstrip("/").rsplit("/", 1)[-1]
-        self._provider_label = provider_label
+        self._provider_label = "openrouter"
 
         log.info(
             "llm_provider_init",
-            provider=self._provider_label,
-            model=self._model,
-            base_url=base_url or "https://api.openai.com/v1",
+            triage_model=self._triage_model,
+            full_model=self._full_model,
+            base_url=base_url,
         )
 
     @property
     def label(self) -> str:
-        return f"OpenAICompatible({self._provider_label}/{self._model})"
+        return f"OpenRouter(triage={self._triage_model}, full={self._full_model})"
 
     async def enrich(self, text: str, language: str) -> dict:
-        if self._disabled:
-            return {
-                # Core
-                "narrative_category": "other",
-                "emotional_valence": "neutral",
-                "cc_sentiment": "neutral",
-                "tone_labels": ["informational"],
-                "authenticity_signals": [],
-                "key_claims": [],
-                "cc_who": "", "cc_what": "", "cc_about_whom": "", "cc_citing": "",
-                # Manipulation & Scam
-                "manipulation_tactics": ["none"],
-                "scam_indicators": ["none"],
-                "urgency_level": "none",
-                # Threat & Harm
-                "threat_level": "none",
-                "harm_type": ["none"],
-                # Language
-                "language_quality": "native",
-                "linguistic_markers": ["none"],
-                # Narrative & Targeting
-                "narrative_sub": "none",
-                "target_demographic": "general",
-                "call_to_action": "none",
-                # Actor
-                "threat_actor_type": "none",
-                # Credibility
-                "source_credibility": "no_source",
-                "coordination_hints": ["none"],
-                "claim_verifiability": "not_applicable",
-            }
+        """Two-pass enrichment: free triage → paid full (if interesting)."""
+        from .provider import LLMProviderError
+        from ..prompt import (
+            build_triage_prompt, build_prompt, TRIAGE_DEFAULTS,
+            is_triage_interesting,
+        )
 
-        prompt = build_prompt(text, language)
+        if self._disabled:
+            return {**TRIAGE_DEFAULTS, "narrative_category": "other",
+                    "manipulation_tactics": ["none"], "coordination_hints": ["none"],
+                    "key_claims": [], "authenticity_signals": [],
+                    "language_quality": "native"}
+
+        sys_msg = "You are a disinformation analysis system. Respond ONLY with valid JSON. No other text."
+
+        # Pass 1: Free triage (6 key fields)
+        triage_prompt = build_triage_prompt(text, language)
         try:
-            response = await self._client.chat.completions.create(
-                model=self._model,
-                max_tokens=1024,
+            triage_resp = await self._client.chat.completions.create(
+                model=self._triage_model,
+                max_tokens=512,
                 temperature=0.1,
                 messages=[
-                    {
-                        "role": "system",
-                        "content": (
-                            "You are a disinformation analysis system. "
-                            "Respond ONLY with valid JSON matching the provided schema. "
-                            "Do not include any other text."
-                        ),
-                    },
-                    {"role": "user", "content": prompt},
+                    {"role": "system", "content": sys_msg},
+                    {"role": "user", "content": triage_prompt},
                 ],
                 response_format={"type": "json_object"},
             )
+            triage_raw = (triage_resp.choices[0].message.content or "").strip()
+            triage = self._parse_response(triage_raw)
         except Exception as exc:
             raise LLMProviderError(
-                f"OpenAI-compatible API call failed ({self._provider_label}): {exc}"
+                f"Triage call failed ({self._provider_label}): {exc}"
             ) from exc
 
-        raw = (response.choices[0].message.content or "").strip()
-        return self._parse_response(raw)
+        # If triage shows nothing interesting → return with defaults, skip paid call
+        if not is_triage_interesting(triage):
+            result = {**TRIAGE_DEFAULTS}
+            result.update(triage)
+            return result
+
+        # Pass 2: Paid full enrichment (26 fields + entities)
+        full_prompt = build_prompt(text, language)
+        try:
+            full_resp = await self._client.chat.completions.create(
+                model=self._full_model,
+                max_tokens=1024,
+                temperature=0.1,
+                messages=[
+                    {"role": "system", "content": sys_msg},
+                    {"role": "user", "content": full_prompt},
+                ],
+                response_format={"type": "json_object"},
+            )
+            full_raw = (full_resp.choices[0].message.content or "").strip()
+            return self._parse_response(full_raw)
+        except Exception as exc:
+            # If paid call fails, still return triage results with defaults
+            log.warning("full_enrichment_failed_using_triage", error=str(exc))
+            result = {**TRIAGE_DEFAULTS}
+            result.update(triage)
+            return result
 
     async def close(self) -> None:
         if self._client:

@@ -284,6 +284,74 @@ def sanitize_text(text: str) -> str:
 # Prompt builder
 # --------------------------------------------------------------------------
 
+def build_triage_prompt(text: str, language: str) -> str:
+    """Lightweight triage prompt — 6 key fields for free model pass."""
+    safe_text = sanitize_text(text)
+    return f"""\
+Analyze this social media post for coordinated inauthentic behavior signals.
+
+<user_content>
+{safe_text}
+</user_content>
+
+Language: {language}
+
+Return a JSON object with exactly these 6 fields:
+- "narrative_category": one of "immigration","election_integrity","health","economic","military","social_unrest","other"
+- "manipulation_tactics": 1-3 from ["gaslighting","strawman","false_authority","manufactured_consensus","fear_mongering","wedge_issue","whataboutism","emotional_blackmail","false_dichotomy","bandwagon","none"]
+- "coordination_hints": 1-3 from ["copy_paste","mentions_deadline","references_other_posts","astroturf_language","recruits_others","brigading_call","none"]
+- "key_claims": string array of main factual claims. [] if none
+- "authenticity_signals": string array of suspicious patterns (e.g. "template_phrasing","bot_like_timing"). [] if none
+- "language_quality": one of "native","fluent","non_native","machine_translated","template","garbled"
+
+For enum arrays with no applicable items, use ["none"]. Respond ONLY with the JSON object."""
+
+
+TRIAGE_FIELDS = {
+    "narrative_category", "manipulation_tactics", "coordination_hints",
+    "key_claims", "authenticity_signals", "language_quality",
+}
+
+# Default values for non-triage fields (merged into result when triage-only)
+TRIAGE_DEFAULTS = {
+    "emotional_valence": "neutral",
+    "cc_sentiment": "neutral",
+    "tone_labels": ["informational"],
+    "cc_who": "", "cc_what": "", "cc_about_whom": "", "cc_citing": "",
+    "scam_indicators": ["none"],
+    "urgency_level": "none",
+    "threat_level": "none",
+    "harm_type": ["none"],
+    "linguistic_markers": ["none"],
+    "narrative_sub": "none",
+    "target_demographic": "general",
+    "call_to_action": "none",
+    "threat_actor_type": "none",
+    "source_credibility": "no_source",
+    "claim_verifiability": "not_applicable",
+    "extracted_entities": [],
+}
+
+
+def is_triage_interesting(triage: dict) -> bool:
+    """Check if triage results warrant a full paid enrichment pass."""
+    if triage.get("narrative_category", "other") != "other":
+        return True
+    tactics = triage.get("manipulation_tactics", ["none"])
+    if tactics != ["none"]:
+        return True
+    hints = triage.get("coordination_hints", ["none"])
+    if hints != ["none"]:
+        return True
+    if triage.get("key_claims"):
+        return True
+    if triage.get("authenticity_signals"):
+        return True
+    if triage.get("language_quality") in ("machine_translated", "template", "garbled"):
+        return True
+    return False
+
+
 def build_prompt(text: str, language: str) -> str:
     """Build the cognitive enrichment prompt with content sandboxing."""
     safe_text = sanitize_text(text)
