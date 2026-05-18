@@ -291,6 +291,11 @@ class CognitiveWorker:
         # Step 10: Update observations
         await self._update_observation(msg.observation_id, enrichment)
 
+        # Step 10b: Extract and persist entities
+        entities = enrichment.get("extracted_entities", [])
+        if entities:
+            await self._persist_entities(msg.observation_id, entities)
+
         # Step 11: Cache result
         confidence = self._assess_confidence(enrichment)
         ttl = CACHE_TTL_HIGH_CONFIDENCE if confidence >= 0.8 else CACHE_TTL_DEFAULT
@@ -380,6 +385,39 @@ class CognitiveWorker:
                 enrichment.get("coordination_hints", ["none"]),
                 enrichment.get("claim_verifiability", "not_applicable"),
             )
+
+    # ------------------------------------------------------------------
+    # Entity persistence
+    # ------------------------------------------------------------------
+
+    async def _persist_entities(
+        self, observation_id: str, entities: list[dict]
+    ) -> None:
+        async with self._pool.acquire() as conn:
+            for ent in entities:
+                name = ent.get("name", "").strip()
+                etype = ent.get("type", "")
+                role = ent.get("role", "subject")
+                if not name or not etype:
+                    continue
+                normalized = name.lower().strip()
+                try:
+                    row = await conn.fetchrow("""
+                        INSERT INTO entities (entity_type, name, normalized)
+                        VALUES ($1, $2, $3)
+                        ON CONFLICT (entity_type, normalized)
+                        DO UPDATE SET mention_count = entities.mention_count + 1,
+                                      last_seen_at = NOW()
+                        RETURNING entity_id
+                    """, etype, name, normalized)
+                    if row:
+                        await conn.execute("""
+                            INSERT INTO entity_mentions (observation_id, entity_id, mention_type)
+                            VALUES ($1, $2, $3)
+                            ON CONFLICT DO NOTHING
+                        """, observation_id, row["entity_id"], role)
+                except Exception as exc:
+                    logger.warning("entity_persist_failed", entity=name, error=str(exc))
 
     # ------------------------------------------------------------------
     # Completion publishing

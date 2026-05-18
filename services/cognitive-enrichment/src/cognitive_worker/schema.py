@@ -23,7 +23,11 @@ _REQUIRED_KEYS: set[str] = set(ENRICHMENT_JSON_SCHEMA["required"])
 # field_kind: "enum" | "enum_array" | "string" | "string_array"
 _FIELD_RULES: list[tuple[str, str, set[str] | None, int, int]] = []
 
+_SKIP_AUTO_VALIDATE = {"extracted_entities"}  # validated manually
+
 for _name, _prop in ENRICHMENT_JSON_SCHEMA["properties"].items():
+    if _name in _SKIP_AUTO_VALIDATE:
+        continue
     if _prop["type"] == "array":
         _items = _prop.get("items", {})
         _min = _prop.get("minItems", 0)
@@ -36,6 +40,13 @@ for _name, _prop in ENRICHMENT_JSON_SCHEMA["properties"].items():
         _FIELD_RULES.append((_name, "enum", set(_prop["enum"]), 0, 0))
     else:
         _FIELD_RULES.append((_name, "string", None, 0, 0))
+
+_VALID_ENTITY_TYPES = {
+    "person", "organization", "country", "region", "political_bloc",
+    "political_party", "narrative", "hashtag_campaign", "crypto_asset",
+    "url_domain", "event", "ideology", "military", "media_outlet",
+}
+_VALID_ENTITY_ROLES = {"subject", "target", "source", "promoted", "attacked"}
 
 
 # --------------------------------------------------------------------------
@@ -121,5 +132,26 @@ def validate_enrichment(data: dict) -> dict:
                 data[name] = ", ".join(str(v) for v in val) if val else ""
             elif not isinstance(val, str):
                 data[name] = str(val)
+
+    # Validate extracted_entities (array of objects)
+    entities = data.get("extracted_entities", [])
+    if not isinstance(entities, list):
+        data["extracted_entities"] = []
+    else:
+        valid = []
+        for ent in entities[:8]:
+            if not isinstance(ent, dict):
+                continue
+            name = ent.get("name")
+            etype = ent.get("type", "").replace("-", "_")
+            role = ent.get("role", "subject").replace("-", "_")
+            if not name or not isinstance(name, str):
+                continue
+            if etype not in _VALID_ENTITY_TYPES:
+                continue
+            if role not in _VALID_ENTITY_ROLES:
+                role = "subject"
+            valid.append({"name": name, "type": etype, "role": role})
+        data["extracted_entities"] = valid
 
     return data

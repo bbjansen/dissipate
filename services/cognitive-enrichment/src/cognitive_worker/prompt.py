@@ -26,6 +26,8 @@ ENRICHMENT_JSON_SCHEMA: dict = {
         "narrative_sub", "target_demographic", "call_to_action",
         # Actor Profiling
         "threat_actor_type",
+        # Entity Extraction
+        "extracted_entities",
         # Credibility & Coordination
         "source_credibility", "coordination_hints", "claim_verifiability",
     ],
@@ -170,6 +172,31 @@ ENRICHMENT_JSON_SCHEMA: dict = {
             ],
         },
 
+        # ── Entity Extraction ─────────────────────────────────────────
+        "extracted_entities": {
+            "type": "array", "maxItems": 8,
+            "items": {
+                "type": "object",
+                "required": ["name", "type", "role"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "person", "organization", "country", "region",
+                            "political_bloc", "political_party", "narrative",
+                            "hashtag_campaign", "crypto_asset", "url_domain",
+                            "event", "ideology", "military", "media_outlet",
+                        ],
+                    },
+                    "role": {
+                        "type": "string",
+                        "enum": ["subject", "target", "source", "promoted", "attacked"],
+                    },
+                },
+            },
+        },
+
         # ── Credibility & Coordination ───────────────────────────────
         "source_credibility": {
             "type": "string",
@@ -304,6 +331,9 @@ NARRATIVE & TARGETING:
 
 ACTOR PROFILE:
 - "threat_actor_type": one of "state_sponsored","organized_crime","darknet_criminal","hacktivist","slacktivist","script_kiddie","activist","volunteer","influencer","troll_farm","commercial_spam","unknown","none"
+
+ENTITIES (up to 8 mentioned in the post):
+- "extracted_entities": array of objects, each with "name" (string), "type" (person|organization|country|region|political_bloc|political_party|narrative|hashtag_campaign|crypto_asset|url_domain|event|ideology|military|media_outlet), "role" (subject|target|source|promoted|attacked). Empty array [] if no entities.
 
 CREDIBILITY:
 - "source_credibility": one of "verifiable","unverifiable","fabricated","misattributed","outdated","no_source"
