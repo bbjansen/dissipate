@@ -130,7 +130,8 @@ function buildGraph(data: NetworkGraphResponse): MultiGraph {
     const baseSize = EDGE_THICKNESS_MAP[edgeType] ?? 2
     const ws = (edge as any).window_start
     graph.addEdge(source, target, {
-      type: edgeType,
+      type: 'line',
+      edgeType,
       weight: w,
       color: EDGE_COLOR_MAP[edgeType] ?? '#374151',
       size: baseSize * Math.max(0.5, Math.min(2.5, w)),
@@ -396,7 +397,7 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
       zIndex: true,
       enableEdgeEvents: true,
       edgeReducer: (edge, attrs) => {
-        const domainType = attrs.type as EdgeType
+        const domainType = (attrs.edgeType ?? attrs.type) as EdgeType
         const color = attrs.color ?? EDGE_COLOR_MAP[domainType] ?? '#374151'
         const size = Math.max(1, attrs.size ?? EDGE_THICKNESS_MAP[domainType] ?? 2)
 
