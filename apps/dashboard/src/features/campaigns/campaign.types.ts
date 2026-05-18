@@ -35,6 +35,14 @@ export interface ConfidenceBreakdown {
   behavioral: number | null
 }
 
+export interface SignalFlag {
+  type: string
+  confidence: number
+  peer_ids?: string[]
+  peer_count?: number
+  edge_density?: number
+}
+
 export interface CampaignDto extends CampaignListItemDto {
   confidence_structural: number | null
   confidence_temporal: number | null
@@ -45,11 +53,24 @@ export interface CampaignDto extends CampaignListItemDto {
   primary_hashtags: string[] | null
   primary_urls: string[] | null
   target_entities: string[] | null
+  signal_flags: SignalFlag[] | null
   public_summary: string | null
   detected_by: string
   confirmed_by: string | null
   confirmed_at: string | null
   review_notes: string | null
+}
+
+export interface RelatedCampaignDto {
+  campaign_id: string
+  name: string | null
+  slug: string
+  status: CampaignState
+  coordination_score: number
+  platforms: string[]
+  primary_narratives: string[] | null
+  primary_hashtags: string[] | null
+  similarity_score: number
 }
 
 /** Threat level derived from coordination_score (0.0 - 1.0) */
