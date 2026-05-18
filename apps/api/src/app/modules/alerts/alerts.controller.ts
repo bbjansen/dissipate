@@ -14,12 +14,14 @@ export class AlertsController {
     @Query('limit', new DefaultValuePipe(25), ParseIntPipe) limit: number,
     @Query('severity') severity?: string,
     @Query('type') type?: string,
+    @Query('since') since?: string,
   ) {
     return this.repo.findAll({
       page,
       limit,
       ...(severity !== undefined ? { severity } : {}),
       ...(type !== undefined ? { type } : {}),
+      ...(since !== undefined ? { since } : {}),
     });
   }
 

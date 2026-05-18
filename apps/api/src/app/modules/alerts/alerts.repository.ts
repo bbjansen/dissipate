@@ -1,5 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { sql, eq, and, isNull, desc } from 'drizzle-orm';
+import { sql, eq, and, isNull, desc, gte } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
 import { alerts } from '../../../../../../infrastructure/database/schema/alerts.schema';
@@ -17,6 +17,7 @@ export interface FindAllParams {
   limit?: number;
   severity?: string;
   type?: string;
+  since?: string;
 }
 
 @Injectable()
@@ -31,6 +32,7 @@ export class AlertsRepository {
     const conditions = [isNull(alerts.dismissed_at)];
     if (params.severity) conditions.push(eq(alerts.severity, params.severity));
     if (params.type) conditions.push(eq(alerts.type, params.type));
+    if (params.since) conditions.push(gte(alerts.created_at, new Date(params.since)));
 
     const where = conditions.length === 1 ? conditions[0] : and(...conditions);
 
