@@ -42,14 +42,15 @@ function buildEntityGraph(data: EntityGraphResponse): MultiGraph {
   const graph = new MultiGraph({ multi: true })
 
   for (const node of data.nodes) {
-    if (graph.hasNode(node.id)) continue
-    graph.addNode(node.id, {
+    const nodeId = node.entity_id
+    if (graph.hasNode(nodeId)) continue
+    graph.addNode(nodeId, {
       label: truncateLabel(node.name),
       x: Math.random() * 100,
       y: Math.random() * 100,
       size: entityNodeSize(node.mention_count),
-      color: entityColor(node.type),
-      entity_type: node.type,
+      color: entityColor(node.entity_type),
+      entity_type: node.entity_type,
       mention_count: node.mention_count,
       entity_name: node.name,
     })

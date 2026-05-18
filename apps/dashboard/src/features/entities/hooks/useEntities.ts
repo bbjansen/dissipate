@@ -22,8 +22,9 @@ export interface EntityListResponse {
 }
 
 export interface EntityDetail extends Entity {
-  aliases: string[]
+  aliases: string[] | null
   description: string | null
+  normalized: string | null
 }
 
 export interface CoOccurrence {
@@ -41,9 +42,9 @@ export interface EntityAccount {
 }
 
 export interface EntityGraphNode {
-  id: string
+  entity_id: string
   name: string
-  type: string
+  entity_type: string
   mention_count: number
 }
 
