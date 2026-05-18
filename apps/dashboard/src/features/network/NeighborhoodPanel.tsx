@@ -2,7 +2,6 @@
 
 import { useMemo, useRef, useEffect } from 'react'
 import type MultiGraph from 'graphology'
-import Sigma from 'sigma'
 import MultiGraphConstructor from 'graphology'
 import forceAtlas2 from 'graphology-layout-forceatlas2'
 import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP, EDGE_LABEL_MAP } from './network.constants'
@@ -131,6 +130,7 @@ function MiniEgoGraph({ graph, nodeId }: { graph: MultiGraph; nodeId: string }) 
   useEffect(() => {
     const container = containerRef.current
     if (!container || !graph || !graph.hasNode(nodeId)) return
+    if (typeof window === 'undefined') return
 
     // Build ego subgraph
     const ego = new MultiGraphConstructor({ multi: true })
@@ -209,19 +209,24 @@ function MiniEgoGraph({ graph, nodeId }: { graph: MultiGraph; nodeId: string }) 
       })
     }
 
-    const renderer = new Sigma(ego, container, {
-      renderEdgeLabels: false,
-      defaultEdgeType: 'line',
-      defaultEdgeColor: '#1f2937',
-      labelColor: { color: '#d1d5db' },
-      labelFont: 'JetBrains Mono, Menlo, monospace',
-      labelSize: 9,
-      labelRenderedSizeThreshold: 6,
-      allowInvalidContainer: true,
-    })
+    let renderer: any = null
+    ;(async () => {
+      const { default: Sigma } = await import('sigma')
+      if (!container.isConnected) return // component unmounted during import
+      renderer = new Sigma(ego, container, {
+        renderEdgeLabels: false,
+        defaultEdgeType: 'line',
+        defaultEdgeColor: '#1f2937',
+        labelColor: { color: '#d1d5db' },
+        labelFont: 'JetBrains Mono, Menlo, monospace',
+        labelSize: 9,
+        labelRenderedSizeThreshold: 6,
+        allowInvalidContainer: true,
+      })
+    })()
 
     return () => {
-      renderer.kill()
+      renderer?.kill()
     }
   }, [graph, nodeId])
 
