@@ -28,10 +28,10 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://dissipate:dissipate_
 QUEUE_NAME = "q.deep_analysis"
 PREFETCH = int(os.environ.get("PREFETCH_COUNT", "2"))
 
-# LLM config — stronger model for Tier 2
-OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
-DEEP_MODEL = os.environ.get("DEEP_ANALYSIS_MODEL", "anthropic/claude-3.5-haiku")
-MAX_TOKENS = int(os.environ.get("DEEP_ANALYSIS_MAX_TOKENS", "2048"))
+# LLM config — Tier 2: paid model for deep campaign analysis via OpenRouter
+OPENROUTER_API_KEY = os.environ.get("OPENAI_API_KEY", "")
+DEEP_MODEL = "anthropic/claude-3.5-haiku"
+MAX_TOKENS = 2048
 
 
 async def call_llm(prompt: str) -> dict:

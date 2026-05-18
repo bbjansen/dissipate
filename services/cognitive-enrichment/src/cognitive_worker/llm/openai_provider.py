@@ -40,7 +40,8 @@ class OpenAICompatibleProvider(LLMProvider):
             return
 
         self._disabled = False
-        self._model = os.environ.get("OPENAI_MODEL", "gpt-4.1-nano")
+        # Tier 1: free model router for high-volume observation enrichment
+        self._model = "openrouter/auto"
         self._client = AsyncOpenAI(api_key=api_key, base_url=base_url)
 
         provider_label = "openai"

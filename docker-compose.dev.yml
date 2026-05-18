@@ -316,13 +316,8 @@ services:
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
       REDIS_URL: redis://redis-ephemeral:6379
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://openrouter.ai/api/v1}
-      OPENAI_MODEL: ${OPENAI_MODEL:-meta-llama/llama-3.1-8b-instruct}
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.6:latest}
-      LLM_MAX_RPM: ${LLM_MAX_RPM:-28}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_BASE_URL: https://openrouter.ai/api/v1
       LLM_MAX_CONCURRENT: ${LLM_MAX_CONCURRENT:-3}
       PREFETCH_COUNT: "5"
     depends_on:
@@ -416,8 +411,8 @@ services:
     environment:
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      DEEP_ANALYSIS_MODEL: ${DEEP_ANALYSIS_MODEL:-anthropic/claude-3.5-haiku}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_BASE_URL: https://openrouter.ai/api/v1
       PREFETCH_COUNT: "2"
     depends_on:
       postgres:
