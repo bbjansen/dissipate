@@ -7,7 +7,9 @@ import { AlertStats } from '@/features/alerts/AlertStats'
 import { AlertFilters, type FilterState } from '@/features/alerts/AlertFilters'
 import { AlertFeed } from '@/features/alerts/AlertFeed'
 import { useAlerts, useAcknowledgeAlert, useDismissAlert } from '@/features/alerts/hooks/useAlerts'
+import { AlertSeverityTimeline } from '@/features/alerts/AlertSeverityTimeline'
 import { useAuth } from '@/shared/hooks/useAuth.hook'
+import { exportToCsv } from '@/shared/utils/export'
 
 const LIMIT = 20
 
@@ -81,6 +83,21 @@ export default function AlertsPage() {
     return data.data.filter((a) => filters.severities.includes(a.severity))
   }, [data, filters.severities])
 
+  const handleExport = useCallback(() => {
+    const headers = ['Title', 'Severity', 'Type', 'Body', 'Account ID', 'Campaign ID', 'Created At', 'Acknowledged At']
+    const rows = displayedAlerts.map(a => [
+      a.title,
+      a.severity,
+      a.type,
+      a.body,
+      a.account_id ?? '',
+      a.campaign_id ?? '',
+      a.created_at,
+      a.acknowledged_at ?? '',
+    ])
+    exportToCsv('alerts.csv', headers, rows)
+  }, [displayedAlerts])
+
   const elapsed = useElapsedSeconds(dataUpdatedAt || undefined)
 
   return (
@@ -93,20 +110,35 @@ export default function AlertsPage() {
             Monitor and respond to coordinated inauthentic behavior detections
           </p>
         </div>
-        {dataUpdatedAt > 0 && (
-          <div className="flex items-center gap-2 text-xs text-gray-500">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-            <span className="tabular-nums">
-              Updated {formatElapsed(elapsed)}
-            </span>
-          </div>
-        )}
+        <div className="flex items-center gap-4">
+          {dataUpdatedAt > 0 && (
+            <div className="flex items-center gap-2 text-xs text-gray-500">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              </span>
+              <span className="tabular-nums">
+                Updated {formatElapsed(elapsed)}
+              </span>
+            </div>
+          )}
+          {displayedAlerts.length > 0 && (
+            <button
+              onClick={handleExport}
+              className="flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+              Export
+            </button>
+          )}
+        </div>
       </div>
 
       <AlertStats />
+
+      <AlertSeverityTimeline />
 
       <AlertFilters
         filters={filters}

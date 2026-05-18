@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import { useAccountList } from '@/features/accounts/hooks/useAccounts'
 import { AccountTable } from '@/features/accounts/AccountTable'
 import { ScoreHeatmap } from '@/features/accounts/ScoreHeatmap'
 import { AccountFilters } from '@/features/accounts/AccountFilters'
 import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
+import { exportToCsv } from '@/shared/utils/export'
 
 export default function AccountsPage() {
   const [page, setPage] = useState(1)
@@ -38,6 +39,21 @@ export default function AccountsPage() {
     }
     setPage(1)
   }
+
+  const handleExport = useCallback(() => {
+    const headers = ['Pseudonym', 'Platform', 'Automation Score', 'Coordination Score', 'Bot Score', 'Observations', 'First Seen', 'Last Seen']
+    const rows = accounts.map(a => [
+      a.pseudonym ?? a.platform_author_id,
+      a.platform,
+      a.automation_score,
+      a.coordination_score,
+      a.bot_score,
+      a.observation_count,
+      a.first_seen_at,
+      a.last_seen_at,
+    ])
+    exportToCsv('accounts.csv', headers, rows)
+  }, [accounts])
 
   if (isError) {
     return (
@@ -80,6 +96,17 @@ export default function AccountsPage() {
               <span className="block font-mono text-lg font-bold text-cyan-400">{accounts.length}</span>
               <span className="text-[10px] uppercase tracking-wider text-gray-500">Showing</span>
             </div>
+            {accounts.length > 0 && (
+              <button
+                onClick={handleExport}
+                className="flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+              >
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                Export
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -1,11 +1,29 @@
 'use client'
 
+import { useCallback } from 'react'
 import { useCampaignList } from './CampaignListView.hook'
 import { CampaignListFilters } from './CampaignListFilters'
 import { CampaignListRow } from './CampaignListRow'
+import { exportToCsv } from '@/shared/utils/export'
 
 export default function CampaignListView() {
   const { campaigns, isLoading, isError } = useCampaignList()
+
+  const handleExport = useCallback(() => {
+    const headers = ['Name', 'Slug', 'Status', 'Coordination Score', 'Platforms', 'Accounts', 'Observations', 'First Activity', 'Last Activity']
+    const rows = campaigns.map(c => [
+      c.name ?? '',
+      c.slug,
+      c.status,
+      c.coordination_score,
+      c.platforms.join('; '),
+      c.account_count,
+      c.observation_count ?? '',
+      c.first_activity_at,
+      c.last_activity_at,
+    ])
+    exportToCsv('campaigns.csv', headers, rows)
+  }, [campaigns])
 
   if (isLoading) {
     return (
@@ -71,19 +89,30 @@ export default function CampaignListView() {
           </p>
         </div>
         {campaigns.length > 0 && (
-          <div className="flex items-center gap-3 text-xs text-gray-500">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-red-500" />
-              High threat
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-amber-500" />
-              Medium
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-green-500" />
-              Low
-            </span>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 text-xs text-gray-500">
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-red-500" />
+                High threat
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
+                Medium
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-green-500" />
+                Low
+              </span>
+            </div>
+            <button
+              onClick={handleExport}
+              className="flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+              Export
+            </button>
           </div>
         )}
       </div>
