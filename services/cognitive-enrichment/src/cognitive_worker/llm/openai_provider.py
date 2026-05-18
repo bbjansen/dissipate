@@ -72,7 +72,7 @@ class OpenAICompatibleProvider(LLMProvider):
                 "narrative_category": "other",
                 "emotional_valence": "neutral",
                 "cc_sentiment": "neutral",
-                "tone_labels": [],
+                "tone_labels": ["informational"],
                 "authenticity_signals": [],
                 "key_claims": [],
                 "cc_who": "",

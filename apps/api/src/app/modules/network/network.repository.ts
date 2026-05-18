@@ -18,6 +18,8 @@ export interface GraphResult {
   edges: Edge[];
 }
 
+const CACHE_TTL_MS = 20_000; // 20 seconds
+
 @Injectable()
 export class NetworkRepository extends BaseRepository {
   protected readonly cachePrefix = 'network';
@@ -29,7 +31,7 @@ export class NetworkRepository extends BaseRepository {
 
     return this.cached<GraphResult>(
       `graph:w${minWeight}:h${hours}:l${limit}`,
-      20_000,
+      CACHE_TTL_MS,
       async () => {
         const conditions = [
           gte(edges.weight, String(minWeight)),

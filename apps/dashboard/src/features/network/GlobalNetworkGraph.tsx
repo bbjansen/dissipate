@@ -42,7 +42,7 @@ function nodeColor(automationScore: number): string {
 }
 
 function nodeSize(coordinationScore: number): number {
-  return Math.max(3, Math.min(15, coordinationScore * 15 + 3))
+  return Math.max(4, Math.min(18, coordinationScore * 18 + 4))
 }
 
 function truncateId(id: string, maxLen = 16): string {
@@ -104,6 +104,7 @@ export function GlobalNetworkGraph({ data }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const sigmaRef = useRef<Sigma | null>(null)
   const graphRef = useRef<MultiGraph | null>(null)
+  const dragStateRef = useRef<{ node: string; isDragging: boolean } | null>(null)
   const router = useRouter()
   const [tooltip, setTooltip] = useState<TooltipState>(TOOLTIP_INITIAL)
 
@@ -129,6 +130,7 @@ export function GlobalNetworkGraph({ data }: Props) {
       labelColor: { color: '#d1d5db' },
       labelSize: 11,
       labelRenderedSizeThreshold: 8,
+      allowInvalidContainer: true,
       edgeReducer: (_edge, attrs) => {
         const domainType = attrs.type as EdgeType
         const color = attrs.color ?? EDGE_COLOR_MAP[domainType] ?? '#374151'
@@ -144,7 +146,38 @@ export function GlobalNetworkGraph({ data }: Props) {
 
     sigmaRef.current = renderer
 
-    renderer.on('enterNode', ({ node, event }) => {
+    // --- Node drag support ---
+    renderer.on('downNode', ({ node, event }) => {
+      dragStateRef.current = { node, isDragging: true }
+      graph.setNodeAttribute(node, 'highlighted', true)
+      // Disable camera panning while dragging a node
+      renderer.getCamera().disable()
+      event.preventSigmaDefault()
+    })
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const drag = dragStateRef.current
+      if (!drag?.isDragging) return
+      const pos = renderer.viewportToGraph({ x: e.offsetX, y: e.offsetY })
+      graph.setNodeAttribute(drag.node, 'x', pos.x)
+      graph.setNodeAttribute(drag.node, 'y', pos.y)
+    }
+
+    const handleMouseUp = () => {
+      const drag = dragStateRef.current
+      if (!drag) return
+      graph.removeNodeAttribute(drag.node, 'highlighted')
+      dragStateRef.current = null
+      renderer.getCamera().enable()
+    }
+
+    const sigmaContainer = renderer.getContainer()
+    sigmaContainer.addEventListener('mousemove', handleMouseMove)
+    sigmaContainer.addEventListener('mouseup', handleMouseUp)
+    sigmaContainer.addEventListener('mouseleave', handleMouseUp)
+
+    // --- Hover tooltip ---
+    renderer.on('enterNode', ({ node }) => {
       const nodeAttrs = graph.getNodeAttributes(node)
       const nodeDisplay = renderer.getNodeDisplayData(node)
       if (!nodeDisplay) return
@@ -167,11 +200,16 @@ export function GlobalNetworkGraph({ data }: Props) {
       setTooltip(TOOLTIP_INITIAL)
     })
 
+    // --- Click to navigate (only if not dragging) ---
     renderer.on('clickNode', ({ node }) => {
+      if (dragStateRef.current?.isDragging) return
       handleNodeClick(node)
     })
 
     return () => {
+      sigmaContainer.removeEventListener('mousemove', handleMouseMove)
+      sigmaContainer.removeEventListener('mouseup', handleMouseUp)
+      sigmaContainer.removeEventListener('mouseleave', handleMouseUp)
       renderer.kill()
       sigmaRef.current = null
       graphRef.current = null

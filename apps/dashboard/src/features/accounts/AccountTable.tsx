@@ -82,7 +82,7 @@ export function AccountTable({
             {accounts.map((account) => (
               <tr
                 key={account.id}
-                onClick={() => router.push(`/accounts/${account.id}`)}
+                onClick={() => router.push(`/accounts/${account.platform_author_id}`)}
                 className="cursor-pointer bg-gray-950 hover:bg-gray-900"
               >
                 <td className="px-4 py-3 font-mono text-sm text-white">
