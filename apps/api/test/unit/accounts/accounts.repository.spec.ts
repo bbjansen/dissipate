@@ -1,25 +1,55 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AccountsRepository } from '../../../src/app/modules/accounts/accounts.repository';
 
-function createMockDb() {
-  const chain: any = {};
-  chain.select = vi.fn().mockReturnValue(chain);
-  chain.from = vi.fn().mockReturnValue(chain);
-  chain.where = vi.fn().mockReturnValue(chain);
-  chain.orderBy = vi.fn().mockReturnValue(chain);
-  chain.limit = vi.fn().mockReturnValue(chain);
-  chain.offset = vi.fn().mockImplementation(() => chain._offsetResult ?? []);
-  chain.then = undefined;
-
-  return { chain, db: { select: chain.select } as any };
-}
-
 describe('AccountsRepository', () => {
   let repo: AccountsRepository;
   let mockDb: any;
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe('findAll', () => {
+    function buildFindAllDb() {
+      let selectCallCount = 0;
+      const dataChain: any = {};
+      const countChain: any = {};
+
+      countChain.from = vi.fn().mockReturnValue(countChain);
+      countChain.where = vi.fn().mockResolvedValue([{ count: 0 }]);
+
+      dataChain.select = vi.fn().mockImplementation(() => {
+        selectCallCount++;
+        return selectCallCount >= 2 ? countChain : dataChain;
+      });
+      dataChain.from = vi.fn().mockReturnValue(dataChain);
+      dataChain.where = vi.fn().mockReturnValue(dataChain);
+      dataChain.orderBy = vi.fn().mockReturnValue(dataChain);
+      dataChain.limit = vi.fn().mockReturnValue(dataChain);
+      dataChain.offset = vi.fn().mockResolvedValue([]);
+
+      return { db: { select: dataChain.select } as any, dataChain, countChain };
+    }
+
+    it('applies platform filter when provided', async () => {
+      const { db, dataChain } = buildFindAllDb();
+      repo = new AccountsRepository(db);
+
+      const result = await repo.findAll({ platform: 'x_twitter' });
+
+      expect(dataChain.where).toHaveBeenCalled();
+      expect(result).toEqual({ data: [], meta: { total: 0, page: 1, limit: 25 } });
+    });
+
+    it('applies min_coordination_score filter when provided', async () => {
+      const { db, dataChain } = buildFindAllDb();
+      repo = new AccountsRepository(db);
+
+      const result = await repo.findAll({ min_coordination_score: 0.5 });
+
+      expect(dataChain.where).toHaveBeenCalled();
+      expect(result).toEqual({ data: [], meta: { total: 0, page: 1, limit: 25 } });
+    });
   });
 
   describe('findById', () => {

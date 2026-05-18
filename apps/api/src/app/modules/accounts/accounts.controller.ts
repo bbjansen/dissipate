@@ -15,6 +15,8 @@ export class AccountsController {
     @Query('sort') sort?: string,
     @Query('order') order?: string,
     @Query('min_score') minScore?: string,
+    @Query('min_coordination_score') minCoordinationScore?: string,
+    @Query('platform') platform?: string,
   ) {
     return this.repo.findAll({
       page,
@@ -22,6 +24,8 @@ export class AccountsController {
       sort: sort as any,
       order: order as any,
       ...(minScore !== undefined ? { min_score: parseFloat(minScore) } : {}),
+      ...(minCoordinationScore !== undefined ? { min_coordination_score: parseFloat(minCoordinationScore) } : {}),
+      ...(platform !== undefined ? { platform } : {}),
     });
   }
 

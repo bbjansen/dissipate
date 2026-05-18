@@ -1,5 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { sql, eq, or, gte, asc, desc } from 'drizzle-orm';
+import { sql, eq, or, gte, asc, desc, and } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
 import { accounts } from '../../../../../../infrastructure/database/schema/accounts.schema';
@@ -24,6 +24,8 @@ export interface FindAllParams {
   sort?: 'automation_score' | 'coordination_score' | 'observation_count';
   order?: 'asc' | 'desc';
   min_score?: number;
+  min_coordination_score?: number;
+  platform?: string;
 }
 
 const SORT_COLUMNS = {
@@ -47,9 +49,19 @@ export class AccountsRepository {
     if (params.min_score !== undefined) {
       conditions.push(gte(accounts.automation_score, params.min_score));
     }
+    if (params.min_coordination_score !== undefined) {
+      conditions.push(gte(accounts.coordination_score, params.min_coordination_score));
+    }
+    if (params.platform !== undefined) {
+      conditions.push(eq(accounts.platform, params.platform));
+    }
 
-    const baseQuery = conditions.length > 0
-      ? this.db.select().from(accounts).where(conditions[0])
+    const where = conditions.length > 0
+      ? conditions.length === 1 ? conditions[0] : and(...conditions)
+      : undefined;
+
+    const baseQuery = where
+      ? this.db.select().from(accounts).where(where)
       : this.db.select().from(accounts);
 
     const data = await (baseQuery as any)
@@ -57,11 +69,11 @@ export class AccountsRepository {
       .limit(limit)
       .offset(offset);
 
-    const [countRow] = conditions.length > 0
+    const [countRow] = where
       ? await this.db
           .select({ count: sql<number>`count(*)::int` })
           .from(accounts)
-          .where(conditions[0])
+          .where(where)
       : await this.db
           .select({ count: sql<number>`count(*)::int` })
           .from(accounts);
