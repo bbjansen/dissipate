@@ -39,7 +39,8 @@ function formatRelativeTime(dateStr: string | null | undefined): string {
   return `${diffMonths}mo ago`
 }
 
-function formatTypeLabel(type: string): string {
+function formatTypeLabel(type: string | null | undefined): string {
+  if (!type) return 'Unknown'
   return type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
