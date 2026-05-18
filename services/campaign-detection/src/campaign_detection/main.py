@@ -29,7 +29,9 @@ from campaign_detection.db import create_pool
 from campaign_detection.layer1.temporal import detect_temporal_co_action
 from campaign_detection.layer1.burst import detect_burst
 from campaign_detection.layer1.co_signals import detect_co_signals
+from campaign_detection.layer1.similarity import detect_co_text_paraphrase, detect_co_hashtag_variant
 from campaign_detection.candidate import upsert_campaign_candidate
+from campaign_detection.config import load_similarity_config, SimilarityConfig
 from campaign_detection.scoring import compute_confidence
 from campaign_detection.state_machine import transition, CampaignState
 from campaign_detection.layer2.leiden import build_graph, run_leiden, filter_communities
@@ -100,6 +102,12 @@ class DetectionEngine:
     def __init__(self, pool: asyncpg.Pool) -> None:
         self.pool = pool
         self._shutdown = asyncio.Event()
+        self._similarity_config: SimilarityConfig | None = None
+
+    async def _get_similarity_config(self) -> SimilarityConfig:
+        if self._similarity_config is None:
+            self._similarity_config = await load_similarity_config(self.pool)
+        return self._similarity_config
 
     # ── Layer 1: per-message handler ─────────────────────────────────────
 
@@ -130,6 +138,31 @@ class DetectionEngine:
         all_flags.extend(co_signal_flags)
         if burst_flag:
             all_flags.append(burst_flag)
+
+        # Similarity signals (pg_trgm)
+        sim_config = await self._get_similarity_config()
+        window_start = body.get("observed_at")
+        if window_start and isinstance(window_start, str):
+            from datetime import datetime, timezone, timedelta
+            try:
+                observed_at = datetime.fromisoformat(window_start.replace("Z", "+00:00"))
+            except ValueError:
+                observed_at = datetime.now(timezone.utc)
+            sim_window = observed_at - timedelta(hours=sim_config.paraphrase_window_hours)
+        else:
+            from datetime import datetime, timezone, timedelta
+            sim_window = datetime.now(timezone.utc) - timedelta(hours=sim_config.paraphrase_window_hours)
+
+        platform = body.get("platform", "")
+        if platform:
+            paraphrase_flags = await detect_co_text_paraphrase(
+                self.pool, sim_config, platform=platform, window_start=sim_window,
+            )
+            hashtag_flags = await detect_co_hashtag_variant(
+                self.pool, sim_config, platform=platform, window_start=sim_window,
+            )
+            all_flags.extend(paraphrase_flags)
+            all_flags.extend(hashtag_flags)
 
         if not all_flags:
             return
@@ -272,6 +305,7 @@ class DetectionEngine:
         """Periodically run Layer 2 batch analysis."""
         while not self._shutdown.is_set():
             try:
+                self._similarity_config = await load_similarity_config(self.pool)
                 await self.run_layer2_cycle()
                 await self.auto_archive_stale_candidates()
             except Exception:
