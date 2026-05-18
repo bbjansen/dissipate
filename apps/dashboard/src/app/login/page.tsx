@@ -1,6 +1,8 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
+import { apiClient, setTokens } from '@/shared/api/api.client'
 
 interface FormState {
   email: string
@@ -9,8 +11,14 @@ interface FormState {
   loading: boolean
 }
 
+interface LoginResponse {
+  access_token: string
+  refresh_token: string
+}
+
 export default function LoginPage() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const [form, setForm] = useState<FormState>({
     email: '', password: '', error: null, loading: false,
   })
@@ -25,20 +33,15 @@ export default function LoginPage() {
     setFieldErrors({})
     setForm(f => ({ ...f, loading: true, error: null }))
     try {
-      const res = await fetch('/api/auth/login', {
+      const data = await apiClient<LoginResponse>('/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: form.email, password: form.password }),
-        credentials: 'include',
+        body: { email: form.email, password: form.password },
       })
-      if (!res.ok) {
-        const data = await res.json()
-        setForm(f => ({ ...f, loading: false, error: data.message ?? 'Login failed' }))
-        return
-      }
+      setTokens(data.access_token, data.refresh_token)
+      queryClient.invalidateQueries({ queryKey: ['me'] })
       router.push('/campaigns')
-    } catch {
-      setForm(f => ({ ...f, loading: false, error: 'Network error. Please try again.' }))
+    } catch (err: any) {
+      setForm(f => ({ ...f, loading: false, error: err.message ?? 'Login failed' }))
     }
   }
 
@@ -76,7 +79,7 @@ export default function LoginPage() {
           type="submit" disabled={form.loading}
           className="w-full rounded-lg bg-blue-600 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {form.loading ? 'Signing in…' : 'Sign in'}
+          {form.loading ? 'Signing in...' : 'Sign in'}
         </button>
       </form>
     </main>

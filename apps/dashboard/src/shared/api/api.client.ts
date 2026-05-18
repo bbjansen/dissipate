@@ -1,11 +1,34 @@
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000'
 const API_PREFIX = '/v1'
 
+const TOKEN_KEY = 'dissipate_access_token'
+const REFRESH_KEY = 'dissipate_refresh_token'
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message)
     this.name = 'ApiError'
   }
+}
+
+export function getAccessToken(): string | null {
+  if (typeof window === 'undefined') return null
+  return localStorage.getItem(TOKEN_KEY)
+}
+
+export function getRefreshToken(): string | null {
+  if (typeof window === 'undefined') return null
+  return localStorage.getItem(REFRESH_KEY)
+}
+
+export function setTokens(access: string, refresh: string): void {
+  localStorage.setItem(TOKEN_KEY, access)
+  localStorage.setItem(REFRESH_KEY, refresh)
+}
+
+export function clearTokens(): void {
+  localStorage.removeItem(TOKEN_KEY)
+  localStorage.removeItem(REFRESH_KEY)
 }
 
 interface RequestOptions {
@@ -16,10 +39,13 @@ interface RequestOptions {
 
 export async function apiClient<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, headers = {} } = options
+  const token = getAccessToken()
+  const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
+
   const fetchOptions: RequestInit = {
     method,
     credentials: 'include',
-    headers: { ...headers },
+    headers: { ...authHeaders, ...headers },
   }
   if (body !== undefined) {
     fetchOptions.headers = { ...fetchOptions.headers as Record<string, string>, 'Content-Type': 'application/json' }
@@ -27,9 +53,35 @@ export async function apiClient<T>(path: string, options: RequestOptions = {}): 
   }
   const versionedPath = path.startsWith('/v1/') ? path : `${API_PREFIX}${path}`
   const res = await fetch(`${BASE_URL}${versionedPath}`, fetchOptions)
+
+  if (res.status === 401 && token) {
+    const refreshed = await tryRefresh()
+    if (refreshed) return apiClient<T>(path, options)
+    clearTokens()
+  }
+
   if (!res.ok) {
     const data = await res.json().catch(() => ({ message: res.statusText }))
     throw new ApiError(res.status, data.message ?? res.statusText)
   }
   return res.json() as Promise<T>
+}
+
+async function tryRefresh(): Promise<boolean> {
+  const refreshToken = getRefreshToken()
+  if (!refreshToken) return false
+
+  try {
+    const res = await fetch(`${BASE_URL}${API_PREFIX}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    })
+    if (!res.ok) return false
+    const data = await res.json()
+    setTokens(data.access_token, data.refresh_token)
+    return true
+  } catch {
+    return false
+  }
 }
