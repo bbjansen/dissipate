@@ -26,6 +26,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    root: resolve(__dirname),
     include: ['test/**/*.spec.ts', 'test/**/*.e2e-spec.ts'],
     testTimeout: 30_000,
     hookTimeout: 30_000,

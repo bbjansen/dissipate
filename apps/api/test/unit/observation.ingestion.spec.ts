@@ -9,6 +9,7 @@ const mockPublisher = { publishToIngestRaw: vi.fn(), publishToIngestValid: vi.fn
 const mockTx = {
   insert: vi.fn(),
   update: vi.fn(),
+  execute: vi.fn().mockResolvedValue(undefined),
 };
 const mockDb = {
   transaction: vi.fn().mockImplementation(async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx)),
