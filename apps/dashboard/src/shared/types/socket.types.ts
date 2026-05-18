@@ -21,3 +21,21 @@ export interface CampaignStateResetPayload {
   reason: string
   model_version: string
 }
+
+export interface AlertCreatedPayload {
+  alert_id: string
+  type: string
+  severity: string
+  title: string
+  account_id: string | null
+  created_at: string
+}
+
+export interface AccountScoreUpdatedPayload {
+  platform_author_id: string
+  automation_score: number
+  coordination_score: number
+  computed_at: string
+}
+
+export type ConnectionStatus = 'connected' | 'connecting' | 'disconnected'
