@@ -27,32 +27,38 @@ export class NetworkRepository extends BaseRepository {
     const hours = params.hours ?? 24;
     const limit = Math.min(params.limit ?? 500, 2000);
 
-    const conditions = [
-      gte(edges.weight, String(minWeight)),
-      gte(edges.window_start, sql`now() - ${`${hours} hours`}::interval`),
-    ];
+    return this.cached<GraphResult>(
+      `graph:w${minWeight}:h${hours}:l${limit}`,
+      20_000,
+      async () => {
+        const conditions = [
+          gte(edges.weight, String(minWeight)),
+          gte(edges.window_start, sql`now() - ${`${hours} hours`}::interval`),
+        ];
 
-    const edgeRows = await this.db
-      .select()
-      .from(edges)
-      .where(and(...conditions))
-      .limit(limit);
+        const edgeRows = await this.db
+          .select()
+          .from(edges)
+          .where(and(...conditions))
+          .limit(limit);
 
-    if (edgeRows.length === 0) {
-      return { nodes: [], edges: [] };
-    }
+        if (edgeRows.length === 0) {
+          return { nodes: [], edges: [] };
+        }
 
-    const authorIds = new Set<string>();
-    for (const edge of edgeRows) {
-      authorIds.add(edge.source_platform_author_id);
-      authorIds.add(edge.target_platform_author_id);
-    }
+        const authorIds = new Set<string>();
+        for (const edge of edgeRows) {
+          authorIds.add(edge.source_platform_author_id);
+          authorIds.add(edge.target_platform_author_id);
+        }
 
-    const nodeRows = await this.db
-      .select()
-      .from(accounts)
-      .where(inArray(accounts.platform_author_id, [...authorIds]));
+        const nodeRows = await this.db
+          .select()
+          .from(accounts)
+          .where(inArray(accounts.platform_author_id, [...authorIds]));
 
-    return { nodes: nodeRows, edges: edgeRows };
+        return { nodes: nodeRows, edges: edgeRows };
+      },
+    );
   }
 }
