@@ -239,6 +239,7 @@ export default function CampaignListView() {
               campaign={c}
               selected={selectedIds.has(c.campaign_id)}
               onToggleSelect={toggleSelect}
+              bulkMode={selectedIds.size > 0}
               bookmarked={isBookmarked(c.campaign_id)}
               onToggleBookmark={(cid: string) => { const was = isBookmarked(cid); toggleBookmark(cid); toast(was ? 'Bookmark removed' : 'Campaign bookmarked', 'success') }}
             />
