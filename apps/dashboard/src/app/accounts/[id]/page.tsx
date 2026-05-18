@@ -10,6 +10,7 @@ import { useAccountDetail } from '@/features/accounts/hooks/useAccounts'
 import { AccountThreatProfile } from '@/features/accounts/AccountThreatProfile'
 import { AccountScoreCard } from '@/features/accounts/AccountScoreCard'
 import { ScoreHistoryChart } from '@/features/accounts/ScoreHistoryChart'
+import { PostingPatternChart } from '@/features/accounts/PostingPatternChart'
 import { AccountObservationTimeline } from '@/features/accounts/AccountObservationTimeline'
 import { AccountCampaignList } from '@/features/accounts/AccountCampaignList'
 import { AccountEdgeList } from '@/features/accounts/AccountEdgeList'
@@ -112,6 +113,7 @@ export default function AccountDetailPage() {
           <AccountThreatProfile account={account} />
           <AccountScoreCard account={account} />
           <ScoreHistoryChart accountId={id} />
+          <PostingPatternChart accountId={id} />
         </div>
 
         {/* Right column - Intel */}
