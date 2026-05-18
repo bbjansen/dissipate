@@ -5,11 +5,17 @@ import { useParams, useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook'
 import type { AccountScoreUpdatedPayload } from '@/shared/types/socket.types'
+import dynamic from 'next/dynamic'
 import { useAccountDetail } from '@/features/accounts/hooks/useAccounts'
 import { AccountScoreCard } from '@/features/accounts/AccountScoreCard'
 import { ScoreHistoryChart } from '@/features/accounts/ScoreHistoryChart'
 import { AccountObservationTimeline } from '@/features/accounts/AccountObservationTimeline'
 import { AccountEdgeList } from '@/features/accounts/AccountEdgeList'
+
+const AccountNetworkMini = dynamic(
+  () => import('@/features/accounts/AccountNetworkMini').then((m) => m.AccountNetworkMini),
+  { ssr: false },
+)
 
 export default function AccountDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -81,6 +87,11 @@ export default function AccountDetailPage() {
         <div className="space-y-6">
           <AccountObservationTimeline accountId={id} />
           <AccountEdgeList accountId={id} />
+          <AccountNetworkMini
+            accountId={id}
+            automationScore={account.automation_score ?? 0}
+            coordinationScore={account.coordination_score ?? 0}
+          />
         </div>
       </div>
     </div>
