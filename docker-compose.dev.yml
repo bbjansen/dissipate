@@ -215,6 +215,12 @@ services:
       NEXT_PUBLIC_WS_URL: http://localhost:3001
     ports:
       - "3002:3002"
+    volumes:
+      - ./apps/dashboard/src:/app/apps/dashboard/src
+      - ./apps/dashboard/public:/app/apps/dashboard/public
+      - ./apps/dashboard/next.config.mjs:/app/apps/dashboard/next.config.mjs
+      - ./apps/dashboard/tailwind.config.ts:/app/apps/dashboard/tailwind.config.ts:ro
+      - ./apps/dashboard/tsconfig.json:/app/apps/dashboard/tsconfig.json:ro
     depends_on:
       - api
       - websocket-gateway
