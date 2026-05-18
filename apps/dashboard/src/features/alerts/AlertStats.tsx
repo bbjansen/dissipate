@@ -78,10 +78,26 @@ export function AlertStats() {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {SEVERITY_CARDS.map((s) => (
-          <div key={s.key} className="h-24 animate-pulse rounded-xl bg-gray-900 border border-gray-800" />
-        ))}
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {SEVERITY_CARDS.map((s) => (
+            <div
+              key={s.key}
+              className={clsx(
+                'rounded-xl border-l-4 bg-gray-900 border border-gray-800 p-4',
+                s.border,
+              )}
+            >
+              <span className={clsx('inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider', s.badge)}>
+                {s.label}
+              </span>
+              <p className="mt-2 text-3xl font-bold tabular-nums text-gray-700 animate-pulse">
+                &mdash;
+              </p>
+              <p className="text-[10px] text-gray-500 mt-1">Last 24h</p>
+            </div>
+          ))}
+        </div>
       </div>
     )
   }
@@ -128,8 +144,8 @@ export function AlertStats() {
                   </span>
                 )}
               </div>
-              <p className={clsx('mt-2 text-3xl font-bold tabular-nums', s.text)}>
-                {count != null ? count : <span className="text-gray-600">&mdash;</span>}
+              <p className={clsx('mt-2 text-3xl font-bold tabular-nums', count != null ? s.text : 'text-gray-600')}>
+                {count != null ? count : 0}
               </p>
               <p className="text-[10px] text-gray-500 mt-1">Last 24h</p>
             </div>
