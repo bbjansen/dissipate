@@ -11,6 +11,7 @@ import type { NetworkGraphResponse } from './hooks/useNetworkGraph'
 
 interface Props {
   data: NetworkGraphResponse
+  highlightedNodes?: Set<string> | null
 }
 
 interface TooltipState {
@@ -202,14 +203,21 @@ function ScoreBar({
   )
 }
 
-export function GlobalNetworkGraph({ data }: Props) {
+export function GlobalNetworkGraph({ data, highlightedNodes }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const sigmaRef = useRef<Sigma | null>(null)
   const graphRef = useRef<MultiGraph | null>(null)
   const dragStateRef = useRef<{ node: string; isDragging: boolean } | null>(null)
+  const highlightedNodesRef = useRef<Set<string> | null>(null)
   const router = useRouter()
   const [tooltip, setTooltip] = useState<TooltipState>(TOOLTIP_INITIAL)
   const [edgeTooltip, setEdgeTooltip] = useState<EdgeTooltipState>(EDGE_TOOLTIP_INITIAL)
+
+  // Keep highlighted nodes ref in sync for use inside Sigma reducers
+  useEffect(() => {
+    highlightedNodesRef.current = highlightedNodes ?? null
+    sigmaRef.current?.refresh()
+  }, [highlightedNodes])
 
   const handleNodeClick = useCallback(
     (nodeId: string) => {
@@ -244,19 +252,39 @@ export function GlobalNetworkGraph({ data }: Props) {
       allowInvalidContainer: true,
       zIndex: true,
       enableEdgeEvents: true,
-      edgeReducer: (_edge, attrs) => {
+      edgeReducer: (edge, attrs) => {
         const domainType = attrs.type as EdgeType
         const color = attrs.color ?? EDGE_COLOR_MAP[domainType] ?? '#374151'
-        return {
-          ...attrs,
-          type: 'line',
-          color,
-          size: Math.max(1, attrs.size ?? EDGE_THICKNESS_MAP[domainType] ?? 2),
+        const size = Math.max(1, attrs.size ?? EDGE_THICKNESS_MAP[domainType] ?? 2)
+
+        // Cluster highlight: dim edges not within the selected cluster
+        const hl = highlightedNodesRef.current
+        if (hl) {
+          const src = graph.source(edge)
+          const tgt = graph.target(edge)
+          if (!hl.has(src) || !hl.has(tgt)) {
+            return { ...attrs, type: 'line', color: color + '1A', size: size * 0.5 }
+          }
         }
+
+        return { ...attrs, type: 'line', color, size }
       },
-      nodeReducer: (_node, attrs) => {
+      nodeReducer: (node, attrs) => {
         const ht = attrs.highThreat as boolean
         const isDragged = attrs.highlighted as boolean
+
+        // Cluster highlight: dim nodes not in the selected cluster
+        const hl = highlightedNodesRef.current
+        const dimmed = hl ? !hl.has(node) : false
+
+        if (dimmed) {
+          return {
+            ...attrs,
+            color: (attrs.color as string) + '1A',
+            label: '',
+            zIndex: 0,
+          }
+        }
 
         // Dragged node: boost size and add highlight border
         if (isDragged) {

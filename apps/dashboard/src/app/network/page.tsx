@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { NetworkFilters } from '@/features/network/NetworkFilters'
 import { NetworkLegend } from '@/features/network/NetworkLegend'
 import { NetworkStats } from '@/features/network/NetworkStats'
+import type { ClusterInfo } from '@/features/network/NetworkStats'
 import {
   useNetworkGraph,
   type NetworkFilterParams,
@@ -38,8 +39,7 @@ function computeStats(data: NetworkGraphResponse) {
     avgWeight = total / edgeCount
   }
 
-  // Estimate cluster count via connected-component heuristic:
-  // build adjacency and count components with union-find
+  // Union-find for connected components
   const parent = new Map<string, string>()
 
   function find(x: string): string {
@@ -47,7 +47,6 @@ function computeStats(data: NetworkGraphResponse) {
     while (parent.get(root) !== root) {
       root = parent.get(root) ?? root
     }
-    // path compression
     let cur = x
     while (cur !== root) {
       const next = parent.get(cur) ?? root
@@ -63,38 +62,88 @@ function computeStats(data: NetworkGraphResponse) {
     if (ra !== rb) parent.set(ra, rb)
   }
 
+  // Build node lookup for coordination scores
+  const nodeScores = new Map<string, number>()
   for (const node of data.nodes) {
     const key = (node as any).platform_author_id ?? node.id
     parent.set(key, key)
+    nodeScores.set(key, node.coordination_score ?? 0)
   }
 
+  // Build adjacency for density calculation
+  const nodeEdgeCount = new Map<string, number>()
   for (const edge of data.edges) {
-    const source =
-      (edge as any).source_platform_author_id ?? edge.source
-    const target =
-      (edge as any).target_platform_author_id ?? edge.target
+    const source = (edge as any).source_platform_author_id ?? edge.source
+    const target = (edge as any).target_platform_author_id ?? edge.target
     if (parent.has(source) && parent.has(target)) {
       union(source, target)
+      nodeEdgeCount.set(source, (nodeEdgeCount.get(source) ?? 0) + 1)
+      nodeEdgeCount.set(target, (nodeEdgeCount.get(target) ?? 0) + 1)
     }
   }
 
-  const roots = new Set<string>()
+  // Group nodes by cluster root
+  const clusterNodes = new Map<string, string[]>()
   for (const key of parent.keys()) {
-    roots.add(find(key))
+    const root = find(key)
+    const group = clusterNodes.get(root)
+    if (group) {
+      group.push(key)
+    } else {
+      clusterNodes.set(root, [key])
+    }
   }
-  const clusterCount = roots.size
 
-  return { nodeCount, edgeCount, avgWeight, clusterCount }
+  // Count edges per cluster
+  const clusterEdgeCount = new Map<string, number>()
+  for (const edge of data.edges) {
+    const source = (edge as any).source_platform_author_id ?? edge.source
+    const target = (edge as any).target_platform_author_id ?? edge.target
+    if (parent.has(source)) {
+      const root = find(source)
+      clusterEdgeCount.set(root, (clusterEdgeCount.get(root) ?? 0) + 1)
+    }
+  }
+
+  // Build sorted cluster info list
+  const clusters: ClusterInfo[] = Array.from(clusterNodes.entries())
+    .map(([root, members]) => {
+      const n = members.length
+      const scores = members.map((m) => nodeScores.get(m) ?? 0)
+      const avgCoordination = scores.reduce((a, b) => a + b, 0) / n
+      const edges = clusterEdgeCount.get(root) ?? 0
+      const maxPossibleEdges = (n * (n - 1)) / 2
+      const density = maxPossibleEdges > 0 ? edges / maxPossibleEdges : 0
+
+      return {
+        id: root,
+        nodeIds: new Set(members),
+        nodeCount: n,
+        edgeCount: edges,
+        avgCoordinationScore: avgCoordination,
+        density: Math.min(1, density),
+      }
+    })
+    .sort((a, b) => b.nodeCount - a.nodeCount)
+
+  const clusterCount = clusters.length
+
+  return { nodeCount, edgeCount, avgWeight, clusterCount, clusters }
 }
 
 export default function NetworkPage() {
   const [params, setParams] = useState<NetworkFilterParams>(DEFAULT_PARAMS)
+  const [selectedCluster, setSelectedCluster] = useState<Set<string> | null>(null)
   const { data, isLoading, isError, error } = useNetworkGraph(params)
 
   const stats = useMemo(() => {
     if (!data) return null
     return computeStats(data)
   }, [data])
+
+  const handleClusterSelect = useCallback((nodeIds: Set<string> | null) => {
+    setSelectedCluster(nodeIds)
+  }, [])
 
   return (
     <div className="flex h-screen flex-col bg-[#030712]">
@@ -218,7 +267,7 @@ export default function NetworkPage() {
         )}
 
         {/* Graph */}
-        {data && <GlobalNetworkGraph data={data} />}
+        {data && <GlobalNetworkGraph data={data} highlightedNodes={selectedCluster} />}
 
         {/* Loading overlay when refreshing with existing data */}
         {isLoading && data && (
@@ -252,12 +301,15 @@ export default function NetworkPage() {
 
         {/* Stats overlay - top right */}
         {stats && (
-          <div className="pointer-events-none absolute right-4 top-4">
+          <div className="absolute right-4 top-4">
             <NetworkStats
               nodeCount={stats.nodeCount}
               edgeCount={stats.edgeCount}
               avgWeight={stats.avgWeight}
               clusterCount={stats.clusterCount}
+              clusters={stats.clusters}
+              onClusterSelect={handleClusterSelect}
+              selectedCluster={selectedCluster}
             />
           </div>
         )}
