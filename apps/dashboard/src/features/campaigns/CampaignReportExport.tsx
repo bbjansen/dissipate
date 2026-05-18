@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useCallback } from 'react'
+import { useCallback } from 'react'
 import type { CampaignDto, RelatedCampaignDto, SignalFlag } from './campaign.types'
 import { getThreatLevel } from './campaign.types'
 import { getStoredNotes } from './CampaignNotesPanel'

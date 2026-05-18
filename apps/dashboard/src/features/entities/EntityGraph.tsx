@@ -220,7 +220,7 @@ export function EntityGraphInner({ data }: Props) {
       labelRenderedSizeThreshold: 10,
       allowInvalidContainer: true,
       zIndex: true,
-      nodeReducer: (node, attrs) => {
+      nodeReducer: (_node, attrs) => {
         const entranceProgress = (attrs._entranceProgress as number) ?? 1
         const showLabel = entranceProgress > 0.7
         if (!showLabel) {

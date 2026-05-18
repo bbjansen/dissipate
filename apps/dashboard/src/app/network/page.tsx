@@ -107,7 +107,6 @@ function computeStats(data: NetworkGraphResponse) {
   const clusterEdgeCount = new Map<string, number>()
   for (const edge of data.edges) {
     const source = (edge as any).source_platform_author_id ?? edge.source
-    const target = (edge as any).target_platform_author_id ?? edge.target
     if (parent.has(source)) {
       const root = find(source)
       clusterEdgeCount.set(root, (clusterEdgeCount.get(root) ?? 0) + 1)

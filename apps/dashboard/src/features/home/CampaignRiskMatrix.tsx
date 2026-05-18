@@ -175,7 +175,7 @@ export function CampaignRiskMatrix() {
                       key={`${cell.sophistication}-${cell.scale}`}
                       onClick={() => {
                         if (cell.count > 0) {
-                          router.push(buildFilterUrl(cell.scale, cell.sophistication))
+                          router.push(buildFilterUrl(cell.scale, cell.sophistication) as any)
                         }
                       }}
                       disabled={cell.count === 0}

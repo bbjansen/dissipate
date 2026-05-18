@@ -91,9 +91,9 @@ export function PlatformFlowChart({ graphData }: Props) {
   const [hoveredLink, setHoveredLink] = useState<PlatformPair | null>(null)
   const [hoveredArc, setHoveredArc] = useState<string | null>(null)
 
-  const { arcs, links, platformPairs, totalCrossEdges } = useMemo(() => {
+  const { arcs, links, totalCrossEdges } = useMemo(() => {
     if (graphData.nodes.length === 0 || graphData.edges.length === 0) {
-      return { arcs: [], links: [], platformPairs: [], totalCrossEdges: 0 }
+      return { arcs: [], links: [], totalCrossEdges: 0 }
     }
 
     // Build node platform lookup
@@ -120,7 +120,7 @@ export function PlatformFlowChart({ graphData }: Props) {
     }
 
     if (totalCross === 0) {
-      return { arcs: [], links: [], platformPairs: [], totalCrossEdges: 0 }
+      return { arcs: [], links: [], totalCrossEdges: 0 }
     }
 
     // Sorted platforms by total edges for consistent layout
@@ -203,7 +203,7 @@ export function PlatformFlowChart({ graphData }: Props) {
       platformSubAngle.set(pair.platformB, startB + spanB)
     }
 
-    return { arcs: arcData, links: chordLinks, platformPairs: pairsArray, totalCrossEdges: totalCross }
+    return { arcs: arcData, links: chordLinks, totalCrossEdges: totalCross }
   }, [graphData])
 
   if (arcs.length === 0) {
@@ -276,7 +276,6 @@ export function PlatformFlowChart({ graphData }: Props) {
               hoveredArc === link.target.platform
 
             const sourceColor = getPlatformColor(link.source.platform)
-            const targetColor = getPlatformColor(link.target.platform)
 
             return (
               <path

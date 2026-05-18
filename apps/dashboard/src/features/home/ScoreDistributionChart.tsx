@@ -185,7 +185,7 @@ export function ScoreDistributionChart() {
               if (_data?.bucket != null) handleBarClick(_data.bucket)
             }}
           >
-            {(data ?? []).map((entry, i) => (
+            {(data ?? []).map((_entry, i) => (
               <Cell
                 key={`cell-${i}`}
                 fill={`url(#bar-gradient-${i})`}

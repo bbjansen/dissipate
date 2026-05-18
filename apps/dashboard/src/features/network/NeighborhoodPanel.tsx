@@ -49,7 +49,7 @@ function computeNodeDetails(graph: MultiGraph, nodeId: string): NodeDetails | nu
 
   // 1-hop neighbors with edge info
   const neighborMap = new Map<string, NeighborInfo>()
-  graph.forEachEdge(nodeId, (edge, edgeAttrs, source, target) => {
+  graph.forEachEdge(nodeId, (_edge, edgeAttrs, source, target) => {
     const neighborId = source === nodeId ? target : source
     if (neighborMap.has(neighborId)) return
     const nAttrs = graph.getNodeAttributes(neighborId)
@@ -161,7 +161,7 @@ function MiniEgoGraph({ graph, nodeId, onNodeClick }: { graph: MultiGraph; nodeI
     })
 
     // Add edges between center and neighbors
-    graph.forEachEdge(nodeId, (edge, edgeAttrs, source, target) => {
+    graph.forEachEdge(nodeId, (_edge, edgeAttrs, source, target) => {
       const neighborId = source === nodeId ? target : source
       if (ego.hasNode(neighborId)) {
         const edgeType = edgeAttrs.type as EdgeType
@@ -177,7 +177,7 @@ function MiniEgoGraph({ graph, nodeId, onNodeClick }: { graph: MultiGraph; nodeI
     // Add edges between neighbors
     for (let i = 0; i < neighborIds.length; i++) {
       for (let j = i + 1; j < neighborIds.length; j++) {
-        graph.forEachEdge(neighborIds[i], (edge, edgeAttrs, source, target) => {
+        graph.forEachEdge(neighborIds[i], (_edge, edgeAttrs, source, target) => {
           if ((source === neighborIds[i] && target === neighborIds[j]) ||
               (source === neighborIds[j] && target === neighborIds[i])) {
             if (!ego.hasEdge(source, target) && !ego.hasEdge(target, source)) {

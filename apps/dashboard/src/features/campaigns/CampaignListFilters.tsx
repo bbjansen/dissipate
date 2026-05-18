@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
+import { useState, useMemo, useCallback, useRef } from 'react'
 import { useUiStore } from '@/store/ui.store'
 import type { CampaignState } from './campaign.types'
 import { EDGE_COLOR_MAP, EDGE_LABEL_MAP, type EdgeType } from '@/features/network/network.constants'

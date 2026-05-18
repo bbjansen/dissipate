@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useCampaignSocket } from './useCampaignSocket.hook'
 import type { CampaignStateResetPayload } from '@/shared/types/socket.types'
 
-const mockOn = vi.fn()
 const mockOff = vi.fn()
 const mockEmit = vi.fn()
 const mockDisconnect = vi.fn()

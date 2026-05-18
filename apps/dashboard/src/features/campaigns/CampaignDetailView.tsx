@@ -41,7 +41,7 @@ export default function CampaignDetailView() {
   const { data: authUser } = useAuth()
   const { isBookmarked, toggleBookmark } = useBookmarks()
   const { toast } = useToast()
-  const [selectedNode, setSelectedNode] = useState<string | null>(null)
+  const [_selectedNode, setSelectedNode] = useState<string | null>(null)
   const [timelineTab, setTimelineTab] = useState<'activity' | 'confidence'>('activity')
 
   if (isLoading) {
