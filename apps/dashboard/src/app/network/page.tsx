@@ -148,6 +148,7 @@ export default function NetworkPage() {
   const [pathEdges, setPathEdges] = useState<Set<string> | null>(null)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [animateFlows, setAnimateFlows] = useState(false)
+  const [liveGraph, setLiveGraph] = useState<any>(null)
   const graphHandleRef = useRef<GlobalNetworkGraphHandle>(null)
   const { data, isLoading, isError, error } = useNetworkGraph(params)
 
@@ -229,6 +230,7 @@ export default function NetworkPage() {
 
   const handleNodeSelect = useCallback((nodeId: string) => {
     setSelectedNodeId((prev) => (prev === nodeId ? null : nodeId))
+    setLiveGraph(graphHandleRef.current?.getGraph() ?? null)
   }, [])
 
   const handleEdgeSelect = useCallback(
@@ -436,7 +438,7 @@ export default function NetworkPage() {
         {filteredData && selectedNodeId && (
           <div className="absolute right-0 top-0 z-20 h-full w-80 animate-slide-in-right">
             <NeighborhoodPanel
-              graph={graphHandleRef.current?.getGraph() ?? null}
+              graph={liveGraph}
               nodeId={selectedNodeId}
               onClose={() => setSelectedNodeId(null)}
             />
