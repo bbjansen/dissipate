@@ -84,43 +84,54 @@ export function CampaignSummaryPanel({ campaign }: Props) {
         <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
           Confidence breakdown
         </p>
-        <div className="grid grid-cols-[1fr_auto] gap-3 items-start">
-          <div className="space-y-2.5">
-            {breakdown.map(({ key, label, value }) => {
-              const pct = Math.round(value * 100)
-              const barThreat = getThreatLevel(value)
-              return (
-                <div key={key} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-gray-400">{label}</span>
-                    <span className={`font-mono font-medium ${THREAT_TEXT_CLASSES[barThreat]}`}>
-                      {pct}%
-                    </span>
+        {(() => {
+          const allZero = breakdown.every(d => d.value === 0)
+          return (
+            <div className="grid grid-cols-[1fr_minmax(200px,_auto)] gap-4 items-start">
+              <div className="space-y-2.5">
+                {breakdown.map(({ key, label, value }) => {
+                  const pct = Math.round(value * 100)
+                  const barThreat = getThreatLevel(value)
+                  return (
+                    <div key={key} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-gray-400">{label}</span>
+                        <span className={`font-mono font-medium ${THREAT_TEXT_CLASSES[barThreat]}`}>
+                          {pct}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-800">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${pct}%`,
+                            backgroundColor: THREAT_COLORS[barThreat],
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="w-[220px]">
+                {allZero ? (
+                  <div className="flex h-[180px] items-center justify-center rounded-md border border-dashed border-gray-700 bg-gray-800/30">
+                    <p className="text-xs text-gray-500">No confidence data yet</p>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-800">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{
-                        width: `${pct}%`,
-                        backgroundColor: THREAT_COLORS[barThreat],
-                      }}
-                    />
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-          <div className="w-[160px]">
-            <ConfidenceRadarChart
-              confidence={{
-                structural: campaign.confidence_structural,
-                temporal: campaign.confidence_temporal,
-                content: campaign.confidence_content,
-                behavioral: campaign.confidence_behavioral,
-              }}
-            />
-          </div>
-        </div>
+                ) : (
+                  <ConfidenceRadarChart
+                    confidence={{
+                      structural: campaign.confidence_structural,
+                      temporal: campaign.confidence_temporal,
+                      content: campaign.confidence_content,
+                      behavioral: campaign.confidence_behavioral,
+                    }}
+                  />
+                )}
+              </div>
+            </div>
+          )
+        })()}
       </div>
 
       {/* Stats grid with platform donut */}
