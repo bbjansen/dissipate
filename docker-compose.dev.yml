@@ -389,6 +389,24 @@ services:
     networks:
       - dissipate-dev
 
+  campaign-detection:
+    build:
+      context: .
+      dockerfile: services/campaign-detection/Dockerfile
+    container_name: dissipate-campaign-detection
+    restart: on-failure
+    environment:
+      AMQP_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      LAYER2_INTERVAL_S: "300"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
   # ── Observability ───────────────────────────────────────────────────────
   prometheus:
     image: prom/prometheus:v2.53.0
