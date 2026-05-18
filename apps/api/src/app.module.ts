@@ -14,6 +14,7 @@ import { AlertsModule } from './app/modules/alerts/alerts.module';
 import { NetworkModule } from './app/modules/network/network.module';
 import { AuthModule } from './app/modules/auth/auth.module';
 import { DashboardModule } from './app/modules/dashboard/dashboard.module';
+import { EntitiesModule } from './app/modules/entities/entities.module';
 import { JwtAuthGuard } from '../../../libs/common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../libs/common/guards/roles.guard';
 
@@ -37,6 +38,7 @@ import { RolesGuard } from '../../../libs/common/guards/roles.guard';
     NetworkModule,
     AuthModule,
     DashboardModule,
+    EntitiesModule,
   ],
   providers: [
     {

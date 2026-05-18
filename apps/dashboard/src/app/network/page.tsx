@@ -10,7 +10,10 @@ import type { EdgeType } from '@/features/network/network.constants'
 import { NetworkTimeSlider } from '@/features/network/NetworkTimeSlider'
 import { TopEdgesPanel } from '@/features/network/TopEdgesPanel'
 import { PathFinderPanel } from '@/features/network/PathFinderPanel'
-import { NeighborhoodPanel } from '@/features/network/NeighborhoodPanel'
+const NeighborhoodPanel = dynamic(
+  () => import('@/features/network/NeighborhoodPanel').then((m) => m.NeighborhoodPanel),
+  { ssr: false },
+)
 import type { GlobalNetworkGraphHandle } from '@/features/network/GlobalNetworkGraph'
 import {
   useNetworkGraph,
