@@ -1,7 +1,7 @@
 import { computeWeightedQuorum } from './GuardianWorkflowPanel.hook'
-import type { GuardianVoteDto } from '@/features/campaigns/campaign.types'
+import type { GuardianVote } from './GuardianWorkflowPanel.hook'
 
-interface Props { votes: GuardianVoteDto[]; requiredQuorum: number }
+interface Props { votes: GuardianVote[]; requiredQuorum: number }
 
 export function QuorumCounter({ votes, requiredQuorum }: Props) {
   const { weighted_vote, vote_count, quorum_met, progress_pct } = computeWeightedQuorum(votes, requiredQuorum)

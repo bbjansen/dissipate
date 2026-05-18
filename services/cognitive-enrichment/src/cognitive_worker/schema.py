@@ -91,10 +91,10 @@ def validate_enrichment(data: dict) -> dict:
         elif kind == "string_array":
             if not isinstance(val, list):
                 raise SchemaValidationError(f"{name} must be a list")
+            # Truncate gracefully instead of rejecting — LLMs often exceed limits
             if len(val) > max_items:
-                raise SchemaValidationError(
-                    f"{name} must have at most {max_items} item(s)"
-                )
+                data[name] = val[:max_items]
+                val = data[name]
             for item in val:
                 if not isinstance(item, str):
                     raise SchemaValidationError(
@@ -102,7 +102,10 @@ def validate_enrichment(data: dict) -> dict:
                     )
 
         elif kind == "string":
-            if not isinstance(val, str):
+            # Auto-coerce None to empty string — LLMs sometimes return null
+            if val is None:
+                data[name] = ""
+            elif not isinstance(val, str):
                 raise SchemaValidationError(
                     f"{name} must be a string, got {type(val)}"
                 )

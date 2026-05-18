@@ -1,5 +1,6 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import clsx from 'clsx'
 import { useCollectorHealth, type CollectorHealthBucket } from './hooks/useStats'
 

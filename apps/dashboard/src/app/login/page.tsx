@@ -46,42 +46,97 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-950">
-      <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4 rounded-xl bg-gray-900 p-8 shadow-xl">
-        <h1 className="text-2xl font-bold text-white">Dissipate</h1>
-        <p className="text-sm text-gray-400">Analyst Dashboard — Sign in</p>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-gray-950">
+      {/* Ambient glow behind card */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-500/5 blur-[100px]" />
+      </div>
 
-        <div className="space-y-1">
-          <label htmlFor="email" className="block text-sm font-medium text-gray-300">Email</label>
-          <input
-            id="email" type="email" autoComplete="email"
-            value={form.email}
-            onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-            className="w-full rounded-lg bg-gray-800 px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          {fieldErrors.email && <p className="text-xs text-red-400">{fieldErrors.email}</p>}
+      <div className="relative z-10 w-full max-w-sm space-y-8 px-4">
+        {/* Wordmark */}
+        <div className="text-center">
+          <h1 className="text-3xl font-black tracking-[0.25em] text-white">
+            DISSIPATE
+          </h1>
+          <p className="mt-2 text-sm font-medium tracking-wide text-gray-500">
+            CIB Detection Platform
+          </p>
         </div>
 
-        <div className="space-y-1">
-          <label htmlFor="password" className="block text-sm font-medium text-gray-300">Password</label>
-          <input
-            id="password" type="password" autoComplete="current-password"
-            value={form.password}
-            onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
-            className="w-full rounded-lg bg-gray-800 px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          {fieldErrors.password && <p className="text-xs text-red-400">{fieldErrors.password}</p>}
-        </div>
-
-        {form.error && <p className="text-sm text-red-400">{form.error}</p>}
-
-        <button
-          type="submit" disabled={form.loading}
-          className="w-full rounded-lg bg-blue-600 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+        {/* Login card */}
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-5 rounded-xl border border-gray-800/60 bg-gray-900/80 p-8 shadow-2xl backdrop-blur-sm"
         >
-          {form.loading ? 'Signing in...' : 'Sign in'}
-        </button>
-      </form>
+          {/* Error banner */}
+          {form.error && (
+            <div className="flex items-start gap-2.5 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3">
+              <svg className="mt-0.5 h-4 w-4 shrink-0 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+              </svg>
+              <p className="text-sm text-red-300">{form.error}</p>
+            </div>
+          )}
+
+          {/* Email field */}
+          <div className="space-y-1.5">
+            <label htmlFor="email" className="block text-xs font-semibold uppercase tracking-wider text-gray-400">
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={form.email}
+              onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+              className="w-full rounded-lg border border-gray-700/50 bg-gray-800/70 px-3.5 py-2.5 text-sm text-white placeholder-gray-600 transition-colors focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+              placeholder="analyst@agency.gov"
+            />
+            {fieldErrors.email && <p className="text-xs text-red-400">{fieldErrors.email}</p>}
+          </div>
+
+          {/* Password field */}
+          <div className="space-y-1.5">
+            <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wider text-gray-400">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              value={form.password}
+              onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
+              className="w-full rounded-lg border border-gray-700/50 bg-gray-800/70 px-3.5 py-2.5 text-sm text-white placeholder-gray-600 transition-colors focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+              placeholder="Enter password"
+            />
+            {fieldErrors.password && <p className="text-xs text-red-400">{fieldErrors.password}</p>}
+          </div>
+
+          {/* Submit button */}
+          <button
+            type="submit"
+            disabled={form.loading}
+            className="w-full rounded-lg bg-cyan-600 py-2.5 text-sm font-bold tracking-wide text-white transition-all hover:bg-cyan-500 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {form.loading ? (
+              <span className="flex items-center justify-center gap-2">
+                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                </svg>
+                Authenticating...
+              </span>
+            ) : (
+              'Sign In'
+            )}
+          </button>
+        </form>
+
+        {/* Footer */}
+        <p className="text-center text-xs text-gray-600">
+          Authorized personnel only. All sessions are monitored.
+        </p>
+      </div>
     </main>
   )
 }

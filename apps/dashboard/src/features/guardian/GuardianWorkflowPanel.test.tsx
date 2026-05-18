@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import { QuorumCounter } from './QuorumCounter'
 import { computeWeightedQuorum } from './GuardianWorkflowPanel.hook'
-import type { GuardianVoteDto } from '@/features/campaigns/campaign.types'
+import type { GuardianVote } from './GuardianWorkflowPanel.hook'
 
 describe('QuorumCounter', () => {
   it('shows weighted vote progress bar', () => {
-    const votes: GuardianVoteDto[] = [
+    const votes: GuardianVote[] = [
       { guardian_pseudonym: 'g1', decision: 'confirmed', bridging_score_at_review: 0.8, voted_at: '' },
       { guardian_pseudonym: 'g2', decision: 'confirmed', bridging_score_at_review: 0.6, voted_at: '' },
     ]
@@ -15,7 +15,7 @@ describe('QuorumCounter', () => {
   })
 
   it('shows quorum met when weighted_vote >= 0.66 and count >= required', () => {
-    const votes: GuardianVoteDto[] = [
+    const votes: GuardianVote[] = [
       { guardian_pseudonym: 'g1', decision: 'confirmed', bridging_score_at_review: 0.9, voted_at: '' },
       { guardian_pseudonym: 'g2', decision: 'confirmed', bridging_score_at_review: 0.7, voted_at: '' },
       { guardian_pseudonym: 'g3', decision: 'confirmed', bridging_score_at_review: 0.8, voted_at: '' },
@@ -27,7 +27,7 @@ describe('QuorumCounter', () => {
 
 describe('computeWeightedQuorum — retraction quorum', () => {
   it('retraction from detected state requires quorum=5, not 3', () => {
-    const votes: GuardianVoteDto[] = [
+    const votes: GuardianVote[] = [
       { guardian_pseudonym: 'g1', decision: 'confirmed', bridging_score_at_review: 0.9, voted_at: '' },
       { guardian_pseudonym: 'g2', decision: 'confirmed', bridging_score_at_review: 0.8, voted_at: '' },
       { guardian_pseudonym: 'g3', decision: 'confirmed', bridging_score_at_review: 0.7, voted_at: '' },
@@ -38,7 +38,7 @@ describe('computeWeightedQuorum — retraction quorum', () => {
   })
 
   it('retraction requires all 5 votes to meet quorum', () => {
-    const votes: GuardianVoteDto[] = [
+    const votes: GuardianVote[] = [
       { guardian_pseudonym: 'g1', decision: 'confirmed', bridging_score_at_review: 0.9, voted_at: '' },
       { guardian_pseudonym: 'g2', decision: 'confirmed', bridging_score_at_review: 0.8, voted_at: '' },
       { guardian_pseudonym: 'g3', decision: 'confirmed', bridging_score_at_review: 0.7, voted_at: '' },

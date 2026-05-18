@@ -1,4 +1,9 @@
-import type { GuardianVoteDto } from '@/features/campaigns/campaign.types'
+export interface GuardianVote {
+  decision: string
+  bridging_score_at_review: number
+  guardian_pseudonym?: string
+  voted_at?: string
+}
 
 export interface WeightedQuorum {
   weighted_vote: number
@@ -9,7 +14,7 @@ export interface WeightedQuorum {
 }
 
 export function computeWeightedQuorum(
-  votes: GuardianVoteDto[],
+  votes: GuardianVote[],
   requiredQuorum: number,
 ): WeightedQuorum {
   if (votes.length === 0) {
@@ -26,6 +31,6 @@ export function computeWeightedQuorum(
   return { weighted_vote, vote_count: votes.length, requiredQuorum, quorum_met, progress_pct }
 }
 
-export function useGuardianWorkflow(votes: GuardianVoteDto[], requiredQuorum: number) {
+export function useGuardianWorkflow(votes: GuardianVote[], requiredQuorum: number) {
   return computeWeightedQuorum(votes, requiredQuorum)
 }

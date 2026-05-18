@@ -1,0 +1,173 @@
+"""Tier 2 Deep Analysis Worker.
+
+Consumes from q.deep_analysis, aggregates data for high-coordination
+accounts or detected campaigns, and produces campaign-level intelligence
+using a stronger LLM model.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import signal
+from datetime import datetime, timezone
+from typing import Optional
+
+import aio_pika
+import asyncpg
+import structlog
+
+from deep_analysis.aggregator import aggregate_account_data, aggregate_campaign_data
+from deep_analysis.prompt import build_deep_analysis_prompt
+
+logger = structlog.get_logger()
+
+AMQP_URL = os.environ.get("RABBITMQ_URL", "amqp://guest:guest@localhost:5672")
+DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://dissipate:dissipate_dev@localhost:5432/dissipate_dev")
+QUEUE_NAME = "q.deep_analysis"
+PREFETCH = int(os.environ.get("PREFETCH_COUNT", "2"))
+
+# LLM config — stronger model for Tier 2
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+DEEP_MODEL = os.environ.get("DEEP_ANALYSIS_MODEL", "anthropic/claude-3.5-haiku")
+MAX_TOKENS = int(os.environ.get("DEEP_ANALYSIS_MAX_TOKENS", "2048"))
+
+
+async def call_llm(prompt: str) -> dict:
+    """Call the LLM via OpenRouter."""
+    from openai import AsyncOpenAI
+
+    client = AsyncOpenAI(
+        api_key=OPENROUTER_API_KEY,
+        base_url="https://openrouter.ai/api/v1",
+    )
+
+    response = await client.chat.completions.create(
+        model=DEEP_MODEL,
+        max_tokens=MAX_TOKENS,
+        temperature=0.2,
+        messages=[
+            {"role": "system", "content": "You are a threat intelligence analyst. Respond only with valid JSON."},
+            {"role": "user", "content": prompt},
+        ],
+        response_format={"type": "json_object"},
+    )
+
+    text = response.choices[0].message.content or "{}"
+    # Strip markdown fences if present
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else text[3:]
+        if text.endswith("```"):
+            text = text[:-3]
+    return json.loads(text)
+
+
+class DeepAnalysisWorker:
+    def __init__(self, pool: asyncpg.Pool) -> None:
+        self.pool = pool
+        self._shutdown = asyncio.Event()
+
+    async def handle_message(self, message: aio_pika.IncomingMessage) -> None:
+        async with message.process():
+            try:
+                body = json.loads(message.body.decode())
+                await self._process(body)
+            except Exception:
+                logger.exception("deep_analysis_failed")
+
+    async def _process(self, body: dict) -> None:
+        trigger_type = body.get("trigger_type", "unknown")
+        entity_id = body.get("entity_id", "")
+        campaign_id = body.get("campaign_id")
+        platform = body.get("platform", "unknown")
+
+        log = logger.bind(
+            trigger_type=trigger_type,
+            entity_id=entity_id[:16] if entity_id else "",
+            campaign_id=campaign_id,
+        )
+        log.info("deep_analysis_starting")
+
+        # Aggregate data based on trigger type
+        if trigger_type == "campaign_detected" and campaign_id:
+            context = await aggregate_campaign_data(self.pool, campaign_id)
+        elif trigger_type == "high_coordination" and entity_id:
+            context = await aggregate_account_data(self.pool, entity_id)
+        else:
+            log.warning("unknown_trigger_type")
+            return
+
+        if context["observation_count"] == 0:
+            log.info("no_data_to_analyze")
+            return
+
+        # Build prompt and call LLM
+        prompt = build_deep_analysis_prompt(context)
+        try:
+            result = await call_llm(prompt)
+        except Exception as exc:
+            log.warning("llm_call_failed", error=str(exc))
+            return
+
+        # Store result
+        async with self.pool.acquire() as conn:
+            await conn.execute("""
+                INSERT INTO campaign_analysis (
+                    campaign_id, account_id, trigger_type, model_used,
+                    narrative_summary, threat_actor_profile,
+                    tactics_techniques, target_analysis,
+                    recommended_actions, confidence_level,
+                    raw_llm_response
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            """,
+                campaign_id,
+                entity_id if trigger_type == "high_coordination" else None,
+                trigger_type,
+                DEEP_MODEL,
+                result.get("narrative_summary", ""),
+                json.dumps(result.get("threat_actor_profile", {})),
+                result.get("tactics_techniques", []),
+                json.dumps(result.get("target_analysis", {})),
+                result.get("recommended_actions", []),
+                result.get("confidence_level", "low"),
+                json.dumps(result),
+            )
+
+        log.info(
+            "deep_analysis_complete",
+            confidence=result.get("confidence_level"),
+            tactics=len(result.get("tactics_techniques", [])),
+        )
+
+    def request_shutdown(self) -> None:
+        self._shutdown.set()
+
+
+async def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
+    structlog.configure(wrapper_class=structlog.make_filtering_bound_logger(logging.INFO))
+
+    logger.info("deep_analysis_worker_starting", model=DEEP_MODEL, queue=QUEUE_NAME)
+
+    pool = await asyncpg.create_pool(DATABASE_URL, min_size=2, max_size=5)
+    worker = DeepAnalysisWorker(pool)
+
+    connection = await aio_pika.connect_robust(AMQP_URL)
+    channel = await connection.channel()
+    await channel.set_qos(prefetch_count=PREFETCH)
+
+    # Declare queue (passive=False — create if not exists)
+    queue = await channel.declare_queue(QUEUE_NAME, durable=True)
+    await queue.consume(worker.handle_message)
+
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, worker.request_shutdown)
+
+    logger.info("deep_analysis_worker_ready")
+    await worker._shutdown.wait()
+
+    await connection.close()
+    await pool.close()
+    logger.info("deep_analysis_worker_shutdown")

@@ -10,6 +10,7 @@ export const EXCHANGE_NAMES = {
   ALERTS_TRIGGER:    'alerts.trigger',
   DLQ_QUARANTINE:    'dlq.quarantine',
   MODEL_EVENTS:      'model.events',
+  ANALYSIS_DEEP:     'analysis.deep',
 } as const;
 
 export const QUEUE_NAMES = {
@@ -23,6 +24,7 @@ export const QUEUE_NAMES = {
   FEATURE_ML_SCORE:  'q.feature.ml_score',
   ALERT_PUSH:        'q.alert.push',
   QUARANTINE:        'q.quarantine',
+  DEEP_ANALYSIS:     'q.deep_analysis',
 } as const;
 
 /**
@@ -51,6 +53,7 @@ export class TopologyModule implements OnModuleInit {
     await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ALERTS_TRIGGER,     'topic');
     await this.rabbitmq.assertExchange(EXCHANGE_NAMES.DLQ_QUARANTINE,     'fanout');
     await this.rabbitmq.assertExchange(EXCHANGE_NAMES.MODEL_EVENTS,       'topic');
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_DEEP,     'topic');
 
     // Queues with quorum type and DLQ routing
     const dlqArgs = (queue: string) => ({
@@ -74,6 +77,9 @@ export class TopologyModule implements OnModuleInit {
     await this.rabbitmq.assertQueue(QUEUE_NAMES.FEATURE_STEGO,     { durable: true, arguments: dlqArgs(QUEUE_NAMES.FEATURE_STEGO) });
     await this.rabbitmq.assertQueue(QUEUE_NAMES.FEATURE_ML_SCORE,  { durable: true, arguments: dlqArgs(QUEUE_NAMES.FEATURE_ML_SCORE) });
 
+    // Tier 2 deep analysis queue
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.DEEP_ANALYSIS,    { durable: true, arguments: dlqArgs(QUEUE_NAMES.DEEP_ANALYSIS) });
+
     // Exchange-to-exchange: validated observations flow into the analysis fanout
     await this.rabbitmq.bindExchange(EXCHANGE_NAMES.ANALYSIS_FANOUT, EXCHANGE_NAMES.INGEST_VALID, '#');
 
@@ -82,6 +88,7 @@ export class TopologyModule implements OnModuleInit {
     await this.rabbitmq.bindQueue(QUEUE_NAMES.TRUST_SCORE, EXCHANGE_NAMES.ANALYSIS_FANOUT, '');
     await this.rabbitmq.bindQueue(QUEUE_NAMES.ALERT_PUSH,  EXCHANGE_NAMES.ALERTS_TRIGGER,  '#');
     await this.rabbitmq.bindQueue(QUEUE_NAMES.QUARANTINE,  EXCHANGE_NAMES.DLQ_QUARANTINE,  '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.DEEP_ANALYSIS, EXCHANGE_NAMES.ANALYSIS_DEEP, '#');
 
     // Queue bindings — feature extraction (all bind to analysis.ready)
     await this.rabbitmq.bindQueue(QUEUE_NAMES.FEATURE_GRAPH,     EXCHANGE_NAMES.ANALYSIS_READY, '#');

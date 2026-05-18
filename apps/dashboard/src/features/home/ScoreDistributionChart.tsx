@@ -177,7 +177,8 @@ export function ScoreDistributionChart() {
             dataKey="count"
             radius={[3, 3, 0, 0]}
             maxBarSize={32}
-            animationDuration={800}
+            animationBegin={200}
+            animationDuration={1000}
             animationEasing="ease-out"
             className="cursor-pointer"
             onClick={(_data: { bucket: number }) => {

@@ -15,10 +15,10 @@ const STATE_CONFIG: Record<CampaignState, { label: string; cls: string }> = {
 interface Props { status: CampaignState }
 
 export function StatusBadge({ status }: Props) {
-  const { label, cls } = STATE_CONFIG[status]
+  const cfg = STATE_CONFIG[status] ?? STATE_CONFIG.candidate
   return (
-    <span className={clsx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium text-white', cls)}>
-      {label}
+    <span className={clsx('inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-white', cfg.cls)}>
+      {cfg.label}
     </span>
   )
 }

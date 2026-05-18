@@ -407,6 +407,26 @@ services:
     networks:
       - dissipate-dev
 
+  deep-analysis-worker:
+    build:
+      context: .
+      dockerfile: services/deep-analysis/Dockerfile
+    container_name: dissipate-deep-analysis-worker
+    restart: on-failure
+    environment:
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      DEEP_ANALYSIS_MODEL: ${DEEP_ANALYSIS_MODEL:-anthropic/claude-3.5-haiku}
+      PREFETCH_COUNT: "2"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
   # ── Observability ───────────────────────────────────────────────────────
   prometheus:
     image: prom/prometheus:v2.53.0

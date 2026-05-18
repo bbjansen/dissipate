@@ -11,14 +11,14 @@ export function AnalystReviewPanel({ campaign, userTrustScore }: Props) {
   const {
     pendingAction, setPendingAction,
     confirmMutation, disputeMutation, retractMutation, deferMutation,
-  } = useAnalystReview(campaign.id)
+  } = useAnalystReview(campaign.campaign_id)
 
   return (
     <section aria-label="Review actions" className="space-y-4">
       <ReviewActionButtons
         campaign={campaign}
         isGuardian={isGuardian}
-        onConfirm={() => confirmMutation.mutate({ confidence_annotation: campaign.confidence_score, review_note: '' })}
+        onConfirm={() => confirmMutation.mutate({ confidence_annotation: campaign.coordination_score, review_note: '' })}
         onDispute={() => setPendingAction('dispute')}
         onRetract={() => setPendingAction('retract')}
         onDefer={() => deferMutation.mutate()}

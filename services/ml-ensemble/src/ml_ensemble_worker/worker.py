@@ -2,6 +2,7 @@
 """MLEnsembleWorker — bot/coordination scoring per spec section 2.8."""
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -149,6 +150,27 @@ class MLEnsembleWorker(BaseWorker):
             )
             logger.info("alert_triggered", severity=severity)
 
+        # Step 8: Trigger Tier 2 deep analysis for high coordination
+        DEEP_ANALYSIS_THRESHOLD = 0.75
+        if coordination_score >= DEEP_ANALYSIS_THRESHOLD:
+            try:
+                deep_msg = {
+                    "trigger_type": "high_coordination",
+                    "entity_id": platform_author_id,
+                    "platform": platform,
+                    "coordination_score": coordination_score,
+                    "automation_score": automation_score,
+                    "observation_id": msg.observation_id,
+                }
+                await self._publish_to_exchange(
+                    "analysis.deep",
+                    f"{platform}.deep_analysis.account",
+                    deep_msg,
+                )
+                logger.info("deep_analysis_triggered", coordination_score=coordination_score)
+            except Exception as exc:
+                logger.warning("deep_analysis_trigger_failed", error=str(exc))
+
         return True
 
     # ------------------------------------------------------------------
@@ -264,6 +286,28 @@ class MLEnsembleWorker(BaseWorker):
             await self._alerts_exchange.publish(
                 aio_pika.Message(
                     body=alert.model_dump_json().encode(),
+                    content_type="application/json",
+                    delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+                ),
+                routing_key=routing_key,
+            )
+
+    async def _publish_to_exchange(
+        self,
+        exchange_name: str,
+        routing_key: str,
+        message: dict,
+    ) -> None:
+        """Publish a JSON message to a named exchange (lazily declared)."""
+        if self._channel and not self._channel.is_closed:
+            exchange = await self._channel.declare_exchange(
+                exchange_name,
+                aio_pika.ExchangeType.TOPIC,
+                durable=True,
+            )
+            await exchange.publish(
+                aio_pika.Message(
+                    body=json.dumps(message).encode(),
                     content_type="application/json",
                     delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
                 ),
