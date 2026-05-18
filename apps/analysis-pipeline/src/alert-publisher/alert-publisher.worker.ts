@@ -7,8 +7,18 @@ import { QUEUE_NAMES } from '../topology/topology.module';
 import { ALERT_PUBLISHER_REPO } from './alert-publisher-repo.token';
 import { SCORE_PUSH_GATEWAY } from './score-push-gateway.token';
 
+export interface PersistAlertInput {
+  type: string;
+  severity: string;
+  title: string;
+  body?: string;
+  account_id?: string;
+  campaign_id?: string;
+}
+
 export interface AlertPublisherRepository {
   getSocketRoomForCollector(entityId: string): Promise<string | null>;
+  persistAlert(input: PersistAlertInput): Promise<void>;
 }
 
 export interface ScorePushGateway {
@@ -61,6 +71,35 @@ export class AlertPublisherWorker extends BaseWorker implements OnModuleInit, On
       return;
     }
 
+    const severity = this.deriveSeverity(dto);
+    const alertType = dto.entity_type === 'campaign' ? 'campaign_detected' : 'score_threshold';
+    const title =
+      dto.entity_type === 'campaign'
+        ? `Campaign detected: ${dto.campaign?.name ?? dto.entity_id}`
+        : `Score threshold exceeded for ${dto.entity_id}`;
+
+    await this.repo.persistAlert({
+      type: alertType,
+      severity,
+      title,
+      body: `automation=${dto.scores.automation}, coordination=${dto.scores.coordination}`,
+      account_id: dto.entity_type !== 'campaign' ? dto.entity_id : undefined,
+      campaign_id: dto.entity_type === 'campaign' ? dto.entity_id : undefined,
+    });
+
     await this.gateway.emitToRoom(room, dto);
+  }
+
+  private deriveSeverity(dto: ScorePushbackDto): string {
+    if (dto.entity_type === 'campaign') {
+      return 'high';
+    }
+    if (dto.scores.automation > 0.8 || dto.scores.coordination > 0.8) {
+      return 'high';
+    }
+    if (dto.scores.automation > 0.5 || dto.scores.coordination > 0.5) {
+      return 'medium';
+    }
+    return 'low';
   }
 }

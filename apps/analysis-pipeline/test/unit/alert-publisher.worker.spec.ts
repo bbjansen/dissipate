@@ -8,10 +8,12 @@ const mockRabbitmq = {
 } as any;
 
 const mockGetRoom = vi.fn();
+const mockPersistAlert = vi.fn().mockResolvedValue(undefined);
 const mockEmitToRoom = vi.fn();
 
 const mockRepo = {
   getSocketRoomForCollector: mockGetRoom,
+  persistAlert: mockPersistAlert,
 } as never;
 
 const mockGateway = {
@@ -46,6 +48,31 @@ describe('AlertPublisherWorker', () => {
 
     expect(mockGetRoom).toHaveBeenCalledWith('collector-xyz');
     expect(mockEmitToRoom).toHaveBeenCalledWith('room:collector-xyz', dto);
+  });
+
+  it('persists the alert to the database before emitting to WebSocket', async () => {
+    mockGetRoom.mockResolvedValue('room:collector-xyz');
+    mockEmitToRoom.mockResolvedValue(undefined);
+
+    const callOrder: string[] = [];
+    mockPersistAlert.mockImplementation(async () => {
+      callOrder.push('persistAlert');
+    });
+    mockEmitToRoom.mockImplementation(async () => {
+      callOrder.push('emitToRoom');
+    });
+
+    const dto = makeDto({ entity_id: 'collector-xyz', scores: { automation: 0.9, coordination: 0.7 } });
+    await worker.handleAlertPush(dto);
+
+    expect(mockPersistAlert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'score_threshold',
+        severity: 'high',
+        title: expect.stringContaining('collector-xyz'),
+      }),
+    );
+    expect(callOrder).toEqual(['persistAlert', 'emitToRoom']);
   });
 
   it('logs a warning and does not throw when no room is found for the entity', async () => {

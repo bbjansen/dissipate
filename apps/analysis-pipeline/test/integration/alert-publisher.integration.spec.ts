@@ -16,6 +16,7 @@ describe('AlertPublisherWorker integration', () => {
 
   const mockRepo = {
     getSocketRoomForCollector: async (entityId: string) => `room:${entityId}`,
+    persistAlert: async () => {},
   };
 
   const mockGateway = {
