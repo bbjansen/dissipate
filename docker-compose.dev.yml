@@ -67,6 +67,7 @@ services:
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
       - ./infra/docker-compose/init/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+      - ./infra/docker-compose/init/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
       interval: 10s
@@ -204,6 +205,22 @@ services:
     networks:
       - dissipate-dev
 
+  dashboard:
+    build:
+      context: .
+      dockerfile: apps/dashboard/Dockerfile.dev
+    container_name: dissipate-dashboard
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3000
+      NEXT_PUBLIC_WS_URL: http://localhost:3001
+    ports:
+      - "3002:3002"
+    depends_on:
+      - api
+      - websocket-gateway
+    networks:
+      - dissipate-dev
+
   # ── Python Feature Workers ─────────────────────────────────────────────
   graph-worker:
     build:
@@ -309,6 +326,61 @@ services:
       postgres:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
+  # ── Observability ───────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: dissipate-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: dissipate-grafana
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    ports:
+      - "3003:3000"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    networks:
+      - dissipate-dev
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: dissipate-postgres-exporter
+    environment:
+      DATA_SOURCE_NAME: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.61.0
+    container_name: dissipate-redis-exporter
+    environment:
+      REDIS_ADDR: redis-ephemeral:6379
+    depends_on:
+      redis-ephemeral:
         condition: service_healthy
     networks:
       - dissipate-dev

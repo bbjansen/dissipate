@@ -1,3 +1,5 @@
+'use client'
+
 import { useRouter } from 'next/navigation'
 import { StatusBadge } from '@/shared/components/StatusBadge'
 import { ConfidenceBar } from '@/shared/components/ConfidenceBar'

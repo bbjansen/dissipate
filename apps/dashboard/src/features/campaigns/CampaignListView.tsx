@@ -1,3 +1,5 @@
+'use client'
+
 import { useCampaignList } from './CampaignListView.hook'
 import { CampaignListFilters } from './CampaignListFilters'
 import { CampaignListRow } from './CampaignListRow'
