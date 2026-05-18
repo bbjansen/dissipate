@@ -1,6 +1,10 @@
 'use client'
 
+import { useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
+import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook'
+import type { AccountScoreUpdatedPayload } from '@/shared/types/socket.types'
 import { useAccountDetail } from '@/features/accounts/hooks/useAccounts'
 import { AccountScoreCard } from '@/features/accounts/AccountScoreCard'
 import { ScoreHistoryChart } from '@/features/accounts/ScoreHistoryChart'
@@ -11,6 +15,21 @@ export default function AccountDetailPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const { data: account, isLoading, isError, refetch } = useAccountDetail(id)
+  const queryClient = useQueryClient()
+
+  useSocketRoom(`account:${id}`)
+
+  const handleScoreUpdate = useCallback(
+    (payload: AccountScoreUpdatedPayload) => {
+      if (payload.platform_author_id === id) {
+        queryClient.invalidateQueries({ queryKey: ['account', id] })
+        queryClient.invalidateQueries({ queryKey: ['account', id, 'score-history'] })
+      }
+    },
+    [id, queryClient],
+  )
+
+  useSocketEvent('score_update', handleScoreUpdate)
 
   if (isLoading) {
     return (

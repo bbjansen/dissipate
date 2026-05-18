@@ -1,6 +1,8 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook'
 import { AlertStats } from '@/features/alerts/AlertStats'
 import { AlertFilters, type FilterState } from '@/features/alerts/AlertFilters'
 import { AlertFeed } from '@/features/alerts/AlertFeed'
@@ -37,6 +39,15 @@ export default function AlertsPage() {
   const { data, isLoading } = useAlerts(queryParams)
   const acknowledge = useAcknowledgeAlert()
   const dismiss = useDismissAlert()
+
+  const queryClient = useQueryClient()
+  useSocketRoom('alerts:all')
+
+  const handleNewAlert = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['alerts'] })
+  }, [queryClient])
+
+  useSocketEvent('new_alert', handleNewAlert)
 
   const displayedAlerts = useMemo(() => {
     if (!data) return []
