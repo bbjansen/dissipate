@@ -9,7 +9,7 @@ export interface CampaignFilters {
 }
 
 export interface SortConfig {
-  column: 'confidence_score' | 'last_observed_at' | 'account_count'
+  column: 'coordination_score' | 'last_activity_at' | 'account_count'
   direction: 'asc' | 'desc'
 }
 
@@ -24,7 +24,7 @@ interface UiStore {
 
 export const useUiStore = create<UiStore>((set) => ({
   filters: { status: null, platform: null, confidence_min: 0, confidence_max: 1 },
-  sortConfig: { column: 'confidence_score' as const, direction: 'desc' as const },
+  sortConfig: { column: 'coordination_score' as const, direction: 'desc' as const },
   setFilters: (partial) => set((s) => ({ filters: { ...s.filters, ...partial } })),
   setSortConfig: (config) => set({ sortConfig: config }),
   liveScores: {},

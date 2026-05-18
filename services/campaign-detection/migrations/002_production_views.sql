@@ -54,28 +54,60 @@ CREATE INDEX IF NOT EXISTS idx_cd_campaigns_confidence ON cd_campaigns(confidenc
 -- Trigger: when a cd_campaign transitions to 'detected', insert into
 -- the production campaigns table so the dashboard can see it.
 CREATE OR REPLACE FUNCTION sync_detected_campaign() RETURNS trigger AS $$
+DECLARE
+    _platforms     platform_type[];
+    _coord_types   edge_type[];
+    _obs_count     int;
+    _edge_count    int;
+    _name          text;
+    _first_at      timestamptz;
+    _last_at       timestamptz;
 BEGIN
     IF NEW.state = 'detected' AND (OLD.state IS NULL OR OLD.state = 'candidate') THEN
+        -- Compute stats from member accounts' real observation/edge data
+        SELECT
+            COALESCE(ARRAY(SELECT DISTINCT a.platform FROM accounts a WHERE a.platform_author_id = ANY(NEW.member_account_ids)), '{}'),
+            COALESCE((SELECT sum(a.observation_count) FROM accounts a WHERE a.platform_author_id = ANY(NEW.member_account_ids)), 0),
+            COALESCE((SELECT count(*) FROM edges e
+                WHERE e.source_platform_author_id = ANY(NEW.member_account_ids)
+                  AND e.target_platform_author_id = ANY(NEW.member_account_ids)), 0),
+            COALESCE((SELECT ARRAY(SELECT DISTINCT e.edge_type FROM edges e
+                WHERE e.source_platform_author_id = ANY(NEW.member_account_ids)
+                  AND e.target_platform_author_id = ANY(NEW.member_account_ids))), '{}'),
+            COALESCE((SELECT min(a.first_seen_at) FROM accounts a WHERE a.platform_author_id = ANY(NEW.member_account_ids)), NEW.first_seen),
+            COALESCE((SELECT max(a.last_seen_at) FROM accounts a WHERE a.platform_author_id = ANY(NEW.member_account_ids)), NEW.last_seen)
+        INTO _platforms, _obs_count, _edge_count, _coord_types, _first_at, _last_at;
+
+        _name := 'CIB-' || upper(left(NEW.slug, 8)) || ' (' || NEW.member_count || ' accounts)';
+
         INSERT INTO campaigns (
-            campaign_id, slug, status,
+            campaign_id, slug, name, status,
             first_activity_at, last_activity_at,
-            account_count, platforms, coordination_types,
+            account_count, observation_count, edge_count,
+            platform_count, platforms, coordination_types,
             coordination_score,
             confidence_structural, confidence_temporal,
             confidence_content, confidence_behavioral,
             detected_by
         ) VALUES (
-            NEW.id, NEW.slug, 'detected',
-            NEW.first_seen, NEW.last_seen,
-            NEW.member_count, NEW.platforms::platform_type[], NEW.coordination_types::edge_type[],
+            NEW.id, NEW.slug, _name, 'detected',
+            _first_at, _last_at,
+            NEW.member_count, _obs_count, _edge_count,
+            array_length(_platforms, 1), _platforms, _coord_types,
             NEW.confidence_score,
             NEW.confidence_structural, NEW.confidence_temporal,
             NEW.confidence_content, NEW.confidence_behavioral,
             'campaign-detection'
         )
         ON CONFLICT (campaign_id) DO UPDATE SET
+            name = EXCLUDED.name,
             status = 'detected',
             account_count = EXCLUDED.account_count,
+            observation_count = EXCLUDED.observation_count,
+            edge_count = EXCLUDED.edge_count,
+            platforms = EXCLUDED.platforms,
+            platform_count = EXCLUDED.platform_count,
+            coordination_types = EXCLUDED.coordination_types,
             coordination_score = EXCLUDED.coordination_score,
             confidence_structural = EXCLUDED.confidence_structural,
             confidence_temporal = EXCLUDED.confidence_temporal,

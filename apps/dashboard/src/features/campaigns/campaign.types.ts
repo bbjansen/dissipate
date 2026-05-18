@@ -9,49 +9,40 @@ export type CampaignState =
   | 'superseded'
 
 export interface CampaignListItemDto {
-  id: string
-  name: string
+  campaign_id: string
+  name: string | null
+  slug: string
   status: CampaignState
-  confidence_score: number
+  coordination_score: number
   platforms: string[]
   account_count: number
-  observation_count: number
-  first_observed_at: string
-  last_observed_at: string
-  activity_sparkline: number[]
-  dsar_flagged: boolean
+  observation_count: number | null
+  edge_count: number | null
+  first_activity_at: string
+  last_activity_at: string
+  coordination_types: string[]
 }
 
 export interface ConfidenceBreakdown {
-  structural: number
-  temporal: number
-  content: number
-  behavioral: number
-}
-
-export interface GuardianVoteDto {
-  guardian_pseudonym: string
-  decision: 'confirmed' | 'retracted' | 'abstained'
-  bridging_score_at_review: number
-  voted_at: string
-}
-
-export interface GuardianReviewDto {
-  votes: GuardianVoteDto[]
-  quorum_required: number
-  panel_diversity_score: number
-  weighted_vote: number
-  consensus_reached: boolean
+  structural: number | null
+  temporal: number | null
+  content: number | null
+  behavioral: number | null
 }
 
 export interface CampaignDto extends CampaignListItemDto {
-  confidence_breakdown: ConfidenceBreakdown
-  peak_activity: string
-  primary_narratives: string[]
-  hashtags: string[]
-  target_entities: string[]
-  permalink_url: string | null
-  recused: boolean
-  guardian_review: GuardianReviewDto
-  primary_account_pseudonym: string | null
+  confidence_structural: number | null
+  confidence_temporal: number | null
+  confidence_content: number | null
+  confidence_behavioral: number | null
+  peak_activity_at: string | null
+  primary_narratives: string[] | null
+  primary_hashtags: string[] | null
+  primary_urls: string[] | null
+  target_entities: string[] | null
+  public_summary: string | null
+  detected_by: string
+  confirmed_by: string | null
+  confirmed_at: string | null
+  review_notes: string | null
 }

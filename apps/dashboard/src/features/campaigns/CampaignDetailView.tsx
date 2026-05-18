@@ -32,6 +32,7 @@ export default function CampaignDetailView() {
   }
 
   const isGuardian = (authUser?.role === 'guardian' || authUser?.role === 'staff')
+  const displayName = campaign.name ?? `Campaign ${campaign.slug}`
 
   return (
     <div className="space-y-4 p-6">
@@ -42,21 +43,16 @@ export default function CampaignDetailView() {
         >
           &larr; Campaigns
         </button>
-        <h1 className="text-lg font-bold text-white">{campaign.name}</h1>
-        {campaign.dsar_flagged && (
-          <span className="inline-flex items-center rounded-full bg-yellow-900 px-2.5 py-0.5 text-xs font-semibold text-yellow-300">
-            DSAR
-          </span>
-        )}
+        <h1 className="text-lg font-bold text-white">{displayName}</h1>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <CampaignSummaryPanel campaign={campaign} />
       <CampaignTimelinePanel
         data={timelineData}
-        peakActivity={campaign.peak_activity}
-        firstObserved={campaign.first_observed_at}
-        lastObserved={campaign.last_observed_at}
+        peakActivity={campaign.peak_activity_at ?? null}
+        firstObserved={campaign.first_activity_at}
+        lastObserved={campaign.last_activity_at}
       />
       <CampaignEvidenceFeed campaignId={id} />
       <CoordinationNetworkGraph
