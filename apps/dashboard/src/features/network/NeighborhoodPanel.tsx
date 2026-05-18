@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import type MultiGraph from 'graphology'
 import MultiGraphConstructor from 'graphology'
@@ -383,10 +384,10 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
           )}
         </div>
 
-        {/* Fullscreen ego graph modal */}
-        {egoExpanded && graph && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
-            <div className="relative h-[80vh] w-[80vw] rounded-xl border border-gray-700/50 bg-gray-950 shadow-2xl">
+        {/* Fullscreen ego graph modal — portaled to body to escape sidebar stacking context */}
+        {egoExpanded && graph && typeof document !== 'undefined' && createPortal(
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-sm" onClick={() => setEgoExpanded(false)}>
+            <div className="relative h-[80vh] w-[80vw] rounded-xl border border-gray-700/50 bg-gray-950 shadow-2xl" onClick={(e) => e.stopPropagation()}>
               {/* Modal header */}
               <div className="flex items-center justify-between border-b border-gray-800/50 px-5 py-3">
                 <div className="flex items-center gap-2">
@@ -418,7 +419,8 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
                 <MiniEgoGraph graph={graph} nodeId={nodeId} />
               </div>
             </div>
-          </div>
+          </div>,
+          document.body,
         )}
 
         {/* 1-hop neighbors */}
