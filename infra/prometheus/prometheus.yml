@@ -17,3 +17,9 @@ scrape_configs:
     static_configs:
       - targets:
           - redis-exporter:9121
+
+  - job_name: api
+    static_configs:
+      - targets:
+          - api:3000
+    metrics_path: /metrics
