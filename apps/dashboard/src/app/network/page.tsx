@@ -148,10 +148,8 @@ export default function NetworkPage() {
   const graphHandleRef = useRef<GlobalNetworkGraphHandle>(null)
   const { data, isLoading, isError, error } = useNetworkGraph(params)
 
-  const stats = useMemo(() => {
-    if (!data) return null
-    return computeStats(data)
-  }, [data])
+  // Time-filtering state for replay — filters client-side, no re-fetch
+  const [replayTo, setReplayTo] = useState<Date | null>(null)
 
   const earliestTimestamp = useMemo(() => {
     if (!data || data.edges.length === 0) return null
@@ -166,13 +164,38 @@ export default function NetworkPage() {
     return min === Infinity ? null : new Date(min)
   }, [data])
 
+  // Client-side filtered data for replay — no API calls during playback
+  const filteredData = useMemo(() => {
+    if (!data || !replayTo) return data
+    const cutoff = replayTo.getTime()
+    const filteredEdges = data.edges.filter((e) => {
+      const ws = e.window_start
+      if (!ws) return true
+      return new Date(ws).getTime() <= cutoff
+    })
+    // Only show nodes that have at least one visible edge
+    const visibleNodeIds = new Set<string>()
+    for (const e of filteredEdges) {
+      const src = (e as any).source_platform_author_id ?? e.source
+      const tgt = (e as any).target_platform_author_id ?? e.target
+      visibleNodeIds.add(src)
+      visibleNodeIds.add(tgt)
+    }
+    const filteredNodes = data.nodes.filter((n) => {
+      const key = (n as any).platform_author_id ?? n.id
+      return visibleNodeIds.has(key)
+    })
+    return { nodes: filteredNodes, edges: filteredEdges }
+  }, [data, replayTo])
+
+  const stats = useMemo(() => {
+    if (!filteredData) return null
+    return computeStats(filteredData)
+  }, [filteredData])
+
   const handleTimeWindowChange = useCallback(
     (window: { from: Date; to: Date }) => {
-      setParams((prev) => ({
-        ...prev,
-        from_date: window.from.toISOString(),
-        to_date: window.to.toISOString(),
-      }))
+      setReplayTo(window.to)
     },
     [],
   )
@@ -280,7 +303,7 @@ export default function NetworkPage() {
       {/* Graph area */}
       <div className="relative min-h-0 flex-1">
         {/* Loading state */}
-        {isLoading && !data && (
+        {isLoading && !filteredData && (
           <div className="flex h-full flex-col items-center justify-center gap-3">
             <svg
               className="h-8 w-8 animate-spin text-cyan-500/60"
@@ -337,10 +360,10 @@ export default function NetworkPage() {
         )}
 
         {/* Graph */}
-        {data && (
+        {filteredData && (
           <GlobalNetworkGraph
             ref={graphHandleRef}
-            data={data}
+            data={filteredData}
             highlightedNodes={selectedCluster}
             hiddenEdgeTypes={hiddenEdgeTypes}
             pathNodes={pathNodes}
@@ -351,7 +374,7 @@ export default function NetworkPage() {
         )}
 
         {/* Loading overlay when refreshing with existing data */}
-        {isLoading && data && (
+        {isLoading && filteredData && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-gray-950/40 backdrop-blur-[1px]">
             <div className="flex items-center gap-2 rounded-lg bg-gray-900/80 px-4 py-2">
               <svg
@@ -381,7 +404,7 @@ export default function NetworkPage() {
         )}
 
         {/* Path finder panel - top left */}
-        {data && (
+        {filteredData && (
           <div className="absolute left-4 top-4 z-10 w-72">
             <PathFinderPanel
               graph={graphHandleRef.current?.getGraph() ?? null}
@@ -406,7 +429,7 @@ export default function NetworkPage() {
         )}
 
         {/* Neighborhood panel - slides in from right when a node is selected */}
-        {data && selectedNodeId && (
+        {filteredData && selectedNodeId && (
           <div className="absolute right-0 top-0 z-20 h-full w-80 animate-slide-in-right">
             <NeighborhoodPanel
               graph={graphHandleRef.current?.getGraph() ?? null}
@@ -417,14 +440,14 @@ export default function NetworkPage() {
         )}
 
         {/* Top edges panel - bottom left */}
-        {data && data.edges.length > 0 && (
+        {filteredData && filteredData.edges.length > 0 && (
           <div className="absolute bottom-4 left-4 z-10 w-[420px]">
-            <TopEdgesPanel data={data} onEdgeSelect={handleEdgeSelect} />
+            <TopEdgesPanel data={filteredData} onEdgeSelect={handleEdgeSelect} />
           </div>
         )}
 
         {/* Flow toggle + Legend - bottom right */}
-        {data && (
+        {filteredData && (
           <div className="absolute bottom-4 right-4 flex flex-col items-end gap-2">
             <button
               type="button"
@@ -446,7 +469,7 @@ export default function NetworkPage() {
       </div>
 
       {/* Time slider for historical replay */}
-      {data && earliestTimestamp && (
+      {filteredData && earliestTimestamp && (
         <div className="shrink-0">
           <NetworkTimeSlider
             earliestTimestamp={earliestTimestamp}
