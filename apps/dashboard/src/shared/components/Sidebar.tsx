@@ -2,39 +2,176 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { ConnectionStatusIndicator } from './ConnectionStatusIndicator'
+import { useOverviewStats } from '@/features/home/hooks/useStats'
 
 const NAV_ITEMS = [
-  { href: '/', label: 'Overview', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1' },
-  { href: '/campaigns', label: 'Campaigns', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2' },
-  { href: '/accounts', label: 'Accounts', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
-  { href: '/alerts', label: 'Alerts', icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9' },
-  { href: '/network', label: 'Network', icon: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1' },
+  { href: '/', label: 'Overview', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1', badgeKey: 'observations' as const },
+  { href: '/campaigns', label: 'Campaigns', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', badgeKey: 'open_campaigns' as const },
+  { href: '/accounts', label: 'Accounts', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', badgeKey: 'accounts' as const },
+  { href: '/alerts', label: 'Alerts', icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9', badgeKey: 'alerts_24h' as const },
+  { href: '/network', label: 'Network', icon: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1', badgeKey: 'edges' as const },
 ] as const
+
+function formatCompact(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
+  return String(n)
+}
+
+function deriveThreatLevel(stats: { alerts_24h: number; accounts: number } | undefined): {
+  label: string
+  color: string
+  bgColor: string
+  glowColor: string
+} {
+  if (!stats) return { label: 'UNKNOWN', color: 'text-gray-500', bgColor: 'bg-gray-800', glowColor: '' }
+  const ratio = stats.accounts > 0 ? stats.alerts_24h / stats.accounts : 0
+  if (stats.alerts_24h >= 50 || ratio > 0.5) return { label: 'CRITICAL', color: 'text-red-400', bgColor: 'bg-red-950/50', glowColor: 'shadow-red-500/20 shadow-lg' }
+  if (stats.alerts_24h >= 20 || ratio > 0.2) return { label: 'HIGH', color: 'text-orange-400', bgColor: 'bg-orange-950/30', glowColor: 'shadow-orange-500/10 shadow-md' }
+  if (stats.alerts_24h >= 5 || ratio > 0.05) return { label: 'ELEVATED', color: 'text-amber-400', bgColor: 'bg-amber-950/20', glowColor: '' }
+  return { label: 'LOW', color: 'text-cyan-400', bgColor: 'bg-cyan-950/20', glowColor: '' }
+}
 
 export function Sidebar() {
   const pathname = usePathname()
+  const { data: stats } = useOverviewStats()
+  const threat = deriveThreatLevel(stats)
 
   return (
-    <aside className="flex w-48 shrink-0 flex-col border-r border-gray-800 bg-gray-950 py-4">
-      {NAV_ITEMS.map(({ href, label, icon }) => {
-        const active = href === '/' ? pathname === '/' : pathname.startsWith(href)
-        return (
-          <Link
-            key={href}
-            href={href}
-            className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${
-              active
-                ? 'bg-gray-800/60 text-white font-medium border-r-2 border-blue-500'
-                : 'text-gray-400 hover:text-white hover:bg-gray-900'
-            }`}
-          >
-            <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d={icon} />
+    <aside className="flex w-56 shrink-0 flex-col border-r border-gray-800/60 bg-gray-950 overflow-y-auto">
+      {/* Logo / Wordmark */}
+      <div className="px-5 pt-5 pb-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/10 border border-cyan-500/20">
+            <svg className="h-4 w-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
             </svg>
-            {label}
-          </Link>
-        )
-      })}
+          </div>
+          <div>
+            <span className="text-sm font-bold tracking-wider text-gray-100">DISSIPATE</span>
+            <span className="block text-[10px] font-medium tracking-widest text-gray-500 uppercase">CIB Detection</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Connection Status */}
+      <div className="px-4 pb-3">
+        <ConnectionStatusIndicator />
+      </div>
+
+      {/* Threat Level Indicator */}
+      <div className={`mx-4 mb-4 rounded-lg border border-gray-800/80 px-3 py-2.5 ${threat.bgColor} ${threat.glowColor} transition-all duration-500`}>
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-medium tracking-widest text-gray-500 uppercase">Threat Level</span>
+          <span className={`text-xs font-bold font-mono tracking-wider ${threat.color} transition-colors duration-500`}>
+            {threat.label}
+          </span>
+        </div>
+        {stats && (
+          <div className="mt-1.5 flex items-center gap-2">
+            <div className="h-1 flex-1 rounded-full bg-gray-800 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-700 ease-out ${
+                  threat.label === 'CRITICAL' ? 'bg-red-500 w-full'
+                  : threat.label === 'HIGH' ? 'bg-orange-500 w-3/4'
+                  : threat.label === 'ELEVATED' ? 'bg-amber-500 w-1/2'
+                  : 'bg-cyan-500 w-1/4'
+                }`}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Divider */}
+      <div className="mx-4 mb-2 border-t border-gray-800/50" />
+
+      {/* Navigation Label */}
+      <div className="px-5 pb-2 pt-1">
+        <span className="text-[10px] font-semibold tracking-widest text-gray-600 uppercase">Navigation</span>
+      </div>
+
+      {/* Nav Items */}
+      <nav className="flex-1 space-y-0.5 px-2">
+        {NAV_ITEMS.map(({ href, label, icon, badgeKey }) => {
+          const active = href === '/' ? pathname === '/' : pathname.startsWith(href)
+          const badgeValue = stats?.[badgeKey]
+          const isAlertBadge = badgeKey === 'alerts_24h'
+
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all duration-200 ${
+                active
+                  ? 'bg-gray-800/70 text-white'
+                  : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/30'
+              }`}
+            >
+              {/* Active left accent bar */}
+              {active && (
+                <div className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-0.5 rounded-r-full bg-cyan-400" />
+              )}
+
+              <svg
+                className={`h-4 w-4 shrink-0 transition-colors duration-200 ${
+                  active ? 'text-cyan-400' : 'text-gray-500 group-hover:text-gray-400'
+                }`}
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.5}
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d={icon} />
+              </svg>
+
+              <span className="flex-1">{label}</span>
+
+              {/* Live stat badge */}
+              {badgeValue != null && badgeValue > 0 && (
+                <span
+                  className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-mono font-semibold transition-all duration-300 ${
+                    isAlertBadge && badgeValue >= 10
+                      ? 'bg-red-500/20 text-red-400 ring-1 ring-red-500/30'
+                      : isAlertBadge && badgeValue > 0
+                        ? 'bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/20'
+                        : 'bg-gray-800 text-gray-400'
+                  }`}
+                >
+                  {formatCompact(badgeValue)}
+                </span>
+              )}
+            </Link>
+          )
+        })}
+      </nav>
+
+      {/* Bottom Section: Live Stats Summary */}
+      <div className="mt-auto border-t border-gray-800/50 px-4 py-4">
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-medium tracking-widest text-gray-600 uppercase">Collectors</span>
+            <span className="text-xs font-mono text-gray-300">
+              {stats?.active_collectors != null ? formatCompact(stats.active_collectors) : '--'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-medium tracking-widest text-gray-600 uppercase">Observations</span>
+            <span className="text-xs font-mono text-cyan-400">
+              {stats?.observations != null ? formatCompact(stats.observations) : '--'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-medium tracking-widest text-gray-600 uppercase">Alerts 24h</span>
+            <span className={`text-xs font-mono ${
+              stats?.alerts_24h != null && stats.alerts_24h >= 10 ? 'text-red-400' : 'text-gray-300'
+            }`}>
+              {stats?.alerts_24h != null ? formatCompact(stats.alerts_24h) : '--'}
+            </span>
+          </div>
+        </div>
+      </div>
     </aside>
   )
 }

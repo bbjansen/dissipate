@@ -10,6 +10,8 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
+  ReferenceLine,
+  ReferenceArea,
 } from 'recharts'
 import type { Account } from './account.types'
 import { truncateHash } from './account.types'
@@ -21,16 +23,26 @@ interface Props {
 interface HeatmapDot {
   id: string
   pseudonym: string
+  platform: string
   x: number
   y: number
+  z: number
   fill: string
 }
 
-function observationFill(count: number): string {
-  if (count >= 20) return '#ef4444'
-  if (count >= 8) return '#f97316'
-  if (count >= 3) return '#eab308'
-  return '#6b7280'
+function dotFill(auto: number, coord: number): string {
+  const max = Math.max(auto, coord)
+  if (max >= 0.8) return '#ef4444'
+  if (max >= 0.6) return '#f59e0b'
+  if (max >= 0.3) return '#eab308'
+  return '#22c55e'
+}
+
+function dotSize(observationCount: number): number {
+  if (observationCount >= 20) return 120
+  if (observationCount >= 8) return 80
+  if (observationCount >= 3) return 50
+  return 30
 }
 
 interface TooltipPayloadEntry {
@@ -46,11 +58,34 @@ function HeatmapTooltip({ active, payload }: CustomTooltipProps) {
   if (!active || !payload?.length) return null
   const d = payload[0].payload
   if (!d) return null
+
+  const max = Math.max(d.x, d.y)
+  let riskLabel = 'Low Risk'
+  let riskColor = 'text-emerald-400'
+  if (max >= 0.8) { riskLabel = 'Critical'; riskColor = 'text-red-400' }
+  else if (max >= 0.6) { riskLabel = 'High Risk'; riskColor = 'text-amber-400' }
+  else if (max >= 0.3) { riskLabel = 'Suspicious'; riskColor = 'text-yellow-400' }
+
   return (
-    <div className="rounded bg-gray-800 px-3 py-2 text-xs shadow-lg">
-      <p className="font-mono text-white">{d.pseudonym}</p>
-      <p className="text-gray-400">Automation: {d.x.toFixed(2)}</p>
-      <p className="text-gray-400">Coordination: {d.y.toFixed(2)}</p>
+    <div className="rounded-lg border border-gray-700 bg-gray-900/95 px-4 py-3 shadow-xl backdrop-blur">
+      <div className="mb-2 flex items-center justify-between gap-4">
+        <p className="font-mono text-sm font-semibold text-white">{d.pseudonym}</p>
+        <span className={`text-xs font-bold ${riskColor}`}>{riskLabel}</span>
+      </div>
+      <div className="space-y-1 text-xs">
+        <div className="flex justify-between gap-6">
+          <span className="text-gray-500">Platform</span>
+          <span className="text-gray-300">{d.platform.replace(/_/g, ' ')}</span>
+        </div>
+        <div className="flex justify-between gap-6">
+          <span className="text-gray-500">Automation</span>
+          <span className="font-mono text-red-400">{d.x.toFixed(2)}</span>
+        </div>
+        <div className="flex justify-between gap-6">
+          <span className="text-gray-500">Coordination</span>
+          <span className="font-mono text-cyan-400">{d.y.toFixed(2)}</span>
+        </div>
+      </div>
     </div>
   )
 }
@@ -61,40 +96,83 @@ export function ScoreHeatmap({ accounts }: Props) {
   const data: HeatmapDot[] = accounts.map((a) => ({
     id: a.platform_author_id,
     pseudonym: truncateHash(a.pseudonym ?? a.platform_author_id),
+    platform: a.platform,
     x: a.automation_score ?? 0,
     y: a.coordination_score ?? 0,
-    fill: observationFill(a.observation_count),
+    z: dotSize(a.observation_count),
+    fill: dotFill(a.automation_score ?? 0, a.coordination_score ?? 0),
   }))
 
   return (
-    <div className="rounded-lg border border-gray-800 bg-gray-900 p-4">
-      <h3 className="mb-3 text-sm font-medium text-gray-300">Score Distribution</h3>
-      <ResponsiveContainer width="100%" height={300}>
-        <ScatterChart margin={{ top: 10, right: 10, bottom: 10, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="h-1 w-3 rounded-full bg-cyan-500" />
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Score Distribution</h3>
+        </div>
+        <div className="flex items-center gap-4 text-[10px] text-gray-600">
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
+            Low Risk
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-2 w-2 rounded-full bg-yellow-500" />
+            Suspicious
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500" />
+            High Risk
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-full bg-red-500" />
+            Critical
+          </span>
+        </div>
+      </div>
+      <ResponsiveContainer width="100%" height={360}>
+        <ScatterChart margin={{ top: 20, right: 20, bottom: 30, left: 10 }}>
+          {/* Quadrant background shading */}
+          <ReferenceArea x1={0} x2={0.5} y1={0} y2={0.5} fill="#22c55e" fillOpacity={0.03} />
+          <ReferenceArea x1={0.5} x2={1} y1={0} y2={0.5} fill="#f59e0b" fillOpacity={0.03} />
+          <ReferenceArea x1={0} x2={0.5} y1={0.5} y2={1} fill="#f59e0b" fillOpacity={0.03} />
+          <ReferenceArea x1={0.5} x2={1} y1={0.5} y2={1} fill="#ef4444" fillOpacity={0.05} />
+
+          <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
+
+          {/* Quadrant divider lines */}
+          <ReferenceLine x={0.5} stroke="#374151" strokeDasharray="6 4" />
+          <ReferenceLine y={0.5} stroke="#374151" strokeDasharray="6 4" />
+
           <XAxis
             type="number"
             dataKey="x"
             domain={[0, 1]}
+            ticks={[0, 0.25, 0.5, 0.75, 1]}
             name="Automation"
-            tick={{ fill: '#9ca3af', fontSize: 11 }}
-            label={{ value: 'Automation Score', position: 'bottom', fill: '#6b7280', fontSize: 11 }}
+            tick={{ fill: '#6b7280', fontSize: 10 }}
+            tickLine={{ stroke: '#374151' }}
+            axisLine={{ stroke: '#374151' }}
+            label={{ value: 'Automation Score', position: 'bottom', fill: '#6b7280', fontSize: 11, offset: 10 }}
           />
           <YAxis
             type="number"
             dataKey="y"
             domain={[0, 1]}
+            ticks={[0, 0.25, 0.5, 0.75, 1]}
             name="Coordination"
-            tick={{ fill: '#9ca3af', fontSize: 11 }}
+            tick={{ fill: '#6b7280', fontSize: 10 }}
+            tickLine={{ stroke: '#374151' }}
+            axisLine={{ stroke: '#374151' }}
             label={{
               value: 'Coordination Score',
               angle: -90,
               position: 'insideLeft',
               fill: '#6b7280',
               fontSize: 11,
+              offset: -2,
             }}
           />
-          <Tooltip content={<HeatmapTooltip />} />
+          <Tooltip content={<HeatmapTooltip />} cursor={false} />
           <Scatter
             data={data}
             onClick={(dot: HeatmapDot) => {
@@ -108,16 +186,25 @@ export function ScoreHeatmap({ accounts }: Props) {
           </Scatter>
         </ScatterChart>
       </ResponsiveContainer>
-      <div className="mt-2 flex items-center justify-center gap-3 text-xs text-gray-500">
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-full bg-gray-700" /> Few obs
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-full bg-yellow-500" /> Medium
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-full bg-red-500" /> Many obs
-        </span>
+
+      {/* Quadrant labels */}
+      <div className="mt-1 grid grid-cols-2 gap-x-4 px-8 text-center text-[10px]">
+        <div className="flex items-center justify-center gap-1 text-amber-600/60">
+          <svg className="h-2.5 w-2.5" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" /></svg>
+          Suspicious (High Coord)
+        </div>
+        <div className="flex items-center justify-center gap-1 text-red-500/60">
+          <svg className="h-2.5 w-2.5" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" /></svg>
+          Coordinated (Both High)
+        </div>
+        <div className="flex items-center justify-center gap-1 text-emerald-500/40">
+          <svg className="h-2.5 w-2.5" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" /></svg>
+          Low Risk (Both Low)
+        </div>
+        <div className="flex items-center justify-center gap-1 text-amber-500/50">
+          <svg className="h-2.5 w-2.5" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" /></svg>
+          High Risk (High Auto)
+        </div>
       </div>
     </div>
   )

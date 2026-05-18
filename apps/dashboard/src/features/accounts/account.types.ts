@@ -63,9 +63,35 @@ export const TIER_CONFIG: Record<ScoreTier, { label: string; cls: string }> = {
 
 export const PLATFORMS = ['x_twitter', 'reddit', 'facebook', 'instagram', 'telegram', 'youtube']
 
+export type ThreatLevel = 'low' | 'moderate' | 'elevated' | 'critical'
+
+export function getThreatLevel(account: Account): ThreatLevel {
+  const maxScore = Math.max(account.automation_score ?? 0, account.coordination_score ?? 0)
+  if (maxScore >= 0.8) return 'critical'
+  if (maxScore >= 0.6) return 'elevated'
+  if (maxScore >= 0.3) return 'moderate'
+  return 'low'
+}
+
+export const THREAT_COLORS: Record<ThreatLevel, { row: string; text: string; border: string; bg: string }> = {
+  low:      { row: 'bg-gray-950',              text: 'text-emerald-400', border: 'border-emerald-500/30', bg: 'bg-emerald-500' },
+  moderate: { row: 'bg-amber-950/20',          text: 'text-amber-400',   border: 'border-amber-500/30',   bg: 'bg-amber-500' },
+  elevated: { row: 'bg-red-950/20',            text: 'text-red-400',     border: 'border-red-500/30',     bg: 'bg-red-500' },
+  critical: { row: 'bg-red-950/40',            text: 'text-red-300',     border: 'border-red-400/40',     bg: 'bg-red-400' },
+}
+
+export const PLATFORM_BADGES: Record<string, { bg: string; text: string; dot: string }> = {
+  x_twitter: { bg: 'bg-sky-900/60',    text: 'text-sky-300',    dot: 'bg-sky-400' },
+  reddit:    { bg: 'bg-orange-900/60',  text: 'text-orange-300', dot: 'bg-orange-400' },
+  facebook:  { bg: 'bg-blue-900/60',    text: 'text-blue-300',   dot: 'bg-blue-400' },
+  instagram: { bg: 'bg-pink-900/60',    text: 'text-pink-300',   dot: 'bg-pink-400' },
+  telegram:  { bg: 'bg-cyan-900/60',    text: 'text-cyan-300',   dot: 'bg-cyan-400' },
+  youtube:   { bg: 'bg-red-900/60',     text: 'text-red-300',    dot: 'bg-red-400' },
+}
+
 export function truncateHash(hash: string): string {
   if (hash.length <= 14) return hash
-  return `${hash.slice(0, 8)}...${hash.slice(-4)}`
+  return `${hash.slice(0, 8)}\u2026${hash.slice(-4)}`
 }
 
 export function formatRelativeTime(dateString: string): string {
@@ -82,4 +108,27 @@ export function formatRelativeTime(dateString: string): string {
   if (diffDays < 30) return `${diffDays}d ago`
   const diffMonths = Math.floor(diffDays / 30)
   return `${diffMonths}mo ago`
+}
+
+export function getRiskSummary(account: Account): { label: string; description: string; level: ThreatLevel } {
+  const auto = account.automation_score ?? 0
+  const coord = account.coordination_score ?? 0
+  const threat = getThreatLevel(account)
+
+  if (auto >= 0.8 && coord >= 0.8) {
+    return { label: 'Coordinated Bot', description: 'High automation and coordination signals indicate a bot operating as part of a coordinated network.', level: threat }
+  }
+  if (auto >= 0.8) {
+    return { label: 'Automated Account', description: 'Strong automation indicators detected. Behavior patterns suggest non-human operation.', level: threat }
+  }
+  if (coord >= 0.8) {
+    return { label: 'Coordinated Actor', description: 'High coordination score indicates participation in synchronized campaigns with other accounts.', level: threat }
+  }
+  if (auto >= 0.6 || coord >= 0.6) {
+    return { label: 'Suspicious Activity', description: 'Elevated scores warrant further investigation. Some behavioral anomalies detected.', level: threat }
+  }
+  if (auto >= 0.3 || coord >= 0.3) {
+    return { label: 'Low-level Anomalies', description: 'Minor behavioral signals detected. Monitor for escalation.', level: threat }
+  }
+  return { label: 'Normal Behavior', description: 'No significant anomalies detected. Account activity appears organic.', level: threat }
 }

@@ -1,88 +1,272 @@
+'use client'
+
 import { StatusBadge } from '@/shared/components/StatusBadge'
-import { ConfidenceBar } from '@/shared/components/ConfidenceBar'
 import type { CampaignDto } from './campaign.types'
+import {
+  getThreatLevel,
+  THREAT_COLORS,
+  THREAT_TEXT_CLASSES,
+  PLATFORM_ICONS,
+  formatRelativeTime,
+} from './campaign.types'
 
 interface Props { campaign: CampaignDto }
 
 export function CampaignSummaryPanel({ campaign }: Props) {
-  const fmt = (d: string | null) => d ? new Date(d).toLocaleDateString() : '—'
   const displayName = campaign.name ?? `Campaign ${campaign.slug}`
+  const threatLevel = getThreatLevel(campaign.coordination_score)
+  const scorePct = Math.round(campaign.coordination_score * 100)
+  const threatColor = THREAT_COLORS[threatLevel]
+  const scoreTextClass = THREAT_TEXT_CLASSES[threatLevel]
 
-  const breakdown = {
-    structural: campaign.confidence_structural ?? 0,
-    temporal: campaign.confidence_temporal ?? 0,
-    content: campaign.confidence_content ?? 0,
-    behavioral: campaign.confidence_behavioral ?? 0,
-  }
+  const breakdown = [
+    { key: 'structural', label: 'Structural', value: campaign.confidence_structural ?? 0 },
+    { key: 'temporal', label: 'Temporal', value: campaign.confidence_temporal ?? 0 },
+    { key: 'content', label: 'Content', value: campaign.confidence_content ?? 0 },
+    { key: 'behavioral', label: 'Behavioral', value: campaign.confidence_behavioral ?? 0 },
+  ]
 
   return (
-    <section aria-label="Campaign summary" className="rounded-lg bg-gray-900 p-5 space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold text-white">{displayName}</h2>
+    <section aria-label="Campaign summary" className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-5">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="truncate text-lg font-bold text-white">{displayName}</h2>
+          {campaign.detected_by && (
+            <p className="mt-0.5 text-xs text-gray-500">
+              Detected by <span className="text-gray-400">{campaign.detected_by}</span>
+            </p>
+          )}
+        </div>
         <StatusBadge status={campaign.status} />
       </div>
 
-      <div className="space-y-1">
-        <p className="text-xs text-gray-400 uppercase tracking-wide">Coordination score</p>
-        <ConfidenceBar value={campaign.coordination_score} />
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 text-sm">
-        {(['structural','temporal','content','behavioral'] as const).map(k => (
-          <div key={k} className="flex items-center justify-between">
-            <span className="capitalize text-gray-400">{k}</span>
-            <ConfidenceBar value={breakdown[k]} />
+      {/* Coordination score gauge */}
+      <div className="flex items-center justify-center">
+        <div className="relative flex items-center justify-center">
+          <svg width="140" height="90" viewBox="0 0 140 90" className="overflow-visible">
+            {/* Background arc */}
+            <path
+              d={describeArc(70, 80, 55, 180, 360)}
+              fill="none"
+              stroke="#374151"
+              strokeWidth="10"
+              strokeLinecap="round"
+            />
+            {/* Score arc */}
+            <path
+              d={describeArc(70, 80, 55, 180, 180 + (scorePct / 100) * 180)}
+              fill="none"
+              stroke={threatColor}
+              strokeWidth="10"
+              strokeLinecap="round"
+              style={{
+                filter: `drop-shadow(0 0 6px ${threatColor}60)`,
+              }}
+            />
+          </svg>
+          {/* Center text */}
+          <div className="absolute bottom-0 flex flex-col items-center">
+            <span className={`text-3xl font-bold tabular-nums ${scoreTextClass}`}>
+              {scorePct}
+            </span>
+            <span className="text-[10px] font-medium uppercase tracking-widest text-gray-500">
+              Coordination
+            </span>
           </div>
-        ))}
+        </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-        <dt className="text-gray-400">Platforms</dt>
-        <dd className="text-white">{campaign.platforms.join(', ') || '—'}</dd>
-        <dt className="text-gray-400">Accounts</dt>
-        <dd className="text-white">{(campaign.account_count ?? 0).toLocaleString()}</dd>
-        <dt className="text-gray-400">First activity</dt>
-        <dd className="text-white">{fmt(campaign.first_activity_at)}</dd>
-        <dt className="text-gray-400">Last activity</dt>
-        <dd className="text-white">{fmt(campaign.last_activity_at)}</dd>
-        <dt className="text-gray-400">Observations</dt>
-        <dd className="text-white">{(campaign.observation_count ?? 0).toLocaleString()}</dd>
-        <dt className="text-gray-400">Edges</dt>
-        <dd className="text-white">{(campaign.edge_count ?? 0).toLocaleString()}</dd>
-      </dl>
+      {/* Confidence breakdown */}
+      <div className="space-y-2.5">
+        <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
+          Confidence breakdown
+        </p>
+        {breakdown.map(({ key, label, value }) => {
+          const pct = Math.round(value * 100)
+          const barThreat = getThreatLevel(value)
+          return (
+            <div key={key} className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-gray-400">{label}</span>
+                <span className={`font-mono font-medium ${THREAT_TEXT_CLASSES[barThreat]}`}>
+                  {pct}%
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-800">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${pct}%`,
+                    backgroundColor: THREAT_COLORS[barThreat],
+                  }}
+                />
+              </div>
+            </div>
+          )
+        })}
+      </div>
 
+      {/* Stats grid */}
+      <div className="grid grid-cols-2 gap-3">
+        <StatCell
+          label="Platforms"
+          value={
+            campaign.platforms.length > 0 ? (
+              <div className="flex flex-wrap gap-1">
+                {campaign.platforms.map(p => (
+                  <span
+                    key={p}
+                    className="inline-flex items-center rounded bg-gray-800 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-400 ring-1 ring-gray-700"
+                    title={p}
+                  >
+                    {PLATFORM_ICONS[p.toLowerCase()] ?? p.slice(0, 2).toUpperCase()}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <span className="text-gray-600">--</span>
+            )
+          }
+        />
+        <StatCell
+          label="Accounts"
+          value={
+            <span className="text-lg font-bold tabular-nums text-white">
+              {(campaign.account_count ?? 0).toLocaleString()}
+            </span>
+          }
+        />
+        <StatCell
+          label="Edges"
+          value={
+            <span className="text-lg font-bold tabular-nums text-white">
+              {(campaign.edge_count ?? 0).toLocaleString()}
+            </span>
+          }
+        />
+        <StatCell
+          label="Observations"
+          value={
+            <span className="text-lg font-bold tabular-nums text-white">
+              {(campaign.observation_count ?? 0).toLocaleString()}
+            </span>
+          }
+        />
+        <StatCell
+          label="First activity"
+          value={
+            <span className="text-sm text-white" title={campaign.first_activity_at}>
+              {formatRelativeTime(campaign.first_activity_at)}
+            </span>
+          }
+        />
+        <StatCell
+          label="Last activity"
+          value={
+            <span className="text-sm text-white" title={campaign.last_activity_at}>
+              {formatRelativeTime(campaign.last_activity_at)}
+            </span>
+          }
+        />
+      </div>
+
+      {/* Coordination types */}
+      {campaign.coordination_types.length > 0 && (
+        <div>
+          <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-gray-500">
+            Coordination types
+          </p>
+          <div className="flex flex-wrap gap-1">
+            {campaign.coordination_types.map(t => (
+              <span
+                key={t}
+                className="rounded-md bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-cyan-400 ring-1 ring-cyan-500/20"
+              >
+                {t.replace(/_/g, ' ')}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Narratives */}
       {(campaign.primary_narratives ?? []).length > 0 && (
         <div>
-          <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Narratives</p>
+          <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-gray-500">
+            Narratives
+          </p>
           <div className="flex flex-wrap gap-1">
             {campaign.primary_narratives!.map((n, i) => (
-              <span key={i} className="rounded bg-gray-800 px-2 py-0.5 text-xs text-gray-300">{n}</span>
+              <span key={i} className="rounded-md bg-gray-800 px-2 py-0.5 text-xs text-gray-300">
+                {n}
+              </span>
             ))}
           </div>
         </div>
       )}
 
+      {/* Hashtags */}
       {(campaign.primary_hashtags ?? []).length > 0 && (
         <div>
-          <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Hashtags</p>
+          <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-gray-500">
+            Hashtags
+          </p>
           <div className="flex flex-wrap gap-1">
             {campaign.primary_hashtags!.map((h, i) => (
-              <span key={i} className="rounded bg-blue-900/40 px-2 py-0.5 text-xs text-blue-300">#{h}</span>
+              <span key={i} className="rounded-md bg-blue-900/30 px-2 py-0.5 text-xs font-medium text-blue-300 ring-1 ring-blue-800/40">
+                #{h}
+              </span>
             ))}
           </div>
         </div>
       )}
 
+      {/* Target entities */}
       {(campaign.target_entities ?? []).length > 0 && (
         <div>
-          <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Target entities</p>
+          <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-gray-500">
+            Target entities
+          </p>
           <div className="flex flex-wrap gap-1">
             {campaign.target_entities!.map((e, i) => (
-              <span key={i} className="rounded bg-red-900/30 px-2 py-0.5 text-xs text-red-300">{e}</span>
+              <span key={i} className="rounded-md bg-red-900/20 px-2 py-0.5 text-xs font-medium text-red-300 ring-1 ring-red-800/30">
+                {e}
+              </span>
             ))}
           </div>
         </div>
       )}
     </section>
   )
+}
+
+/** Stat cell for the grid layout */
+function StatCell({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="rounded-md bg-gray-800/40 px-3 py-2.5">
+      <p className="text-[10px] font-medium uppercase tracking-wider text-gray-500">{label}</p>
+      <div className="mt-1">{value}</div>
+    </div>
+  )
+}
+
+/**
+ * Compute SVG arc path for the gauge visualization.
+ * Angles in degrees; 0 = 3 o'clock, 180 = 9 o'clock (semicircle top).
+ */
+function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
+  const angleRad = ((angleDeg - 90) * Math.PI) / 180
+  return {
+    x: cx + r * Math.cos(angleRad),
+    y: cy + r * Math.sin(angleRad),
+  }
+}
+
+function describeArc(cx: number, cy: number, r: number, startAngle: number, endAngle: number): string {
+  const clampedEnd = Math.min(endAngle, startAngle + 179.99)
+  const start = polarToCartesian(cx, cy, r, clampedEnd)
+  const end = polarToCartesian(cx, cy, r, startAngle)
+  const largeArc = clampedEnd - startAngle > 180 ? 1 : 0
+  return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 0 ${end.x} ${end.y}`
 }

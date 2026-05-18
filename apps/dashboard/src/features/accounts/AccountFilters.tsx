@@ -1,6 +1,7 @@
 'use client'
 
-import { PLATFORMS } from './account.types'
+import clsx from 'clsx'
+import { PLATFORMS, PLATFORM_BADGES } from './account.types'
 
 interface Props {
   minAutomation: number
@@ -20,6 +21,17 @@ const SORT_OPTIONS = [
   { value: 'last_seen_at', label: 'Last Seen' },
 ]
 
+function sliderThumbColor(value: number): string {
+  if (value >= 0.8) return 'accent-red-500'
+  if (value >= 0.6) return 'accent-amber-500'
+  if (value >= 0.3) return 'accent-yellow-500'
+  return 'accent-emerald-500'
+}
+
+function formatPlatformLabel(p: string): string {
+  return p.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
 export function AccountFilters({
   minAutomation,
   minCoordination,
@@ -31,68 +43,137 @@ export function AccountFilters({
   onSortChange,
 }: Props) {
   return (
-    <div className="flex flex-wrap items-end gap-4 rounded-lg bg-gray-900 p-4">
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-400">
-          Min Automation Score: {minAutomation.toFixed(2)}
-        </label>
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={minAutomation}
-          onChange={(e) => onMinAutomationChange(parseFloat(e.target.value))}
-          className="h-1.5 w-36 cursor-pointer accent-red-500"
-        />
+    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
+      <div className="mb-4 flex items-center gap-2">
+        <div className="h-1 w-3 rounded-full bg-cyan-500" />
+        <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Filters</span>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-400">
-          Min Coordination Score: {minCoordination.toFixed(2)}
-        </label>
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={minCoordination}
-          onChange={(e) => onMinCoordinationChange(parseFloat(e.target.value))}
-          className="h-1.5 w-36 cursor-pointer accent-blue-500"
-        />
-      </div>
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Automation Score Range Slider */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-medium text-gray-400">Min Automation</label>
+            <span className="rounded bg-gray-800 px-2 py-0.5 font-mono text-xs font-bold text-red-400">
+              {minAutomation.toFixed(2)}
+            </span>
+          </div>
+          <div className="relative">
+            <div className="absolute top-1/2 h-1.5 w-full -translate-y-1/2 overflow-hidden rounded-full bg-gray-800">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-amber-500 to-red-500"
+                style={{ width: `${minAutomation * 100}%` }}
+              />
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={minAutomation}
+              onChange={(e) => onMinAutomationChange(parseFloat(e.target.value))}
+              className={clsx('relative z-10 h-1.5 w-full cursor-pointer appearance-none bg-transparent', sliderThumbColor(minAutomation))}
+            />
+          </div>
+          <div className="flex justify-between text-[10px] text-gray-600">
+            <span>0.00</span>
+            <span>0.50</span>
+            <span>1.00</span>
+          </div>
+        </div>
 
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-400">Platform</label>
-        <select
-          aria-label="Filter by platform"
-          value={platform}
-          onChange={(e) => onPlatformChange(e.target.value)}
-          className="rounded bg-gray-800 px-3 py-1.5 text-sm text-white"
-        >
-          <option value="">All platforms</option>
-          {PLATFORMS.map((p) => (
-            <option key={p} value={p}>
-              {p.replace('_', ' ')}
-            </option>
-          ))}
-        </select>
-      </div>
+        {/* Coordination Score Range Slider */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-medium text-gray-400">Min Coordination</label>
+            <span className="rounded bg-gray-800 px-2 py-0.5 font-mono text-xs font-bold text-cyan-400">
+              {minCoordination.toFixed(2)}
+            </span>
+          </div>
+          <div className="relative">
+            <div className="absolute top-1/2 h-1.5 w-full -translate-y-1/2 overflow-hidden rounded-full bg-gray-800">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-amber-500 to-red-500"
+                style={{ width: `${minCoordination * 100}%` }}
+              />
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={minCoordination}
+              onChange={(e) => onMinCoordinationChange(parseFloat(e.target.value))}
+              className={clsx('relative z-10 h-1.5 w-full cursor-pointer appearance-none bg-transparent', sliderThumbColor(minCoordination))}
+            />
+          </div>
+          <div className="flex justify-between text-[10px] text-gray-600">
+            <span>0.00</span>
+            <span>0.50</span>
+            <span>1.00</span>
+          </div>
+        </div>
 
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-400">Sort by</label>
-        <select
-          aria-label="Sort accounts"
-          value={sort}
-          onChange={(e) => onSortChange(e.target.value)}
-          className="rounded bg-gray-800 px-3 py-1.5 text-sm text-white"
-        >
-          {SORT_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        {/* Platform Chips */}
+        <div className="space-y-2">
+          <label className="text-xs font-medium text-gray-400">Platform</label>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              onClick={() => onPlatformChange('')}
+              className={clsx(
+                'rounded-full px-2.5 py-1 text-xs font-medium transition-all',
+                platform === ''
+                  ? 'bg-cyan-600/30 text-cyan-300 ring-1 ring-cyan-500/50'
+                  : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-gray-300',
+              )}
+            >
+              All
+            </button>
+            {PLATFORMS.map((p) => {
+              const badge = PLATFORM_BADGES[p] ?? { bg: 'bg-gray-800', text: 'text-gray-300', dot: 'bg-gray-500' }
+              const isActive = platform === p
+              return (
+                <button
+                  key={p}
+                  onClick={() => onPlatformChange(isActive ? '' : p)}
+                  className={clsx(
+                    'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-all',
+                    isActive
+                      ? `${badge.bg} ${badge.text} ring-1 ring-current/30`
+                      : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-gray-300',
+                  )}
+                >
+                  <span className={clsx('inline-block h-1.5 w-1.5 rounded-full', isActive ? badge.dot : 'bg-gray-600')} />
+                  {formatPlatformLabel(p)}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Sort Dropdown */}
+        <div className="space-y-2">
+          <label className="text-xs font-medium text-gray-400">Sort By</label>
+          <div className="relative">
+            <select
+              aria-label="Sort accounts"
+              value={sort}
+              onChange={(e) => onSortChange(e.target.value)}
+              className="w-full appearance-none rounded-lg border border-gray-700 bg-gray-800/80 px-3 py-2 pr-8 text-sm text-white transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+            >
+              {SORT_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2">
+              <svg className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )

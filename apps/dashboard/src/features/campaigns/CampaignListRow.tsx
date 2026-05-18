@@ -2,29 +2,129 @@
 
 import { useRouter } from 'next/navigation'
 import { StatusBadge } from '@/shared/components/StatusBadge'
-import { ConfidenceBar } from '@/shared/components/ConfidenceBar'
 import type { CampaignListItemDto } from './campaign.types'
+import {
+  getThreatLevel,
+  THREAT_BORDER_CLASSES,
+  THREAT_TEXT_CLASSES,
+  PLATFORM_ICONS,
+  formatRelativeTime,
+} from './campaign.types'
 
 interface Props { campaign: CampaignListItemDto }
 
 export function CampaignListRow({ campaign }: Props) {
   const router = useRouter()
   const displayName = campaign.name ?? `Campaign ${campaign.slug}`
+  const threatLevel = getThreatLevel(campaign.coordination_score)
+  const scorePct = Math.round(campaign.coordination_score * 100)
+  const borderClass = THREAT_BORDER_CLASSES[threatLevel]
+  const scoreTextClass = THREAT_TEXT_CLASSES[threatLevel]
+
   return (
     <button
       aria-label={displayName}
       onClick={() => router.push(`/campaigns/${campaign.campaign_id}`)}
-      className="w-full rounded-lg bg-gray-900 px-4 py-3 text-left hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+      className={`group w-full rounded-lg border-l-4 bg-gray-900/80 px-4 py-3.5 text-left transition-all hover:bg-gray-800/90 hover:shadow-lg hover:shadow-black/20 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 ${borderClass}`}
     >
-      <div className="flex items-center justify-between gap-4">
-        <span className="font-medium text-white">{displayName}</span>
-        <StatusBadge status={campaign.status} />
+      {/* Top row: name, status badge, score */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <h3 className="truncate font-semibold text-white group-hover:text-cyan-50">
+            {displayName}
+          </h3>
+          <StatusBadge status={campaign.status} />
+        </div>
+
+        {/* Coordination score */}
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-baseline gap-1">
+            <span className={`text-lg font-bold tabular-nums ${scoreTextClass}`}>
+              {scorePct}
+            </span>
+            <span className="text-xs text-gray-500">%</span>
+          </div>
+          {/* Mini bar */}
+          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-gray-700">
+            <div
+              className={`h-full rounded-full transition-all ${
+                threatLevel === 'high'
+                  ? 'bg-red-500'
+                  : threatLevel === 'medium'
+                  ? 'bg-amber-500'
+                  : 'bg-green-500'
+              }`}
+              style={{ width: `${scorePct}%` }}
+            />
+          </div>
+        </div>
       </div>
-      <div className="mt-1 flex items-center gap-4 text-sm text-gray-400">
-        <ConfidenceBar value={campaign.coordination_score} />
-        <span>{campaign.platforms.join(', ') || 'unknown'}</span>
-        <span>{(campaign.account_count ?? 0).toLocaleString()} accounts</span>
-        <span>{(campaign.observation_count ?? 0).toLocaleString()} obs</span>
+
+      {/* Bottom row: platform badges, stats, timestamp */}
+      <div className="mt-2 flex items-center gap-3 text-xs">
+        {/* Platform badges */}
+        <div className="flex items-center gap-1">
+          {campaign.platforms.length > 0 ? (
+            campaign.platforms.map(platform => (
+              <span
+                key={platform}
+                className="inline-flex items-center rounded bg-gray-800 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-400 ring-1 ring-gray-700"
+                title={platform}
+              >
+                {PLATFORM_ICONS[platform.toLowerCase()] ?? platform.slice(0, 2).toUpperCase()}
+              </span>
+            ))
+          ) : (
+            <span className="text-gray-600">No platform</span>
+          )}
+        </div>
+
+        <span className="text-gray-700">|</span>
+
+        {/* Account count */}
+        <span className="flex items-center gap-1 text-gray-400">
+          <svg className="h-3.5 w-3.5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-1.06M18.75 6.75a3 3 0 11-6 0 3 3 0 016 0zm-2.25 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM12 12.75a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span className="font-medium tabular-nums">{(campaign.account_count ?? 0).toLocaleString()}</span>
+          <span className="text-gray-600">accounts</span>
+        </span>
+
+        {/* Edge count */}
+        <span className="flex items-center gap-1 text-gray-400">
+          <svg className="h-3.5 w-3.5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
+          </svg>
+          <span className="font-medium tabular-nums">{(campaign.edge_count ?? 0).toLocaleString()}</span>
+          <span className="text-gray-600">edges</span>
+        </span>
+
+        {/* Coordination types (first 2) */}
+        {campaign.coordination_types.length > 0 && (
+          <>
+            <span className="text-gray-700">|</span>
+            <div className="flex items-center gap-1">
+              {campaign.coordination_types.slice(0, 2).map(t => (
+                <span
+                  key={t}
+                  className="rounded bg-gray-800/80 px-1.5 py-0.5 text-[10px] text-gray-500"
+                >
+                  {t.replace(/_/g, ' ')}
+                </span>
+              ))}
+              {campaign.coordination_types.length > 2 && (
+                <span className="text-gray-600">
+                  +{campaign.coordination_types.length - 2}
+                </span>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* Spacer and relative timestamp */}
+        <span className="ml-auto text-gray-500" title={campaign.last_activity_at}>
+          {formatRelativeTime(campaign.last_activity_at)}
+        </span>
       </div>
     </button>
   )

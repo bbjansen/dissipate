@@ -100,6 +100,59 @@ function buildGraph(data: NetworkGraphResponse): MultiGraph {
   return graph
 }
 
+const PLATFORM_COLORS: Record<string, string> = {
+  twitter: '#1d9bf0',
+  x: '#1d9bf0',
+  facebook: '#1877f2',
+  instagram: '#e4405f',
+  reddit: '#ff4500',
+  telegram: '#26a5e4',
+  tiktok: '#ff0050',
+  youtube: '#ff0000',
+  mastodon: '#6364ff',
+  threads: '#000000',
+}
+
+function platformBadgeColor(platform: string): string {
+  const key = platform.toLowerCase()
+  return PLATFORM_COLORS[key] ?? '#6b7280'
+}
+
+function scoreThreatLevel(score: number): {
+  label: string
+  color: string
+} {
+  if (score < 0.3) return { label: 'Low', color: 'text-emerald-400' }
+  if (score <= 0.6) return { label: 'Medium', color: 'text-amber-400' }
+  return { label: 'High', color: 'text-red-400' }
+}
+
+function ScoreBar({
+  label,
+  value,
+  barColor,
+}: {
+  label: string
+  value: number
+  barColor: string
+}) {
+  const pct = Math.round(value * 100)
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-20 text-[10px] text-gray-500">{label}</span>
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-700/60">
+        <div
+          className="h-full rounded-full transition-all"
+          style={{ width: `${pct}%`, backgroundColor: barColor }}
+        />
+      </div>
+      <span className="w-8 text-right text-[11px] tabular-nums text-gray-300">
+        {value.toFixed(2)}
+      </span>
+    </div>
+  )
+}
+
 export function GlobalNetworkGraph({ data }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const sigmaRef = useRef<Sigma | null>(null)
@@ -218,11 +271,39 @@ export function GlobalNetworkGraph({ data }: Props) {
 
   if (data.nodes.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center text-gray-500">
-        No network data available for the selected filters.
+      <div className="flex h-full flex-col items-center justify-center gap-4">
+        <svg
+          width="56"
+          height="56"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="text-gray-600"
+        >
+          <circle cx="6" cy="6" r="2.5" />
+          <circle cx="18" cy="6" r="2.5" />
+          <circle cx="12" cy="18" r="2.5" />
+          <line x1="8.2" y1="7" x2="10.5" y2="16" />
+          <line x1="15.8" y1="7" x2="13.5" y2="16" />
+          <line x1="8.5" y1="6" x2="15.5" y2="6" />
+        </svg>
+        <div className="text-center">
+          <p className="text-sm font-medium text-gray-400">
+            No network activity detected
+          </p>
+          <p className="mt-1 text-xs text-gray-600">
+            Adjust filters or expand the time window to surface connections
+          </p>
+        </div>
       </div>
     )
   }
+
+  const automationThreat = scoreThreatLevel(tooltip.automationScore)
+  const coordinationThreat = scoreThreatLevel(tooltip.coordinationScore)
 
   return (
     <div className="relative h-full w-full">
@@ -231,28 +312,109 @@ export function GlobalNetworkGraph({ data }: Props) {
         className="h-full w-full"
         style={{ backgroundColor: '#030712' }}
       />
+
+      {/* Zoom controls hint */}
+      <div className="pointer-events-none absolute bottom-4 left-4">
+        <div className="flex items-center gap-3 rounded-lg border border-gray-700/20 bg-gray-900/50 px-3 py-1.5 backdrop-blur-sm">
+          <span className="flex items-center gap-1 text-[10px] text-gray-500">
+            <kbd className="rounded border border-gray-700/40 bg-gray-800/60 px-1 py-0.5 font-mono text-[9px] text-gray-400">
+              +
+            </kbd>
+            <kbd className="rounded border border-gray-700/40 bg-gray-800/60 px-1 py-0.5 font-mono text-[9px] text-gray-400">
+              -
+            </kbd>
+            zoom
+          </span>
+          <span className="text-[10px] text-gray-600">|</span>
+          <span className="text-[10px] text-gray-500">drag to pan</span>
+          <span className="text-[10px] text-gray-600">|</span>
+          <span className="text-[10px] text-gray-500">
+            click node to inspect
+          </span>
+        </div>
+      </div>
+
+      {/* Tooltip */}
       {tooltip.visible && (
         <div
-          className="pointer-events-none absolute z-50 rounded border border-gray-700 bg-gray-800 px-3 py-2 text-xs shadow-lg"
+          className="pointer-events-none absolute z-50"
           style={{
             left: tooltip.x,
             top: tooltip.y,
             transform: 'translate(-50%, -100%)',
           }}
         >
-          <p className="mb-1 font-semibold text-white">{tooltip.label}</p>
-          <p className="text-gray-400">
-            Platform: <span className="text-gray-200">{tooltip.platform}</span>
-          </p>
-          <p className="text-gray-400">
-            Automation: <span className="text-gray-200">{tooltip.automationScore.toFixed(2)}</span>
-          </p>
-          <p className="text-gray-400">
-            Coordination: <span className="text-gray-200">{tooltip.coordinationScore.toFixed(2)}</span>
-          </p>
-          <p className="text-gray-400">
-            Observations: <span className="text-gray-200">{tooltip.observationCount}</span>
-          </p>
+          <div className="w-56 rounded-lg border border-gray-700/40 bg-gray-900/95 p-3 shadow-2xl shadow-black/40 backdrop-blur-md">
+            {/* Header with platform badge */}
+            <div className="mb-2.5 flex items-center gap-2">
+              <span
+                className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+                style={{ backgroundColor: platformBadgeColor(tooltip.platform) }}
+              >
+                {tooltip.platform}
+              </span>
+              <span className="truncate text-xs font-medium text-gray-200">
+                {tooltip.label}
+              </span>
+            </div>
+
+            {/* Score bars */}
+            <div className="mb-2 space-y-1.5">
+              <ScoreBar
+                label="Automation"
+                value={tooltip.automationScore}
+                barColor={
+                  tooltip.automationScore > 0.6
+                    ? '#ef4444'
+                    : tooltip.automationScore > 0.3
+                      ? '#eab308'
+                      : '#22c55e'
+                }
+              />
+              <ScoreBar
+                label="Coordination"
+                value={tooltip.coordinationScore}
+                barColor={
+                  tooltip.coordinationScore > 0.6
+                    ? '#ef4444'
+                    : tooltip.coordinationScore > 0.3
+                      ? '#eab308'
+                      : '#22c55e'
+                }
+              />
+            </div>
+
+            {/* Metadata row */}
+            <div className="flex items-center justify-between border-t border-gray-700/30 pt-2">
+              <div className="flex items-center gap-3">
+                <div className="flex flex-col">
+                  <span className="text-[10px] text-gray-500">Observations</span>
+                  <span className="text-xs font-semibold tabular-nums text-white">
+                    {tooltip.observationCount.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[10px] text-gray-500">Threat</span>
+                  <span
+                    className={`text-xs font-semibold ${
+                      tooltip.automationScore > tooltip.coordinationScore
+                        ? automationThreat.color
+                        : coordinationThreat.color
+                    }`}
+                  >
+                    {tooltip.automationScore > tooltip.coordinationScore
+                      ? automationThreat.label
+                      : coordinationThreat.label}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Click hint */}
+            <div className="mt-2 border-t border-gray-700/20 pt-1.5 text-center text-[10px] text-gray-600">
+              Click to view account
+            </div>
+          </div>
         </div>
       )}
     </div>

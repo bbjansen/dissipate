@@ -18,6 +18,7 @@ const SEVERITY_BORDER: Record<Alert['severity'], string> = {
   high: 'border-l-orange-500',
   medium: 'border-l-yellow-500',
   low: 'border-l-gray-500',
+  info: 'border-l-blue-500',
 }
 
 const SEVERITY_BADGE: Record<Alert['severity'], string> = {
@@ -25,6 +26,7 @@ const SEVERITY_BADGE: Record<Alert['severity'], string> = {
   high: 'bg-orange-500 text-white',
   medium: 'bg-amber-500 text-gray-900',
   low: 'bg-gray-600 text-gray-200',
+  info: 'bg-blue-600 text-white',
 }
 
 const TYPE_BADGE: Record<Alert['type'], { label: string; cls: string }> = {

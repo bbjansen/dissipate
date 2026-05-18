@@ -4,7 +4,7 @@ import { apiClient } from '@/shared/api/api.client'
 export interface Alert {
   alert_id: string
   type: 'score_threshold' | 'new_coordination' | 'campaign_detected'
-  severity: 'critical' | 'high' | 'medium' | 'low'
+  severity: 'critical' | 'high' | 'medium' | 'low' | 'info'
   title: string
   body: string
   account_id: string | null

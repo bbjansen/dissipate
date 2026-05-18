@@ -1,4 +1,9 @@
-import { EDGE_COLOR_MAP, EDGE_STYLE_MAP, EDGE_LABEL_MAP, EDGE_THICKNESS_MAP } from './network.constants'
+import {
+  EDGE_COLOR_MAP,
+  EDGE_STYLE_MAP,
+  EDGE_LABEL_MAP,
+  EDGE_THICKNESS_MAP,
+} from './network.constants'
 import type { EdgeType } from './network.constants'
 
 const EDGE_TYPES: EdgeType[] = [
@@ -20,28 +25,31 @@ function dashArray(style: 'solid' | 'dashed' | 'dotted'): string | undefined {
 
 export function NetworkLegend() {
   return (
-    <div className="rounded-lg bg-gray-900/80 px-3 py-2 backdrop-blur-sm">
-      <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">
+    <div className="rounded-lg border border-gray-700/30 bg-gray-900/70 px-3 py-2.5 backdrop-blur-md">
+      <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-gray-500">
         Edge types
       </h3>
-      <ul className="space-y-1">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1">
         {EDGE_TYPES.map((type) => (
-          <li key={type} className="flex items-center gap-2">
-            <svg width="28" height="10" className="shrink-0">
+          <div key={type} className="flex items-center gap-1.5">
+            <svg width="20" height="8" className="shrink-0">
               <line
                 x1="0"
-                y1="5"
-                x2="28"
-                y2="5"
+                y1="4"
+                x2="20"
+                y2="4"
                 stroke={EDGE_COLOR_MAP[type]}
-                strokeWidth={EDGE_THICKNESS_MAP[type]}
+                strokeWidth={Math.min(EDGE_THICKNESS_MAP[type], 3)}
                 strokeDasharray={dashArray(EDGE_STYLE_MAP[type])}
+                strokeLinecap="round"
               />
             </svg>
-            <span className="text-xs text-gray-300">{EDGE_LABEL_MAP[type]}</span>
-          </li>
+            <span className="text-[11px] leading-tight text-gray-400">
+              {EDGE_LABEL_MAP[type]}
+            </span>
+          </div>
         ))}
-      </ul>
+      </div>
     </div>
   )
 }

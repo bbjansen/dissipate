@@ -1,68 +1,150 @@
 'use client'
 
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  CartesianGrid,
+} from 'recharts'
 import { useThroughput } from './hooks/useStats'
+
+function formatAxisTick(value: string): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (isNaN(date.getTime())) return value
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+}
+
+function formatYAxis(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
+  if (value >= 1_000) return `${(value / 1_000).toFixed(0)}K`
+  return String(value)
+}
+
+function CustomTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean
+  payload?: Array<{ value: number }>
+  label?: string
+}) {
+  if (!active || !payload?.length) return null
+  const date = new Date(label ?? '')
+  const timeStr = isNaN(date.getTime())
+    ? label
+    : date.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      })
+  return (
+    <div className="rounded-md border border-gray-700/60 bg-gray-900/95 px-3 py-2 shadow-xl backdrop-blur-sm">
+      <p className="text-[10px] font-mono text-gray-500 uppercase tracking-wider">
+        {timeStr}
+      </p>
+      <p className="mt-0.5 text-sm font-mono font-bold text-cyan-400">
+        {payload[0].value.toLocaleString()} obs
+      </p>
+    </div>
+  )
+}
 
 export function ThroughputSparkline() {
   const { data, isLoading, isError } = useThroughput()
 
+  const panelHeader = (
+    <div className="mb-4 flex items-center justify-between">
+      <div>
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+          Observation Throughput
+        </h2>
+        <p className="mt-0.5 text-[10px] text-gray-600 font-mono">
+          Events per hour &mdash; 24h window
+        </p>
+      </div>
+      {data && data.length > 0 && (
+        <div className="text-right">
+          <p className="font-mono text-lg font-bold text-cyan-400">
+            {Number(data[data.length - 1]?.obs_count ?? 0).toLocaleString()}
+          </p>
+          <p className="text-[10px] text-gray-600 font-mono">latest hour</p>
+        </div>
+      )}
+    </div>
+  )
+
   if (isLoading) {
     return (
-      <div className="rounded-xl bg-gray-900 border border-gray-800 p-5">
-        <h2 className="text-sm font-medium text-gray-400 mb-4">Observations / Hour (24h)</h2>
-        <div className="h-48 animate-pulse rounded bg-gray-800" />
+      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+        {panelHeader}
+        <div className="h-52 animate-pulse rounded bg-gray-800/50" />
       </div>
     )
   }
 
   if (isError) {
     return (
-      <div className="rounded-xl bg-gray-900 border border-gray-800 p-5">
-        <h2 className="text-sm font-medium text-gray-400 mb-4">Observations / Hour (24h)</h2>
-        <p className="text-sm text-red-400">Failed to load throughput data.</p>
+      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+        {panelHeader}
+        <p className="text-xs text-red-400 font-mono">OFFLINE -- Failed to load throughput data</p>
       </div>
     )
   }
 
   return (
-    <div className="rounded-xl bg-gray-900 border border-gray-800 p-5">
-      <h2 className="text-sm font-medium text-gray-400 mb-4">Observations / Hour (24h)</h2>
-      <ResponsiveContainer width="100%" height={200}>
-        <AreaChart data={data ?? []} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+    <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+      {panelHeader}
+      <ResponsiveContainer width="100%" height={220}>
+        <AreaChart
+          data={data ?? []}
+          margin={{ top: 4, right: 4, bottom: 0, left: -8 }}
+        >
           <defs>
-            <linearGradient id="throughputGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+            <linearGradient id="throughputGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#06b6d4" stopOpacity={0.3} />
+              <stop offset="50%" stopColor="#06b6d4" stopOpacity={0.08} />
+              <stop offset="100%" stopColor="#06b6d4" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke="#1f2937"
+            vertical={false}
+          />
           <XAxis
             dataKey="bucket"
-            tick={{ fill: '#6b7280', fontSize: 11 }}
+            tick={{ fill: '#4b5563', fontSize: 10, fontFamily: 'monospace' }}
+            tickFormatter={formatAxisTick}
             tickLine={false}
             axisLine={false}
+            interval="preserveStartEnd"
           />
           <YAxis
-            tick={{ fill: '#6b7280', fontSize: 11 }}
+            tick={{ fill: '#4b5563', fontSize: 10, fontFamily: 'monospace' }}
+            tickFormatter={formatYAxis}
             tickLine={false}
             axisLine={false}
-            width={40}
+            width={42}
           />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: '#111827',
-              border: '1px solid #374151',
-              borderRadius: '0.5rem',
-              color: '#f3f4f6',
-              fontSize: '0.75rem',
-            }}
-          />
+          <Tooltip content={<CustomTooltip />} />
           <Area
             type="monotone"
             dataKey="obs_count"
-            stroke="#3b82f6"
+            stroke="#06b6d4"
             strokeWidth={2}
-            fill="url(#throughputGradient)"
+            fill="url(#throughputGrad)"
+            dot={false}
+            activeDot={{
+              r: 4,
+              fill: '#06b6d4',
+              stroke: '#083344',
+              strokeWidth: 2,
+            }}
           />
         </AreaChart>
       </ResponsiveContainer>

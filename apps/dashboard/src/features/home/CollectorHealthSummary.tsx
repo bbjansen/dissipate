@@ -1,28 +1,66 @@
 'use client'
 
+import clsx from 'clsx'
 import { useCollectorHealth, type CollectorHealthBucket } from './hooks/useStats'
 
-const TIER_COLORS: Record<string, string> = {
-  verified:   'bg-green-500',
-  trusted:    'bg-blue-500',
-  unverified: 'bg-amber-500',
-  probation:  'bg-red-500',
+const TIER_CONFIG: Record<
+  string,
+  { barColor: string; textColor: string; bgColor: string; dotColor: string }
+> = {
+  verified: {
+    barColor: 'bg-emerald-500',
+    textColor: 'text-emerald-400',
+    bgColor: 'bg-emerald-500/10',
+    dotColor: 'bg-emerald-400',
+  },
+  trusted: {
+    barColor: 'bg-blue-500',
+    textColor: 'text-blue-400',
+    bgColor: 'bg-blue-500/10',
+    dotColor: 'bg-blue-400',
+  },
+  unverified: {
+    barColor: 'bg-amber-500',
+    textColor: 'text-amber-400',
+    bgColor: 'bg-amber-500/10',
+    dotColor: 'bg-amber-400',
+  },
+  probation: {
+    barColor: 'bg-red-500',
+    textColor: 'text-red-400',
+    bgColor: 'bg-red-500/10',
+    dotColor: 'bg-red-400',
+  },
 }
 
-const DEFAULT_COLOR = 'bg-gray-500'
+const DEFAULT_TIER = {
+  barColor: 'bg-gray-600',
+  textColor: 'text-gray-400',
+  bgColor: 'bg-gray-600/10',
+  dotColor: 'bg-gray-400',
+}
 
-function TierBar({ buckets, total }: { buckets: CollectorHealthBucket[]; total: number }) {
-  if (total === 0) return <div className="h-3 rounded-full bg-gray-800" />
+function TierBar({
+  buckets,
+  total,
+}: {
+  buckets: CollectorHealthBucket[]
+  total: number
+}) {
+  if (total === 0) {
+    return <div className="h-2 rounded-full bg-gray-800/60" />
+  }
 
   return (
-    <div className="flex h-3 overflow-hidden rounded-full">
+    <div className="flex h-2 overflow-hidden rounded-full bg-gray-800/60">
       {buckets.map((b) => {
         const pct = (b.count / total) * 100
         if (pct === 0) return null
+        const tier = TIER_CONFIG[b.trust_tier] ?? DEFAULT_TIER
         return (
           <div
             key={b.trust_tier}
-            className={TIER_COLORS[b.trust_tier] ?? DEFAULT_COLOR}
+            className={clsx('transition-all duration-500', tier.barColor)}
             style={{ width: `${pct}%` }}
             title={`${b.trust_tier}: ${b.count} (${pct.toFixed(0)}%)`}
           />
@@ -35,20 +73,32 @@ function TierBar({ buckets, total }: { buckets: CollectorHealthBucket[]; total: 
 export function CollectorHealthSummary() {
   const { data, isLoading, isError } = useCollectorHealth()
 
+  const panelHeader = (
+    <div className="flex items-center justify-between">
+      <div>
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+          Collector Health
+        </h2>
+      </div>
+    </div>
+  )
+
   if (isLoading) {
     return (
-      <div className="rounded-xl bg-gray-900 border border-gray-800 p-5">
-        <h2 className="text-sm font-medium text-gray-400 mb-4">Collector Health</h2>
-        <div className="h-3 animate-pulse rounded-full bg-gray-800" />
+      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+        {panelHeader}
+        <div className="mt-3 h-2 animate-pulse rounded-full bg-gray-800/50" />
       </div>
     )
   }
 
   if (isError || !data) {
     return (
-      <div className="rounded-xl bg-gray-900 border border-gray-800 p-5">
-        <h2 className="text-sm font-medium text-gray-400 mb-4">Collector Health</h2>
-        <p className="text-sm text-red-400">Failed to load collector data.</p>
+      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+        {panelHeader}
+        <p className="mt-2 text-xs text-red-400 font-mono">
+          OFFLINE -- Failed to load collector data
+        </p>
       </div>
     )
   }
@@ -56,22 +106,65 @@ export function CollectorHealthSummary() {
   const total = data.reduce((sum, b) => sum + b.count, 0)
 
   return (
-    <div className="rounded-xl bg-gray-900 border border-gray-800 p-5">
-      <h2 className="text-sm font-medium text-gray-400 mb-4">Collector Health</h2>
-
-      <TierBar buckets={data} total={total} />
-
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {data.map((b) => (
-          <div key={b.trust_tier} className="text-center">
-            <p className="text-lg font-bold text-white">{b.count}</p>
-            <p className="text-xs text-gray-500 capitalize">{b.trust_tier}</p>
-            <p className="text-xs text-gray-600">avg {b.avg_trust_score.toFixed(2)}</p>
-          </div>
-        ))}
+    <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+      <div className="flex items-center justify-between">
+        {panelHeader}
+        <span className="font-mono text-xs text-gray-500">
+          {total} active
+        </span>
       </div>
 
-      <p className="mt-3 text-xs text-gray-600">{total} active collectors</p>
+      <div className="mt-3">
+        <TierBar buckets={data} total={total} />
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {data.map((b) => {
+          const tier = TIER_CONFIG[b.trust_tier] ?? DEFAULT_TIER
+          const pct = total > 0 ? ((b.count / total) * 100).toFixed(0) : '0'
+
+          return (
+            <div
+              key={b.trust_tier}
+              className={clsx(
+                'rounded-md border border-gray-800/40 px-3 py-2',
+                tier.bgColor,
+              )}
+            >
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={clsx('inline-block h-1.5 w-1.5 rounded-full', tier.dotColor)}
+                />
+                <span className="text-[10px] font-mono uppercase tracking-wider text-gray-500">
+                  {b.trust_tier}
+                </span>
+              </div>
+              <div className="mt-1.5 flex items-baseline gap-1.5">
+                <span
+                  className={clsx(
+                    'font-mono text-lg font-bold tabular-nums',
+                    tier.textColor,
+                  )}
+                >
+                  {b.count}
+                </span>
+                <span className="text-[10px] font-mono text-gray-600">
+                  {pct}%
+                </span>
+              </div>
+              <div className="mt-1 h-1 rounded-full bg-gray-800/60 overflow-hidden">
+                <div
+                  className={clsx('h-full rounded-full', tier.barColor)}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              <p className="mt-1 text-[10px] font-mono text-gray-600">
+                avg {b.avg_trust_score.toFixed(2)}
+              </p>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

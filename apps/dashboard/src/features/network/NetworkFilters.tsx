@@ -3,14 +3,15 @@
 import { useState } from 'react'
 import type { NetworkFilterParams } from './hooks/useNetworkGraph'
 
-const TIME_OPTIONS = [
-  { label: 'Last 1h', value: 1 },
-  { label: 'Last 6h', value: 6 },
-  { label: 'Last 24h', value: 24 },
-  { label: 'Last 7d', value: 168 },
+const TIME_PRESETS = [
+  { label: '1h', value: 1 },
+  { label: '6h', value: 6 },
+  { label: '24h', value: 24 },
+  { label: '7d', value: 168 },
+  { label: '30d', value: 720 },
 ] as const
 
-const LIMIT_OPTIONS = [100, 250, 500, 1000] as const
+const LIMIT_OPTIONS = [100, 250, 500, 1000, 2500] as const
 
 interface Props {
   params: NetworkFilterParams
@@ -27,70 +28,110 @@ export function NetworkFilters({ params, onApply, isLoading }: Props) {
     onApply({ hours, min_weight: minWeight, limit })
   }
 
+  function handlePreset(value: number) {
+    setHours(value)
+    onApply({ hours: value, min_weight: minWeight, limit })
+  }
+
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-lg bg-gray-900 px-4 py-3">
-      <div className="flex items-center gap-2">
-        <label htmlFor="time-window" className="text-sm text-gray-400">
-          Time window
-        </label>
-        <select
-          id="time-window"
-          value={hours}
-          onChange={(e) => setHours(Number(e.target.value))}
-          className="rounded border border-gray-700 bg-gray-800 px-2 py-1 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
-        >
-          {TIME_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <label htmlFor="min-weight" className="text-sm text-gray-400">
-          Min weight
-        </label>
-        <input
-          id="min-weight"
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={minWeight}
-          onChange={(e) => setMinWeight(Number(e.target.value))}
-          className="h-1.5 w-24 cursor-pointer appearance-none rounded-full bg-gray-700 accent-blue-500"
-        />
-        <span className="w-8 text-right text-sm tabular-nums text-gray-300">
-          {minWeight.toFixed(2)}
+    <div className="flex items-center gap-5">
+      {/* Time window presets */}
+      <div className="flex items-center gap-1.5">
+        <span className="mr-1 text-[10px] font-medium uppercase tracking-widest text-gray-500">
+          Window
         </span>
+        {TIME_PRESETS.map((preset) => (
+          <button
+            key={preset.value}
+            type="button"
+            onClick={() => handlePreset(preset.value)}
+            className={`rounded px-2.5 py-1 text-xs font-medium transition-all ${
+              hours === preset.value
+                ? 'bg-cyan-500/20 text-cyan-400 ring-1 ring-cyan-500/40'
+                : 'bg-gray-800/60 text-gray-400 hover:bg-gray-700/60 hover:text-gray-300'
+            }`}
+          >
+            {preset.label}
+          </button>
+        ))}
       </div>
 
+      {/* Divider */}
+      <div className="h-5 w-px bg-gray-700/50" />
+
+      {/* Weight slider */}
       <div className="flex items-center gap-2">
-        <label htmlFor="max-nodes" className="text-sm text-gray-400">
-          Max nodes
-        </label>
+        <span className="text-[10px] font-medium uppercase tracking-widest text-gray-500">
+          Weight
+        </span>
+        <div className="relative flex items-center gap-2">
+          <input
+            id="min-weight"
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={minWeight}
+            onChange={(e) => setMinWeight(Number(e.target.value))}
+            className="h-1 w-28 cursor-pointer appearance-none rounded-full bg-gray-700 accent-cyan-500"
+          />
+          <span className="min-w-[2.5rem] rounded bg-gray-800/80 px-1.5 py-0.5 text-center text-xs tabular-nums text-cyan-400">
+            {minWeight.toFixed(2)}
+          </span>
+        </div>
+      </div>
+
+      {/* Divider */}
+      <div className="h-5 w-px bg-gray-700/50" />
+
+      {/* Max nodes dropdown */}
+      <div className="flex items-center gap-2">
+        <span className="text-[10px] font-medium uppercase tracking-widest text-gray-500">
+          Nodes
+        </span>
         <select
           id="max-nodes"
           value={limit}
           onChange={(e) => setLimit(Number(e.target.value))}
-          className="rounded border border-gray-700 bg-gray-800 px-2 py-1 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
+          className="rounded border border-gray-700/50 bg-gray-800/60 px-2.5 py-1 text-xs text-gray-300 transition-colors focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/20"
         >
           {LIMIT_OPTIONS.map((opt) => (
             <option key={opt} value={opt}>
-              {opt}
+              {opt.toLocaleString()}
             </option>
           ))}
         </select>
       </div>
 
+      {/* Apply button */}
       <button
         type="button"
         onClick={handleApply}
         disabled={isLoading}
-        className="rounded bg-blue-600 px-4 py-1 text-sm font-medium text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+        className="ml-auto flex items-center gap-1.5 rounded bg-cyan-600/80 px-4 py-1.5 text-xs font-medium text-white transition-all hover:bg-cyan-500/80 disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {isLoading ? 'Loading...' : 'Apply'}
+        {isLoading && (
+          <svg
+            className="h-3 w-3 animate-spin"
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="4"
+            />
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+            />
+          </svg>
+        )}
+        {isLoading ? 'Scanning...' : 'Apply'}
       </button>
     </div>
   )

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import clsx from 'clsx'
 import type { Account } from './account.types'
-import { truncateHash, formatRelativeTime } from './account.types'
+import { truncateHash, formatRelativeTime, getThreatLevel, THREAT_COLORS, PLATFORM_BADGES } from './account.types'
 
 interface Props {
   accounts: Account[]
@@ -15,22 +15,22 @@ interface Props {
   onSortChange: (col: string) => void
 }
 
-function scoreColor(val: number): string {
-  if (val > 0.6) return 'text-red-400'
-  if (val > 0.3) return 'text-yellow-400'
-  return 'text-green-400'
+function scoreBarColor(val: number): string {
+  if (val >= 0.8) return 'bg-red-500'
+  if (val >= 0.6) return 'bg-amber-500'
+  if (val >= 0.3) return 'bg-yellow-500'
+  return 'bg-emerald-500'
 }
 
-function platformBadge(platform: string): string {
-  const map: Record<string, string> = {
-    x_twitter: 'bg-sky-800 text-sky-200',
-    reddit: 'bg-orange-800 text-orange-200',
-    facebook: 'bg-blue-800 text-blue-200',
-    instagram: 'bg-pink-800 text-pink-200',
-    telegram: 'bg-cyan-800 text-cyan-200',
-    youtube: 'bg-red-800 text-red-200',
-  }
-  return map[platform] ?? 'bg-gray-700 text-gray-300'
+function scoreTextColor(val: number): string {
+  if (val >= 0.8) return 'text-red-400'
+  if (val >= 0.6) return 'text-amber-400'
+  if (val >= 0.3) return 'text-yellow-400'
+  return 'text-emerald-400'
+}
+
+function formatPlatformLabel(p: string): string {
+  return p.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
 const COLUMNS = [
@@ -41,6 +41,22 @@ const COLUMNS = [
   { key: 'observation_count', label: 'Observations', sortable: true },
   { key: 'last_seen_at', label: 'Last Seen', sortable: true },
 ]
+
+function ScoreProgressBar({ value }: { value: number }) {
+  return (
+    <div className="flex items-center gap-2">
+      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-gray-800">
+        <div
+          className={clsx('h-full rounded-full transition-all', scoreBarColor(value))}
+          style={{ width: `${Math.min(value * 100, 100)}%` }}
+        />
+      </div>
+      <span className={clsx('font-mono text-xs font-semibold', scoreTextColor(value))}>
+        {value.toFixed(2)}
+      </span>
+    </div>
+  )
+}
 
 export function AccountTable({
   accounts,
@@ -55,20 +71,22 @@ export function AccountTable({
 
   return (
     <div>
-      <div className="overflow-x-auto rounded-lg border border-gray-800">
+      <div className="overflow-x-auto rounded-xl border border-gray-800">
         <table className="w-full text-left text-sm">
-          <thead className="bg-gray-900 text-xs uppercase text-gray-400">
+          <thead className="border-b border-gray-800 bg-gray-900/80 text-xs uppercase tracking-wider text-gray-500">
             <tr>
               {COLUMNS.map((col) => (
                 <th key={col.key} className="px-4 py-3">
                   {col.sortable ? (
                     <button
                       onClick={() => onSortChange(col.key)}
-                      className="flex items-center gap-1 hover:text-white"
+                      className="flex items-center gap-1.5 transition-colors hover:text-gray-200"
                     >
                       {col.label}
-                      {sort === col.key && (
-                        <span>{order === 'asc' ? ' ↑' : ' ↓'}</span>
+                      {sort === col.key ? (
+                        <span className="text-cyan-400">{order === 'asc' ? ' \u2191' : ' \u2193'}</span>
+                      ) : (
+                        <span className="text-gray-700">\u2195</span>
                       )}
                     </button>
                   ) : (
@@ -78,65 +96,109 @@ export function AccountTable({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-800">
-            {accounts.map((account) => (
-              <tr
-                key={account.id}
-                onClick={() => router.push(`/accounts/${account.platform_author_id}`)}
-                className="cursor-pointer bg-gray-950 hover:bg-gray-900"
-              >
-                <td className="px-4 py-3 font-mono text-sm text-white">
-                  {truncateHash(account.pseudonym ?? account.platform_author_id)}
-                </td>
-                <td className="px-4 py-3">
-                  <span
-                    className={clsx(
-                      'inline-flex rounded-full px-2 py-0.5 text-xs font-medium',
-                      platformBadge(account.platform),
-                    )}
-                  >
-                    {account.platform.replace('_', ' ')}
-                  </span>
-                </td>
-                <td className={clsx('px-4 py-3 font-medium', scoreColor(account.automation_score ?? 0))}>
-                  {(account.automation_score ?? 0).toFixed(2)}
-                </td>
-                <td
+          <tbody className="divide-y divide-gray-800/60">
+            {accounts.map((account) => {
+              const threat = getThreatLevel(account)
+              const colors = THREAT_COLORS[threat]
+              const badge = PLATFORM_BADGES[account.platform] ?? { bg: 'bg-gray-800', text: 'text-gray-300', dot: 'bg-gray-500' }
+
+              return (
+                <tr
+                  key={account.id}
                   className={clsx(
-                    'px-4 py-3 font-medium',
-                    scoreColor(account.coordination_score ?? 0),
+                    'cursor-pointer transition-colors',
+                    colors.row,
+                    'hover:bg-gray-800/80',
+                    threat === 'critical' && 'border-l-2 border-l-red-500',
+                    threat === 'elevated' && 'border-l-2 border-l-amber-500',
                   )}
+                  onClick={() => router.push(`/accounts/${account.platform_author_id}`)}
                 >
-                  {(account.coordination_score ?? 0).toFixed(2)}
-                </td>
-                <td className="px-4 py-3 text-gray-300">
-                  {account.observation_count.toLocaleString()}
-                </td>
-                <td className="px-4 py-3 text-gray-400">
-                  {formatRelativeTime(account.last_seen_at)}
-                </td>
-              </tr>
-            ))}
+                  <td className="px-4 py-3">
+                    <button
+                      className="font-mono text-sm text-cyan-400 transition-colors hover:text-cyan-300 hover:underline"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        router.push(`/accounts/${account.platform_author_id}`)
+                      }}
+                    >
+                      {truncateHash(account.pseudonym ?? account.platform_author_id)}
+                    </button>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={clsx(
+                        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
+                        badge.bg,
+                        badge.text,
+                      )}
+                    >
+                      <span className={clsx('inline-block h-1.5 w-1.5 rounded-full', badge.dot)} />
+                      {formatPlatformLabel(account.platform)}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <ScoreProgressBar value={account.automation_score ?? 0} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <ScoreProgressBar value={account.coordination_score ?? 0} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="font-mono text-xs text-gray-300">
+                      {account.observation_count.toLocaleString()}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-500">
+                    {formatRelativeTime(account.last_seen_at)}
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
 
       {totalPages > 1 && (
-        <div className="mt-4 flex items-center justify-center gap-2">
+        <div className="mt-4 flex items-center justify-center gap-3">
           <button
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
-            className="rounded bg-gray-800 px-3 py-1.5 text-sm text-gray-300 hover:bg-gray-700 disabled:opacity-40"
+            className="rounded-lg border border-gray-700 bg-gray-800/60 px-4 py-1.5 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
           >
             Previous
           </button>
-          <span className="text-sm text-gray-400">
-            Page {page} of {totalPages}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
+              let pageNum: number
+              if (totalPages <= 7) {
+                pageNum = i + 1
+              } else if (page <= 4) {
+                pageNum = i + 1
+              } else if (page >= totalPages - 3) {
+                pageNum = totalPages - 6 + i
+              } else {
+                pageNum = page - 3 + i
+              }
+              return (
+                <button
+                  key={pageNum}
+                  onClick={() => onPageChange(pageNum)}
+                  className={clsx(
+                    'flex h-8 w-8 items-center justify-center rounded-lg text-xs font-medium transition-colors',
+                    pageNum === page
+                      ? 'bg-cyan-600/30 text-cyan-300 ring-1 ring-cyan-500/50'
+                      : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200',
+                  )}
+                >
+                  {pageNum}
+                </button>
+              )
+            })}
+          </div>
           <button
             disabled={page >= totalPages}
             onClick={() => onPageChange(page + 1)}
-            className="rounded bg-gray-800 px-3 py-1.5 text-sm text-gray-300 hover:bg-gray-700 disabled:opacity-40"
+            className="rounded-lg border border-gray-700 bg-gray-800/60 px-4 py-1.5 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
           >
             Next
           </button>

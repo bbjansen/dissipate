@@ -29,18 +29,37 @@ export default function HomePage() {
   useSocketEvent('score_update', handleScoreUpdate)
 
   return (
-    <div className="space-y-6 p-6">
-      <h1 className="text-xl font-bold text-white">Overview</h1>
+    <div className="min-h-screen bg-gray-950 p-4 lg:p-6">
+      <div className="mb-5 flex items-center justify-between">
+        <div>
+          <h1 className="text-lg font-semibold tracking-wide text-gray-100 uppercase">
+            Threat Operations Center
+          </h1>
+          <p className="mt-0.5 text-xs text-gray-500 font-mono">
+            CIB Detection Platform &mdash; Real-time Overview
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+          </span>
+          <span className="text-xs text-emerald-400 font-mono">LIVE</span>
+        </div>
+      </div>
 
       <KpiCardRow />
-      <CollectorHealthSummary />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="mt-4">
+        <CollectorHealthSummary />
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ThroughputSparkline />
         <ScoreDistributionChart />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <TopSuspiciousAccounts />
         <RecentAlertsFeed />
       </div>
