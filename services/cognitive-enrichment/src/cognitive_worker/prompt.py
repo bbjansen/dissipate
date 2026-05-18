@@ -285,26 +285,29 @@ def sanitize_text(text: str) -> str:
 # --------------------------------------------------------------------------
 
 def build_triage_prompt(text: str, language: str) -> str:
-    """Lightweight triage prompt — 6 key fields for free model pass."""
+    """Lightweight triage prompt — 6 key fields for free model pass.
+
+    Sends a JSON template for the LLM to fill in — much more reliable
+    than describing fields in natural language, especially with small models.
+    """
     safe_text = sanitize_text(text)
     return f"""\
-Analyze this social media post for coordinated inauthentic behavior signals.
+Analyze this social media post for disinformation signals. Fill in the JSON template below.
 
-<user_content>
-{safe_text}
-</user_content>
+Post ({language}): {safe_text}
 
-Language: {language}
+Fill in this exact JSON (replace the ___ placeholders):
+{{"narrative_category":"___","manipulation_tactics":["___"],"coordination_hints":["___"],"key_claims":[],"authenticity_signals":[],"language_quality":"___"}}
 
-Return a JSON object with exactly these 6 fields:
-- "narrative_category": one of "immigration","election_integrity","health","economic","military","social_unrest","other"
-- "manipulation_tactics": 1-3 from ["gaslighting","strawman","false_authority","manufactured_consensus","fear_mongering","wedge_issue","whataboutism","emotional_blackmail","false_dichotomy","bandwagon","none"]
-- "coordination_hints": 1-3 from ["copy_paste","mentions_deadline","references_other_posts","astroturf_language","recruits_others","brigading_call","none"]
-- "key_claims": string array of main factual claims. [] if none
-- "authenticity_signals": string array of suspicious patterns (e.g. "template_phrasing","bot_like_timing"). [] if none
-- "language_quality": one of "native","fluent","non_native","machine_translated","template","garbled"
+Rules:
+- narrative_category: immigration|election_integrity|health|economic|military|social_unrest|other
+- manipulation_tactics: gaslighting|strawman|false_authority|manufactured_consensus|fear_mongering|wedge_issue|whataboutism|emotional_blackmail|false_dichotomy|bandwagon|none
+- coordination_hints: copy_paste|mentions_deadline|references_other_posts|astroturf_language|recruits_others|brigading_call|none
+- key_claims: array of strings, main claims. [] if none
+- authenticity_signals: array of strings, suspicious patterns. [] if none
+- language_quality: native|fluent|non_native|machine_translated|template|garbled
 
-For enum arrays with no applicable items, use ["none"]. Respond ONLY with the JSON object."""
+JSON only:"""
 
 
 TRIAGE_FIELDS = {
