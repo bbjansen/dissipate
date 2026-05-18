@@ -45,13 +45,10 @@ export function useCampaignSocket({ analystId, campaignId }: Options) {
       }
       qc.setQueryData(['campaign', campaignId], (old: CampaignDto | undefined) => {
         if (!old) return old
-        const latestScore = payload.scores.find(
-          (s) => s.account_pseudonym === old.primary_account_pseudonym
-        )
+        const latestScore = payload.scores[0]
         if (!latestScore) return old
         return {
           ...old,
-          automation_score: latestScore.automation_score,
           coordination_score: latestScore.coordination_score,
           last_scored_at: latestScore.updated_at,
         }

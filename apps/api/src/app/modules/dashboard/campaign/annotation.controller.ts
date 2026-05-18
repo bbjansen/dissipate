@@ -17,11 +17,11 @@ export class AnnotationController {
   ) {
     return this.annotationRepo.createAnnotation({
       observation_id: id,
-      campaign_id: dto.campaign_id,
+      ...(dto.campaign_id !== undefined ? { campaign_id: dto.campaign_id } : {}),
       author_id: req.user.sub,
       author_role: req.user.role ?? 'analyst',
       content: dto.content,
-      tag: dto.tag,
+      ...(dto.tag !== undefined ? { tag: dto.tag } : {}),
     });
   }
 

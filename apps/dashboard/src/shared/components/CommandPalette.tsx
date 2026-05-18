@@ -147,7 +147,7 @@ export function CommandPalette() {
   }, [grouped])
 
   const navigate = useCallback((result: SearchResult) => {
-    router.push(result.href)
+    router.push(result.href as any)
     setOpen(false)
   }, [router])
 

@@ -19,8 +19,8 @@ export class NetworkController {
       min_weight: minWeight,
       hours,
       limit,
-      from_date: fromDate,
-      to_date: toDate,
+      ...(fromDate !== undefined ? { from_date: fromDate } : {}),
+      ...(toDate !== undefined ? { to_date: toDate } : {}),
     });
   }
 }
