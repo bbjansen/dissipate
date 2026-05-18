@@ -359,17 +359,18 @@ export default function NetworkPage() {
           </div>
         )}
 
-        {/* Graph */}
-        {filteredData && (
+        {/* Graph — receives stable `data` ref, replay via reducer not rebuild */}
+        {data && (
           <GlobalNetworkGraph
             ref={graphHandleRef}
-            data={filteredData}
+            data={data}
             highlightedNodes={selectedCluster}
             hiddenEdgeTypes={hiddenEdgeTypes}
             pathNodes={pathNodes}
             pathEdges={pathEdges}
             onNodeSelect={handleNodeSelect}
             animateFlows={animateFlows}
+            replayCutoff={replayTo}
           />
         )}
 

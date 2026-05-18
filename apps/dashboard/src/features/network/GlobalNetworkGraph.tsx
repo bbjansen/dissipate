@@ -25,6 +25,8 @@ interface Props {
   onNodeSelect?: (nodeId: string) => void
   /** Whether to animate flow dashes on high-weight edges */
   animateFlows?: boolean
+  /** Replay cutoff timestamp — edges after this are hidden via reducer (no rebuild) */
+  replayCutoff?: Date | null
 }
 
 interface TooltipState {
@@ -126,11 +128,13 @@ function buildGraph(data: NetworkGraphResponse): MultiGraph {
     if (!graph.hasNode(source) || !graph.hasNode(target)) continue
     const w = typeof edge.weight === 'string' ? parseFloat(edge.weight) : edge.weight
     const baseSize = EDGE_THICKNESS_MAP[edgeType] ?? 2
+    const ws = (edge as any).window_start
     graph.addEdge(source, target, {
       type: edgeType,
       weight: w,
       color: EDGE_COLOR_MAP[edgeType] ?? '#374151',
       size: baseSize * Math.max(0.5, Math.min(2.5, w)),
+      _windowStart: ws ? new Date(ws).getTime() : 0,
     })
   }
 
@@ -217,7 +221,7 @@ function ScoreBar({
 }
 
 export const GlobalNetworkGraph = forwardRef<GlobalNetworkGraphHandle, Props>(
-function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, pathNodes, pathEdges, onNodeSelect, animateFlows }, ref) {
+function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, pathNodes, pathEdges, onNodeSelect, animateFlows, replayCutoff }, ref) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const sigmaRef = useRef<Sigma | null>(null)
   const graphRef = useRef<MultiGraph | null>(null)
@@ -227,6 +231,7 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
   const pathNodesRef = useRef<Set<string> | null>(null)
   const pathEdgesRef = useRef<Set<string> | null>(null)
   const animateFlowsRef = useRef<boolean>(false)
+  const replayCutoffRef = useRef<number | null>(null)
   const router = useRouter()
   const [tooltip, setTooltip] = useState<TooltipState>(TOOLTIP_INITIAL)
   const [edgeTooltip, setEdgeTooltip] = useState<EdgeTooltipState>(EDGE_TOOLTIP_INITIAL)
@@ -255,6 +260,11 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
   useEffect(() => {
     animateFlowsRef.current = animateFlows ?? false
   }, [animateFlows])
+
+  useEffect(() => {
+    replayCutoffRef.current = replayCutoff ? replayCutoff.getTime() : null
+    sigmaRef.current?.refresh()
+  }, [replayCutoff])
 
   const handleNodeClick = useCallback(
     (nodeId: string) => {
@@ -390,6 +400,15 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
         const color = attrs.color ?? EDGE_COLOR_MAP[domainType] ?? '#374151'
         const size = Math.max(1, attrs.size ?? EDGE_THICKNESS_MAP[domainType] ?? 2)
 
+        // Replay cutoff: hide edges after the time cursor
+        const cutoff = replayCutoffRef.current
+        if (cutoff !== null) {
+          const ws = (attrs._windowStart as number) ?? 0
+          if (ws > cutoff) {
+            return { ...attrs, hidden: true, color: 'transparent', size: 0 }
+          }
+        }
+
         // Edge type filter: hide edges whose type is toggled off
         if (hiddenEdgeTypesRef.current.has(domainType)) {
           return { ...attrs, type: 'line', color: 'transparent', size: 0, hidden: true }
@@ -433,6 +452,20 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
         const ht = attrs.highThreat as boolean
         const isDragged = attrs.highlighted as boolean
         const entranceProgress = (attrs._entranceProgress as number) ?? 1
+
+        // Replay cutoff: hide nodes whose edges are all hidden
+        const cutoff = replayCutoffRef.current
+        if (cutoff !== null) {
+          let hasVisibleEdge = false
+          graph.forEachEdge(node, (_e, ea) => {
+            if (hasVisibleEdge) return
+            const ws = (ea._windowStart as number) ?? 0
+            if (ws <= cutoff) hasVisibleEdge = true
+          })
+          if (!hasVisibleEdge) {
+            return { ...attrs, hidden: true, label: '' }
+          }
+        }
 
         // During entrance, hide label until node is mostly visible
         const showLabel = entranceProgress > 0.7
