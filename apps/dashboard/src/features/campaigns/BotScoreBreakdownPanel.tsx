@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, LabelList,
 } from 'recharts'
 
 export interface BotScoreData {
@@ -100,7 +100,7 @@ export function BotScoreBreakdownPanel({ data }: Props) {
         <BarChart
           data={bars}
           layout="vertical"
-          margin={{ top: 0, right: 10, bottom: 0, left: 0 }}
+          margin={{ top: 0, right: 40, bottom: 0, left: 0 }}
         >
           <XAxis
             type="number"
@@ -130,6 +130,12 @@ export function BotScoreBreakdownPanel({ data }: Props) {
             {bars.map((entry) => (
               <Cell key={entry.key} fill={getBarColor(entry.value)} />
             ))}
+            <LabelList
+              dataKey="value"
+              position="right"
+              formatter={(v: number) => `${Math.round(v * 100)}%`}
+              style={{ fontSize: 11, fontWeight: 600, fontFamily: 'ui-monospace, monospace', fill: '#d1d5db' }}
+            />
           </Bar>
         </BarChart>
       </ResponsiveContainer>

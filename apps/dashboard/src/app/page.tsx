@@ -12,6 +12,7 @@ import { CollectorHealthSummary } from '@/features/home/CollectorHealthSummary'
 import { CampaignActivityHeatmap } from '@/features/home/CampaignActivityHeatmap'
 import { QuickActionsPanel } from '@/features/home/QuickActionsPanel'
 import { InsightsPanel } from '@/features/home/InsightsPanel'
+import { CampaignRiskMatrix } from '@/features/home/CampaignRiskMatrix'
 
 export default function HomePage() {
   const qc = useQueryClient()
@@ -56,6 +57,10 @@ export default function HomePage() {
 
       <div className="mt-4">
         <InsightsPanel />
+      </div>
+
+      <div className="mt-4">
+        <CampaignRiskMatrix />
       </div>
 
       <div className="mt-4">

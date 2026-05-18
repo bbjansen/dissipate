@@ -100,13 +100,14 @@ export default function CampaignDetailView() {
 
   // Mock bot score data derived from campaign metrics.
   // Replace with actual aggregated member scores when the backend endpoint is available.
+  const cs = campaign.coordination_score
   const botScoreData: BotScoreData = {
-    automation_score: Math.min(1, campaign.coordination_score * 0.9 + 0.05),
-    coordination_score: campaign.coordination_score,
-    posting_regularity: Math.min(1, campaign.coordination_score * 0.7 + 0.15),
-    burst_score: Math.min(1, campaign.coordination_score * 0.8 + 0.1),
+    automation_score: Math.min(1, cs * 0.95 + 0.02),
+    coordination_score: cs,
+    posting_regularity: Math.min(1, Math.max(0.05, cs * 0.5 - 0.05)),
+    burst_score: Math.min(1, cs * 0.7 + 0.05),
     total_accounts: campaign.account_count ?? 0,
-    high_score_count: Math.round((campaign.account_count ?? 0) * Math.min(1, campaign.coordination_score * 0.85)),
+    high_score_count: Math.round((campaign.account_count ?? 0) * Math.min(1, cs * 0.6)),
   }
 
   return (
