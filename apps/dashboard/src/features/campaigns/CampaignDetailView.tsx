@@ -19,8 +19,11 @@ import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
 import { CampaignNotesPanel } from './CampaignNotesPanel'
 import { CampaignReportExport } from './CampaignReportExport'
 import { ConfidenceTrendChart } from './ConfidenceTrendChart'
+import { CampaignOverlapChart } from './CampaignOverlapChart'
+import { PlatformFlowChart } from './PlatformFlowChart'
 import { useAuth } from '@/shared/hooks/useAuth.hook'
 import { useBookmarks } from '@/shared/hooks/useBookmarks.hook'
+import { useToast } from '@/shared/components/ToastProvider'
 import { StatusBadge } from '@/shared/components/StatusBadge'
 import {
   getThreatLevel,
@@ -34,6 +37,7 @@ export default function CampaignDetailView() {
   const { campaign, isLoading, isError, timelineData, graphData, relatedCampaigns, isLoadingRelated } = useCampaignDetail(id)
   const { data: authUser } = useAuth()
   const { isBookmarked, toggleBookmark } = useBookmarks()
+  const { toast } = useToast()
   const [selectedNode, setSelectedNode] = useState<string | null>(null)
   const [timelineTab, setTimelineTab] = useState<'activity' | 'confidence'>('activity')
 
@@ -125,7 +129,7 @@ export default function CampaignDetailView() {
           {/* Bookmark toggle */}
           <button
             aria-label={isBookmarked(id) ? 'Remove bookmark' : 'Bookmark this campaign'}
-            onClick={() => toggleBookmark(id)}
+            onClick={() => { const wasBookmarked = isBookmarked(id); toggleBookmark(id); toast(wasBookmarked ? 'Bookmark removed' : 'Campaign bookmarked', 'success') }}
             className="shrink-0 rounded-md p-1.5 transition-colors hover:bg-gray-800"
           >
             {isBookmarked(id) ? (
@@ -226,6 +230,15 @@ export default function CampaignDetailView() {
       {/* Temporal coordination heatmap */}
       <TemporalCoordinationHeatmap data={timelineData} />
 
+      {/* Cross-platform coordination flow and account overlap */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <PlatformFlowChart graphData={graphData} />
+        <CampaignOverlapChart
+          currentCampaign={campaign}
+          relatedCampaigns={relatedCampaigns}
+        />
+      </div>
+
       {/* Signals and related campaigns */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <CampaignSignalsPanel signals={campaign.signal_flags ?? []} />
@@ -262,7 +275,7 @@ export default function CampaignDetailView() {
       </div>
 
       {/* Investigation notes */}
-      <CampaignNotesPanel campaignId={id} />
+      <CampaignNotesPanel campaignId={id} onNoteSaved={() => toast('Note saved', 'success')} />
     </div>
   )
 }

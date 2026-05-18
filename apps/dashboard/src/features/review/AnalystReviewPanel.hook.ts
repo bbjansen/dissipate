@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/shared/api/api.client'
-import toast from 'react-hot-toast'
+import { useToast } from '@/shared/components/ToastProvider'
 
 type ReviewAction = 'confirm' | 'dispute' | 'retract' | 'defer' | null
 
 export function useAnalystReview(campaignId: string) {
   const qc = useQueryClient()
+  const { toast } = useToast()
   const [pendingAction, setPendingAction] = useState<ReviewAction>(null)
 
   function invalidate() {
@@ -19,29 +20,29 @@ export function useAnalystReview(campaignId: string) {
       apiClient(`/v1/campaigns/${campaignId}/confirm`, { method: 'POST', body }),
     onSuccess: () => {
       invalidate()
-      toast.success('Vote recorded.')
+      toast('Vote recorded.', 'success')
       setPendingAction(null)
     },
-    onError: () => toast.error('Confirm failed. Please try again.'),
+    onError: () => toast('Confirm failed. Please try again.', 'error'),
   })
 
   const disputeMutation = useMutation({
     mutationFn: (body: { dispute_reason: string; review_note: string; confidence_annotation: number }) =>
       apiClient(`/v1/campaigns/${campaignId}/dispute`, { method: 'POST', body }),
-    onSuccess: () => { invalidate(); toast.success('Dispute recorded.'); setPendingAction(null) },
-    onError: () => toast.error('Dispute failed. Please try again.'),
+    onSuccess: () => { invalidate(); toast('Dispute recorded.', 'success'); setPendingAction(null) },
+    onError: () => toast('Dispute failed. Please try again.', 'error'),
   })
 
   const retractMutation = useMutation({
     mutationFn: (body: { retract_reason: string; review_note: string }) =>
       apiClient(`/v1/campaigns/${campaignId}/retract`, { method: 'POST', body }),
-    onSuccess: () => { invalidate(); toast.success('Campaign retracted.'); setPendingAction(null) },
-    onError: () => toast.error('Retraction failed. Please try again.'),
+    onSuccess: () => { invalidate(); toast('Campaign retracted.', 'success'); setPendingAction(null) },
+    onError: () => toast('Retraction failed. Please try again.', 'error'),
   })
 
   const deferMutation = useMutation({
     mutationFn: () => apiClient(`/v1/campaigns/${campaignId}/defer`, { method: 'POST' }),
-    onSuccess: () => { invalidate(); toast.success('Campaign deferred 24h.'); setPendingAction(null) },
+    onSuccess: () => { invalidate(); toast('Campaign deferred 24h.', 'success'); setPendingAction(null) },
   })
 
   return { pendingAction, setPendingAction, confirmMutation, disputeMutation, retractMutation, deferMutation }

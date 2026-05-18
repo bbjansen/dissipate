@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { io, Socket } from 'socket.io-client'
 import { useQueryClient } from '@tanstack/react-query'
-import toast from 'react-hot-toast'
+import { useToast } from '@/shared/components/ToastProvider'
 import { useUiStore } from '@/store/ui.store'
 import type {
   ScoreUpdatePayload,
@@ -20,7 +20,10 @@ const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? 'http://localhost:3002'
 export function useCampaignSocket({ analystId, campaignId }: Options) {
   const qc = useQueryClient()
   const { upsertLiveScore } = useUiStore()
+  const { toast } = useToast()
   const socketRef = useRef<Socket | null>(null)
+  const toastRef = useRef(toast)
+  toastRef.current = toast
 
   useEffect(() => {
     const socket = io(WS_URL, {
@@ -58,7 +61,7 @@ export function useCampaignSocket({ analystId, campaignId }: Options) {
     socket.on('campaign_alert', (payload: CampaignAlertPayload) => {
       if (payload.campaign_id === campaignId) {
         qc.invalidateQueries({ queryKey: ['campaign', campaignId] })
-        toast(payload.message, { icon: '🔔' })
+        toastRef.current(payload.message, 'info')
       }
       qc.invalidateQueries({ queryKey: ['campaigns'] })
     })
@@ -68,10 +71,7 @@ export function useCampaignSocket({ analystId, campaignId }: Options) {
         qc.invalidateQueries({ queryKey: ['campaign', id] })
       })
       qc.invalidateQueries({ queryKey: ['campaigns'] })
-      toast(`Campaign states reset: ${payload.reason}`, {
-        icon: '⚠️',
-        style: { background: '#78350f', color: '#fef3c7' },
-      })
+      toastRef.current(`Campaign states reset: ${payload.reason}`, 'warning')
     })
 
     return () => {

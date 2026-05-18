@@ -5,6 +5,7 @@ import { useCampaignList } from './CampaignListView.hook'
 import { CampaignListFilters } from './CampaignListFilters'
 import { CampaignListRow } from './CampaignListRow'
 import { useBookmarks } from '@/shared/hooks/useBookmarks.hook'
+import { useToast } from '@/shared/components/ToastProvider'
 import { exportToCsv } from '@/shared/utils/export'
 
 export default function CampaignListView() {
@@ -12,6 +13,7 @@ export default function CampaignListView() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false)
   const { bookmarks, toggleBookmark, isBookmarked } = useBookmarks()
+  const { toast } = useToast()
 
   const visibleCampaigns = useMemo(() => {
     if (!showBookmarkedOnly) return campaigns
@@ -57,8 +59,9 @@ export default function CampaignListView() {
       c.last_activity_at,
     ])
     exportToCsv('campaigns-selected.csv', headers, rows)
+    toast('CSV exported', 'success')
     setSelectedIds(new Set())
-  }, [selectedIds, campaigns])
+  }, [selectedIds, campaigns, toast])
 
   const handleExport = useCallback(() => {
     const headers = ['Name', 'Slug', 'Status', 'Coordination Score', 'Platforms', 'Accounts', 'Observations', 'First Activity', 'Last Activity']
@@ -74,7 +77,8 @@ export default function CampaignListView() {
       c.last_activity_at,
     ])
     exportToCsv('campaigns.csv', headers, rows)
-  }, [campaigns])
+    toast('CSV exported', 'success')
+  }, [campaigns, toast])
 
   if (isLoading) {
     return (
@@ -236,7 +240,7 @@ export default function CampaignListView() {
               selected={selectedIds.has(c.campaign_id)}
               onToggleSelect={toggleSelect}
               bookmarked={isBookmarked(c.campaign_id)}
-              onToggleBookmark={toggleBookmark}
+              onToggleBookmark={(cid: string) => { const was = isBookmarked(cid); toggleBookmark(cid); toast(was ? 'Bookmark removed' : 'Campaign bookmarked', 'success') }}
             />
           ))}
         </div>

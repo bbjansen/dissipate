@@ -18,9 +18,10 @@ const mockSocket = {
 }
 vi.mock('socket.io-client', () => ({ io: vi.fn(() => mockSocket) }))
 
-vi.mock('react-hot-toast', () => ({ __esModule: true, default: vi.fn() }))
-
-import toast from 'react-hot-toast'
+const mockToast = vi.fn()
+vi.mock('@/shared/components/ToastProvider', () => ({
+  useToast: () => ({ toast: mockToast }),
+}))
 
 describe('campaign_state_reset handler', () => {
   it('calls toast and invalidates all campaign IDs in the payload', async () => {
@@ -39,9 +40,9 @@ describe('campaign_state_reset handler', () => {
 
     act(() => { handlers['campaign_state_reset'](payload) })
 
-    expect(toast).toHaveBeenCalledWith(
+    expect(mockToast).toHaveBeenCalledWith(
       expect.stringContaining('FedRecover model rollback'),
-      expect.objectContaining({ icon: '⚠️' })
+      'warning'
     )
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaign', 'c1'] })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaign', 'c2'] })
