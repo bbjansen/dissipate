@@ -19,6 +19,31 @@ interface ObservationDto {
   is_hypothetical: boolean
 }
 
+/** Raw shape returned by GET /v1/campaigns/:id/observations */
+interface RawObservationRow {
+  observation_id: string
+  platform: string
+  platform_author_id: string
+  text_excerpt: string | null
+  observed_at: string
+  hashtags: string[] | null
+  urls: string[] | null
+  text_hash: string | null
+}
+
+/** Normalise the raw DB row into the shape the component expects */
+function normaliseObservation(row: RawObservationRow): ObservationDto {
+  return {
+    id: row.observation_id,
+    author_pseudonym: row.platform_author_id ?? 'unknown',
+    platform: row.platform,
+    timestamp: row.observed_at,
+    text_excerpt: row.text_excerpt ?? '',
+    coordination_signals: row.hashtags ?? [],
+    is_hypothetical: false,
+  }
+}
+
 interface AnnotationDto {
   id: string
   observation_id: string
@@ -157,7 +182,18 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
 
   const { data: observations = [], isLoading } = useQuery<ObservationDto[]>({
     queryKey: ['campaign-observations', campaignId],
-    queryFn: () => apiClient<ObservationDto[]>(`/v1/campaigns/${campaignId}/observations`),
+    queryFn: async () => {
+      const raw = await apiClient<RawObservationRow[] | ObservationDto[]>(
+        `/v1/campaigns/${campaignId}/observations`,
+      )
+      if (!Array.isArray(raw) || raw.length === 0) return []
+      // Detect raw DB rows by the presence of observation_id
+      const first = raw[0] as Record<string, unknown>
+      if ('observation_id' in first) {
+        return (raw as RawObservationRow[]).map(normaliseObservation)
+      }
+      return raw as ObservationDto[]
+    },
     staleTime: 60_000,
   })
 
@@ -172,6 +208,14 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
   return (
     <section aria-label="Evidence feed" className="space-y-2">
       <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Evidence Feed</h3>
+      {observations.length === 0 && (
+        <div className="flex h-32 flex-col items-center justify-center rounded-lg border border-gray-800 bg-gray-900/50 text-center">
+          <svg className="mb-2 h-6 w-6 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+          <p className="text-sm text-gray-500">No observations linked to this campaign</p>
+        </div>
+      )}
       {observations.map(obs => {
         const platformKey = obs.platform.toLowerCase()
         const borderColor = PLATFORM_HEX_COLORS[platformKey] ?? '#6b7280'

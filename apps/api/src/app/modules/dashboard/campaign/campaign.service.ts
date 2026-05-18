@@ -107,6 +107,12 @@ export class CampaignService {
     return this.repo.findRelatedCampaigns(id, limit);
   }
 
+  async getObservations(id: string, limit = 50) {
+    const campaign = await this.repo.findCampaignById(id);
+    if (!campaign) throw new NotFoundException(`Campaign ${id} not found`);
+    return this.repo.findObservationsForCampaign(id, limit);
+  }
+
   async getGuardianQueue(guardianId: string) {
     return this.repo.findCampaignsAwaitingGuardianVote(guardianId);
   }

@@ -110,6 +110,19 @@ export class CampaignRepository extends BaseRepository {
     return result.rows as unknown as Campaign[];
   }
 
+  async findObservationsForCampaign(campaignId: string, limit = 50) {
+    const result = await this.db.execute(sql`
+      SELECT o.observation_id, o.platform, o.platform_author_id, o.text_excerpt,
+             o.observed_at, o.hashtags, o.urls, o.text_hash
+      FROM campaign_observations co
+      JOIN observations o ON co.observation_id = o.observation_id
+      WHERE co.campaign_id = ${campaignId}
+      ORDER BY o.observed_at DESC
+      LIMIT ${limit}
+    `);
+    return result.rows;
+  }
+
   async findRelatedCampaigns(campaignId: string, limit = 10): Promise<(Campaign & { similarity_score: number })[]> {
     const result = await this.db.execute(sql`
       SELECT c2.*, best.similarity_score

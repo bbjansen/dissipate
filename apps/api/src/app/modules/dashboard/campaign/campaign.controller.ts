@@ -52,6 +52,12 @@ export class CampaignController {
   }
 
   @Public()
+  @Get(':id/observations')
+  getObservations(@Param('id') id: string, @Query('limit') limit?: number) {
+    return this.campaignService.getObservations(id, limit ?? 50);
+  }
+
+  @Public()
   @Get(':id/permalink')
   getPermalink(@Param('id') id: string) {
     return this.permalinkService.getPermalink(id);
