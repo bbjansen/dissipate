@@ -8,6 +8,7 @@ export interface OverviewStats {
   active_collectors: number
   alerts_24h: number
   open_campaigns: number
+  entities?: number
 }
 
 export interface ThroughputPoint {

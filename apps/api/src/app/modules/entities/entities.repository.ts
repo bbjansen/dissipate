@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { sql, eq, and, desc, asc } from 'drizzle-orm';
+import { sql, eq, and } from 'drizzle-orm';
 import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
 import { entities } from '../../../../../../infrastructure/database/schema/entities.schema';
 import { entityMentions } from '../../../../../../infrastructure/database/schema/entities.schema';
