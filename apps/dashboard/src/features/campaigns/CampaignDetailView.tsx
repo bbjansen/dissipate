@@ -14,6 +14,7 @@ import type { BotScoreData } from './BotScoreBreakdownPanel'
 import { CoordinationNetworkGraph } from '@/features/network/CoordinationNetworkGraph'
 import { GuardianWorkflowPanel } from '@/features/guardian/GuardianWorkflowPanel'
 import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
+import { CampaignNotesPanel } from './CampaignNotesPanel'
 import { useAuth } from '@/shared/hooks/useAuth.hook'
 import { StatusBadge } from '@/shared/components/StatusBadge'
 import {
@@ -190,6 +191,9 @@ export default function CampaignDetailView() {
           />
         )}
       </div>
+
+      {/* Investigation notes */}
+      <CampaignNotesPanel campaignId={id} />
     </div>
   )
 }
