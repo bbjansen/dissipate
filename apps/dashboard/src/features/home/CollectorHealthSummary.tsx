@@ -1,12 +1,13 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { PieChart, Pie, Cell } from 'recharts'
 import clsx from 'clsx'
 import { useCollectorHealth, type CollectorHealthBucket } from './hooks/useStats'
 
 const TIER_CONFIG: Record<
   string,
-  { barColor: string; textColor: string; bgColor: string; dotColor: string; badgeColor: string }
+  { barColor: string; textColor: string; bgColor: string; dotColor: string; badgeColor: string; hex: string }
 > = {
   trusted: {
     barColor: 'bg-emerald-500',
@@ -14,6 +15,7 @@ const TIER_CONFIG: Record<
     bgColor: 'bg-emerald-500/10',
     dotColor: 'bg-emerald-400',
     badgeColor: 'bg-emerald-500/20 text-emerald-400 ring-emerald-500/30',
+    hex: '#10b981',
   },
   verified: {
     barColor: 'bg-cyan-500',
@@ -21,6 +23,7 @@ const TIER_CONFIG: Record<
     bgColor: 'bg-cyan-500/10',
     dotColor: 'bg-cyan-400',
     badgeColor: 'bg-cyan-500/20 text-cyan-400 ring-cyan-500/30',
+    hex: '#06b6d4',
   },
   unverified: {
     barColor: 'bg-amber-500',
@@ -28,6 +31,7 @@ const TIER_CONFIG: Record<
     bgColor: 'bg-amber-500/10',
     dotColor: 'bg-amber-400',
     badgeColor: 'bg-amber-500/20 text-amber-400 ring-amber-500/30',
+    hex: '#f59e0b',
   },
   probation: {
     barColor: 'bg-red-500',
@@ -35,6 +39,7 @@ const TIER_CONFIG: Record<
     bgColor: 'bg-red-500/10',
     dotColor: 'bg-red-400',
     badgeColor: 'bg-red-500/20 text-red-400 ring-red-500/30',
+    hex: '#ef4444',
   },
 }
 
@@ -44,6 +49,7 @@ const DEFAULT_TIER = {
   bgColor: 'bg-gray-600/10',
   dotColor: 'bg-gray-400',
   badgeColor: 'bg-gray-600/20 text-gray-400 ring-gray-500/30',
+  hex: '#4b5563',
 }
 
 function TierBar({
@@ -61,11 +67,11 @@ function TierBar({
   }, [])
 
   if (total === 0) {
-    return <div className="h-2 rounded-full bg-gray-800/60" />
+    return <div className="h-2 rounded-full bg-surface-secondary/60" />
   }
 
   return (
-    <div className="flex h-2 overflow-hidden rounded-full bg-gray-800/60">
+    <div className="flex h-2 overflow-hidden rounded-full bg-surface-secondary/60">
       {buckets.map((b, i) => {
         const pct = (b.count / total) * 100
         if (pct === 0) return null
@@ -99,7 +105,7 @@ function TrustScoreGauge({
   const pct = Math.round(score * 100)
   return (
     <div className="flex items-center gap-2">
-      <div className="h-1.5 flex-1 rounded-full bg-gray-800/60 overflow-hidden">
+      <div className="h-1.5 flex-1 rounded-full bg-surface-secondary/60 overflow-hidden">
         <div
           className={clsx('h-full rounded-full transition-all ease-out', tier.barColor)}
           style={{
@@ -118,10 +124,8 @@ function TrustScoreGauge({
 
 function SingleCollectorCard({
   bucket,
-  panelHeader,
 }: {
   bucket: CollectorHealthBucket
-  panelHeader: React.ReactNode
 }) {
   const [animated, setAnimated] = useState(false)
   const tier = TIER_CONFIG[bucket.trust_tier] ?? DEFAULT_TIER
@@ -133,8 +137,7 @@ function SingleCollectorCard({
 
   return (
     <div className="">
-      <div className="flex items-center justify-between">
-        {panelHeader}
+      <div className="flex items-center justify-end">
         <span
           className={clsx(
             'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ring-1 ring-inset',
@@ -156,15 +159,15 @@ function SingleCollectorCard({
           <span className={clsx('font-mono text-lg font-bold tabular-nums', tier.textColor)}>
             {bucket.count}
           </span>
-          <span className="text-[10px] text-gray-500">
+          <span className="text-[10px] text-content-muted">
             collector{bucket.count !== 1 ? 's' : ''}
           </span>
         </div>
 
-        <div className="h-6 w-px bg-gray-800" />
+        <div className="h-6 w-px bg-surface-secondary" />
 
         <div className="flex-1">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-gray-500">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-content-muted">
             Trust Score
           </span>
           <TrustScoreGauge score={bucket.avg_trust_score} tier={tier} animated={animated} />
@@ -174,14 +177,40 @@ function SingleCollectorCard({
   )
 }
 
+function TierRingGauge({ value, total, hex }: { value: number; total: number; hex: string }) {
+  const pct = total > 0 ? value / total : 0
+  const data = [
+    { name: 'value', v: pct },
+    { name: 'rest', v: 1 - pct },
+  ]
+  return (
+    <PieChart width={40} height={40}>
+      <Pie
+        data={data}
+        cx={20}
+        cy={20}
+        innerRadius={14}
+        outerRadius={18}
+        dataKey="v"
+        startAngle={90}
+        endAngle={-270}
+        stroke="none"
+        isAnimationActive
+        animationDuration={800}
+      >
+        <Cell fill={hex} />
+        <Cell fill="#1f2937" />
+      </Pie>
+    </PieChart>
+  )
+}
+
 function AnimatedTierCards({
   data,
   total,
-  panelHeader,
 }: {
   data: CollectorHealthBucket[]
   total: number
-  panelHeader: React.ReactNode
 }) {
   const [animated, setAnimated] = useState(false)
 
@@ -192,9 +221,8 @@ function AnimatedTierCards({
 
   return (
     <div className="">
-      <div className="flex items-center justify-between">
-        {panelHeader}
-        <span className="font-mono text-xs text-gray-500">
+      <div className="flex items-center justify-end">
+        <span className="font-mono text-xs text-content-muted">
           {total} active
         </span>
       </div>
@@ -213,7 +241,6 @@ function AnimatedTierCards({
               key={b.trust_tier}
               className={clsx(
                 'rounded-lg bg-white/[0.02] px-3 py-2 transition-all ease-out',
-                '',
                 animated ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0',
               )}
               style={{
@@ -231,18 +258,21 @@ function AnimatedTierCards({
                   {b.trust_tier}
                 </span>
               </div>
-              <div className="mt-1.5 flex items-baseline gap-1.5">
-                <span
-                  className={clsx(
-                    'font-mono text-lg font-bold tabular-nums',
-                    tier.textColor,
-                  )}
-                >
-                  {b.count}
-                </span>
-                <span className="text-[10px] font-mono text-gray-600">
-                  {pct}%
-                </span>
+              <div className="mt-1.5 flex items-center gap-1">
+                <TierRingGauge value={b.count} total={total} hex={tier.hex} />
+                <div className="flex items-baseline gap-1.5">
+                  <span
+                    className={clsx(
+                      'font-mono text-lg font-bold tabular-nums',
+                      tier.textColor,
+                    )}
+                  >
+                    {b.count}
+                  </span>
+                  <span className="text-[10px] font-mono text-content-muted">
+                    {pct}%
+                  </span>
+                </div>
               </div>
               <div className="mt-1">
                 <TrustScoreGauge score={b.avg_trust_score} tier={tier} animated={animated} />
@@ -258,13 +288,10 @@ function AnimatedTierCards({
 export function CollectorHealthSummary() {
   const { data, isLoading, isError } = useCollectorHealth()
 
-  const panelHeader = null
-
   if (isLoading) {
     return (
       <div className="">
-        {panelHeader}
-        <div className="mt-3 h-2 animate-pulse rounded-full bg-gray-800/50" />
+        <div className="mt-3 h-2 animate-pulse rounded-full bg-surface-secondary/50" />
       </div>
     )
   }
@@ -272,7 +299,6 @@ export function CollectorHealthSummary() {
   if (isError || !data) {
     return (
       <div className="">
-        {panelHeader}
         <p className="mt-2 text-xs text-red-400 font-mono">
           OFFLINE -- Failed to load collector data
         </p>
@@ -284,10 +310,10 @@ export function CollectorHealthSummary() {
   const isSingleTier = data.length === 1
 
   if (isSingleTier) {
-    return <SingleCollectorCard bucket={data[0]} panelHeader={panelHeader} />
+    return <SingleCollectorCard bucket={data[0]} />
   }
 
   return (
-    <AnimatedTierCards data={data} total={total} panelHeader={panelHeader} />
+    <AnimatedTierCards data={data} total={total} />
   )
 }

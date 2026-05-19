@@ -154,7 +154,7 @@ export function ReportScheduleManager() {
     <div className="rounded-xl border border-gray-800/60 bg-gray-900/50 p-5">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-gray-100 uppercase tracking-wider">
+          <h2 className="text-xs font-semibold text-gray-100 uppercase tracking-wider">
             Scheduled Reports
           </h2>
           <p className="mt-0.5 text-xs text-gray-500">
@@ -186,7 +186,7 @@ export function ReportScheduleManager() {
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                 placeholder="Weekly Executive Summary"
-                className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-sm text-gray-200 placeholder-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-xs text-gray-200 placeholder-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
               />
             </div>
             <div>
@@ -194,7 +194,7 @@ export function ReportScheduleManager() {
               <select
                 value={form.template}
                 onChange={(e) => setForm((f) => ({ ...f, template: e.target.value }))}
-                className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-xs text-gray-200 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
               >
                 {TEMPLATES.map((t) => (
                   <option key={t.value} value={t.value}>
@@ -208,7 +208,7 @@ export function ReportScheduleManager() {
               <select
                 value={form.schedulePreset}
                 onChange={(e) => setForm((f) => ({ ...f, schedulePreset: e.target.value }))}
-                className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-xs text-gray-200 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
               >
                 {SCHEDULE_PRESETS.map((p) => (
                   <option key={p.value} value={p.value}>
@@ -227,7 +227,7 @@ export function ReportScheduleManager() {
                   value={form.customCron}
                   onChange={(e) => setForm((f) => ({ ...f, customCron: e.target.value }))}
                   placeholder="0 9 * * 1"
-                  className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-sm text-gray-200 placeholder-gray-600 font-mono focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                  className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-xs text-gray-200 placeholder-gray-600 font-mono focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
                 />
               </div>
             )}
@@ -275,14 +275,14 @@ export function ReportScheduleManager() {
           <svg className="mb-3 h-10 w-10 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <p className="text-sm text-gray-500">No scheduled reports configured</p>
+          <p className="text-xs text-gray-500">No scheduled reports configured</p>
           <p className="mt-1 text-xs text-gray-600">
             Create a schedule to automate report generation
           </p>
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-gray-800/60 text-xs font-medium uppercase tracking-wider text-gray-500">
                 <th className="pb-2 pr-4">Name</th>
@@ -331,7 +331,7 @@ export function ReportScheduleManager() {
                     <div className="flex items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100">
                       <button
                         onClick={() => handleEdit(s)}
-                        className="rounded px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-800 hover:text-gray-200"
+                        className="rounded px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-gray-200"
                         title="Edit schedule"
                       >
                         Edit
@@ -347,7 +347,7 @@ export function ReportScheduleManager() {
                           </button>
                           <button
                             onClick={() => setConfirmDeleteId(null)}
-                            className="rounded px-2 py-1 text-xs text-gray-500 transition-colors hover:bg-gray-800"
+                            className="rounded px-2 py-1 text-xs text-gray-500 transition-colors hover:bg-white/[0.04]"
                           >
                             Cancel
                           </button>
@@ -355,7 +355,7 @@ export function ReportScheduleManager() {
                       ) : (
                         <button
                           onClick={() => setConfirmDeleteId(s.id)}
-                          className="rounded px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-800 hover:text-red-400"
+                          className="rounded px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-red-400"
                           title="Delete schedule"
                         >
                           Delete

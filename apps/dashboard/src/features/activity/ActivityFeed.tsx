@@ -63,7 +63,7 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
 
   return (
     <div className={clsx(
-      'group rounded-lg border-l-[3px] bg-gray-800/30 px-3 py-2.5 transition-all hover:bg-white/[0.04]',
+      'group rounded-lg border-l-[3px] bg-surface-card px-3 py-2.5 transition-all hover:bg-white/[0.04]',
       cat.border,
       isInteresting && 'ring-1 ring-white/5'
     )}>
@@ -89,7 +89,7 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
           {emotion !== 'neutral' ? label(emotion) : ''}
         </span>
 
-        <span className="ml-auto text-[10px] font-mono text-gray-600 tabular-nums">
+        <span className="ml-auto text-[10px] font-mono text-content-muted tabular-nums">
           {timeAgo(item.llm_enriched_at)} ago
         </span>
       </div>
@@ -114,7 +114,7 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
             </p>
           ))}
           {claims.length > 2 && (
-            <span className="text-[10px] text-gray-600">+{claims.length - 2} more</span>
+            <span className="text-[10px] text-content-muted">+{claims.length - 2} more</span>
           )}
         </div>
       )}
@@ -145,7 +145,7 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
           </span>
         )}
 
-        <span className="ml-auto shrink-0 rounded bg-gray-700/40 px-1.5 py-0.5 text-[9px] font-mono text-gray-600">
+        <span className="ml-auto shrink-0 rounded bg-surface-secondary/40 px-1.5 py-0.5 text-[9px] font-mono text-content-muted">
           {item.llm_provider?.replace('MultiProvider(triage=5, full=6)', 'multi') ?? '?'}
         </span>
       </div>
@@ -172,7 +172,7 @@ export function ActivityFeed() {
     return (
       <div className="space-y-2">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-20 animate-pulse rounded-lg bg-gray-800/40" />
+          <div key={i} className="h-20 animate-pulse rounded-lg bg-surface-secondary/40" />
         ))}
       </div>
     )
@@ -190,13 +190,13 @@ export function ActivityFeed() {
     return (
       <div className="flex items-center justify-center py-16">
         <div className="text-center">
-          <div className="mx-auto mb-3 h-10 w-10 rounded-full bg-gray-800 flex items-center justify-center">
-            <svg className="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+          <div className="mx-auto mb-3 h-10 w-10 rounded-full bg-surface-secondary flex items-center justify-center">
+            <svg className="h-5 w-5 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
             </svg>
           </div>
-          <p className="text-xs text-gray-500">Waiting for enrichment findings</p>
-          <p className="mt-1 text-[10px] text-gray-700">Browse social media to capture observations</p>
+          <p className="text-xs text-content-muted">Waiting for enrichment findings</p>
+          <p className="mt-1 text-[10px] text-content-muted">Browse social media to capture observations</p>
         </div>
       </div>
     )

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import React, { useMemo } from 'react'
 import {
   AreaChart,
   Area,
@@ -179,8 +179,8 @@ function TacticHeatmap({ items }: { items: ActivityFeedItem[] }) {
         ))}
         {/* data rows */}
         {tactics.map((row, r) => (
-          <>
-            <div key={`lbl-${row}`} className="text-[9px] text-gray-400 truncate pr-1 flex items-center" title={row}>
+          <React.Fragment key={`row-${row}`}>
+            <div className="text-[9px] text-gray-400 truncate pr-1 flex items-center" title={row}>
               {row.replace(/_/g, ' ')}
             </div>
             {tactics.map((_, c) => (
@@ -193,7 +193,7 @@ function TacticHeatmap({ items }: { items: ActivityFeedItem[] }) {
                 {matrix[r][c] > 0 ? matrix[r][c] : ''}
               </div>
             ))}
-          </>
+          </React.Fragment>
         ))}
       </div>
     </div>

@@ -34,6 +34,20 @@ export const ALERTS_PANELS: PanelDefinition[] = [
     category: 'Controls',
     icon: 'M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 01-.659 1.591l-5.432 5.432a2.25 2.25 0 00-.659 1.591v2.927a2.25 2.25 0 01-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 00-.659-1.591L3.659 7.409A2.25 2.25 0 013 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0112 3z',
   },
+  {
+    id: 'alert-response',
+    title: 'Response Tracker',
+    description: 'Average response times from creation to acknowledgment over 7 days',
+    category: 'Overview',
+    icon: 'M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z',
+  },
+  {
+    id: 'alert-geographic',
+    title: 'Geographic Breakdown',
+    description: 'Alert distribution by geographic region',
+    category: 'Overview',
+    icon: 'M20.893 13.393l-1.135-1.135a2.252 2.252 0 01-.421-.585l-1.08-2.16a.414.414 0 00-.663-.107.827.827 0 01-.812.21l-1.273-.363a.89.89 0 00-.738 1.595l.587.39c.59.395.674 1.23.172 1.732l-.2.2c-.212.212-.33.498-.33.796v.41c0 .409-.11.809-.32 1.158l-1.315 2.191a2.11 2.11 0 01-1.81 1.025 1.055 1.055 0 01-1.055-1.055v-1.172c0-.92-.56-1.747-1.414-2.089l-.655-.261a2.25 2.25 0 01-1.383-2.46l.007-.042a2.25 2.25 0 01.29-.787l.09-.15a2.25 2.25 0 012.37-1.048l1.178.236a1.125 1.125 0 001.302-.795l.208-.73a1.125 1.125 0 00-.578-1.315l-.665-.332-.091.091a2.25 2.25 0 01-1.591.659h-.18c-.249 0-.487.1-.662.274a.931.931 0 01-1.458-1.137l1.411-2.353a2.25 2.25 0 00.286-.76m11.928 9.869A9 9 0 008.965 3.525m11.928 9.868A9 9 0 118.965 3.525',
+  },
 ]
 
 // ---------------------------------------------------------------------------
@@ -78,7 +92,7 @@ export function buildAlertsPreset(api: DockviewApi, presetKey: string) {
   }
 }
 
-// -- Monitor: Feed 60% left + timeline right, stats tabbed with timeline
+// -- Monitor: Feed 60% left + timeline right, stats tabbed with timeline, response + geo below
 function buildMonitor(api: DockviewApi) {
   const feed = api.addPanel({
     id: 'alert-feed',
@@ -99,6 +113,20 @@ function buildMonitor(api: DockviewApi) {
     title: 'Alert Stats',
     position: { referencePanel: timeline, direction: 'within' },
     inactive: true,
+  })
+
+  const response = api.addPanel({
+    id: 'alert-response',
+    component: 'alert-response',
+    title: 'Response Tracker',
+    position: { referencePanel: timeline, direction: 'below' },
+  })
+
+  api.addPanel({
+    id: 'alert-geographic',
+    component: 'alert-geographic',
+    title: 'Geographic Breakdown',
+    position: { referencePanel: response, direction: 'right' },
   })
 }
 
@@ -125,7 +153,7 @@ function buildTriage(api: DockviewApi) {
   })
 }
 
-// -- Overview: Stats + timeline top, feed bottom
+// -- Overview: Stats + timeline top, response + geo middle, feed bottom
 function buildOverview(api: DockviewApi) {
   const stats = api.addPanel({
     id: 'alert-stats',
@@ -140,10 +168,24 @@ function buildOverview(api: DockviewApi) {
     position: { referencePanel: stats, direction: 'right' },
   })
 
+  const response = api.addPanel({
+    id: 'alert-response',
+    component: 'alert-response',
+    title: 'Response Tracker',
+    position: { referencePanel: stats, direction: 'below' },
+  })
+
+  api.addPanel({
+    id: 'alert-geographic',
+    component: 'alert-geographic',
+    title: 'Geographic Breakdown',
+    position: { referencePanel: response, direction: 'right' },
+  })
+
   api.addPanel({
     id: 'alert-feed',
     component: 'alert-feed',
     title: 'Alert Feed',
-    position: { referencePanel: stats, direction: 'below' },
+    position: { referencePanel: response, direction: 'below' },
   })
 }

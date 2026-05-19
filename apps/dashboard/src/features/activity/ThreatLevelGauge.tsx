@@ -65,7 +65,7 @@ export function ThreatLevelGauge({ items }: Props) {
             }}
           >
             {seg.pct >= 8 && (
-              <span className="text-[9px] font-bold text-white/90">
+              <span className="text-[9px] font-bold text-gray-100/90">
                 {seg.pct}%
               </span>
             )}
@@ -76,7 +76,7 @@ export function ThreatLevelGauge({ items }: Props) {
       {/* Legend rows */}
       <div className="flex flex-col gap-1.5">
         {segments.map((seg) => (
-          <div key={seg.key} className="flex items-center gap-2 text-xs">
+          <div key={seg.key} className="flex items-center gap-2">
             <span
               className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
               style={{ backgroundColor: seg.config.color }}

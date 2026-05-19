@@ -15,7 +15,8 @@ export function ConfidenceBar({ value }: Props) {
         aria-valuenow={pct}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="h-1.5 w-24 overflow-hidden rounded-full bg-gray-800"
+        className="h-px w-24 overflow-hidden rounded-full bg-gray-800"
+        style={{ height: '1.5px' }}
       >
         <div className={`h-full rounded-full transition-all duration-300 ${color}`} style={{ width: `${pct}%` }} />
       </div>

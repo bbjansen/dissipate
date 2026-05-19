@@ -185,7 +185,7 @@ export interface NetworkContextValue {
   earliestTimestamp: Date | null
 
   // Graph ref
-  graphHandleRef: RefObject<GlobalNetworkGraphHandle | null>
+  graphHandleRef: RefObject<GlobalNetworkGraphHandle>
 
   // Interaction handlers
   handleClusterSelect: (nodeIds: Set<string> | null) => void

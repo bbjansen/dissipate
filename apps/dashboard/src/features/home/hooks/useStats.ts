@@ -86,7 +86,7 @@ export interface ActivityFeedItem {
   manipulation_tactics: string[] | null
   threat_actor_type: string | null
   threat_level: string | null
-  geographic_signals: string[] | null
+  geographic_signals: string | string[] | null
   subculture_indicators: string[] | null
   key_claims: string[] | null
   extracted_entities: Record<string, unknown>[] | null

@@ -24,18 +24,6 @@ const STAGES: Stage[] = [
   { id: 'campaign_linked',  label: 'Campaign-Linked',  color: 'border-amber-500/60',  bgColor: 'bg-amber-500/5',    textColor: 'text-amber-400',   highlighted: true },
 ]
 
-/* ── category badge colors (matching existing palette) ────── */
-
-const CATEGORY_BADGE: Record<string, string> = {
-  social_unrest:      'bg-red-500/15 text-red-400 ring-red-500/20',
-  election_integrity: 'bg-orange-500/15 text-orange-400 ring-orange-500/20',
-  health:             'bg-blue-500/15 text-blue-400 ring-blue-500/20',
-  economic:           'bg-yellow-500/15 text-yellow-400 ring-yellow-500/20',
-  military:           'bg-emerald-500/15 text-emerald-400 ring-emerald-500/20',
-  immigration:        'bg-violet-500/15 text-violet-400 ring-violet-500/20',
-  other:              'bg-gray-700/40 text-gray-400 ring-gray-600/20',
-}
-
 const CATEGORY_BORDER: Record<string, string> = {
   social_unrest:      'border-l-red-500',
   election_integrity: 'border-l-orange-500',

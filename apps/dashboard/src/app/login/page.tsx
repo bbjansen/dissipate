@@ -55,10 +55,10 @@ export default function LoginPage() {
       <div className="relative z-10 w-full max-w-sm space-y-8 px-4">
         {/* Wordmark */}
         <div className="text-center">
-          <h1 className="text-3xl font-black tracking-[0.25em] text-white">
+          <h1 className="text-sm font-black tracking-[0.25em] text-gray-200">
             DISSIPATE
           </h1>
-          <p className="mt-2 text-sm font-medium tracking-wide text-gray-500">
+          <p className="mt-2 text-xs font-medium tracking-wide text-gray-500">
             CIB Detection Platform
           </p>
         </div>
@@ -74,7 +74,7 @@ export default function LoginPage() {
               <svg className="mt-0.5 h-4 w-4 shrink-0 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
               </svg>
-              <p className="text-sm text-red-300">{form.error}</p>
+              <p className="text-xs text-red-300">{form.error}</p>
             </div>
           )}
 
@@ -89,7 +89,7 @@ export default function LoginPage() {
               autoComplete="email"
               value={form.email}
               onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-              className="w-full rounded-lg border border-gray-700/50 bg-gray-800/70 px-3.5 py-2.5 text-sm text-white placeholder-gray-600 transition-colors focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+              className="w-full rounded-lg border border-gray-700/50 bg-gray-800/70 px-3.5 py-2.5 text-xs text-gray-200 placeholder-gray-600 transition-colors focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
               placeholder="analyst@agency.gov"
             />
             {fieldErrors.email && <p className="text-xs text-red-400">{fieldErrors.email}</p>}
@@ -106,7 +106,7 @@ export default function LoginPage() {
               autoComplete="current-password"
               value={form.password}
               onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
-              className="w-full rounded-lg border border-gray-700/50 bg-gray-800/70 px-3.5 py-2.5 text-sm text-white placeholder-gray-600 transition-colors focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+              className="w-full rounded-lg border border-gray-700/50 bg-gray-800/70 px-3.5 py-2.5 text-xs text-gray-200 placeholder-gray-600 transition-colors focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
               placeholder="Enter password"
             />
             {fieldErrors.password && <p className="text-xs text-red-400">{fieldErrors.password}</p>}
@@ -116,7 +116,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={form.loading}
-            className="w-full rounded-lg bg-cyan-600 py-2.5 text-sm font-bold tracking-wide text-white transition-all hover:bg-cyan-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-lg bg-cyan-600 py-2.5 text-xs font-bold tracking-wide text-white transition-all hover:bg-cyan-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {form.loading ? (
               <span className="flex items-center justify-center gap-2">

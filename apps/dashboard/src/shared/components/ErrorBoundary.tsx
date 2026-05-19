@@ -25,7 +25,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       if (this.props.fallback) return this.props.fallback
       return (
-        <div className="rounded-lg border border-red-800 bg-red-950 p-4 text-sm text-red-300">
+        <div className="rounded-lg border border-red-800 bg-red-950 p-4 text-xs text-red-300">
           <p className="font-semibold">Something went wrong</p>
           <p className="mt-1 text-xs opacity-75">{this.state.error?.message}</p>
           <button

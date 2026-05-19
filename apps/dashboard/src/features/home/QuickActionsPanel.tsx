@@ -83,7 +83,7 @@ export function QuickActionsPanel() {
                   />
                 </svg>
                 {isLoading ? (
-                  <span className="h-4 w-6 animate-pulse rounded bg-gray-700" />
+                  <span className="h-4 w-6 animate-pulse rounded bg-surface-secondary" />
                 ) : (
                   <span
                     className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-mono font-bold ${action.badgeBg}`}
@@ -92,7 +92,7 @@ export function QuickActionsPanel() {
                   </span>
                 )}
               </div>
-              <span className="text-[11px] font-medium text-gray-400 group-hover:text-gray-300 text-center leading-tight">
+              <span className="text-[11px] font-medium text-content-secondary group-hover:text-content text-center leading-tight">
                 {action.label}
               </span>
             </Link>

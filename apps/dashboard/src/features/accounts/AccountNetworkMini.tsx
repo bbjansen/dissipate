@@ -125,7 +125,7 @@ export function AccountNetworkMini({ accountId, automationScore }: Props) {
   }
 
   if (!edges || edges.length === 0) {
-    return <p className="text-sm text-gray-500">No edges found for this account.</p>
+    return <p className="text-xs text-gray-500">No edges found for this account.</p>
   }
 
   return (

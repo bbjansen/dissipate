@@ -52,7 +52,7 @@ export function EntityDetailProvider({ entityId, children }: ProviderProps) {
     useEntityAccounts(entityId)
 
   const typeColor = useMemo(() => {
-    const t = entity?.type ?? entity?.entity_type
+    const t = entity?.entity_type ?? entity?.type
     return (t ? ENTITY_TYPE_COLORS[t] : undefined) ?? '#6b7280'
   }, [entity])
 

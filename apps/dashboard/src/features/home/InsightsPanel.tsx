@@ -35,7 +35,7 @@ function formatLabel(s: string): string {
 function TrendArrow({ trend }: { trend: 'up' | 'down' | 'neutral' }) {
   if (trend === 'neutral') {
     return (
-      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gray-800 text-gray-500">
+      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-surface-secondary text-content-muted">
         <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
         </svg>
@@ -180,49 +180,74 @@ export function InsightsPanel() {
           {Array.from({ length: 5 }).map((_, i) => (
             <div
               key={i}
-              className="h-24 animate-pulse rounded-lg bg-gray-800/50"
+              className="h-24 animate-pulse rounded-lg bg-surface-secondary/50"
               style={{ animationDelay: `${i * 100}ms` }}
             />
           ))}
         </div>
       ) : insights.length === 0 ? (
-        <div className="flex h-24 items-center justify-center text-xs text-gray-600">
+        <div className="flex h-24 items-center justify-center text-xs text-content-muted">
           No insight data available
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
-          {insights.map(insight => (
-            <div
-              key={insight.id}
-              className="group relative flex flex-col gap-2 rounded-lg bg-white/[0.02] p-3 transition-all hover:bg-white/[0.04]"
-            >
-              <div className="flex items-center justify-between">
-                <div className={`flex h-7 w-7 items-center justify-center rounded-lg ${insight.bgColor}`}>
-                  <svg
-                    className={`h-3.5 w-3.5 ${insight.iconColor}`}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.5}
-                    viewBox="0 0 24 24"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d={insight.icon} />
-                  </svg>
+          {(() => {
+            const numericValues = insights.map(ins => {
+              const n = parseFloat(ins.value.replace(/[^0-9.]/g, ''))
+              return isNaN(n) ? 0 : n
+            })
+            const maxVal = Math.max(...numericValues, 1)
+            return insights.map((insight, idx) => {
+              const barFraction = numericValues[idx] / maxVal
+              return (
+                <div
+                  key={insight.id}
+                  className="group relative flex flex-col gap-2 rounded-lg bg-white/[0.02] p-3 transition-all hover:bg-white/[0.04]"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className={`flex h-7 w-7 items-center justify-center rounded-lg ${insight.bgColor}`}>
+                      <svg
+                        className={`h-3.5 w-3.5 ${insight.iconColor}`}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={1.5}
+                        viewBox="0 0 24 24"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d={insight.icon} />
+                      </svg>
+                    </div>
+                    <TrendArrow trend={insight.trend} />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="block font-mono text-lg font-bold text-content leading-tight">
+                        {insight.value}
+                      </span>
+                      <div
+                        className="h-[3px] rounded-full transition-all duration-700 ease-out"
+                        style={{
+                          width: `${Math.round(barFraction * 60)}px`,
+                          maxWidth: '60px',
+                          backgroundColor: insight.iconColor === 'text-red-400' ? '#ef4444'
+                            : insight.iconColor === 'text-violet-400' ? '#8b5cf6'
+                            : insight.iconColor === 'text-cyan-400' ? '#06b6d4'
+                            : insight.iconColor === 'text-amber-400' ? '#f59e0b'
+                            : insight.iconColor === 'text-orange-400' ? '#f97316'
+                            : '#6b7280',
+                        }}
+                      />
+                    </div>
+                    <span className="block text-[10px] font-medium uppercase tracking-wider text-content-muted mt-0.5">
+                      {insight.label}
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-content-muted leading-tight">
+                    {insight.detail}
+                  </span>
                 </div>
-                <TrendArrow trend={insight.trend} />
-              </div>
-              <div>
-                <span className="block font-mono text-lg font-bold text-gray-200 leading-tight">
-                  {insight.value}
-                </span>
-                <span className="block text-[10px] font-medium uppercase tracking-wider text-gray-500 mt-0.5">
-                  {insight.label}
-                </span>
-              </div>
-              <span className="text-[10px] text-gray-600 leading-tight">
-                {insight.detail}
-              </span>
-            </div>
-          ))}
+              )
+            })
+          })()}
         </div>
       )}
     </section>

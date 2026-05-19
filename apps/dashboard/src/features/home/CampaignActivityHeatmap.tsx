@@ -18,7 +18,7 @@ const HOURS = 24
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 function getIntensityClass(count: number, max: number): string {
-  if (count === 0) return 'bg-gray-800/40'
+  if (count === 0) return 'bg-surface-secondary/40'
   const ratio = count / max
   if (ratio >= 0.75) return 'bg-cyan-400'
   if (ratio >= 0.5) return 'bg-cyan-500/80'
@@ -151,11 +151,11 @@ export function CampaignActivityHeatmap() {
   const panelHeader = (
     <div className="mb-2 flex items-center justify-end shrink-0">
       <div className="flex items-center gap-1.5">
-        <span className="text-[10px] text-gray-600">Less</span>
-        {['bg-gray-800/40', 'bg-cyan-700/40', 'bg-cyan-600/60', 'bg-cyan-500/80', 'bg-cyan-400'].map((cls, i) => (
+        <span className="text-[10px] text-content-muted">Less</span>
+        {['bg-surface-secondary/40', 'bg-cyan-700/40', 'bg-cyan-600/60', 'bg-cyan-500/80', 'bg-cyan-400'].map((cls, i) => (
           <span key={i} className={`inline-block h-2 w-2 rounded-sm ${cls}`} />
         ))}
-        <span className="text-[10px] text-gray-600">More</span>
+        <span className="text-[10px] text-content-muted">More</span>
       </div>
     </div>
   )
@@ -164,7 +164,7 @@ export function CampaignActivityHeatmap() {
     return (
       <div>
         {panelHeader}
-        <div className="h-48 animate-pulse rounded bg-gray-800/50" />
+        <div className="h-48 animate-pulse rounded bg-surface-secondary/50" />
       </div>
     )
   }
@@ -196,7 +196,7 @@ export function CampaignActivityHeatmap() {
                 className="flex-1 text-center"
               >
                 {hourLabels.includes(h) && (
-                  <span className="text-[9px] font-mono text-gray-600">
+                  <span className="text-[9px] font-mono text-content-muted">
                     {String(h).padStart(2, '0')}
                   </span>
                 )}
@@ -209,7 +209,7 @@ export function CampaignActivityHeatmap() {
         {grid.map((row, dayIdx) => (
           <div key={dayIdx} className="flex items-center gap-0">
             <div className="w-20 shrink-0 pr-2 text-right">
-              <span className="text-[10px] font-mono text-gray-500">
+              <span className="text-[10px] font-mono text-content-muted">
                 {dayLabels[dayIdx]}
               </span>
             </div>
@@ -238,13 +238,13 @@ export function CampaignActivityHeatmap() {
         {/* Tooltip */}
         {tooltip && (
           <div
-            className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full rounded-md border border-gray-700 bg-gray-800 px-3 py-2 shadow-xl"
+            className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full rounded-md border border-border bg-surface-secondary px-3 py-2 shadow-xl"
             style={{ left: tooltip.x, top: tooltip.y - 8 }}
           >
-            <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500">
+            <p className="text-[10px] font-mono uppercase tracking-wider text-content-muted">
               {tooltip.day} at {String(tooltip.hour).padStart(2, '0')}:00
             </p>
-            <p className="mt-0.5 text-xs font-bold font-mono text-cyan-400">
+            <p className="mt-0.5 text-xs font-bold font-mono text-accent">
               {tooltip.count} observation{tooltip.count !== 1 ? 's' : ''}
             </p>
           </div>

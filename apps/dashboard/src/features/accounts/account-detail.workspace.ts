@@ -76,6 +76,69 @@ export const ACCOUNT_DETAIL_PANELS: PanelDefinition[] = [
     category: 'Network',
     icon: 'M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9',
   },
+  {
+    id: 'demographic-profile',
+    title: 'Demographic Profile',
+    description: 'Aggregated demographic signals from account observations',
+    category: 'Analysis',
+    icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
+  },
+  {
+    id: 'behavior-fingerprint',
+    title: 'Behavior Fingerprint',
+    description: 'Radar chart of behavioral scores and activity metrics',
+    category: 'Analysis',
+    icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+  },
+  {
+    id: 'narrative-breakdown',
+    title: 'Narrative Breakdown',
+    description: 'Distribution of narrative categories across observations',
+    category: 'Analysis',
+    icon: 'M3 4h18M3 8h18M3 12h12M3 16h8',
+  },
+  {
+    id: 'tactic-usage',
+    title: 'Tactic Usage',
+    description: 'Top manipulation tactics used in account observations',
+    category: 'Analysis',
+    icon: 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
+  },
+  {
+    id: 'language-profile',
+    title: 'Language Profile',
+    description: 'Top languages used across account observations',
+    category: 'Deep Analysis',
+    icon: 'M10.5 21l5.25-11.25L21 21m-9-3h7.5M3 5.621a48.474 48.474 0 016-.371m0 0c1.12 0 2.233.038 3.334.114M9 5.25V3m3.334 2.364C13.18 5.567 14.057 6 15 6.75m0 0l3 3m-3-3l-3 3',
+  },
+  {
+    id: 'hashtag-cloud',
+    title: 'Hashtag Cloud',
+    description: 'Frequency-weighted cloud of hashtags from observations',
+    category: 'Deep Analysis',
+    icon: 'M5.25 8.25h15m-16.5 7.5h15m-1.8-13.5l-3.9 19.5m-2.1-19.5l-3.9 19.5',
+  },
+  {
+    id: 'engagement-chart',
+    title: 'Engagement Chart',
+    description: 'Multi-line engagement metrics over time (likes, reposts, replies, quotes, views)',
+    category: 'Deep Analysis',
+    icon: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z',
+  },
+  {
+    id: 'coordination-network',
+    title: 'Coordination Network',
+    description: 'Top coordinated neighbor accounts by edge weight',
+    category: 'Deep Analysis',
+    icon: 'M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5',
+  },
+  {
+    id: 'risk-timeline',
+    title: 'Risk Timeline',
+    description: 'Combined score history and observation events on a single timeline',
+    category: 'Deep Analysis',
+    icon: 'M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z',
+  },
 ]
 
 // ---------------------------------------------------------------------------
@@ -156,7 +219,7 @@ function buildFullProfile(api: DockviewApi) {
   })
 
   // Left column bottom: Posting Pattern
-  api.addPanel({
+  const postingPattern = api.addPanel({
     id: 'posting-pattern',
     component: 'posting-pattern',
     title: 'Posting Pattern',
@@ -198,11 +261,45 @@ function buildFullProfile(api: DockviewApi) {
   })
 
   // Right column bottom: Network Mini
-  api.addPanel({
+  const networkMini = api.addPanel({
     id: 'network-mini',
     component: 'network-mini',
     title: 'Network Neighborhood',
     position: { referencePanel: edgeList, direction: 'below' },
+  })
+
+  // Analysis row: Demographic Profile + Behavior Fingerprint below left column
+  const demographicProfile = api.addPanel({
+    id: 'demographic-profile',
+    component: 'demographic-profile',
+    title: 'Demographic Profile',
+    position: { referencePanel: postingPattern, direction: 'below' },
+  })
+
+  // Analysis row: Behavior Fingerprint (tabbed with demographic)
+  api.addPanel({
+    id: 'behavior-fingerprint',
+    component: 'behavior-fingerprint',
+    title: 'Behavior Fingerprint',
+    position: { referencePanel: demographicProfile, direction: 'within' },
+    inactive: true,
+  })
+
+  // Analysis row: Narrative Breakdown + Tactic Usage below right column
+  const narrativeBreakdown = api.addPanel({
+    id: 'narrative-breakdown',
+    component: 'narrative-breakdown',
+    title: 'Narrative Breakdown',
+    position: { referencePanel: networkMini, direction: 'below' },
+  })
+
+  // Analysis row: Tactic Usage (tabbed with narrative)
+  api.addPanel({
+    id: 'tactic-usage',
+    component: 'tactic-usage',
+    title: 'Tactic Usage',
+    position: { referencePanel: narrativeBreakdown, direction: 'within' },
+    inactive: true,
   })
 }
 

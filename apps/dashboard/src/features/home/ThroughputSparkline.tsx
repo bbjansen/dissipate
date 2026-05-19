@@ -44,11 +44,11 @@ function CustomTooltip({
         hour12: false,
       })
   return (
-    <div className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 shadow-xl">
-      <p className="text-[10px] font-mono text-gray-500 uppercase tracking-wider">
+    <div className="rounded-md border border-border bg-surface-secondary px-3 py-2 shadow-xl">
+      <p className="text-[10px] font-mono text-content-muted uppercase tracking-wider">
         {timeStr}
       </p>
-      <p className="mt-0.5 text-xs font-mono font-bold text-cyan-400">
+      <p className="mt-0.5 text-xs font-mono font-bold text-accent">
         {payload[0].value.toLocaleString()} obs
       </p>
     </div>
@@ -88,8 +88,8 @@ export function ThroughputSparkline() {
   const panelHeader = chartData.length > 0 ? (
     <div className="mb-2 flex items-center justify-end shrink-0">
       <div className="text-right">
-        <span className="font-mono text-lg font-bold text-cyan-400">{latestCount.toLocaleString()}</span>
-        <span className="ml-1.5 text-[10px] text-gray-600 font-mono">latest hour</span>
+        <span className="font-mono text-lg font-bold text-accent">{latestCount.toLocaleString()}</span>
+        <span className="ml-1.5 text-[10px] text-content-muted font-mono">latest hour</span>
       </div>
     </div>
   ) : null
@@ -98,7 +98,7 @@ export function ThroughputSparkline() {
     return (
       <div className="flex h-full flex-col">
         {panelHeader}
-        <div className="min-h-0 flex-1 animate-pulse rounded bg-gray-800/50" />
+        <div className="min-h-0 flex-1 animate-pulse rounded bg-surface-secondary/50" />
       </div>
     )
   }

@@ -129,7 +129,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           return (
             <div
               key={t.id}
-              className={`flex items-center gap-2.5 rounded-lg border bg-gray-900/95 px-4 py-3 shadow-xl shadow-black/30 backdrop-blur-md transition-all duration-300 ${style.border} ${
+              className={`flex items-center gap-2.5 rounded-lg border bg-gray-800 px-4 py-3 shadow-xl shadow-black/30 transition-all duration-300 ${style.border} ${
                 t.exiting
                   ? 'translate-x-full opacity-0'
                   : 'translate-x-0 opacity-100 animate-slide-in-right'
@@ -138,7 +138,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <span className={`shrink-0 rounded-md p-1 ${style.bg} ${style.icon}`}>
                 {TYPE_ICONS[t.type]}
               </span>
-              <span className="text-sm font-medium text-gray-100">{t.message}</span>
+              <span className="text-xs font-medium text-gray-200">{t.message}</span>
               <button
                 onClick={() => dismiss(t.id)}
                 className="ml-2 shrink-0 rounded p-0.5 text-gray-500 transition-colors hover:text-gray-300"

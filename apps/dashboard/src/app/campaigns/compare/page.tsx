@@ -1,3 +1,5 @@
+'use client'
+
 import { Suspense } from 'react'
 import CampaignCompareView from '@/features/campaigns/CampaignCompareView'
 

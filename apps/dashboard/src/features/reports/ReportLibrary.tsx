@@ -106,7 +106,7 @@ export function ReportLibrary() {
   return (
     <div className="rounded-xl border border-gray-800/60 bg-gray-900/50 p-5">
       <div className="mb-4">
-        <h2 className="text-sm font-semibold text-gray-100 uppercase tracking-wider">
+        <h2 className="text-xs font-semibold text-gray-100 uppercase tracking-wider">
           Generated Reports
         </h2>
         <p className="mt-0.5 text-xs text-gray-500">
@@ -123,7 +123,7 @@ export function ReportLibrary() {
           <svg className="mb-3 h-10 w-10 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
           </svg>
-          <p className="text-sm text-gray-500">No reports generated yet</p>
+          <p className="text-xs text-gray-500">No reports generated yet</p>
           <p className="mt-1 text-xs text-gray-600">
             Reports will appear here once scheduled or manually generated
           </p>
@@ -131,7 +131,7 @@ export function ReportLibrary() {
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-gray-800/60 text-xs font-medium uppercase tracking-wider text-gray-500">
                   <th className="pb-2 pr-4">Title</th>
@@ -171,7 +171,7 @@ export function ReportLibrary() {
                         <button
                           onClick={() => handleDownload(report)}
                           disabled={loadingId === report.id}
-                          className="flex items-center gap-1 rounded px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-800 hover:text-gray-200 disabled:opacity-50"
+                          className="flex items-center gap-1 rounded px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-gray-200 disabled:opacity-50"
                           title="Download HTML file"
                         >
                           <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -197,14 +197,14 @@ export function ReportLibrary() {
                 <button
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page <= 1}
-                  className="rounded px-2.5 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-800 hover:text-gray-200 disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="rounded px-2.5 py-1 text-xs text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-gray-200 disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   Previous
                 </button>
                 <button
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page >= totalPages}
-                  className="rounded px-2.5 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-800 hover:text-gray-200 disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="rounded px-2.5 py-1 text-xs text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-gray-200 disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   Next
                 </button>

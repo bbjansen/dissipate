@@ -58,6 +58,20 @@ export const ENTITY_DETAIL_PANELS: PanelDefinition[] = [
     category: 'Data',
     icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
   },
+  {
+    id: 'entity-sentiment',
+    title: 'Sentiment Over Time',
+    description: 'Stacked area chart of sentiment distribution from linked observations',
+    category: 'Visualization',
+    icon: 'M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5',
+  },
+  {
+    id: 'entity-type-distribution',
+    title: 'Co-occurring Types',
+    description: 'Donut chart of entity type distribution among co-occurrences',
+    category: 'Visualization',
+    icon: 'M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6zM13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z',
+  },
 ]
 
 // ---------------------------------------------------------------------------
@@ -138,11 +152,25 @@ function buildOverview(api: DockviewApi) {
     position: { referencePanel: graph, direction: 'below' },
   })
 
+  const sentiment = api.addPanel({
+    id: 'entity-sentiment',
+    component: 'entity-sentiment',
+    title: 'Sentiment Over Time',
+    position: { referencePanel: mentions, direction: 'below' },
+  })
+
+  api.addPanel({
+    id: 'entity-type-distribution',
+    component: 'entity-type-distribution',
+    title: 'Co-occurring Types',
+    position: { referencePanel: sentiment, direction: 'right' },
+  })
+
   const tags = api.addPanel({
     id: 'entity-tags',
     component: 'entity-tags',
     title: 'Entity Tag Cloud',
-    position: { referencePanel: mentions, direction: 'below' },
+    position: { referencePanel: sentiment, direction: 'below' },
   })
 
   api.addPanel({
@@ -234,6 +262,20 @@ function buildDataView(api: DockviewApi) {
     component: 'entity-platforms',
     title: 'Platform Breakdown',
     position: { referencePanel: accounts, direction: 'right' },
+  })
+
+  const sentiment = api.addPanel({
+    id: 'entity-sentiment',
+    component: 'entity-sentiment',
+    title: 'Sentiment Over Time',
+    position: { referencePanel: accounts, direction: 'below' },
+  })
+
+  api.addPanel({
+    id: 'entity-type-distribution',
+    component: 'entity-type-distribution',
+    title: 'Co-occurring Types',
+    position: { referencePanel: sentiment, direction: 'right' },
   })
 
   api.addPanel({

@@ -1,8 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useSocketEvent } from '@/shared/hooks/useSocket.hook'
-import { useSocket } from '@/shared/hooks/useSocket.hook'
+import { useSocketEvent, useSocket } from '@/shared/hooks/useSocket.hook'
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
 const POLL_INTERVAL_MS = 15_000 // Poll every 15s

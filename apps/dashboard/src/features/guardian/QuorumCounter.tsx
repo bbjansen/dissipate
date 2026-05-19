@@ -7,9 +7,9 @@ export function QuorumCounter({ votes, requiredQuorum }: Props) {
   const { weighted_vote, vote_count, quorum_met, progress_pct } = computeWeightedQuorum(votes, requiredQuorum)
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between text-sm">
+      <div className="flex items-center justify-between text-xs">
         <span className="text-gray-400">Guardian votes</span>
-        <span className="font-mono text-white">{vote_count} / {requiredQuorum}</span>
+        <span className="font-mono text-gray-200">{vote_count} / {requiredQuorum}</span>
       </div>
       <div
         role="progressbar"

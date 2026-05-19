@@ -13,6 +13,7 @@ export function SaveViewButton({ page, getFilters }: Props) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
+  const [justSaved, setJustSaved] = useState(false)
   const { saveView } = useSavedViews()
   const { toast } = useToast()
   const nameRef = useRef<HTMLInputElement>(null)
@@ -36,6 +37,13 @@ export function SaveViewButton({ page, getFilters }: Props) {
     return () => document.removeEventListener('mousedown', handleClick)
   }, [open])
 
+  // Reset justSaved after brief delay
+  useEffect(() => {
+    if (!justSaved) return
+    const timer = setTimeout(() => setJustSaved(false), 2000)
+    return () => clearTimeout(timer)
+  }, [justSaved])
+
   const handleSave = useCallback(() => {
     const trimmed = name.trim()
     if (!trimmed) return
@@ -45,6 +53,7 @@ export function SaveViewButton({ page, getFilters }: Props) {
     setName('')
     setDescription('')
     setOpen(false)
+    setJustSaved(true)
   }, [name, description, page, getFilters, saveView, toast])
 
   const handleKeyDown = useCallback(
@@ -66,15 +75,23 @@ export function SaveViewButton({ page, getFilters }: Props) {
         type="button"
         onClick={() => setOpen(prev => !prev)}
         className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all ${
-          open
-            ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-300'
-            : 'border-gray-700 bg-gray-800/60 text-gray-400 hover:border-gray-600 hover:text-white'
+          justSaved
+            ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400'
+            : open
+              ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-300'
+              : 'border-gray-700 bg-gray-800/60 text-gray-400 hover:border-gray-600 hover:text-gray-200'
         }`}
       >
-        <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
-        </svg>
-        Save View
+        {justSaved ? (
+          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+        ) : (
+          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
+          </svg>
+        )}
+        {justSaved ? 'Saved' : 'Save View'}
       </button>
 
       {open && (
@@ -92,7 +109,7 @@ export function SaveViewButton({ page, getFilters }: Props) {
                 onChange={e => setName(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="My investigation..."
-                className="w-full rounded-md border border-gray-700 bg-gray-800 px-2.5 py-1.5 text-sm text-white placeholder-gray-500 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+                className="w-full rounded-md border border-gray-700 bg-gray-800 px-2.5 py-1.5 text-xs text-gray-200 placeholder-gray-500 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
               />
             </div>
             <div>
@@ -106,7 +123,7 @@ export function SaveViewButton({ page, getFilters }: Props) {
                 onChange={e => setDescription(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="What this view tracks..."
-                className="w-full rounded-md border border-gray-700 bg-gray-800 px-2.5 py-1.5 text-sm text-white placeholder-gray-500 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+                className="w-full rounded-md border border-gray-700 bg-gray-800 px-2.5 py-1.5 text-xs text-gray-200 placeholder-gray-500 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
               />
             </div>
             <button

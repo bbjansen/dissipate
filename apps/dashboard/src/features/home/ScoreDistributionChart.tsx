@@ -40,14 +40,14 @@ function CustomTooltip({
 }) {
   if (!active || !payload?.length || label == null) return null
   return (
-    <div className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 shadow-xl">
-      <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500">
+    <div className="rounded-md border border-border bg-surface-secondary px-3 py-2 shadow-xl">
+      <p className="text-[10px] font-mono uppercase tracking-wider text-content-muted">
         Score Range {label}&ndash;{label + 10}
       </p>
       <p className="mt-0.5 text-xs font-bold font-mono" style={{ color: getThreatColor(label) }}>
         {payload[0].value.toLocaleString()} accounts
       </p>
-      <p className="text-[10px] text-gray-500">
+      <p className="text-[10px] text-content-muted">
         Threat: {getThreatLabel(label)}
       </p>
     </div>
@@ -91,7 +91,7 @@ export function ScoreDistributionChart() {
         ].map(({ color, label }) => (
           <div key={label} className="flex items-center gap-1">
             <span className="inline-block h-2 w-2 rounded-sm" style={{ backgroundColor: color }} />
-            <span className="text-[10px] text-gray-500">{label}</span>
+            <span className="text-[10px] text-content-muted">{label}</span>
           </div>
         ))}
       </div>
@@ -102,7 +102,7 @@ export function ScoreDistributionChart() {
     return (
       <div className="flex h-full flex-col">
         {panelHeader}
-        <div className="min-h-0 flex-1 animate-pulse rounded bg-gray-800/50" />
+        <div className="min-h-0 flex-1 animate-pulse rounded bg-surface-secondary/50" />
       </div>
     )
   }

@@ -36,7 +36,7 @@ function getSophisticationBucket(campaign: CampaignListItemDto): SophisticationB
 }
 
 function getCellColor(count: number, maxCount: number): string {
-  if (count === 0) return 'bg-gray-800/30'
+  if (count === 0) return 'bg-surface-secondary/30'
   const intensity = Math.min(1, count / Math.max(maxCount, 1))
   if (intensity > 0.7) return 'bg-red-500/40'
   if (intensity > 0.4) return 'bg-amber-500/30'
@@ -110,18 +110,18 @@ export function CampaignRiskMatrix() {
   return (
     <section aria-label="Campaign risk matrix">
       <div className="mb-2 text-right">
-        <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-mono tabular-nums text-gray-500">
+        <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-[10px] font-mono tabular-nums text-content-muted">
           {totalCampaigns} campaign{totalCampaigns !== 1 ? 's' : ''}
         </span>
       </div>
 
       {isLoading ? (
-        <div className="h-52 animate-pulse rounded-lg bg-gray-800/50" />
+        <div className="h-52 animate-pulse rounded-lg bg-surface-secondary/50" />
       ) : (
         <div className="flex gap-2">
           {/* Y-axis label */}
           <div className="flex flex-col items-center justify-center">
-            <span className="text-[10px] font-medium uppercase tracking-widest text-gray-600 [writing-mode:vertical-lr] rotate-180">
+            <span className="text-[10px] font-medium uppercase tracking-widest text-content-muted [writing-mode:vertical-lr] rotate-180">
               Sophistication
             </span>
           </div>
@@ -132,7 +132,7 @@ export function CampaignRiskMatrix() {
               {grid.map((row, rowIdx) => (
                 <div key={SOPHISTICATION_BUCKETS[rowIdx]} className="grid grid-cols-[60px_1fr_1fr_1fr] gap-1.5 items-center">
                   {/* Row label */}
-                  <span className="text-right text-[10px] font-medium text-gray-500 pr-1">
+                  <span className="text-right text-[10px] font-medium text-content-muted pr-1">
                     {SOPHISTICATION_BUCKETS[rowIdx]}
                   </span>
 
@@ -142,7 +142,7 @@ export function CampaignRiskMatrix() {
                       key={`${cell.sophistication}-${cell.scale}`}
                       onClick={() => {
                         if (cell.count > 0) {
-                          router.push(buildFilterUrl(cell.scale, cell.sophistication) as any)
+                          router.push(buildFilterUrl(cell.scale, cell.sophistication))
                         }
                       }}
                       disabled={cell.count === 0}
@@ -159,13 +159,13 @@ export function CampaignRiskMatrix() {
                     >
                       <span
                         className={`font-mono text-lg font-bold tabular-nums ${
-                          cell.count > 0 ? 'text-gray-200' : 'text-gray-700'
+                          cell.count > 0 ? 'text-content' : 'text-content-muted'
                         }`}
                       >
                         {cell.count}
                       </span>
                       {cell.count > 0 && (
-                        <span className="absolute bottom-1 right-1.5 hidden text-[9px] text-gray-500 group-hover:block">
+                        <span className="absolute bottom-1 right-1.5 hidden text-[9px] text-content-muted group-hover:block">
                           View
                         </span>
                       )}
@@ -179,14 +179,14 @@ export function CampaignRiskMatrix() {
             <div className="mt-1.5 grid grid-cols-[60px_1fr_1fr_1fr] gap-1.5">
               <span />
               {SCALE_BUCKETS.map(s => (
-                <span key={s} className="text-center text-[10px] font-medium text-gray-500">
+                <span key={s} className="text-center text-[10px] font-medium text-content-muted">
                   {s}
                 </span>
               ))}
             </div>
 
             {/* X-axis title */}
-            <p className="mt-1 text-center text-[10px] font-medium uppercase tracking-widest text-gray-600">
+            <p className="mt-1 text-center text-[10px] font-medium uppercase tracking-widest text-content-muted">
               Scale
             </p>
           </div>
@@ -194,7 +194,7 @@ export function CampaignRiskMatrix() {
       )}
 
       {/* Legend */}
-      <div className="mt-3 flex items-center justify-end gap-3 text-[10px] text-gray-600">
+      <div className="mt-3 flex items-center justify-end gap-3 text-[10px] text-content-muted">
         <span className="flex items-center gap-1">
           <span className="h-2 w-2 rounded-sm bg-cyan-500/10" /> Low
         </span>

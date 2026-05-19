@@ -84,7 +84,7 @@ export function RecentAlertsFeed() {
         {panelHeader}
         <div className="space-y-1.5">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-10 animate-pulse rounded bg-gray-800/50" />
+            <div key={i} className="h-10 animate-pulse rounded bg-surface-secondary/50" />
           ))}
         </div>
       </div>
@@ -109,7 +109,7 @@ export function RecentAlertsFeed() {
       {panelHeader}
       {alerts.length === 0 ? (
         <div className="flex items-center justify-center py-8">
-          <p className="text-xs text-gray-600 font-mono">
+          <p className="text-xs text-content-muted font-mono">
             No active alerts &mdash; all clear
           </p>
         </div>
@@ -135,19 +135,19 @@ export function RecentAlertsFeed() {
                   {severity.label}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-gray-400 leading-snug truncate">
+                  <p className="text-xs text-content-secondary leading-snug truncate">
                     {alert.title}
                   </p>
                   <div className="mt-0.5 flex items-center gap-2">
-                    <span className="text-[10px] font-mono text-gray-600">
+                    <span className="text-[10px] font-mono text-content-muted">
                       {formatTimestamp(alert.created_at)}
                     </span>
-                    <span className="text-[10px] font-mono text-gray-700">
+                    <span className="text-[10px] font-mono text-content-muted">
                       {alert.type}
                     </span>
                   </div>
                 </div>
-                <span className="shrink-0 text-[10px] font-mono text-gray-600 tabular-nums mt-0.5">
+                <span className="shrink-0 text-[10px] font-mono text-content-muted tabular-nums mt-0.5">
                   {formatTimeAgo(alert.created_at)}
                 </span>
               </div>

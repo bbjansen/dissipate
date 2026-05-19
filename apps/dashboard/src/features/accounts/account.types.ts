@@ -23,9 +23,19 @@ export interface Observation {
   observed_at: string
   obs_type: string
   text_excerpt: string
+  language?: string | null
   likes: number
   reposts: number
   replies: number
+  quotes?: number
+  views?: number
+  hashtags?: string[]
+  narrative_category?: string | null
+  manipulation_tactics?: string[] | null
+  author_age_range?: string | null
+  author_gender_signals?: string | null
+  author_socioeconomic?: string | null
+  author_education_level?: string | null
 }
 
 export interface Edge {

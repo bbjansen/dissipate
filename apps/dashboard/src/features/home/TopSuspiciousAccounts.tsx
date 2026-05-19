@@ -33,12 +33,12 @@ export function TopSuspiciousAccounts() {
 
   const header = (
     <div className="mb-2 flex items-center justify-between shrink-0">
-      <span className="text-[10px] font-mono text-gray-600">
+      <span className="text-[10px] font-mono text-content-muted">
         {meta ? `${meta.total.toLocaleString()} accounts` : ''}
       </span>
       <Link
         href={'/accounts?sort=coordination_score&order=desc' as Route}
-        className="text-[10px] font-mono uppercase tracking-wider text-gray-600 hover:text-cyan-400 transition-colors"
+        className="text-[10px] font-mono uppercase tracking-wider text-content-muted hover:text-accent transition-colors"
       >
         View All &rarr;
       </Link>
@@ -51,7 +51,7 @@ export function TopSuspiciousAccounts() {
         {header}
         <div className="space-y-1">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-9 animate-pulse rounded bg-gray-800/50" />
+            <div key={i} className="h-9 animate-pulse rounded bg-surface-secondary/50" />
           ))}
         </div>
       </div>
@@ -73,11 +73,11 @@ export function TopSuspiciousAccounts() {
 
       {/* Column headers */}
       <div className="grid grid-cols-12 gap-2 px-3 pb-1">
-        <span className="col-span-1 text-[9px] font-mono uppercase text-gray-600">#</span>
-        <span className="col-span-4 text-[9px] font-mono uppercase text-gray-600">Account</span>
-        <span className="col-span-2 text-[9px] font-mono uppercase text-gray-600">Platform</span>
-        <span className="col-span-3 text-[9px] font-mono uppercase text-gray-600 text-right">Coord.</span>
-        <span className="col-span-2 text-[9px] font-mono uppercase text-gray-600 text-right">Obs</span>
+        <span className="col-span-1 text-[9px] font-mono uppercase text-content-muted">#</span>
+        <span className="col-span-4 text-[9px] font-mono uppercase text-content-muted">Account</span>
+        <span className="col-span-2 text-[9px] font-mono uppercase text-content-muted">Platform</span>
+        <span className="col-span-3 text-[9px] font-mono uppercase text-content-muted text-right">Coord.</span>
+        <span className="col-span-2 text-[9px] font-mono uppercase text-content-muted text-right">Obs</span>
       </div>
 
       {/* Rows */}
@@ -94,25 +94,25 @@ export function TopSuspiciousAccounts() {
               className={clsx(
                 'group grid grid-cols-12 gap-2 items-center rounded px-3 py-1.5 border-l-2 transition-colors',
                 level.borderClass,
-                'hover:bg-gray-800/40',
+                'hover:bg-white/[0.04]',
               )}
             >
-              <span className="col-span-1 text-[9px] font-mono text-gray-600">{rank}</span>
+              <span className="col-span-1 text-[9px] font-mono text-content-muted">{rank}</span>
               <span className="col-span-4 font-mono text-[11px] text-blue-400 group-hover:text-blue-300 truncate">
                 {truncateHash(account.platform_author_id)}
               </span>
-              <span className="col-span-2 text-[10px] text-gray-500 font-mono uppercase">
+              <span className="col-span-2 text-[10px] text-content-muted font-mono uppercase">
                 {account.platform}
               </span>
               <div className="col-span-3 flex items-center justify-end gap-1.5">
-                <div className="w-12 h-1 rounded-full bg-gray-800 overflow-hidden">
+                <div className="w-12 h-1 rounded-full bg-surface-secondary overflow-hidden">
                   <div className="h-full rounded-full" style={{ width: `${Math.round(score * 100)}%`, backgroundColor: level.barColor }} />
                 </div>
                 <span className={clsx('font-mono text-[10px] font-bold tabular-nums w-7 text-right', level.textClass)}>
                   {Math.round(score * 100)}%
                 </span>
               </div>
-              <span className="col-span-2 text-[10px] font-mono text-gray-400 text-right tabular-nums">
+              <span className="col-span-2 text-[10px] font-mono text-content-secondary text-right tabular-nums">
                 {account.observation_count.toLocaleString()}
               </span>
             </Link>
@@ -126,7 +126,7 @@ export function TopSuspiciousAccounts() {
           <button
             onClick={() => setPage(p => Math.max(1, p - 1))}
             disabled={page <= 1}
-            className="rounded px-2 py-0.5 text-[10px] font-mono text-gray-400 hover:bg-gray-800 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+            className="rounded px-2 py-0.5 text-[10px] font-mono text-content-secondary hover:bg-surface-secondary disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
           >
             Prev
           </button>
@@ -138,7 +138,7 @@ export function TopSuspiciousAccounts() {
                 onClick={() => setPage(p)}
                 className={clsx(
                   'rounded px-1.5 py-0.5 text-[10px] font-mono transition-colors',
-                  p === page ? 'bg-cyan-500/20 text-cyan-400' : 'text-gray-500 hover:bg-gray-800',
+                  p === page ? 'bg-cyan-500/20 text-accent' : 'text-content-muted hover:bg-white/[0.04]',
                 )}
               >
                 {p}
@@ -148,7 +148,7 @@ export function TopSuspiciousAccounts() {
           <button
             onClick={() => setPage(p => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages}
-            className="rounded px-2 py-0.5 text-[10px] font-mono text-gray-400 hover:bg-gray-800 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+            className="rounded px-2 py-0.5 text-[10px] font-mono text-content-secondary hover:bg-surface-secondary disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
           >
             Next
           </button>

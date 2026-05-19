@@ -156,7 +156,7 @@ export function NetworkTimeSlider({
   if (totalRangeMs <= 0) return null
 
   return (
-    <div className="border-t border-gray-800/50 bg-gray-950/80 px-4 py-3 backdrop-blur-sm">
+    <div className="border-t border-gray-800/50 bg-gray-950/80 px-4 py-3">
       <div className="flex items-center gap-3">
         {/* Play/Pause button */}
         <button
@@ -221,7 +221,7 @@ export function NetworkTimeSlider({
         <button
           type="button"
           onClick={handleReset}
-          className="shrink-0 rounded p-1.5 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+          className="shrink-0 rounded p-1.5 text-gray-500 transition-colors hover:bg-white/[0.04] hover:text-gray-300"
           aria-label="Reset to full range"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

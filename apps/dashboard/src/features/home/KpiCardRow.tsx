@@ -75,7 +75,7 @@ function DeltaIndicator({ current, previous }: { current: number; previous: numb
 
   if (isNeutral) {
     return (
-      <span className="text-[10px] font-mono text-gray-600">--</span>
+      <span className="text-[10px] font-mono text-content-muted">--</span>
     )
   }
 
@@ -198,10 +198,10 @@ export function KpiCardRow() {
           <div
             key={card.key}
             className={clsx(
-              'group relative overflow-hidden border-b-2 bg-gray-900/60 px-3 py-2.5 transition-all',
+              'group relative overflow-hidden border-b-2 bg-surface-card px-3 py-2.5 transition-all',
               isCritical
                 ? 'border-b-red-500/60'
-                : 'border-b-transparent hover:border-b-gray-700/40',
+                : 'border-b-transparent hover:border-b-border/40',
             )}
           >
             {/* Accent top border indicator */}
@@ -222,7 +222,7 @@ export function KpiCardRow() {
                   >
                     <path strokeLinecap="round" strokeLinejoin="round" d={card.icon} />
                   </svg>
-                  <span className="text-[10px] font-medium uppercase tracking-wider text-gray-500 truncate">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-content-muted truncate">
                     {card.label}
                   </span>
                 </div>
@@ -230,13 +230,13 @@ export function KpiCardRow() {
                 {/* Value + delta */}
                 <div className="mt-1 flex items-baseline gap-2">
                   {isLoading ? (
-                    <div className="h-6 w-14 animate-pulse rounded bg-gray-800" />
+                    <div className="h-6 w-14 animate-pulse rounded bg-surface-secondary" />
                   ) : (
                     <>
                       <span
                         className={clsx(
                           'font-mono text-lg font-bold tracking-tight tabular-nums',
-                          isCritical ? 'text-red-400' : 'text-gray-200',
+                          isCritical ? 'text-red-400' : 'text-content',
                         )}
                       >
                         {formatLargeNumber(value)}
