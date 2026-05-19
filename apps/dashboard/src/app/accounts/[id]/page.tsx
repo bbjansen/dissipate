@@ -100,18 +100,16 @@ export default function AccountDetailPage() {
         </span>
       </div>
 
-      {/* Activity heatmap */}
-      <AccountActivityCalendar
-        firstSeenAt={account.first_seen_at}
-        lastSeenAt={account.last_seen_at}
-        observationCount={account.observation_count ?? 0}
-      />
-
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        {/* Left column - Score + History */}
+        {/* Left column - Identity + Scores */}
         <div className="min-w-0 space-y-6">
           <AccountThreatProfile account={account} />
           <AccountScoreCard account={account} />
+          <AccountActivityCalendar
+            firstSeenAt={account.first_seen_at}
+            lastSeenAt={account.last_seen_at}
+            observationCount={account.observation_count ?? 0}
+          />
           <ScoreHistoryChart accountId={id} />
           <PostingPatternChart accountId={id} />
         </div>
