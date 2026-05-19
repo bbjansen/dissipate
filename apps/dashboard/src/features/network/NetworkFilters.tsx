@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
+import { SaveViewButton } from '@/shared/components/SaveViewButton'
 import type { NetworkFilterParams } from './hooks/useNetworkGraph'
 import { EDGE_COLOR_MAP, EDGE_LABEL_MAP } from './network.constants'
 import type { EdgeType } from './network.constants'
@@ -118,6 +119,18 @@ export function NetworkFilters({ params, onApply, isLoading, hiddenEdgeTypes, on
             ))}
           </select>
         </div>
+
+        {/* Save View */}
+        <SaveViewButton page="/network" getFilters={useCallback(() => {
+          const result: Record<string, string> = {}
+          if (hours !== 1) result.hours = String(hours)
+          if (minWeight !== 0.5) result.min_weight = String(minWeight)
+          if (limit !== 500) result.limit = String(limit)
+          if (hiddenEdgeTypes && hiddenEdgeTypes.size > 0) {
+            result.hidden_edges = Array.from(hiddenEdgeTypes).join(',')
+          }
+          return result
+        }, [hours, minWeight, limit, hiddenEdgeTypes])} />
 
         {/* Loading indicator */}
         {isLoading && (

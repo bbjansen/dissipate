@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback, useRef } from 'react'
 import { useUiStore } from '@/store/ui.store'
+import { SaveViewButton } from '@/shared/components/SaveViewButton'
 import type { CampaignState } from './campaign.types'
 import { EDGE_COLOR_MAP, EDGE_LABEL_MAP, type EdgeType } from '@/features/network/network.constants'
 
@@ -180,6 +181,18 @@ export function CampaignListFilters() {
     return chips
   }, [filters])
 
+  const getFilters = useCallback(() => {
+    const result: Record<string, string> = {}
+    if (filters.status) result.status = filters.status
+    if (filters.platforms.length > 0) result.platforms = filters.platforms.join(',')
+    if (filters.coordination_score_min > 0) result.score_min = String(filters.coordination_score_min)
+    if (filters.coordination_score_max < 1) result.score_max = String(filters.coordination_score_max)
+    if (filters.date_from) result.date_from = filters.date_from
+    if (filters.date_to) result.date_to = filters.date_to
+    if (filters.coordination_types.length > 0) result.coordination_types = filters.coordination_types.join(',')
+    return result
+  }, [filters])
+
   return (
     <div className="space-y-3">
       {/* Filter toggle button */}
@@ -223,6 +236,8 @@ export function CampaignListFilters() {
             Clear all
           </button>
         )}
+
+        <SaveViewButton page="/campaigns" getFilters={getFilters} />
       </div>
 
       {/* Active filter chips */}

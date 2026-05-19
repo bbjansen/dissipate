@@ -1,0 +1,125 @@
+'use client'
+
+import { useState, useCallback, useRef, useEffect } from 'react'
+import { useSavedViews } from '@/shared/hooks/useSavedViews.hook'
+import { useToast } from '@/shared/components/ToastProvider'
+
+interface Props {
+  page: string
+  getFilters: () => Record<string, string>
+}
+
+export function SaveViewButton({ page, getFilters }: Props) {
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const { saveView } = useSavedViews()
+  const { toast } = useToast()
+  const nameRef = useRef<HTMLInputElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (open && nameRef.current) {
+      nameRef.current.focus()
+    }
+  }, [open])
+
+  // Close on outside click
+  useEffect(() => {
+    if (!open) return
+    function handleClick(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [open])
+
+  const handleSave = useCallback(() => {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    const filters = getFilters()
+    saveView(trimmed, page, filters, description.trim() || undefined)
+    toast(`View "${trimmed}" saved`, 'success')
+    setName('')
+    setDescription('')
+    setOpen(false)
+  }, [name, description, page, getFilters, saveView, toast])
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        handleSave()
+      }
+      if (e.key === 'Escape') {
+        setOpen(false)
+      }
+    },
+    [handleSave],
+  )
+
+  return (
+    <div className="relative" ref={containerRef}>
+      <button
+        type="button"
+        onClick={() => setOpen(prev => !prev)}
+        className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all ${
+          open
+            ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-300'
+            : 'border-gray-700 bg-gray-800/60 text-gray-400 hover:border-gray-600 hover:text-white'
+        }`}
+      >
+        <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
+        </svg>
+        Save View
+      </button>
+
+      {open && (
+        <div className="absolute left-0 top-full z-30 mt-2 w-72 rounded-lg border border-gray-700 bg-gray-900 p-3 shadow-xl shadow-black/40 animate-in fade-in slide-in-from-top-1 duration-150">
+          <div className="space-y-2.5">
+            <div>
+              <label htmlFor="save-view-name" className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-gray-500">
+                Name
+              </label>
+              <input
+                ref={nameRef}
+                id="save-view-name"
+                type="text"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="My investigation..."
+                className="w-full rounded-md border border-gray-700 bg-gray-800 px-2.5 py-1.5 text-sm text-white placeholder-gray-500 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+              />
+            </div>
+            <div>
+              <label htmlFor="save-view-desc" className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-gray-500">
+                Description (optional)
+              </label>
+              <input
+                id="save-view-desc"
+                type="text"
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="What this view tracks..."
+                className="w-full rounded-md border border-gray-700 bg-gray-800 px-2.5 py-1.5 text-sm text-white placeholder-gray-500 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={!name.trim()}
+              className="w-full rounded-md bg-cyan-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-cyan-500 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

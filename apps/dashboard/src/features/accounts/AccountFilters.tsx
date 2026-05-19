@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import clsx from 'clsx'
+import { SaveViewButton } from '@/shared/components/SaveViewButton'
 import { PLATFORMS, PLATFORM_BADGES } from './account.types'
 
 interface Props {
@@ -66,11 +67,25 @@ export function AccountFilters({
     }, 300)
   }
 
+  const getFilters = useCallback(() => {
+    const result: Record<string, string> = {}
+    if (minAutomation > 0) result.min_automation = String(minAutomation)
+    if (minCoordination > 0) result.min_coordination = String(minCoordination)
+    if (platform) result.platform = platform
+    if (sort !== 'coordination_score') result.sort = sort
+    if (order !== 'desc') result.order = order
+    if (search) result.search = search
+    return result
+  }, [minAutomation, minCoordination, platform, sort, order, search])
+
   return (
     <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
-      <div className="mb-4 flex items-center gap-2">
-        <div className="h-1 w-3 rounded-full bg-cyan-500" />
-        <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Filters</span>
+      <div className="mb-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="h-1 w-3 rounded-full bg-cyan-500" />
+          <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Filters</span>
+        </div>
+        <SaveViewButton page="/accounts" getFilters={getFilters} />
       </div>
 
       {/* Search bar */}

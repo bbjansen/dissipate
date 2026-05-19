@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { useEntityList, useEntityGraph } from '@/features/entities/hooks/useEntities'
 import { EntityTable } from '@/features/entities/EntityTable'
 import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
+import { SaveViewButton } from '@/shared/components/SaveViewButton'
 
 const EntityGraphInner = dynamic(
   () =>
@@ -83,6 +84,16 @@ export default function EntitiesPage() {
     setPage(1)
   }
 
+  const getFilters = useCallback(() => {
+    const result: Record<string, string> = {}
+    if (entityType) result.type = entityType
+    if (minMentions > 1) result.min_mentions = String(minMentions)
+    if (search) result.search = search
+    if (sort !== 'mention_count') result.sort = sort
+    if (order !== 'desc') result.order = order
+    return result
+  }, [entityType, minMentions, search, sort, order])
+
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault()
     setSearch(searchInput)
@@ -160,6 +171,7 @@ export default function EntitiesPage() {
       {/* Filters bar */}
       <div className="shrink-0 border-b border-gray-800/40 bg-gray-950/60 px-6 py-3">
         <div className="flex flex-wrap items-center gap-4">
+          <SaveViewButton page="/entities" getFilters={getFilters} />
           {/* Entity type dropdown */}
           <div className="flex items-center gap-2">
             <label htmlFor="entity-type-filter" className="text-[11px] font-medium uppercase tracking-wider text-gray-500">

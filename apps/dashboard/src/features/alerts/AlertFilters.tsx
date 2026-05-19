@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import clsx from 'clsx'
+import { SaveViewButton } from '@/shared/components/SaveViewButton'
 
 export interface FilterState {
   severities: string[]
@@ -86,8 +87,26 @@ export function AlertFilters({ filters, onChange, total, limit }: AlertFiltersPr
     }, 300)
   }
 
+  const getFilters = useCallback(() => {
+    const result: Record<string, string> = {}
+    if (filters.severities.length > 0) result.severities = filters.severities.join(',')
+    if (filters.type) result.type = filters.type
+    if (filters.dateRange && filters.dateRange !== '24h') result.dateRange = filters.dateRange
+    if (filters.search) result.search = filters.search
+    return result
+  }, [filters])
+
   return (
     <div className="rounded-xl border border-gray-800 bg-gray-900/50 p-4 space-y-4">
+      {/* Save view button row */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="h-1 w-3 rounded-full bg-blue-500" />
+          <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Filters</span>
+        </div>
+        <SaveViewButton page="/alerts" getFilters={getFilters} />
+      </div>
+
       {/* Search bar */}
       <div className="relative">
         <svg
