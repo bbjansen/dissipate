@@ -148,8 +148,8 @@ export function EntityCoOccurrenceGraph({
         defaultEdgeColor: '#1f2937',
         labelColor: { color: '#d1d5db' },
         labelFont: 'JetBrains Mono, Menlo, monospace',
-        labelSize: 10,
-        labelRenderedSizeThreshold: 8,
+        labelSize: 11,
+        labelRenderedSizeThreshold: 3,
         allowInvalidContainer: true,
         zIndex: true,
       })

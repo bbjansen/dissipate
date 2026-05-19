@@ -200,27 +200,9 @@ export default function EntityDetailPage() {
         )}
       </div>
 
-      {/* Co-occurrence network graph */}
-      {coOccurrences && coOccurrences.length > 0 && (
-        <EntityCoOccurrenceGraph
-          entityId={decodedId}
-          entityName={entity.name}
-          entityType={entity.type ?? ''}
-          coOccurrences={coOccurrences}
-        />
-      )}
-
-      {/* Row 2: Mention distribution + Tag cloud */}
-      {coOccurrences && coOccurrences.length > 0 && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <EntityMentionChart coOccurrences={coOccurrences} />
-          <EntityTagCloud coOccurrences={coOccurrences} />
-        </div>
-      )}
-
-      {/* Row 3: Co-occurring entities list + Accounts column */}
+      {/* Row 1: Co-occurring entities table + graph side by side */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        {/* Co-occurrences panel */}
+        {/* Co-occurrences list — for quickly clicking through the network */}
         <div className="rounded-xl border border-gray-800 bg-gray-900/50">
           <div className="border-b border-gray-800/60 px-5 py-3">
             <div className="flex items-center gap-2">
@@ -288,9 +270,33 @@ export default function EntityDetailPage() {
           </div>
         </div>
 
-        {/* Accounts column: platform breakdown + accounts list */}
+        {/* Co-occurrence graph */}
+        {coOccurrences && coOccurrences.length > 0 ? (
+          <EntityCoOccurrenceGraph
+            entityId={decodedId}
+            entityName={entity.name}
+            entityType={entity.entity_type ?? entity.type ?? ''}
+            coOccurrences={coOccurrences}
+          />
+        ) : (
+          <div className="flex h-64 items-center justify-center rounded-xl border border-gray-800 bg-gray-900/50 text-sm text-gray-600">
+            No co-occurrence data to visualize
+          </div>
+        )}
+      </div>
+
+      {/* Row 2: Mention chart (full width) */}
+      {coOccurrences && coOccurrences.length > 0 && (
+        <EntityMentionChart coOccurrences={coOccurrences} />
+      )}
+
+      {/* Row 3: Tag cloud + Platform breakdown + Accounts */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        {coOccurrences && coOccurrences.length > 0 && (
+          <EntityTagCloud coOccurrences={coOccurrences} />
+        )}
+
         <div className="space-y-6">
-          {/* Platform breakdown donut */}
           {accounts && accounts.length > 0 && (
             <EntityPlatformBreakdown accounts={accounts} />
           )}
