@@ -3,8 +3,7 @@
 import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
-import type { IDockviewPanelProps, WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { PanelShell } from '@/shared/components/DockviewWorkspace'
+import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
 import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
 import {
   useEntityDetailContext,
@@ -14,12 +13,7 @@ import {
   ENTITY_DETAIL_PRESETS,
   buildEntityDetailPreset,
 } from '@/features/entities/entity-detail.workspace'
-import { ENTITY_TYPE_COLORS } from '@/features/entities/EntityGraph'
-import { EntityMentionChart } from '@/features/entities/EntityMentionChart'
-import { EntityPlatformBreakdown } from '@/features/entities/EntityPlatformBreakdown'
-import { EntityTagCloud } from '@/features/entities/EntityTagCloud'
-import { EntitySentimentOverTime } from '@/features/entities/EntitySentimentOverTime'
-import { EntityTypeDistribution } from '@/features/entities/EntityTypeDistribution'
+import { panelComponents } from './panels/detail'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -41,27 +35,9 @@ function formatTypeLabel(type: string | null | undefined): string {
   return type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-const PLATFORM_COLORS: Record<string, string> = {
-  twitter: '#1d9bf0',
-  x: '#1d9bf0',
-  facebook: '#1877f2',
-  instagram: '#e4405f',
-  reddit: '#ff4500',
-  telegram: '#26a5e4',
-  tiktok: '#ff0050',
-  youtube: '#ff0000',
-  mastodon: '#6364ff',
-  threads: '#000000',
-}
-
 // ---------------------------------------------------------------------------
-// Lazy-loaded components (SSR-unsafe: sigma + graphology)
+// Lazy-loaded workspace
 // ---------------------------------------------------------------------------
-
-const EntityCoOccurrenceGraph = dynamic(
-  () => import('@/features/entities/EntityCoOccurrenceGraph').then((m) => m.EntityCoOccurrenceGraph),
-  { ssr: false },
-)
 
 const DockviewWorkspace = dynamic(
   () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
@@ -69,7 +45,7 @@ const DockviewWorkspace = dynamic(
 )
 
 // ---------------------------------------------------------------------------
-// Panel components
+// Header stats
 // ---------------------------------------------------------------------------
 
 function EntityHeaderStats() {
@@ -113,344 +89,6 @@ function EntityHeaderStats() {
       )}
     </>
   )
-}
-
-function EntityCoOccurrencesPanel() {
-  const { coOccurrences, coocLoading } = useEntityDetailContext()
-  const router = useRouter()
-
-  if (coocLoading) {
-    return (
-      <PanelShell>
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="mb-2 h-10 animate-pulse rounded-lg bg-gray-800/40" />
-        ))}
-      </PanelShell>
-    )
-  }
-
-  if (!coOccurrences || coOccurrences.length === 0) {
-    return (
-      <PanelShell>
-        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
-          No co-occurring entities found
-        </div>
-      </PanelShell>
-    )
-  }
-
-  return (
-    <PanelShell className="!p-0">
-      <div className="max-h-full overflow-y-auto">
-        <div className="divide-y divide-gray-800/40">
-          {coOccurrences.map((cooc) => {
-            const coocColor =
-              ENTITY_TYPE_COLORS[cooc.entity_type] ?? '#6b7280'
-            return (
-              <button
-                key={cooc.entity_id}
-                onClick={() =>
-                  router.push(
-                    `/entities/${encodeURIComponent(cooc.entity_id)}`,
-                  )
-                }
-                className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-white/[0.04]"
-              >
-                <span
-                  className="inline-block h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: coocColor }}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium text-content">
-                    {cooc.name ?? cooc.entity_name}
-                  </p>
-                  <span
-                    className="text-[10px] font-medium uppercase tracking-wide"
-                    style={{ color: coocColor }}
-                  >
-                    {formatTypeLabel(cooc.entity_type)}
-                  </span>
-                </div>
-                <div className="text-right">
-                  <span className="font-mono tabular-nums text-xs font-semibold text-amber-400">
-                    {cooc.co_occurrence_count.toLocaleString()}
-                  </span>
-                  <span className="block text-[10px] text-content-muted">
-                    co-occurrences
-                  </span>
-                </div>
-                <svg
-                  className="h-4 w-4 shrink-0 text-content-muted"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M9 5l7 7-7 7"
-                  />
-                </svg>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-    </PanelShell>
-  )
-}
-
-function EntityGraphPanel() {
-  const { entityId, entity, coOccurrences } = useEntityDetailContext()
-
-  if (!entity || !coOccurrences || coOccurrences.length === 0) {
-    return (
-      <PanelShell className="!p-0">
-        <div className="flex h-full items-center justify-center text-xs text-content-muted">
-          No co-occurrence data to visualize
-        </div>
-      </PanelShell>
-    )
-  }
-
-  return (
-    <PanelShell className="!p-0">
-      <EntityCoOccurrenceGraph
-        entityId={entityId}
-        entityName={entity.name}
-        entityType={entity.entity_type ?? entity.type ?? ''}
-        coOccurrences={coOccurrences}
-      />
-    </PanelShell>
-  )
-}
-
-function EntityMentionsPanel() {
-  const { coOccurrences, coocLoading } = useEntityDetailContext()
-
-  if (coocLoading) {
-    return (
-      <PanelShell>
-        <div className="h-48 animate-pulse rounded-lg bg-gray-800/40" />
-      </PanelShell>
-    )
-  }
-
-  if (!coOccurrences || coOccurrences.length === 0) {
-    return (
-      <PanelShell>
-        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
-          No mention data available
-        </div>
-      </PanelShell>
-    )
-  }
-
-  return (
-    <PanelShell>
-      <EntityMentionChart coOccurrences={coOccurrences} />
-    </PanelShell>
-  )
-}
-
-function EntityTagsPanel() {
-  const { coOccurrences, coocLoading } = useEntityDetailContext()
-
-  if (coocLoading) {
-    return (
-      <PanelShell>
-        <div className="h-32 animate-pulse rounded-lg bg-gray-800/40" />
-      </PanelShell>
-    )
-  }
-
-  if (!coOccurrences || coOccurrences.length === 0) {
-    return (
-      <PanelShell>
-        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
-          No tag data available
-        </div>
-      </PanelShell>
-    )
-  }
-
-  return (
-    <PanelShell>
-      <EntityTagCloud coOccurrences={coOccurrences} />
-    </PanelShell>
-  )
-}
-
-function EntityPlatformsPanel() {
-  const { accounts, accountsLoading } = useEntityDetailContext()
-
-  if (accountsLoading) {
-    return (
-      <PanelShell>
-        <div className="h-32 animate-pulse rounded-lg bg-gray-800/40" />
-      </PanelShell>
-    )
-  }
-
-  if (!accounts || accounts.length === 0) {
-    return (
-      <PanelShell>
-        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
-          No platform data available
-        </div>
-      </PanelShell>
-    )
-  }
-
-  return (
-    <PanelShell>
-      <EntityPlatformBreakdown accounts={accounts} />
-    </PanelShell>
-  )
-}
-
-function EntityAccountsPanel() {
-  const { accounts, accountsLoading } = useEntityDetailContext()
-  const router = useRouter()
-
-  if (accountsLoading) {
-    return (
-      <PanelShell>
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="mb-2 h-10 animate-pulse rounded-lg bg-gray-800/40" />
-        ))}
-      </PanelShell>
-    )
-  }
-
-  if (!accounts || accounts.length === 0) {
-    return (
-      <PanelShell>
-        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
-          No associated accounts found
-        </div>
-      </PanelShell>
-    )
-  }
-
-  return (
-    <PanelShell className="!p-0">
-      <div className="max-h-full overflow-y-auto">
-        <div className="divide-y divide-gray-800/40">
-          {accounts.map((acct) => {
-            const platformColor =
-              PLATFORM_COLORS[acct.platform.toLowerCase()] ?? '#6b7280'
-            return (
-              <button
-                key={acct.platform_author_id}
-                onClick={() =>
-                  router.push(
-                    `/accounts/${encodeURIComponent(acct.platform_author_id)}`,
-                  )
-                }
-                className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-white/[0.04]"
-              >
-                <span
-                  className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-content"
-                  style={{ backgroundColor: platformColor }}
-                >
-                  {acct.platform}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-mono text-xs text-accent">
-                    {acct.pseudonym ?? acct.platform_author_id}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <span className="font-mono tabular-nums text-xs font-semibold text-content">
-                    {acct.mention_count.toLocaleString()}
-                  </span>
-                  <span className="block text-[10px] text-content-muted">
-                    mentions
-                  </span>
-                </div>
-                <svg
-                  className="h-4 w-4 shrink-0 text-content-muted"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M9 5l7 7-7 7"
-                  />
-                </svg>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-    </PanelShell>
-  )
-}
-
-function EntitySentimentPanel() {
-  const { entityId, isLoading } = useEntityDetailContext()
-
-  if (isLoading) {
-    return (
-      <PanelShell>
-        <div className="h-48 animate-pulse rounded-lg bg-gray-800/40" />
-      </PanelShell>
-    )
-  }
-
-  return (
-    <PanelShell>
-      <EntitySentimentOverTime entityId={entityId} />
-    </PanelShell>
-  )
-}
-
-function EntityTypeDistributionPanel() {
-  const { coOccurrences, coocLoading } = useEntityDetailContext()
-
-  if (coocLoading) {
-    return (
-      <PanelShell>
-        <div className="h-32 animate-pulse rounded-lg bg-gray-800/40" />
-      </PanelShell>
-    )
-  }
-
-  if (!coOccurrences || coOccurrences.length === 0) {
-    return (
-      <PanelShell>
-        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
-          No co-occurrence data for type distribution
-        </div>
-      </PanelShell>
-    )
-  }
-
-  return (
-    <PanelShell>
-      <EntityTypeDistribution coOccurrences={coOccurrences} />
-    </PanelShell>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Panel components map
-// ---------------------------------------------------------------------------
-
-const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
-  'entity-cooccurrences': () => <EntityCoOccurrencesPanel />,
-  'entity-graph': () => <EntityGraphPanel />,
-  'entity-mentions': () => <EntityMentionsPanel />,
-  'entity-tags': () => <EntityTagsPanel />,
-  'entity-platforms': () => <EntityPlatformsPanel />,
-  'entity-accounts': () => <EntityAccountsPanel />,
-  'entity-sentiment': () => <EntitySentimentPanel />,
-  'entity-type-distribution': () => <EntityTypeDistributionPanel />,
 }
 
 // ---------------------------------------------------------------------------
