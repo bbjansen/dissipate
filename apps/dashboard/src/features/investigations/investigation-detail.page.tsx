@@ -3,86 +3,24 @@
 import { useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import {
-  PanelShell,
-  type IDockviewPanelProps,
   type WorkspaceConfig,
 } from '@/shared/components/DockviewWorkspace'
 import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
 import {
   useInvestigationDetailContext,
 } from '@/features/investigations/context/InvestigationDetailContext'
-import { EvidenceBoardPanel } from '@/features/investigations/components/EvidenceBoardPanel'
-import { InvestigationNotesPanel } from '@/features/investigations/components/InvestigationNotesPanel'
-import { InvestigationTimelinePanel } from '@/features/investigations/components/InvestigationTimelinePanel'
-import { InvestigationSummaryPanel } from '@/features/investigations/components/InvestigationSummaryPanel'
-import { InvestigationActionsPanel } from '@/features/investigations/components/InvestigationActionsPanel'
 import { InvestigationBanner } from '@/features/investigations/components/InvestigationBanner'
 import {
   INVESTIGATION_DETAIL_PANELS,
   INVESTIGATION_DETAIL_PRESETS,
   buildInvestigationDetailPreset,
 } from '@/features/investigations/investigation-detail.workspace'
+import { panelComponents } from './panels/detail'
 
 const DockviewWorkspace = dynamic(
   () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
   { ssr: false, loading: () => <WorkspaceLoadingFallback /> },
 )
-
-// ---------------------------------------------------------------------------
-// Panel components -- each reads from InvestigationDetailContext
-// ---------------------------------------------------------------------------
-
-function EvidenceBoardPanelWrapper(_props: IDockviewPanelProps) {
-  return (
-    <PanelShell>
-      <EvidenceBoardPanel />
-    </PanelShell>
-  )
-}
-
-function NotesPanelWrapper(_props: IDockviewPanelProps) {
-  return (
-    <PanelShell>
-      <InvestigationNotesPanel />
-    </PanelShell>
-  )
-}
-
-function TimelinePanelWrapper(_props: IDockviewPanelProps) {
-  return (
-    <PanelShell>
-      <InvestigationTimelinePanel />
-    </PanelShell>
-  )
-}
-
-function SummaryPanelWrapper(_props: IDockviewPanelProps) {
-  return (
-    <PanelShell>
-      <InvestigationSummaryPanel />
-    </PanelShell>
-  )
-}
-
-function ActionsPanelWrapper(_props: IDockviewPanelProps) {
-  return (
-    <PanelShell>
-      <InvestigationActionsPanel />
-    </PanelShell>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Component map -- stable reference
-// ---------------------------------------------------------------------------
-
-const COMPONENTS: Record<string, React.FC<IDockviewPanelProps>> = {
-  'evidence-board': EvidenceBoardPanelWrapper,
-  'investigation-notes': NotesPanelWrapper,
-  'investigation-timeline': TimelinePanelWrapper,
-  'investigation-summary': SummaryPanelWrapper,
-  'investigation-actions': ActionsPanelWrapper,
-}
 
 // ---------------------------------------------------------------------------
 // Inner workspace (needs context)
@@ -96,7 +34,7 @@ export function InvestigationDetailPageInner({ investigationId }: { investigatio
       pageId: `investigation-${investigationId}`,
       title: investigation?.name ?? 'Investigation',
       subtitle: investigation?.status,
-      components: COMPONENTS,
+      components: panelComponents,
       panels: INVESTIGATION_DETAIL_PANELS,
       presets: INVESTIGATION_DETAIL_PRESETS,
       buildPreset: buildInvestigationDetailPreset,
