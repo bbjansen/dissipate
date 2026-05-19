@@ -1,4 +1,5 @@
 import { campaignPanelComponents } from '@/features/campaigns/panels'
+import { accountPanelComponents } from '@/features/accounts/panels'
 
 // Central panel registry — aggregates all feature panel exports for the universal workspace.
 // Features are added here as they migrate to the new panel architecture.
@@ -6,7 +7,7 @@ import { campaignPanelComponents } from '@/features/campaigns/panels'
 
 export const allPanelComponents: Record<string, React.FC> = {
   ...campaignPanelComponents,
-  // ...accountPanelComponents,        // Phase 3
+  ...accountPanelComponents,
   // ...entityPanelComponents,         // Phase 3
   // ...alertPanelComponents,          // Phase 3
   // ...networkPanelComponents,        // Phase 3

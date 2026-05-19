@@ -56,7 +56,7 @@ export interface AccountDataState {
 
 type AccountFilterContextValue = AccountFilterState & AccountFilterActions & AccountDataState
 
-const AccountFilterContext = createContext<AccountFilterContextValue | null>(null)
+export const AccountFilterContext = createContext<AccountFilterContextValue | null>(null)
 
 // ---------------------------------------------------------------------------
 // Provider
