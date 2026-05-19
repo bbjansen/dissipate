@@ -165,7 +165,8 @@ export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props
     [view, handleCreate, handleRename],
   )
 
-  const activeName = activeProfile?.name ?? 'No profile'
+  const activeName = activeProfile?.name ?? 'Default'
+  const totalProfileCount = profiles.user.length + profiles.defaults.length + profiles.shared.length
 
   return (
     <div className="relative" ref={containerRef}>
@@ -178,13 +179,20 @@ export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props
         className={`flex items-center gap-1.5 rounded px-2 py-0.5 text-[10px] font-medium transition-all ${
           open
             ? 'bg-cyan-500/10 text-cyan-300'
-            : 'text-gray-400 hover:text-white hover:bg-gray-800/60'
+            : activeProfile
+              ? 'text-accent hover:text-cyan-300 hover:bg-cyan-500/5'
+              : 'text-content-secondary hover:text-content hover:bg-white/[0.04]'
         }`}
       >
         <svg className="h-3 w-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
         </svg>
         <span className="truncate max-w-[100px]">{activeName}</span>
+        {totalProfileCount > 0 && (
+          <span className="rounded-full bg-white/[0.06] px-1 py-px text-[8px] font-mono text-content-muted tabular-nums">
+            {totalProfileCount}
+          </span>
+        )}
         {isSaving && (
           <span className="ml-0.5 h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
         )}
@@ -197,11 +205,11 @@ export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-[60] mt-2 w-72 rounded-lg border border-gray-700 bg-gray-900 shadow-xl shadow-black/40">
+        <div className="absolute right-0 top-full z-[60] mt-2 w-72 rounded-lg border border-border bg-surface-secondary shadow-xl shadow-black/40">
           {/* Input view for create/rename */}
           {(view === 'new' || view === 'rename') && (
-            <div className="border-b border-gray-800 p-3">
-              <label className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-gray-500">
+            <div className="border-b border-border p-3">
+              <label className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-content-muted">
                 {view === 'new' ? 'New Profile Name' : 'Rename Profile'}
               </label>
               <div className="flex gap-2">
@@ -212,7 +220,7 @@ export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props
                   onChange={e => setInputValue(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder={view === 'new' ? 'My layout...' : 'New name...'}
-                  className="flex-1 rounded-md border border-gray-700 bg-gray-800 px-2.5 py-1.5 text-xs text-white placeholder-gray-500 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+                  className="flex-1 rounded-md border border-border bg-surface-card-hover px-2.5 py-1.5 text-xs text-content placeholder-content-muted transition-colors focus:border-border-accent focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
                 />
                 <button
                   type="button"
@@ -226,7 +234,7 @@ export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props
               <button
                 type="button"
                 onClick={resetView}
-                className="mt-1.5 text-[10px] text-gray-500 hover:text-gray-300 transition-colors"
+                className="mt-1.5 text-[10px] text-content-muted hover:text-content transition-colors"
               >
                 Cancel
               </button>
@@ -239,8 +247,11 @@ export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props
               {/* My Profiles */}
               {profiles.user.length > 0 && (
                 <div className="p-2">
-                  <div className="px-2 py-1 text-[9px] font-semibold uppercase tracking-widest text-gray-500">
-                    My Profiles
+                  <div className="flex items-center justify-between px-2 py-1">
+                    <span className="text-[9px] font-semibold uppercase tracking-widest text-content-muted">
+                      My Profiles
+                    </span>
+                    <span className="text-[9px] font-mono text-content-muted">{profiles.user.length}</span>
                   </div>
                   {profiles.user.map(profile => (
                     <ProfileRow
@@ -268,9 +279,12 @@ export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props
 
               {/* Role Defaults */}
               {profiles.defaults.length > 0 && (
-                <div className="border-t border-gray-800 p-2">
-                  <div className="px-2 py-1 text-[9px] font-semibold uppercase tracking-widest text-gray-500">
-                    Role Defaults
+                <div className="border-t border-border p-2">
+                  <div className="flex items-center justify-between px-2 py-1">
+                    <span className="text-[9px] font-semibold uppercase tracking-widest text-content-muted">
+                      Role Defaults
+                    </span>
+                    <span className="text-[9px] font-mono text-content-muted">{profiles.defaults.length}</span>
                   </div>
                   {profiles.defaults.map(profile => (
                     <ProfileRow
@@ -287,9 +301,12 @@ export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props
 
               {/* Shared */}
               {profiles.shared.length > 0 && (
-                <div className="border-t border-gray-800 p-2">
-                  <div className="px-2 py-1 text-[9px] font-semibold uppercase tracking-widest text-gray-500">
-                    Shared
+                <div className="border-t border-border p-2">
+                  <div className="flex items-center justify-between px-2 py-1">
+                    <span className="text-[9px] font-semibold uppercase tracking-widest text-content-muted">
+                      Shared
+                    </span>
+                    <span className="text-[9px] font-mono text-content-muted">{profiles.shared.length}</span>
                   </div>
                   {profiles.shared.map(profile => (
                     <ProfileRow
@@ -306,7 +323,7 @@ export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props
 
               {/* Empty state */}
               {profiles.user.length === 0 && profiles.defaults.length === 0 && profiles.shared.length === 0 && (
-                <div className="p-4 text-center text-xs text-gray-500">
+                <div className="p-4 text-center text-xs text-content-muted">
                   No layout profiles yet
                 </div>
               )}
@@ -315,14 +332,14 @@ export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props
 
           {/* Footer actions */}
           {view === 'list' && (
-            <div className="border-t border-gray-800 p-2 flex items-center gap-2">
+            <div className="border-t border-border p-2 flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setView('new')
                   setInputValue('')
                 }}
-                className="flex-1 rounded-md border border-gray-700 bg-gray-800/60 px-2.5 py-1.5 text-[10px] font-medium text-gray-300 transition-colors hover:border-gray-600 hover:text-white"
+                className="flex-1 rounded-md border border-border bg-surface-card-hover px-2.5 py-1.5 text-[10px] font-medium text-content transition-colors hover:border-border hover:text-content"
               >
                 + New Profile
               </button>
@@ -337,7 +354,7 @@ export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props
                       toast('Failed to reset', 'error')
                     }
                   }}
-                  className="rounded-md px-2.5 py-1.5 text-[10px] font-medium text-gray-500 transition-colors hover:text-red-400"
+                  className="rounded-md px-2.5 py-1.5 text-[10px] font-medium text-content-muted transition-colors hover:text-red-400"
                 >
                   Reset
                 </button>
@@ -383,7 +400,7 @@ function ProfileRow({
       className={`group relative flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors ${
         isActive
           ? 'bg-cyan-500/10 text-cyan-300'
-          : 'text-gray-300 hover:bg-gray-800/60 hover:text-white'
+          : 'text-content hover:bg-white/[0.04] hover:text-content'
       }`}
       onMouseEnter={() => setShowActions(true)}
       onMouseLeave={() => setShowActions(false)}
@@ -399,12 +416,12 @@ function ProfileRow({
           )}
           <span className="truncate">{profile.name}</span>
           {profile.role_default && (
-            <span className="flex-shrink-0 rounded bg-gray-700/50 px-1 py-0.5 text-[8px] uppercase tracking-wider text-gray-500">
+            <span className="flex-shrink-0 rounded bg-border/50 px-1 py-0.5 text-[8px] uppercase tracking-wider text-content-muted">
               {profile.role_default}
             </span>
           )}
           {isShared && (
-            <svg className="h-2.5 w-2.5 flex-shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg className="h-2.5 w-2.5 flex-shrink-0 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
             </svg>
           )}
@@ -417,7 +434,7 @@ function ProfileRow({
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onRename() }}
-              className="rounded p-0.5 text-gray-500 hover:text-gray-300 transition-colors"
+              className="rounded p-0.5 text-content-muted hover:text-content transition-colors"
               title="Rename"
             >
               <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -429,7 +446,7 @@ function ProfileRow({
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onDuplicate() }}
-              className="rounded p-0.5 text-gray-500 hover:text-gray-300 transition-colors"
+              className="rounded p-0.5 text-content-muted hover:text-content transition-colors"
               title="Duplicate"
             >
               <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -441,7 +458,7 @@ function ProfileRow({
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onToggleShare() }}
-              className={`rounded p-0.5 transition-colors ${isShared ? 'text-cyan-400 hover:text-cyan-300' : 'text-gray-500 hover:text-gray-300'}`}
+              className={`rounded p-0.5 transition-colors ${isShared ? 'text-accent hover:text-cyan-300' : 'text-content-muted hover:text-content'}`}
               title={isShared ? 'Unshare' : 'Share'}
             >
               <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -453,7 +470,7 @@ function ProfileRow({
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onDelete() }}
-              className={`rounded p-0.5 transition-colors ${confirmingDelete ? 'text-red-400' : 'text-gray-500 hover:text-red-400'}`}
+              className={`rounded p-0.5 transition-colors ${confirmingDelete ? 'text-red-400' : 'text-content-muted hover:text-red-400'}`}
               title={confirmingDelete ? 'Click again to confirm' : 'Delete'}
             >
               <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

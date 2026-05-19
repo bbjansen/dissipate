@@ -184,12 +184,12 @@ export function CommandPalette() {
 
       {/* Modal */}
       <div
-        className="relative w-full max-w-lg rounded-xl border border-gray-700 bg-gray-900 shadow-2xl shadow-black/50 animate-in slide-in-from-top-4 fade-in duration-200"
+        className="relative w-full max-w-lg rounded-xl border border-border bg-surface-secondary shadow-2xl shadow-black/50 animate-in slide-in-from-top-4 fade-in duration-200"
         onClick={e => e.stopPropagation()}
       >
         {/* Search input */}
-        <div className="flex items-center gap-3 border-b border-gray-800 px-4 py-3">
-          <svg className="h-5 w-5 shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+          <svg className="h-5 w-5 shrink-0 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
           </svg>
           <input
@@ -199,9 +199,9 @@ export function CommandPalette() {
             onChange={e => { setQuery(e.target.value); setActiveIndex(0) }}
             onKeyDown={handleInputKeyDown}
             placeholder="Search campaigns, accounts, alerts..."
-            className="flex-1 bg-transparent text-sm text-white placeholder-gray-500 outline-none"
+            className="flex-1 bg-transparent text-xs text-content placeholder-content-muted outline-none"
           />
-          <kbd className="hidden sm:inline-flex items-center rounded border border-gray-700 bg-gray-800 px-1.5 py-0.5 text-[10px] font-mono text-gray-500">
+          <kbd className="hidden sm:inline-flex items-center rounded border border-border bg-surface-card-hover px-1.5 py-0.5 text-[10px] font-mono text-content-muted">
             ESC
           </kbd>
         </div>
@@ -210,16 +210,16 @@ export function CommandPalette() {
         <div ref={listRef} className="max-h-80 overflow-y-auto p-2">
           {!query.trim() ? (
             <div className="px-3 py-8 text-center">
-              <p className="text-sm text-gray-500">
+              <p className="text-xs text-content-muted">
                 {hasCache ? 'Type to search across campaigns, accounts, and alerts...' : 'Type to search... Navigate to pages first to populate results cache.'}
               </p>
-              <p className="mt-2 text-xs text-gray-600">
-                Press <kbd className="rounded border border-gray-700 bg-gray-800 px-1 py-0.5 text-[10px] font-mono">Esc</kbd> to close
+              <p className="mt-2 text-xs text-content-muted">
+                Press <kbd className="rounded border border-border bg-surface-card-hover px-1 py-0.5 text-[10px] font-mono">Esc</kbd> to close
               </p>
             </div>
           ) : flatResults.length === 0 ? (
             <div className="px-3 py-8 text-center">
-              <p className="text-sm text-gray-500">No results for &quot;{query}&quot;</p>
+              <p className="text-xs text-content-muted">No results for &quot;{query}&quot;</p>
             </div>
           ) : (
             (['campaign', 'account', 'alert'] as const).map(cat => {
@@ -229,10 +229,10 @@ export function CommandPalette() {
               return (
                 <Fragment key={cat}>
                   <div className="flex items-center gap-2 px-3 pt-3 pb-1">
-                    <svg className="h-3.5 w-3.5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                    <svg className="h-3.5 w-3.5 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                       <path strokeLinecap="round" strokeLinejoin="round" d={meta.icon} />
                     </svg>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-600">{meta.title}</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-content-muted">{meta.title}</span>
                   </div>
                   {items.map(result => {
                     const globalIdx = flatResults.indexOf(result)
@@ -243,18 +243,18 @@ export function CommandPalette() {
                         data-active={isActive}
                         onClick={() => navigate(result)}
                         onMouseEnter={() => setActiveIndex(globalIdx)}
-                        className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-                          isActive ? 'bg-gray-800 text-white' : 'text-gray-300 hover:bg-gray-800/50'
+                        className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-xs transition-colors ${
+                          isActive ? 'bg-surface-card-hover text-content' : 'text-content hover:bg-white/[0.04]'
                         }`}
                       >
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium">{result.label}</p>
                           {result.sublabel && (
-                            <p className="truncate text-xs text-gray-500">{result.sublabel}</p>
+                            <p className="truncate text-xs text-content-muted">{result.sublabel}</p>
                           )}
                         </div>
                         {isActive && (
-                          <svg className="h-4 w-4 shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <svg className="h-4 w-4 shrink-0 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                           </svg>
                         )}
@@ -269,17 +269,17 @@ export function CommandPalette() {
 
         {/* Footer */}
         {flatResults.length > 0 && (
-          <div className="flex items-center justify-between border-t border-gray-800 px-4 py-2 text-[10px] text-gray-600">
+          <div className="flex items-center justify-between border-t border-border px-4 py-2 text-[10px] text-content-muted">
             <span>{flatResults.length} result{flatResults.length !== 1 ? 's' : ''}</span>
             <div className="flex items-center gap-2">
               <span className="flex items-center gap-1">
-                <kbd className="rounded border border-gray-700 bg-gray-800 px-1 py-0.5 font-mono">
+                <kbd className="rounded border border-border bg-surface-card-hover px-1 py-0.5 font-mono">
                   &#8593;&#8595;
                 </kbd>
                 navigate
               </span>
               <span className="flex items-center gap-1">
-                <kbd className="rounded border border-gray-700 bg-gray-800 px-1 py-0.5 font-mono">
+                <kbd className="rounded border border-border bg-surface-card-hover px-1 py-0.5 font-mono">
                   &#9166;
                 </kbd>
                 select

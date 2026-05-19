@@ -90,7 +90,7 @@ export function BottomBar() {
             {stats.observations.toLocaleString()} obs
           </span>
         )}
-        <span className="text-gray-600">? Shortcuts</span>
+        <span className="text-content-muted">? Shortcuts</span>
         <span className={`h-1.5 w-1.5 rounded-full ${statusDotColor}`} />
       </div>
     </div>

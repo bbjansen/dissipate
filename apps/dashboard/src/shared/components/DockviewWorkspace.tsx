@@ -223,24 +223,24 @@ export function DockviewWorkspace({ config }: Props) {
   return (
     <div className="flex h-full flex-col">
       {/* ── Unified header bar ── */}
-      <div className="flex shrink-0 items-center border-b border-gray-800/40 px-3 py-1 gap-3">
+      <div className="flex shrink-0 items-center border-b border-border px-3 py-1 gap-3">
         {/* Left zone: back + title */}
         <div className="flex items-center gap-2 min-w-0">
           {config.backHref && (
             <a
               href={config.backHref}
-              className="rounded p-0.5 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+              className="rounded p-0.5 text-content-muted transition-colors hover:bg-surface-card-hover hover:text-content"
             >
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
               </svg>
             </a>
           )}
-          <span className="text-xs font-semibold text-gray-300 uppercase tracking-wide truncate">
+          <span className="text-xs font-semibold text-content uppercase tracking-wide truncate">
             {config.title}
           </span>
           {config.subtitle && (
-            <span className="hidden lg:block text-[10px] text-gray-600 font-mono truncate">
+            <span className="hidden lg:block text-[10px] text-content-muted font-mono truncate">
               {config.subtitle}
             </span>
           )}
@@ -263,7 +263,7 @@ export function DockviewWorkspace({ config }: Props) {
             type="button"
             onClick={() => setCatalogOpen(true)}
             title="Panels & presets (⌘B)"
-            className="rounded p-1 text-gray-500 transition-colors hover:bg-gray-800 hover:text-cyan-400"
+            className="rounded p-1 text-content-muted transition-colors hover:bg-surface-card-hover hover:text-accent"
           >
             <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
@@ -280,7 +280,7 @@ export function DockviewWorkspace({ config }: Props) {
 
       {/* ── Static banner (entity identity, page summary — never a panel) ── */}
       {config.banner && (
-        <div className="shrink-0 border-b border-gray-800/40">
+        <div className="shrink-0 border-b border-border">
           {config.banner}
         </div>
       )}
@@ -297,7 +297,7 @@ export function DockviewWorkspace({ config }: Props) {
           />
         ) : (
           <div className="flex h-full items-center justify-center">
-            <div className="flex items-center gap-3 text-xs text-gray-500">
+            <div className="flex items-center gap-3 text-xs text-content-muted">
               <svg className="h-5 w-5 animate-spin text-cyan-500" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
