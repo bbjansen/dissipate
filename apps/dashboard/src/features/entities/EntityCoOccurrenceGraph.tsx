@@ -24,7 +24,8 @@ function edgeThickness(count: number, maxCount: number): number {
   return Math.max(1, Math.min(6, 1 + ratio * 5))
 }
 
-function truncateLabel(label: string, maxLen = 18): string {
+function truncateLabel(label: string | null | undefined, maxLen = 18): string {
+  if (!label) return '--'
   if (label.length <= maxLen) return label
   return label.slice(0, maxLen - 1) + '\u2026'
 }
