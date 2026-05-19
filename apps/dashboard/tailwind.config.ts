@@ -29,6 +29,7 @@ const config: Config = {
           secondary: 'var(--bg-secondary)',
           card: 'var(--bg-card)',
           'card-hover': 'var(--bg-card-hover)',
+          subtle: 'var(--bg-subtle)',
         },
         border: {
           DEFAULT: 'var(--border-primary)',
