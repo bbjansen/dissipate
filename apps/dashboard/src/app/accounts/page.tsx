@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState, useCallback, useMemo } from 'react'
+import { Suspense, useState, useCallback, useMemo, useDeferredValue } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useAccountList } from '@/features/accounts/hooks/useAccounts'
 import { AccountTable } from '@/features/accounts/AccountTable'
@@ -28,6 +28,7 @@ function AccountsPageInner() {
   const [platform, setPlatform] = useState('')
   const [viewMode, setViewMode] = useState<'table' | 'scatter'>('table')
   const [search, setSearch] = useState('')
+  const deferredSearch = useDeferredValue(search)
 
   // When filtering by IDs from the network graph, fetch a wider page to capture them all
   const fetchLimit = filterIds ? Math.max(200, filterIds.size * 2) : 20
@@ -40,6 +41,7 @@ function AccountsPageInner() {
     min_automation_score: minAutomation,
     min_coordination_score: minCoordination,
     platform: platform || undefined,
+    q: deferredSearch.trim() || undefined,
   })
 
   // Fetch a wider population for the scatter view so all quadrants are populated

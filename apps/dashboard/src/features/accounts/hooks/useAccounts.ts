@@ -18,6 +18,7 @@ export interface AccountQueryParams {
   min_automation_score?: number
   min_coordination_score?: number
   platform?: string
+  q?: string
 }
 
 function buildAccountQueryString(params: AccountQueryParams): string {
@@ -31,6 +32,7 @@ function buildAccountQueryString(params: AccountQueryParams): string {
   if (params.min_coordination_score && params.min_coordination_score > 0)
     qs.set('min_coordination_score', String(params.min_coordination_score))
   if (params.platform) qs.set('platform', params.platform)
+  if (params.q) qs.set('q', params.q)
   const str = qs.toString()
   return str ? `?${str}` : ''
 }

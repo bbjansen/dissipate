@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Responsive, WidthProvider, type Layout, type Layouts } from 'react-grid-layout'
 
 const ResponsiveGridLayout = WidthProvider(Responsive)
@@ -8,6 +8,9 @@ const ResponsiveGridLayout = WidthProvider(Responsive)
 const BREAKPOINTS = { lg: 1200, md: 996, sm: 768 }
 const COLS = { lg: 12, md: 12, sm: 6 }
 const DEBOUNCE_MS = 1000
+
+/** Module-level map so saveWidgetLayout can flush the latest state. */
+const pendingLayouts = new Map<string, Layouts>()
 
 function buildStorageKey(layoutId: string): string {
   return `dissipate:grid_layout:${layoutId}`
@@ -54,6 +57,14 @@ export function WidgetGrid({
     loadLayouts(layoutId, defaultLayout),
   )
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Keep the module-level map in sync for saveWidgetLayout
+  useEffect(() => {
+    pendingLayouts.set(layoutId, layouts)
+    return () => {
+      pendingLayouts.delete(layoutId)
+    }
+  }, [layoutId, layouts])
 
   // Sync default layout changes (e.g. on reset)
   const defaultKey = defaultLayout.map(l => l.i).join(',')
@@ -111,6 +122,17 @@ export function WidgetGrid({
       {children}
     </ResponsiveGridLayout>
   )
+}
+
+/** Immediately persist the current layout, bypassing debounce. */
+export function saveWidgetLayout(layoutId: string): void {
+  const current = pendingLayouts.get(layoutId)
+  if (!current) return
+  try {
+    localStorage.setItem(buildStorageKey(layoutId), JSON.stringify(current))
+  } catch {
+    // storage full -- ignore
+  }
 }
 
 export function resetWidgetLayout(layoutId: string): void {

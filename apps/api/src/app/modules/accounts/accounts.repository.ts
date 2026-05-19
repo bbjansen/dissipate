@@ -28,6 +28,7 @@ export interface FindAllParams {
   min_score?: number;
   min_coordination_score?: number;
   platform?: string;
+  search?: string;
 }
 
 const SORT_COLUMNS = {
@@ -47,6 +48,11 @@ export class AccountsRepository extends BaseRepository {
     const limit = Math.min(params.limit ?? 25, 100);
     const offset = (page - 1) * limit;
     const sortCol = SORT_COLUMNS[params.sort ?? 'automation_score'] ?? accounts.automation_score;
+
+    // Dev search: resolve username → account via entity links or hash prefix
+    if (params.search) {
+      return this._searchAccounts(params.search, page, limit);
+    }
 
     const conditions: any[] = [];
     if (params.min_score !== undefined) {
@@ -82,6 +88,48 @@ export class AccountsRepository extends BaseRepository {
           .from(accounts);
 
     return { data, meta: { total: countRow?.count ?? 0, page, limit } };
+  }
+
+  async _searchAccounts(query: string, page: number, limit: number): Promise<{ data: Account[]; meta: PaginationMeta }> {
+    const offset = (page - 1) * limit;
+    const isHash = /^[0-9a-f]{8,64}$/i.test(query);
+
+    if (isHash) {
+      // Search by hash prefix
+      const result = await this.db.execute(sql`
+        SELECT * FROM accounts
+        WHERE platform_author_id LIKE ${query + '%'}
+        ORDER BY observation_count DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `);
+      const countResult = await this.db.execute(sql`
+        SELECT COUNT(*)::int AS count FROM accounts
+        WHERE platform_author_id LIKE ${query + '%'}
+      `);
+      const total = (countResult.rows[0] as any)?.count ?? 0;
+      return { data: result.rows as Account[], meta: { total, page, limit } };
+    }
+
+    // Search by entity name → linked accounts via observations
+    const term = `%${query}%`;
+    const result = await this.db.execute(sql`
+      SELECT DISTINCT a.* FROM accounts a
+      JOIN observations o ON o.platform_author_id = a.platform_author_id
+      JOIN entity_mentions em ON em.observation_id = o.observation_id
+      JOIN entities e ON e.entity_id = em.entity_id
+      WHERE e.name ILIKE ${term} OR e.normalized ILIKE ${term}
+      ORDER BY a.observation_count DESC
+      LIMIT ${limit} OFFSET ${offset}
+    `);
+    const countResult = await this.db.execute(sql`
+      SELECT COUNT(DISTINCT a.platform_author_id)::int AS count FROM accounts a
+      JOIN observations o ON o.platform_author_id = a.platform_author_id
+      JOIN entity_mentions em ON em.observation_id = o.observation_id
+      JOIN entities e ON e.entity_id = em.entity_id
+      WHERE e.name ILIKE ${term} OR e.normalized ILIKE ${term}
+    `);
+    const total = (countResult.rows[0] as any)?.count ?? 0;
+    return { data: result.rows as Account[], meta: { total, page, limit } };
   }
 
   async findById(platformAuthorId: string): Promise<Account | null> {
