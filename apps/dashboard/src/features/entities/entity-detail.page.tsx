@@ -468,7 +468,6 @@ export function EntityDetailPageInner({ entityId }: { entityId: string }) {
       subtitle: entity?.entity_type ?? entity?.type
         ? formatTypeLabel(entity?.entity_type ?? entity?.type)
         : 'Loading...',
-      stats: <EntityHeaderStats />,
       components: panelComponents,
       panels: ENTITY_DETAIL_PANELS,
       presets: ENTITY_DETAIL_PRESETS,
@@ -524,5 +523,5 @@ export function EntityDetailPageInner({ entityId }: { entityId: string }) {
     )
   }
 
-  return <DockviewWorkspace config={config} />
+  return <DockviewWorkspace config={config} stats={<EntityHeaderStats />} />
 }

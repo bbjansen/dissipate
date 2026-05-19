@@ -102,8 +102,15 @@ export function InvestigationDetailPageInner({ investigationId }: { investigatio
       buildPreset: buildInvestigationDetailPreset,
       defaultPreset: 'cyber',
       backHref: '/investigations',
-      banner: <InvestigationBanner />,
-      stats: (
+    }),
+    [investigationId, investigation],
+  )
+
+  return (
+    <DockviewWorkspace
+      config={config}
+      banner={<InvestigationBanner />}
+      stats={
         <>
           <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.04] px-2 py-0.5 text-[10px] font-mono tabular-nums text-content-secondary">
             <svg className="h-3 w-3 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -118,10 +125,7 @@ export function InvestigationDetailPageInner({ investigationId }: { investigatio
             {investigation?.notes.length ?? 0} notes
           </span>
         </>
-      ),
-    }),
-    [investigationId, investigation],
+      }
+    />
   )
-
-  return <DockviewWorkspace config={config} />
 }
