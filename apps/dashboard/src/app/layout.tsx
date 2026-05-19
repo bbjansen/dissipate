@@ -23,7 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <CommandPalette />
               <KeyboardShortcutsProvider />
               <Sidebar />
-              <main className="flex-1 overflow-y-auto bg-[var(--bg-primary)] pb-7">
+              <main className="flex-1 min-w-0 overflow-hidden pb-7">
                 {children}
               </main>
               <BottomBar />

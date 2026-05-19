@@ -211,49 +211,29 @@ export function DockviewWorkspace({ config }: Props) {
   }, [])
 
   return (
-    <div className="flex h-screen flex-col bg-gray-950">
-      {/* ── Compact toolbar ── */}
-      <div className="flex shrink-0 items-center justify-between border-b border-gray-800/50 px-4 py-1.5 lg:px-5">
-        <div className="flex items-center gap-3">
-          <h1 className="text-sm font-semibold tracking-wide text-gray-200 uppercase">
-            {config.title}
-          </h1>
-          <span className="hidden sm:block text-[10px] text-gray-600 font-mono">
-            {config.subtitle}
-          </span>
-        </div>
+    <div className="flex h-full flex-col">
+      {/* ── Action bar — no title (sidebar + bottom bar handle that) ── */}
+      <div className="flex shrink-0 items-center justify-end gap-1.5 border-b border-gray-800/40 px-3 py-1">
+        {/* Page-specific controls (filters, export, back button, etc.) */}
+        {config.headerRight}
 
-        <div className="flex items-center gap-1.5">
-          {/* Workspace drawer toggle */}
-          <button
-            type="button"
-            onClick={() => setCatalogOpen(true)}
-            title="Workspace panels (⌘B)"
-            className="rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-800 hover:text-cyan-400"
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
-            </svg>
-          </button>
+        {/* Workspace drawer toggle */}
+        <button
+          type="button"
+          onClick={() => setCatalogOpen(true)}
+          title="Panels & presets (⌘B)"
+          className="rounded p-1 text-gray-500 transition-colors hover:bg-gray-800 hover:text-cyan-400"
+        >
+          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+          </svg>
+        </button>
 
-          {/* Profile switcher */}
-          <LayoutProfileSwitcher
-            page={config.pageId}
-            currentLayoutData={apiRef.current ? apiRef.current.toJSON() : undefined}
-          />
-
-          {/* Page-specific controls */}
-          {config.headerRight}
-
-          {/* Live dot */}
-          <div className="flex items-center gap-1.5 border-l border-gray-800 pl-2 ml-1">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-            </span>
-            <span className="text-[10px] text-emerald-400 font-mono">LIVE</span>
-          </div>
-        </div>
+        {/* Profile switcher */}
+        <LayoutProfileSwitcher
+          page={config.pageId}
+          currentLayoutData={apiRef.current ? apiRef.current.toJSON() : undefined}
+        />
       </div>
 
       {/* ── Dockview ── */}

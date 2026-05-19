@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ConnectionStatusIndicator } from './ConnectionStatusIndicator'
+// ConnectionStatusIndicator removed — BottomBar handles connection status
 import { ActivityPulse } from './ActivityPulse'
 import { useOverviewStats } from '@/features/home/hooks/useStats'
 import { useSavedViews } from '@/shared/hooks/useSavedViews.hook'
@@ -57,56 +57,63 @@ export function Sidebar() {
   const threat = deriveThreatLevel(stats)
   const { views, loadView, deleteView } = useSavedViews()
   const [savedViewsOpen, setSavedViewsOpen] = useState(true)
+  const [collapsed, setCollapsed] = useState(false)
   const displayedViews = views.slice(0, 10)
 
   return (
-    <aside className="flex w-56 shrink-0 flex-col border-r border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-y-auto pb-8">
-      {/* Logo / Wordmark */}
-      <div className="px-5 pt-5 pb-4">
+    <aside className={`flex shrink-0 flex-col border-r border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-y-auto pb-8 transition-all duration-200 ${collapsed ? 'w-14' : 'w-56'}`}>
+      {/* Logo */}
+      <div className={`pt-4 pb-3 ${collapsed ? 'px-3 flex justify-center' : 'px-5'}`}>
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/10 border border-cyan-500/20">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 border border-cyan-500/20">
             <svg className="h-4 w-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
             </svg>
           </div>
-          <div>
-            <span className="text-sm font-bold tracking-wider text-[var(--text-primary)]">DISSIPATE</span>
-            <span className="block text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">CIB Detection</span>
-          </div>
+          {!collapsed && (
+            <div>
+              <span className="text-sm font-bold tracking-wider text-[var(--text-primary)]">DISSIPATE</span>
+              <span className="block text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">CIB Detection</span>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Threat Level Indicator */}
-      <div className={`mx-4 mb-4 rounded-lg border border-gray-800/80 px-3 py-2.5 ${threat.bgColor} ${threat.glowColor} transition-all duration-500`}>
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-medium tracking-widest text-gray-500 uppercase">Threat Level</span>
-          <span className={`text-xs font-bold font-mono tracking-wider ${threat.color} transition-colors duration-500`}>
-            {threat.label}
-          </span>
+      {collapsed ? (
+        <div className={`mx-2 mb-3 flex justify-center rounded-lg border border-gray-800/80 py-2 ${threat.bgColor}`}>
+          <span className={`text-[9px] font-bold font-mono ${threat.color}`}>{threat.label.slice(0, 4)}</span>
         </div>
-        {stats && (
-          <div className="mt-1.5 flex items-center gap-2">
-            <div className="h-1 flex-1 rounded-full bg-gray-800 overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-700 ease-out ${
+      ) : (
+        <div className={`mx-4 mb-4 rounded-lg border border-gray-800/80 px-3 py-2.5 ${threat.bgColor} ${threat.glowColor} transition-all duration-500`}>
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-medium tracking-widest text-gray-500 uppercase">Threat Level</span>
+            <span className={`text-xs font-bold font-mono tracking-wider ${threat.color}`}>{threat.label}</span>
+          </div>
+          {stats && (
+            <div className="mt-1.5">
+              <div className="h-1 rounded-full bg-gray-800 overflow-hidden">
+                <div className={`h-full rounded-full transition-all duration-700 ease-out ${
                   threat.label === 'CRITICAL' ? 'bg-red-500 w-full'
                   : threat.label === 'HIGH' ? 'bg-orange-500 w-3/4'
                   : threat.label === 'ELEVATED' ? 'bg-amber-500 w-1/2'
                   : 'bg-cyan-500 w-1/4'
-                }`}
-              />
+                }`} />
+              </div>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       {/* Divider */}
-      <div className="mx-4 mb-2 border-t border-[var(--border-primary)]" />
+      {!collapsed && <div className="mx-4 mb-2 border-t border-[var(--border-primary)]" />}
 
       {/* Navigation Label */}
-      <div className="px-5 pb-2 pt-1">
-        <span className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Navigation</span>
-      </div>
+      {!collapsed && (
+        <div className="px-5 pb-2 pt-1">
+          <span className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Navigation</span>
+        </div>
+      )}
 
       {/* Nav Items */}
       <nav className="flex-1 space-y-0.5 px-2">
@@ -119,7 +126,10 @@ export function Sidebar() {
             <Link
               key={href}
               href={href as string}
-              className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all duration-200 ${
+              title={collapsed ? label : undefined}
+              className={`group relative flex items-center rounded-lg py-2 text-sm transition-all duration-200 ${
+                collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+              } ${
                 active
                   ? 'bg-[var(--bg-card)] text-[var(--text-primary)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
@@ -142,10 +152,10 @@ export function Sidebar() {
                 <path strokeLinecap="round" strokeLinejoin="round" d={icon} />
               </svg>
 
-              <span className="flex-1">{label}</span>
+              {!collapsed && <span className="flex-1">{label}</span>}
 
               {/* Live stat badge */}
-              {badgeValue != null && badgeValue > 0 && (
+              {!collapsed && badgeValue != null && badgeValue > 0 && (
                 <span
                   className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-mono font-semibold transition-all duration-300 ${
                     isAlertBadge && badgeValue >= 10
@@ -163,8 +173,8 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Saved Views Section */}
-      <div className="mx-2 mt-3 border-t border-[var(--border-primary)] pt-3">
+      {/* Saved Views Section — hidden when collapsed */}
+      {!collapsed && <div className="mx-2 mt-3 border-t border-[var(--border-primary)] pt-3">
         <button
           type="button"
           onClick={() => setSavedViewsOpen(prev => !prev)}
@@ -222,16 +232,16 @@ export function Sidebar() {
             )}
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Theme Switcher */}
-      <div className="mt-auto border-t border-[var(--border-primary)] px-4 pt-3 pb-1 flex items-center justify-between">
-        <span className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Theme</span>
+      <div className={`mt-auto border-t border-[var(--border-primary)] pt-3 pb-1 flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-4'}`}>
+        {!collapsed && <span className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Theme</span>}
         <ThemeSwitcher />
       </div>
 
       {/* Bottom Section: Live Stats Summary */}
-      <div className="border-t border-[var(--border-primary)] px-4 py-4">
+      {!collapsed && <div className="border-t border-[var(--border-primary)] px-4 py-4">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">Ingest Rate</span>
@@ -258,7 +268,19 @@ export function Sidebar() {
             </span>
           </div>
         </div>
-      </div>
+      </div>}
+
+      {/* Collapse toggle */}
+      <button
+        type="button"
+        onClick={() => setCollapsed(c => !c)}
+        className="mx-3 mt-auto mb-2 flex items-center justify-center rounded-md p-1.5 text-gray-600 transition-colors hover:bg-gray-800/50 hover:text-gray-400"
+        title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+      >
+        <svg className={`h-3.5 w-3.5 transition-transform ${collapsed ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5" />
+        </svg>
+      </button>
     </aside>
   )
 }
