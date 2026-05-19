@@ -177,8 +177,11 @@ function AnnotationList({ observationId }: { observationId: string }) {
   )
 }
 
+const PAGE_SIZE = 10
+
 export function CampaignEvidenceFeed({ campaignId }: Props) {
   const [annotatingId, setAnnotatingId] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
 
   const { data: observations = [], isLoading } = useQuery<ObservationDto[]>({
     queryKey: ['campaign-observations', campaignId],
@@ -205,9 +208,17 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
     return <div className="animate-pulse rounded-lg bg-gray-800 h-40" />
   }
 
+  const totalPages = Math.max(1, Math.ceil(observations.length / PAGE_SIZE))
+  const pagedObservations = observations.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
   return (
     <section aria-label="Evidence feed" className="space-y-2">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Evidence Feed</h3>
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Evidence Feed</h3>
+        {observations.length > 0 && (
+          <span className="text-[10px] text-gray-500">{observations.length} observations</span>
+        )}
+      </div>
       {observations.length === 0 && (
         <div className="flex h-32 flex-col items-center justify-center rounded-lg border border-gray-800 bg-gray-900/50 text-center">
           <svg className="mb-2 h-6 w-6 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -216,7 +227,7 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
           <p className="text-sm text-gray-500">No observations linked to this campaign</p>
         </div>
       )}
-      {observations.map(obs => {
+      {pagedObservations.map(obs => {
         const platformKey = obs.platform.toLowerCase()
         const borderColor = PLATFORM_HEX_COLORS[platformKey] ?? '#6b7280'
         const badge = getPlatformBadge(obs.platform)
@@ -296,6 +307,28 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
           </div>
         )
       })}
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between pt-2">
+          <button
+            onClick={() => setPage(p => Math.max(1, p - 1))}
+            disabled={page <= 1}
+            className="rounded border border-gray-700 px-3 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+          >
+            Previous
+          </button>
+          <span className="text-xs text-gray-500">
+            Page {page} of {totalPages}
+          </span>
+          <button
+            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+            disabled={page >= totalPages}
+            className="rounded border border-gray-700 px-3 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+          >
+            Next
+          </button>
+        </div>
+      )}
     </section>
   )
 }
