@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
+import { Suspense, useState, useMemo, useCallback, useRef, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
@@ -143,7 +143,7 @@ function computeStats(data: NetworkGraphResponse) {
   return { nodeCount, edgeCount, avgWeight, clusterCount, clusters }
 }
 
-export default function NetworkPage() {
+function NetworkPageInner() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const highlightId = searchParams.get('highlight')
@@ -636,5 +636,14 @@ export default function NetworkPage() {
         </div>
       )}
     </div>
+  )
+}
+
+
+export default function NetworkPage() {
+  return (
+    <Suspense fallback={<div className="flex h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-cyan-500 border-t-transparent" /></div>}>
+      <NetworkPageInner />
+    </Suspense>
   )
 }

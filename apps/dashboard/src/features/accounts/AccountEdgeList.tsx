@@ -138,7 +138,7 @@ export function AccountEdgeList({ accountId }: Props) {
                       <div className="flex items-center gap-2">
                         <div className="h-1 w-12 overflow-hidden rounded-full bg-gray-800">
                           <div
-                            className={clsx('h-full rounded-full', weightBarColor(edge.weight))}
+                            className={clsx('h-full rounded-full', weightBarColor(Number(edge.weight)))}
                             style={{ width: `${Math.min(Number(edge.weight) * 100, 100)}%` }}
                           />
                         </div>

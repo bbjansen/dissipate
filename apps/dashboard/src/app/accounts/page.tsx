@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useMemo } from 'react'
+import { Suspense, useState, useCallback, useMemo } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useAccountList } from '@/features/accounts/hooks/useAccounts'
 import { AccountTable } from '@/features/accounts/AccountTable'
@@ -10,7 +10,7 @@ import { AccountFilters } from '@/features/accounts/AccountFilters'
 import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
 import { exportToCsv } from '@/shared/utils/export'
 
-export default function AccountsPage() {
+function AccountsPageInner() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const idsParam = searchParams.get('ids')
@@ -275,5 +275,13 @@ export default function AccountsPage() {
         </>
       )}
     </div>
+  )
+}
+
+export default function AccountsPage() {
+  return (
+    <Suspense fallback={<div className="p-6"><LoadingSkeleton count={4} className="h-20" /></div>}>
+      <AccountsPageInner />
+    </Suspense>
   )
 }

@@ -191,7 +191,7 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
       )
       if (!Array.isArray(raw) || raw.length === 0) return []
       // Detect raw DB rows by the presence of observation_id
-      const first = raw[0] as Record<string, unknown>
+      const first = raw[0] as unknown as Record<string, unknown>
       if ('observation_id' in first) {
         return (raw as RawObservationRow[]).map(normaliseObservation)
       }
