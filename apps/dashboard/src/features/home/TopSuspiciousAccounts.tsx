@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import clsx from 'clsx'
 import Link from 'next/link'
 import type { Route } from 'next'
@@ -11,49 +12,28 @@ function truncateHash(hash: string | null | undefined, len = 8): string {
   return `${hash.slice(0, len)}\u2026${hash.slice(-len)}`
 }
 
-function getScoreLevel(score: number): {
-  label: string
-  textClass: string
-  bgClass: string
-  borderClass: string
-} {
-  if (score >= 0.8) {
-    return {
-      label: 'CRITICAL',
-      textClass: 'text-red-400',
-      bgClass: 'bg-red-500/8',
-      borderClass: 'border-l-red-500',
-    }
-  }
-  if (score >= 0.6) {
-    return {
-      label: 'HIGH',
-      textClass: 'text-orange-400',
-      bgClass: 'bg-orange-500/5',
-      borderClass: 'border-l-orange-500',
-    }
-  }
-  if (score >= 0.4) {
-    return {
-      label: 'MEDIUM',
-      textClass: 'text-amber-400',
-      bgClass: 'bg-amber-500/5',
-      borderClass: 'border-l-amber-500',
-    }
-  }
-  return {
-    label: 'LOW',
-    textClass: 'text-cyan-400',
-    bgClass: '',
-    borderClass: 'border-l-cyan-500/30',
-  }
+function getScoreLevel(score: number) {
+  if (score >= 0.8) return { textClass: 'text-red-400', borderClass: 'border-l-red-500', barColor: '#ef4444' }
+  if (score >= 0.6) return { textClass: 'text-orange-400', borderClass: 'border-l-orange-500', barColor: '#f97316' }
+  if (score >= 0.4) return { textClass: 'text-amber-400', borderClass: 'border-l-amber-500', barColor: '#f59e0b' }
+  return { textClass: 'text-cyan-400', borderClass: 'border-l-cyan-500/30', barColor: '#06b6d4' }
 }
 
-export function TopSuspiciousAccounts() {
-  const { data, isLoading, isError } = useTopSuspiciousAccounts()
+const PAGE_SIZE = 15
 
-  const panelHeader = (
-    <div className="mb-2 flex items-center justify-end shrink-0">
+export function TopSuspiciousAccounts() {
+  const [page, setPage] = useState(1)
+  const { data: result, isLoading, isError } = useTopSuspiciousAccounts(page, PAGE_SIZE)
+
+  const accounts = result?.data ?? []
+  const meta = result?.meta
+  const totalPages = meta ? Math.ceil(meta.total / meta.limit) : 1
+
+  const header = (
+    <div className="mb-2 flex items-center justify-between shrink-0">
+      <span className="text-[10px] font-mono text-gray-600">
+        {meta ? `${meta.total.toLocaleString()} accounts` : ''}
+      </span>
       <Link
         href={'/accounts?sort=coordination_score&order=desc' as Route}
         className="text-[10px] font-mono uppercase tracking-wider text-gray-600 hover:text-cyan-400 transition-colors"
@@ -66,10 +46,10 @@ export function TopSuspiciousAccounts() {
   if (isLoading) {
     return (
       <div>
-        {panelHeader}
-        <div className="space-y-2">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-12 animate-pulse rounded bg-gray-800/50" />
+        {header}
+        <div className="space-y-1">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="h-9 animate-pulse rounded bg-gray-800/50" />
           ))}
         </div>
       </div>
@@ -79,97 +59,97 @@ export function TopSuspiciousAccounts() {
   if (isError) {
     return (
       <div>
-        {panelHeader}
-        <p className="text-xs text-red-400 font-mono">
-          OFFLINE -- Failed to load accounts
-        </p>
+        {header}
+        <p className="text-xs text-red-400 font-mono">Failed to load accounts</p>
       </div>
     )
   }
 
-  const accounts = data ?? []
-
   return (
     <div>
-      {panelHeader}
-      {accounts.length === 0 ? (
-        <p className="text-xs text-gray-600 font-mono">No accounts flagged</p>
-      ) : (
-        <div className="space-y-1.5">
-          <div className="grid grid-cols-12 gap-2 px-3 pb-1">
-            <span className="col-span-4 text-[10px] font-mono uppercase tracking-wider text-gray-600">
-              Account
-            </span>
-            <span className="col-span-2 text-[10px] font-mono uppercase tracking-wider text-gray-600">
-              Platform
-            </span>
-            <span className="col-span-3 text-[10px] font-mono uppercase tracking-wider text-gray-600 text-right">
-              Coord. Score
-            </span>
-            <span className="col-span-3 text-[10px] font-mono uppercase tracking-wider text-gray-600 text-right">
-              Observations
-            </span>
-          </div>
+      {header}
 
-          {accounts.map((account, idx) => {
-            const score = account.coordination_score ?? 0
-            const level = getScoreLevel(score)
-            const scorePercent = Math.round(score * 100)
+      {/* Column headers */}
+      <div className="grid grid-cols-12 gap-2 px-3 pb-1">
+        <span className="col-span-1 text-[9px] font-mono uppercase text-gray-600">#</span>
+        <span className="col-span-4 text-[9px] font-mono uppercase text-gray-600">Account</span>
+        <span className="col-span-2 text-[9px] font-mono uppercase text-gray-600">Platform</span>
+        <span className="col-span-3 text-[9px] font-mono uppercase text-gray-600 text-right">Coord.</span>
+        <span className="col-span-2 text-[9px] font-mono uppercase text-gray-600 text-right">Obs</span>
+      </div>
 
+      {/* Rows */}
+      <div className="space-y-0.5">
+        {accounts.map((account, idx) => {
+          const score = account.coordination_score ?? 0
+          const level = getScoreLevel(score)
+          const rank = (page - 1) * PAGE_SIZE + idx + 1
+
+          return (
+            <Link
+              key={account.platform_author_id}
+              href={`/accounts/${account.platform_author_id}` as Route}
+              className={clsx(
+                'group grid grid-cols-12 gap-2 items-center rounded px-3 py-1.5 border-l-2 transition-colors',
+                level.borderClass,
+                'hover:bg-gray-800/40',
+              )}
+            >
+              <span className="col-span-1 text-[9px] font-mono text-gray-600">{rank}</span>
+              <span className="col-span-4 font-mono text-[11px] text-blue-400 group-hover:text-blue-300 truncate">
+                {truncateHash(account.platform_author_id)}
+              </span>
+              <span className="col-span-2 text-[10px] text-gray-500 font-mono uppercase">
+                {account.platform}
+              </span>
+              <div className="col-span-3 flex items-center justify-end gap-1.5">
+                <div className="w-12 h-1 rounded-full bg-gray-800 overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${Math.round(score * 100)}%`, backgroundColor: level.barColor }} />
+                </div>
+                <span className={clsx('font-mono text-[10px] font-bold tabular-nums w-7 text-right', level.textClass)}>
+                  {Math.round(score * 100)}%
+                </span>
+              </div>
+              <span className="col-span-2 text-[10px] font-mono text-gray-400 text-right tabular-nums">
+                {account.observation_count.toLocaleString()}
+              </span>
+            </Link>
+          )
+        })}
+      </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="mt-2 flex items-center justify-center gap-1">
+          <button
+            onClick={() => setPage(p => Math.max(1, p - 1))}
+            disabled={page <= 1}
+            className="rounded px-2 py-0.5 text-[10px] font-mono text-gray-400 hover:bg-gray-800 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+          >
+            Prev
+          </button>
+          {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
+            const p = totalPages <= 7 ? i + 1 : page <= 4 ? i + 1 : Math.min(page - 3 + i, totalPages)
             return (
-              <Link
-                key={account.platform_author_id}
-                href={`/accounts/${account.platform_author_id}` as Route}
+              <button
+                key={p}
+                onClick={() => setPage(p)}
                 className={clsx(
-                  'group grid grid-cols-12 gap-2 items-center rounded px-3 py-2.5 border-l-2 transition-all duration-150',
-                  level.borderClass,
-                  level.bgClass,
-                  'hover:bg-gray-800/60',
+                  'rounded px-1.5 py-0.5 text-[10px] font-mono transition-colors',
+                  p === page ? 'bg-cyan-500/20 text-cyan-400' : 'text-gray-500 hover:bg-gray-800',
                 )}
               >
-                <div className="col-span-4 flex items-center gap-2 min-w-0">
-                  <span className="text-[10px] font-mono text-gray-600 w-3 shrink-0">
-                    {idx + 1}
-                  </span>
-                  <span className="font-mono text-xs text-blue-400 group-hover:text-blue-300 truncate">
-                    {truncateHash(account.platform_author_id)}
-                  </span>
-                </div>
-                <span className="col-span-2 text-xs text-gray-500 font-mono uppercase">
-                  {account.platform}
-                </span>
-                <div className="col-span-3 flex items-center justify-end gap-2">
-                  <div className="hidden sm:block w-16 h-1.5 rounded-full bg-gray-800 overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{
-                        width: `${scorePercent}%`,
-                        backgroundColor:
-                          score >= 0.8
-                            ? '#ef4444'
-                            : score >= 0.6
-                              ? '#f97316'
-                              : score >= 0.4
-                                ? '#f59e0b'
-                                : '#06b6d4',
-                      }}
-                    />
-                  </div>
-                  <span
-                    className={clsx(
-                      'font-mono text-xs font-bold tabular-nums',
-                      level.textClass,
-                    )}
-                  >
-                    {scorePercent}%
-                  </span>
-                </div>
-                <span className="col-span-3 text-xs font-mono text-gray-400 text-right tabular-nums">
-                  {account.observation_count.toLocaleString()}
-                </span>
-              </Link>
+                {p}
+              </button>
             )
           })}
+          <button
+            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+            disabled={page >= totalPages}
+            className="rounded px-2 py-0.5 text-[10px] font-mono text-gray-400 hover:bg-gray-800 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+          >
+            Next
+          </button>
         </div>
       )}
     </div>

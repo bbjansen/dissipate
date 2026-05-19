@@ -62,7 +62,8 @@ function TrendArrow({ trend }: { trend: 'up' | 'down' | 'neutral' }) {
 
 export function InsightsPanel() {
   const { data: campaigns, isLoading: loadingCampaigns } = useCampaignsForInsights()
-  const { data: topAccounts, isLoading: loadingAccounts } = useTopSuspiciousAccounts()
+  const { data: topAccountsResult, isLoading: loadingAccounts } = useTopSuspiciousAccounts()
+  const topAccounts = topAccountsResult?.data ?? []
   const { data: stats, isLoading: loadingStats } = useOverviewStats()
 
   const isLoading = loadingCampaigns || loadingAccounts || loadingStats
