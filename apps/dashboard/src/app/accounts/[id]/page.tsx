@@ -107,9 +107,9 @@ export default function AccountDetailPage() {
         observationCount={account.observation_count ?? 0}
       />
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Left column - Score + History */}
-        <div className="space-y-6 xl:col-span-5">
+        <div className="min-w-0 space-y-6">
           <AccountThreatProfile account={account} />
           <AccountScoreCard account={account} />
           <ScoreHistoryChart accountId={id} />
@@ -117,7 +117,7 @@ export default function AccountDetailPage() {
         </div>
 
         {/* Right column - Intel */}
-        <div className="space-y-6 xl:col-span-7">
+        <div className="min-w-0 space-y-6">
           <AccountCampaignList accountId={id} />
           <AccountObservationTimeline accountId={id} />
           <AccountEdgeList accountId={id} />

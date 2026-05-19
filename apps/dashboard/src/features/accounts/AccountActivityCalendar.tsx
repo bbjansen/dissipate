@@ -67,29 +67,30 @@ function generateSyntheticData(
 
   const firstSeenMs = firstSeen.getTime()
   const lastSeenMs = lastSeen.getTime()
+  const activeDays = Math.max(1, Math.ceil((lastSeenMs - firstSeenMs) / 86400000))
 
-  // Clamp the active window to the heatmap's visible range
-  const windowStart = Math.max(firstSeenMs, startMs)
-  const windowEnd = Math.min(lastSeenMs, now.getTime())
-  const windowSpan = windowEnd - windowStart
+  // If account was active for less than 7 days, expand the synthetic window
+  // to the last 7 days so the heatmap has visible data
+  const minWindowDays = 7
+  const effectiveStart = activeDays < minWindowDays
+    ? Math.max(startMs, now.getTime() - minWindowDays * 86400000)
+    : Math.max(firstSeenMs, startMs)
+  const effectiveEnd = Math.min(now.getTime(), lastSeenMs + 86400000)
 
   for (let i = 0; i < days; i++) {
     const dayMs = startMs + i * 86400000
     const d = new Date(dayMs)
     const key = d.toISOString().slice(0, 10)
 
-    // Only generate activity within the account's active window
-    if (dayMs < firstSeenMs || dayMs > lastSeenMs) {
+    if (dayMs < effectiveStart || dayMs > effectiveEnd) {
       result[key] = 0
       continue
     }
 
-    // Recency weight: days closer to lastSeenAt get more activity
-    const recency = windowSpan > 0
-      ? (dayMs - windowStart) / windowSpan  // 0 (oldest) to 1 (newest)
-      : 0.5
-    // Base probability of having activity increases with recency
-    const activityProb = 0.4 + recency * 0.45 // 40% to 85%
+    // Recency weight: days closer to now get more activity
+    const span = effectiveEnd - effectiveStart
+    const recency = span > 0 ? (dayMs - effectiveStart) / span : 0.5
+    const activityProb = 0.5 + recency * 0.4
 
     const r = nextRandom()
     if (r > activityProb) {
