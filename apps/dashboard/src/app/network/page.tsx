@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useMemo, useCallback, useRef } from 'react'
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { NetworkFilters } from '@/features/network/NetworkFilters'
 import { NetworkLegend } from '@/features/network/NetworkLegend'
@@ -150,6 +151,16 @@ export default function NetworkPage() {
   const [liveGraph, setLiveGraph] = useState<any>(null)
   const graphHandleRef = useRef<GlobalNetworkGraphHandle>(null)
   const { data, isLoading, isError, error } = useNetworkGraph(params)
+  const searchParams = useSearchParams()
+
+  // Auto-select node from ?highlight= URL param and open sidebar
+  useEffect(() => {
+    const highlightId = searchParams.get('highlight')
+    if (highlightId && data && !selectedNodeId) {
+      setSelectedNodeId(highlightId)
+      setSelectedCluster(new Set([highlightId]))
+    }
+  }, [searchParams, data, selectedNodeId])
 
   // Time-filtering state for replay — filters client-side, no re-fetch
   const [replayTo, setReplayTo] = useState<Date | null>(null)
