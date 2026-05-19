@@ -5,7 +5,7 @@ import { useState, useEffect, useContext } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { SocketContext } from '@/shared/providers/SocketProvider'
 import { useOverviewStats } from '@/features/home/hooks/useStats'
-import { LayoutProfileSwitcher } from '@/shared/components/LayoutProfileSwitcher'
+// LayoutProfileSwitcher moved to DockviewWorkspace toolbar per page
 
 const ROUTE_NAMES: Record<string, string> = {
   '/': 'Overview',
@@ -76,8 +76,6 @@ export function BottomBar() {
       {/* Left: current page + layout profile switcher */}
       <div className="flex items-center gap-2">
         <span className="font-medium tracking-wide uppercase">{pageName}</span>
-        <span className="text-gray-700">|</span>
-        <LayoutProfileSwitcher page={pathname} />
       </div>
 
       {/* Center: last refresh */}
