@@ -19,3 +19,4 @@ export { campaignAuditLog } from './campaign-audit-log.schema';
 export { observationAnnotations } from './observation-annotations.schema';
 export { auditLog } from './audit-log.schema';
 export { reportSchedules, generatedReports } from './report-schedules.schema';
+export { layoutProfiles } from './layout-profiles.schema';
