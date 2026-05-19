@@ -1,31 +1,39 @@
 'use client'
 
-import { PanelShellBasic } from '@/shared/components/PanelShell'
+import { PanelShell, type PanelDataState } from '@/shared/components/PanelShell'
 import { useNetworkContext } from '../NetworkContext'
 import { NetworkStats } from '../NetworkStats'
 
-export function NetworkStatsPanel() {
-  const { stats, handleClusterSelect, selectedCluster } = useNetworkContext()
-
-  if (!stats) {
-    return (
-      <PanelShellBasic>
-        <p className="text-xs text-content-muted">No data</p>
-      </PanelShellBasic>
-    )
+function useNetworkStatsData() {
+  const { stats, isLoading, isError, error } = useNetworkContext()
+  const state: PanelDataState<NonNullable<typeof stats>> = {
+    data: stats ?? undefined,
+    isLoading,
+    isEmpty: !isLoading && !stats,
+    isError,
+    error: error instanceof Error ? error : undefined,
+    retry: undefined,
   }
+  return state
+}
+
+export function NetworkStatsPanel() {
+  const state = useNetworkStatsData()
+  const { handleClusterSelect, selectedCluster } = useNetworkContext()
 
   return (
-    <PanelShellBasic>
-      <NetworkStats
-        nodeCount={stats.nodeCount}
-        edgeCount={stats.edgeCount}
-        avgWeight={stats.avgWeight}
-        clusterCount={stats.clusterCount}
-        clusters={stats.clusters}
-        onClusterSelect={handleClusterSelect}
-        selectedCluster={selectedCluster}
-      />
-    </PanelShellBasic>
+    <PanelShell state={state} emptyMessage="No network data">
+      {(stats) => (
+        <NetworkStats
+          nodeCount={stats.nodeCount}
+          edgeCount={stats.edgeCount}
+          avgWeight={stats.avgWeight}
+          clusterCount={stats.clusterCount}
+          clusters={stats.clusters}
+          onClusterSelect={handleClusterSelect}
+          selectedCluster={selectedCluster}
+        />
+      )}
+    </PanelShell>
   )
 }
