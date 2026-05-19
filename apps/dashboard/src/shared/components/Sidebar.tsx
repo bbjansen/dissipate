@@ -114,7 +114,7 @@ export function Sidebar() {
       <nav className="flex-1 space-y-0.5 px-2">
         {NAV_ITEMS.map(({ href, label, icon, badgeKey }) => {
           const active = href === '/' ? pathname === '/' : pathname.startsWith(href)
-          const badgeValue = stats?.[badgeKey]
+          const badgeValue = badgeKey ? stats?.[badgeKey] : undefined
           const isAlertBadge = badgeKey === 'alerts_24h'
 
           return (

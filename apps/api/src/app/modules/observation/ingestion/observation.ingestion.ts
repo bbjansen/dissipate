@@ -34,6 +34,7 @@ export class ObservationIngestion {
     collector: CollectorMeta,
     extensionVersion: string,
     index: number,
+    tier: 2 | 3 = 3,
   ): Promise<ObservationResultDto> {
     const validationResult = this.validator.validate(item);
     if (!validationResult.valid) {
@@ -142,11 +143,11 @@ export class ObservationIngestion {
       // 4. Insert outbox row (ensures at-least-once delivery even if broker is down at publish time)
       await tx.insert(outbox).values({
         exchange: EXCHANGE.INGEST_RAW,
-        routing_key: `${item.platform}.tier2`,
+        routing_key: `${item.platform}.tier${tier}`,
         payload: {
           event_id: eventRow!.event_id,
           collector_id: collector.collector_id,
-          tier: 'tier2',
+          tier: `tier${tier}`,
           platform: item.platform,
           observation: {
             platform_post_id: item.platform_post_id,
@@ -171,7 +172,7 @@ export class ObservationIngestion {
     const rawMessage = {
       event_id: eventId,
       collector_id: collector.collector_id,
-      tier: 'tier2' as const,
+      tier: `tier${tier}` as 'tier2' | 'tier3',
       platform: item.platform as any,
       observation: {
         platform_post_id: item.platform_post_id,
@@ -197,7 +198,7 @@ export class ObservationIngestion {
           collector_id: collector.collector_id,
           collector_trust_score: collector.trust_score,
           platform: item.platform as any,
-          tier: 'tier2',
+          tier: `tier${tier}` as 'tier2' | 'tier3',
           received_at: receivedAt,
           is_first_seen: true,
           dp_epsilon: item.dp_epsilon,

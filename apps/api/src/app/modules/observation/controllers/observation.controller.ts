@@ -22,9 +22,10 @@ export class ObservationController {
   @HttpCode(202)
   async batch(@Body() dto: BatchObservationDto, @Req() req: any): Promise<BatchIngestResultResponseDto> {
     const collector = req.collector;
+    const tier = (dto.tier === 2 || dto.tier === 3) ? dto.tier : 3;
     const results = await Promise.all(
       dto.observations.map((item, index) =>
-        this.ingestion.processItem(item, collector, dto.extension_version, index),
+        this.ingestion.processItem(item, collector, dto.extension_version, index, tier as 2 | 3),
       ),
     );
 

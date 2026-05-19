@@ -14,7 +14,7 @@ export class ObservationPublisher {
   }
 
   async publishToIngestValid(message: IngestValidMessage): Promise<void> {
-    const routingKey = `${message.platform}.tier2`;
+    const routingKey = `${message.platform}.${message.tier}`;
     await this.rabbitmq.publishToExchange(EXCHANGE.INGEST_VALID, routingKey, message);
   }
 }
