@@ -116,16 +116,12 @@ export function PostingPatternChart({ accountId }: Props) {
   const { data, isLoading, isError, refetch } = useAccountObservations(accountId)
 
   if (isLoading) {
-    return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
-        <LoadingSkeleton count={1} className="h-64" />
-      </div>
-    )
+    return <LoadingSkeleton count={1} className="h-64" />
   }
 
   if (isError) {
     return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5 text-center">
+      <div className="text-center">
         <p className="text-sm text-red-400">Failed to load posting data.</p>
         <button
           onClick={() => refetch()}
@@ -144,12 +140,8 @@ export function PostingPatternChart({ accountId }: Props) {
   const patternFlags = detectPatternFlags(buckets)
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
-      <div className="mb-4 flex items-center gap-2">
-        <svg className="h-4 w-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Posting Pattern</h3>
+    <div className="space-y-2">
+      <div className="flex items-center justify-end">
         <span className="text-[10px] text-gray-600">Hour of day (UTC)</span>
       </div>
 

@@ -100,13 +100,13 @@ export function AccountScoreCard({ account }: Props) {
 
   return (
     <div className="space-y-4">
-      {/* Header Card */}
-      <div className={clsx('rounded-xl border bg-gray-900/80 p-6', threatColors.border)}>
-        <div className="mb-5 flex items-start justify-between">
+      {/* Header section */}
+      <div className="space-y-5">
+        <div className="flex items-start justify-between">
           <div>
-            <h2 className="font-mono text-lg font-bold text-white">
+            <span className="font-mono text-lg font-bold text-white">
               {truncateHash(fullPseudonym)}
-            </h2>
+            </span>
             <div className="mt-1.5 flex items-center gap-2">
               <span
                 className={clsx(
@@ -238,11 +238,7 @@ export function AccountScoreCard({ account }: Props) {
       </div>
 
       {/* Risk Assessment Summary */}
-      <div className={clsx('rounded-xl border p-4', threatColors.border, 'bg-gray-900/60')}>
-        <div className="flex items-center gap-2 mb-2">
-          <div className={clsx('h-2 w-2 rounded-full', threatColors.bg)} />
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">Risk Assessment</h3>
-        </div>
+      <div className="space-y-2">
         <div className="flex items-start gap-3">
           <div className={clsx(
             'rounded-lg px-3 py-1.5 text-sm font-bold',

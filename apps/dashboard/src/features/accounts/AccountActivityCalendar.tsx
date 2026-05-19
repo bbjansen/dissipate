@@ -160,12 +160,9 @@ export function AccountActivityCalendar({
   return (
     <section
       aria-label="Account activity calendar"
-      className="rounded-lg border border-gray-800 bg-gray-900/80 p-5"
+      className="space-y-2"
     >
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
-          Activity Heatmap
-        </h3>
+      <div className="flex items-center justify-end">
         <span className="text-[10px] text-gray-600">Last {HEATMAP_DAYS} days</span>
       </div>
 

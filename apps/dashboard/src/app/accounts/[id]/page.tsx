@@ -1,132 +1,223 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { useQueryClient } from '@tanstack/react-query'
-import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook'
-import type { AccountScoreUpdatedPayload } from '@/shared/types/socket.types'
 import dynamic from 'next/dynamic'
-import { useAccountDetail } from '@/features/accounts/hooks/useAccounts'
+import {
+  DockviewWorkspace,
+  PanelShell,
+  type IDockviewPanelProps,
+  type WorkspaceConfig,
+} from '@/shared/components/DockviewWorkspace'
+import {
+  AccountDetailProvider,
+  useAccountDetailContext,
+} from '@/features/accounts/AccountDetailContext'
 import { AccountThreatProfile } from '@/features/accounts/AccountThreatProfile'
 import { AccountScoreCard } from '@/features/accounts/AccountScoreCard'
+import { AccountActivityCalendar } from '@/features/accounts/AccountActivityCalendar'
 import { ScoreHistoryChart } from '@/features/accounts/ScoreHistoryChart'
 import { PostingPatternChart } from '@/features/accounts/PostingPatternChart'
 import { AccountObservationTimeline } from '@/features/accounts/AccountObservationTimeline'
 import { AccountCampaignList } from '@/features/accounts/AccountCampaignList'
 import { AccountEdgeList } from '@/features/accounts/AccountEdgeList'
 import { AccountEntityPanel } from '@/features/accounts/AccountEntityPanel'
-import { AccountActivityCalendar } from '@/features/accounts/AccountActivityCalendar'
+import {
+  ACCOUNT_DETAIL_PANELS,
+  ACCOUNT_DETAIL_PRESETS,
+  buildAccountDetailPreset,
+} from '@/features/accounts/account-detail.workspace'
 
 const AccountNetworkMini = dynamic(
-  () => import('@/features/accounts/AccountNetworkMini').then((m) => m.AccountNetworkMini),
+  () =>
+    import('@/features/accounts/AccountNetworkMini').then(
+      (m) => m.AccountNetworkMini,
+    ),
   { ssr: false },
 )
 
-export default function AccountDetailPage() {
-  const { id } = useParams<{ id: string }>()
+// ---------------------------------------------------------------------------
+// Panel components — each reads from AccountDetailContext
+// ---------------------------------------------------------------------------
+
+function ThreatProfilePanel(_props: IDockviewPanelProps) {
+  const { account } = useAccountDetailContext()
+  if (!account) return null
+  return (
+    <PanelShell>
+      <AccountThreatProfile account={account} />
+    </PanelShell>
+  )
+}
+
+function ScoreCardPanel(_props: IDockviewPanelProps) {
+  const { account } = useAccountDetailContext()
+  if (!account) return null
+  return (
+    <PanelShell>
+      <AccountScoreCard account={account} />
+    </PanelShell>
+  )
+}
+
+function ActivityCalendarPanel(_props: IDockviewPanelProps) {
+  const { account } = useAccountDetailContext()
+  if (!account) return null
+  return (
+    <PanelShell>
+      <AccountActivityCalendar
+        firstSeenAt={account.first_seen_at}
+        lastSeenAt={account.last_seen_at}
+        observationCount={account.observation_count ?? 0}
+      />
+    </PanelShell>
+  )
+}
+
+function ScoreHistoryPanel(_props: IDockviewPanelProps) {
+  const { accountId } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <ScoreHistoryChart accountId={accountId} />
+    </PanelShell>
+  )
+}
+
+function PostingPatternPanel(_props: IDockviewPanelProps) {
+  const { accountId } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <PostingPatternChart accountId={accountId} />
+    </PanelShell>
+  )
+}
+
+function CampaignListPanel(_props: IDockviewPanelProps) {
+  const { accountId } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <AccountCampaignList accountId={accountId} />
+    </PanelShell>
+  )
+}
+
+function ObservationTimelinePanel(_props: IDockviewPanelProps) {
+  const { accountId } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <AccountObservationTimeline accountId={accountId} />
+    </PanelShell>
+  )
+}
+
+function EdgeListPanel(_props: IDockviewPanelProps) {
+  const { accountId } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <AccountEdgeList accountId={accountId} />
+    </PanelShell>
+  )
+}
+
+function EntityPanelPanel(_props: IDockviewPanelProps) {
+  const { accountId } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <AccountEntityPanel accountId={accountId} />
+    </PanelShell>
+  )
+}
+
+function NetworkMiniPanel(_props: IDockviewPanelProps) {
+  const { accountId, account } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <AccountNetworkMini
+        accountId={accountId}
+        automationScore={account?.automation_score ?? 0}
+        coordinationScore={account?.coordination_score ?? 0}
+      />
+    </PanelShell>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Component map — stable reference
+// ---------------------------------------------------------------------------
+
+const COMPONENTS: Record<string, React.FC<IDockviewPanelProps>> = {
+  'threat-profile': ThreatProfilePanel,
+  'score-card': ScoreCardPanel,
+  'activity-calendar': ActivityCalendarPanel,
+  'score-history': ScoreHistoryPanel,
+  'posting-pattern': PostingPatternPanel,
+  'campaign-list': CampaignListPanel,
+  'observation-timeline': ObservationTimelinePanel,
+  'edge-list': EdgeListPanel,
+  'entity-panel': EntityPanelPanel,
+  'network-mini': NetworkMiniPanel,
+}
+
+// ---------------------------------------------------------------------------
+// Back button for headerRight
+// ---------------------------------------------------------------------------
+
+function BackButton() {
   const router = useRouter()
-  const { data: account, isLoading, isError, refetch } = useAccountDetail(id)
-  const queryClient = useQueryClient()
+  return (
+    <button
+      onClick={() => router.push('/accounts')}
+      className="group flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+    >
+      <svg
+        className="h-4 w-4 transition-transform group-hover:-translate-x-0.5"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth={2}
+      >
+        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+      </svg>
+      Account Explorer
+    </button>
+  )
+}
 
-  useSocketRoom(`account:${id}`)
+// ---------------------------------------------------------------------------
+// Inner workspace (needs context)
+// ---------------------------------------------------------------------------
 
-  const handleScoreUpdate = useCallback(
-    (payload: AccountScoreUpdatedPayload) => {
-      if (payload.platform_author_id === id) {
-        queryClient.invalidateQueries({ queryKey: ['account', id] })
-        queryClient.invalidateQueries({ queryKey: ['account', id, 'score-history'] })
-      }
-    },
-    [id, queryClient],
+function AccountDetailWorkspace({ accountId }: { accountId: string }) {
+  const config = useMemo<WorkspaceConfig>(
+    () => ({
+      pageId: `account-detail:${accountId}`,
+      title: 'Account Detail',
+      subtitle: accountId.length > 14
+        ? `${accountId.slice(0, 8)}\u2026${accountId.slice(-4)}`
+        : accountId,
+      components: COMPONENTS,
+      panels: ACCOUNT_DETAIL_PANELS,
+      presets: ACCOUNT_DETAIL_PRESETS,
+      buildPreset: buildAccountDetailPreset,
+      defaultPreset: 'full-profile',
+      headerRight: <BackButton />,
+    }),
+    [accountId],
   )
 
-  useSocketEvent('score_update', handleScoreUpdate)
+  return <DockviewWorkspace config={config} />
+}
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4 p-6">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-48 animate-pulse rounded-xl bg-gray-800/50" />
-        ))}
-      </div>
-    )
-  }
+// ---------------------------------------------------------------------------
+// Page — wraps everything in context provider
+// ---------------------------------------------------------------------------
 
-  if (isError || !account) {
-    return (
-      <div className="flex min-h-[400px] items-center justify-center p-6">
-        <div className="text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-900/30">
-            <svg className="h-6 w-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
-            </svg>
-          </div>
-          <p className="text-sm text-red-400">Account not found or failed to load.</p>
-          <div className="mt-3 flex justify-center gap-3">
-            <button
-              onClick={() => refetch()}
-              className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-2 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
-            >
-              Retry
-            </button>
-            <button
-              onClick={() => router.push('/accounts')}
-              className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-2 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
-            >
-              Back to Explorer
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  }
+export default function AccountDetailPage() {
+  const { id } = useParams<{ id: string }>()
 
   return (
-    <div className="space-y-6 p-6">
-      {/* Breadcrumb / Back */}
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => router.push('/accounts')}
-          className="group flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
-        >
-          <svg className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-          Account Explorer
-        </button>
-        <span className="text-gray-700">/</span>
-        <span className="font-mono text-sm text-gray-400">
-          {id.length > 14 ? `${id.slice(0, 8)}\u2026${id.slice(-4)}` : id}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        {/* Left column - Identity + Scores */}
-        <div className="min-w-0 space-y-6">
-          <AccountThreatProfile account={account} />
-          <AccountScoreCard account={account} />
-          <AccountActivityCalendar
-            firstSeenAt={account.first_seen_at}
-            lastSeenAt={account.last_seen_at}
-            observationCount={account.observation_count ?? 0}
-          />
-          <ScoreHistoryChart accountId={id} />
-          <PostingPatternChart accountId={id} />
-        </div>
-
-        {/* Right column - Intel */}
-        <div className="min-w-0 space-y-6">
-          <AccountCampaignList accountId={id} />
-          <AccountObservationTimeline accountId={id} />
-          <AccountEdgeList accountId={id} />
-          <AccountEntityPanel accountId={id} />
-          <AccountNetworkMini
-            accountId={id}
-            automationScore={account.automation_score ?? 0}
-            coordinationScore={account.coordination_score ?? 0}
-          />
-        </div>
-      </div>
-    </div>
+    <AccountDetailProvider accountId={id}>
+      <AccountDetailWorkspace accountId={id} />
+    </AccountDetailProvider>
   )
 }

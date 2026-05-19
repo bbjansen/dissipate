@@ -60,16 +60,12 @@ export function ScoreHistoryChart({ accountId }: Props) {
   const { data: snapshots, isLoading, isError, refetch } = useAccountScoreHistory(accountId)
 
   if (isLoading) {
-    return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
-        <LoadingSkeleton count={1} className="h-72" />
-      </div>
-    )
+    return <LoadingSkeleton count={1} className="h-72" />
   }
 
   if (isError) {
     return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5 text-center">
+      <div className="text-center">
         <p className="text-sm text-red-400">Failed to load score history.</p>
         <button
           onClick={() => refetch()}
@@ -88,11 +84,7 @@ export function ScoreHistoryChart({ accountId }: Props) {
   }))
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
-      <div className="mb-4 flex items-center gap-2">
-        <div className="h-1 w-3 rounded-full bg-cyan-500" />
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Score History</h3>
-      </div>
+    <div className="space-y-2">
       {chartData.length === 0 ? (
         <p className="py-12 text-center text-sm text-gray-600">No score history available.</p>
       ) : (

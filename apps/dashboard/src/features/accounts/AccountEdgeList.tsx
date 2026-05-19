@@ -55,17 +55,12 @@ export function AccountEdgeList({ accountId }: Props) {
   const pagedEdges = edgeList.slice((page - 1) * EDGES_PER_PAGE, page * EDGES_PER_PAGE)
 
   if (isLoading) {
-    return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
-        <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-400">Connected Accounts</h3>
-        <LoadingSkeleton count={4} className="h-10" />
-      </div>
-    )
+    return <LoadingSkeleton count={4} className="h-10" />
   }
 
   if (isError) {
     return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5 text-center">
+      <div className="text-center">
         <p className="text-sm text-red-400">Failed to load edges.</p>
         <button
           onClick={() => refetch()}
@@ -78,16 +73,7 @@ export function AccountEdgeList({ accountId }: Props) {
   }
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
-      <div className="mb-4 flex items-center gap-2">
-        <div className="h-1 w-3 rounded-full bg-cyan-500" />
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Connected Accounts</h3>
-        {edgeList.length > 0 && (
-          <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-gray-500">
-            {edgeList.length}
-          </span>
-        )}
-      </div>
+    <div className="space-y-2">
       {edgeList.length === 0 ? (
         <p className="py-8 text-center text-sm text-gray-600">No connections found.</p>
       ) : (

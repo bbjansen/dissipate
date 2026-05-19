@@ -26,17 +26,12 @@ export function AccountObservationTimeline({ accountId }: Props) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   if (isLoading) {
-    return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
-        <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-400">Recent Observations</h3>
-        <LoadingSkeleton count={4} className="h-16" />
-      </div>
-    )
+    return <LoadingSkeleton count={4} className="h-16" />
   }
 
   if (isError) {
     return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5 text-center">
+      <div className="text-center">
         <p className="text-sm text-red-400">Failed to load observations.</p>
         <button
           onClick={() => refetch()}
@@ -51,16 +46,7 @@ export function AccountObservationTimeline({ accountId }: Props) {
   const observations = data?.data ?? []
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
-      <div className="mb-4 flex items-center gap-2">
-        <div className="h-1 w-3 rounded-full bg-cyan-500" />
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Recent Observations</h3>
-        {observations.length > 0 && (
-          <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-gray-500">
-            {observations.length}
-          </span>
-        )}
-      </div>
+    <div className="space-y-2">
       {observations.length === 0 ? (
         <p className="py-8 text-center text-sm text-gray-600">No observations recorded.</p>
       ) : (

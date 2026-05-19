@@ -121,29 +121,18 @@ export function AccountNetworkMini({ accountId, automationScore }: Props) {
   }, [accountId, automationScore, edges, router])
 
   if (isLoading) {
-    return (
-      <div className="rounded-xl bg-gray-900 border border-gray-800 p-5">
-        <h2 className="text-sm font-medium text-gray-400 mb-3">Network Neighborhood</h2>
-        <div className="h-64 animate-pulse rounded bg-gray-800" />
-      </div>
-    )
+    return <div className="h-64 animate-pulse rounded bg-gray-800" />
   }
 
   if (!edges || edges.length === 0) {
-    return (
-      <div className="rounded-xl bg-gray-900 border border-gray-800 p-5">
-        <h2 className="text-sm font-medium text-gray-400 mb-3">Network Neighborhood</h2>
-        <p className="text-sm text-gray-500">No edges found for this account.</p>
-      </div>
-    )
+    return <p className="text-sm text-gray-500">No edges found for this account.</p>
   }
 
   return (
-    <div className="rounded-xl bg-gray-900 border border-gray-800 p-5">
-      <h2 className="text-sm font-medium text-gray-400 mb-3">Network Neighborhood</h2>
+    <div className="flex h-full flex-col">
       <div
         ref={containerRef}
-        className="h-64 w-full rounded"
+        className="min-h-[256px] flex-1 w-full rounded"
         style={{ backgroundColor: '#030712' }}
       />
       <p className="mt-2 text-xs text-gray-600">

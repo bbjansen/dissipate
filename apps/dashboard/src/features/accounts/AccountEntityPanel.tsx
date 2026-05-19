@@ -45,17 +45,12 @@ export function AccountEntityPanel({ accountId }: Props) {
   const { data: entities, isLoading, isError, refetch } = useAccountEntities(accountId)
 
   if (isLoading) {
-    return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
-        <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-400">Entity Mentions</h3>
-        <LoadingSkeleton count={4} className="h-10" />
-      </div>
-    )
+    return <LoadingSkeleton count={4} className="h-10" />
   }
 
   if (isError) {
     return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5 text-center">
+      <div className="text-center">
         <p className="text-sm text-red-400">Failed to load entities.</p>
         <button
           onClick={() => refetch()}
@@ -71,19 +66,7 @@ export function AccountEntityPanel({ accountId }: Props) {
   const maxCount = list.length > 0 ? Math.max(...list.map((e) => e.mention_count)) : 0
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
-      <div className="mb-4 flex items-center gap-2">
-        <svg className="h-4 w-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-        </svg>
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Entity Mentions</h3>
-        {list.length > 0 && (
-          <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-gray-500">
-            {list.length}
-          </span>
-        )}
-      </div>
-
+    <div className="space-y-1.5">
       {list.length === 0 ? (
         <p className="py-8 text-center text-sm text-gray-600">No entity mentions extracted yet</p>
       ) : (
