@@ -8,6 +8,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
+import { TokenService } from '../../../../../../libs/common/services/token.service';
 
 @Module({
   imports: [
@@ -26,7 +27,7 @@ import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthAccountRepository, AuthService, JwtStrategy, JwtRefreshStrategy],
-  exports: [AuthService, JwtModule],
+  providers: [AuthAccountRepository, AuthService, TokenService, JwtStrategy, JwtRefreshStrategy],
+  exports: [AuthService, TokenService, JwtModule],
 })
 export class AuthModule {}
