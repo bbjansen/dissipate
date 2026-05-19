@@ -1,13 +1,13 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import { Public } from '../../../../../../libs/common/decorators/public.decorator';
+import { CommunityAuth } from '../../../../../../libs/common/decorators/community-auth.decorator';
 import { AuditService } from './audit.service';
 import { AuditQueryDto } from './dto/audit-query.dto';
 
+@CommunityAuth()
 @Controller({ path: 'audit', version: '1' })
 export class AuditController {
   constructor(private readonly auditService: AuditService) {}
 
-  @Public()
   @Get()
   findAll(@Query() query: AuditQueryDto) {
     return this.auditService.findAll({
@@ -21,7 +21,6 @@ export class AuditController {
     });
   }
 
-  @Public()
   @Get('resource/:type/:id')
   findByResource(@Param('type') type: string, @Param('id') id: string) {
     return this.auditService.findByResource(type, id);

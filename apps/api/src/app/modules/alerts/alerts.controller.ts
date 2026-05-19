@@ -7,11 +7,11 @@ import { AlertsRepository } from './alerts.repository';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RoleGuard } from '../auth/guards/role.guard';
 
-@Public()
 @Controller({ path: 'alerts', version: '1' })
 export class AlertsController {
   constructor(private readonly repo: AlertsRepository) {}
 
+  @Public()
   @Get()
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,

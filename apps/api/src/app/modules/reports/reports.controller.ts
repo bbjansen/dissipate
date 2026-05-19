@@ -11,6 +11,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
+import { CommunityAuth } from '../../../../../../libs/common/decorators/community-auth.decorator';
 import { PaginatedQuery } from '../../../../../../libs/common/database/pagination.dto';
 import { ReportsRepository, CreateScheduleData, UpdateScheduleData, SaveGeneratedReportData } from './reports.repository';
 
@@ -18,19 +19,19 @@ import { ReportsRepository, CreateScheduleData, UpdateScheduleData, SaveGenerate
 export class ReportsController {
   constructor(private readonly repo: ReportsRepository) {}
 
-  @Public()
+  @CommunityAuth()
   @Get('schedules')
   listSchedules() {
     return this.repo.findAllSchedules();
   }
 
-  @Public()
+  @CommunityAuth()
   @Post('schedules')
   createSchedule(@Body() body: CreateScheduleData) {
     return this.repo.createSchedule(body);
   }
 
-  @Public()
+  @CommunityAuth()
   @Put('schedules/:id')
   async updateSchedule(
     @Param('id', ParseUUIDPipe) id: string,
@@ -41,7 +42,7 @@ export class ReportsController {
     return result;
   }
 
-  @Public()
+  @CommunityAuth()
   @Delete('schedules/:id')
   async deleteSchedule(@Param('id', ParseUUIDPipe) id: string) {
     const deleted = await this.repo.deleteSchedule(id);
