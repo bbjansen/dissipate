@@ -40,12 +40,34 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<
   if (!active || !payload?.length) return null
   const entry = payload[0].payload
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-900/95 px-3 py-2 shadow-xl backdrop-blur-sm">
+    <div className="rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 shadow-xl">
       <p className="text-xs font-medium text-gray-400">{entry.name}</p>
-      <p className="mt-0.5 font-mono text-sm font-bold" style={{ color: getBarColor(entry.value) }}>
+      <p className="mt-0.5 font-mono text-xs font-bold" style={{ color: getBarColor(entry.value) }}>
         {Math.round(entry.value * 100)}%
       </p>
     </div>
+  )
+}
+
+function ScoreRing({ pct, color }: { pct: number; color: string }) {
+  const circumference = 2 * Math.PI * 14
+  const filled = pct * circumference
+  return (
+    <svg width="36" height="36" className="shrink-0">
+      <circle cx="18" cy="18" r="14" fill="none" stroke="#1f2937" strokeWidth="3" />
+      <circle
+        cx="18"
+        cy="18"
+        r="14"
+        fill="none"
+        stroke={color}
+        strokeWidth="3"
+        strokeDasharray={`${filled} ${circumference}`}
+        strokeLinecap="round"
+        transform="rotate(-90 18 18)"
+        style={{ transition: 'stroke-dasharray 800ms ease-out' }}
+      />
+    </svg>
   )
 }
 
@@ -64,12 +86,9 @@ export function BotScoreBreakdownPanel({ data }: Props) {
   return (
     <section
       aria-label="Bot score breakdown"
-      className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-5"
+      className="space-y-5"
     >
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
-          Bot Score Breakdown
-        </h3>
+      <div className="flex items-center justify-end">
         <span className="rounded-full bg-gray-800 px-2.5 py-0.5 text-xs font-medium text-gray-400">
           {data.total_accounts} account{data.total_accounts !== 1 ? 's' : ''}
         </span>
@@ -79,19 +98,22 @@ export function BotScoreBreakdownPanel({ data }: Props) {
       <div className="rounded-md bg-gray-800/40 px-4 py-3 flex items-center justify-between">
         <div>
           <p className="text-xs text-gray-500">High-risk accounts (score &gt; 0.7)</p>
-          <p className="mt-0.5 text-lg font-bold tabular-nums text-white">
+          <p className="mt-0.5 text-lg font-bold tabular-nums text-gray-200">
             {data.high_score_count}
-            <span className="text-sm font-normal text-gray-500"> of {data.total_accounts}</span>
+            <span className="text-xs font-normal text-gray-500"> of {data.total_accounts}</span>
           </p>
         </div>
-        <div className="flex flex-col items-end">
-          <span
-            className="text-2xl font-bold tabular-nums"
-            style={{ color: getBarColor(highPct / 100) }}
-          >
-            {highPct}%
-          </span>
-          <span className="text-[10px] text-gray-600">above threshold</span>
+        <div className="flex items-center gap-2">
+          <ScoreRing pct={highPct / 100} color={getBarColor(highPct / 100)} />
+          <div className="flex flex-col items-end">
+            <span
+              className="text-lg font-bold tabular-nums"
+              style={{ color: getBarColor(highPct / 100) }}
+            >
+              {highPct}%
+            </span>
+            <span className="text-[10px] text-gray-600">above threshold</span>
+          </div>
         </div>
       </div>
 

@@ -61,25 +61,9 @@ export function CampaignSignalsPanel({ signals }: Props) {
     return (
       <section
         aria-label="Detection signals"
-        className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-5"
+        className="space-y-5"
       >
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Detection Signals
-        </h3>
         <div className="flex h-32 flex-col items-center justify-center text-center">
-          <svg
-            className="mb-2 h-8 w-8 text-gray-700"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={1}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M9.348 14.652a3.75 3.75 0 010-5.304m5.304 0a3.75 3.75 0 010 5.304m-7.425 2.121a6.75 6.75 0 010-9.546m9.546 0a6.75 6.75 0 010 9.546M5.106 18.894c-3.808-3.808-3.808-9.98 0-13.788m13.788 0c3.808 3.808 3.808 9.98 0 13.788M12 12h.008v.008H12V12zm0 0a.375.375 0 11-.001-.001.375.375 0 01.001.001z"
-            />
-          </svg>
           <p className="text-xs text-gray-500">No detection signals recorded</p>
           <p className="mt-1 text-xs text-gray-600">
             Signals will appear as the detection pipeline processes observations
@@ -100,12 +84,9 @@ export function CampaignSignalsPanel({ signals }: Props) {
   return (
     <section
       aria-label="Detection signals"
-      className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-5"
+      className="space-y-5"
     >
-      <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Detection Signals
-        </h3>
+      <div className="flex items-center justify-end">
         <span className="rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium text-gray-400">
           {signals.length} signal{signals.length !== 1 ? 's' : ''}
         </span>

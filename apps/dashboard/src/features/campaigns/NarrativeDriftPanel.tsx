@@ -135,26 +135,10 @@ export function NarrativeDriftPanel({ campaign }: Props) {
     return (
       <section
         aria-label="Narrative drift"
-        className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-5"
+        className="space-y-5"
       >
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
-          Narrative Drift
-        </h3>
         <div className="flex h-32 flex-col items-center justify-center text-center">
-          <svg
-            className="mb-2 h-8 w-8 text-gray-700"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={1}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.076-4.076a1.526 1.526 0 011.037-.443 48.282 48.282 0 005.68-.494c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"
-            />
-          </svg>
-          <p className="text-sm text-gray-500">No narratives or hashtags recorded</p>
+          <p className="text-xs text-gray-500">No narratives or hashtags recorded</p>
           <p className="mt-1 text-xs text-gray-600">
             Narrative data will appear once the detection pipeline identifies campaign messaging
           </p>
@@ -168,12 +152,9 @@ export function NarrativeDriftPanel({ campaign }: Props) {
   return (
     <section
       aria-label="Narrative drift"
-      className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-5"
+      className="space-y-5"
     >
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
-          Narrative Drift
-        </h3>
+      <div className="flex items-center justify-end">
         <div className="flex items-center gap-3 text-[10px] text-gray-500">
           <span className="flex items-center gap-1">
             <span className="h-2 w-2 rounded-full border-2 border-emerald-400" />

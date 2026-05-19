@@ -130,13 +130,10 @@ export function ConfidenceTrendChart({ campaign, timelineData }: Props) {
   return (
     <section
       aria-label="Confidence trend over time"
-      className="rounded-lg border border-gray-800 bg-gray-900/80 p-5"
+      className="space-y-0"
     >
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Confidence Trend
-        </h3>
-        {hasData && (
+      {hasData && (
+        <div className="mb-4 flex items-center justify-end">
           <div className="flex flex-wrap items-center gap-3 text-[10px] text-gray-500">
             <span className="flex items-center gap-1">
               <span className="h-0.5 w-3 rounded-full" style={{ backgroundColor: DIMENSION_COLORS.structural }} />
@@ -159,8 +156,8 @@ export function ConfidenceTrendChart({ campaign, timelineData }: Props) {
               Composite
             </span>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {hasData ? (
         <ResponsiveContainer width="100%" height={290}>

@@ -104,11 +104,8 @@ export function CampaignEvolutionTimeline({ campaign }: Props) {
   return (
     <section
       aria-label="Campaign evolution timeline"
-      className="rounded-lg border border-gray-800 bg-gray-900/80 px-5 py-4"
+      className="space-y-0"
     >
-      <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-400">
-        Campaign Evolution
-      </h3>
 
       <div className="overflow-x-auto">
         <div

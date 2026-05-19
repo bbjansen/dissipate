@@ -214,12 +214,11 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
 
   return (
     <section aria-label="Evidence feed" className="space-y-2">
-      <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-400">Evidence Feed</h3>
-        {observations.length > 0 && (
+      {observations.length > 0 && (
+        <div className="flex items-center justify-end">
           <span className="text-[10px] text-gray-500">{observations.length} observations</span>
-        )}
-      </div>
+        </div>
+      )}
       {observations.length === 0 && (
         <div className="flex h-32 flex-col items-center justify-center rounded-lg border border-gray-800 bg-gray-900/50 text-center">
           <svg className="mb-2 h-6 w-6 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>

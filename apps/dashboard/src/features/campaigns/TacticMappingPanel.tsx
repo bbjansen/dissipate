@@ -42,9 +42,9 @@ function computeTacticScores(campaign: CampaignDto): { label: string; value: num
 function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<{ value: number; payload: { label: string } }> }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-md border border-gray-700/60 bg-gray-900/95 px-3 py-2 shadow-xl backdrop-blur-sm">
+    <div className="rounded-md border border-gray-700/60 bg-gray-800 px-3 py-2 shadow-xl">
       <p className="text-[10px] font-semibold text-gray-300">{payload[0].payload.label}</p>
-      <p className="text-sm font-bold text-cyan-400">{payload[0].value}%</p>
+      <p className="text-xs font-bold text-cyan-400">{payload[0].value}%</p>
     </div>
   )
 }
@@ -54,14 +54,11 @@ export function TacticMappingPanel({ campaign }: Props) {
   const hasAnyTactic = data.some(d => d.value > 0)
 
   return (
-    <section aria-label="Tactic mapping" className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-3">
-      <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
-        IO Tactic Mapping
-      </h3>
+    <section aria-label="Tactic mapping" className="space-y-3">
 
       {!hasAnyTactic ? (
         <div className="flex h-48 items-center justify-center">
-          <p className="text-sm text-gray-500">No tactics detected yet</p>
+          <p className="text-xs text-gray-500">No tactics detected yet</p>
         </div>
       ) : (
         <ResponsiveContainer width="100%" height={260}>

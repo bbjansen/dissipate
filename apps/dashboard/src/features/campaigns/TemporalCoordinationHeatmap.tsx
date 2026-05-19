@@ -183,12 +183,9 @@ export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivit
     return (
       <section
         aria-label="Temporal coordination heatmap"
-        className="rounded-lg border border-gray-800 bg-gray-900/80 p-5"
+        className="space-y-0"
       >
-        <h3 className="mb-2 text-sm font-semibold uppercase tracking-wider text-gray-400">
-          Temporal Coordination
-        </h3>
-        <div className="flex h-32 items-center justify-center text-sm text-gray-600">
+        <div className="flex h-32 items-center justify-center text-xs text-gray-600">
           No timeline data available for analysis
         </div>
       </section>
@@ -198,17 +195,12 @@ export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivit
   return (
     <section
       aria-label="Temporal coordination heatmap"
-      className="rounded-lg border border-gray-800 bg-gray-900/80 p-5"
+      className="space-y-0"
     >
       <div className="mb-4 flex items-center justify-between">
-        <div>
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
-            Temporal Coordination
-          </h3>
-          <p className="mt-0.5 text-[10px] text-gray-600">
-            Activity distribution by hour (UTC) and day of week
-          </p>
-        </div>
+        <p className="text-[10px] text-gray-600">
+          Activity distribution by hour (UTC) and day of week
+        </p>
         <span className="rounded bg-gray-800/80 px-2 py-0.5 text-[10px] tabular-nums text-gray-500">
           {totalActivity.toLocaleString()} total observations
         </span>

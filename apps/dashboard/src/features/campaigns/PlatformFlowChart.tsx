@@ -210,26 +210,10 @@ export function PlatformFlowChart({ graphData }: Props) {
     return (
       <section
         aria-label="Platform coordination flow"
-        className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-3"
+        className="space-y-3"
       >
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
-          Cross-Platform Flow
-        </h3>
         <div className="flex h-32 flex-col items-center justify-center text-center">
-          <svg
-            className="mb-2 h-8 w-8 text-gray-700"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={1}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"
-            />
-          </svg>
-          <p className="text-sm text-gray-500">No cross-platform edges</p>
+          <p className="text-xs text-gray-500">No cross-platform edges</p>
           <p className="mt-1 text-xs text-gray-600">
             All coordination occurs within single platforms
           </p>
@@ -248,12 +232,9 @@ export function PlatformFlowChart({ graphData }: Props) {
   return (
     <section
       aria-label="Platform coordination flow"
-      className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-3"
+      className="space-y-3"
     >
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
-          Cross-Platform Flow
-        </h3>
+      <div className="flex items-center justify-end">
         <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-gray-400">
           {totalCrossEdges} cross-platform edges
         </span>

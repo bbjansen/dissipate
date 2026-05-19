@@ -15,7 +15,6 @@ import {
 interface Props { campaign: CampaignDto }
 
 export function CampaignSummaryPanel({ campaign }: Props) {
-  const displayName = campaign.name ?? `Campaign ${campaign.slug}`
   const threatLevel = getThreatLevel(campaign.coordination_score)
   const scorePct = Math.round(campaign.coordination_score * 100)
   const threatColor = THREAT_COLORS[threatLevel]
@@ -29,11 +28,10 @@ export function CampaignSummaryPanel({ campaign }: Props) {
   ]
 
   return (
-    <section aria-label="Campaign summary" className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-5">
+    <section aria-label="Campaign summary" className="space-y-5">
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="truncate text-xs font-bold text-gray-200">{displayName}</h2>
           {campaign.detected_by && (
             <p className="mt-0.5 text-xs text-gray-500">
               Detected by <span className="text-gray-400">{campaign.detected_by}</span>

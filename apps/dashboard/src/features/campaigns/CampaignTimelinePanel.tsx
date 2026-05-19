@@ -65,12 +65,9 @@ export function CampaignTimelinePanel({
   const hasData = data.length > 0
 
   return (
-    <section aria-label="Activity timeline" className="rounded-lg border border-gray-800 bg-gray-900/80 p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Activity Timeline
-        </h3>
-        {hasData && (
+    <section aria-label="Activity timeline" className="space-y-0">
+      {hasData && (
+        <div className="mb-4 flex items-center justify-end">
           <div className="flex items-center gap-3 text-[10px] text-gray-500">
             <span className="flex items-center gap-1">
               <span className="h-1.5 w-3 rounded-full bg-cyan-500" />
@@ -81,8 +78,8 @@ export function CampaignTimelinePanel({
               Coordination
             </span>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {hasData ? (
         <ResponsiveContainer width="100%" height={data.length > 5 ? 290 : 240}>

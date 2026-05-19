@@ -30,11 +30,8 @@ export function CampaignRelatedPanel({
     return (
       <section
         aria-label="Related campaigns"
-        className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-5"
+        className="space-y-5"
       >
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
-          Related Campaigns
-        </h3>
         <div className="space-y-3">
           {[1, 2, 3].map(i => (
             <div
@@ -51,26 +48,10 @@ export function CampaignRelatedPanel({
     return (
       <section
         aria-label="Related campaigns"
-        className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-5"
+        className="space-y-5"
       >
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
-          Related Campaigns
-        </h3>
         <div className="flex h-32 flex-col items-center justify-center text-center">
-          <svg
-            className="mb-2 h-8 w-8 text-gray-700"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={1}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m9.86-3.06a4.5 4.5 0 00-6.364-6.364L4.5 8.25a4.5 4.5 0 006.364 6.364l4.5-4.5z"
-            />
-          </svg>
-          <p className="text-sm text-gray-500">No related campaigns found</p>
+          <p className="text-xs text-gray-500">No related campaigns found</p>
           <p className="mt-1 text-xs text-gray-600">
             Related campaigns are identified by narrative similarity
           </p>
@@ -89,12 +70,9 @@ export function CampaignRelatedPanel({
   return (
     <section
       aria-label="Related campaigns"
-      className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-5"
+      className="space-y-5"
     >
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
-          Related Campaigns
-        </h3>
+      <div className="flex items-center justify-end">
         <span className="rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium text-gray-400">
           {campaigns.length} found
         </span>
@@ -122,7 +100,7 @@ export function CampaignRelatedPanel({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="truncate text-sm font-medium text-white">
+                  <span className="truncate text-xs font-medium text-gray-200">
                     {displayName}
                   </span>
                   <StatusBadge status={related.status} />

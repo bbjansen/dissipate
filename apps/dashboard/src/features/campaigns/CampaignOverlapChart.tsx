@@ -170,12 +170,9 @@ export function CampaignOverlapChart({ currentCampaign, relatedCampaigns }: Prop
   return (
     <section
       aria-label="Campaign account overlap"
-      className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-3"
+      className="space-y-3"
     >
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
-          Account Overlap
-        </h3>
+      <div className="flex items-center justify-end">
         <span className="text-[10px] text-gray-600">
           Bubble size = account count, lines = shared accounts
         </span>

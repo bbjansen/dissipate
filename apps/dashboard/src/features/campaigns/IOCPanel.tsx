@@ -301,20 +301,10 @@ export function IOCPanel({ campaign, campaignId }: Props) {
     return (
       <section
         aria-label="Indicators of compromise"
-        className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-4"
+        className="space-y-4"
       >
-        <div className="flex items-center gap-2">
-          <div className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500/15">
-            <svg className="h-3.5 w-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-            </svg>
-          </div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Indicators of Compromise
-          </h3>
-        </div>
         <div className="flex h-24 flex-col items-center justify-center text-center">
-          <p className="text-sm text-gray-500">No IOCs extracted yet</p>
+          <p className="text-xs text-gray-500">No IOCs extracted yet</p>
           <p className="mt-1 text-xs text-gray-600">
             Indicators will appear as observations and signals are processed
           </p>
@@ -326,37 +316,22 @@ export function IOCPanel({ campaign, campaignId }: Props) {
   return (
     <section
       aria-label="Indicators of compromise"
-      className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-4"
+      className="space-y-4"
     >
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500/15">
-            <svg className="h-3.5 w-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-            </svg>
-          </div>
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Indicators of Compromise
-            </h3>
-            <p className="text-[10px] font-mono text-gray-600">
-              Machine-readable threat indicators
-            </p>
-          </div>
-        </div>
+      <div className="flex items-center justify-end">
         <span className="rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium tabular-nums text-gray-400">
           {iocs.length} IOC{iocs.length !== 1 ? 's' : ''}
         </span>
       </div>
 
       {/* Filter tabs */}
-      <div className="flex items-center gap-1 rounded-lg border border-gray-800 bg-gray-900/60 p-0.5 w-fit">
+      <div className="flex items-center gap-1 rounded-lg bg-white/[0.02] p-0.5 w-fit">
         <button
           onClick={() => setActiveFilter('all')}
           className={`rounded-md px-3 py-1 text-[10px] font-medium transition-all ${
             activeFilter === 'all'
-              ? 'bg-gray-700 text-white shadow-sm'
+              ? 'bg-gray-700 text-gray-200 shadow-sm'
               : 'text-gray-500 hover:text-gray-300'
           }`}
         >
@@ -369,7 +344,7 @@ export function IOCPanel({ campaign, campaignId }: Props) {
             disabled={categoryCounts[cat] === 0}
             className={`rounded-md px-3 py-1 text-[10px] font-medium transition-all ${
               activeFilter === cat
-                ? 'bg-gray-700 text-white shadow-sm'
+                ? 'bg-gray-700 text-gray-200 shadow-sm'
                 : categoryCounts[cat] > 0
                   ? 'text-gray-500 hover:text-gray-300'
                   : 'text-gray-700 cursor-not-allowed'
@@ -427,7 +402,7 @@ export function IOCPanel({ campaign, campaignId }: Props) {
       <div className="flex items-center gap-2 pt-1">
         <button
           onClick={handleCopyAll}
-          className="flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+          className="flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-gray-200"
         >
           <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9.75a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
@@ -436,7 +411,7 @@ export function IOCPanel({ campaign, campaignId }: Props) {
         </button>
         <button
           onClick={handleExportSTIX}
-          className="flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+          className="flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-gray-200"
         >
           <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
