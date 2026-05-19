@@ -1,6 +1,6 @@
 import {
   Controller, Get, Post, Put, Delete,
-  Param, Body, NotFoundException,
+  Param, Body, Request, NotFoundException,
 } from '@nestjs/common';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { CommunityAuth } from '../../../../../../libs/common/decorators/community-auth.decorator';
@@ -12,20 +12,20 @@ export class InvestigationsController {
 
   @CommunityAuth()
   @Get()
-  findAll() {
-    return this.repo.findAll();
+  findAll(@Request() req: any) {
+    return this.repo.findAll(req.user.sub);
   }
 
   @CommunityAuth()
   @Post()
-  create(@Body() body: { name: string; description?: string; severity?: string }) {
-    return this.repo.create(body);
+  create(@Body() body: { name: string; description?: string; severity?: string }, @Request() req: any) {
+    return this.repo.create(body, req.user.sub);
   }
 
   @CommunityAuth()
   @Get(':id')
-  async findById(@Param('id') id: string) {
-    const investigation = await this.repo.findById(id);
+  async findById(@Param('id') id: string, @Request() req: any) {
+    const investigation = await this.repo.findById(id, req.user.sub);
     if (!investigation) throw new NotFoundException(`Investigation ${id} not found`);
     return investigation;
   }
@@ -35,16 +35,17 @@ export class InvestigationsController {
   async update(
     @Param('id') id: string,
     @Body() body: { name?: string; description?: string; status?: string; severity?: string },
+    @Request() req: any,
   ) {
-    const investigation = await this.repo.update(id, body);
+    const investigation = await this.repo.update(id, body, req.user.sub);
     if (!investigation) throw new NotFoundException(`Investigation ${id} not found`);
     return investigation;
   }
 
   @CommunityAuth()
   @Delete(':id')
-  delete(@Param('id') id: string) {
-    return this.repo.delete(id);
+  delete(@Param('id') id: string, @Request() req: any) {
+    return this.repo.delete(id, req.user.sub);
   }
 
   @CommunityAuth()
@@ -52,31 +53,32 @@ export class InvestigationsController {
   addItem(
     @Param('id') id: string,
     @Body() body: { item_type: string; item_id: string; label?: string; notes?: string },
+    @Request() req: any,
   ) {
-    return this.repo.addItem(id, body);
+    return this.repo.addItem(id, body, req.user.sub);
   }
 
   @CommunityAuth()
   @Delete(':id/items/:itemId')
-  removeItem(@Param('id') id: string, @Param('itemId') itemId: string) {
-    return this.repo.removeItem(id, itemId);
+  removeItem(@Param('id') id: string, @Param('itemId') itemId: string, @Request() req: any) {
+    return this.repo.removeItem(id, itemId, req.user.sub);
   }
 
   @CommunityAuth()
   @Put(':id/items/:itemId/pin')
-  togglePin(@Param('id') id: string, @Param('itemId') itemId: string) {
-    return this.repo.togglePin(id, itemId);
+  togglePin(@Param('id') id: string, @Param('itemId') itemId: string, @Request() req: any) {
+    return this.repo.togglePin(id, itemId, req.user.sub);
   }
 
   @CommunityAuth()
   @Post(':id/notes')
-  addNote(@Param('id') id: string, @Body() body: { content: string; author?: string }) {
-    return this.repo.addNote(id, body);
+  addNote(@Param('id') id: string, @Body() body: { content: string; author?: string }, @Request() req: any) {
+    return this.repo.addNote(id, { content: body.content, author: req.user.sub });
   }
 
   @CommunityAuth()
   @Get(':id/timeline')
-  getTimeline(@Param('id') id: string) {
-    return this.repo.getTimeline(id);
+  getTimeline(@Param('id') id: string, @Request() req: any) {
+    return this.repo.getTimeline(id, req.user.sub);
   }
 }

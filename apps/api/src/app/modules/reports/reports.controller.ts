@@ -9,6 +9,7 @@ import {
   Post,
   Put,
   Query,
+  Request,
 } from '@nestjs/common';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { CommunityAuth } from '../../../../../../libs/common/decorators/community-auth.decorator';
@@ -21,14 +22,14 @@ export class ReportsController {
 
   @CommunityAuth()
   @Get('schedules')
-  listSchedules() {
-    return this.repo.findAllSchedules();
+  listSchedules(@Request() req: any) {
+    return this.repo.findAllSchedules(req.user.sub);
   }
 
   @CommunityAuth()
   @Post('schedules')
-  createSchedule(@Body() body: CreateScheduleData) {
-    return this.repo.createSchedule(body);
+  createSchedule(@Body() body: CreateScheduleData, @Request() req: any) {
+    return this.repo.createSchedule({ ...body, created_by: req.user.sub });
   }
 
   @CommunityAuth()

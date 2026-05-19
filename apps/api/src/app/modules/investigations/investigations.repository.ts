@@ -7,7 +7,7 @@ import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/to
 export class InvestigationsRepository {
   constructor(@Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase) {}
 
-  async findAll() {
+  async findAll(userId: string) {
     const result = await this.db.execute(sql`
       SELECT
         i.investigation_id,
@@ -30,14 +30,15 @@ export class InvestigationsRepository {
         SELECT investigation_id, COUNT(*)::int AS note_count
         FROM investigation_notes GROUP BY investigation_id
       ) nc ON nc.investigation_id = i.investigation_id
+      WHERE i.user_id = ${userId}
       ORDER BY i.updated_at DESC
     `);
     return result.rows;
   }
 
-  async findById(id: string) {
+  async findById(id: string, userId: string) {
     const invResult = await this.db.execute(sql`
-      SELECT * FROM investigations WHERE investigation_id = ${id}
+      SELECT * FROM investigations WHERE investigation_id = ${id} AND user_id = ${userId}
     `);
     const investigation = invResult.rows[0] ?? null;
     if (!investigation) return null;
@@ -61,16 +62,16 @@ export class InvestigationsRepository {
     };
   }
 
-  async create(data: { name: string; description?: string; severity?: string }) {
+  async create(data: { name: string; description?: string; severity?: string }, userId: string) {
     const result = await this.db.execute(sql`
-      INSERT INTO investigations (name, description, severity)
-      VALUES (${data.name}, ${data.description ?? null}, ${data.severity ?? 'medium'})
+      INSERT INTO investigations (name, description, severity, user_id)
+      VALUES (${data.name}, ${data.description ?? null}, ${data.severity ?? 'medium'}, ${userId})
       RETURNING *
     `);
     return result.rows[0];
   }
 
-  async update(id: string, data: { name?: string; description?: string; status?: string; severity?: string }) {
+  async update(id: string, data: { name?: string; description?: string; status?: string; severity?: string }, userId: string) {
     const result = await this.db.execute(sql`
       UPDATE investigations SET
         name = COALESCE(${data.name ?? null}, name),
@@ -78,20 +79,29 @@ export class InvestigationsRepository {
         status = COALESCE(${data.status ?? null}, status),
         severity = COALESCE(${data.severity ?? null}, severity),
         updated_at = NOW()
-      WHERE investigation_id = ${id}
+      WHERE investigation_id = ${id} AND user_id = ${userId}
       RETURNING *
     `);
     return result.rows[0] ?? null;
   }
 
-  async delete(id: string) {
+  async delete(id: string, userId: string) {
     await this.db.execute(sql`
-      DELETE FROM investigations WHERE investigation_id = ${id}
+      DELETE FROM investigations WHERE investigation_id = ${id} AND user_id = ${userId}
     `);
     return { deleted: true };
   }
 
-  async addItem(investigationId: string, data: { item_type: string; item_id: string; label?: string; notes?: string }) {
+  private async verifyOwnership(investigationId: string, userId: string): Promise<boolean> {
+    const result = await this.db.execute(sql`
+      SELECT 1 FROM investigations WHERE investigation_id = ${investigationId} AND user_id = ${userId} LIMIT 1
+    `);
+    return result.rows.length > 0;
+  }
+
+  async addItem(investigationId: string, data: { item_type: string; item_id: string; label?: string; notes?: string }, userId: string) {
+    if (!(await this.verifyOwnership(investigationId, userId))) return null;
+
     const result = await this.db.execute(sql`
       INSERT INTO investigation_items (investigation_id, item_type, item_id, label, notes)
       VALUES (${investigationId}, ${data.item_type}, ${data.item_id}, ${data.label ?? null}, ${data.notes ?? null})
@@ -108,7 +118,9 @@ export class InvestigationsRepository {
     return result.rows[0];
   }
 
-  async removeItem(investigationId: string, itemId: string) {
+  async removeItem(investigationId: string, itemId: string, userId: string) {
+    if (!(await this.verifyOwnership(investigationId, userId))) return { deleted: false };
+
     await this.db.execute(sql`
       DELETE FROM investigation_items
       WHERE id = ${itemId} AND investigation_id = ${investigationId}
@@ -121,7 +133,9 @@ export class InvestigationsRepository {
     return { deleted: true };
   }
 
-  async togglePin(investigationId: string, itemId: string) {
+  async togglePin(investigationId: string, itemId: string, userId: string) {
+    if (!(await this.verifyOwnership(investigationId, userId))) return null;
+
     const result = await this.db.execute(sql`
       UPDATE investigation_items
       SET pinned = NOT pinned
@@ -131,7 +145,9 @@ export class InvestigationsRepository {
     return result.rows[0] ?? null;
   }
 
-  async addNote(investigationId: string, data: { content: string; author?: string }) {
+  async addNote(investigationId: string, data: { content: string; author?: string }, userId?: string) {
+    if (userId && !(await this.verifyOwnership(investigationId, userId))) return null;
+
     const result = await this.db.execute(sql`
       INSERT INTO investigation_notes (investigation_id, content, author)
       VALUES (${investigationId}, ${data.content}, ${data.author ?? 'analyst'})
@@ -145,7 +161,8 @@ export class InvestigationsRepository {
     return result.rows[0];
   }
 
-  async getTimeline(investigationId: string) {
+  async getTimeline(investigationId: string, userId?: string) {
+    if (userId && !(await this.verifyOwnership(investigationId, userId))) return [];
     const itemsResult = await this.db.execute(sql`
       SELECT
         id, 'item' AS entry_type, item_type, item_id, label, notes, pinned,

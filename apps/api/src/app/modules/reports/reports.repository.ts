@@ -84,11 +84,16 @@ export class ReportsRepository extends BaseRepository {
     return !!row;
   }
 
-  async findAllSchedules(): Promise<ReportSchedule[]> {
-    return this.db
+  async findAllSchedules(userId?: string): Promise<ReportSchedule[]> {
+    let query = this.db
       .select()
-      .from(reportSchedules)
-      .orderBy(desc(reportSchedules.created_at));
+      .from(reportSchedules);
+
+    if (userId) {
+      query = query.where(eq(reportSchedules.created_by, userId)) as typeof query;
+    }
+
+    return query.orderBy(desc(reportSchedules.created_at));
   }
 
   async findScheduleById(id: string): Promise<ReportSchedule | null> {

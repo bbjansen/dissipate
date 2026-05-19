@@ -59,11 +59,15 @@ export class LayoutProfileRepository extends BaseRepository {
     return row!;
   }
 
-  async update(id: string, data: Partial<Omit<LayoutProfileInsert, 'id'>>): Promise<LayoutProfile> {
+  async update(id: string, data: Partial<Omit<LayoutProfileInsert, 'id'>>, userId?: string): Promise<LayoutProfile> {
+    const condition = userId
+      ? and(eq(layoutProfiles.id, id), eq(layoutProfiles.user_id, userId))
+      : eq(layoutProfiles.id, id);
+
     const [row] = await this.db
       .update(layoutProfiles)
       .set({ ...data, updated_at: new Date() })
-      .where(eq(layoutProfiles.id, id))
+      .where(condition)
       .returning();
 
     if (row) {
@@ -72,14 +76,18 @@ export class LayoutProfileRepository extends BaseRepository {
     return row!;
   }
 
-  async delete(id: string): Promise<void> {
+  async delete(id: string, userId?: string): Promise<void> {
+    const condition = userId
+      ? and(eq(layoutProfiles.id, id), eq(layoutProfiles.user_id, userId))
+      : eq(layoutProfiles.id, id);
+
     const [row] = await this.db
       .select({ user_id: layoutProfiles.user_id, page: layoutProfiles.page })
       .from(layoutProfiles)
-      .where(eq(layoutProfiles.id, id))
+      .where(condition)
       .limit(1);
 
-    await this.db.delete(layoutProfiles).where(eq(layoutProfiles.id, id));
+    await this.db.delete(layoutProfiles).where(condition);
 
     if (row) {
       await this.invalidateForPage(row.user_id, row.page);

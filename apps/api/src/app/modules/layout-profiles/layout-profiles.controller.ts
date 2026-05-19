@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Request } from '@nestjs/common';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { CommunityAuth } from '../../../../../../libs/common/decorators/community-auth.decorator';
 import { LayoutProfileRepository } from './layout-profiles.repository';
@@ -28,7 +28,8 @@ export class LayoutProfileController {
 
   @Public()
   @Get()
-  async list(@Query('page') page: string, @Query('user_id') userId?: string) {
+  async list(@Query('page') page: string, @Request() req: any) {
+    const userId: string | undefined = req.user?.sub;
     const [userProfiles, defaults, shared] = await Promise.all([
       userId ? this.repo.findByUserAndPage(userId, page) : Promise.resolve([]),
       this.repo.findDefaults(page),
@@ -48,9 +49,9 @@ export class LayoutProfileController {
 
   @CommunityAuth()
   @Post()
-  async create(@Body() dto: CreateLayoutProfileDto) {
+  async create(@Body() dto: CreateLayoutProfileDto, @Request() req: any) {
     return this.repo.create({
-      user_id: dto.user_id ?? null,
+      user_id: req.user.sub,
       name: dto.name,
       page: dto.page,
       layout_type: dto.layout_type ?? 'grid',
@@ -63,29 +64,29 @@ export class LayoutProfileController {
 
   @CommunityAuth()
   @Put(':id')
-  async update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateLayoutProfileDto) {
-    return this.repo.update(id, dto);
+  async update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateLayoutProfileDto, @Request() req: any) {
+    return this.repo.update(id, dto, req.user.sub);
   }
 
   @CommunityAuth()
   @Delete(':id')
   @HttpCode(204)
-  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    await this.repo.delete(id);
+  async remove(@Param('id', ParseUUIDPipe) id: string, @Request() req: any): Promise<void> {
+    await this.repo.delete(id, req.user.sub);
   }
 
   @CommunityAuth()
   @Post(':id/set-default')
   @HttpCode(200)
-  async setDefault(@Param('id', ParseUUIDPipe) id: string) {
+  async setDefault(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
     const profile = await this.repo.findById(id);
     if (!profile) {
       return { error: 'Profile not found' };
     }
-    if (!profile.user_id) {
-      return { error: 'Cannot set a system profile as user default' };
+    if (profile.user_id !== req.user.sub) {
+      return { error: 'Cannot set default for a profile you do not own' };
     }
-    await this.repo.setDefault(profile.user_id, profile.page, id);
+    await this.repo.setDefault(req.user.sub, profile.page, id);
     return { status: 'ok', profile_id: id };
   }
 }
