@@ -89,6 +89,14 @@ export function useKeyboardShortcuts() {
             e.preventDefault()
             router.push('/network')
             break
+          case 'e':
+            e.preventDefault()
+            router.push('/entities')
+            break
+          case 'l':
+            e.preventDefault()
+            router.push('/alerts')
+            break
           case 'w':
             e.preventDefault()
             router.push('/workspace')
