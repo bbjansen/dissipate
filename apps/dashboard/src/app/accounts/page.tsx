@@ -29,6 +29,15 @@ export default function AccountsPage() {
     platform: platform || undefined,
   })
 
+  // Fetch a wider population for the scatter view so all quadrants are populated
+  const { data: scatterData, isLoading: scatterLoading } = useAccountList({
+    sort: 'coordination_score',
+    order: 'desc',
+    page: 1,
+    limit: 500,
+    platform: platform || undefined,
+  })
+
   const rawAccounts = data?.data ?? []
   const accounts = useMemo(() => {
     if (!search.trim()) return rawAccounts
@@ -176,7 +185,11 @@ export default function AccountsPage() {
           <LoadingSkeleton count={8} className="h-12" />
         </div>
       ) : viewMode === 'scatter' ? (
-        <AccountScatterPlot accounts={accounts} />
+        scatterLoading ? (
+          <LoadingSkeleton count={1} className="h-[420px]" />
+        ) : (
+          <AccountScatterPlot accounts={scatterData?.data ?? accounts} />
+        )
       ) : (
         <>
           <ScoreHeatmap accounts={accounts} />
