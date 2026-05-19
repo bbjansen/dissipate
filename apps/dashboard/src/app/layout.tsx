@@ -6,6 +6,7 @@ import { ToastProvider } from '@/shared/components/ToastProvider'
 import { Sidebar } from '@/shared/components/Sidebar'
 import { CommandPalette } from '@/shared/components/CommandPalette'
 import { KeyboardShortcutsProvider } from '@/shared/components/KeyboardShortcutsProvider'
+import { BottomBar } from '@/shared/components/BottomBar'
 import '../globals.css'
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -22,9 +23,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <CommandPalette />
               <KeyboardShortcutsProvider />
               <Sidebar />
-              <main className="flex-1 overflow-y-auto bg-gray-950">
+              <main className="flex-1 overflow-y-auto bg-gray-950 pb-7">
                 {children}
               </main>
+              <BottomBar />
             </SocketProvider>
           </ToastProvider>
         </QueryClientProvider>

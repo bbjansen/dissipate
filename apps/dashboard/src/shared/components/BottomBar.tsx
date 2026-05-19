@@ -1,0 +1,95 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
+import { useState, useEffect, useContext } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { SocketContext } from '@/shared/providers/SocketProvider'
+import { useOverviewStats } from '@/features/home/hooks/useStats'
+
+const ROUTE_NAMES: Record<string, string> = {
+  '/': 'Overview',
+  '/campaigns': 'Campaigns',
+  '/accounts': 'Accounts',
+  '/network': 'Network',
+  '/entities': 'Entities',
+  '/alerts': 'Alerts',
+}
+
+function resolvePageName(pathname: string): string {
+  if (ROUTE_NAMES[pathname]) return ROUTE_NAMES[pathname]
+  for (const [route, name] of Object.entries(ROUTE_NAMES)) {
+    if (route !== '/' && pathname.startsWith(route)) return name
+  }
+  return pathname.slice(1) || 'Overview'
+}
+
+function formatElapsed(ms: number): string {
+  const seconds = Math.floor(ms / 1000)
+  if (seconds < 5) return 'just now'
+  if (seconds < 60) return `${seconds}s ago`
+  const minutes = Math.floor(seconds / 60)
+  return `${minutes}m ago`
+}
+
+export function BottomBar() {
+  const pathname = usePathname()
+  const { status } = useContext(SocketContext)
+  const { data: stats } = useOverviewStats()
+  const queryClient = useQueryClient()
+
+  const [lastRefreshLabel, setLastRefreshLabel] = useState('--')
+
+  useEffect(() => {
+    function update() {
+      const queryCache = queryClient.getQueryCache()
+      const queries = queryCache.getAll()
+      let latestUpdate = 0
+      for (const query of queries) {
+        if (query.state.dataUpdatedAt > latestUpdate) {
+          latestUpdate = query.state.dataUpdatedAt
+        }
+      }
+      if (latestUpdate > 0) {
+        setLastRefreshLabel(formatElapsed(Date.now() - latestUpdate))
+      } else {
+        setLastRefreshLabel('--')
+      }
+    }
+
+    update()
+    const interval = setInterval(update, 10_000)
+    return () => clearInterval(interval)
+  }, [queryClient])
+
+  const pageName = resolvePageName(pathname)
+
+  const statusDotColor =
+    status === 'connected'
+      ? 'bg-emerald-500'
+      : status === 'connecting'
+        ? 'bg-amber-500'
+        : 'bg-gray-600'
+
+  return (
+    <div className="fixed bottom-0 left-0 right-0 z-40 h-7 border-t border-gray-800/50 bg-gray-950/95 backdrop-blur-sm px-4 flex items-center justify-between text-[10px] text-gray-500">
+      {/* Left: current page */}
+      <span className="font-medium tracking-wide uppercase">{pageName}</span>
+
+      {/* Center: last refresh */}
+      <span className="tabular-nums">
+        Last refresh: {lastRefreshLabel}
+      </span>
+
+      {/* Right: shortcuts hint + observations + connection dot */}
+      <div className="flex items-center gap-3">
+        {stats?.observations != null && (
+          <span className="tabular-nums">
+            {stats.observations.toLocaleString()} obs
+          </span>
+        )}
+        <span className="text-gray-600">? Shortcuts</span>
+        <span className={`h-1.5 w-1.5 rounded-full ${statusDotColor}`} />
+      </div>
+    </div>
+  )
+}
