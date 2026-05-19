@@ -35,12 +35,6 @@ export interface WorkspaceConfig {
   defaultPreset: string
   /** Back navigation link (shows ← arrow before title) */
   backHref?: string
-  /** @deprecated Pass as prop on DockviewWorkspace instead */
-  stats?: React.ReactNode
-  /** @deprecated Pass as prop on DockviewWorkspace instead */
-  actions?: React.ReactNode
-  /** @deprecated Pass as prop on DockviewWorkspace instead */
-  banner?: React.ReactNode
 }
 
 // ---------------------------------------------------------------------------
@@ -400,7 +394,7 @@ export function DockviewWorkspace({
         </div>
 
         {/* Center zone: stats */}
-        {(stats) && (
+        {stats && (
           <div className="flex items-center gap-2 mx-auto">
             {stats}
           </div>
