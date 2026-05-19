@@ -16,7 +16,7 @@ const SEVERITY_COLORS: Record<string, string> = {
   critical: '#ef4444',
   high: '#f97316',
   medium: '#eab308',
-  low: '#22c55e',
+  low: '#3b82f6',
 }
 
 const SEVERITY_ORDER = ['low', 'medium', 'high', 'critical'] as const

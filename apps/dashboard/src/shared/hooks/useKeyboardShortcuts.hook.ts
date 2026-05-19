@@ -30,6 +30,8 @@ export function useKeyboardShortcuts() {
     { keys: 'g c', label: 'g c', description: 'Go to Campaigns', action: () => router.push('/campaigns') },
     { keys: 'g a', label: 'g a', description: 'Go to Accounts', action: () => router.push('/accounts') },
     { keys: 'g n', label: 'g n', description: 'Go to Network', action: () => router.push('/network') },
+    { keys: 'g e', label: 'g e', description: 'Go to Entities', action: () => router.push('/entities') },
+    { keys: 'g l', label: 'g l', description: 'Go to Alerts', action: () => router.push('/alerts') },
     { keys: 'g h', label: 'g h', description: 'Go to Home', action: () => router.push('/') },
     { keys: '?', label: '?', description: 'Show keyboard shortcuts', action: toggleHelp },
     { keys: 'Escape', label: 'Esc', description: 'Close any open modal or panel', action: closeHelp },
