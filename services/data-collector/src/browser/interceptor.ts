@@ -33,22 +33,37 @@ export type TweetHandler = (
   endpoint: GraphQLEndpoint,
 ) => void;
 
+/**
+ * Attach a response interceptor to a Playwright page.
+ * Returns a drain function that waits for all pending response handlers to complete.
+ */
 export function attachInterceptor(
   page: Page,
   handler: TweetHandler,
-): void {
-  page.on('response', async (response: PlaywrightResponse) => {
+): () => Promise<void> {
+  const pending: Promise<void>[] = [];
+
+  page.on('response', (response: PlaywrightResponse) => {
     const url = response.url();
     const match = matchEndpoint(url);
     if (!match) return;
 
     if (response.status() !== 200) return;
 
-    try {
-      const json = await response.json();
-      handler(json, match.endpoint);
-    } catch {
-      // Response body not available or not JSON
-    }
+    const p = response.json()
+      .then((json) => {
+        handler(json, match.endpoint);
+      })
+      .catch(() => {
+        // Response body not available or not JSON
+      });
+
+    pending.push(p);
   });
+
+  // Drain: await all pending response handlers
+  return async () => {
+    await Promise.all(pending);
+    pending.length = 0;
+  };
 }

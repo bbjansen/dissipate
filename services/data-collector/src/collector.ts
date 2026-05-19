@@ -197,7 +197,7 @@ export class Collector {
 
       const page: Page = await context.newPage();
 
-      attachInterceptor(page, (json, endpoint) =>
+      const drainInterceptor = attachInterceptor(page, (json, endpoint) =>
         this.handleResponse(json, endpoint),
       );
 
@@ -221,6 +221,8 @@ export class Collector {
           this.stats.errors++;
         }
 
+        // Wait for all pending response handlers to complete before flushing
+        await drainInterceptor();
         await this.flushPending();
       }
 
