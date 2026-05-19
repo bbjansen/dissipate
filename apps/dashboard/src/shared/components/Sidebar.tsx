@@ -58,7 +58,7 @@ export function Sidebar() {
   const displayedViews = views.slice(0, 10)
 
   return (
-    <aside className="flex w-56 shrink-0 flex-col border-r border-gray-800/60 bg-gray-950 overflow-y-auto">
+    <aside className="flex w-56 shrink-0 flex-col border-r border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-y-auto">
       {/* Logo / Wordmark */}
       <div className="px-5 pt-5 pb-4">
         <div className="flex items-center gap-2.5">
@@ -68,15 +68,10 @@ export function Sidebar() {
             </svg>
           </div>
           <div>
-            <span className="text-sm font-bold tracking-wider text-gray-100">DISSIPATE</span>
-            <span className="block text-[10px] font-medium tracking-widest text-gray-500 uppercase">CIB Detection</span>
+            <span className="text-sm font-bold tracking-wider text-[var(--text-primary)]">DISSIPATE</span>
+            <span className="block text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">CIB Detection</span>
           </div>
         </div>
-      </div>
-
-      {/* Connection Status */}
-      <div className="px-4 pb-3">
-        <ConnectionStatusIndicator />
       </div>
 
       {/* Threat Level Indicator */}
@@ -104,11 +99,11 @@ export function Sidebar() {
       </div>
 
       {/* Divider */}
-      <div className="mx-4 mb-2 border-t border-gray-800/50" />
+      <div className="mx-4 mb-2 border-t border-[var(--border-primary)]" />
 
       {/* Navigation Label */}
       <div className="px-5 pb-2 pt-1">
-        <span className="text-[10px] font-semibold tracking-widest text-gray-600 uppercase">Navigation</span>
+        <span className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Navigation</span>
       </div>
 
       {/* Nav Items */}
@@ -124,18 +119,18 @@ export function Sidebar() {
               href={href as string}
               className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all duration-200 ${
                 active
-                  ? 'bg-gray-800/70 text-white'
-                  : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/30'
+                  ? 'bg-[var(--bg-card)] text-[var(--text-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
               }`}
             >
               {/* Active left accent bar */}
               {active && (
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-0.5 rounded-r-full bg-cyan-400" />
+                <div className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-0.5 rounded-r-full bg-[var(--accent-primary)]" />
               )}
 
               <svg
                 className={`h-4 w-4 shrink-0 transition-colors duration-200 ${
-                  active ? 'text-cyan-400' : 'text-gray-500 group-hover:text-gray-400'
+                  active ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]'
                 }`}
                 fill="none"
                 viewBox="0 0 24 24"
@@ -167,13 +162,13 @@ export function Sidebar() {
       </nav>
 
       {/* Saved Views Section */}
-      <div className="mx-2 mt-3 border-t border-gray-800/50 pt-3">
+      <div className="mx-2 mt-3 border-t border-[var(--border-primary)] pt-3">
         <button
           type="button"
           onClick={() => setSavedViewsOpen(prev => !prev)}
           className="flex w-full items-center justify-between px-3 py-1"
         >
-          <span className="text-[10px] font-semibold tracking-widest text-gray-600 uppercase">Saved Views</span>
+          <span className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Saved Views</span>
           <svg
             className={`h-3 w-3 text-gray-600 transition-transform ${savedViewsOpen ? 'rotate-180' : ''}`}
             fill="none"
@@ -228,32 +223,32 @@ export function Sidebar() {
       </div>
 
       {/* Theme Switcher */}
-      <div className="mt-auto border-t border-gray-800/50 px-4 pt-3 pb-1 flex items-center justify-between">
-        <span className="text-[10px] font-semibold tracking-widest text-gray-600 uppercase">Theme</span>
+      <div className="mt-auto border-t border-[var(--border-primary)] px-4 pt-3 pb-1 flex items-center justify-between">
+        <span className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Theme</span>
         <ThemeSwitcher />
       </div>
 
       {/* Bottom Section: Live Stats Summary */}
-      <div className="border-t border-gray-800/50 px-4 py-4">
+      <div className="border-t border-[var(--border-primary)] px-4 py-4">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-medium tracking-widest text-gray-600 uppercase">Ingest Rate</span>
+            <span className="text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">Ingest Rate</span>
             <ActivityPulse />
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-medium tracking-widest text-gray-600 uppercase">Collectors</span>
-            <span className="text-xs font-mono text-gray-300">
+            <span className="text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">Collectors</span>
+            <span className="text-xs font-mono text-[var(--text-secondary)]">
               {stats?.active_collectors != null ? formatCompact(stats.active_collectors) : '--'}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-medium tracking-widest text-gray-600 uppercase">Observations</span>
-            <span className="text-xs font-mono text-cyan-400">
+            <span className="text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">Observations</span>
+            <span className="text-xs font-mono text-[var(--accent-primary)]">
               {stats?.observations != null ? formatCompact(stats.observations) : '--'}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-medium tracking-widest text-gray-600 uppercase">Alerts 24h</span>
+            <span className="text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">Alerts 24h</span>
             <span className={`text-xs font-mono ${
               stats?.alerts_24h != null && stats.alerts_24h >= 10 ? 'text-red-400' : 'text-gray-300'
             }`}>
