@@ -30,5 +30,8 @@ export default defineConfig({
     include: ['test/**/*.spec.ts', 'test/**/*.e2e-spec.ts'],
     testTimeout: 30_000,
     hookTimeout: 30_000,
+    deps: {
+      inline: ['@nestjs/jwt'],
+    },
   },
 });
