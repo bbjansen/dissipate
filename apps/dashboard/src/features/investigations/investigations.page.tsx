@@ -89,13 +89,15 @@ export function InvestigationsPageInner() {
     presets: INVESTIGATIONS_LIST_PRESETS,
     buildPreset: buildInvestigationsListPreset,
     defaultPreset: 'case-manager',
-    stats: <InvestigationStatsBadges />,
-    actions: <InvestigationActionButtons onNewClick={() => setShowModal(true)} />,
   }
 
   return (
     <>
-      <DockviewWorkspace config={config} />
+      <DockviewWorkspace
+        config={config}
+        stats={<InvestigationStatsBadges />}
+        actions={<InvestigationActionButtons onNewClick={() => setShowModal(true)} />}
+      />
       {showModal && (
         <NewInvestigationModal
           onClose={() => setShowModal(false)}

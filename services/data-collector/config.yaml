@@ -1,0 +1,55 @@
+api:
+  baseUrl: "http://localhost:3000"
+  collectorHash: "3b893e081a6e39aed7a91f0732157c79cf36333266cf16f76815dc28847aef16"
+  tier: 3
+
+profiles:
+  - name: "account-1"
+    cookies: "data/cookies/account-1.json"
+  - name: "account-2"
+    cookies: "data/cookies/account-2.json"
+  - name: "account-3"
+    cookies: "data/cookies/account-3.json"
+
+strategies:
+  search:
+    enabled: true
+    queries:
+      - "#disinformation"
+      - "#propaganda"
+      - "coordinated inauthentic behavior"
+      - "bot network"
+      - "information warfare"
+      - "astroturfing"
+    mode: "live"
+    maxScrolls: 50
+  userTimeline:
+    enabled: true
+    handles:
+      - "BBCBreaking"
+      - "Reuters"
+      - "AP"
+      - "elikiaba"
+      - "ZelenskyyUa"
+    includeReplies: true
+    maxScrolls: 30
+  homeFeed:
+    enabled: true
+    feed: "latest"
+    maxScrolls: 40
+  threadExpansion:
+    enabled: true
+    maxDepth: 10
+
+timing:
+  scrollDelayMs: [2000, 5000]
+  navigationDelayMs: [5000, 15000]
+  profileRotationMin: 30
+  sessionMaxMin: 120
+  cooldownMin: 10
+  idleTimeoutMs: 10000
+
+daemon:
+  healthFile: "data/health.json"
+  backoffMin: 15
+  maxConsecutive429: 3
