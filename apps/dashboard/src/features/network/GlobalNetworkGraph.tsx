@@ -77,11 +77,11 @@ const EDGE_TOOLTIP_INITIAL: EdgeTooltipState = {
 
 function nodeColor(automationScore: number, coordinationScore: number): string {
   const threat = Math.max(automationScore, coordinationScore)
-  if (threat >= 0.8) return '#ef4444'
-  if (threat >= 0.6) return '#f97316'
-  if (threat >= 0.4) return '#eab308'
-  if (threat >= 0.2) return '#22c55e'
-  return '#06b6d4'
+  if (threat >= 0.85) return '#dc2626'
+  if (threat >= 0.7) return '#ef4444'
+  if (threat >= 0.5) return '#f97316'
+  if (threat >= 0.3) return '#eab308'
+  return '#22c55e'
 }
 
 function nodeSize(coordinationScore: number, observationCount: number, degree: number): number {

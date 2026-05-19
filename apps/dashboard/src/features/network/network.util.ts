@@ -27,11 +27,11 @@ export interface GraphDto {
 
 function threatColor(aScore: number, cScore: number): string {
   const t = Math.max(aScore, cScore)
-  if (t >= 0.8) return '#ef4444'
-  if (t >= 0.6) return '#f97316'
-  if (t >= 0.4) return '#eab308'
-  if (t >= 0.2) return '#22c55e'
-  return '#06b6d4'
+  if (t >= 0.85) return '#dc2626'
+  if (t >= 0.7) return '#ef4444'
+  if (t >= 0.5) return '#f97316'
+  if (t >= 0.3) return '#eab308'
+  return '#22c55e'
 }
 
 export function buildGraphologyGraph(dto: GraphDto): MultiGraph {

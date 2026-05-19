@@ -24,19 +24,21 @@ interface Props {
 }
 
 /** Circular gauge that renders a coordination score as a ring + percentage. */
+function gaugeColor(score: number): { ring: string; track: string; glow?: string } {
+  if (score >= 0.85) return { ring: '#dc2626', track: 'rgba(220,38,38,0.15)', glow: '0 0 8px rgba(220,38,38,0.4)' }
+  if (score >= 0.7)  return { ring: '#ef4444', track: 'rgba(239,68,68,0.15)' }
+  if (score >= 0.5)  return { ring: '#f97316', track: 'rgba(249,115,22,0.15)' }
+  if (score >= 0.3)  return { ring: '#eab308', track: 'rgba(234,179,8,0.15)' }
+  return { ring: '#22c55e', track: 'rgba(34,197,94,0.15)' }
+}
+
 function ScoreGauge({ score, className }: { score: number; className?: string }) {
   const pct = Math.round(score * 100)
-  const threatLevel = getThreatLevel(score)
   const radius = 22
   const stroke = 4
   const circumference = 2 * Math.PI * radius
   const offset = circumference - score * circumference
-  const colors = {
-    high: { ring: '#ef4444', track: 'rgba(239,68,68,0.15)' },
-    medium: { ring: '#f59e0b', track: 'rgba(245,158,11,0.15)' },
-    low: { ring: '#22c55e', track: 'rgba(34,197,94,0.15)' },
-  }
-  const c = colors[threatLevel]
+  const c = gaugeColor(score)
 
   return (
     <div className={`relative flex items-center justify-center ${className ?? ''}`}>
@@ -57,6 +59,7 @@ function ScoreGauge({ score, className }: { score: number; className?: string })
           strokeDashoffset={offset}
           transform="rotate(-90 28 28)"
           className="transition-all duration-700"
+          style={c.glow ? { filter: `drop-shadow(${c.glow})` } : undefined}
         />
       </svg>
       <span

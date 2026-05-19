@@ -27,11 +27,22 @@ interface GaugeProps {
   trailColor: string
 }
 
+/** Map a 0-1 score to a differentiated color ramp. */
+function scoreColor(v: number): string {
+  if (v >= 0.85) return '#dc2626'
+  if (v >= 0.7) return '#ef4444'
+  if (v >= 0.5) return '#f97316'
+  if (v >= 0.3) return '#eab308'
+  return '#22c55e'
+}
+
 function ScoreGauge({ value, label, color, bgColor, trailColor }: GaugeProps) {
   const safeValue = Number.isFinite(value) ? value : 0
-  const data = [{ value: safeValue * 100, fill: color }]
-  const tier = safeValue >= 0.8 ? 'Critical' : safeValue >= 0.6 ? 'High' : safeValue >= 0.3 ? 'Moderate' : 'Low'
-  const tierColor = safeValue >= 0.8 ? 'text-red-400' : safeValue >= 0.6 ? 'text-amber-400' : safeValue >= 0.3 ? 'text-yellow-400' : 'text-emerald-400'
+  const adaptiveColor = scoreColor(safeValue)
+  const data = [{ value: safeValue * 100, fill: adaptiveColor }]
+  const tier = safeValue >= 0.85 ? 'Critical' : safeValue >= 0.7 ? 'High' : safeValue >= 0.5 ? 'Elevated' : safeValue >= 0.3 ? 'Moderate' : 'Low'
+  const tierColor = safeValue >= 0.85 ? 'text-red-500' : safeValue >= 0.7 ? 'text-red-400' : safeValue >= 0.5 ? 'text-orange-400' : safeValue >= 0.3 ? 'text-yellow-400' : 'text-emerald-400'
+  const isCritical = safeValue >= 0.85
 
   return (
     <div className={clsx('flex flex-col items-center rounded-xl border p-4', bgColor)}>
@@ -49,7 +60,12 @@ function ScoreGauge({ value, label, color, bgColor, trailColor }: GaugeProps) {
           </RadialBarChart>
         </ResponsiveContainer>
         <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
-          <span className="font-mono text-3xl font-bold text-white">{safeValue.toFixed(2)}</span>
+          <span
+            className="font-mono text-3xl font-bold text-white"
+            style={isCritical ? { textShadow: '0 0 12px rgba(220,38,38,0.5)' } : undefined}
+          >
+            {safeValue.toFixed(2)}
+          </span>
           <span className={clsx('mt-0.5 text-xs font-semibold', tierColor)}>{tier}</span>
         </div>
       </div>
