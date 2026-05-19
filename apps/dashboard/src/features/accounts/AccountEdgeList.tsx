@@ -1,10 +1,13 @@
 'use client'
 
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import clsx from 'clsx'
 import { useAccountEdges } from './hooks/useAccounts'
 import { truncateHash } from './account.types'
 import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
+
+const EDGES_PER_PAGE = 10
 
 interface Props {
   accountId: string
@@ -61,6 +64,9 @@ export function AccountEdgeList({ accountId }: Props) {
   }
 
   const edgeList = edges ?? []
+  const [page, setPage] = useState(1)
+  const totalPages = Math.max(1, Math.ceil(edgeList.length / EDGES_PER_PAGE))
+  const pagedEdges = edgeList.slice((page - 1) * EDGES_PER_PAGE, page * EDGES_PER_PAGE)
 
   return (
     <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
@@ -87,7 +93,7 @@ export function AccountEdgeList({ accountId }: Props) {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-800/40">
-              {edgeList.map((edge, idx) => {
+              {pagedEdges.map((edge, idx) => {
                 const peerId =
                   edge.source_platform_author_id === accountId
                     ? edge.target_platform_author_id
@@ -142,6 +148,27 @@ export function AccountEdgeList({ accountId }: Props) {
               })}
             </tbody>
           </table>
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-gray-800/40 px-2 pt-2">
+              <button
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page <= 1}
+                className="rounded border border-gray-700 px-2.5 py-1 text-[10px] text-gray-400 hover:bg-gray-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                Prev
+              </button>
+              <span className="text-[10px] text-gray-500">
+                {page} / {totalPages}
+              </span>
+              <button
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                disabled={page >= totalPages}
+                className="rounded border border-gray-700 px-2.5 py-1 text-[10px] text-gray-400 hover:bg-gray-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

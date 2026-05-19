@@ -206,19 +206,19 @@ export function AccountActivityCalendar({
               ))}
             </div>
 
-            {/* Grid */}
+            {/* Grid — stretches to fill available width */}
             <div
-              className="grid gap-[2px]"
+              className="grid flex-1 gap-[2px]"
               style={{
                 gridTemplateRows: 'repeat(7, 12px)',
-                gridTemplateColumns: `repeat(${weekCount}, 12px)`,
+                gridTemplateColumns: `repeat(${weekCount}, minmax(8px, 1fr))`,
                 gridAutoFlow: 'column',
               }}
             >
               {cells.map((cell) => (
                 <div
                   key={cell.date}
-                  className={`h-[12px] w-[12px] rounded-[2px] transition-all ${getIntensityClass(cell.count)} ${
+                  className={`h-[12px] rounded-[2px] transition-all ${getIntensityClass(cell.count)} ${
                     hoveredCell?.date === cell.date
                       ? 'ring-1 ring-cyan-400/60 ring-offset-1 ring-offset-gray-900'
                       : ''

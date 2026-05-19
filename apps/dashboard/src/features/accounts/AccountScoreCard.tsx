@@ -103,8 +103,8 @@ export function AccountScoreCard({ account }: Props) {
                 {formatPlatformLabel(account.platform)}
               </span>
               <span className="text-xs text-gray-600">/</span>
-              <span className="font-mono text-xs text-gray-500" title={account.platform_author_id}>
-                {account.platform_author_id}
+              <span className="truncate font-mono text-xs text-gray-500" title={account.platform_author_id}>
+                {truncateHash(account.platform_author_id)}
               </span>
             </div>
           </div>
