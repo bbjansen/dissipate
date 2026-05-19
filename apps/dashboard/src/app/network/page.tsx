@@ -16,8 +16,6 @@ import { NetworkTimeSlider } from '@/features/network/NetworkTimeSlider'
 import { TopEdgesPanel } from '@/features/network/TopEdgesPanel'
 import { PathFinderPanel } from '@/features/network/PathFinderPanel'
 import { SelectionPanel } from '@/features/network/SelectionPanel'
-import type { GlobalNetworkGraphHandle } from '@/features/network/GlobalNetworkGraph'
-import type { Ref } from 'react'
 
 // ---------------------------------------------------------------------------
 // SSR-safe lazy-loaded components (Sigma.js requires DOM/WebGL)
@@ -103,7 +101,7 @@ function LazyGlobalNetworkGraph() {
   return (
     <div className="relative h-full w-full">
       <GraphComp
-        ref={graphHandleRef as Ref<GlobalNetworkGraphHandle>}
+        ref={graphHandleRef as any}
         data={data}
         highlightedNodes={selectedCluster}
         hiddenEdgeTypes={hiddenEdgeTypes}
