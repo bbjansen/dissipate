@@ -3,6 +3,7 @@ import { Body, Controller, Get, HttpCode, Post, Request } from '@nestjs/common';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { AuthService } from './auth.service';
 import { AuthAccountRepository } from './auth-account.repository';
+import { AuditService } from '../audit/audit.service';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import type { JwtAccessPayload } from '../../../../../../libs/domain/auth/jwt-payload.interface';
@@ -12,13 +13,16 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly accountRepo: AuthAccountRepository,
+    private readonly auditService: AuditService,
   ) {}
 
   @Public()
   @Post('login')
   @HttpCode(200)
   async login(@Body() dto: LoginDto) {
-    return this.authService.login(dto.email, dto.password);
+    const result = await this.authService.login(dto.email, dto.password);
+    this.auditService.log({ actor_email: dto.email, action: 'login', resource_type: 'session', details: { email: dto.email } });
+    return result;
   }
 
   @Public()
@@ -46,5 +50,6 @@ export class AuthController {
   @HttpCode(204)
   async logout(@Request() req: any): Promise<void> {
     await this.authService.logout(req.user.jti);
+    this.auditService.log({ actor_id: req.user.sub, action: 'logout', resource_type: 'session', details: { jti: req.user.jti } });
   }
 }

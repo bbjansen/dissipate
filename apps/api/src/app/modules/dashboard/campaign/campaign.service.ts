@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException, Optional } from '@nes
 import { RabbitmqService } from '../../../../../../../libs/common/rabbitmq/rabbitmq.service';
 import { CampaignRepository } from './campaign.repository';
 import { CampaignAuditRepository } from './campaign-audit.repository';
+import { AuditService } from '../../audit/audit.service';
 import { CampaignListQueryDto } from './dto/campaign-list-query.dto';
 import { CampaignConfirmDto } from './dto/campaign-confirm.dto';
 import { CampaignDisputeDto } from './dto/campaign-dispute.dto';
@@ -16,6 +17,7 @@ export class CampaignService {
   constructor(
     private readonly repo: CampaignRepository,
     private readonly auditRepo: CampaignAuditRepository,
+    private readonly auditService: AuditService,
     @Optional() private readonly queue?: RabbitmqService,
   ) {}
 
@@ -42,6 +44,7 @@ export class CampaignService {
       actor_id: analystId,
       details: { previous_status: campaign.status, review_notes: dto.review_notes },
     });
+    this.auditService.log({ actor_id: analystId, action: 'campaign.confirm', resource_type: 'campaign', resource_id: id, details: { previous_status: campaign.status } });
     await this.queue?.publishToExchange('campaigns', 'campaign.confirmed', { campaign_id: id, transitioned_by: analystId });
     return result;
   }
@@ -59,6 +62,7 @@ export class CampaignService {
       actor_id: analystId,
       details: { previous_status: campaign.status },
     });
+    this.auditService.log({ actor_id: analystId, action: 'campaign.dispute', resource_type: 'campaign', resource_id: id, details: { previous_status: campaign.status } });
     await this.queue?.publishToExchange('campaigns', 'campaign.disputed', { campaign_id: id, transitioned_by: analystId });
     return result;
   }
@@ -76,6 +80,7 @@ export class CampaignService {
       actor_id: guardianId,
       details: { previous_status: campaign.status },
     });
+    this.auditService.log({ actor_id: guardianId, action: 'campaign.retract', resource_type: 'campaign', resource_id: id, details: { previous_status: campaign.status } });
     await this.queue?.publishToExchange('campaigns', 'campaign.retracted', { campaign_id: id, transitioned_by: guardianId });
     return result;
   }
@@ -93,6 +98,7 @@ export class CampaignService {
       actor_id: actorSub,
       details: { previous_status: campaign.status },
     });
+    this.auditService.log({ actor_id: actorSub, action: 'campaign.open', resource_type: 'campaign', resource_id: id, details: { previous_status: campaign.status } });
   }
 
   async getAuditLog(id: string) {
