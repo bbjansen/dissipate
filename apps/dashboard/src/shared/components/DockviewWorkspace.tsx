@@ -79,6 +79,70 @@ function loadFromStorage(pageId: string): object | null {
 }
 
 // ---------------------------------------------------------------------------
+// Layout validation — strip orphaned panels instead of resetting entire layout
+// ---------------------------------------------------------------------------
+
+function extractPanelIds(node: any): string[] {
+  const ids: string[] = []
+  if (!node) return ids
+  if (node.type === 'leaf' && Array.isArray(node.data?.views)) {
+    for (const view of node.data.views) {
+      if (view.id) ids.push(view.id)
+    }
+  }
+  if (Array.isArray(node.data)) {
+    for (const child of node.data) ids.push(...extractPanelIds(child))
+  }
+  if (node.data?.root) ids.push(...extractPanelIds(node.data.root))
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) ids.push(...extractPanelIds(child))
+  }
+  return ids
+}
+
+function stripOrphanedPanels(layout: any, validIds: Set<string>): any {
+  const stripped = JSON.parse(JSON.stringify(layout))
+
+  function cleanNode(node: any): boolean {
+    if (node.type === 'leaf' && Array.isArray(node.data?.views)) {
+      node.data.views = node.data.views.filter((v: any) => validIds.has(v.id))
+      if (node.data.activeView && !validIds.has(node.data.activeView)) {
+        node.data.activeView = node.data.views[0]?.id ?? null
+      }
+      return node.data.views.length > 0
+    }
+    if (Array.isArray(node.data)) {
+      node.data = node.data.filter((child: any) => cleanNode(child))
+      return node.data.length > 0
+    }
+    return true
+  }
+
+  if (!stripped.grid?.root) return null
+  const hasContent = cleanNode(stripped.grid.root)
+  if (!hasContent) return null
+
+  if (stripped.panels) {
+    stripped.panels = Object.fromEntries(
+      Object.entries(stripped.panels).filter(([id]) => validIds.has(id)),
+    )
+  }
+
+  return stripped
+}
+
+function validateAndCleanLayout(layout: object, components: Record<string, unknown>): object | null {
+  const panelIds = extractPanelIds((layout as any)?.grid?.root)
+  const validIds = new Set(Object.keys(components))
+  const orphaned = panelIds.filter(id => !validIds.has(id))
+
+  if (orphaned.length === 0) return layout
+
+  console.warn('[DockviewWorkspace] Stripping orphaned panels from saved layout:', orphaned)
+  return stripOrphanedPanels(layout, validIds)
+}
+
+// ---------------------------------------------------------------------------
 // Tab
 // ---------------------------------------------------------------------------
 
@@ -184,15 +248,27 @@ function DockviewInner({ config, DockviewReact, onApiReady, initialLayoutData, o
       const api = event.api
       let restored = false
 
+      // Try initialLayoutData (from layout profiles)
       if (initialLayoutData && typeof initialLayoutData === 'object') {
-        try { api.fromJSON(initialLayoutData as any); restored = true } catch { /* bad data */ }
+        const cleaned = validateAndCleanLayout(initialLayoutData, config.components)
+        if (cleaned) {
+          try { api.fromJSON(cleaned as any); restored = true } catch { /* bad structure */ }
+        }
       }
+
+      // Try localStorage
       if (!restored) {
         const stored = loadFromStorage(config.pageId)
         if (stored) {
-          try { api.fromJSON(stored as any); restored = true } catch { localStorage.removeItem(storageKey(config.pageId)) }
+          const cleaned = validateAndCleanLayout(stored, config.components)
+          if (cleaned) {
+            try { api.fromJSON(cleaned as any); restored = true } catch { /* bad structure */ }
+          }
+          if (!restored) localStorage.removeItem(storageKey(config.pageId))
         }
       }
+
+      // Fall through to default preset
       if (!restored) config.buildPreset(api, config.defaultPreset)
 
       onApiReady(api)
