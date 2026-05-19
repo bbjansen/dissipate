@@ -2,7 +2,7 @@
 
 import { PanelShell } from '@/shared/components/PanelShell'
 import { useOptionalContext } from '@/shared/hooks/useOptionalContext'
-import { EntityFilterContext, useEntityFilters } from '../EntityFilterContext'
+import { EntityFilterContext } from '../EntityFilterContext'
 import { useEntityList } from '../hooks/useEntities'
 import { EntityTable } from '../EntityTable'
 import type { PanelDataState } from '@/shared/components/PanelShell'
