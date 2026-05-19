@@ -51,9 +51,17 @@ const SEVERITY_CARDS = [
   },
 ] as const
 
+function stableSince(hoursAgo: number): string {
+  // Round to the nearest 5 minutes to keep the query key stable across renders
+  const now = Math.floor(Date.now() / 300_000) * 300_000
+  return new Date(now - hoursAgo * 3_600_000).toISOString()
+}
+
 export function AlertStats() {
-  const recent = useAlerts({ page: 1, limit: 1000, since: new Date(Date.now() - 86_400_000).toISOString() })
-  const previous = useAlerts({ page: 1, limit: 1000, since: new Date(Date.now() - 172_800_000).toISOString() })
+  const since24h = stableSince(24)
+  const since48h = stableSince(48)
+  const recent = useAlerts({ page: 1, limit: 1000, since: since24h })
+  const previous = useAlerts({ page: 1, limit: 1000, since: since48h })
 
   const counts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }
   const prevCounts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }
