@@ -135,7 +135,7 @@ function NetworkPanel(_props: IDockviewPanelProps) {
   if (!Graph) {
     return (
       <PanelShell>
-        <div className="flex h-full items-center justify-center text-xs text-gray-500">
+        <div className="flex h-full items-center justify-center text-xs text-content-muted">
           Loading graph...
         </div>
       </PanelShell>
@@ -275,13 +275,13 @@ function CampaignHeaderStats() {
           className="h-2 w-2 rounded-full"
           style={{ backgroundColor: threatColor }}
         />
-        <span className="text-[10px] font-bold font-mono tabular-nums text-gray-200">
+        <span className="text-[10px] font-bold font-mono tabular-nums text-content">
           {Math.round(campaign.coordination_score * 100)}%
         </span>
-        <span className="text-[10px] text-gray-500">coordination</span>
+        <span className="text-[10px] text-content-muted">coordination</span>
       </div>
       <span className="h-3 w-px bg-gray-800" />
-      <span className="text-[10px] text-gray-500" title={campaign.last_activity_at}>
+      <span className="text-[10px] text-content-muted" title={campaign.last_activity_at}>
         Last active {formatRelativeTime(campaign.last_activity_at)}
       </span>
     </>

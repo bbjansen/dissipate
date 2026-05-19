@@ -22,6 +22,15 @@ import { AccountObservationTimeline } from '@/features/accounts/AccountObservati
 import { AccountCampaignList } from '@/features/accounts/AccountCampaignList'
 import { AccountEdgeList } from '@/features/accounts/AccountEdgeList'
 import { AccountEntityPanel } from '@/features/accounts/AccountEntityPanel'
+import { DemographicProfile } from '@/features/accounts/DemographicProfile'
+import { BehaviorFingerprint } from '@/features/accounts/BehaviorFingerprint'
+import { NarrativeBreakdown } from '@/features/accounts/NarrativeBreakdown'
+import { TacticUsageChart } from '@/features/accounts/TacticUsageChart'
+import { AccountLanguageProfile } from '@/features/accounts/AccountLanguageProfile'
+import { AccountHashtagCloud } from '@/features/accounts/AccountHashtagCloud'
+import { AccountEngagementChart } from '@/features/accounts/AccountEngagementChart'
+import { AccountCoordinationNetwork } from '@/features/accounts/AccountCoordinationNetwork'
+import { AccountRiskTimeline } from '@/features/accounts/AccountRiskTimeline'
 import {
   ACCOUNT_DETAIL_PANELS,
   ACCOUNT_DETAIL_PRESETS,
@@ -141,6 +150,88 @@ function NetworkMiniPanel(_props: IDockviewPanelProps) {
   )
 }
 
+function DemographicProfilePanel(_props: IDockviewPanelProps) {
+  const { accountId } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <DemographicProfile accountId={accountId} />
+    </PanelShell>
+  )
+}
+
+function BehaviorFingerprintPanel(_props: IDockviewPanelProps) {
+  const { account } = useAccountDetailContext()
+  if (!account) return null
+  return (
+    <PanelShell>
+      <BehaviorFingerprint account={account} />
+    </PanelShell>
+  )
+}
+
+function NarrativeBreakdownPanel(_props: IDockviewPanelProps) {
+  const { accountId } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <NarrativeBreakdown accountId={accountId} />
+    </PanelShell>
+  )
+}
+
+function TacticUsagePanel(_props: IDockviewPanelProps) {
+  const { accountId } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <TacticUsageChart accountId={accountId} />
+    </PanelShell>
+  )
+}
+
+function LanguageProfilePanel(_props: IDockviewPanelProps) {
+  const { accountId } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <AccountLanguageProfile accountId={accountId} />
+    </PanelShell>
+  )
+}
+
+function HashtagCloudPanel(_props: IDockviewPanelProps) {
+  const { accountId } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <AccountHashtagCloud accountId={accountId} />
+    </PanelShell>
+  )
+}
+
+function EngagementChartPanel(_props: IDockviewPanelProps) {
+  const { accountId } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <AccountEngagementChart accountId={accountId} />
+    </PanelShell>
+  )
+}
+
+function CoordinationNetworkPanel(_props: IDockviewPanelProps) {
+  const { accountId } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <AccountCoordinationNetwork accountId={accountId} />
+    </PanelShell>
+  )
+}
+
+function RiskTimelinePanel(_props: IDockviewPanelProps) {
+  const { accountId } = useAccountDetailContext()
+  return (
+    <PanelShell>
+      <AccountRiskTimeline accountId={accountId} />
+    </PanelShell>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Component map — stable reference
 // ---------------------------------------------------------------------------
@@ -156,6 +247,15 @@ const COMPONENTS: Record<string, React.FC<IDockviewPanelProps>> = {
   'edge-list': EdgeListPanel,
   'entity-panel': EntityPanelPanel,
   'network-mini': NetworkMiniPanel,
+  'demographic-profile': DemographicProfilePanel,
+  'behavior-fingerprint': BehaviorFingerprintPanel,
+  'narrative-breakdown': NarrativeBreakdownPanel,
+  'tactic-usage': TacticUsagePanel,
+  'language-profile': LanguageProfilePanel,
+  'hashtag-cloud': HashtagCloudPanel,
+  'engagement-chart': EngagementChartPanel,
+  'coordination-network': CoordinationNetworkPanel,
+  'risk-timeline': RiskTimelinePanel,
 }
 
 // ---------------------------------------------------------------------------

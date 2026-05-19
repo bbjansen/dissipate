@@ -43,7 +43,7 @@ export function EntityTagCloud({ coOccurrences }: Props) {
 
   if (tags.length === 0) {
     return (
-      <div className="flex h-32 items-center justify-center text-sm text-gray-600">
+      <div className="flex h-32 items-center justify-center text-xs text-content-muted">
         No tag data available
       </div>
     )
@@ -87,20 +87,20 @@ export function EntityTagCloud({ coOccurrences }: Props) {
                     marginBottom: 6,
                   }}
                 >
-                  <div className="whitespace-nowrap rounded-lg border border-gray-700/40 bg-gray-900/95 px-3 py-2 shadow-xl shadow-black/40 backdrop-blur-md">
+                  <div className="whitespace-nowrap rounded-lg border border-border/40 bg-gray-800 px-3 py-2 shadow-xl shadow-black/40">
                     <div className="flex items-center gap-2">
                       <span
                         className="inline-block h-2 w-2 rounded-full"
                         style={{ backgroundColor: color }}
                       />
-                      <span className="text-xs font-medium text-gray-200">
+                      <span className="text-xs font-medium text-content">
                         {tag.name ?? tag.entity_name}
                       </span>
                     </div>
                     <div className="mt-1 flex items-center gap-3 text-[10px]">
                       <span style={{ color }}>{formatTypeLabel(tag.entity_type)}</span>
-                      <span className="text-gray-500">|</span>
-                      <span className="font-mono text-amber-400">
+                      <span className="text-content-muted">|</span>
+                      <span className="font-mono tabular-nums text-amber-400">
                         {tag.co_occurrence_count.toLocaleString()} co-occurrences
                       </span>
                     </div>

@@ -74,18 +74,18 @@ export function AccountTable({
     <div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-gray-800 bg-gray-900/80 text-xs uppercase tracking-wider text-gray-500">
+          <thead className="border-b border-border bg-surface-card text-xs uppercase tracking-wider text-content-muted">
             <tr>
               {COLUMNS.map((col) => (
                 <th key={col.key} className="px-4 py-3">
                   {col.sortable ? (
                     <button
                       onClick={() => onSortChange(col.key)}
-                      className="flex items-center gap-1.5 transition-colors hover:text-gray-200"
+                      className="flex items-center gap-1.5 transition-colors hover:text-white"
                     >
                       {col.label}
                       {sort === col.key ? (
-                        <span className="text-cyan-400">{order === 'asc' ? ' \u2191' : ' \u2193'}</span>
+                        <span className="text-accent">{order === 'asc' ? ' \u2191' : ' \u2193'}</span>
                       ) : (
                         <span className="text-gray-700">\u2195</span>
                       )}
@@ -101,7 +101,7 @@ export function AccountTable({
             {accounts.map((account) => {
               const threat = getThreatLevel(account)
               const colors = THREAT_COLORS[threat]
-              const badge = PLATFORM_BADGES[account.platform] ?? { bg: 'bg-gray-800', text: 'text-gray-300', dot: 'bg-gray-500' }
+              const badge = PLATFORM_BADGES[account.platform] ?? { bg: 'bg-gray-800', text: 'text-content', dot: 'bg-gray-500' }
 
               return (
                 <tr
@@ -117,7 +117,7 @@ export function AccountTable({
                 >
                   <td className="px-4 py-3">
                     <button
-                      className="font-mono text-xs text-cyan-400 transition-colors hover:text-cyan-300 hover:underline"
+                      className="font-mono text-xs text-accent transition-colors hover:text-cyan-300 hover:underline"
                       onClick={(e) => {
                         e.stopPropagation()
                         router.push(`/accounts/${account.platform_author_id}`)
@@ -145,11 +145,11 @@ export function AccountTable({
                     <ScoreProgressBar value={account.coordination_score ?? 0} />
                   </td>
                   <td className="px-4 py-3">
-                    <span className="font-mono tabular-nums text-xs text-gray-300">
+                    <span className="font-mono tabular-nums text-xs text-content">
                       {account.observation_count.toLocaleString()}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-500">
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-content-muted">
                     {formatRelativeTime(account.last_seen_at)}
                   </td>
                 </tr>
@@ -164,7 +164,7 @@ export function AccountTable({
           <button
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
-            className="rounded-lg border border-gray-700 bg-gray-800/60 px-4 py-1.5 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
+            className="rounded-lg border border-border bg-gray-800/60 px-4 py-1.5 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
           >
             Previous
           </button>
@@ -188,7 +188,7 @@ export function AccountTable({
                     'flex h-8 w-8 items-center justify-center rounded-lg text-xs font-medium transition-colors',
                     pageNum === page
                       ? 'bg-cyan-600/30 text-cyan-300 ring-1 ring-cyan-500/50'
-                      : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200',
+                      : 'text-content-secondary hover:bg-white/[0.04] hover:text-white',
                   )}
                 >
                   {pageNum}
@@ -199,7 +199,7 @@ export function AccountTable({
           <button
             disabled={page >= totalPages}
             onClick={() => onPageChange(page + 1)}
-            className="rounded-lg border border-gray-700 bg-gray-800/60 px-4 py-1.5 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
+            className="rounded-lg border border-border bg-gray-800/60 px-4 py-1.5 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
           >
             Next
           </button>

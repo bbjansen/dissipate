@@ -76,8 +76,8 @@ function TimelineTooltip({
   if (!active || !payload?.length) return null
   const total = payload.reduce((sum, p) => sum + p.value, 0)
   return (
-    <div className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 shadow-xl backdrop-blur-sm text-xs">
-      <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">
+    <div className="rounded-md border border-border bg-gray-800 px-3 py-2 shadow-xl text-xs">
+      <p className="text-[10px] font-mono uppercase tracking-wider text-content-muted mb-1">
         {label}
       </p>
       {payload
@@ -90,7 +90,7 @@ function TimelineTooltip({
                 className="inline-block h-2 w-2 rounded-sm"
                 style={{ backgroundColor: p.color }}
               />
-              <span className="text-[10px] text-gray-400 capitalize">
+              <span className="text-[10px] text-content-secondary capitalize">
                 {p.name}
               </span>
             </div>
@@ -102,9 +102,9 @@ function TimelineTooltip({
             </span>
           </div>
         ))}
-      <div className="mt-1 border-t border-gray-700/40 pt-1 flex items-center justify-between">
-        <span className="text-[10px] text-gray-500">Total</span>
-        <span className="text-xs font-bold font-mono text-gray-300">
+      <div className="mt-1 border-t border-border/40 pt-1 flex items-center justify-between">
+        <span className="text-[10px] text-content-muted">Total</span>
+        <span className="text-xs font-bold font-mono text-content">
           {total}
         </span>
       </div>
@@ -138,7 +138,7 @@ export function AlertSeverityTimeline() {
               className="inline-block h-2 w-2 rounded-sm"
               style={{ backgroundColor: SEVERITY_COLORS[sev] }}
             />
-            <span className="text-[10px] text-gray-500 capitalize">
+            <span className="text-[10px] text-content-muted capitalize">
               {sev}
             </span>
           </div>

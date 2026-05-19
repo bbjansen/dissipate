@@ -88,7 +88,7 @@ export function AccountFilters({
       <div className="mb-4">
         <div className="relative">
           <svg
-            className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-500"
+            className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-content-muted"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -101,12 +101,12 @@ export function AccountFilters({
             value={localSearch}
             onChange={(e) => handleSearchInput(e.target.value)}
             placeholder="Search by pseudonym or account ID..."
-            className="w-full rounded-lg border border-gray-700 bg-gray-800/80 py-2 pl-9 pr-3 text-xs text-gray-200 placeholder-gray-500 transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+            className="w-full rounded-lg border border-border bg-gray-800/80 py-2 pl-9 pr-3 text-xs text-content placeholder-gray-500 transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
           />
           {localSearch && (
             <button
               onClick={() => { setLocalSearch(''); onSearchChange('') }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-content-muted hover:text-white transition-colors"
             >
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -120,7 +120,7 @@ export function AccountFilters({
         {/* Automation Score Range Slider */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-medium text-gray-400">Min Automation</label>
+            <label className="text-xs font-medium text-content-secondary">Min Automation</label>
             <span className="rounded bg-gray-800 px-2 py-0.5 font-mono text-xs font-bold text-red-400">
               {minAutomation.toFixed(2)}
             </span>
@@ -142,7 +142,7 @@ export function AccountFilters({
               className={clsx('relative z-10 h-1.5 w-full cursor-pointer appearance-none bg-transparent', sliderThumbColor(minAutomation))}
             />
           </div>
-          <div className="flex justify-between text-[10px] text-gray-600">
+          <div className="flex justify-between text-[10px] text-content-muted">
             <span>0.00</span>
             <span>0.50</span>
             <span>1.00</span>
@@ -152,8 +152,8 @@ export function AccountFilters({
         {/* Coordination Score Range Slider */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-medium text-gray-400">Min Coordination</label>
-            <span className="rounded bg-gray-800 px-2 py-0.5 font-mono text-xs font-bold text-cyan-400">
+            <label className="text-xs font-medium text-content-secondary">Min Coordination</label>
+            <span className="rounded bg-gray-800 px-2 py-0.5 font-mono text-xs font-bold text-accent">
               {minCoordination.toFixed(2)}
             </span>
           </div>
@@ -174,7 +174,7 @@ export function AccountFilters({
               className={clsx('relative z-10 h-1.5 w-full cursor-pointer appearance-none bg-transparent', sliderThumbColor(minCoordination))}
             />
           </div>
-          <div className="flex justify-between text-[10px] text-gray-600">
+          <div className="flex justify-between text-[10px] text-content-muted">
             <span>0.00</span>
             <span>0.50</span>
             <span>1.00</span>
@@ -183,7 +183,7 @@ export function AccountFilters({
 
         {/* Platform Chips */}
         <div className="space-y-2">
-          <label className="text-xs font-medium text-gray-400">Platform</label>
+          <label className="text-xs font-medium text-content-secondary">Platform</label>
           <div className="flex flex-wrap gap-1.5">
             <button
               onClick={() => onPlatformChange('')}
@@ -191,13 +191,13 @@ export function AccountFilters({
                 'rounded-full px-2.5 py-1 text-xs font-medium transition-all',
                 platform === ''
                   ? 'bg-cyan-600/30 text-cyan-300 ring-1 ring-cyan-500/50'
-                  : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-gray-300',
+                  : 'bg-gray-800 text-content-secondary hover:bg-gray-700 hover:text-white',
               )}
             >
               All
             </button>
             {PLATFORMS.map((p) => {
-              const badge = PLATFORM_BADGES[p] ?? { bg: 'bg-gray-800', text: 'text-gray-300', dot: 'bg-gray-500' }
+              const badge = PLATFORM_BADGES[p] ?? { bg: 'bg-gray-800', text: 'text-content', dot: 'bg-gray-500' }
               const isActive = platform === p
               return (
                 <button
@@ -207,7 +207,7 @@ export function AccountFilters({
                     'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-all',
                     isActive
                       ? `${badge.bg} ${badge.text} ring-1 ring-current/30`
-                      : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-gray-300',
+                      : 'bg-gray-800 text-content-secondary hover:bg-gray-700 hover:text-white',
                   )}
                 >
                   <span className={clsx('inline-block h-1.5 w-1.5 rounded-full', isActive ? badge.dot : 'bg-gray-600')} />
@@ -220,14 +220,14 @@ export function AccountFilters({
 
         {/* Sort Dropdown + Order Toggle */}
         <div className="space-y-2">
-          <label className="text-xs font-medium text-gray-400">Sort By</label>
+          <label className="text-xs font-medium text-content-secondary">Sort By</label>
           <div className="flex gap-2">
             <div className="relative flex-1">
               <select
                 aria-label="Sort accounts"
                 value={sort}
                 onChange={(e) => onSortChange(e.target.value)}
-                className="w-full appearance-none rounded-lg border border-gray-700 bg-gray-800/80 px-3 py-2 pr-8 text-xs text-gray-200 transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+                className="w-full appearance-none rounded-lg border border-border bg-gray-800/80 px-3 py-2 pr-8 text-xs text-content transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
               >
                 {SORT_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -236,7 +236,7 @@ export function AccountFilters({
                 ))}
               </select>
               <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2">
-                <svg className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-4 w-4 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
               </div>
@@ -244,7 +244,7 @@ export function AccountFilters({
             <button
               type="button"
               onClick={() => onOrderChange(order === 'desc' ? 'asc' : 'desc')}
-              className="flex items-center gap-1 rounded-lg border border-gray-700 bg-gray-800/80 px-3 py-2 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:text-gray-200"
+              className="flex items-center gap-1 rounded-lg border border-border bg-gray-800/80 px-3 py-2 text-xs font-medium text-content transition-colors hover:border-gray-600 hover:text-white"
               title={order === 'desc' ? 'Descending — click for ascending' : 'Ascending — click for descending'}
             >
               {order === 'desc' ? (

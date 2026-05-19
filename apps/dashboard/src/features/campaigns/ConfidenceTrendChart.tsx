@@ -61,8 +61,8 @@ function CustomTooltip({
 }) {
   if (!active || !payload?.length || !label) return null
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 shadow-xl backdrop-blur-sm">
-      <p className="mb-2 text-xs font-medium text-gray-400">
+    <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 shadow-xl">
+      <p className="mb-2 text-xs font-medium text-content-secondary">
         {formatTooltipTime(label)}
       </p>
       {payload.map((entry, i) => (
@@ -71,8 +71,8 @@ function CustomTooltip({
             className="h-2 w-2 rounded-full"
             style={{ backgroundColor: entry.color }}
           />
-          <span className="text-gray-400 capitalize">{entry.name}:</span>
-          <span className="font-mono font-medium text-gray-200">
+          <span className="text-content-secondary capitalize">{entry.name}:</span>
+          <span className="font-mono font-medium text-content">
             {(entry.value * 100).toFixed(0)}%
           </span>
         </div>
@@ -134,7 +134,7 @@ export function ConfidenceTrendChart({ campaign, timelineData }: Props) {
     >
       {hasData && (
         <div className="mb-4 flex items-center justify-end">
-          <div className="flex flex-wrap items-center gap-3 text-[10px] text-gray-500">
+          <div className="flex flex-wrap items-center gap-3 text-[10px] text-content-muted">
             <span className="flex items-center gap-1">
               <span className="h-0.5 w-3 rounded-full" style={{ backgroundColor: DIMENSION_COLORS.structural }} />
               Structural
@@ -238,8 +238,8 @@ export function ConfidenceTrendChart({ campaign, timelineData }: Props) {
           <svg className="mb-2 h-8 w-8 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" />
           </svg>
-          <p className="text-xs text-gray-500">No confidence trend data available</p>
-          <p className="mt-1 text-xs text-gray-600">
+          <p className="text-xs text-content-muted">No confidence trend data available</p>
+          <p className="mt-1 text-xs text-content-muted">
             Trend data will populate as the campaign progresses
           </p>
         </div>
@@ -258,7 +258,7 @@ export function ConfidenceTrendChart({ campaign, timelineData }: Props) {
               <span className="block font-mono text-xs font-bold tabular-nums" style={{ color: dim.color }}>
                 {dim.value != null ? `${Math.round(dim.value * 100)}%` : '--'}
               </span>
-              <span className="text-[10px] uppercase tracking-wider text-gray-500">{dim.label}</span>
+              <span className="text-[10px] uppercase tracking-wider text-content-muted">{dim.label}</span>
             </div>
           ))}
         </div>

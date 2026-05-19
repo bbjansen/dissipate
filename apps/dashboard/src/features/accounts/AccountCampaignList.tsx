@@ -10,14 +10,14 @@ interface Props {
 }
 
 const STATUS_STYLE: Record<string, { bg: string; text: string }> = {
-  candidate:     { bg: 'bg-gray-800/60',    text: 'text-gray-400' },
+  candidate:     { bg: 'bg-gray-800/60',    text: 'text-content-secondary' },
   detected:      { bg: 'bg-blue-900/40',    text: 'text-blue-300' },
   under_review:  { bg: 'bg-amber-900/40',   text: 'text-amber-300' },
   confirmed:     { bg: 'bg-red-900/40',      text: 'text-red-300' },
   disputed:      { bg: 'bg-orange-900/40',   text: 'text-orange-300' },
   superseded:    { bg: 'bg-purple-900/40',   text: 'text-purple-300' },
-  retracted:     { bg: 'bg-gray-700/40',     text: 'text-gray-400' },
-  archived:      { bg: 'bg-gray-700/40',     text: 'text-gray-500' },
+  retracted:     { bg: 'bg-gray-700/40',     text: 'text-content-secondary' },
+  archived:      { bg: 'bg-gray-700/40',     text: 'text-content-muted' },
 }
 
 function threatDotColor(score: number): string {
@@ -48,7 +48,7 @@ export function AccountCampaignList({ accountId }: Props) {
         <p className="text-xs text-red-400">Failed to load campaigns.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-border bg-gray-800 px-3 py-1 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -61,7 +61,7 @@ export function AccountCampaignList({ accountId }: Props) {
   return (
     <div className="space-y-2">
       {list.length === 0 ? (
-        <p className="py-8 text-center text-xs text-gray-600">Not associated with any campaigns</p>
+        <p className="py-8 text-center text-xs text-content-muted">Not associated with any campaigns</p>
       ) : (
         <div className="space-y-2">
           {list.map((campaign) => {
@@ -75,14 +75,14 @@ export function AccountCampaignList({ accountId }: Props) {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium text-gray-200">
+                    <p className="truncate text-xs font-medium text-content">
                       {campaign.name ?? campaign.slug ?? `Campaign ${campaign.campaign_id.slice(0, 8)}`}
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       <span className={clsx('inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium', statusStyle.bg, statusStyle.text)}>
                         {campaign.status.replace(/_/g, ' ')}
                       </span>
-                      <span className="text-[10px] text-gray-600">
+                      <span className="text-[10px] text-content-muted">
                         {campaign.account_count} accounts
                       </span>
                     </div>
@@ -94,7 +94,7 @@ export function AccountCampaignList({ accountId }: Props) {
                     </span>
                   </div>
                 </div>
-                <div className="mt-1 text-[10px] text-gray-600">
+                <div className="mt-1 text-[10px] text-content-muted">
                   Member
                 </div>
               </button>

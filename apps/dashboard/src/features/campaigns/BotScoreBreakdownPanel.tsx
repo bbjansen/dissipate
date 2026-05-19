@@ -40,8 +40,8 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<
   if (!active || !payload?.length) return null
   const entry = payload[0].payload
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 shadow-xl">
-      <p className="text-xs font-medium text-gray-400">{entry.name}</p>
+    <div className="rounded-lg border border-border bg-gray-800 px-3 py-2 shadow-xl">
+      <p className="text-xs font-medium text-content-secondary">{entry.name}</p>
       <p className="mt-0.5 font-mono text-xs font-bold" style={{ color: getBarColor(entry.value) }}>
         {Math.round(entry.value * 100)}%
       </p>
@@ -89,7 +89,7 @@ export function BotScoreBreakdownPanel({ data }: Props) {
       className="space-y-5"
     >
       <div className="flex items-center justify-end">
-        <span className="rounded-full bg-gray-800 px-2.5 py-0.5 text-xs font-medium text-gray-400">
+        <span className="rounded-full bg-gray-800 px-2.5 py-0.5 text-xs font-medium text-content-secondary">
           {data.total_accounts} account{data.total_accounts !== 1 ? 's' : ''}
         </span>
       </div>
@@ -97,10 +97,10 @@ export function BotScoreBreakdownPanel({ data }: Props) {
       {/* Summary stat */}
       <div className="rounded-md bg-gray-800/40 px-4 py-3 flex items-center justify-between">
         <div>
-          <p className="text-xs text-gray-500">High-risk accounts (score &gt; 0.7)</p>
-          <p className="mt-0.5 text-lg font-bold tabular-nums text-gray-200">
+          <p className="text-xs text-content-muted">High-risk accounts (score &gt; 0.7)</p>
+          <p className="mt-0.5 text-lg font-bold tabular-nums text-content">
             {data.high_score_count}
-            <span className="text-xs font-normal text-gray-500"> of {data.total_accounts}</span>
+            <span className="text-xs font-normal text-content-muted"> of {data.total_accounts}</span>
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -112,7 +112,7 @@ export function BotScoreBreakdownPanel({ data }: Props) {
             >
               {highPct}%
             </span>
-            <span className="text-[10px] text-gray-600">above threshold</span>
+            <span className="text-[10px] text-content-muted">above threshold</span>
           </div>
         </div>
       </div>
@@ -127,7 +127,7 @@ export function BotScoreBreakdownPanel({ data }: Props) {
           <XAxis
             type="number"
             domain={[0, 1]}
-            tick={{ fontSize: 10, fill: '#6b7280' }}
+            tick={{ fontSize: 9, fill: '#6b7280' }}
             tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
             axisLine={{ stroke: '#374151' }}
             tickLine={false}
@@ -135,7 +135,7 @@ export function BotScoreBreakdownPanel({ data }: Props) {
           <YAxis
             type="category"
             dataKey="name"
-            tick={{ fontSize: 11, fill: '#9ca3af' }}
+            tick={{ fontSize: 9, fill: '#9ca3af' }}
             axisLine={false}
             tickLine={false}
             width={110}
@@ -156,23 +156,23 @@ export function BotScoreBreakdownPanel({ data }: Props) {
               dataKey="value"
               position="right"
               formatter={(v: number) => `${Math.round(v * 100)}%`}
-              style={{ fontSize: 11, fontWeight: 600, fontFamily: 'ui-monospace, monospace', fill: '#d1d5db' }}
+              style={{ fontSize: 9, fontWeight: 600, fontFamily: 'ui-monospace, monospace', fill: '#d1d5db' }}
             />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
 
       {/* Score legend */}
-      <div className="flex flex-wrap items-center gap-3 border-t border-gray-800 pt-2">
-        <span className="flex items-center gap-1.5 text-[10px] text-gray-500">
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-2">
+        <span className="flex items-center gap-1.5 text-[10px] text-content-muted">
           <span className="h-2 w-2 rounded-sm bg-red-500" />
           High (&ge; 70%)
         </span>
-        <span className="flex items-center gap-1.5 text-[10px] text-gray-500">
+        <span className="flex items-center gap-1.5 text-[10px] text-content-muted">
           <span className="h-2 w-2 rounded-sm bg-amber-500" />
           Medium (40-69%)
         </span>
-        <span className="flex items-center gap-1.5 text-[10px] text-gray-500">
+        <span className="flex items-center gap-1.5 text-[10px] text-content-muted">
           <span className="h-2 w-2 rounded-sm bg-green-500" />
           Low (&lt; 40%)
         </span>

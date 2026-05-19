@@ -36,8 +36,8 @@ function formatTooltipTimestamp(ts: string): string {
 function CustomTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; name: string; color: string }>; label?: string }) {
   if (!active || !payload?.length || !label) return null
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 shadow-xl backdrop-blur-sm">
-      <p className="mb-1.5 text-xs font-medium text-gray-400">
+    <div className="rounded-lg border border-border bg-gray-800 px-3 py-2 shadow-xl">
+      <p className="mb-1.5 text-xs font-medium text-content-secondary">
         {formatTooltipTimestamp(label)}
       </p>
       {payload.map((entry, i) => (
@@ -46,8 +46,8 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
             className="h-2 w-2 rounded-full"
             style={{ backgroundColor: entry.color }}
           />
-          <span className="text-gray-400">{entry.name}:</span>
-          <span className="font-mono font-medium text-gray-200">
+          <span className="text-content-secondary">{entry.name}:</span>
+          <span className="font-mono font-medium text-content">
             {entry.name === 'Coord. score'
               ? `${Math.round(entry.value * 100)}%`
               : entry.value.toLocaleString()
@@ -68,7 +68,7 @@ export function CampaignTimelinePanel({
     <section aria-label="Activity timeline" className="space-y-0">
       {hasData && (
         <div className="mb-4 flex items-center justify-end">
-          <div className="flex items-center gap-3 text-[10px] text-gray-500">
+          <div className="flex items-center gap-3 text-[10px] text-content-muted">
             <span className="flex items-center gap-1">
               <span className="h-1.5 w-3 rounded-full bg-cyan-500" />
               Observations
@@ -243,8 +243,8 @@ export function CampaignTimelinePanel({
           <svg className="mb-2 h-8 w-8 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
           </svg>
-          <p className="text-xs text-gray-500">No timeline data available yet</p>
-          <p className="mt-1 text-xs text-gray-600">Activity data will populate as observations are collected</p>
+          <p className="text-xs text-content-muted">No timeline data available yet</p>
+          <p className="mt-1 text-xs text-content-muted">Activity data will populate as observations are collected</p>
         </div>
       )}
     </section>

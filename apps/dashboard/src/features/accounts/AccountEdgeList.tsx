@@ -16,7 +16,7 @@ interface Props {
 const EDGE_TYPE_CONFIG: Record<string, { bg: string; text: string }> = {
   co_timing:            { bg: 'bg-red-900/40',    text: 'text-red-300' },
   co_posts_text:        { bg: 'bg-orange-900/40',  text: 'text-orange-300' },
-  semantic_similarity:  { bg: 'bg-gray-700/40',    text: 'text-gray-300' },
+  semantic_similarity:  { bg: 'bg-gray-700/40',    text: 'text-content' },
   co_retweet:           { bg: 'bg-blue-900/40',    text: 'text-blue-300' },
   co_hashtag:           { bg: 'bg-purple-900/40',  text: 'text-purple-300' },
   co_url:               { bg: 'bg-green-900/40',   text: 'text-green-300' },
@@ -26,7 +26,7 @@ function weightColor(weight: number): string {
   if (weight >= 0.8) return 'text-red-400'
   if (weight >= 0.5) return 'text-amber-400'
   if (weight >= 0.3) return 'text-yellow-400'
-  return 'text-gray-400'
+  return 'text-content-secondary'
 }
 
 function weightBarColor(weight: number): string {
@@ -64,7 +64,7 @@ export function AccountEdgeList({ accountId }: Props) {
         <p className="text-xs text-red-400">Failed to load edges.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-border bg-gray-800 px-3 py-1 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -75,11 +75,11 @@ export function AccountEdgeList({ accountId }: Props) {
   return (
     <div className="space-y-2">
       {edgeList.length === 0 ? (
-        <p className="py-8 text-center text-xs text-gray-600">No connections found.</p>
+        <p className="py-8 text-center text-xs text-content-muted">No connections found.</p>
       ) : (
         <div className="overflow-x-auto rounded-lg bg-white/[0.02]">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-gray-800 bg-gray-800/30 text-[10px] uppercase tracking-wider text-gray-600">
+            <thead className="border-b border-border bg-gray-800/30 text-[10px] uppercase tracking-wider text-content-muted">
               <tr>
                 <th className="px-3 py-2">Peer Account</th>
                 <th className="px-3 py-2">Edge Type</th>
@@ -94,7 +94,7 @@ export function AccountEdgeList({ accountId }: Props) {
                     ? edge.target_platform_author_id
                     : edge.source_platform_author_id
                 const peerLabel = peerId
-                const edgeConfig = EDGE_TYPE_CONFIG[edge.edge_type] ?? { bg: 'bg-gray-700/40', text: 'text-gray-300' }
+                const edgeConfig = EDGE_TYPE_CONFIG[edge.edge_type] ?? { bg: 'bg-gray-700/40', text: 'text-content' }
 
                 return (
                   <tr
@@ -104,7 +104,7 @@ export function AccountEdgeList({ accountId }: Props) {
                     <td className="px-3 py-2.5">
                       <button
                         onClick={() => router.push(`/accounts/${peerId}`)}
-                        className="font-mono text-xs text-cyan-400 transition-colors hover:text-cyan-300 hover:underline"
+                        className="font-mono text-xs text-accent transition-colors hover:text-cyan-300 hover:underline"
                       >
                         {truncateHash(peerLabel ?? peerId)}
                       </button>
@@ -133,7 +133,7 @@ export function AccountEdgeList({ accountId }: Props) {
                         </span>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-right text-[10px] text-gray-600">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right text-[10px] text-content-muted">
                       {edge.window_start && edge.window_end
                         ? `${new Date(edge.window_start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} \u2013 ${new Date(edge.window_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
                         : '\u2014'}
@@ -144,21 +144,21 @@ export function AccountEdgeList({ accountId }: Props) {
             </tbody>
           </table>
           {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-gray-800/40 px-2 pt-2">
+            <div className="flex items-center justify-between border-t border-border/40 px-2 pt-2">
               <button
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="rounded border border-gray-700 px-2.5 py-1 text-[10px] text-gray-400 hover:bg-gray-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+                className="rounded border border-border px-2.5 py-1 text-[10px] text-content-secondary hover:bg-gray-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 Prev
               </button>
-              <span className="text-[10px] text-gray-500">
+              <span className="text-[10px] text-content-muted">
                 {page} / {totalPages}
               </span>
               <button
                 onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="rounded border border-gray-700 px-2.5 py-1 text-[10px] text-gray-400 hover:bg-gray-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+                className="rounded border border-border px-2.5 py-1 text-[10px] text-content-secondary hover:bg-gray-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 Next
               </button>

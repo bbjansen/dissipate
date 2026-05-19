@@ -17,6 +17,8 @@ import { AlertStats } from '@/features/alerts/AlertStats'
 import { AlertSeverityTimeline } from '@/features/alerts/AlertSeverityTimeline'
 import { AlertFilters } from '@/features/alerts/AlertFilters'
 import { AlertFeed } from '@/features/alerts/AlertFeed'
+import { AlertResponseTracker } from '@/features/alerts/AlertResponseTracker'
+import { AlertGeographicBreakdown } from '@/features/alerts/AlertGeographicBreakdown'
 import { exportToCsv } from '@/shared/utils/export'
 
 // ---------------------------------------------------------------------------
@@ -75,6 +77,22 @@ function AlertFiltersPanel() {
   )
 }
 
+function AlertResponsePanel() {
+  return (
+    <PanelShell>
+      <AlertResponseTracker />
+    </PanelShell>
+  )
+}
+
+function AlertGeographicPanel() {
+  return (
+    <PanelShell>
+      <AlertGeographicBreakdown />
+    </PanelShell>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Header right controls — export button + update indicator
 // ---------------------------------------------------------------------------
@@ -108,12 +126,12 @@ function AlertLiveIndicator() {
   if (!dataUpdatedAt || dataUpdatedAt <= 0) return null
 
   return (
-    <div className="flex items-center gap-1.5 rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5">
+    <div className="flex items-center gap-1.5 rounded bg-surface-card px-2 py-0.5">
       <span className="relative flex h-1.5 w-1.5">
         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
         <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
       </span>
-      <span className="text-[9px] text-gray-500 tabular-nums font-mono">
+      <span className="text-[9px] text-content-muted tabular-nums font-mono">
         {formatElapsed(elapsed)}
       </span>
     </div>
@@ -143,7 +161,7 @@ function AlertExportButton() {
   return (
     <button
       onClick={handleExport}
-      className="flex items-center gap-1 rounded border border-gray-700 bg-gray-800/60 px-2 py-0.5 text-[10px] font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+      className="flex items-center gap-1 rounded border border-border bg-gray-800/60 px-2 py-0.5 text-[10px] font-medium text-content transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
     >
       <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -162,6 +180,8 @@ const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
   'alert-stats': () => <AlertStatsPanel />,
   'alert-timeline': () => <AlertTimelinePanel />,
   'alert-filters': () => <AlertFiltersPanel />,
+  'alert-response': () => <AlertResponsePanel />,
+  'alert-geographic': () => <AlertGeographicPanel />,
 }
 
 // ---------------------------------------------------------------------------
@@ -181,8 +201,8 @@ function AlertsPageInner() {
 
   if (!Workspace) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-950">
-        <div className="flex items-center gap-3 text-sm text-gray-500">
+      <div className="flex h-screen items-center justify-center bg-surface">
+        <div className="flex items-center gap-3 text-xs text-content-muted">
           <svg className="h-5 w-5 animate-spin text-cyan-500" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />

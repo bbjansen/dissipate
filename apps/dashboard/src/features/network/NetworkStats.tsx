@@ -24,7 +24,7 @@ interface Props {
 function StatCell({
   label,
   value,
-  color = 'text-white',
+  color = 'text-content',
 }: {
   label: string
   value: string
@@ -35,7 +35,7 @@ function StatCell({
       <span className={`text-xs font-semibold font-mono tabular-nums ${color}`}>
         {value}
       </span>
-      <span className="text-[10px] uppercase tracking-wider text-gray-500">
+      <span className="text-[10px] uppercase tracking-wider text-content-muted">
         {label}
       </span>
     </div>
@@ -73,11 +73,11 @@ export function NetworkStats({
       <button
         type="button"
         onClick={() => setMinimized(false)}
-        className="rounded-lg border border-gray-700/30 bg-gray-900/70 px-3 py-1.5 backdrop-blur-md text-[11px] tabular-nums text-gray-400 hover:bg-gray-800/50 hover:text-gray-300 transition-colors flex items-center gap-2"
+        className="px-3 py-1.5 text-[11px] tabular-nums text-content-secondary hover:bg-gray-800/50 hover:text-white transition-colors flex items-center gap-2"
       >
-        <span className="text-cyan-400 font-semibold">{nodeCount.toLocaleString()} N</span>
-        <span className="text-gray-600">|</span>
-        <span className="text-cyan-400 font-semibold">{edgeCount.toLocaleString()} E</span>
+        <span className="text-accent font-semibold">{nodeCount.toLocaleString()} N</span>
+        <span className="text-content-muted">|</span>
+        <span className="text-accent font-semibold">{edgeCount.toLocaleString()} E</span>
         <svg
           width="10"
           height="10"
@@ -87,7 +87,7 @@ export function NetworkStats({
           strokeWidth="1.5"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="text-gray-500 ml-1"
+          className="text-content-muted ml-1"
         >
           <path d="M3 7.5l3-3 3 3" />
         </svg>
@@ -96,18 +96,18 @@ export function NetworkStats({
   }
 
   return (
-    <div className="rounded-lg border border-gray-700/30 bg-gray-900/70 px-4 py-2.5 backdrop-blur-md">
+    <div className="px-4 py-2.5">
       {/* Summary row */}
       <div className="flex items-center divide-x divide-gray-700/40">
         <StatCell
           label="Nodes"
           value={nodeCount.toLocaleString()}
-          color="text-cyan-400"
+          color="text-accent"
         />
         <StatCell
           label="Edges"
           value={edgeCount.toLocaleString()}
-          color="text-cyan-400"
+          color="text-accent"
         />
         {avgWeight !== undefined && (
           <StatCell
@@ -122,7 +122,7 @@ export function NetworkStats({
               <span className="text-xs font-semibold font-mono tabular-nums text-emerald-400">
                 {clusterCount!.toLocaleString()}
               </span>
-              <span className="text-[10px] uppercase tracking-wider text-gray-500">
+              <span className="text-[10px] uppercase tracking-wider text-content-muted">
                 Clusters
               </span>
             </div>
@@ -130,7 +130,7 @@ export function NetworkStats({
               <button
                 type="button"
                 onClick={() => setExpanded((prev) => !prev)}
-                className="ml-1 rounded p-0.5 text-gray-500 transition-colors hover:bg-gray-700/40 hover:text-gray-300"
+                className="ml-1 rounded p-0.5 text-content-muted transition-colors hover:bg-gray-700/40 hover:text-white"
                 aria-label={expanded ? 'Collapse cluster list' : 'Expand cluster list'}
               >
                 <svg
@@ -151,11 +151,11 @@ export function NetworkStats({
           </div>
         )}
         {/* Minimize button */}
-        <div className="pl-2 border-l border-gray-700/40">
+        <div className="pl-2 border-l border-border/40">
           <button
             type="button"
             onClick={() => setMinimized(true)}
-            className="rounded p-0.5 text-gray-500 transition-colors hover:bg-gray-700/40 hover:text-gray-300"
+            className="rounded p-0.5 text-content-muted transition-colors hover:bg-gray-700/40 hover:text-white"
             aria-label="Minimize stats"
             title="Minimize"
           >
@@ -176,16 +176,16 @@ export function NetworkStats({
 
       {/* Cluster detail panel */}
       {hasClusterDetails && expanded && (
-        <div className="mt-2.5 border-t border-gray-700/30 pt-2.5">
+        <div className="mt-2.5 border-t border-border/30 pt-2.5">
           <div className="mb-2 flex items-center justify-between">
-            <h4 className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">
+            <h4 className="text-[10px] font-semibold uppercase tracking-widest text-content-muted">
               Cluster breakdown
             </h4>
             {selectedCluster && (
               <button
                 type="button"
                 onClick={() => onClusterSelect(null)}
-                className="flex items-center gap-1 rounded px-2 py-0.5 text-[10px] text-gray-400 transition-colors hover:bg-gray-700/40 hover:text-gray-200"
+                className="flex items-center gap-1 rounded px-2 py-0.5 text-[10px] text-content-secondary transition-colors hover:bg-gray-700/40 hover:text-white"
               >
                 <svg
                   width="10"
@@ -222,26 +222,26 @@ export function NetworkStats({
                   }`}
                 >
                   {/* Cluster index */}
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-gray-700/60 text-[10px] font-semibold tabular-nums text-gray-300">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-gray-700/60 text-[10px] font-semibold tabular-nums text-content">
                     {idx + 1}
                   </span>
 
                   {/* Stats */}
                   <div className="flex flex-1 items-center gap-3">
                     <div className="flex flex-col">
-                      <span className="text-[10px] text-gray-500">Nodes</span>
-                      <span className="text-xs font-semibold tabular-nums text-white">
+                      <span className="text-[10px] text-content-muted">Nodes</span>
+                      <span className="text-xs font-semibold tabular-nums text-content">
                         {cluster.nodeCount}
                       </span>
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[10px] text-gray-500">Coord</span>
+                      <span className="text-[10px] text-content-muted">Coord</span>
                       <span className={`text-xs font-semibold tabular-nums ${coordColor(cluster.avgCoordinationScore)}`}>
                         {cluster.avgCoordinationScore.toFixed(2)}
                       </span>
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[10px] text-gray-500">Density</span>
+                      <span className="text-[10px] text-content-muted">Density</span>
                       <span className={`text-xs font-semibold tabular-nums ${densityColor(cluster.density)}`}>
                         {cluster.density.toFixed(2)}
                       </span>

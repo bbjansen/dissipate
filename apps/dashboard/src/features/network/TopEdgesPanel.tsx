@@ -110,14 +110,14 @@ export function TopEdgesPanel({
       {/* Toggle controls */}
       <div className="flex items-center justify-between px-4 py-2">
         <div className="flex items-center gap-2">
-          <span className="rounded bg-gray-800/80 px-1.5 py-0.5 text-[10px] tabular-nums text-gray-500">
+          <span className="rounded bg-gray-800/80 px-1.5 py-0.5 text-[10px] tabular-nums text-content-muted">
             {topEdges.length}
           </span>
           {topEdges.length > 5 && (
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
-              className="rounded px-2 py-0.5 text-[10px] text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+              className="rounded px-2 py-0.5 text-[10px] text-content-muted transition-colors hover:bg-gray-800 hover:text-white"
             >
               {expanded ? 'Show less' : `Show all ${topEdges.length}`}
             </button>
@@ -132,23 +132,23 @@ export function TopEdgesPanel({
             key={edge.id}
             type="button"
             onClick={() => onEdgeSelect?.(edge.source, edge.target)}
-            className="flex w-full items-center gap-3 border-b border-gray-800/30 px-4 py-2 text-left transition-colors last:border-b-0 hover:bg-white/[0.04]"
+            className="flex w-full items-center gap-3 border-b border-border/30 px-4 py-2 text-left transition-colors last:border-b-0 hover:bg-white/[0.04]"
           >
             {/* Rank */}
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-gray-800/60 text-[10px] font-semibold tabular-nums text-gray-400">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-gray-800/60 text-[10px] font-semibold tabular-nums text-content-secondary">
               {idx + 1}
             </span>
 
             {/* Source -> Target */}
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
-              <span className="truncate font-mono text-[11px] text-cyan-400">
+              <span className="truncate font-mono text-[11px] text-accent">
                 {truncateId(edge.source)}
               </span>
               <svg
                 width="10"
                 height="8"
                 viewBox="0 0 12 8"
-                className="shrink-0 text-gray-600"
+                className="shrink-0 text-content-muted"
               >
                 <path
                   d="M0 4h9M7 1l3 3-3 3"
@@ -159,14 +159,14 @@ export function TopEdgesPanel({
                   strokeLinejoin="round"
                 />
               </svg>
-              <span className="truncate font-mono text-[11px] text-cyan-400">
+              <span className="truncate font-mono text-[11px] text-accent">
                 {truncateId(edge.target)}
               </span>
             </div>
 
             {/* Edge type badge */}
             <span
-              className="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-gray-200"
+              className="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-content"
               style={{ backgroundColor: edge.color + '40', color: edge.color }}
             >
               {edge.label.split('(')[0].trim()}
@@ -199,7 +199,7 @@ export function TopEdgesPanel({
                   }}
                 />
               </div>
-              <span className="w-[32px] text-right text-[10px] font-semibold tabular-nums text-gray-300">
+              <span className="w-[32px] text-right text-[10px] font-semibold tabular-nums text-content">
                 {edge.weight.toFixed(2)}
               </span>
             </div>

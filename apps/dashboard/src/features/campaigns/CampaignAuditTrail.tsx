@@ -17,13 +17,13 @@ interface Props {
 }
 
 const ACTION_CONFIG: Record<string, { icon: string; color: string; label: string }> = {
-  detected:   { icon: '\u25C9', color: 'text-cyan-400',   label: 'Detected' },
+  detected:   { icon: '\u25C9', color: 'text-accent',   label: 'Detected' },
   opened:     { icon: '\u25B6', color: 'text-cyan-300',   label: 'Opened for Review' },
   confirmed:  { icon: '\u2713', color: 'text-green-400',  label: 'Confirmed' },
   disputed:   { icon: '\u26A0', color: 'text-amber-400',  label: 'Disputed' },
   retracted:  { icon: '\u2717', color: 'text-red-400',    label: 'Retracted' },
-  archived:   { icon: '\u2610', color: 'text-gray-400',   label: 'Archived' },
-  note_added: { icon: '\u270E', color: 'text-gray-300',   label: 'Note Added' },
+  archived:   { icon: '\u2610', color: 'text-content-secondary',   label: 'Archived' },
+  note_added: { icon: '\u270E', color: 'text-content',   label: 'Note Added' },
   escalated:  { icon: '\u2191', color: 'text-orange-400', label: 'Escalated' },
 }
 
@@ -80,7 +80,7 @@ export function CampaignAuditTrail({ campaignId }: Props) {
   if (entries.length === 0) {
     return (
       <div className="space-y-3">
-        <p className="text-xs text-gray-500">No audit entries recorded yet.</p>
+        <p className="text-xs text-content-muted">No audit entries recorded yet.</p>
       </div>
     )
   }
@@ -95,7 +95,7 @@ export function CampaignAuditTrail({ campaignId }: Props) {
           {entries.map((entry, idx) => {
             const config = ACTION_CONFIG[entry.action] ?? {
               icon: '\u2022',
-              color: 'text-gray-400',
+              color: 'text-content-secondary',
               label: entry.action,
             }
             const dotClass = ACTION_DOT_CLASSES[entry.action] ?? 'bg-gray-400'
@@ -116,16 +116,16 @@ export function CampaignAuditTrail({ campaignId }: Props) {
                       {config.icon} {config.label}
                     </span>
                     {entry.actor_role && (
-                      <span className="rounded bg-gray-800 px-1.5 py-0.5 text-xs text-gray-400">
+                      <span className="rounded bg-gray-800 px-1.5 py-0.5 text-xs text-content-secondary">
                         {entry.actor_role}
                       </span>
                     )}
-                    <time className="ml-auto text-xs text-gray-500">
+                    <time className="ml-auto text-xs text-content-muted">
                       {formatTimestamp(entry.created_at)}
                     </time>
                   </div>
                   {detailText && (
-                    <p className="mt-0.5 text-xs text-gray-500 line-clamp-2">{detailText}</p>
+                    <p className="mt-0.5 text-xs text-content-muted line-clamp-2">{detailText}</p>
                   )}
                 </div>
               </div>

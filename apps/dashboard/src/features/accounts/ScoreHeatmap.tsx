@@ -66,23 +66,23 @@ function HeatmapTooltip({ active, payload }: CustomTooltipProps) {
   else if (max >= 0.3) { riskLabel = 'Suspicious'; riskColor = 'text-yellow-400' }
 
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-xs shadow-xl backdrop-blur">
+    <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 text-xs shadow-xl">
       <div className="mb-2 flex items-center justify-between gap-4">
-        <p className="font-mono text-xs font-semibold text-gray-200">{d.pseudonym}</p>
+        <p className="font-mono text-xs font-semibold text-content">{d.pseudonym}</p>
         <span className={`text-xs font-bold ${riskColor}`}>{riskLabel}</span>
       </div>
       <div className="space-y-1 text-xs">
         <div className="flex justify-between gap-6">
-          <span className="text-gray-500">Platform</span>
-          <span className="text-gray-300">{d.platform.replace(/_/g, ' ')}</span>
+          <span className="text-content-muted">Platform</span>
+          <span className="text-content">{d.platform.replace(/_/g, ' ')}</span>
         </div>
         <div className="flex justify-between gap-6">
-          <span className="text-gray-500">Automation</span>
+          <span className="text-content-muted">Automation</span>
           <span className="font-mono tabular-nums text-red-400">{d.x.toFixed(2)}</span>
         </div>
         <div className="flex justify-between gap-6">
-          <span className="text-gray-500">Coordination</span>
-          <span className="font-mono tabular-nums text-cyan-400">{d.y.toFixed(2)}</span>
+          <span className="text-content-muted">Coordination</span>
+          <span className="font-mono tabular-nums text-accent">{d.y.toFixed(2)}</span>
         </div>
       </div>
     </div>
@@ -105,7 +105,7 @@ export function ScoreHeatmap({ accounts }: Props) {
   return (
     <div className="h-full w-full">
       {/* Risk level legend */}
-      <div className="mb-2 flex flex-wrap items-center gap-4 px-2 text-[10px] text-gray-600">
+      <div className="mb-2 flex flex-wrap items-center gap-4 px-2 text-[10px] text-content-muted">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
           Low Risk

@@ -48,7 +48,7 @@ const SIGNAL_STYLES: Record<string, { bg: string; text: string; ring: string }> 
 
 const DEFAULT_SIGNAL_STYLE = {
   bg: 'bg-cyan-500/10',
-  text: 'text-cyan-400',
+  text: 'text-accent',
   ring: 'ring-cyan-500/20',
 }
 
@@ -64,8 +64,8 @@ export function CampaignSignalsPanel({ signals }: Props) {
         className="space-y-5"
       >
         <div className="flex h-32 flex-col items-center justify-center text-center">
-          <p className="text-xs text-gray-500">No detection signals recorded</p>
-          <p className="mt-1 text-xs text-gray-600">
+          <p className="text-xs text-content-muted">No detection signals recorded</p>
+          <p className="mt-1 text-xs text-content-muted">
             Signals will appear as the detection pipeline processes observations
           </p>
         </div>
@@ -87,7 +87,7 @@ export function CampaignSignalsPanel({ signals }: Props) {
       className="space-y-5"
     >
       <div className="flex items-center justify-end">
-        <span className="rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium text-gray-400">
+        <span className="rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium text-content-secondary">
           {signals.length} signal{signals.length !== 1 ? 's' : ''}
         </span>
       </div>
@@ -116,13 +116,13 @@ export function CampaignSignalsPanel({ signals }: Props) {
                     {label}
                   </span>
                   {flags.length > 1 && (
-                    <span className="text-[10px] text-gray-500">
+                    <span className="text-[10px] text-content-muted">
                       x{flags.length}
                     </span>
                   )}
                 </div>
                 {totalPeers > 0 && (
-                  <span className="shrink-0 text-xs text-gray-500">
+                  <span className="shrink-0 text-xs text-content-muted">
                     {totalPeers} peer{totalPeers !== 1 ? 's' : ''}
                   </span>
                 )}
@@ -131,7 +131,7 @@ export function CampaignSignalsPanel({ signals }: Props) {
               {/* Confidence bar */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-gray-500">Confidence</span>
+                  <span className="text-content-muted">Confidence</span>
                   <span className="font-mono font-medium" style={{ color: THREAT_COLORS[threatLevel] }}>
                     {Math.round(bestConfidence * 100)}%
                   </span>

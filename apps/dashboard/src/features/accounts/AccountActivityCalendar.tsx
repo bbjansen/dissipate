@@ -163,7 +163,7 @@ export function AccountActivityCalendar({
       className="space-y-2"
     >
       <div className="flex items-center justify-end">
-        <span className="text-[10px] text-gray-600">Last {HEATMAP_DAYS} days</span>
+        <span className="text-[10px] text-content-muted">Last {HEATMAP_DAYS} days</span>
       </div>
 
       <div className="overflow-x-auto">
@@ -176,7 +176,7 @@ export function AccountActivityCalendar({
             {monthLabels.map((m, i) => (
               <span
                 key={`${m.label}-${i}`}
-                className="text-[10px] text-gray-500"
+                className="text-[10px] text-content-muted"
                 style={{
                   position: 'relative',
                   left: `${m.weekIndex * 14}px`,
@@ -196,7 +196,7 @@ export function AccountActivityCalendar({
               {DAY_LABELS.map((label, i) => (
                 <span
                   key={i}
-                  className="flex h-[12px] w-[22px] items-center text-[9px] text-gray-600"
+                  className="flex h-[12px] w-[22px] items-center text-[9px] text-content-muted"
                 >
                   {label}
                 </span>
@@ -234,10 +234,10 @@ export function AccountActivityCalendar({
           {/* Tooltip */}
           {hoveredCell && (
             <div className="mt-2 flex items-center gap-3 rounded bg-gray-800/80 px-3 py-1.5">
-              <span className="text-[11px] text-gray-400">
+              <span className="text-[11px] text-content-secondary">
                 {formatDate(new Date(hoveredCell.date))}
               </span>
-              <span className="text-[11px] font-semibold tabular-nums text-white">
+              <span className="text-[11px] font-semibold tabular-nums text-content">
                 {hoveredCell.count === 0
                   ? 'No observations'
                   : `${hoveredCell.count} observation${hoveredCell.count === 1 ? '' : 's'}`}
@@ -247,7 +247,7 @@ export function AccountActivityCalendar({
 
           {/* Legend */}
           <div className="mt-3 flex items-center gap-2">
-            <span className="text-[10px] text-gray-600">Less</span>
+            <span className="text-[10px] text-content-muted">Less</span>
             <div className="flex gap-[2px]">
               {[
                 'bg-gray-800/60',
@@ -259,7 +259,7 @@ export function AccountActivityCalendar({
                 <div key={i} className={`h-[10px] w-[10px] rounded-[2px] ${cls}`} />
               ))}
             </div>
-            <span className="text-[10px] text-gray-600">More</span>
+            <span className="text-[10px] text-content-muted">More</span>
           </div>
         </div>
       </div>

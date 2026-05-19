@@ -221,14 +221,14 @@ function ScoreBar({
   const pct = Math.round(value * 100)
   return (
     <div className="flex items-center gap-2">
-      <span className="w-20 text-[10px] text-gray-500">{label}</span>
+      <span className="w-20 text-[10px] text-content-muted">{label}</span>
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-700/60">
         <div
           className="h-full rounded-full transition-all"
           style={{ width: `${pct}%`, backgroundColor: barColor }}
         />
       </div>
-      <span className="w-8 text-right text-[11px] tabular-nums text-gray-300">
+      <span className="w-8 text-right text-[11px] tabular-nums text-content">
         {value.toFixed(2)}
       </span>
     </div>
@@ -882,7 +882,7 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
           strokeWidth="1"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="text-gray-600"
+          className="text-content-muted"
         >
           <circle cx="6" cy="6" r="2.5" />
           <circle cx="18" cy="6" r="2.5" />
@@ -892,10 +892,10 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
           <line x1="8.5" y1="6" x2="15.5" y2="6" />
         </svg>
         <div className="text-center">
-          <p className="text-sm font-medium text-gray-400">
+          <p className="text-xs font-medium text-content-secondary">
             No network activity detected
           </p>
-          <p className="mt-1 text-xs text-gray-600">
+          <p className="mt-1 text-xs text-content-muted">
             Adjust filters or expand the time window to surface connections
           </p>
         </div>
@@ -926,29 +926,29 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
 
       {/* Zoom controls hint */}
       <div className="pointer-events-none absolute bottom-4 left-4">
-        <div className="flex items-center gap-3 rounded-lg border border-gray-700/20 bg-gray-900/50 px-3 py-1.5 backdrop-blur-sm">
-          <span className="flex items-center gap-1 text-[10px] text-gray-500">
-            <kbd className="rounded border border-gray-700/40 bg-gray-800/60 px-1 py-0.5 font-mono text-[9px] text-gray-400">
+        <div className="flex items-center gap-3 rounded-lg border border-border/20 bg-surface-card px-3 py-1.5 backdrop-blur-sm">
+          <span className="flex items-center gap-1 text-[10px] text-content-muted">
+            <kbd className="rounded border border-border/40 bg-gray-800/60 px-1 py-0.5 font-mono text-[9px] text-content-secondary">
               +
             </kbd>
-            <kbd className="rounded border border-gray-700/40 bg-gray-800/60 px-1 py-0.5 font-mono text-[9px] text-gray-400">
+            <kbd className="rounded border border-border/40 bg-gray-800/60 px-1 py-0.5 font-mono text-[9px] text-content-secondary">
               -
             </kbd>
             zoom
           </span>
-          <span className="text-[10px] text-gray-600">|</span>
-          <span className="text-[10px] text-gray-500">drag to pan</span>
-          <span className="text-[10px] text-gray-600">|</span>
-          <span className="text-[10px] text-gray-500">drag node to reposition</span>
-          <span className="text-[10px] text-gray-600">|</span>
-          <span className="text-[10px] text-gray-500">
+          <span className="text-[10px] text-content-muted">|</span>
+          <span className="text-[10px] text-content-muted">drag to pan</span>
+          <span className="text-[10px] text-content-muted">|</span>
+          <span className="text-[10px] text-content-muted">drag node to reposition</span>
+          <span className="text-[10px] text-content-muted">|</span>
+          <span className="text-[10px] text-content-muted">
             click node to inspect
           </span>
-          <span className="text-[10px] text-gray-600">|</span>
-          <span className="text-[10px] text-gray-500">right-click for menu</span>
-          <span className="text-[10px] text-gray-600">|</span>
-          <span className="flex items-center gap-1 text-[10px] text-gray-500">
-            <kbd className="rounded border border-gray-700/40 bg-gray-800/60 px-1 py-0.5 font-mono text-[9px] text-gray-400">
+          <span className="text-[10px] text-content-muted">|</span>
+          <span className="text-[10px] text-content-muted">right-click for menu</span>
+          <span className="text-[10px] text-content-muted">|</span>
+          <span className="flex items-center gap-1 text-[10px] text-content-muted">
+            <kbd className="rounded border border-border/40 bg-gray-800/60 px-1 py-0.5 font-mono text-[9px] text-content-secondary">
               Shift
             </kbd>
             +click to select
@@ -966,16 +966,16 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
             transform: 'translate(-50%, -100%)',
           }}
         >
-          <div className="w-56 rounded-lg border border-gray-700/40 bg-gray-900/95 p-3 shadow-2xl shadow-black/40 backdrop-blur-md">
+          <div className="w-56 rounded-lg border border-border/40 bg-gray-800 p-3 shadow-2xl shadow-black/40">
             {/* Header with platform badge */}
             <div className="mb-2.5 flex items-center gap-2">
               <span
-                className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+                className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-content"
                 style={{ backgroundColor: platformBadgeColor(tooltip.platform) }}
               >
                 {tooltip.platform}
               </span>
-              <span className="truncate text-xs font-medium text-gray-200">
+              <span className="truncate text-xs font-medium text-content">
                 {tooltip.label}
               </span>
             </div>
@@ -1007,16 +1007,16 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
             </div>
 
             {/* Metadata row */}
-            <div className="flex items-center justify-between border-t border-gray-700/30 pt-2">
+            <div className="flex items-center justify-between border-t border-border/30 pt-2">
               <div className="flex items-center gap-3">
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-gray-500">Observations</span>
-                  <span className="text-xs font-semibold tabular-nums text-white">
+                  <span className="text-[10px] text-content-muted">Observations</span>
+                  <span className="text-xs font-semibold tabular-nums text-content">
                     {tooltip.observationCount.toLocaleString()}
                   </span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-gray-500">Threat</span>
+                  <span className="text-[10px] text-content-muted">Threat</span>
                   <span
                     className={`text-xs font-semibold ${
                       tooltip.automationScore > tooltip.coordinationScore
@@ -1033,7 +1033,7 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
             </div>
 
             {/* Click hint */}
-            <div className="mt-2 border-t border-gray-700/20 pt-1.5 text-center text-[10px] text-gray-600">
+            <div className="mt-2 border-t border-border/20 pt-1.5 text-center text-[10px] text-content-muted">
               Click to view account
             </div>
           </div>
@@ -1050,30 +1050,30 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
             transform: 'translate(-50%, -100%)',
           }}
         >
-          <div className="w-52 rounded-lg border border-gray-700/40 bg-gray-900/95 p-3 shadow-2xl shadow-black/40 backdrop-blur-md">
+          <div className="w-52 rounded-lg border border-border/40 bg-gray-800 p-3 shadow-2xl shadow-black/40">
             {/* Edge type badge */}
             <div className="mb-2 flex items-center gap-2">
               <span
                 className="inline-flex h-2 w-2 shrink-0 rounded-full"
                 style={{ backgroundColor: edgeTooltip.color }}
               />
-              <span className="text-xs font-medium text-gray-200">
+              <span className="text-xs font-medium text-content">
                 {edgeTooltip.edgeType}
               </span>
             </div>
 
             {/* Source -> Target */}
             <div className="mb-2 flex items-center gap-1.5 text-[11px]">
-              <span className="truncate font-mono text-cyan-400">{edgeTooltip.sourceLabel}</span>
-              <svg width="12" height="8" viewBox="0 0 12 8" className="shrink-0 text-gray-500">
+              <span className="truncate font-mono text-accent">{edgeTooltip.sourceLabel}</span>
+              <svg width="12" height="8" viewBox="0 0 12 8" className="shrink-0 text-content-muted">
                 <path d="M0 4h9M7 1l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <span className="truncate font-mono text-cyan-400">{edgeTooltip.targetLabel}</span>
+              <span className="truncate font-mono text-accent">{edgeTooltip.targetLabel}</span>
             </div>
 
             {/* Weight */}
-            <div className="flex items-center justify-between border-t border-gray-700/30 pt-2">
-              <span className="text-[10px] text-gray-500">Weight</span>
+            <div className="flex items-center justify-between border-t border-border/30 pt-2">
+              <span className="text-[10px] text-content-muted">Weight</span>
               <span className="text-xs font-semibold tabular-nums text-amber-400">
                 {edgeTooltip.weight.toFixed(3)}
               </span>
@@ -1107,7 +1107,7 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
       {/* Selection count badge */}
       {selectedNodes && selectedNodes.size > 0 && (
         <div className="pointer-events-none absolute left-1/2 top-4 z-30 -translate-x-1/2">
-          <div className="flex items-center gap-2 rounded-full border border-cyan-500/30 bg-gray-900/90 px-3 py-1.5 shadow-lg backdrop-blur-sm">
+          <div className="flex items-center gap-2 rounded-full border border-cyan-500/30 bg-surface-card px-3 py-1.5 shadow-lg backdrop-blur-sm">
             <span className="inline-flex h-2 w-2 rounded-full bg-cyan-400" />
             <span className="text-xs font-medium text-cyan-300">
               {selectedNodes.size} node{selectedNodes.size !== 1 ? 's' : ''} selected

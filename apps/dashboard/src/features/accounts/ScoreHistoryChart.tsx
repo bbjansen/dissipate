@@ -38,13 +38,13 @@ interface CustomTooltipProps {
 function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-xs shadow-xl backdrop-blur">
-      <p className="mb-2 text-xs font-semibold text-gray-400">{label}</p>
+    <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 text-xs shadow-xl">
+      <p className="mb-2 text-xs font-semibold text-content-secondary">{label}</p>
       {payload.map((p) => (
         <div key={p.name} className="flex items-center justify-between gap-4 text-xs">
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: p.color }} />
-            <span className="text-gray-400">{p.name}</span>
+            <span className="text-content-secondary">{p.name}</span>
           </span>
           <span className="font-mono tabular-nums font-semibold" style={{ color: p.color }}>
             {p.value.toFixed(3)}
@@ -68,7 +68,7 @@ export function ScoreHistoryChart({ accountId }: Props) {
         <p className="text-xs text-red-400">Failed to load score history.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-border bg-gray-800 px-3 py-1 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -85,7 +85,7 @@ export function ScoreHistoryChart({ accountId }: Props) {
   return (
     <div className="space-y-2">
       {chartData.length === 0 ? (
-        <p className="py-12 text-center text-xs text-gray-600">No score history available.</p>
+        <p className="py-12 text-center text-xs text-content-muted">No score history available.</p>
       ) : (
         <ResponsiveContainer width="100%" height={300}>
           <AreaChart data={chartData} margin={{ top: 5, right: 10, bottom: 5, left: 0 }}>
@@ -118,7 +118,7 @@ export function ScoreHistoryChart({ accountId }: Props) {
               wrapperStyle={{ fontSize: 11, paddingTop: '8px' }}
               iconType="circle"
               iconSize={8}
-              formatter={(value: string) => <span className="text-gray-400">{value}</span>}
+              formatter={(value: string) => <span className="text-content-secondary">{value}</span>}
             />
             <Area
               type="monotone"

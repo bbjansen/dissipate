@@ -38,9 +38,9 @@ function ChartTooltip({ active, payload }: CustomTooltipProps) {
   if (!active || !payload?.length) return null
   const bucket = payload[0].payload
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-xs shadow-xl backdrop-blur">
-      <p className="mb-1 text-xs font-semibold text-gray-400">{bucket.label} UTC</p>
-      <p className="font-mono tabular-nums text-xs font-semibold text-gray-200">{bucket.count} observations</p>
+    <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 text-xs shadow-xl">
+      <p className="mb-1 text-xs font-semibold text-content-secondary">{bucket.label} UTC</p>
+      <p className="font-mono tabular-nums text-xs font-semibold text-content">{bucket.count} observations</p>
       {bucket.isOffHours && (
         <p className="mt-1 text-[10px] text-amber-400">Off-hours activity</p>
       )}
@@ -124,7 +124,7 @@ export function PostingPatternChart({ accountId }: Props) {
         <p className="text-xs text-red-400">Failed to load posting data.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-border bg-gray-800 px-3 py-1 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -141,11 +141,11 @@ export function PostingPatternChart({ accountId }: Props) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-end">
-        <span className="text-[10px] text-gray-600">Hour of day (UTC)</span>
+        <span className="text-[10px] text-content-muted">Hour of day (UTC)</span>
       </div>
 
       {observations.length === 0 ? (
-        <p className="py-12 text-center text-xs text-gray-600">No observation data for pattern analysis.</p>
+        <p className="py-12 text-center text-xs text-content-muted">No observation data for pattern analysis.</p>
       ) : (
         <>
           <ResponsiveContainer width="100%" height={220}>
@@ -175,7 +175,7 @@ export function PostingPatternChart({ accountId }: Props) {
           </ResponsiveContainer>
 
           {/* Legend */}
-          <div className="mt-3 flex items-center gap-4 text-[10px] text-gray-500">
+          <div className="mt-3 flex items-center gap-4 text-[10px] text-content-muted">
             <span className="flex items-center gap-1">
               <span className="inline-block h-2 w-2 rounded-sm" style={{ backgroundColor: BAR_COLOR_NORMAL }} />
               Normal hours
@@ -192,8 +192,8 @@ export function PostingPatternChart({ accountId }: Props) {
 
           {/* Pattern flags */}
           {patternFlags.length > 0 && (
-            <div className="mt-3 space-y-1.5 border-t border-gray-800 pt-3">
-              <h4 className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Pattern Analysis</h4>
+            <div className="mt-3 space-y-1.5 border-t border-border pt-3">
+              <h4 className="text-[10px] font-semibold uppercase tracking-wider text-content-muted">Pattern Analysis</h4>
               {patternFlags.map((flag, idx) => (
                 <div key={idx} className="flex items-center gap-2 text-xs">
                   <svg className="h-3 w-3 flex-shrink-0 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

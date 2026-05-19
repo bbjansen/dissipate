@@ -25,22 +25,6 @@ const COLUMNS = [
   { key: 'last_seen_at', label: 'Last Seen', sortable: true },
 ]
 
-function formatRelativeTime(dateStr: string | null | undefined): string {
-  if (!dateStr) return '--'
-  const date = new Date(dateStr)
-  const now = Date.now()
-  const diffMs = now - date.getTime()
-  const diffMin = Math.floor(diffMs / 60_000)
-  if (diffMin < 1) return 'just now'
-  if (diffMin < 60) return `${diffMin}m ago`
-  const diffHrs = Math.floor(diffMin / 60)
-  if (diffHrs < 24) return `${diffHrs}h ago`
-  const diffDays = Math.floor(diffHrs / 24)
-  if (diffDays < 30) return `${diffDays}d ago`
-  const diffMonths = Math.floor(diffDays / 30)
-  return `${diffMonths}mo ago`
-}
-
 function formatTypeLabel(type: string | null | undefined): string {
   if (!type) return 'Unknown'
   return type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
@@ -62,18 +46,18 @@ export function EntityTable({
     <div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-gray-800 bg-gray-900/80 text-xs uppercase tracking-wider text-gray-500">
+          <thead className="border-b border-border bg-surface-card text-xs uppercase tracking-wider text-content-muted">
             <tr>
               {COLUMNS.map((col) => (
                 <th key={col.key} className="px-4 py-3">
                   {col.sortable ? (
                     <button
                       onClick={() => onSortChange(col.key)}
-                      className="flex items-center gap-1.5 transition-colors hover:text-gray-200"
+                      className="flex items-center gap-1.5 transition-colors hover:text-white"
                     >
                       {col.label}
                       {sort === col.key ? (
-                        <span className="text-cyan-400">{order === 'asc' ? ' \u2191' : ' \u2193'}</span>
+                        <span className="text-accent">{order === 'asc' ? ' \u2191' : ' \u2193'}</span>
                       ) : (
                         <span className="text-gray-700">\u2195</span>
                       )}
@@ -96,7 +80,7 @@ export function EntityTable({
                 >
                   <td className="px-4 py-3">
                     <button
-                      className="font-mono text-xs text-cyan-400 transition-colors hover:text-cyan-300 hover:underline"
+                      className="font-mono text-xs text-accent transition-colors hover:text-cyan-300 hover:underline"
                       onClick={(e) => {
                         e.stopPropagation()
                         router.push(`/entities/${encodeURIComponent(entity.entity_id)}` as any)
@@ -107,7 +91,7 @@ export function EntityTable({
                   </td>
                   <td className="px-4 py-3">
                     <span
-                      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium text-white"
+                      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium text-content"
                       style={{ backgroundColor: typeColor + '30' }}
                     >
                       <span
@@ -120,14 +104,14 @@ export function EntityTable({
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className="font-mono tabular-nums text-xs text-gray-300">
+                    <span className="font-mono tabular-nums text-xs text-content">
                       {entity.mention_count.toLocaleString()}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-500" title={absoluteTime(entity.first_seen_at)}>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-content-muted" title={absoluteTime(entity.first_seen_at)}>
                     {relativeTime(entity.first_seen_at)}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-500" title={absoluteTime(entity.last_seen_at)}>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-content-muted" title={absoluteTime(entity.last_seen_at)}>
                     {relativeTime(entity.last_seen_at)}
                   </td>
                 </tr>
@@ -137,11 +121,11 @@ export function EntityTable({
             {entities.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-12 text-center">
-                  <p className="text-xs text-gray-600">No entities match the current filters.</p>
+                  <p className="text-xs text-content-muted">No entities match the current filters.</p>
                   {onResetSearch && (
                     <button
                       onClick={onResetSearch}
-                      className="mt-3 rounded-lg border border-gray-700 bg-gray-800 px-4 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+                      className="mt-3 rounded-lg border border-border bg-gray-800 px-4 py-1.5 text-xs font-medium text-content transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
                     >
                       Reset search
                     </button>
@@ -158,7 +142,7 @@ export function EntityTable({
           <button
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
-            className="rounded-lg border border-gray-700 bg-gray-800/60 px-4 py-1.5 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
+            className="rounded-lg border border-border bg-gray-800/60 px-4 py-1.5 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
           >
             Previous
           </button>
@@ -182,7 +166,7 @@ export function EntityTable({
                     'flex h-8 w-8 items-center justify-center rounded-lg text-xs font-medium transition-colors',
                     pageNum === page
                       ? 'bg-cyan-600/30 text-cyan-300 ring-1 ring-cyan-500/50'
-                      : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200',
+                      : 'text-content-secondary hover:bg-white/[0.04] hover:text-white',
                   )}
                 >
                   {pageNum}
@@ -193,7 +177,7 @@ export function EntityTable({
           <button
             disabled={page >= totalPages}
             onClick={() => onPageChange(page + 1)}
-            className="rounded-lg border border-gray-700 bg-gray-800/60 px-4 py-1.5 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
+            className="rounded-lg border border-border bg-gray-800/60 px-4 py-1.5 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
           >
             Next
           </button>

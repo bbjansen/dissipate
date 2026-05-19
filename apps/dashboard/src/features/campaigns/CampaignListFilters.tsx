@@ -18,7 +18,7 @@ const STATE_CHIP_STYLES: Record<CampaignState, string> = {
   confirmed:    'border-green-500 text-green-400 hover:bg-green-500/20',
   disputed:     'border-orange-500 text-orange-400 hover:bg-orange-500/20',
   retracted:    'border-red-500 text-red-400 hover:bg-red-500/20',
-  archived:     'border-gray-600 text-gray-500 hover:bg-gray-600/20',
+  archived:     'border-gray-600 text-content-muted hover:bg-gray-600/20',
   superseded:   'border-violet-500 text-violet-400 hover:bg-violet-500/20',
 }
 
@@ -29,7 +29,7 @@ const STATE_CHIP_ACTIVE: Record<CampaignState, string> = {
   confirmed:    'bg-green-500/30 border-green-400 text-green-200',
   disputed:     'bg-orange-500/30 border-orange-400 text-orange-200',
   retracted:    'bg-red-500/30 border-red-400 text-red-200',
-  archived:     'bg-gray-600/30 border-gray-500 text-gray-300',
+  archived:     'bg-gray-600/30 border-gray-500 text-content',
   superseded:   'bg-violet-500/30 border-violet-400 text-violet-200',
 }
 
@@ -39,7 +39,7 @@ const PLATFORM_COLORS: Record<string, { bg: string; text: string; dot: string; a
   twitter:   { bg: 'bg-sky-900/40',    text: 'text-sky-400',    dot: 'bg-sky-400',    activeBg: 'bg-sky-500/30 ring-1 ring-sky-400/40' },
   facebook:  { bg: 'bg-blue-900/40',   text: 'text-blue-400',   dot: 'bg-blue-400',   activeBg: 'bg-blue-500/30 ring-1 ring-blue-400/40' },
   instagram: { bg: 'bg-pink-900/40',   text: 'text-pink-400',   dot: 'bg-pink-400',   activeBg: 'bg-pink-500/30 ring-1 ring-pink-400/40' },
-  telegram:  { bg: 'bg-cyan-900/40',   text: 'text-cyan-400',   dot: 'bg-cyan-400',   activeBg: 'bg-cyan-500/30 ring-1 ring-cyan-400/40' },
+  telegram:  { bg: 'bg-cyan-900/40',   text: 'text-accent',   dot: 'bg-cyan-400',   activeBg: 'bg-cyan-500/30 ring-1 ring-cyan-400/40' },
   youtube:   { bg: 'bg-red-900/40',    text: 'text-red-400',    dot: 'bg-red-400',    activeBg: 'bg-red-500/30 ring-1 ring-red-400/40' },
   reddit:    { bg: 'bg-orange-900/40',  text: 'text-orange-400', dot: 'bg-orange-400', activeBg: 'bg-orange-500/30 ring-1 ring-orange-400/40' },
 }
@@ -199,10 +199,10 @@ export function CampaignListFilters() {
       <div className="flex items-center gap-3">
         <button
           onClick={() => setExpanded(prev => !prev)}
-          className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-all ${
+          className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-medium transition-all ${
             expanded
               ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-300'
-              : 'border-gray-700 bg-gray-800/60 text-gray-300 hover:border-gray-600 hover:text-white'
+              : 'border-border bg-gray-800/60 text-content hover:border-gray-600 hover:text-white'
           }`}
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -228,7 +228,7 @@ export function CampaignListFilters() {
         {hasActiveFilters && (
           <button
             onClick={resetFilters}
-            className="flex items-center gap-1.5 rounded-md border border-gray-700 px-3 py-1.5 text-xs font-medium text-gray-400 transition-colors hover:border-gray-600 hover:text-white"
+            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-content-secondary transition-colors hover:border-gray-600 hover:text-white"
           >
             <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -265,10 +265,10 @@ export function CampaignListFilters() {
 
       {/* Collapsible filter panel */}
       {expanded && (
-        <div className="space-y-5 rounded-lg border border-gray-800 bg-gray-900/60 p-5 animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="space-y-5 rounded-lg bg-white/[0.02] p-5 animate-in fade-in slide-in-from-top-2 duration-200">
           {/* Status chips */}
           <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-gray-500">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-content-muted">
               Status
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -295,7 +295,7 @@ export function CampaignListFilters() {
 
           {/* Platform multi-select pills */}
           <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-gray-500">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-content-muted">
               Platforms
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -311,7 +311,7 @@ export function CampaignListFilters() {
                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all ${
                       isActive
                         ? `${colors.activeBg} ${colors.text}`
-                        : `border border-gray-700 text-gray-400 hover:border-gray-600 hover:text-gray-300`
+                        : `border border-border text-content-secondary hover:border-gray-600 hover:text-white`
                     }`}
                   >
                     <span className={`inline-block h-2 w-2 rounded-full ${isActive ? colors.dot : 'bg-gray-600'}`} />
@@ -325,10 +325,10 @@ export function CampaignListFilters() {
           {/* Coordination score range slider */}
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
+              <p className="text-xs font-medium uppercase tracking-wider text-content-muted">
                 Coordination Score Range
               </p>
-              <span className="font-mono text-xs text-cyan-400">
+              <span className="font-mono text-xs text-accent">
                 {Math.round(filters.coordination_score_min * 100)}% &ndash; {Math.round(filters.coordination_score_max * 100)}%
               </span>
             </div>
@@ -342,7 +342,7 @@ export function CampaignListFilters() {
                 onChange={(low, high) => setFilters({ coordination_score_min: low, coordination_score_max: high })}
                 accentColor="bg-cyan-500"
               />
-              <div className="mt-1 flex justify-between text-[10px] text-gray-600">
+              <div className="mt-1 flex justify-between text-[10px] text-content-muted">
                 <span>0%</span>
                 <span>50%</span>
                 <span>100%</span>
@@ -352,35 +352,35 @@ export function CampaignListFilters() {
 
           {/* Date range picker */}
           <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-gray-500">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-content-muted">
               Date Range
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
-                <label htmlFor="date-from" className="text-xs text-gray-500">From</label>
+                <label htmlFor="date-from" className="text-xs text-content-muted">From</label>
                 <input
                   id="date-from"
                   type="date"
                   value={filters.date_from ?? ''}
                   onChange={e => setFilters({ date_from: e.target.value || null })}
-                  className="rounded-md border border-gray-700 bg-gray-800 px-3 py-1.5 text-sm text-white transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 [color-scheme:dark]"
+                  className="rounded-md border border-border bg-gray-800 px-3 py-1.5 text-xs text-content transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 [color-scheme:dark]"
                 />
               </div>
-              <span className="text-gray-600">-</span>
+              <span className="text-content-muted">-</span>
               <div className="flex items-center gap-2">
-                <label htmlFor="date-to" className="text-xs text-gray-500">To</label>
+                <label htmlFor="date-to" className="text-xs text-content-muted">To</label>
                 <input
                   id="date-to"
                   type="date"
                   value={filters.date_to ?? ''}
                   onChange={e => setFilters({ date_to: e.target.value || null })}
-                  className="rounded-md border border-gray-700 bg-gray-800 px-3 py-1.5 text-sm text-white transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 [color-scheme:dark]"
+                  className="rounded-md border border-border bg-gray-800 px-3 py-1.5 text-xs text-content transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 [color-scheme:dark]"
                 />
               </div>
               {(filters.date_from || filters.date_to) && (
                 <button
                   onClick={() => setFilters({ date_from: null, date_to: null })}
-                  className="text-xs text-gray-500 transition-colors hover:text-white"
+                  className="text-xs text-content-muted transition-colors hover:text-white"
                 >
                   Clear
                 </button>
@@ -390,7 +390,7 @@ export function CampaignListFilters() {
 
           {/* Coordination type checkboxes */}
           <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-gray-500">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-content-muted">
               Coordination Type
             </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -402,8 +402,8 @@ export function CampaignListFilters() {
                     key={edgeType}
                     className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-all ${
                       isChecked
-                        ? 'border-gray-600 bg-gray-800/80 text-white'
-                        : 'border-gray-800 text-gray-500 hover:border-gray-700 hover:text-gray-400'
+                        ? 'border-gray-600 bg-gray-800/80 text-content'
+                        : 'border-border text-content-muted hover:border-border hover:text-white-secondary'
                     }`}
                   >
                     <input
@@ -419,7 +419,7 @@ export function CampaignListFilters() {
                       style={isChecked ? { backgroundColor: color } : undefined}
                     >
                       {isChecked && (
-                        <svg className="h-3 w-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                        <svg className="h-3 w-3 text-content" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
                       )}

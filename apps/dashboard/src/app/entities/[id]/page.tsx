@@ -17,6 +17,8 @@ import { ENTITY_TYPE_COLORS } from '@/features/entities/EntityGraph'
 import { EntityMentionChart } from '@/features/entities/EntityMentionChart'
 import { EntityPlatformBreakdown } from '@/features/entities/EntityPlatformBreakdown'
 import { EntityTagCloud } from '@/features/entities/EntityTagCloud'
+import { EntitySentimentOverTime } from '@/features/entities/EntitySentimentOverTime'
+import { EntityTypeDistribution } from '@/features/entities/EntityTypeDistribution'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -82,7 +84,7 @@ function LazyCoOccurrenceGraph() {
 
   if (!entity || !coOccurrences || coOccurrences.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-gray-600">
+      <div className="flex h-full items-center justify-center text-xs text-content-muted">
         No co-occurrence data to visualize
       </div>
     )
@@ -143,7 +145,7 @@ function EntityHeaderPanel() {
             </svg>
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">{entity.name}</h1>
+            <h1 className="text-sm font-bold text-content">{entity.name}</h1>
             <div className="mt-1 flex items-center gap-3">
               <span
                 className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium"
@@ -156,10 +158,10 @@ function EntityHeaderPanel() {
                   className="inline-block h-1.5 w-1.5 rounded-full"
                   style={{ backgroundColor: typeColor }}
                 />
-                {formatTypeLabel(entity.type)}
+                {formatTypeLabel(entity.entity_type ?? entity.type)}
               </span>
               {entity.description && (
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-content-muted">
                   {entity.description}
                 </span>
               )}
@@ -170,26 +172,26 @@ function EntityHeaderPanel() {
         {/* Stat chips */}
         <div className="flex items-center gap-3">
           <div className="px-3 py-1.5 text-center">
-            <span className="block font-mono text-lg font-bold text-cyan-400">
+            <span className="block font-mono tabular-nums text-sm font-bold text-accent">
               {entity.mention_count.toLocaleString()}
             </span>
-            <span className="text-[10px] uppercase tracking-wider text-gray-500">
+            <span className="text-[10px] uppercase tracking-wider text-content-muted">
               Mentions
             </span>
           </div>
           <div className="px-3 py-1.5 text-center">
-            <span className="block text-xs font-medium text-gray-300">
+            <span className="block text-xs font-medium text-content">
               {formatDate(entity.first_seen_at)}
             </span>
-            <span className="text-[10px] uppercase tracking-wider text-gray-500">
+            <span className="text-[10px] uppercase tracking-wider text-content-muted">
               First Seen
             </span>
           </div>
           <div className="px-3 py-1.5 text-center">
-            <span className="block text-xs font-medium text-gray-300">
+            <span className="block text-xs font-medium text-content">
               {formatDate(entity.last_seen_at)}
             </span>
-            <span className="text-[10px] uppercase tracking-wider text-gray-500">
+            <span className="text-[10px] uppercase tracking-wider text-content-muted">
               Last Seen
             </span>
           </div>
@@ -198,15 +200,15 @@ function EntityHeaderPanel() {
 
       {/* Aliases */}
       {entity.aliases && entity.aliases.length > 0 && (
-        <div className="mt-4 border-t border-gray-800/60 pt-3">
-          <span className="text-[10px] font-medium uppercase tracking-widest text-gray-600">
+        <div className="mt-4 border-t border-border/60 pt-3">
+          <span className="text-[10px] font-medium uppercase tracking-widest text-content-muted">
             Aliases
           </span>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {entity.aliases.map((alias) => (
               <span
                 key={alias}
-                className="rounded-md bg-gray-800/80 px-2 py-0.5 font-mono text-xs text-gray-400"
+                className="rounded-md bg-gray-800/80 px-2 py-0.5 font-mono text-xs text-content-secondary"
               >
                 {alias}
               </span>
@@ -235,7 +237,7 @@ function EntityCoOccurrencesPanel() {
   if (!coOccurrences || coOccurrences.length === 0) {
     return (
       <PanelShell>
-        <div className="flex h-32 items-center justify-center text-sm text-gray-600">
+        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
           No co-occurring entities found
         </div>
       </PanelShell>
@@ -257,14 +259,14 @@ function EntityCoOccurrencesPanel() {
                     `/entities/${encodeURIComponent(cooc.entity_id)}`,
                   )
                 }
-                className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-gray-800/50"
+                className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-white/[0.04]"
               >
                 <span
                   className="inline-block h-2 w-2 shrink-0 rounded-full"
                   style={{ backgroundColor: coocColor }}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-gray-200">
+                  <p className="truncate text-xs font-medium text-content">
                     {cooc.name ?? cooc.entity_name}
                   </p>
                   <span
@@ -275,15 +277,15 @@ function EntityCoOccurrencesPanel() {
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="font-mono text-sm font-semibold text-amber-400">
+                  <span className="font-mono tabular-nums text-xs font-semibold text-amber-400">
                     {cooc.co_occurrence_count.toLocaleString()}
                   </span>
-                  <span className="block text-[10px] text-gray-600">
+                  <span className="block text-[10px] text-content-muted">
                     co-occurrences
                   </span>
                 </div>
                 <svg
-                  className="h-4 w-4 shrink-0 text-gray-600"
+                  className="h-4 w-4 shrink-0 text-content-muted"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -326,7 +328,7 @@ function EntityMentionsPanel() {
   if (!coOccurrences || coOccurrences.length === 0) {
     return (
       <PanelShell>
-        <div className="flex h-32 items-center justify-center text-sm text-gray-600">
+        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
           No mention data available
         </div>
       </PanelShell>
@@ -354,7 +356,7 @@ function EntityTagsPanel() {
   if (!coOccurrences || coOccurrences.length === 0) {
     return (
       <PanelShell>
-        <div className="flex h-32 items-center justify-center text-sm text-gray-600">
+        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
           No tag data available
         </div>
       </PanelShell>
@@ -382,7 +384,7 @@ function EntityPlatformsPanel() {
   if (!accounts || accounts.length === 0) {
     return (
       <PanelShell>
-        <div className="flex h-32 items-center justify-center text-sm text-gray-600">
+        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
           No platform data available
         </div>
       </PanelShell>
@@ -413,7 +415,7 @@ function EntityAccountsPanel() {
   if (!accounts || accounts.length === 0) {
     return (
       <PanelShell>
-        <div className="flex h-32 items-center justify-center text-sm text-gray-600">
+        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
           No associated accounts found
         </div>
       </PanelShell>
@@ -435,29 +437,29 @@ function EntityAccountsPanel() {
                     `/accounts/${encodeURIComponent(acct.platform_author_id)}`,
                   )
                 }
-                className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-gray-800/50"
+                className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-white/[0.04]"
               >
                 <span
-                  className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+                  className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-content"
                   style={{ backgroundColor: platformColor }}
                 >
                   {acct.platform}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-mono text-sm text-cyan-400">
+                  <p className="truncate font-mono text-xs text-accent">
                     {acct.pseudonym ?? acct.platform_author_id}
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="font-mono text-sm font-semibold text-gray-300">
+                  <span className="font-mono tabular-nums text-xs font-semibold text-content">
                     {acct.mention_count.toLocaleString()}
                   </span>
-                  <span className="block text-[10px] text-gray-600">
+                  <span className="block text-[10px] text-content-muted">
                     mentions
                   </span>
                 </div>
                 <svg
-                  className="h-4 w-4 shrink-0 text-gray-600"
+                  className="h-4 w-4 shrink-0 text-content-muted"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -478,6 +480,52 @@ function EntityAccountsPanel() {
   )
 }
 
+function EntitySentimentPanel() {
+  const { entityId, isLoading } = useEntityDetailContext()
+
+  if (isLoading) {
+    return (
+      <PanelShell>
+        <div className="h-48 animate-pulse rounded-lg bg-gray-800/40" />
+      </PanelShell>
+    )
+  }
+
+  return (
+    <PanelShell>
+      <EntitySentimentOverTime entityId={entityId} />
+    </PanelShell>
+  )
+}
+
+function EntityTypeDistributionPanel() {
+  const { coOccurrences, coocLoading } = useEntityDetailContext()
+
+  if (coocLoading) {
+    return (
+      <PanelShell>
+        <div className="h-32 animate-pulse rounded-lg bg-gray-800/40" />
+      </PanelShell>
+    )
+  }
+
+  if (!coOccurrences || coOccurrences.length === 0) {
+    return (
+      <PanelShell>
+        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
+          No co-occurrence data for type distribution
+        </div>
+      </PanelShell>
+    )
+  }
+
+  return (
+    <PanelShell>
+      <EntityTypeDistribution coOccurrences={coOccurrences} />
+    </PanelShell>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Panel components map
 // ---------------------------------------------------------------------------
@@ -490,6 +538,8 @@ const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
   'entity-tags': () => <EntityTagsPanel />,
   'entity-platforms': () => <EntityPlatformsPanel />,
   'entity-accounts': () => <EntityAccountsPanel />,
+  'entity-sentiment': () => <EntitySentimentPanel />,
+  'entity-type-distribution': () => <EntityTypeDistributionPanel />,
 }
 
 // ---------------------------------------------------------------------------
@@ -516,8 +566,8 @@ function EntityDetailInner() {
     () => ({
       pageId: `entity-detail:${entityId}`,
       title: entity?.name ?? 'Entity Detail',
-      subtitle: entity?.type
-        ? formatTypeLabel(entity.type)
+      subtitle: entity?.entity_type ?? entity?.type
+        ? formatTypeLabel(entity.entity_type ?? entity.type)
         : 'Loading...',
       components: panelComponents,
       panels: ENTITY_DETAIL_PANELS,
@@ -531,8 +581,8 @@ function EntityDetailInner() {
 
   if (isLoading || !Workspace) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-950">
-        <div className="flex items-center gap-3 text-sm text-gray-500">
+      <div className="flex h-screen items-center justify-center bg-surface">
+        <div className="flex items-center gap-3 text-xs text-content-muted">
           <svg
             className="h-5 w-5 animate-spin text-cyan-500"
             fill="none"
@@ -560,7 +610,7 @@ function EntityDetailInner() {
 
   if (isError || !entity) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center bg-gray-950 p-6">
+      <div className="flex min-h-[400px] items-center justify-center bg-surface p-6">
         <div className="text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-900/30">
             <svg
@@ -583,13 +633,13 @@ function EntityDetailInner() {
           <div className="mt-3 flex justify-center gap-3">
             <button
               onClick={() => refetch()}
-              className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-2 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+              className="rounded-lg border border-border bg-gray-800 px-4 py-2 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
             >
               Retry
             </button>
             <button
               onClick={() => router.push('/entities')}
-              className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-2 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+              className="rounded-lg border border-border bg-gray-800 px-4 py-2 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
             >
               Back to Explorer
             </button>

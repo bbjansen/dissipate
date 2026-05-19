@@ -41,7 +41,7 @@ const CATEGORY_CONFIG: Record<IOCCategory, { label: string; className: string; i
   },
   url: {
     label: 'URL',
-    className: 'bg-cyan-500/10 text-cyan-400 ring-cyan-500/20',
+    className: 'bg-cyan-500/10 text-accent ring-cyan-500/20',
     icon: 'M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m9.86-2.54a4.5 4.5 0 00-6.364-6.364L4.5 8.257m9.86-2.54l4.5 4.5',
   },
   pattern: {
@@ -304,8 +304,8 @@ export function IOCPanel({ campaign, campaignId }: Props) {
         className="space-y-4"
       >
         <div className="flex h-24 flex-col items-center justify-center text-center">
-          <p className="text-xs text-gray-500">No IOCs extracted yet</p>
-          <p className="mt-1 text-xs text-gray-600">
+          <p className="text-xs text-content-muted">No IOCs extracted yet</p>
+          <p className="mt-1 text-xs text-content-muted">
             Indicators will appear as observations and signals are processed
           </p>
         </div>
@@ -320,7 +320,7 @@ export function IOCPanel({ campaign, campaignId }: Props) {
     >
       {/* Header */}
       <div className="flex items-center justify-end">
-        <span className="rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium tabular-nums text-gray-400">
+        <span className="rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium tabular-nums text-content-secondary">
           {iocs.length} IOC{iocs.length !== 1 ? 's' : ''}
         </span>
       </div>
@@ -331,8 +331,8 @@ export function IOCPanel({ campaign, campaignId }: Props) {
           onClick={() => setActiveFilter('all')}
           className={`rounded-md px-3 py-1 text-[10px] font-medium transition-all ${
             activeFilter === 'all'
-              ? 'bg-gray-700 text-gray-200 shadow-sm'
-              : 'text-gray-500 hover:text-gray-300'
+              ? 'bg-gray-700 text-content shadow-sm'
+              : 'text-content-muted hover:text-white'
           }`}
         >
           All ({iocs.length})
@@ -344,9 +344,9 @@ export function IOCPanel({ campaign, campaignId }: Props) {
             disabled={categoryCounts[cat] === 0}
             className={`rounded-md px-3 py-1 text-[10px] font-medium transition-all ${
               activeFilter === cat
-                ? 'bg-gray-700 text-gray-200 shadow-sm'
+                ? 'bg-gray-700 text-content shadow-sm'
                 : categoryCounts[cat] > 0
-                  ? 'text-gray-500 hover:text-gray-300'
+                  ? 'text-content-muted hover:text-white'
                   : 'text-gray-700 cursor-not-allowed'
             }`}
           >
@@ -362,7 +362,7 @@ export function IOCPanel({ campaign, campaignId }: Props) {
           return (
             <div
               key={`${ioc.category}-${idx}`}
-              className="group flex items-center gap-2 rounded-md bg-gray-800/30 px-3 py-2 transition-colors hover:bg-gray-800/50"
+              className="group flex items-center gap-2 rounded-md bg-gray-800/30 px-3 py-2 transition-colors hover:bg-white/[0.04]"
             >
               <svg
                 className={`h-3.5 w-3.5 shrink-0 ${cfg.className.split(' ')[1]}`}
@@ -376,17 +376,17 @@ export function IOCPanel({ campaign, campaignId }: Props) {
               <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ring-1 ${cfg.className}`}>
                 {cfg.label}
               </span>
-              <span className="min-w-0 flex-1 truncate font-mono text-xs text-gray-300" title={ioc.value}>
+              <span className="min-w-0 flex-1 truncate font-mono text-xs text-content" title={ioc.value}>
                 {ioc.value}
               </span>
               {ioc.context && (
-                <span className="hidden shrink-0 text-[10px] text-gray-600 lg:block">
+                <span className="hidden shrink-0 text-[10px] text-content-muted lg:block">
                   {ioc.context}
                 </span>
               )}
               <button
                 onClick={() => handleCopySingle(ioc.value)}
-                className="shrink-0 rounded p-1 text-gray-600 opacity-0 transition-all hover:bg-gray-700 hover:text-gray-300 group-hover:opacity-100"
+                className="shrink-0 rounded p-1 text-content-muted opacity-0 transition-all hover:bg-gray-700 hover:text-white group-hover:opacity-100"
                 title="Copy to clipboard"
               >
                 <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -402,7 +402,7 @@ export function IOCPanel({ campaign, campaignId }: Props) {
       <div className="flex items-center gap-2 pt-1">
         <button
           onClick={handleCopyAll}
-          className="flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-gray-200"
+          className="flex items-center gap-1.5 rounded-lg border border-border bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-content transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
         >
           <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9.75a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
@@ -411,7 +411,7 @@ export function IOCPanel({ campaign, campaignId }: Props) {
         </button>
         <button
           onClick={handleExportSTIX}
-          className="flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-gray-200"
+          className="flex items-center gap-1.5 rounded-lg border border-border bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-content transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
         >
           <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />

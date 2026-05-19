@@ -51,8 +51,8 @@ export function CampaignRelatedPanel({
         className="space-y-5"
       >
         <div className="flex h-32 flex-col items-center justify-center text-center">
-          <p className="text-xs text-gray-500">No related campaigns found</p>
-          <p className="mt-1 text-xs text-gray-600">
+          <p className="text-xs text-content-muted">No related campaigns found</p>
+          <p className="mt-1 text-xs text-content-muted">
             Related campaigns are identified by narrative similarity
           </p>
         </div>
@@ -73,7 +73,7 @@ export function CampaignRelatedPanel({
       className="space-y-5"
     >
       <div className="flex items-center justify-end">
-        <span className="rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium text-gray-400">
+        <span className="rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium text-content-secondary">
           {campaigns.length} found
         </span>
       </div>
@@ -96,11 +96,11 @@ export function CampaignRelatedPanel({
             <Link
               key={related.campaign_id}
               href={`/campaigns/${related.campaign_id}`}
-              className="block rounded-md bg-gray-800/40 p-3 transition-colors hover:bg-gray-800/70"
+              className="block rounded-md bg-gray-800/40 p-3 transition-colors hover:bg-white/[0.04]"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="truncate text-xs font-medium text-gray-200">
+                  <span className="truncate text-xs font-medium text-content">
                     {displayName}
                   </span>
                   <StatusBadge status={related.status} />
@@ -119,14 +119,14 @@ export function CampaignRelatedPanel({
                       {Math.round(related.coordination_score * 100)}%
                     </span>
                   </div>
-                  <span className="rounded bg-gray-700 px-1.5 py-0.5 text-[10px] font-medium text-gray-300">
+                  <span className="rounded bg-gray-700 px-1.5 py-0.5 text-[10px] font-medium text-content">
                     {simPct}% match
                   </span>
                   {currentCampaignId && (
                     <Link
                       href={`/campaigns/compare?a=${currentCampaignId}&b=${related.campaign_id}`}
                       onClick={e => e.stopPropagation()}
-                      className="rounded bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-400 ring-1 ring-cyan-500/20 hover:bg-cyan-500/20 transition-colors"
+                      className="rounded bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-accent ring-1 ring-cyan-500/20 hover:bg-cyan-500/20 transition-colors"
                     >
                       Compare
                     </Link>

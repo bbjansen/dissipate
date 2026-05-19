@@ -43,27 +43,11 @@ const SEVERITY_DOT: Record<string, string> = {
 
 const TYPE_BADGE: Record<string, { label: string; cls: string }> = {
   score_threshold: { label: 'Score threshold', cls: 'bg-purple-600/15 text-purple-400 ring-1 ring-purple-500/20' },
-  new_coordination: { label: 'New coordination', cls: 'bg-cyan-600/15 text-cyan-400 ring-1 ring-cyan-500/20' },
+  new_coordination: { label: 'New coordination', cls: 'bg-cyan-600/15 text-accent ring-1 ring-cyan-500/20' },
   campaign_detected: { label: 'Campaign detected', cls: 'bg-emerald-600/15 text-emerald-400 ring-1 ring-emerald-500/20' },
 }
 
 /* ---------- Helpers ---------- */
-
-function formatTimeAgo(isoDate: string): string {
-  const seconds = Math.floor((Date.now() - new Date(isoDate).getTime()) / 1000)
-  if (seconds < 60) return `${seconds}s ago`
-  const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ago`
-}
-
-function formatTimestamp(isoDate: string): string {
-  const d = new Date(isoDate)
-  return d.toISOString().replace('T', ' ').slice(0, 19) + 'Z'
-}
 
 function isRecentAlert(isoDate: string): boolean {
   return Date.now() - new Date(isoDate).getTime() < 120_000
@@ -110,14 +94,14 @@ function EmptyState({ onClearFilters }: { onClearFilters?: () => void }) {
           </svg>
         </div>
       </div>
-      <p className="text-xs font-semibold text-gray-200">All clear</p>
-      <p className="text-xs text-gray-500 mt-1.5 text-center max-w-xs">
+      <p className="text-xs font-semibold text-content">All clear</p>
+      <p className="text-xs text-content-muted mt-1.5 text-center max-w-xs">
         No alerts match the current filters. The monitored environment is operating within expected parameters.
       </p>
       {onClearFilters && (
         <button
           onClick={onClearFilters}
-          className="mt-4 rounded-lg border border-gray-700 bg-gray-800 px-4 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+          className="mt-4 rounded-lg border border-border bg-gray-800 px-4 py-1.5 text-xs font-medium text-content transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
         >
           Clear filters
         </button>
@@ -140,13 +124,13 @@ interface ConfirmDialogProps {
 function ConfirmDialog({ title, description, confirmLabel, confirmClass, onConfirm, onCancel }: ConfirmDialogProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="rounded-xl border border-gray-700 bg-gray-900 p-5 shadow-2xl max-w-sm w-full mx-4">
-        <p className="text-xs font-semibold text-gray-200">{title}</p>
-        <p className="text-xs text-gray-400 mt-2">{description}</p>
+      <div className="rounded-xl border border-border bg-surface-secondary p-5 shadow-2xl max-w-sm w-full mx-4">
+        <p className="text-xs font-semibold text-content">{title}</p>
+        <p className="text-xs text-content-secondary mt-2">{description}</p>
         <div className="flex items-center justify-end gap-2 mt-5">
           <button
             onClick={onCancel}
-            className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-1.5 text-xs font-medium text-gray-300 hover:bg-gray-700 transition-colors"
+            className="rounded-lg border border-border bg-gray-800 px-4 py-1.5 text-xs font-medium text-content hover:bg-gray-700 transition-colors"
           >
             Cancel
           </button>
@@ -185,7 +169,7 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
     setConfirmAction(null)
   }, [confirmAction, alert.alert_id, onAcknowledge, onDismiss])
 
-  const typeBadge = TYPE_BADGE[alert.type] ?? { label: alert.type, cls: 'bg-gray-600/15 text-gray-400 ring-1 ring-gray-500/20' }
+  const typeBadge = TYPE_BADGE[alert.type] ?? { label: alert.type, cls: 'bg-gray-600/15 text-content-secondary ring-1 ring-gray-500/20' }
 
   return (
     <>
@@ -204,7 +188,7 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
               {/* Severity badge */}
               <span className={clsx(
                 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
-                SEVERITY_BADGE[alert.severity] ?? 'bg-gray-600/15 text-gray-400',
+                SEVERITY_BADGE[alert.severity] ?? 'bg-gray-600/15 text-content-secondary',
               )}>
                 <span className={clsx('h-1.5 w-1.5 rounded-full', SEVERITY_DOT[alert.severity] ?? 'bg-gray-500')} />
                 {alert.severity}
@@ -239,7 +223,7 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
                 <button
                   onClick={() => setConfirmAction('acknowledge')}
                   title="Acknowledge alert"
-                  className="rounded-lg p-1.5 text-gray-500 hover:bg-blue-500/10 hover:text-blue-400 transition-colors"
+                  className="rounded-lg p-1.5 text-content-muted hover:bg-blue-500/10 hover:text-blue-400 transition-colors"
                 >
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
@@ -250,7 +234,7 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
                 <button
                   onClick={() => setConfirmAction('dismiss')}
                   title="Dismiss alert"
-                  className="rounded-lg p-1.5 text-gray-500 hover:bg-[#ef4444]/10 hover:text-[#ef4444] transition-colors"
+                  className="rounded-lg p-1.5 text-content-muted hover:bg-[#ef4444]/10 hover:text-[#ef4444] transition-colors"
                 >
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -261,7 +245,7 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
           </div>
 
           {/* Title */}
-          <p className="mt-2 text-xs font-semibold text-gray-200 leading-snug">{alert.title}</p>
+          <p className="mt-2 text-xs font-semibold text-content leading-snug">{alert.title}</p>
 
           {/* Body preview / expandable */}
           {alert.body && (
@@ -270,13 +254,13 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
               className="mt-1.5 text-left w-full group/body"
             >
               <p className={clsx(
-                'text-xs text-gray-400 leading-relaxed',
+                'text-xs text-content-secondary leading-relaxed',
                 !expanded && 'line-clamp-2',
               )}>
                 {alert.body}
               </p>
               {alert.body.length > 120 && (
-                <span className="text-[10px] text-gray-600 group-hover/body:text-gray-400 transition-colors mt-0.5 inline-block">
+                <span className="text-[10px] text-content-muted group-hover/body:text-content-secondary transition-colors mt-0.5 inline-block">
                   {expanded ? 'Show less' : 'Show more'}
                 </span>
               )}
@@ -284,11 +268,11 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
           )}
 
           {/* Footer: timestamp + links */}
-          <div className="mt-3 flex flex-wrap items-center gap-3 text-xs border-t border-gray-800/50 pt-2.5">
-            <span className="font-mono text-[11px] text-gray-500 tabular-nums" title={absoluteTime(alert.created_at)}>
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-xs border-t border-border/50 pt-2.5">
+            <span className="font-mono text-[11px] text-content-muted tabular-nums" title={absoluteTime(alert.created_at)}>
               {relativeTime(alert.created_at)}
             </span>
-            <span className="font-mono text-[10px] text-gray-600 tabular-nums hidden sm:inline">
+            <span className="font-mono text-[10px] text-content-muted tabular-nums hidden sm:inline">
               {absoluteTime(alert.created_at)}
             </span>
             {alert.account_id && (
@@ -323,7 +307,7 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
           title="Acknowledge alert"
           description={`Mark "${alert.title}" as acknowledged? This indicates the alert has been reviewed by an analyst.`}
           confirmLabel="Acknowledge"
-          confirmClass="bg-blue-600 text-white hover:bg-blue-500"
+          confirmClass="bg-blue-600 text-content hover:bg-blue-500"
           onConfirm={handleConfirm}
           onCancel={() => setConfirmAction(null)}
         />
@@ -333,7 +317,7 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
           title="Dismiss alert"
           description={`Dismiss "${alert.title}"? This will remove the alert from the active feed. This action cannot be undone.`}
           confirmLabel="Dismiss"
-          confirmClass="bg-[#ef4444] text-white hover:bg-[#ef4444]/80"
+          confirmClass="bg-[#ef4444] text-content hover:bg-[#ef4444]/80"
           onConfirm={handleConfirm}
           onCancel={() => setConfirmAction(null)}
         />

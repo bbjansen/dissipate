@@ -62,7 +62,7 @@ function EntityGraphPanel() {
   if (!graphData) {
     return (
       <PanelShell>
-        <div className="flex h-full items-center justify-center text-sm text-gray-600">
+        <div className="flex h-full items-center justify-center text-xs text-content-muted">
           No graph data available
         </div>
       </PanelShell>
@@ -106,19 +106,19 @@ function EmptyState() {
   return (
     <div className="flex flex-col items-center justify-center py-20 px-4">
       <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-800 ring-1 ring-gray-700">
-        <svg className="h-7 w-7 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+        <svg className="h-7 w-7 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2" />
           <line x1="12" y1="22" x2="12" y2="15.5" />
           <polyline points="22 8.5 12 15.5 2 8.5" />
         </svg>
       </div>
-      <p className="text-sm font-semibold text-gray-200">No entities found</p>
-      <p className="mt-1.5 text-xs text-gray-500 text-center max-w-xs">
+      <p className="text-xs font-semibold text-content">No entities found</p>
+      <p className="mt-1.5 text-xs text-content-muted text-center max-w-xs">
         No entities match the current filter criteria. Try adjusting the type or mention thresholds.
       </p>
       <button
         onClick={resetFilters}
-        className="mt-4 rounded-lg border border-gray-700 bg-gray-800 px-4 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+        className="mt-4 rounded-lg border border-border bg-gray-800 px-4 py-1.5 text-xs font-medium text-content transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
       >
         Reset filters
       </button>
@@ -137,17 +137,17 @@ function EntityStatsBadges() {
 
   return (
     <>
-      <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
-        <span className="font-mono text-xs font-bold text-white">{totalEntities.toLocaleString()}</span>
-        <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">total</span>
+      <div className="rounded bg-surface-card px-2 py-0.5 text-center">
+        <span className="font-mono tabular-nums text-xs font-bold text-content">{totalEntities.toLocaleString()}</span>
+        <span className="ml-1 text-[9px] uppercase tracking-wider text-content-muted">total</span>
       </div>
-      <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
-        <span className="font-mono text-xs font-bold text-cyan-400">{totalMentions.toLocaleString()}</span>
-        <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">mentions</span>
+      <div className="rounded bg-surface-card px-2 py-0.5 text-center">
+        <span className="font-mono tabular-nums text-xs font-bold text-accent">{totalMentions.toLocaleString()}</span>
+        <span className="ml-1 text-[9px] uppercase tracking-wider text-content-muted">mentions</span>
       </div>
-      <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
-        <span className="font-mono text-xs font-bold text-purple-400">{topType}</span>
-        <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">top</span>
+      <div className="rounded bg-surface-card px-2 py-0.5 text-center">
+        <span className="font-mono tabular-nums text-xs font-bold text-purple-400">{topType}</span>
+        <span className="ml-1 text-[9px] uppercase tracking-wider text-content-muted">top</span>
       </div>
     </>
   )
@@ -169,7 +169,7 @@ function EntityActionControls() {
       <select
         value={entityType}
         onChange={(e) => setEntityType(e.target.value)}
-        className="rounded border border-gray-700 bg-gray-800/80 px-2 py-0.5 text-[10px] text-gray-300 outline-none transition-colors focus:border-cyan-500/50"
+        className="rounded border border-border bg-gray-800/80 px-2 py-0.5 text-[10px] text-content outline-none transition-colors focus:border-cyan-500/50"
       >
         {ENTITY_TYPES.map((t) => (
           <option key={t.value} value={t.value}>{t.label}</option>
@@ -178,7 +178,7 @@ function EntityActionControls() {
 
       {/* Min mentions slider */}
       <div className="flex items-center gap-1">
-        <span className="text-[9px] uppercase tracking-wider text-gray-500">Min</span>
+        <span className="text-[9px] uppercase tracking-wider text-content-muted">Min</span>
         <input
           type="range"
           min={1}
@@ -187,7 +187,7 @@ function EntityActionControls() {
           onChange={(e) => setMinMentions(Number(e.target.value))}
           className="h-1 w-16 cursor-pointer appearance-none rounded-full bg-gray-700 accent-cyan-500"
         />
-        <span className="min-w-[1.5rem] text-right font-mono text-[10px] text-gray-400">
+        <span className="min-w-[1.5rem] text-right font-mono tabular-nums text-[10px] text-content-secondary">
           {minMentions}
         </span>
       </div>
@@ -200,11 +200,11 @@ function EntityActionControls() {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search..."
-            className="w-28 rounded border border-gray-700 bg-gray-800/80 px-2 py-0.5 pr-6 text-[10px] text-gray-300 placeholder-gray-600 outline-none transition-colors focus:border-cyan-500/50"
+            className="w-28 rounded border border-border bg-gray-800/80 px-2 py-0.5 pr-6 text-[10px] text-content placeholder-gray-600 outline-none transition-colors focus:border-cyan-500/50"
           />
           <button
             type="submit"
-            className="absolute inset-y-0 right-0 flex items-center px-1.5 text-gray-500 transition-colors hover:text-gray-300"
+            className="absolute inset-y-0 right-0 flex items-center px-1.5 text-content-muted transition-colors hover:text-white"
           >
             <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -215,7 +215,7 @@ function EntityActionControls() {
           <button
             type="button"
             onClick={() => { setSearch(''); setSearchInput('') }}
-            className="rounded bg-gray-800 px-1.5 py-0.5 text-[9px] text-gray-400 transition-colors hover:bg-gray-700 hover:text-gray-300"
+            className="rounded bg-gray-800 px-1.5 py-0.5 text-[9px] text-content-secondary transition-colors hover:bg-gray-700 hover:text-white"
           >
             Clear
           </button>
@@ -251,8 +251,8 @@ function EntitiesPageInner() {
 
   if (!Workspace) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-950">
-        <div className="flex items-center gap-3 text-sm text-gray-500">
+      <div className="flex h-screen items-center justify-center bg-surface">
+        <div className="flex items-center gap-3 text-xs text-content-muted">
           <svg className="h-5 w-5 animate-spin text-cyan-500" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />

@@ -163,7 +163,7 @@ export function CampaignEvolutionTimeline({ campaign }: Props) {
                   >
                     {event.label}
                   </span>
-                  <span className="text-[10px] text-gray-500 whitespace-nowrap">
+                  <span className="text-[10px] text-content-muted whitespace-nowrap">
                     {formatTimestamp(event.timestamp)}
                   </span>
                 </div>
@@ -174,12 +174,12 @@ export function CampaignEvolutionTimeline({ campaign }: Props) {
       </div>
 
       {/* Legend */}
-      <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-gray-800 pt-2">
+      <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-border pt-2">
         {Object.entries(EVENT_LABELS).map(([type, label]) => {
           const hasEvent = events.some(e => e.type === type)
           if (!hasEvent) return null
           return (
-            <span key={type} className="flex items-center gap-1.5 text-[10px] text-gray-500">
+            <span key={type} className="flex items-center gap-1.5 text-[10px] text-content-muted">
               <span
                 className="h-2 w-2 rounded-full"
                 style={{ backgroundColor: EVENT_COLORS[type as EvolutionEvent['type']] }}

@@ -42,9 +42,9 @@ function computeTacticScores(campaign: CampaignDto): { label: string; value: num
 function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<{ value: number; payload: { label: string } }> }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-md border border-gray-700/60 bg-gray-800 px-3 py-2 shadow-xl">
-      <p className="text-[10px] font-semibold text-gray-300">{payload[0].payload.label}</p>
-      <p className="text-xs font-bold text-cyan-400">{payload[0].value}%</p>
+    <div className="rounded-md border border-border/60 bg-gray-800 px-3 py-2 shadow-xl">
+      <p className="text-[10px] font-semibold text-content">{payload[0].payload.label}</p>
+      <p className="text-xs font-bold text-accent">{payload[0].value}%</p>
     </div>
   )
 }
@@ -58,7 +58,7 @@ export function TacticMappingPanel({ campaign }: Props) {
 
       {!hasAnyTactic ? (
         <div className="flex h-48 items-center justify-center">
-          <p className="text-xs text-gray-500">No tactics detected yet</p>
+          <p className="text-xs text-content-muted">No tactics detected yet</p>
         </div>
       ) : (
         <ResponsiveContainer width="100%" height={260}>
@@ -66,7 +66,7 @@ export function TacticMappingPanel({ campaign }: Props) {
             <PolarGrid stroke="#374151" strokeDasharray="3 3" />
             <PolarAngleAxis
               dataKey="label"
-              tick={{ fill: '#9ca3af', fontSize: 11 }}
+              tick={{ fill: '#9ca3af', fontSize: 9 }}
             />
             <Radar
               name="Tactic Coverage"
@@ -91,8 +91,8 @@ export function TacticMappingPanel({ campaign }: Props) {
             key={d.label}
             className={`rounded-md px-2 py-0.5 text-[10px] font-medium ${
               d.value > 0
-                ? 'bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-500/20'
-                : 'bg-gray-800/40 text-gray-600'
+                ? 'bg-cyan-500/10 text-accent ring-1 ring-cyan-500/20'
+                : 'bg-gray-800/40 text-content-muted'
             }`}
           >
             {d.label} {d.value > 0 ? `${d.value}%` : ''}

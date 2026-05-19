@@ -49,7 +49,7 @@ function ClickableYTick({ x, y, payload, chartData, onClickEntity }: ClickableTi
         dy={4}
         textAnchor="end"
         fill="#d1d5db"
-        fontSize={11}
+        fontSize={9}
         fontFamily="JetBrains Mono, Menlo, monospace"
         style={{ cursor: 'pointer' }}
         onClick={() => onClickEntity(entry.id)}
@@ -98,7 +98,7 @@ export function EntityMentionChart({ coOccurrences }: Props) {
 
   if (chartData.length === 0) {
     return (
-      <div className="flex h-48 items-center justify-center text-sm text-gray-600">
+      <div className="flex h-48 items-center justify-center text-xs text-content-muted">
         No co-occurrence data available
       </div>
     )
@@ -118,7 +118,7 @@ export function EntityMentionChart({ coOccurrences }: Props) {
           >
             <XAxis
               type="number"
-              tick={{ fill: '#6b7280', fontSize: 10 }}
+              tick={{ fill: '#6b7280', fontSize: 9 }}
               axisLine={{ stroke: '#374151' }}
               tickLine={false}
             />
@@ -139,10 +139,10 @@ export function EntityMentionChart({ coOccurrences }: Props) {
             <Tooltip
               cursor={{ fill: 'rgba(255,255,255,0.03)' }}
               contentStyle={{
-                backgroundColor: '#111827',
+                backgroundColor: '#1f2937',
                 border: '1px solid #374151',
                 borderRadius: 8,
-                fontSize: 12,
+                fontSize: 11,
                 color: '#e5e7eb',
               }}
               formatter={(value: number, _name: string, props: any) => {

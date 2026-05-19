@@ -106,17 +106,17 @@ function EmptyState() {
   return (
     <div className="flex flex-col items-center justify-center py-20 px-4">
       <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-800 ring-1 ring-gray-700">
-        <svg className="h-7 w-7 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+        <svg className="h-7 w-7 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-1.06M18.75 6.75a3 3 0 11-6 0 3 3 0 016 0zm-2.25 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM12 12.75a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
       </div>
-      <p className="text-sm font-semibold text-gray-200">No accounts found</p>
-      <p className="mt-1.5 text-xs text-gray-500 text-center max-w-xs">
+      <p className="text-xs font-semibold text-content">No accounts found</p>
+      <p className="mt-1.5 text-xs text-content-muted text-center max-w-xs">
         No accounts match the current filter criteria. Try adjusting the score thresholds or platform selection.
       </p>
       <button
         onClick={resetFilters}
-        className="mt-4 rounded-lg border border-gray-700 bg-gray-800 px-4 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+        className="mt-4 rounded-lg border border-border bg-gray-800 px-4 py-1.5 text-xs font-medium text-content transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
       >
         Reset filters
       </button>
@@ -135,13 +135,13 @@ function AccountStatsBadges() {
 
   return (
     <>
-      <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
-        <span className="font-mono text-xs font-bold text-white">{totalAccounts.toLocaleString()}</span>
-        <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">total</span>
+      <div className="rounded bg-surface-card px-2 py-0.5 text-center">
+        <span className="font-mono tabular-nums text-xs font-bold text-content">{totalAccounts.toLocaleString()}</span>
+        <span className="ml-1 text-[9px] uppercase tracking-wider text-content-muted">total</span>
       </div>
-      <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
-        <span className="font-mono text-xs font-bold text-cyan-400">{accounts.length}</span>
-        <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">showing</span>
+      <div className="rounded bg-surface-card px-2 py-0.5 text-center">
+        <span className="font-mono tabular-nums text-xs font-bold text-accent">{accounts.length}</span>
+        <span className="ml-1 text-[9px] uppercase tracking-wider text-content-muted">showing</span>
       </div>
     </>
   )
@@ -174,7 +174,7 @@ function AccountActionButtons() {
   return (
     <button
       onClick={handleExport}
-      className="flex items-center gap-1 rounded border border-gray-700 bg-gray-800/60 px-2 py-0.5 text-[10px] font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+      className="flex items-center gap-1 rounded border border-border bg-gray-800/60 px-2 py-0.5 text-[10px] font-medium text-content transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
     >
       <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -212,8 +212,8 @@ function AccountsPageInner() {
 
   if (!Workspace) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-950">
-        <div className="flex items-center gap-3 text-sm text-gray-500">
+      <div className="flex h-screen items-center justify-center bg-surface">
+        <div className="flex items-center gap-3 text-xs text-content-muted">
           <svg className="h-5 w-5 animate-spin text-cyan-500" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />

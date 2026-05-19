@@ -62,7 +62,7 @@ function LazyGlobalNetworkGraph() {
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
         </svg>
-        <p className="text-xs text-gray-500">Scanning network topology...</p>
+        <p className="text-xs text-content-muted">Scanning network topology...</p>
       </div>
     )
   }
@@ -79,8 +79,8 @@ function LazyGlobalNetworkGraph() {
           </svg>
         </div>
         <div className="text-center">
-          <p className="text-sm font-medium text-red-400">Network scan failed</p>
-          <p className="mt-0.5 text-xs text-gray-500">{error instanceof Error ? error.message : 'Unknown error'}</p>
+          <p className="text-xs font-medium text-red-400">Network scan failed</p>
+          <p className="mt-0.5 text-xs text-content-muted">{error instanceof Error ? error.message : 'Unknown error'}</p>
         </div>
       </div>
     )
@@ -101,7 +101,7 @@ function LazyGlobalNetworkGraph() {
   return (
     <div className="relative h-full w-full">
       <GraphComp
-        ref={graphHandleRef as any}
+        ref={graphHandleRef}
         data={data}
         highlightedNodes={selectedCluster}
         hiddenEdgeTypes={hiddenEdgeTypes}
@@ -119,13 +119,13 @@ function LazyGlobalNetworkGraph() {
       />
       {/* Loading overlay when refreshing with existing data */}
       {isLoading && filteredData && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-gray-950/40 backdrop-blur-[1px]">
-          <div className="flex items-center gap-2 rounded-lg bg-gray-900/80 px-4 py-2">
-            <svg className="h-4 w-4 animate-spin text-cyan-400" viewBox="0 0 24 24" fill="none">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface/40 backdrop-blur-[1px]">
+          <div className="flex items-center gap-2 rounded-lg bg-surface-card px-4 py-2">
+            <svg className="h-4 w-4 animate-spin text-accent" viewBox="0 0 24 24" fill="none">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
             </svg>
-            <span className="text-xs text-gray-300">Refreshing...</span>
+            <span className="text-xs text-content">Refreshing...</span>
           </div>
         </div>
       )}
@@ -143,7 +143,7 @@ function GraphPanel() {
 
 function StatsPanel() {
   const { stats, handleClusterSelect, selectedCluster } = useNetworkContext()
-  if (!stats) return <PanelShell><p className="text-xs text-gray-500">No data</p></PanelShell>
+  if (!stats) return <PanelShell><p className="text-xs text-content-muted">No data</p></PanelShell>
   return (
     <PanelShell>
       <NetworkStats
@@ -187,8 +187,8 @@ function NeighborhoodPanelWrapper() {
   if (!selectedNodeId) {
     return (
       <PanelShell>
-        <div className="flex h-full flex-col items-center justify-center gap-2 text-gray-500">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-600">
+        <div className="flex h-full flex-col items-center justify-center gap-2 text-content-muted">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-content-muted">
             <circle cx="12" cy="12" r="3" />
             <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83" />
           </svg>
@@ -210,7 +210,7 @@ function NeighborhoodPanelWrapper() {
 function TopEdgesPanelWrapper() {
   const { filteredData, handleEdgeSelect } = useNetworkContext()
   if (!filteredData || filteredData.edges.length === 0) {
-    return <PanelShell><p className="text-xs text-gray-500">No edge data</p></PanelShell>
+    return <PanelShell><p className="text-xs text-content-muted">No edge data</p></PanelShell>
   }
   return (
     <PanelShell>
@@ -232,7 +232,7 @@ function PathFinderPanelWrapper() {
 function TimeSliderPanelWrapper() {
   const { earliestTimestamp, handleTimeWindowChange, isLoading } = useNetworkContext()
   if (!earliestTimestamp) {
-    return <PanelShell><p className="text-xs text-gray-500">No timeline data</p></PanelShell>
+    return <PanelShell><p className="text-xs text-content-muted">No timeline data</p></PanelShell>
   }
   return (
     <PanelShell>
@@ -264,8 +264,8 @@ function SelectionPanelWrapper() {
   if (multiSelectedNodes.size === 0) {
     return (
       <PanelShell>
-        <div className="flex h-full flex-col items-center justify-center gap-2 text-gray-500">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-600">
+        <div className="flex h-full flex-col items-center justify-center gap-2 text-content-muted">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-content-muted">
             <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <p className="text-xs">Shift+click nodes to multi-select</p>
@@ -336,8 +336,8 @@ function NetworkHeaderRight() {
           title="Visualize data flow patterns"
           className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[11px] font-medium backdrop-blur-md transition-all ${
             animateFlows
-              ? 'border-cyan-500/40 bg-cyan-500/10 text-cyan-400'
-              : 'border-gray-700/30 bg-gray-900/70 text-gray-500 hover:text-gray-300'
+              ? 'border-cyan-500/40 bg-cyan-500/10 text-accent'
+              : 'border-border/30 bg-gray-900/70 text-content-muted hover:text-white'
           }`}
         >
           <span className={`inline-block h-1.5 w-1.5 rounded-full transition-colors ${animateFlows ? 'bg-cyan-400' : 'bg-gray-600'}`} />
@@ -349,7 +349,7 @@ function NetworkHeaderRight() {
         <button
           type="button"
           onClick={() => setHiddenNodes(new Set())}
-          className="flex items-center gap-2 rounded-lg border border-gray-700/30 bg-gray-900/80 px-3 py-1.5 text-[11px] text-gray-400 backdrop-blur-sm transition-colors hover:bg-gray-800 hover:text-gray-200"
+          className="flex items-center gap-2 rounded-lg border border-border/30 bg-surface-card px-3 py-1.5 text-[11px] text-content-secondary backdrop-blur-sm transition-colors hover:bg-gray-800 hover:text-white"
         >
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94" />
@@ -393,8 +393,8 @@ function NetworkWorkspaceInner() {
 
   if (!Workspace) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-950">
-        <div className="flex items-center gap-3 text-sm text-gray-500">
+      <div className="flex h-screen items-center justify-center bg-surface">
+        <div className="flex items-center gap-3 text-xs text-content-muted">
           <svg className="h-5 w-5 animate-spin text-cyan-500" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />

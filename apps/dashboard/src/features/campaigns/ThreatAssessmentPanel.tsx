@@ -154,7 +154,7 @@ export function ThreatAssessmentPanel({ campaign }: Props) {
         {metrics.map((metric) => (
           <div key={metric.label} className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-gray-500">{metric.label}</span>
+              <span className="text-xs text-content-muted">{metric.label}</span>
               <span
                 className={`text-xs font-mono font-semibold ${THREAT_TEXT_CLASSES[metric.level]}`}
               >
@@ -177,7 +177,7 @@ export function ThreatAssessmentPanel({ campaign }: Props) {
       {/* Estimated Impact */}
       <div className="rounded-md bg-white/[0.02] px-3 py-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs text-gray-500">Estimated Impact</span>
+          <span className="text-xs text-content-muted">Estimated Impact</span>
           <div className="flex items-center gap-0.5">
             {Array.from({ length: 5 }).map((_, i) => (
               <svg

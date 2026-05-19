@@ -112,14 +112,14 @@ function ScoreBar({ label, value }: { label: string; value: number }) {
     value >= 0.6 ? '#ef4444' : value >= 0.3 ? '#eab308' : '#22c55e'
   return (
     <div className="flex items-center gap-2">
-      <span className="w-20 text-[10px] text-gray-500">{label}</span>
+      <span className="w-20 text-[10px] text-content-muted">{label}</span>
       <div className="h-[1.5px] flex-1 overflow-hidden rounded-full bg-gray-800">
         <div
           className="h-full rounded-full transition-all"
           style={{ width: `${pct}%`, backgroundColor: barColor }}
         />
       </div>
-      <span className="w-8 text-right text-[10px] font-mono tabular-nums text-gray-200">
+      <span className="w-8 text-right text-[10px] font-mono tabular-nums text-content">
         {value.toFixed(2)}
       </span>
     </div>
@@ -252,7 +252,7 @@ function MiniEgoGraph({ graph, nodeId, onNodeClick }: { graph: MultiGraph; nodeI
   return (
     <div
       ref={containerRef}
-      className="h-full w-full rounded-md border border-gray-700/30"
+      className="h-full w-full rounded-md border border-border/30"
       style={{ backgroundColor: '#0a0f1a' }}
     />
   )
@@ -269,10 +269,10 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
 
   if (!details) {
     return (
-      <div className="h-full border-l border-gray-700/40 bg-gray-950/95 p-4 backdrop-blur-md">
+      <div className="h-full p-4">
         <div className="flex items-center justify-between">
-          <span className="text-xs text-gray-500">Node not found</span>
-          <button type="button" onClick={onClose} className="text-gray-500 hover:text-gray-300">
+          <span className="text-xs text-content-muted">Node not found</span>
+          <button type="button" onClick={onClose} className="text-content-muted hover:text-white">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
               <path d="M3 3l8 8M11 3l-8 8" />
             </svg>
@@ -296,26 +296,26 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
   }
 
   return (
-    <div className="flex h-full flex-col border-l border-gray-700/40 bg-gray-950/95 backdrop-blur-md">
+    <div className="flex h-full flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-gray-700/30 px-4 py-3">
+      <div className="flex items-center justify-between border-b border-border/30 px-4 py-3">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-cyan-500/10">
             <svg
               width="12" height="12" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-              className="text-cyan-400"
+              className="text-accent"
             >
               <circle cx="12" cy="12" r="3" />
               <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83" />
             </svg>
           </div>
-          <span className="truncate text-xs font-semibold text-gray-200">Neighborhood</span>
+          <span className="truncate text-xs font-semibold text-content">Neighborhood</span>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="rounded p-1 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+          className="rounded p-1 text-content-muted transition-colors hover:bg-gray-800 hover:text-white"
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
             <path d="M3 3l8 8M11 3l-8 8" />
@@ -329,7 +329,7 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
         <div>
           <div className="flex items-center gap-2 mb-2">
             <span
-              className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+              className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-content"
               style={{ backgroundColor: PLATFORM_COLORS[details.platform.toLowerCase()] ?? '#6b7280' }}
             >
               {details.platform}
@@ -337,7 +337,7 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
             <button
               type="button"
               onClick={() => router.push(`/accounts/${encodeURIComponent(details.id)}` as any)}
-              className="truncate text-sm font-medium text-cyan-400 transition-colors hover:text-cyan-300 hover:underline"
+              className="truncate text-xs font-medium text-accent transition-colors hover:text-cyan-300 hover:underline"
               title="View account details"
             >
               {details.label}
@@ -354,25 +354,25 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
         {/* Stats grid */}
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-md bg-white/[0.02] px-2.5 py-2">
-            <span className="block text-[10px] text-gray-500">Observations</span>
-            <span className="text-xs font-bold font-mono tabular-nums text-gray-200">
+            <span className="block text-[10px] text-content-muted">Observations</span>
+            <span className="text-xs font-bold font-mono tabular-nums text-content">
               {details.observationCount.toLocaleString()}
             </span>
           </div>
           <div className="rounded-md bg-white/[0.02] px-2.5 py-2">
-            <span className="block text-[10px] text-gray-500">Degree</span>
-            <span className="text-xs font-bold font-mono tabular-nums text-cyan-400">
+            <span className="block text-[10px] text-content-muted">Degree</span>
+            <span className="text-xs font-bold font-mono tabular-nums text-accent">
               {details.degree}
             </span>
           </div>
           <div className="rounded-md bg-white/[0.02] px-2.5 py-2">
-            <span className="block text-[10px] text-gray-500">2-Hop Reach</span>
+            <span className="block text-[10px] text-content-muted">2-Hop Reach</span>
             <span className="text-xs font-bold font-mono tabular-nums text-amber-400">
               {details.twoHopCount}
             </span>
           </div>
           <div className="rounded-md bg-white/[0.02] px-2.5 py-2">
-            <span className="block text-[10px] text-gray-500">Clustering</span>
+            <span className="block text-[10px] text-content-muted">Clustering</span>
             <span className="text-xs font-bold font-mono tabular-nums text-emerald-400">
               {details.clusteringCoefficient.toFixed(3)}
             </span>
@@ -382,13 +382,13 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
         {/* Ego graph — inline preview + fullscreen modal */}
         <div>
           <div className="mb-1.5 flex items-center justify-between">
-            <h4 className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">
+            <h4 className="text-[10px] font-semibold uppercase tracking-widest text-content-muted">
               Ego Graph
             </h4>
             <button
               type="button"
               onClick={() => setEgoExpanded(true)}
-              className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+              className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-content-muted transition-colors hover:bg-gray-800 hover:text-white"
             >
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 3h6m0 0v6m0-6l-7 7M9 21H3m0 0v-6m0 6l7-7" /></svg>
               Fullscreen
@@ -404,27 +404,27 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
         {/* Fullscreen ego graph modal — portaled to body to escape sidebar stacking context */}
         {egoExpanded && graph && typeof document !== 'undefined' && createPortal(
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-sm" onClick={() => setEgoExpanded(false)}>
-            <div className="relative h-[80vh] w-[80vw] rounded-xl border border-gray-700/50 bg-gray-950 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="relative h-[80vh] w-[80vw] rounded-xl border border-border/50 bg-surface shadow-2xl" onClick={(e) => e.stopPropagation()}>
               {/* Modal header */}
-              <div className="flex items-center justify-between border-b border-gray-800/50 px-5 py-3">
+              <div className="flex items-center justify-between border-b border-border/50 px-5 py-3">
                 <div className="flex items-center gap-2">
                   <div className="flex h-6 w-6 items-center justify-center rounded-md bg-cyan-500/10">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-cyan-400">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
                       <circle cx="12" cy="12" r="3" />
                       <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83" />
                     </svg>
                   </div>
-                  <span className="text-sm font-semibold text-gray-200">
-                    Ego Network — {details.label}
+                  <span className="text-xs font-semibold text-content">
+                    Ego Network -- {details.label}
                   </span>
-                  <span className="rounded bg-gray-800 px-2 py-0.5 text-[10px] text-gray-400">
+                  <span className="rounded bg-gray-800 px-2 py-0.5 text-[10px] text-content-secondary">
                     {details.degree} connections
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setEgoExpanded(false)}
-                  className="rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+                  className="rounded-md p-1.5 text-content-muted transition-colors hover:bg-gray-800 hover:text-white"
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
                     <path d="M4 4l8 8M12 4l-8 8" />
@@ -443,10 +443,10 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
         {/* 1-hop neighbors */}
         <div>
           <div className="mb-1.5 flex items-center justify-between">
-            <h4 className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">
+            <h4 className="text-[10px] font-semibold uppercase tracking-widest text-content-muted">
               Direct Neighbors
             </h4>
-            <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-gray-400">
+            <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-content-secondary">
               {details.neighbors.length}
             </span>
           </div>
@@ -456,12 +456,12 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
                 type="button"
                 key={neighbor.id}
                 onClick={() => router.push(`/accounts/${encodeURIComponent(neighbor.id)}` as any)}
-                className="flex w-full items-center gap-2 rounded-md bg-gray-800/40 px-2.5 py-1.5 text-left transition-colors hover:bg-gray-800/70"
+                className="flex w-full items-center gap-2 rounded-md bg-white/[0.02] px-2.5 py-1.5 text-left transition-colors hover:bg-white/[0.04]"
               >
-                <span className="truncate text-[11px] font-mono text-cyan-400 hover:underline">
+                <span className="truncate text-[11px] font-mono text-accent hover:underline">
                   {neighbor.label}
                 </span>
-                <span className="ml-auto shrink-0 rounded bg-gray-700/60 px-1.5 py-0.5 text-[10px] text-gray-400">
+                <span className="ml-auto shrink-0 rounded bg-gray-700/60 px-1.5 py-0.5 text-[10px] text-content-secondary">
                   {neighbor.edgeType}
                 </span>
                 <span className="shrink-0 text-[10px] font-semibold tabular-nums text-amber-400">
@@ -474,7 +474,7 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
             <button
               type="button"
               onClick={() => setShowAllNeighbors((v) => !v)}
-              className="mt-1 w-full rounded-md py-1 text-center text-[10px] text-gray-500 transition-colors hover:bg-gray-800/40 hover:text-gray-300"
+              className="mt-1 w-full rounded-md py-1 text-center text-[10px] text-content-muted transition-colors hover:bg-gray-800/40 hover:text-white"
             >
               {showAllNeighbors ? 'Show fewer' : `Show all ${details.neighbors.length} neighbors`}
             </button>

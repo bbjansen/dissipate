@@ -33,8 +33,8 @@ export function CampaignSummaryPanel({ campaign }: Props) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {campaign.detected_by && (
-            <p className="mt-0.5 text-xs text-gray-500">
-              Detected by <span className="text-gray-400">{campaign.detected_by}</span>
+            <p className="mt-0.5 text-xs text-content-muted">
+              Detected by <span className="text-content-secondary">{campaign.detected_by}</span>
             </p>
           )}
         </div>
@@ -70,7 +70,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
             <span className={`text-3xl font-bold tabular-nums ${scoreTextClass}`}>
               {scorePct}
             </span>
-            <span className="text-[10px] font-medium uppercase tracking-widest text-gray-500">
+            <span className="text-[10px] font-medium uppercase tracking-widest text-content-muted">
               Coordination
             </span>
           </div>
@@ -79,7 +79,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
 
       {/* Confidence breakdown */}
       <div className="space-y-2.5">
-        <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
+        <p className="text-xs font-medium uppercase tracking-wider text-content-muted">
           Confidence breakdown
         </p>
         {(() => {
@@ -93,7 +93,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
                   return (
                     <div key={key} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-gray-400">{label}</span>
+                        <span className="text-content-secondary">{label}</span>
                         <span className={`font-mono font-medium ${THREAT_TEXT_CLASSES[barThreat]}`}>
                           {pct}%
                         </span>
@@ -113,8 +113,8 @@ export function CampaignSummaryPanel({ campaign }: Props) {
               </div>
               <div className="w-[220px]">
                 {allZero ? (
-                  <div className="flex h-[180px] items-center justify-center rounded-md border border-dashed border-gray-700 bg-gray-800/30">
-                    <p className="text-xs text-gray-500">No confidence data yet</p>
+                  <div className="flex h-[180px] items-center justify-center rounded-md border border-dashed border-border bg-gray-800/30">
+                    <p className="text-xs text-content-muted">No confidence data yet</p>
                   </div>
                 ) : (
                   <ConfidenceRadarChart
@@ -143,7 +143,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
                   {campaign.platforms.map(p => (
                     <span
                       key={p}
-                      className="inline-flex items-center rounded bg-gray-800 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-400 ring-1 ring-gray-700"
+                      className="inline-flex items-center rounded bg-gray-800 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent ring-1 ring-gray-700"
                       title={p}
                     >
                       {PLATFORM_ICONS[p.toLowerCase()] ?? p.slice(0, 2).toUpperCase()}
@@ -151,14 +151,14 @@ export function CampaignSummaryPanel({ campaign }: Props) {
                   ))}
                 </div>
               ) : (
-                <span className="text-gray-600">--</span>
+                <span className="text-content-muted">--</span>
               )
             }
           />
           <StatCell
             label="Accounts"
             value={
-              <span className="text-xs font-bold font-mono tabular-nums text-gray-200">
+              <span className="text-xs font-bold font-mono tabular-nums text-content">
                 {(campaign.account_count ?? 0).toLocaleString()}
               </span>
             }
@@ -166,7 +166,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
           <StatCell
             label="Edges"
             value={
-              <span className="text-xs font-bold font-mono tabular-nums text-gray-200">
+              <span className="text-xs font-bold font-mono tabular-nums text-content">
                 {(campaign.edge_count ?? 0).toLocaleString()}
               </span>
             }
@@ -174,7 +174,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
           <StatCell
             label="Observations"
             value={
-              <span className="text-xs font-bold font-mono tabular-nums text-gray-200">
+              <span className="text-xs font-bold font-mono tabular-nums text-content">
                 {(campaign.observation_count ?? 0).toLocaleString()}
               </span>
             }
@@ -182,7 +182,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
           <StatCell
             label="First activity"
             value={
-              <span className="text-xs text-gray-200" title={campaign.first_activity_at}>
+              <span className="text-xs text-content" title={campaign.first_activity_at}>
                 {formatRelativeTime(campaign.first_activity_at)}
               </span>
             }
@@ -190,7 +190,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
           <StatCell
             label="Last activity"
             value={
-              <span className="text-xs text-gray-200" title={campaign.last_activity_at}>
+              <span className="text-xs text-content" title={campaign.last_activity_at}>
                 {formatRelativeTime(campaign.last_activity_at)}
               </span>
             }
@@ -198,7 +198,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
         </div>
         {campaign.platforms.length > 0 && (
           <div className="flex flex-col items-center gap-1">
-            <p className="text-[10px] font-medium uppercase tracking-wider text-gray-500">Distribution</p>
+            <p className="text-[10px] font-medium uppercase tracking-wider text-content-muted">Distribution</p>
             <PlatformDistributionChart platforms={campaign.platforms} />
           </div>
         )}
@@ -207,14 +207,14 @@ export function CampaignSummaryPanel({ campaign }: Props) {
       {/* Coordination types */}
       {campaign.coordination_types.length > 0 && (
         <div>
-          <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-gray-500">
+          <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-content-muted">
             Coordination types
           </p>
           <div className="flex flex-wrap gap-1">
             {campaign.coordination_types.map(t => (
               <span
                 key={t}
-                className="rounded-md bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-cyan-400 ring-1 ring-cyan-500/20"
+                className="rounded-md bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-accent ring-1 ring-cyan-500/20"
               >
                 {t.replace(/_/g, ' ')}
               </span>
@@ -226,12 +226,12 @@ export function CampaignSummaryPanel({ campaign }: Props) {
       {/* Narratives */}
       {(campaign.primary_narratives ?? []).length > 0 && (
         <div>
-          <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-gray-500">
+          <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-content-muted">
             Narratives
           </p>
           <div className="flex flex-wrap gap-1">
             {campaign.primary_narratives!.map((n, i) => (
-              <span key={i} className="rounded-md bg-gray-800 px-2 py-0.5 text-xs text-gray-300">
+              <span key={i} className="rounded-md bg-gray-800 px-2 py-0.5 text-xs text-content">
                 {n}
               </span>
             ))}
@@ -242,7 +242,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
       {/* Hashtags */}
       {(campaign.primary_hashtags ?? []).length > 0 && (
         <div>
-          <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-gray-500">
+          <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-content-muted">
             Hashtags
           </p>
           <div className="flex flex-wrap gap-1">
@@ -258,7 +258,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
       {/* Target entities */}
       {(campaign.target_entities ?? []).length > 0 && (
         <div>
-          <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-gray-500">
+          <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-content-muted">
             Target entities
           </p>
           <div className="flex flex-wrap gap-1">
@@ -278,7 +278,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
 function StatCell({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="rounded-md bg-white/[0.02] px-3 py-2.5">
-      <p className="text-[10px] font-medium uppercase tracking-wider text-gray-500">{label}</p>
+      <p className="text-[10px] font-medium uppercase tracking-wider text-content-muted">{label}</p>
       <div className="mt-1">{value}</div>
     </div>
   )

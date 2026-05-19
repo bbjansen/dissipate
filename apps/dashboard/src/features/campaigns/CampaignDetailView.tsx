@@ -78,13 +78,13 @@ export default function CampaignDetailView() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008zm0 0a.375.375 0 11-.001-.001.375.375 0 01.001.001zM21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
         </div>
-        <p className="text-xs font-medium text-white">Campaign not found</p>
-        <p className="mt-1 text-xs text-gray-400">
+        <p className="text-xs font-medium text-content">Campaign not found</p>
+        <p className="mt-1 text-xs text-content-secondary">
           This campaign may have been removed or you may not have permission to view it.
         </p>
         <button
           onClick={() => router.push('/campaigns')}
-          className="mt-4 rounded-md border border-gray-700 px-4 py-2 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:text-white"
+          className="mt-4 rounded-md border border-border px-4 py-2 text-xs text-content transition-colors hover:border-gray-600 hover:text-white"
         >
           Back to campaigns
         </button>
@@ -118,7 +118,7 @@ export default function CampaignDetailView() {
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => router.push('/campaigns')}
-              className="flex items-center gap-1.5 shrink-0 rounded-md px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-800 hover:text-white"
+              className="flex items-center gap-1.5 shrink-0 rounded-md px-2 py-1 text-xs text-content-secondary transition-colors hover:bg-gray-800 hover:text-white"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
@@ -128,7 +128,7 @@ export default function CampaignDetailView() {
             <svg className="h-4 w-4 shrink-0 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
             </svg>
-            <h1 className="truncate text-xs font-bold text-gray-200">{displayName}</h1>
+            <h1 className="truncate text-xs font-bold text-content">{displayName}</h1>
             <StatusBadge status={campaign.status} />
             {/* Bookmark toggle */}
             <button
@@ -141,7 +141,7 @@ export default function CampaignDetailView() {
                   <path d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" />
                 </svg>
               ) : (
-                <svg className="h-5 w-5 text-gray-600 hover:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <svg className="h-5 w-5 text-content-muted hover:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
                 </svg>
               )}
@@ -155,13 +155,13 @@ export default function CampaignDetailView() {
                 className="h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: threatColor }}
               />
-              <span className="text-xs font-bold font-mono tabular-nums text-gray-200">
+              <span className="text-xs font-bold font-mono tabular-nums text-content">
                 {Math.round(campaign.coordination_score * 100)}%
               </span>
-              <span className="text-xs text-gray-500">coordination</span>
+              <span className="text-xs text-content-muted">coordination</span>
             </div>
             <span className="h-4 w-px bg-gray-800" />
-            <span className="text-xs text-gray-500" title={campaign.last_activity_at}>
+            <span className="text-xs text-content-muted" title={campaign.last_activity_at}>
               Last active {formatRelativeTime(campaign.last_activity_at)}
             </span>
             <span className="h-4 w-px bg-gray-800" />
@@ -170,8 +170,8 @@ export default function CampaignDetailView() {
               onClick={() => setNotesOpen(prev => !prev)}
               className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
                 notesOpen
-                  ? 'bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-500/30'
-                  : 'text-gray-400 hover:bg-gray-800 hover:text-white'
+                  ? 'bg-cyan-500/10 text-accent ring-1 ring-cyan-500/30'
+                  : 'text-content-secondary hover:bg-white/[0.04] hover:text-white'
               }`}
             >
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -244,7 +244,7 @@ export default function CampaignDetailView() {
         <div className="space-y-3">
           <button
             onClick={() => setDeepAnalysisOpen(prev => !prev)}
-            className="flex w-full items-center justify-between rounded-lg border border-gray-800 bg-gray-900/60 px-4 py-3 text-xs font-medium text-gray-400 transition-colors hover:border-gray-700 hover:text-gray-300"
+            className="flex w-full items-center justify-between rounded-lg border border-border bg-surface-card px-4 py-3 text-xs font-medium text-content-secondary transition-colors hover:border-border hover:text-white"
           >
             <span className="flex items-center gap-2">
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -268,7 +268,7 @@ export default function CampaignDetailView() {
                   relatedCampaigns={relatedCampaigns}
                 />
               </div>
-              <div className="rounded-lg border border-gray-800 bg-gray-900/50 p-4">
+              <div className="rounded-lg border border-border bg-surface-card p-4">
                 <CampaignAuditTrail campaignId={id} />
               </div>
             </div>
@@ -293,17 +293,17 @@ export default function CampaignDetailView() {
 
       {/* Investigation Notes -- slide-out right sidebar */}
       <div
-        className={`fixed right-0 top-0 z-40 h-full w-[420px] transform border-l border-gray-800 bg-gray-950 shadow-2xl shadow-black/50 transition-transform duration-300 ${
+        className={`fixed right-0 top-0 z-40 h-full w-[420px] transform border-l border-border bg-surface shadow-2xl shadow-black/50 transition-transform duration-300 ${
           notesOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         <div className="flex h-full flex-col">
           {/* Sidebar header */}
-          <div className="flex items-center justify-between border-b border-gray-800 px-5 py-3">
-            <h2 className="text-xs font-semibold text-white">Investigation Notes</h2>
+          <div className="flex items-center justify-between border-b border-border px-5 py-3">
+            <h2 className="text-xs font-semibold text-content">Investigation Notes</h2>
             <button
               onClick={() => setNotesOpen(false)}
-              className="rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-800 hover:text-white"
+              className="rounded-md p-1.5 text-content-muted transition-colors hover:bg-gray-800 hover:text-white"
               aria-label="Close notes"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

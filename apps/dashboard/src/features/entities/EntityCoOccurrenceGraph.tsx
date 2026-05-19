@@ -191,7 +191,7 @@ export function EntityCoOccurrenceGraph({
 
   if (coOccurrences.length === 0) {
     return (
-      <div className="flex h-48 items-center justify-center text-sm text-gray-600">
+      <div className="flex h-48 items-center justify-center text-xs text-content-muted">
         No co-occurrence data available
       </div>
     )
@@ -218,21 +218,21 @@ export function EntityCoOccurrenceGraph({
               transform: 'translate(-50%, -100%)',
             }}
           >
-            <div className="w-52 rounded-lg border border-gray-700/40 bg-gray-900/95 p-3 shadow-2xl shadow-black/40 backdrop-blur-md">
+            <div className="w-52 rounded-lg border border-border/40 bg-gray-800 p-3 shadow-2xl shadow-black/40">
               <div className="mb-2 flex items-center gap-2">
                 <span
-                  className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+                  className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-content"
                   style={{ backgroundColor: typeBadgeColor }}
                 >
                   {tooltip.type.replace(/_/g, ' ')}
                 </span>
               </div>
-              <p className="mb-2 truncate text-xs font-medium text-gray-200">
+              <p className="mb-2 truncate text-xs font-medium text-content">
                 {tooltip.name}
               </p>
               {tooltip.count > 0 && (
-                <div className="flex items-center justify-between border-t border-gray-700/30 pt-2">
-                  <span className="text-[10px] text-gray-500">Co-occurrences</span>
+                <div className="flex items-center justify-between border-t border-border/30 pt-2">
+                  <span className="text-[10px] text-content-muted">Co-occurrences</span>
                   <span className="text-xs font-semibold tabular-nums text-amber-400">
                     {tooltip.count.toLocaleString()}
                   </span>

@@ -60,9 +60,9 @@ function cellColor(count: number, max: number): string {
 }
 
 function cellTextColor(count: number, max: number): string {
-  if (count === 0 || max === 0) return 'text-gray-600'
+  if (count === 0 || max === 0) return 'text-content-muted'
   const ratio = count / max
-  if (ratio <= 0.25) return 'text-cyan-400/80'
+  if (ratio <= 0.25) return 'text-accent/80'
   if (ratio <= 0.5) return 'text-cyan-300'
   if (ratio <= 0.75) return 'text-amber-300'
   return 'text-red-300'
@@ -133,7 +133,7 @@ export function CampaignTacticMatrix() {
   if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
-        <div className="flex items-center gap-3 text-xs text-gray-500">
+        <div className="flex items-center gap-3 text-xs text-content-muted">
           <svg className="h-5 w-5 animate-spin text-cyan-500" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -147,8 +147,8 @@ export function CampaignTacticMatrix() {
   if (isError) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-8 text-center">
-        <p className="text-sm font-medium text-gray-200">Unable to load matrix data</p>
-        <p className="mt-1 text-xs text-gray-400">
+        <p className="text-sm font-medium text-content">Unable to load matrix data</p>
+        <p className="mt-1 text-xs text-content-secondary">
           There was a problem fetching campaign data.
         </p>
       </div>
@@ -158,8 +158,8 @@ export function CampaignTacticMatrix() {
   if ((campaigns ?? []).length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-8 text-center">
-        <p className="text-xs font-medium text-gray-400">No campaign data available</p>
-        <p className="mt-1 text-xs text-gray-600">
+        <p className="text-xs font-medium text-content-secondary">No campaign data available</p>
+        <p className="mt-1 text-xs text-content-muted">
           The matrix will populate when campaigns are detected.
         </p>
       </div>
@@ -182,7 +182,7 @@ export function CampaignTacticMatrix() {
               key={coord}
               className="flex items-end justify-center pb-1 text-center"
             >
-              <span className="font-mono text-[10px] leading-tight text-gray-500">
+              <span className="font-mono text-[10px] leading-tight text-content-muted">
                 {COORD_LABELS[coord] ?? coord}
               </span>
             </div>
@@ -195,7 +195,7 @@ export function CampaignTacticMatrix() {
                 key={`label-${platform}`}
                 className="flex items-center pr-2"
               >
-                <span className="truncate font-mono text-[10px] text-gray-500">
+                <span className="truncate font-mono text-[10px] text-content-muted">
                   {PLATFORM_LABELS[platform] ?? platform}
                 </span>
               </div>
@@ -222,23 +222,23 @@ export function CampaignTacticMatrix() {
       </div>
 
       {/* Compact legend */}
-      <div className="flex items-center gap-3 border-t border-gray-800 pt-2">
-        <span className="text-[9px] uppercase tracking-wider text-gray-600">Intensity</span>
+      <div className="flex items-center gap-3 border-t border-border pt-2">
+        <span className="text-[9px] uppercase tracking-wider text-content-muted">Intensity</span>
         <div className="flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-5 rounded-sm bg-gray-800/30" />
-          <span className="text-[9px] text-gray-600">0</span>
+          <span className="text-[9px] text-content-muted">0</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-5 rounded-sm bg-cyan-500/20" />
-          <span className="text-[9px] text-gray-600">Low</span>
+          <span className="text-[9px] text-content-muted">Low</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-5 rounded-sm bg-amber-500/30" />
-          <span className="text-[9px] text-gray-600">Med</span>
+          <span className="text-[9px] text-content-muted">Med</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-5 rounded-sm bg-red-500/40" />
-          <span className="text-[9px] text-gray-600">High</span>
+          <span className="text-[9px] text-content-muted">High</span>
         </div>
       </div>
     </div>

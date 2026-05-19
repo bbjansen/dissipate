@@ -173,7 +173,7 @@ export function CampaignOverlapChart({ currentCampaign, relatedCampaigns }: Prop
       className="space-y-3"
     >
       <div className="flex items-center justify-end">
-        <span className="text-[10px] text-gray-600">
+        <span className="text-[10px] text-content-muted">
           Bubble size = account count, lines = shared accounts
         </span>
       </div>
@@ -335,9 +335,9 @@ export function CampaignOverlapChart({ currentCampaign, relatedCampaigns }: Prop
       {hoveredPair && (
         <div className="rounded-md bg-gray-800/80 px-3 py-2 text-xs">
           <span className="font-mono text-cyan-300">{hoveredPair.nameA}</span>
-          <span className="mx-2 text-gray-500">&harr;</span>
+          <span className="mx-2 text-content-muted">&harr;</span>
           <span className="font-mono text-cyan-300">{hoveredPair.nameB}</span>
-          <span className="mx-2 text-gray-600">|</span>
+          <span className="mx-2 text-content-muted">|</span>
           <span className="font-semibold text-amber-400">
             {hoveredPair.sharedCount} shared accounts
           </span>

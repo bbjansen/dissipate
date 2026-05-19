@@ -173,13 +173,13 @@ export function NodeContextMenu({ state, actions, onClose }: Props) {
   return (
     <div
       ref={menuRef}
-      className="absolute z-[60] min-w-[220px] rounded-lg border border-gray-700 bg-gray-900 shadow-2xl shadow-black/60"
+      className="absolute z-[60] min-w-[220px] rounded-lg border border-border bg-surface-secondary shadow-2xl shadow-black/60"
       style={{ left: state.x, top: state.y }}
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* Header with node label */}
-      <div className="border-b border-gray-700/50 px-3 py-2">
-        <span className="truncate text-[11px] font-mono text-gray-400">
+      <div className="border-b border-border/50 px-3 py-2">
+        <span className="truncate text-[11px] font-mono text-content-secondary">
           {state.nodeLabel}
         </span>
       </div>
@@ -191,7 +191,7 @@ export function NodeContextMenu({ state, actions, onClose }: Props) {
             return (
               <div
                 key={`sep-${i}`}
-                className="my-1 border-t border-gray-700/50"
+                className="my-1 border-t border-border/50"
               />
             )
           }
@@ -200,9 +200,9 @@ export function NodeContextMenu({ state, actions, onClose }: Props) {
               key={entry.label}
               type="button"
               onClick={entry.onClick}
-              className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-xs text-gray-300 transition-colors hover:bg-gray-800 hover:text-white"
+              className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-xs text-content transition-colors hover:bg-white/[0.04] hover:text-white"
             >
-              <span className="shrink-0 text-gray-500">{entry.icon}</span>
+              <span className="shrink-0 text-content-muted">{entry.icon}</span>
               <span>{entry.label}</span>
             </button>
           )

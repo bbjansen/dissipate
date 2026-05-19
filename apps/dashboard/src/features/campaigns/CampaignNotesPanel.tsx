@@ -26,17 +26,17 @@ function markdownToHtml(md: string): string {
     // Headings
     const h3Match = line.match(/^###\s+(.+)/)
     if (h3Match) {
-      html.push(`<h3 class="text-xs font-semibold text-gray-200 mt-3 mb-1">${inlineFormat(h3Match[1])}</h3>`)
+      html.push(`<h3 class="text-xs font-semibold text-content mt-3 mb-1">${inlineFormat(h3Match[1])}</h3>`)
       continue
     }
     const h2Match = line.match(/^##\s+(.+)/)
     if (h2Match) {
-      html.push(`<h2 class="text-base font-bold text-gray-200 mt-4 mb-1">${inlineFormat(h2Match[1])}</h2>`)
+      html.push(`<h2 class="text-base font-bold text-content mt-4 mb-1">${inlineFormat(h2Match[1])}</h2>`)
       continue
     }
     const h1Match = line.match(/^#\s+(.+)/)
     if (h1Match) {
-      html.push(`<h1 class="text-lg font-bold text-gray-200 mt-4 mb-2">${inlineFormat(h1Match[1])}</h1>`)
+      html.push(`<h1 class="text-lg font-bold text-content mt-4 mb-2">${inlineFormat(h1Match[1])}</h1>`)
       continue
     }
 
@@ -44,7 +44,7 @@ function markdownToHtml(md: string): string {
     const listMatch = line.match(/^\s*-\s+(.+)/)
     if (listMatch) {
       if (!inList) {
-        html.push('<ul class="list-disc list-inside space-y-0.5 text-xs text-gray-300">')
+        html.push('<ul class="list-disc list-inside space-y-0.5 text-xs text-content">')
         inList = true
       }
       html.push(`<li>${inlineFormat(listMatch[1])}</li>`)
@@ -58,7 +58,7 @@ function markdownToHtml(md: string): string {
     }
 
     // Paragraph
-    html.push(`<p class="text-xs text-gray-300 leading-relaxed">${inlineFormat(line)}</p>`)
+    html.push(`<p class="text-xs text-content leading-relaxed">${inlineFormat(line)}</p>`)
   }
 
   if (inList) {
@@ -77,19 +77,19 @@ function inlineFormat(text: string): string {
     .replace(/>/g, '&gt;')
 
   // Inline code
-  result = result.replace(/`([^`]+)`/g, '<code class="rounded bg-gray-800 px-1 py-0.5 text-xs font-mono text-cyan-400">$1</code>')
+  result = result.replace(/`([^`]+)`/g, '<code class="rounded bg-gray-800 px-1 py-0.5 text-xs font-mono text-accent">$1</code>')
 
   // Links [text](url)
   result = result.replace(
     /\[([^\]]+)\]\(([^)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-cyan-400 underline hover:text-cyan-300">$1</a>',
+    '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-accent underline hover:text-cyan-300">$1</a>',
   )
 
   // Bold
-  result = result.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-gray-200">$1</strong>')
+  result = result.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-content">$1</strong>')
 
   // Italic
-  result = result.replace(/\*([^*]+)\*/g, '<em class="italic text-gray-200">$1</em>')
+  result = result.replace(/\*([^*]+)\*/g, '<em class="italic text-content">$1</em>')
 
   return result
 }
@@ -189,7 +189,7 @@ export function CampaignNotesPanel({ campaignId, onNoteSaved }: Props) {
     >
       {/* Header */}
       <div className="flex items-center justify-end">
-        <span className="text-xs text-gray-500">
+        <span className="text-xs text-content-muted">
           {lastSaved ? `Saved ${formatTimestamp(lastSaved)}` : 'Not yet saved'}
         </span>
       </div>
@@ -198,32 +198,32 @@ export function CampaignNotesPanel({ campaignId, onNoteSaved }: Props) {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Editor */}
         <div className="space-y-1.5">
-          <p className="text-[10px] font-medium uppercase tracking-wider text-gray-500">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-content-muted">
             Markdown
           </p>
           <textarea
             value={notes}
             onChange={e => handleChange(e.target.value)}
             placeholder="Write investigation notes in Markdown..."
-            className="h-64 w-full resize-y rounded-md border border-gray-700 bg-gray-800/60 px-3 py-2.5 text-xs text-gray-200 placeholder-gray-600 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 font-mono"
+            className="h-64 w-full resize-y rounded-md border border-border bg-gray-800/60 px-3 py-2.5 text-xs text-content placeholder-gray-600 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 font-mono"
             spellCheck
           />
         </div>
 
         {/* Preview — content is user-authored local notes with HTML entities escaped */}
         <div className="space-y-1.5">
-          <p className="text-[10px] font-medium uppercase tracking-wider text-gray-500">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-content-muted">
             Preview
           </p>
           <div
-            className="h-64 overflow-y-auto rounded-md border border-gray-700 bg-gray-800/30 px-3 py-2.5 space-y-1"
+            className="h-64 overflow-y-auto rounded-md border border-border bg-gray-800/30 px-3 py-2.5 space-y-1"
             dangerouslySetInnerHTML={{ __html: markdownToHtml(notes) }}
           />
         </div>
       </div>
 
       {/* Hint */}
-      <p className="text-[10px] text-gray-600">
+      <p className="text-[10px] text-content-muted">
         Supports **bold**, *italic*, `code`, ## headings, - lists, and [links](url). Auto-saves as you type.
       </p>
     </section>

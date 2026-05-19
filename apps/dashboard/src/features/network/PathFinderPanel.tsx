@@ -89,7 +89,7 @@ function DropdownList({
 }) {
   if (items.length === 0) return null
   return (
-    <ul className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-md border border-gray-700/50 bg-gray-800 shadow-lg">
+    <ul className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-md border border-border/50 bg-gray-800 shadow-lg">
       {items.map((id) => {
         const label = (graph.getNodeAttribute(id, 'label') as string) ?? id
         const platform = (graph.getNodeAttribute(id, 'platform') as string) ?? ''
@@ -103,9 +103,9 @@ function DropdownList({
               }}
               className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors hover:bg-white/[0.04]"
             >
-              <span className="truncate font-mono text-gray-200">{label}</span>
+              <span className="truncate font-mono text-content">{label}</span>
               {platform && (
-                <span className="shrink-0 rounded bg-gray-700/60 px-1.5 py-0.5 text-[10px] uppercase text-gray-400">
+                <span className="shrink-0 rounded bg-gray-700/60 px-1.5 py-0.5 text-[10px] uppercase text-content-secondary">
                   {platform}
                 </span>
               )}
@@ -230,7 +230,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
       <button
         type="button"
         onClick={() => setCollapsed((prev) => !prev)}
-        className="flex w-full items-center gap-2 px-4 py-2.5 text-left transition-colors hover:bg-gray-800/30"
+        className="flex w-full items-center gap-2 px-4 py-2.5 text-left transition-colors hover:bg-white/[0.04]"
       >
         <svg
           width="14"
@@ -241,11 +241,11 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="shrink-0 text-cyan-400"
+          className="shrink-0 text-accent"
         >
           <path d="M3 12h4l3-9 4 18 3-9h4" />
         </svg>
-        <span className="text-xs font-semibold text-gray-200">Path Finder</span>
+        <span className="text-xs font-semibold text-content">Path Finder</span>
         <svg
           width="12"
           height="12"
@@ -255,17 +255,17 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
           strokeWidth="1.5"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className={`ml-auto text-gray-500 transition-transform ${collapsed ? '' : 'rotate-180'}`}
+          className={`ml-auto text-content-muted transition-transform ${collapsed ? '' : 'rotate-180'}`}
         >
           <path d="M3 4.5l3 3 3-3" />
         </svg>
       </button>
 
       {!collapsed && (
-        <div className="space-y-3 border-t border-gray-700/30 px-4 py-3">
+        <div className="space-y-3 border-t border-border/30 px-4 py-3">
           {/* Source input */}
           <div className="relative">
-            <label className="mb-1 block text-[10px] font-medium uppercase tracking-widest text-gray-500">
+            <label className="mb-1 block text-[10px] font-medium uppercase tracking-widest text-content-muted">
               Source account
             </label>
             <input
@@ -279,7 +279,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
               onFocus={() => setSourceFocused(true)}
               onBlur={() => setTimeout(() => setSourceFocused(false), 150)}
               placeholder="Search by pseudonym..."
-              className="w-full rounded-md border border-gray-700/50 bg-gray-800/60 px-3 py-1.5 text-xs text-gray-200 placeholder-gray-600 focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/20"
+              className="w-full rounded-md border border-border/50 bg-gray-800/60 px-3 py-1.5 text-xs text-content placeholder-gray-600 focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/20"
             />
             {sourceId && (
               <span className="absolute right-2 top-[26px] text-[10px] text-emerald-400">
@@ -293,7 +293,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
 
           {/* Target input */}
           <div className="relative">
-            <label className="mb-1 block text-[10px] font-medium uppercase tracking-widest text-gray-500">
+            <label className="mb-1 block text-[10px] font-medium uppercase tracking-widest text-content-muted">
               Target account
             </label>
             <input
@@ -307,7 +307,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
               onFocus={() => setTargetFocused(true)}
               onBlur={() => setTimeout(() => setTargetFocused(false), 150)}
               placeholder="Search by pseudonym..."
-              className="w-full rounded-md border border-gray-700/50 bg-gray-800/60 px-3 py-1.5 text-xs text-gray-200 placeholder-gray-600 focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/20"
+              className="w-full rounded-md border border-border/50 bg-gray-800/60 px-3 py-1.5 text-xs text-content placeholder-gray-600 focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/20"
             />
             {targetId && (
               <span className="absolute right-2 top-[26px] text-[10px] text-emerald-400">
@@ -325,7 +325,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
               type="button"
               onClick={handleFindPath}
               disabled={!sourceId || !targetId}
-              className="flex items-center gap-1.5 rounded-md bg-cyan-600/80 px-3 py-1.5 text-xs font-medium text-white transition-all hover:bg-cyan-500/80 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex items-center gap-1.5 rounded-md bg-cyan-600/80 px-3 py-1.5 text-xs font-medium text-content transition-all hover:bg-cyan-500/80 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <svg
                 width="12"
@@ -346,7 +346,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
               <button
                 type="button"
                 onClick={handleClear}
-                className="flex items-center gap-1 rounded-md border border-gray-700/50 px-3 py-1.5 text-xs text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-gray-200"
+                className="flex items-center gap-1 rounded-md border border-border/50 px-3 py-1.5 text-xs text-content-secondary transition-colors hover:bg-white/[0.04] hover:text-white"
               >
                 <svg
                   width="10"
@@ -377,20 +377,20 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
               {/* Stats row */}
               <div className="flex items-center gap-4">
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-gray-500">Hops</span>
-                  <span className="text-xs font-bold tabular-nums text-cyan-400">
+                  <span className="text-[10px] text-content-muted">Hops</span>
+                  <span className="text-xs font-bold tabular-nums text-accent">
                     {pathResult.hopCount}
                   </span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-gray-500">Total weight</span>
+                  <span className="text-[10px] text-content-muted">Total weight</span>
                   <span className="text-xs font-bold tabular-nums text-amber-400">
                     {pathResult.totalWeight.toFixed(3)}
                   </span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[10px] text-gray-500">Path nodes</span>
-                  <span className="text-xs font-bold tabular-nums text-gray-200">
+                  <span className="text-[10px] text-content-muted">Path nodes</span>
+                  <span className="text-xs font-bold tabular-nums text-content">
                     {pathResult.nodePath.length}
                   </span>
                 </div>
@@ -399,7 +399,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
               {/* Intermediate nodes */}
               {pathResult.intermediateNodes.length > 0 && (
                 <div>
-                  <span className="mb-1 block text-[10px] font-medium uppercase tracking-widest text-gray-500">
+                  <span className="mb-1 block text-[10px] font-medium uppercase tracking-widest text-content-muted">
                     Intermediate nodes
                   </span>
                   <div className="space-y-1">
@@ -408,13 +408,13 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
                         key={node.id}
                         className="flex items-center gap-2 rounded bg-gray-800/40 px-2 py-1"
                       >
-                        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-cyan-500/20 text-[9px] font-bold text-cyan-400">
+                        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-cyan-500/20 text-[9px] font-bold text-accent">
                           {i + 1}
                         </span>
-                        <span className="truncate font-mono text-[11px] text-gray-200">
+                        <span className="truncate font-mono text-[11px] text-content">
                           {node.label}
                         </span>
-                        <span className="ml-auto shrink-0 rounded bg-gray-700/60 px-1.5 py-0.5 text-[10px] uppercase text-gray-400">
+                        <span className="ml-auto shrink-0 rounded bg-gray-700/60 px-1.5 py-0.5 text-[10px] uppercase text-content-secondary">
                           {node.platform}
                         </span>
                       </div>
@@ -425,7 +425,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
 
               {/* Full path chain */}
               <div>
-                <span className="mb-1 block text-[10px] font-medium uppercase tracking-widest text-gray-500">
+                <span className="mb-1 block text-[10px] font-medium uppercase tracking-widest text-content-muted">
                   Full path
                 </span>
                 <div className="flex flex-wrap items-center gap-1 text-[11px]">
@@ -439,7 +439,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
                             width="12"
                             height="8"
                             viewBox="0 0 12 8"
-                            className="shrink-0 text-gray-500"
+                            className="shrink-0 text-content-muted"
                           >
                             <path
                               d="M0 4h9M7 1l3 3-3 3"

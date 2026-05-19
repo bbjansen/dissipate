@@ -20,7 +20,7 @@ const ENTITY_TYPE_STYLE: Record<string, { bg: string; text: string }> = {
   topic:        { bg: 'bg-indigo-900/40',  text: 'text-indigo-300' },
 }
 
-const DEFAULT_TYPE_STYLE = { bg: 'bg-gray-700/40', text: 'text-gray-400' }
+const DEFAULT_TYPE_STYLE = { bg: 'bg-gray-700/40', text: 'text-content-secondary' }
 
 const ENTITY_TYPE_ICON: Record<string, string> = {
   person:       'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
@@ -54,7 +54,7 @@ export function AccountEntityPanel({ accountId }: Props) {
         <p className="text-xs text-red-400">Failed to load entities.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-border bg-gray-800 px-3 py-1 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -68,7 +68,7 @@ export function AccountEntityPanel({ accountId }: Props) {
   return (
     <div className="space-y-1.5">
       {list.length === 0 ? (
-        <p className="py-8 text-center text-xs text-gray-600">No entity mentions extracted yet</p>
+        <p className="py-8 text-center text-xs text-content-muted">No entity mentions extracted yet</p>
       ) : (
         <div className="space-y-1.5">
           {list.map((entity) => {
@@ -89,7 +89,7 @@ export function AccountEntityPanel({ accountId }: Props) {
                 {/* Name + Type */}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="truncate text-xs text-gray-200 group-hover:text-cyan-300 transition-colors">
+                    <span className="truncate text-xs text-content group-hover:text-cyan-300 transition-colors">
                       {entity.name}
                     </span>
                     <span className={clsx('flex-shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-medium', typeStyle.bg, typeStyle.text)}>
@@ -106,7 +106,7 @@ export function AccountEntityPanel({ accountId }: Props) {
                 </div>
 
                 {/* Count */}
-                <span className="flex-shrink-0 font-mono tabular-nums text-xs font-semibold text-gray-400">
+                <span className="flex-shrink-0 font-mono tabular-nums text-xs font-semibold text-content-secondary">
                   {entity.mention_count}
                 </span>
               </button>

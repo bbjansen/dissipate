@@ -118,19 +118,19 @@ export function SelectionPanel({
 
   return (
     <div className="absolute bottom-16 left-1/2 z-30 -translate-x-1/2">
-      <div className="w-[560px] rounded-xl border border-gray-700/40 bg-gray-900/95 shadow-2xl shadow-black/50 backdrop-blur-md">
+      <div className="w-[560px] rounded-xl border border-border/40 bg-gray-800 shadow-2xl shadow-black/50">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-700/30 px-4 py-2.5">
+        <div className="flex items-center justify-between border-b border-border/30 px-4 py-2.5">
           <div className="flex items-center gap-2">
             <span className="inline-flex h-2 w-2 rounded-full bg-cyan-400" />
-            <span className="text-xs font-semibold text-gray-200">
+            <span className="text-xs font-semibold text-content">
               {stats.count} Node{stats.count !== 1 ? 's' : ''} Selected
             </span>
           </div>
           <button
             type="button"
             onClick={onClearSelection}
-            className="rounded p-1 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+            className="rounded p-1 text-content-muted transition-colors hover:bg-gray-800 hover:text-white"
           >
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
               <path d="M3 3l8 8M11 3l-8 8" />
@@ -143,26 +143,26 @@ export function SelectionPanel({
           {/* Stats row */}
           <div className="mb-3 grid grid-cols-4 gap-3">
             <div className="rounded-md bg-white/[0.02] px-2.5 py-2 text-center">
-              <span className="block text-[10px] text-gray-500">Avg Automation</span>
+              <span className="block text-[10px] text-content-muted">Avg Automation</span>
               <span className="text-xs font-bold font-mono tabular-nums text-amber-400">
                 {stats.avgAutomation.toFixed(2)}
               </span>
             </div>
             <div className="rounded-md bg-white/[0.02] px-2.5 py-2 text-center">
-              <span className="block text-[10px] text-gray-500">Avg Coordination</span>
+              <span className="block text-[10px] text-content-muted">Avg Coordination</span>
               <span className="text-xs font-bold font-mono tabular-nums text-red-400">
                 {stats.avgCoordination.toFixed(2)}
               </span>
             </div>
             <div className="rounded-md bg-white/[0.02] px-2.5 py-2 text-center">
-              <span className="block text-[10px] text-gray-500">Observations</span>
-              <span className="text-xs font-bold font-mono tabular-nums text-gray-200">
+              <span className="block text-[10px] text-content-muted">Observations</span>
+              <span className="text-xs font-bold font-mono tabular-nums text-content">
                 {stats.totalObservations.toLocaleString()}
               </span>
             </div>
             <div className="rounded-md bg-white/[0.02] px-2.5 py-2 text-center">
-              <span className="block text-[10px] text-gray-500">Platforms</span>
-              <span className="text-xs font-bold font-mono tabular-nums text-cyan-400">
+              <span className="block text-[10px] text-content-muted">Platforms</span>
+              <span className="text-xs font-bold font-mono tabular-nums text-accent">
                 {stats.platformDistribution.size}
               </span>
             </div>
@@ -171,14 +171,14 @@ export function SelectionPanel({
           {/* Platform distribution */}
           {platformEntries.length > 0 && (
             <div className="mb-3">
-              <span className="mb-1.5 block text-[10px] font-medium uppercase tracking-widest text-gray-500">
+              <span className="mb-1.5 block text-[10px] font-medium uppercase tracking-widest text-content-muted">
                 Platforms
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {platformEntries.map(([platform, count]) => (
                   <span
                     key={platform}
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium text-white"
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium text-content"
                     style={{ backgroundColor: (PLATFORM_COLORS[platform.toLowerCase()] ?? '#6b7280') + '40' }}
                   >
                     <span
@@ -195,17 +195,17 @@ export function SelectionPanel({
           {/* Common edge types between selected */}
           {edgeTypeEntries.length > 0 && (
             <div className="mb-3">
-              <span className="mb-1.5 block text-[10px] font-medium uppercase tracking-widest text-gray-500">
+              <span className="mb-1.5 block text-[10px] font-medium uppercase tracking-widest text-content-muted">
                 Connections Between Selected
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {edgeTypeEntries.map(([edgeType, count]) => (
                   <span
                     key={edgeType}
-                    className="inline-flex items-center gap-1 rounded bg-gray-800/60 px-2 py-0.5 text-[10px] text-gray-300"
+                    className="inline-flex items-center gap-1 rounded bg-gray-800/60 px-2 py-0.5 text-[10px] text-content"
                   >
                     {edgeType}
-                    <span className="font-bold text-cyan-400">{count}</span>
+                    <span className="font-bold text-accent">{count}</span>
                   </span>
                 ))}
               </div>
@@ -213,11 +213,11 @@ export function SelectionPanel({
           )}
 
           {/* Action buttons */}
-          <div className="flex items-center gap-2 border-t border-gray-700/30 pt-3">
+          <div className="flex items-center gap-2 border-t border-border/30 pt-3">
             <button
               type="button"
               onClick={handleViewAllAccounts}
-              className="flex items-center gap-1.5 rounded-md bg-cyan-600/80 px-3 py-1.5 text-[11px] font-medium text-white transition-all hover:bg-cyan-500/80"
+              className="flex items-center gap-1.5 rounded-md bg-cyan-600/80 px-3 py-1.5 text-[11px] font-medium text-content transition-all hover:bg-cyan-500/80"
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
@@ -228,7 +228,7 @@ export function SelectionPanel({
             <button
               type="button"
               onClick={handleCopyIds}
-              className="flex items-center gap-1.5 rounded-md border border-gray-700/50 px-3 py-1.5 text-[11px] font-medium text-gray-300 transition-colors hover:bg-gray-800 hover:text-white"
+              className="flex items-center gap-1.5 rounded-md border border-border/50 px-3 py-1.5 text-[11px] font-medium text-content transition-colors hover:bg-gray-800 hover:text-white"
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="9" y="9" width="13" height="13" rx="2" />
@@ -239,7 +239,7 @@ export function SelectionPanel({
             <button
               type="button"
               onClick={onFindConnections}
-              className="flex items-center gap-1.5 rounded-md border border-gray-700/50 px-3 py-1.5 text-[11px] font-medium text-gray-300 transition-colors hover:bg-gray-800 hover:text-white"
+              className="flex items-center gap-1.5 rounded-md border border-border/50 px-3 py-1.5 text-[11px] font-medium text-content transition-colors hover:bg-gray-800 hover:text-white"
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M8.5 6h7M8.5 6a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM15.5 6a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" />
@@ -250,7 +250,7 @@ export function SelectionPanel({
             <button
               type="button"
               onClick={onClearSelection}
-              className="ml-auto flex items-center gap-1 rounded-md border border-gray-700/50 px-3 py-1.5 text-[11px] text-gray-400 transition-colors hover:bg-gray-800 hover:text-gray-200"
+              className="ml-auto flex items-center gap-1 rounded-md border border-border/50 px-3 py-1.5 text-[11px] text-content-secondary transition-colors hover:bg-gray-800 hover:text-white"
             >
               <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
                 <path d="M2 2l6 6M8 2l-6 6" />

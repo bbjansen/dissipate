@@ -19,7 +19,7 @@ const OBS_TYPE_CONFIG: Record<string, { bg: string; text: string; dot: string; i
   mention: { bg: 'bg-cyan-900/40',   text: 'text-cyan-300',   dot: 'bg-cyan-400',   icon: 'M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207' },
 }
 
-const DEFAULT_OBS_CONFIG = { bg: 'bg-gray-800/40', text: 'text-gray-300', dot: 'bg-gray-500', icon: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' }
+const DEFAULT_OBS_CONFIG = { bg: 'bg-gray-800/40', text: 'text-content', dot: 'bg-gray-500', icon: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' }
 
 export function AccountObservationTimeline({ accountId }: Props) {
   const { data, isLoading, isError, refetch } = useAccountObservations(accountId)
@@ -35,7 +35,7 @@ export function AccountObservationTimeline({ accountId }: Props) {
         <p className="text-xs text-red-400">Failed to load observations.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-border bg-gray-800 px-3 py-1 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -48,7 +48,7 @@ export function AccountObservationTimeline({ accountId }: Props) {
   return (
     <div className="space-y-2">
       {observations.length === 0 ? (
-        <p className="py-8 text-center text-xs text-gray-600">No observations recorded.</p>
+        <p className="py-8 text-center text-xs text-content-muted">No observations recorded.</p>
       ) : (
         <div className="relative space-y-2">
           {/* Timeline line */}
@@ -91,7 +91,7 @@ export function AccountObservationTimeline({ accountId }: Props) {
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <div className="flex items-center gap-3 text-[10px] text-gray-600">
+                      <div className="flex items-center gap-3 text-[10px] text-content-muted">
                         {(obs.likes ?? 0) > 0 && (
                           <span className="flex items-center gap-0.5">
                             <svg className="h-3 w-3 text-pink-500/60" fill="currentColor" viewBox="0 0 20 20">
@@ -117,12 +117,12 @@ export function AccountObservationTimeline({ accountId }: Props) {
                           </span>
                         )}
                       </div>
-                      <span className="whitespace-nowrap text-[10px] text-gray-600">
+                      <span className="whitespace-nowrap text-[10px] text-content-muted">
                         {formatRelativeTime(obs.observed_at)}
                       </span>
                       {hasContent && (
                         <svg
-                          className={clsx('h-3 w-3 text-gray-600 transition-transform', isExpanded && 'rotate-180')}
+                          className={clsx('h-3 w-3 text-content-muted transition-transform', isExpanded && 'rotate-180')}
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
@@ -136,14 +136,14 @@ export function AccountObservationTimeline({ accountId }: Props) {
 
                   {/* Content preview -- always visible as a single truncated line */}
                   {!isExpanded && hasContent && (
-                    <p className="mt-1.5 line-clamp-1 text-xs text-gray-500">{obs.text_excerpt}</p>
+                    <p className="mt-1.5 line-clamp-1 text-xs text-content-muted">{obs.text_excerpt}</p>
                   )}
 
                   {/* Expanded content */}
                   {isExpanded && hasContent && (
-                    <div className="mt-3 border-t border-gray-700/50 pt-3">
-                      <p className="text-xs leading-relaxed text-gray-300">{obs.text_excerpt}</p>
-                      <div className="mt-2 flex gap-4 text-xs text-gray-500">
+                    <div className="mt-3 border-t border-border/50 pt-3">
+                      <p className="text-xs leading-relaxed text-content">{obs.text_excerpt}</p>
+                      <div className="mt-2 flex gap-4 text-xs text-content-muted">
                         <span>Likes: {(obs.likes ?? 0).toLocaleString()}</span>
                         <span>Reposts: {(obs.reposts ?? 0).toLocaleString()}</span>
                         <span>Replies: {(obs.replies ?? 0).toLocaleString()}</span>

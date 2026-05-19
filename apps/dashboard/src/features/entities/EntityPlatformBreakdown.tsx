@@ -106,11 +106,11 @@ export function EntityPlatformBreakdown({ accounts }: Props) {
                 className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                 style={{ backgroundColor: entry.color }}
               />
-              <span className="flex-1 text-xs text-gray-300">{entry.name}</span>
-              <span className="font-mono text-xs font-medium text-gray-400">
+              <span className="flex-1 text-xs text-content">{entry.name}</span>
+              <span className="font-mono text-xs font-medium text-content-secondary">
                 {entry.value}
               </span>
-              <span className="text-[10px] text-gray-600">
+              <span className="text-[10px] text-content-muted">
                 ({((entry.value / total) * 100).toFixed(0)}%)
               </span>
             </div>

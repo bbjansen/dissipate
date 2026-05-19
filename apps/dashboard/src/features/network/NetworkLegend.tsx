@@ -35,7 +35,7 @@ export function NetworkLegend() {
   return (
     <div className="px-3 py-2.5">
       {/* Node Colors section */}
-      <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-gray-500">
+      <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-content-muted">
         Node Colors
       </h3>
       <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1">
@@ -45,7 +45,7 @@ export function NetworkLegend() {
               className="legend-pulse-dot inline-block h-2 w-2 shrink-0 rounded-full"
               style={{ backgroundColor: color }}
             />
-            <span className="text-[11px] leading-tight text-gray-400">
+            <span className="text-[11px] leading-tight text-content-secondary">
               {label}
             </span>
           </div>
@@ -53,19 +53,19 @@ export function NetworkLegend() {
       </div>
 
       {/* Node Size explanation */}
-      <div className="mb-3 flex items-center gap-2 border-t border-gray-700/20 pt-2">
+      <div className="mb-3 flex items-center gap-2 border-t border-border/20 pt-2">
         <div className="flex items-center gap-1">
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-gray-500" />
           <span className="inline-block h-2.5 w-2.5 rounded-full bg-gray-500" />
           <span className="inline-block h-4 w-4 rounded-full bg-gray-500" />
         </div>
-        <span className="text-[10px] leading-tight text-gray-500">
+        <span className="text-[10px] leading-tight text-content-muted">
           Size = coordination score + observations + connections
         </span>
       </div>
 
       {/* Edge Types section */}
-      <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-gray-500">
+      <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-content-muted">
         Edge Types
       </h3>
       <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1">
@@ -83,7 +83,7 @@ export function NetworkLegend() {
                 strokeLinecap="round"
               />
             </svg>
-            <span className="text-[11px] leading-tight text-gray-400">
+            <span className="text-[11px] leading-tight text-content-secondary">
               {EDGE_LABEL_MAP[type]}
             </span>
           </div>
@@ -91,7 +91,7 @@ export function NetworkLegend() {
       </div>
 
       {/* Edge Thickness preview */}
-      <h3 className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-gray-500">
+      <h3 className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-content-muted">
         Edge Strength
       </h3>
       <div className="flex items-center gap-3">
@@ -99,19 +99,19 @@ export function NetworkLegend() {
           <svg width="24" height="6" className="shrink-0">
             <line x1="0" y1="3" x2="24" y2="3" stroke="#6b7280" strokeWidth={1} strokeLinecap="round" />
           </svg>
-          <span className="text-[10px] text-gray-500">Weak</span>
+          <span className="text-[10px] text-content-muted">Weak</span>
         </div>
         <div className="flex items-center gap-1.5">
           <svg width="24" height="6" className="shrink-0">
             <line x1="0" y1="3" x2="24" y2="3" stroke="#9ca3af" strokeWidth={2.5} strokeLinecap="round" />
           </svg>
-          <span className="text-[10px] text-gray-500">Medium</span>
+          <span className="text-[10px] text-content-muted">Medium</span>
         </div>
         <div className="flex items-center gap-1.5">
           <svg width="24" height="6" className="shrink-0">
             <line x1="0" y1="3" x2="24" y2="3" stroke="#d1d5db" strokeWidth={4.5} strokeLinecap="round" />
           </svg>
-          <span className="text-[10px] text-gray-500">Strong</span>
+          <span className="text-[10px] text-content-muted">Strong</span>
         </div>
       </div>
 

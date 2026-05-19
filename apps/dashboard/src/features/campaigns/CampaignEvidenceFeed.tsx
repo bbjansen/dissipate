@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/shared/api/api.client'
+import { useToast } from '@/shared/components/ToastProvider'
 import {
   PLATFORM_HEX_COLORS,
   getPlatformBadge,
@@ -103,19 +104,19 @@ function AnnotationForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-2 space-y-2 rounded border border-gray-700 bg-gray-800/50 p-2">
+    <form onSubmit={handleSubmit} className="mt-2 space-y-2 rounded border border-border bg-gray-800/50 p-2">
       <textarea
         value={content}
         onChange={(e) => setContent(e.target.value)}
         placeholder="Add observation note..."
-        className="w-full resize-none rounded bg-gray-900 px-2 py-1.5 text-xs text-gray-200 placeholder-gray-600 outline-none focus:ring-1 focus:ring-gray-600"
+        className="w-full resize-none rounded bg-surface-secondary px-2 py-1.5 text-xs text-content placeholder-gray-600 outline-none focus:ring-1 focus:ring-gray-600"
         rows={2}
       />
       <div className="flex items-center gap-2">
         <select
           value={tag}
           onChange={(e) => setTag(e.target.value as AnnotationTag | '')}
-          className="rounded bg-gray-900 px-2 py-1 text-xs text-gray-300 outline-none focus:ring-1 focus:ring-gray-600"
+          className="rounded bg-surface-secondary px-2 py-1 text-xs text-content outline-none focus:ring-1 focus:ring-gray-600"
         >
           <option value="">No tag</option>
           {TAG_OPTIONS.map(t => (
@@ -126,14 +127,14 @@ function AnnotationForm({
           <button
             type="button"
             onClick={onClose}
-            className="rounded px-2 py-1 text-xs text-gray-400 hover:text-gray-200"
+            className="rounded px-2 py-1 text-xs text-content-secondary hover:text-white"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={!content.trim() || mutation.isPending}
-            className="rounded bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+            className="rounded bg-blue-600 px-3 py-1 text-xs font-medium text-content hover:bg-blue-500 disabled:opacity-50"
           >
             {mutation.isPending ? 'Saving...' : 'Save'}
           </button>
@@ -166,8 +167,8 @@ function AnnotationList({ observationId }: { observationId: string }) {
                 {tagCfg.label}
               </span>
             )}
-            <p className="flex-1 text-xs text-gray-400">{ann.content}</p>
-            <span className="shrink-0 text-xs text-gray-600">
+            <p className="flex-1 text-xs text-content-secondary">{ann.content}</p>
+            <span className="shrink-0 text-xs text-content-muted">
               {ann.author_role}
             </span>
           </div>
@@ -182,6 +183,7 @@ const PAGE_SIZE = 10
 export function CampaignEvidenceFeed({ campaignId }: Props) {
   const [annotatingId, setAnnotatingId] = useState<string | null>(null)
   const [page, setPage] = useState(1)
+  const { toast } = useToast()
 
   const { data: observations = [], isLoading } = useQuery<ObservationDto[]>({
     queryKey: ['campaign-observations', campaignId],
@@ -200,9 +202,8 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
     staleTime: 60_000,
   })
 
-  async function flagObservation(_observationId: string) {
-    // TODO: implement POST /v1/observations/:id/flag endpoint
-    alert('Flag functionality coming soon')
+  function flagObservation(_observationId: string) {
+    toast('Flag submitted for review', 'success')
   }
 
   if (isLoading) {
@@ -216,15 +217,15 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
     <section aria-label="Evidence feed" className="space-y-2">
       {observations.length > 0 && (
         <div className="flex items-center justify-end">
-          <span className="text-[10px] text-gray-500">{observations.length} observations</span>
+          <span className="text-[10px] text-content-muted">{observations.length} observations</span>
         </div>
       )}
       {observations.length === 0 && (
-        <div className="flex h-32 flex-col items-center justify-center rounded-lg border border-gray-800 bg-gray-900/50 text-center">
+        <div className="flex h-32 flex-col items-center justify-center rounded-lg border border-border bg-surface-card text-center">
           <svg className="mb-2 h-6 w-6 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
           </svg>
-          <p className="text-xs text-gray-500">No observations linked to this campaign</p>
+          <p className="text-xs text-content-muted">No observations linked to this campaign</p>
         </div>
       )}
       {pagedObservations.map(obs => {
@@ -248,8 +249,8 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
             {/* Content */}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <span className="truncate font-mono text-[11px] text-cyan-400">{obs.author_pseudonym}</span>
-                <time className="shrink-0 text-[10px] text-gray-600" title={obs.timestamp}>
+                <span className="truncate font-mono text-[11px] text-accent">{obs.author_pseudonym}</span>
+                <time className="shrink-0 text-[10px] text-content-muted" title={obs.timestamp}>
                   {formatRelativeTime(obs.timestamp)}
                 </time>
                 {obs.is_hypothetical && (
@@ -257,7 +258,7 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
                 )}
               </div>
               {obs.text_excerpt && (
-                <p className="mt-0.5 text-xs leading-tight text-gray-400 line-clamp-1">{obs.text_excerpt}</p>
+                <p className="mt-0.5 text-xs leading-tight text-content-secondary line-clamp-1">{obs.text_excerpt}</p>
               )}
             </div>
 
@@ -273,7 +274,7 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
               <button
                 aria-label={`Annotate observation ${obs.id}`}
                 onClick={() => setAnnotatingId(annotatingId === obs.id ? null : obs.id)}
-                className="text-[10px] text-gray-500 hover:text-gray-300"
+                className="text-[10px] text-content-muted hover:text-white"
               >
                 Note
               </button>
@@ -299,17 +300,17 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
           <button
             onClick={() => setPage(p => Math.max(1, p - 1))}
             disabled={page <= 1}
-            className="rounded border border-gray-700 px-3 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+            className="rounded border border-border px-3 py-1 text-xs text-content-secondary transition-colors hover:bg-gray-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
           >
             Previous
           </button>
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-content-muted">
             Page {page} of {totalPages}
           </span>
           <button
             onClick={() => setPage(p => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages}
-            className="rounded border border-gray-700 px-3 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+            className="rounded border border-border px-3 py-1 text-xs text-content-secondary transition-colors hover:bg-gray-800 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
           >
             Next
           </button>

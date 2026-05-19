@@ -44,31 +44,31 @@ function CustomTooltip({
 }) {
   if (!active || !payload?.length) return null
   const d = payload[0].payload
-  const badge = PLATFORM_BADGES[d.platform] ?? { bg: 'bg-gray-800', text: 'text-gray-300', dot: 'bg-gray-500' }
+  const badge = PLATFORM_BADGES[d.platform] ?? { bg: 'bg-gray-800', text: 'text-content', dot: 'bg-gray-500' }
 
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-xs shadow-xl backdrop-blur-sm">
-      <p className="mb-1.5 text-xs font-medium text-gray-200">{d.pseudonym}</p>
+    <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 text-xs shadow-xl">
+      <p className="mb-1.5 text-xs font-medium text-content">{d.pseudonym}</p>
       <div className="space-y-1 text-xs">
         <div className="flex items-center gap-2">
           <span className={`inline-block h-2 w-2 rounded-full ${badge.dot}`} />
-          <span className="text-gray-400">Platform:</span>
-          <span className="text-gray-200">{d.platform.replace(/_/g, ' ')}</span>
+          <span className="text-content-secondary">Platform:</span>
+          <span className="text-content">{d.platform.replace(/_/g, ' ')}</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="inline-block h-2 w-2 rounded-full bg-red-400" />
-          <span className="text-gray-400">Automation:</span>
+          <span className="text-content-secondary">Automation:</span>
           <span className="font-mono tabular-nums font-medium text-red-300">{(d.automation_score * 100).toFixed(0)}%</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="inline-block h-2 w-2 rounded-full bg-cyan-400" />
-          <span className="text-gray-400">Coordination:</span>
+          <span className="text-content-secondary">Coordination:</span>
           <span className="font-mono tabular-nums font-medium text-cyan-300">{(d.coordination_score * 100).toFixed(0)}%</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="inline-block h-2 w-2 rounded-full bg-gray-500" />
-          <span className="text-gray-400">Observations:</span>
-          <span className="font-mono tabular-nums text-gray-200">{d.observation_count.toLocaleString()}</span>
+          <span className="text-content-secondary">Observations:</span>
+          <span className="font-mono tabular-nums text-content">{d.observation_count.toLocaleString()}</span>
         </div>
       </div>
     </div>
@@ -115,11 +115,11 @@ export function AccountScatterPlot({ accounts }: Props) {
 
   if (accounts.length === 0) {
     return (
-      <div className="flex h-[400px] flex-col items-center justify-center rounded-lg border border-dashed border-gray-800 text-center">
+      <div className="flex h-[400px] flex-col items-center justify-center rounded-lg border border-dashed border-border text-center">
         <svg className="mb-2 h-8 w-8 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5" />
         </svg>
-        <p className="text-xs text-gray-500">No account data to display</p>
+        <p className="text-xs text-content-muted">No account data to display</p>
       </div>
     )
   }
@@ -130,7 +130,7 @@ export function AccountScatterPlot({ accounts }: Props) {
       className="h-full w-full"
     >
       {/* Platform legend */}
-      <div className="mb-2 flex flex-wrap items-center gap-3 px-2 text-[10px] text-gray-500">
+      <div className="mb-2 flex flex-wrap items-center gap-3 px-2 text-[10px] text-content-muted">
         {Object.entries(platformGroups).map(([platform, points]) => (
           <span key={platform} className="flex items-center gap-1">
             <span
@@ -188,22 +188,22 @@ export function AccountScatterPlot({ accounts }: Props) {
           <ReferenceArea
             x1={0.02} x2={0.22} y1={0.02} y2={0.08}
             fill="transparent"
-            label={{ value: 'Low Risk', fill: '#22c55e', fontSize: 10, fontWeight: 600 }}
+            label={{ value: 'Low Risk', fill: '#22c55e', fontSize: 9, fontWeight: 600 }}
           />
           <ReferenceArea
             x1={0.6} x2={0.85} y1={0.02} y2={0.08}
             fill="transparent"
-            label={{ value: 'Automated', fill: '#f59e0b', fontSize: 10, fontWeight: 600 }}
+            label={{ value: 'Automated', fill: '#f59e0b', fontSize: 9, fontWeight: 600 }}
           />
           <ReferenceArea
             x1={0.02} x2={0.25} y1={0.92} y2={0.98}
             fill="transparent"
-            label={{ value: 'Coordinated', fill: '#3b82f6', fontSize: 10, fontWeight: 600 }}
+            label={{ value: 'Coordinated', fill: '#3b82f6', fontSize: 9, fontWeight: 600 }}
           />
           <ReferenceArea
             x1={0.6} x2={0.88} y1={0.92} y2={0.98}
             fill="transparent"
-            label={{ value: 'Bot Network', fill: '#ef4444', fontSize: 10, fontWeight: 600 }}
+            label={{ value: 'Bot Network', fill: '#ef4444', fontSize: 9, fontWeight: 600 }}
           />
 
           {/* Render a Scatter series per platform for proper coloring */}

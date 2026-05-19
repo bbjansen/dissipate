@@ -1,6 +1,7 @@
 'use client'
 
 import clsx from 'clsx'
+import { PieChart, Pie, Cell } from 'recharts'
 import { useAlerts } from './hooks/useAlerts'
 
 const SEVERITY_CARDS = [
@@ -50,6 +51,34 @@ const SEVERITY_CARDS = [
     badge: 'bg-[#6b7280]/20 text-[#6b7280]',
   },
 ] as const
+
+function SeverityDonut({ count, total, color }: { count: number; total: number; color: string }) {
+  const fraction = total > 0 ? count / total : 0
+  const data = [
+    { name: 'value', v: fraction },
+    { name: 'rest', v: 1 - fraction },
+  ]
+  return (
+    <PieChart width={40} height={40}>
+      <Pie
+        data={data}
+        cx={20}
+        cy={20}
+        innerRadius={14}
+        outerRadius={18}
+        dataKey="v"
+        startAngle={90}
+        endAngle={-270}
+        stroke="none"
+        isAnimationActive
+        animationDuration={800}
+      >
+        <Cell fill={color} />
+        <Cell fill="#1f2937" />
+      </Pie>
+    </PieChart>
+  )
+}
 
 function stableSince(hoursAgo: number): string {
   // Round to the nearest 5 minutes to keep the query key stable across renders
@@ -102,7 +131,7 @@ export function AlertStats() {
               <p className="mt-2 text-xs font-bold font-mono tabular-nums text-gray-700 animate-pulse">
                 &mdash;
               </p>
-              <p className="text-[10px] text-gray-500 mt-1">Last 24h</p>
+              <p className="text-[10px] text-content-muted mt-1">Last 24h</p>
             </div>
           ))}
         </div>
@@ -152,17 +181,20 @@ export function AlertStats() {
                   </span>
                 )}
               </div>
-              <p className={clsx('mt-2 text-xs font-bold font-mono tabular-nums', count != null ? s.text : 'text-gray-600')}>
-                {count != null ? count : 0}
-              </p>
-              <p className="text-[10px] text-gray-500 mt-1">Last 24h</p>
+              <div className="mt-2 flex items-center gap-1.5">
+                <SeverityDonut count={count ?? 0} total={totalAlerts} color={s.color} />
+                <p className={clsx('text-xs font-bold font-mono tabular-nums', count != null ? s.text : 'text-content-muted')}>
+                  {count != null ? count : 0}
+                </p>
+              </div>
+              <p className="text-[10px] text-content-muted mt-1">Last 24h</p>
             </div>
           )
         })}
       </div>
       <div className="flex items-center justify-between">
-        <p className="text-xs text-gray-500">
-          <span className="font-medium text-gray-400 tabular-nums">{hasData ? totalAlerts : '\u2014'}</span> total alerts in the last 24 hours
+        <p className="text-xs text-content-muted">
+          <span className="font-medium text-content-secondary tabular-nums">{hasData ? totalAlerts : '\u2014'}</span> total alerts in the last 24 hours
         </p>
       </div>
     </div>

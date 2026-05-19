@@ -331,15 +331,15 @@ export function EntityGraphInner({ data }: Props) {
           strokeWidth="1"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="text-gray-600"
+          className="text-content-muted"
         >
           <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2" />
           <line x1="12" y1="22" x2="12" y2="15.5" />
           <polyline points="22 8.5 12 15.5 2 8.5" />
         </svg>
         <div className="text-center">
-          <p className="text-sm font-medium text-gray-400">No entity data available</p>
-          <p className="mt-1 text-xs text-gray-600">
+          <p className="text-xs font-medium text-content-secondary">No entity data available</p>
+          <p className="mt-1 text-xs text-content-muted">
             Adjust filters to surface entity relationships
           </p>
         </div>
@@ -359,8 +359,8 @@ export function EntityGraphInner({ data }: Props) {
 
       {/* Legend */}
       <div className="pointer-events-none absolute bottom-3 right-3">
-        <div className="rounded-lg border border-gray-700/20 bg-gray-900/70 px-3 py-2 backdrop-blur-sm">
-          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-gray-500">
+        <div className="rounded-lg border border-border/20 bg-surface-card px-3 py-2 backdrop-blur-sm">
+          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-content-muted">
             Entity Types
           </p>
           <div className="grid grid-cols-2 gap-x-4 gap-y-1">
@@ -370,7 +370,7 @@ export function EntityGraphInner({ data }: Props) {
                   className="inline-block h-2 w-2 rounded-full"
                   style={{ backgroundColor: color }}
                 />
-                <span className="text-[10px] text-gray-400 capitalize">
+                <span className="text-[10px] text-content-secondary capitalize">
                   {type.replace(/_/g, ' ')}
                 </span>
               </div>
@@ -381,18 +381,18 @@ export function EntityGraphInner({ data }: Props) {
 
       {/* Zoom hint */}
       <div className="pointer-events-none absolute bottom-3 left-3">
-        <div className="flex items-center gap-3 rounded-lg border border-gray-700/20 bg-gray-900/50 px-3 py-1.5 backdrop-blur-sm">
-          <span className="flex items-center gap-1 text-[10px] text-gray-500">
-            <kbd className="rounded border border-gray-700/40 bg-gray-800/60 px-1 py-0.5 font-mono text-[9px] text-gray-400">
+        <div className="flex items-center gap-3 rounded-lg border border-border/20 bg-surface-card px-3 py-1.5 backdrop-blur-sm">
+          <span className="flex items-center gap-1 text-[10px] text-content-muted">
+            <kbd className="rounded border border-border/40 bg-gray-800/60 px-1 py-0.5 font-mono text-[9px] text-content-secondary">
               +
             </kbd>
-            <kbd className="rounded border border-gray-700/40 bg-gray-800/60 px-1 py-0.5 font-mono text-[9px] text-gray-400">
+            <kbd className="rounded border border-border/40 bg-gray-800/60 px-1 py-0.5 font-mono text-[9px] text-content-secondary">
               -
             </kbd>
             zoom
           </span>
-          <span className="text-[10px] text-gray-600">|</span>
-          <span className="text-[10px] text-gray-500">click entity to inspect</span>
+          <span className="text-[10px] text-content-muted">|</span>
+          <span className="text-[10px] text-content-muted">click entity to inspect</span>
         </div>
       </div>
 
@@ -406,25 +406,25 @@ export function EntityGraphInner({ data }: Props) {
             transform: 'translate(-50%, -100%)',
           }}
         >
-          <div className="w-48 rounded-lg border border-gray-700/40 bg-gray-900/95 p-3 shadow-2xl shadow-black/40 backdrop-blur-md">
+          <div className="w-48 rounded-lg border border-border/40 bg-gray-800 p-3 shadow-2xl shadow-black/40">
             <div className="mb-2 flex items-center gap-2">
               <span
-                className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+                className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-content"
                 style={{ backgroundColor: typeBadgeColor }}
               >
                 {tooltip.type.replace(/_/g, ' ')}
               </span>
             </div>
-            <p className="mb-2 truncate text-xs font-medium text-gray-200">
+            <p className="mb-2 truncate text-xs font-medium text-content">
               {tooltip.name}
             </p>
-            <div className="flex items-center justify-between border-t border-gray-700/30 pt-2">
-              <span className="text-[10px] text-gray-500">Mentions</span>
-              <span className="text-xs font-semibold tabular-nums text-cyan-400">
+            <div className="flex items-center justify-between border-t border-border/30 pt-2">
+              <span className="text-[10px] text-content-muted">Mentions</span>
+              <span className="text-xs font-semibold font-mono tabular-nums text-accent">
                 {tooltip.mentionCount.toLocaleString()}
               </span>
             </div>
-            <div className="mt-1.5 border-t border-gray-700/20 pt-1.5 text-center text-[10px] text-gray-600">
+            <div className="mt-1.5 border-t border-border/20 pt-1.5 text-center text-[10px] text-content-muted">
               Click to view details
             </div>
           </div>

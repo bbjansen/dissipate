@@ -35,7 +35,7 @@ const CLASSIFICATION_STYLE: Record<Classification, { bg: string; text: string; d
 const SEVERITY_COLOR: Record<Indicator['severity'], string> = {
   high:   'text-red-400',
   medium: 'text-amber-400',
-  low:    'text-gray-400',
+  low:    'text-content-secondary',
 }
 
 const SEVERITY_DOT: Record<Indicator['severity'], string> = {
@@ -131,7 +131,7 @@ export function AccountThreatProfile({ account }: Props) {
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className={clsx('flex items-center gap-2 rounded-lg px-3 py-2', classStyle.bg)}>
           <span className={clsx('h-2 w-2 rounded-full', classStyle.dot)} />
-          <span className={clsx('text-sm font-bold', classStyle.text)}>{profile.classification}</span>
+          <span className={clsx('text-xs font-bold', classStyle.text)}>{profile.classification}</span>
         </div>
         <span className={clsx('rounded-lg border px-3 py-1.5 text-xs font-bold tracking-wider', riskStyle.bg, riskStyle.text)}>
           {profile.riskLevel} RISK
@@ -141,7 +141,7 @@ export function AccountThreatProfile({ account }: Props) {
       {/* Behavioral Indicators */}
       {profile.indicators.length > 0 ? (
         <div className="space-y-2">
-          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Behavioral Indicators</h4>
+          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-content-muted">Behavioral Indicators</h4>
           {profile.indicators.map((indicator, idx) => (
             <div
               key={idx}
@@ -156,7 +156,7 @@ export function AccountThreatProfile({ account }: Props) {
           ))}
         </div>
       ) : (
-        <p className="text-xs text-gray-600">No behavioral indicators triggered.</p>
+        <p className="text-xs text-content-muted">No behavioral indicators triggered.</p>
       )}
     </div>
   )
