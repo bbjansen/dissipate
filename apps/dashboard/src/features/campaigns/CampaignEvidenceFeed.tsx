@@ -236,73 +236,59 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
         return (
           <div
             key={obs.id}
-            className="rounded-lg border-l-4 bg-gray-900 p-3 space-y-1.5"
+            className="flex items-start gap-2 rounded-md border-l-2 bg-gray-900/60 px-2.5 py-1.5"
             style={{ borderLeftColor: borderColor }}
           >
-            {/* Header row: author, platform badge, timestamp */}
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs text-blue-300">{obs.author_pseudonym}</span>
-              <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${badge.bg} ${badge.text}`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
-                {platformLabel}
-              </span>
-              <time className="ml-auto shrink-0 text-xs text-gray-500" title={obs.timestamp}>
-                {formatRelativeTime(obs.timestamp)}
-              </time>
-              {obs.is_hypothetical && (
-                <span className="rounded bg-yellow-900 px-1.5 py-0.5 text-xs font-bold text-yellow-300">
-                  [HYPOTHETICAL MATCH]
-                </span>
+            {/* Platform dot */}
+            <span className={`mt-1 inline-flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-[9px] font-bold uppercase ${badge.bg} ${badge.text}`}>
+              <span className={`h-1 w-1 rounded-full ${badge.dot}`} />
+              {platformLabel}
+            </span>
+
+            {/* Content */}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <span className="truncate font-mono text-[11px] text-cyan-400">{obs.author_pseudonym}</span>
+                <time className="shrink-0 text-[10px] text-gray-600" title={obs.timestamp}>
+                  {formatRelativeTime(obs.timestamp)}
+                </time>
+                {obs.is_hypothetical && (
+                  <span className="rounded bg-yellow-900/60 px-1 py-0.5 text-[9px] font-bold text-yellow-400">HYP</span>
+                )}
+              </div>
+              {obs.text_excerpt && (
+                <p className="mt-0.5 text-xs leading-tight text-gray-400 line-clamp-1">{obs.text_excerpt}</p>
               )}
             </div>
 
-            {/* Text excerpt (truncated to 2 lines) */}
-            {obs.text_excerpt && (
-              <p className="text-sm leading-snug text-gray-300 line-clamp-2">
-                {obs.text_excerpt}
-              </p>
-            )}
-
-            {/* Coordination signals */}
-            <div className="flex flex-wrap gap-1">
-              {obs.coordination_signals.map(sig => (
-                <span key={sig} className="rounded bg-gray-800 px-1.5 py-0.5 text-xs text-gray-400">
-                  {sig}
-                </span>
-              ))}
-            </div>
-
             {/* Actions */}
-            <div className="flex items-center gap-3 pt-0.5">
+            <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
               <button
-                aria-label={`Flag observation ${obs.id} as false positive`}
+                aria-label={`Flag observation ${obs.id}`}
                 onClick={() => flagObservation(obs.id)}
-                className="text-xs text-red-400 hover:text-red-300"
+                className="text-[10px] text-red-500/60 hover:text-red-400"
               >
-                Flag as false positive
+                Flag
               </button>
               <button
                 aria-label={`Annotate observation ${obs.id}`}
                 onClick={() => setAnnotatingId(annotatingId === obs.id ? null : obs.id)}
-                className="flex items-center gap-1 text-xs text-gray-400 hover:text-gray-200"
+                className="text-[10px] text-gray-500 hover:text-gray-300"
               >
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
-                </svg>
-                Annotate
+                Note
               </button>
             </div>
 
-            {/* Inline annotation form */}
+            {/* Inline annotation form (expands below) */}
             {annotatingId === obs.id && (
-              <AnnotationForm
-                observationId={obs.id}
-                campaignId={campaignId}
-                onClose={() => setAnnotatingId(null)}
-              />
+              <div className="mt-1">
+                <AnnotationForm
+                  observationId={obs.id}
+                  campaignId={campaignId}
+                  onClose={() => setAnnotatingId(null)}
+                />
+              </div>
             )}
-
-            {/* Existing annotations */}
             <AnnotationList observationId={obs.id} />
           </div>
         )
