@@ -35,6 +35,12 @@ export interface WorkspaceConfig {
   defaultPreset: string
   /** Back navigation link (shows ← arrow before title) */
   backHref?: string
+  /** @deprecated Pass as prop on DockviewWorkspace instead */
+  stats?: React.ReactNode
+  /** @deprecated Pass as prop on DockviewWorkspace instead */
+  actions?: React.ReactNode
+  /** @deprecated Pass as prop on DockviewWorkspace instead */
+  banner?: React.ReactNode
 }
 
 // ---------------------------------------------------------------------------
