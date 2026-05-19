@@ -14,6 +14,7 @@ interface Props {
   sort: string
   order: 'asc' | 'desc'
   onSortChange: (col: string) => void
+  onResetSearch?: () => void
 }
 
 const COLUMNS = [
@@ -53,6 +54,7 @@ export function EntityTable({
   sort,
   order,
   onSortChange,
+  onResetSearch,
 }: Props) {
   const router = useRouter()
 
@@ -134,8 +136,16 @@ export function EntityTable({
 
             {entities.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-12 text-center text-sm text-gray-600">
-                  No entities match the current filters.
+                <td colSpan={5} className="px-4 py-12 text-center">
+                  <p className="text-sm text-gray-600">No entities match the current filters.</p>
+                  {onResetSearch && (
+                    <button
+                      onClick={onResetSearch}
+                      className="mt-3 rounded-lg border border-gray-700 bg-gray-800 px-4 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+                    >
+                      Reset search
+                    </button>
+                  )}
                 </td>
               </tr>
             )}

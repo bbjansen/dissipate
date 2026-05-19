@@ -12,6 +12,7 @@ interface AlertFeedProps {
   isLoading: boolean
   onAcknowledge?: (id: string) => void
   onDismiss?: (id: string) => void
+  onClearFilters?: () => void
 }
 
 /* ---------- Color language ---------- */
@@ -93,7 +94,7 @@ function LoadingSkeleton() {
 
 /* ---------- Empty State ---------- */
 
-function EmptyState() {
+function EmptyState({ onClearFilters }: { onClearFilters?: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center py-20 px-4">
       {/* Shield with checkmark */}
@@ -113,6 +114,14 @@ function EmptyState() {
       <p className="text-xs text-gray-500 mt-1.5 text-center max-w-xs">
         No alerts match the current filters. The monitored environment is operating within expected parameters.
       </p>
+      {onClearFilters && (
+        <button
+          onClick={onClearFilters}
+          className="mt-4 rounded-lg border border-gray-700 bg-gray-800 px-4 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+        >
+          Clear filters
+        </button>
+      )}
     </div>
   )
 }
@@ -335,9 +344,9 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
 
 /* ---------- Feed ---------- */
 
-export function AlertFeed({ alerts, isLoading, onAcknowledge, onDismiss }: AlertFeedProps) {
+export function AlertFeed({ alerts, isLoading, onAcknowledge, onDismiss, onClearFilters }: AlertFeedProps) {
   if (isLoading) return <LoadingSkeleton />
-  if (alerts.length === 0) return <EmptyState />
+  if (alerts.length === 0) return <EmptyState onClearFilters={onClearFilters} />
 
   return (
     <div className="space-y-2">

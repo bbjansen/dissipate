@@ -286,6 +286,7 @@ export default function EntitiesPage() {
               sort={sort}
               order={order}
               onSortChange={handleSortChange}
+              onResetSearch={() => { setSearch(''); setSearchInput(''); setEntityType(''); setMinMentions(1); setPage(1) }}
             />
           </div>
         </div>

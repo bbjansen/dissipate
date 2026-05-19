@@ -190,6 +190,24 @@ export default function AccountsPage() {
         ) : (
           <AccountScatterPlot accounts={scatterData?.data ?? accounts} />
         )
+      ) : accounts.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 px-4">
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-800 ring-1 ring-gray-700">
+            <svg className="h-7 w-7 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-1.06M18.75 6.75a3 3 0 11-6 0 3 3 0 016 0zm-2.25 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM12 12.75a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+          <p className="text-sm font-semibold text-gray-200">No accounts found</p>
+          <p className="mt-1.5 text-xs text-gray-500 text-center max-w-xs">
+            No accounts match the current filter criteria. Try adjusting the score thresholds or platform selection.
+          </p>
+          <button
+            onClick={() => { setMinAutomation(0); setMinCoordination(0); setPlatform(''); setSearch(''); setPage(1) }}
+            className="mt-4 rounded-lg border border-gray-700 bg-gray-800 px-4 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+          >
+            Reset filters
+          </button>
+        </div>
       ) : (
         <>
           <ScoreHeatmap accounts={accounts} />

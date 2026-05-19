@@ -164,6 +164,7 @@ export default function AlertsPage() {
           isLoading={isLoading}
           onAcknowledge={canManageAlerts ? (id) => acknowledge.mutate(id) : undefined}
           onDismiss={canManageAlerts ? (id) => dismiss.mutate(id) : undefined}
+          onClearFilters={() => setFilters({ severities: [], type: '', dateRange: '24h', page: 1 })}
         />
       </div>
     </div>
