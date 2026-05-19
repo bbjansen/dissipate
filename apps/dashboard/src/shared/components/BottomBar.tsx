@@ -5,6 +5,7 @@ import { useState, useEffect, useContext } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { SocketContext } from '@/shared/providers/SocketProvider'
 import { useOverviewStats } from '@/features/home/hooks/useStats'
+import { LayoutProfileSwitcher } from '@/shared/components/LayoutProfileSwitcher'
 
 const ROUTE_NAMES: Record<string, string> = {
   '/': 'Overview',
@@ -72,8 +73,12 @@ export function BottomBar() {
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-40 h-7 border-t border-[var(--border-primary)] backdrop-blur-sm px-4 flex items-center justify-between text-[10px] text-[var(--text-muted)]" style={{ backgroundColor: 'color-mix(in srgb, var(--bg-primary) 95%, transparent)' }}>
-      {/* Left: current page */}
-      <span className="font-medium tracking-wide uppercase">{pageName}</span>
+      {/* Left: current page + layout profile switcher */}
+      <div className="flex items-center gap-2">
+        <span className="font-medium tracking-wide uppercase">{pageName}</span>
+        <span className="text-gray-700">|</span>
+        <LayoutProfileSwitcher page={pathname} />
+      </div>
 
       {/* Center: last refresh */}
       <span className="tabular-nums">
