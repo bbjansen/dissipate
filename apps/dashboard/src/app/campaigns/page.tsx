@@ -12,6 +12,8 @@ import { useCampaignList } from '@/features/campaigns/CampaignListView.hook'
 import { CampaignListFilters } from '@/features/campaigns/CampaignListFilters'
 import { CampaignListRow } from '@/features/campaigns/CampaignListRow'
 import { CampaignBubbleView } from '@/features/campaigns/CampaignBubbleView'
+import { CampaignTacticMatrix } from '@/features/campaigns/CampaignTacticMatrix'
+import { CampaignCoordinationRadar } from '@/features/campaigns/CampaignCoordinationRadar'
 import { useBookmarks } from '@/shared/hooks/useBookmarks.hook'
 import { useToast } from '@/shared/components/ToastProvider'
 import { exportToCsv } from '@/shared/utils/export'
@@ -413,6 +415,30 @@ function CampaignBubblesPanel() {
 }
 
 // ---------------------------------------------------------------------------
+// Campaign Tactic Matrix panel
+// ---------------------------------------------------------------------------
+
+function CampaignTacticMatrixPanel() {
+  return (
+    <PanelShell>
+      <CampaignTacticMatrix />
+    </PanelShell>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Campaign Coordination Radar panel
+// ---------------------------------------------------------------------------
+
+function CampaignCoordinationRadarPanel() {
+  return (
+    <PanelShell>
+      <CampaignCoordinationRadar />
+    </PanelShell>
+  )
+}
+
+// ---------------------------------------------------------------------------
 // Panel components map
 // ---------------------------------------------------------------------------
 
@@ -420,6 +446,8 @@ const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
   'campaign-filters': () => <CampaignFiltersPanel />,
   'campaign-list': () => <CampaignListPanel />,
   'campaign-bubbles': () => <CampaignBubblesPanel />,
+  'campaign-tactic-matrix': () => <CampaignTacticMatrixPanel />,
+  'campaign-coordination-radar': () => <CampaignCoordinationRadarPanel />,
 }
 
 // ---------------------------------------------------------------------------

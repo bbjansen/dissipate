@@ -20,6 +20,27 @@ export const CAMPAIGNS_PANELS: PanelDefinition[] = [
     category: 'Campaigns',
     icon: 'M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z',
   },
+  {
+    id: 'campaign-bubbles',
+    title: 'Bubble View',
+    description: 'Interactive bubble constellation sized by observations, colored by score',
+    category: 'Campaigns',
+    icon: 'M21 12a9 9 0 11-18 0 9 9 0 0118 0zM9.75 9.75a2.25 2.25 0 114.5 0 2.25 2.25 0 01-4.5 0z',
+  },
+  {
+    id: 'campaign-tactic-matrix',
+    title: 'Tactic Matrix',
+    description: 'Heatmap of coordination types vs platforms showing campaign overlap',
+    category: 'Analysis',
+    icon: 'M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h1.5C5.496 19.5 6 18.996 6 18.375m-2.625 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-1.5A1.125 1.125 0 0118 18.375M20.625 4.5H3.375m17.25 0c.621 0 1.125.504 1.125 1.125M20.625 4.5h-1.5C18.504 4.5 18 5.004 18 5.625m3.75 0v1.5c0 .621-.504 1.125-1.125 1.125M3.375 4.5c-.621 0-1.125.504-1.125 1.125M3.375 4.5h1.5C5.496 4.5 6 5.004 6 5.625m-2.625 0v1.5c0 .621.504 1.125 1.125 1.125m0 0h1.5m-1.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m1.5-3.75C5.496 8.25 6 7.746 6 7.125v-1.5M4.875 8.25C5.496 8.25 6 8.754 6 9.375v1.5c0 .621-.504 1.125-1.125 1.125m1.5 0h12m-12 0v-1.5c0-.621.504-1.125 1.125-1.125m12 1.5v1.5m0-1.5c0-.621-.504-1.125-1.125-1.125m1.125 2.625c0 .621-.504 1.125-1.125 1.125',
+  },
+  {
+    id: 'campaign-coordination-radar',
+    title: 'Coordination Radar',
+    description: 'Radar chart showing distribution of coordination types across campaigns',
+    category: 'Analysis',
+    icon: 'M7.5 14.25v2.25m3-4.5v4.5m3-6.75v6.75m3-9v9M6 20.25h12A2.25 2.25 0 0020.25 18V6A2.25 2.25 0 0018 3.75H6A2.25 2.25 0 003.75 6v12A2.25 2.25 0 006 20.25z',
+  },
 ]
 
 // ---------------------------------------------------------------------------
@@ -45,6 +66,12 @@ export const CAMPAIGNS_PRESETS: LayoutPresetDefinition[] = [
     description: 'Minimal view with just the campaign list',
     icon: 'M3.75 9h16.5m-16.5 6.75h16.5',
   },
+  {
+    key: 'constellation',
+    name: 'Constellation',
+    description: 'Bubble visualization with filters sidebar',
+    icon: 'M21 12a9 9 0 11-18 0 9 9 0 0118 0zM9.75 9.75a2.25 2.25 0 114.5 0 2.25 2.25 0 01-4.5 0z',
+  },
 ]
 
 // ---------------------------------------------------------------------------
@@ -59,6 +86,8 @@ export function buildCampaignsPreset(api: DockviewApi, presetKey: string) {
       return buildAnalysis(api)
     case 'compact':
       return buildCompact(api)
+    case 'constellation':
+      return buildConstellation(api)
     default:
       return buildList(api)
   }
@@ -79,18 +108,30 @@ function buildList(api: DockviewApi) {
   })
 }
 
-// -- Analysis: Filters left sidebar (35%), campaign list right (65%)
+// -- Analysis: Filters left (25%), campaign list center (40%), matrix + radar right (35%)
 function buildAnalysis(api: DockviewApi) {
   const filters = api.addPanel({
     id: 'campaign-filters',
     component: 'campaign-filters',
     title: 'Filters',
   })
-  api.addPanel({
+  const list = api.addPanel({
     id: 'campaign-list',
     component: 'campaign-list',
     title: 'Campaign List',
     position: { referencePanel: filters, direction: 'right' },
+  })
+  const matrix = api.addPanel({
+    id: 'campaign-tactic-matrix',
+    component: 'campaign-tactic-matrix',
+    title: 'Tactic Matrix',
+    position: { referencePanel: list, direction: 'right' },
+  })
+  api.addPanel({
+    id: 'campaign-coordination-radar',
+    component: 'campaign-coordination-radar',
+    title: 'Coordination Radar',
+    position: { referencePanel: matrix, direction: 'below' },
   })
 }
 
@@ -100,5 +141,20 @@ function buildCompact(api: DockviewApi) {
     id: 'campaign-list',
     component: 'campaign-list',
     title: 'Campaign List',
+  })
+}
+
+// -- Constellation: Filters left sidebar (30%), bubble view right (70%)
+function buildConstellation(api: DockviewApi) {
+  const filters = api.addPanel({
+    id: 'campaign-filters',
+    component: 'campaign-filters',
+    title: 'Filters',
+  })
+  api.addPanel({
+    id: 'campaign-bubbles',
+    component: 'campaign-bubbles',
+    title: 'Bubble View',
+    position: { referencePanel: filters, direction: 'right' },
   })
 }
