@@ -298,11 +298,17 @@ function DockviewInner({ config, DockviewReact, onApiReady, initialLayoutData, o
 // Public component
 // ---------------------------------------------------------------------------
 
-interface Props {
+interface DockviewWorkspaceProps {
   config: WorkspaceConfig
+  /** Stats/badges rendered in center of header (reactive, safe to re-render) */
+  stats?: React.ReactNode
+  /** Page-specific action buttons (reactive) */
+  actions?: React.ReactNode
+  /** Static content below header, never a panel (reactive) */
+  banner?: React.ReactNode
 }
 
-export function DockviewWorkspace({ config }: Props) {
+export function DockviewWorkspace({ config, stats: statsProp, actions: actionsProp, banner: bannerProp }: DockviewWorkspaceProps) {
   const apiRef = useRef<DockviewApi | null>(null)
   const [DvReact, setDvReact] = useState<typeof import('dockview-react').DockviewReact | null>(null)
   const [catalogOpen, setCatalogOpen] = useState(false)
@@ -395,16 +401,16 @@ export function DockviewWorkspace({ config }: Props) {
         </div>
 
         {/* Center zone: stats */}
-        {config.stats && (
+        {(statsProp ?? config.stats) && (
           <div className="flex items-center gap-2 mx-auto">
-            {config.stats}
+            {statsProp ?? config.stats}
           </div>
         )}
 
         {/* Right zone: actions + workspace + profile */}
         <div className="flex items-center gap-1.5 ml-auto shrink-0">
           {/* Page-specific actions (export, filters, etc.) */}
-          {config.actions ?? config.headerRight}
+          {actionsProp ?? config.actions ?? config.headerRight}
 
           {/* Workspace drawer toggle */}
           <button
@@ -427,9 +433,9 @@ export function DockviewWorkspace({ config }: Props) {
       </div>
 
       {/* ── Static banner (entity identity, page summary — never a panel) ── */}
-      {config.banner && (
+      {(bannerProp ?? config.banner) && (
         <div className="shrink-0 border-b border-border">
-          {config.banner}
+          {bannerProp ?? config.banner}
         </div>
       )}
 
