@@ -103,11 +103,6 @@ export function AccountObservationTimeline({ accountId }: Props) {
                         </svg>
                         {obs.obs_type}
                       </span>
-                      {!isExpanded && hasContent && (
-                        <span className="max-w-[260px] truncate text-xs text-gray-500">
-                          {obs.text_excerpt}
-                        </span>
-                      )}
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="flex items-center gap-3 text-[10px] text-gray-600">
@@ -152,6 +147,11 @@ export function AccountObservationTimeline({ accountId }: Props) {
                       )}
                     </div>
                   </div>
+
+                  {/* Content preview -- always visible as a single truncated line */}
+                  {!isExpanded && hasContent && (
+                    <p className="mt-1.5 line-clamp-1 text-xs text-gray-500">{obs.text_excerpt}</p>
+                  )}
 
                   {/* Expanded content */}
                   {isExpanded && hasContent && (
