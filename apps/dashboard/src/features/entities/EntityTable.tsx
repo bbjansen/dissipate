@@ -43,10 +43,10 @@ export function EntityTable({
   const router = useRouter()
 
   return (
-    <div>
-      <div className="overflow-x-auto">
+    <div className="flex h-full flex-col">
+      <div className="flex-1 min-h-0 overflow-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-border bg-surface-card text-xs uppercase tracking-wider text-content-muted">
+          <thead className="border-b border-border bg-surface-card text-xs uppercase tracking-wider text-content-muted sticky top-0 z-10">
             <tr>
               {COLUMNS.map((col) => (
                 <th key={col.key} className="px-4 py-3">

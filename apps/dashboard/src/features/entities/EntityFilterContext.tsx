@@ -54,7 +54,7 @@ export interface EntityDataState {
 
 type EntityFilterContextValue = EntityFilterState & EntityFilterActions & EntityDataState
 
-const EntityFilterContext = createContext<EntityFilterContextValue | null>(null)
+export const EntityFilterContext = createContext<EntityFilterContextValue | null>(null)
 
 // ---------------------------------------------------------------------------
 // Entity types constant
