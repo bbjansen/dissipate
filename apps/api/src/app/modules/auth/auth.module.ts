@@ -1,14 +1,14 @@
 // apps/api/src/app/modules/auth/auth.module.ts
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { JwtModule } from '@nestjs/jwt';
+import { JwtModule, JwtService } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { AuthAccountRepository } from './auth-account.repository';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
-import { TokenService } from '../../../../../../libs/common/services/token.service';
+import { TokenService, JWT_SIGNER } from '../../../../../../libs/common/services/token.service';
 
 @Module({
   imports: [
@@ -27,7 +27,17 @@ import { TokenService } from '../../../../../../libs/common/services/token.servi
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthAccountRepository, AuthService, TokenService, JwtStrategy, JwtRefreshStrategy],
-  exports: [AuthService, TokenService, JwtModule],
+  providers: [
+    AuthAccountRepository,
+    AuthService,
+    {
+      provide: JWT_SIGNER,
+      useExisting: JwtService,
+    },
+    TokenService,
+    JwtStrategy,
+    JwtRefreshStrategy,
+  ],
+  exports: [AuthService, TokenService, JWT_SIGNER, JwtModule],
 })
 export class AuthModule {}
