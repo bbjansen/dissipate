@@ -3,7 +3,6 @@
 import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import MultiGraph from 'graphology'
-import Sigma from 'sigma'
 import forceAtlas2 from 'graphology-layout-forceatlas2'
 import { useAccountEdges } from './hooks/useAccounts'
 import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP } from '@/features/network/network.constants'
@@ -23,13 +22,14 @@ function nodeColor(score: number): string {
 
 export function AccountNetworkMini({ accountId, automationScore }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const sigmaRef = useRef<Sigma | null>(null)
+  const sigmaRef = useRef<any>(null)
   const router = useRouter()
   const { data: edges, isLoading } = useAccountEdges(accountId)
 
   useEffect(() => {
     const container = containerRef.current
     if (!container || !edges || edges.length === 0) return
+    if (typeof window === 'undefined') return
 
     const graph = new MultiGraph({ multi: true })
 
@@ -76,24 +76,31 @@ export function AccountNetworkMini({ accountId, automationScore }: Props) {
       forceAtlas2.assign(graph, { iterations: 80 })
     }
 
-    const renderer = new Sigma(graph, container, {
-      renderEdgeLabels: false,
-      defaultEdgeColor: '#374151',
-      labelColor: { color: '#9ca3af' },
-      labelSize: 9,
-      labelRenderedSizeThreshold: 6,
-    })
+    let renderer: any = null
+    let cancelled = false
+    ;(async () => {
+      const { default: Sigma } = await import('sigma')
+      if (cancelled || !container.isConnected) return
+      renderer = new Sigma(graph, container, {
+        renderEdgeLabels: false,
+        defaultEdgeColor: '#374151',
+        labelColor: { color: '#9ca3af' },
+        labelSize: 9,
+        labelRenderedSizeThreshold: 6,
+      })
 
-    renderer.on('clickNode', ({ node }) => {
-      if (node !== accountId) {
-        router.push(`/accounts/${node}`)
-      }
-    })
+      renderer.on('clickNode', ({ node }: { node: string }) => {
+        if (node !== accountId) {
+          router.push(`/accounts/${node}` as any)
+        }
+      })
 
-    sigmaRef.current = renderer
+      sigmaRef.current = renderer
+    })()
 
     return () => {
-      renderer.kill()
+      cancelled = true
+      renderer?.kill()
       sigmaRef.current = null
     }
   }, [accountId, automationScore, edges, router])
