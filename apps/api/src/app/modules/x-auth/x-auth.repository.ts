@@ -56,51 +56,41 @@ export class XAuthRepository extends BaseRepository {
     role?: string;
     preferences?: Record<string, unknown>;
   }): Promise<CommunityUser> {
-    const existing = await this.db
-      .select()
-      .from(communityUsers)
-      .where(eq(communityUsers.x_user_id, data.x_user_id))
-      .limit(1);
+    const updateSet = {
+      x_handle: data.x_handle,
+      x_display_name: data.x_display_name,
+      x_avatar_url: data.x_avatar_url,
+      x_banner_url: data.x_banner_url,
+      x_bio: data.x_bio,
+      x_location: data.x_location,
+      x_website_url: data.x_website_url,
+      x_verified: data.x_verified,
+      x_account_type: data.x_account_type,
+      x_pinned_tweet_id: data.x_pinned_tweet_id,
+      x_followers_count: data.x_followers_count,
+      x_following_count: data.x_following_count,
+      x_tweet_count: data.x_tweet_count,
+      x_listed_count: data.x_listed_count,
+      x_likes_count: data.x_likes_count,
+      x_account_created_at: data.x_account_created_at,
+      x_profile_synced_at: data.x_profile_synced_at,
+      x_tokens_encrypted: data.x_tokens_encrypted,
+      updated_at: new Date(),
+    };
 
-    if (existing.length > 0) {
-      const [updated] = await this.db
-        .update(communityUsers)
-        .set({
-          x_handle: data.x_handle,
-          x_display_name: data.x_display_name,
-          x_avatar_url: data.x_avatar_url,
-          x_banner_url: data.x_banner_url,
-          x_bio: data.x_bio,
-          x_location: data.x_location,
-          x_website_url: data.x_website_url,
-          x_verified: data.x_verified,
-          x_account_type: data.x_account_type,
-          x_pinned_tweet_id: data.x_pinned_tweet_id,
-          x_followers_count: data.x_followers_count,
-          x_following_count: data.x_following_count,
-          x_tweet_count: data.x_tweet_count,
-          x_listed_count: data.x_listed_count,
-          x_likes_count: data.x_likes_count,
-          x_account_created_at: data.x_account_created_at,
-          x_profile_synced_at: data.x_profile_synced_at,
-          x_tokens_encrypted: data.x_tokens_encrypted,
-          updated_at: new Date(),
-        })
-        .where(eq(communityUsers.x_user_id, data.x_user_id))
-        .returning();
-
-      await this.invalidate(`x-user-id:${data.x_user_id}`);
-      await this.invalidate(`id:${updated!.id}`);
-
-      return updated!;
-    }
-
-    const [inserted] = await this.db
+    const [row] = await this.db
       .insert(communityUsers)
       .values(data)
+      .onConflictDoUpdate({
+        target: communityUsers.x_user_id,
+        set: updateSet,
+      })
       .returning();
 
-    return inserted!;
+    await this.invalidate(`x-user-id:${data.x_user_id}`);
+    await this.invalidate(`id:${row!.id}`);
+
+    return row!;
   }
 
   async updatePreferences(

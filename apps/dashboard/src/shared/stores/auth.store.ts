@@ -68,9 +68,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     try {
+      // apiClient auto-refreshes on 401 via tryRefresh() before throwing
       const user = await apiClient<CommunityUser>('/auth/x/me');
       set({ user, isAuthenticated: true, isLoading: false });
     } catch {
+      clearTokens();
       set({ user: null, isAuthenticated: false, isLoading: false });
     }
   },

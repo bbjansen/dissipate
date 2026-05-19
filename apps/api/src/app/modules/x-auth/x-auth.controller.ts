@@ -17,6 +17,7 @@ import { XAuthService } from './x-auth.service';
 import { XCallbackQueryDto } from './dto/x-callback-query.dto';
 import { ExchangeCodeDto } from './dto/exchange-code.dto';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
+import { RefreshTokenDto } from './dto/refresh-token.dto';
 import type { Response as ExpressResponse } from 'express';
 
 @Controller({ path: 'auth/x', version: '1' })
@@ -55,7 +56,7 @@ export class XAuthController {
   @Public()
   @Post('refresh')
   @HttpCode(200)
-  async refresh(@Body() dto: { refresh_token: string }) {
+  async refresh(@Body() dto: RefreshTokenDto) {
     return this.xAuthService.refresh(dto.refresh_token);
   }
 
@@ -107,10 +108,12 @@ export class XAuthController {
   @Post('logout')
   @HttpCode(204)
   async logout(@Request() req: any): Promise<void> {
+    await this.xAuthService.logout(req.user.jti);
     this.auditService.log({
       actor_id: req.user.sub,
       action: 'x_logout',
       resource_type: 'session',
+      resource_id: req.user.jti,
     });
   }
 

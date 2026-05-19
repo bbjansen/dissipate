@@ -196,6 +196,10 @@ export class XAuthService {
     });
   }
 
+  async logout(jti: string): Promise<void> {
+    await this.tokenService.revokeAccess(jti);
+  }
+
   async getProfile(userId: string): Promise<CommunityUser | null> {
     return this.repo.findById(userId);
   }
