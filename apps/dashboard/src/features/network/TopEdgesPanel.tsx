@@ -62,6 +62,7 @@ export function TopEdgesPanel({
   onEdgeSelect,
   maxEdges = 10,
 }: Props) {
+  const [collapsed, setCollapsed] = useState(true)
   const [expanded, setExpanded] = useState(false)
 
   const topEdges = useMemo(() => {
@@ -108,7 +109,11 @@ export function TopEdgesPanel({
   return (
     <div className="rounded-lg border border-gray-700/30 bg-gray-900/70 backdrop-blur-md">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-gray-700/30 px-4 py-2.5">
+      <button
+        type="button"
+        onClick={() => setCollapsed((prev) => !prev)}
+        className={`flex w-full items-center justify-between px-4 py-2.5 transition-colors hover:bg-gray-800/30 ${collapsed ? '' : 'border-b border-gray-700/30'}`}
+      >
         <div className="flex items-center gap-2">
           <svg
             width="14"
@@ -130,19 +135,33 @@ export function TopEdgesPanel({
             {topEdges.length}
           </span>
         </div>
-        {topEdges.length > 5 && (
-          <button
-            type="button"
-            onClick={() => setExpanded((prev) => !prev)}
-            className="rounded px-2 py-0.5 text-[10px] text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+        <div className="flex items-center gap-2">
+          {!collapsed && topEdges.length > 5 && (
+            <span
+              onClick={(e) => { e.stopPropagation(); setExpanded((prev) => !prev) }}
+              className="rounded px-2 py-0.5 text-[10px] text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+            >
+              {expanded ? 'Show less' : `Show all ${topEdges.length}`}
+            </span>
+          )}
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 12 12"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={`text-gray-500 transition-transform ${collapsed ? '' : 'rotate-180'}`}
           >
-            {expanded ? 'Show less' : `Show all ${topEdges.length}`}
-          </button>
-        )}
-      </div>
+            <path d="M3 4.5l3 3 3-3" />
+          </svg>
+        </div>
+      </button>
 
       {/* Edge rows */}
-      <div className="max-h-[360px] overflow-y-auto">
+      {!collapsed && <div className="max-h-[360px] overflow-y-auto">
         {displayEdges.map((edge, idx) => (
           <button
             key={edge.id}

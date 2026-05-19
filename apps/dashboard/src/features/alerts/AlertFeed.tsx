@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import Link from 'next/link'
 import type { Route } from 'next'
 import type { Alert } from './hooks/useAlerts'
+import { relativeTime, absoluteTime } from '@/shared/utils/time'
 
 interface AlertFeedProps {
   alerts: Alert[]
@@ -275,11 +276,11 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
 
           {/* Footer: timestamp + links */}
           <div className="mt-3 flex flex-wrap items-center gap-3 text-xs border-t border-gray-800/50 pt-2.5">
-            <span className="font-mono text-[11px] text-gray-500 tabular-nums" title={formatTimestamp(alert.created_at)}>
-              {formatTimeAgo(alert.created_at)}
+            <span className="font-mono text-[11px] text-gray-500 tabular-nums" title={absoluteTime(alert.created_at)}>
+              {relativeTime(alert.created_at)}
             </span>
             <span className="font-mono text-[10px] text-gray-600 tabular-nums hidden sm:inline">
-              {formatTimestamp(alert.created_at)}
+              {absoluteTime(alert.created_at)}
             </span>
             {alert.account_id && (
               <Link

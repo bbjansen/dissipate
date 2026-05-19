@@ -11,8 +11,8 @@ import {
   THREAT_BG_CLASSES,
   PLATFORM_ICONS,
   getPlatformBadge,
-  formatRelativeTime,
 } from './campaign.types'
+import { relativeTime, absoluteTime } from '@/shared/utils/time'
 
 interface Props {
   campaign: CampaignListItemDto
@@ -179,8 +179,8 @@ export function CampaignListRow({
           </div>
 
           {/* Last active */}
-          <span className="ml-auto text-gray-500 shrink-0" title={campaign.last_activity_at}>
-            {formatRelativeTime(campaign.last_activity_at)}
+          <span className="ml-auto text-gray-500 shrink-0" title={absoluteTime(campaign.last_activity_at)}>
+            {relativeTime(campaign.last_activity_at)}
           </span>
         </div>
 
