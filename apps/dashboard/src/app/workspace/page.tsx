@@ -1,179 +1,271 @@
 'use client'
 
-import { useMemo } from 'react'
-import { useSavedViews, type SavedView } from '@/shared/hooks/useSavedViews.hook'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import type { WorkspaceConfig, IDockviewPanelProps } from '@/shared/components/DockviewWorkspace'
+import { PanelShell } from '@/shared/components/DockviewWorkspace'
+import {
+  WORKSPACE_PANELS,
+  WORKSPACE_PRESETS,
+  buildWorkspacePreset,
+} from '@/features/workspace/workspace.workspace'
+import { useSavedViews } from '@/shared/hooks/useSavedViews.hook'
+import { useBookmarks } from '@/shared/hooks/useBookmarks.hook'
 import { useToast } from '@/shared/components/ToastProvider'
-import { PageHeader } from '@/shared/components/PageHeader'
 
-const PAGE_META: Record<string, { label: string; color: string; bgColor: string }> = {
-  '/campaigns': { label: 'Campaigns', color: 'text-blue-400', bgColor: 'bg-blue-500/15 border-blue-500/30' },
-  '/accounts': { label: 'Accounts', color: 'text-emerald-400', bgColor: 'bg-emerald-500/15 border-emerald-500/30' },
-  '/network': { label: 'Network', color: 'text-purple-400', bgColor: 'bg-purple-500/15 border-purple-500/30' },
-  '/alerts': { label: 'Alerts', color: 'text-red-400', bgColor: 'bg-red-500/15 border-red-500/30' },
-  '/entities': { label: 'Entities', color: 'text-amber-400', bgColor: 'bg-amber-500/15 border-amber-500/30' },
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+const PAGE_META: Record<string, { label: string; color: string; bg: string }> = {
+  '/campaigns': { label: 'Campaigns', color: 'text-blue-400', bg: 'bg-blue-500/10' },
+  '/accounts': { label: 'Accounts', color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+  '/network': { label: 'Network', color: 'text-purple-400', bg: 'bg-purple-500/10' },
+  '/alerts': { label: 'Alerts', color: 'text-red-400', bg: 'bg-red-500/10' },
+  '/entities': { label: 'Entities', color: 'text-amber-400', bg: 'bg-amber-500/10' },
 }
 
 function formatDate(iso: string): string {
   try {
-    return new Date(iso).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return iso
-  }
+    return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  } catch { return iso }
 }
 
-function formatFilterSummary(filters: Record<string, string>): string {
-  const entries = Object.entries(filters)
-  if (entries.length === 0) return 'No filters'
-  return entries
-    .slice(0, 4)
-    .map(([key, value]) => `${key.replace(/_/g, ' ')}: ${value}`)
-    .join(', ')
-    + (entries.length > 4 ? ` +${entries.length - 4} more` : '')
-}
+// ---------------------------------------------------------------------------
+// Panel: Saved Views
+// ---------------------------------------------------------------------------
 
-export default function WorkspacePage() {
-  const { views, loadView, deleteView, clearAll } = useSavedViews()
+function SavedViewsPanel() {
+  const { views, loadView, deleteView } = useSavedViews()
   const { toast } = useToast()
 
-  const grouped = useMemo(() => {
-    const groups = new Map<string, SavedView[]>()
-    for (const view of views) {
-      const existing = groups.get(view.page)
-      if (existing) {
-        existing.push(view)
-      } else {
-        groups.set(view.page, [view])
-      }
-    }
-    return groups
-  }, [views])
-
-  const handleClearAll = () => {
-    if (views.length === 0) return
-    clearAll()
-    toast('All saved views cleared', 'info')
+  if (views.length === 0) {
+    return (
+      <PanelShell>
+        <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+          <svg className="h-8 w-8 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
+          </svg>
+          <p className="text-xs text-gray-500">No saved views yet</p>
+          <p className="max-w-xs text-[10px] text-gray-600">Use the Save View button on any filter bar to save investigation configurations.</p>
+        </div>
+      </PanelShell>
+    )
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <PageHeader
-        title="Investigation Workspace"
-        subtitle={views.length > 0
-          ? `${views.length} saved view${views.length !== 1 ? 's' : ''} across ${grouped.size} page${grouped.size !== 1 ? 's' : ''}`
-          : 'Save filter configurations from any page to build your workspace'}
-        actions={views.length > 0 ? (
-          <button
-            type="button"
-            onClick={handleClearAll}
-            className="flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-400 transition-colors hover:border-red-500/50 hover:bg-red-500/20"
-          >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-            </svg>
-            Clear All
-          </button>
-        ) : undefined}
-      />
-
-      <div className="space-y-6 p-6">
-
-      {/* Empty state */}
-      {views.length === 0 && (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-gray-800 px-8 py-16 text-center">
-          <div className="mb-4 rounded-full bg-gray-800/50 p-5">
-            <svg className="h-10 w-10 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
-            </svg>
-          </div>
-          <p className="text-lg font-medium text-gray-300">No saved views yet</p>
-          <p className="mt-2 max-w-sm text-sm text-gray-500">
-            Use the &quot;Save View&quot; button on any filter bar across Campaigns, Accounts,
-            Network, Entities, or Alerts to save your investigation configurations here.
-          </p>
-          <div className="mt-4 flex items-center gap-2 rounded-md bg-gray-800/50 px-3 py-2 text-xs text-gray-500">
-            <kbd className="rounded bg-gray-700 px-1.5 py-0.5 font-mono text-gray-300">g</kbd>
-            <kbd className="rounded bg-gray-700 px-1.5 py-0.5 font-mono text-gray-300">w</kbd>
-            <span>to get here from anywhere</span>
-          </div>
-        </div>
-      )}
-
-      {/* Grouped views */}
-      {Array.from(grouped.entries()).map(([page, pageViews]) => {
-        const meta = PAGE_META[page] ?? { label: page, color: 'text-gray-400', bgColor: 'bg-gray-700/20 border-gray-600/30' }
-        return (
-          <div key={page} className="space-y-3">
-            <div className="flex items-center gap-2">
-              <span className={`text-sm font-semibold ${meta.color}`}>{meta.label}</span>
-              <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-mono text-gray-500">
-                {pageViews.length}
+    <PanelShell>
+      <div className="space-y-2">
+        {views.map(view => {
+          const meta = PAGE_META[view.page] ?? { label: view.page, color: 'text-gray-400', bg: 'bg-gray-800' }
+          const filterCount = Object.keys(view.filters).length
+          return (
+            <div key={view.id} className="group flex items-center gap-3 rounded-lg bg-white/[0.02] px-3 py-2.5 transition-colors hover:bg-white/[0.04]">
+              <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold ${meta.bg} ${meta.color}`}>
+                {meta.label.slice(0, 3).toUpperCase()}
               </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {pageViews.map(view => (
-                <div
-                  key={view.id}
-                  className={`group rounded-xl border p-4 transition-all hover:shadow-lg hover:shadow-black/20 ${meta.bgColor}`}
+              <div className="flex-1 min-w-0">
+                <span className="text-xs font-medium text-gray-300 truncate block">{view.name}</span>
+                <span className="text-[10px] text-gray-600 font-mono">
+                  {filterCount} filter{filterCount !== 1 ? 's' : ''} &middot; {formatDate(view.createdAt)}
+                </span>
+              </div>
+              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <button
+                  onClick={() => loadView(view.id)}
+                  className="rounded p-1 text-gray-500 hover:bg-cyan-500/10 hover:text-cyan-400"
+                  title="Load view"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-semibold text-white">{view.name}</h3>
-                      {view.description && (
-                        <p className="mt-0.5 truncate text-xs text-gray-400">{view.description}</p>
-                      )}
-                    </div>
-                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold ${meta.bgColor} ${meta.color}`}>
-                      {meta.label.toUpperCase().slice(0, 3)}
-                    </span>
-                  </div>
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                  </svg>
+                </button>
+                <button
+                  onClick={() => { deleteView(view.id); toast('View deleted', 'info') }}
+                  className="rounded p-1 text-gray-500 hover:bg-red-500/10 hover:text-red-400"
+                  title="Delete view"
+                >
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </PanelShell>
+  )
+}
 
-                  {/* Filter summary */}
-                  <p className="mt-2.5 truncate text-[11px] text-gray-500 font-mono">
-                    {formatFilterSummary(view.filters)}
-                  </p>
+// ---------------------------------------------------------------------------
+// Panel: Bookmarked Campaigns
+// ---------------------------------------------------------------------------
 
-                  {/* Date */}
-                  <p className="mt-1.5 text-[10px] text-gray-600">
-                    Created {formatDate(view.createdAt)}
-                  </p>
+function BookmarkedCampaignsPanel() {
+  const { bookmarks, toggleBookmark } = useBookmarks()
+  const router = useRouter()
 
-                  {/* Actions */}
-                  <div className="mt-3 flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => loadView(view.id)}
-                      className="flex items-center gap-1.5 rounded-md bg-white/5 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/10"
-                    >
-                      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-                      </svg>
-                      Load
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { deleteView(view.id); toast('View deleted', 'info') }}
-                      className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-gray-500 transition-colors hover:bg-red-500/10 hover:text-red-400"
-                    >
-                      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                      </svg>
-                      Delete
-                    </button>
-                  </div>
-                </div>
+  if (bookmarks.length === 0) {
+    return (
+      <PanelShell>
+        <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+          <svg className="h-8 w-8 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+          </svg>
+          <p className="text-xs text-gray-500">No bookmarked campaigns</p>
+          <p className="max-w-xs text-[10px] text-gray-600">Bookmark campaigns from the campaign list or detail pages.</p>
+        </div>
+      </PanelShell>
+    )
+  }
+
+  return (
+    <PanelShell>
+      <div className="space-y-1.5">
+        {bookmarks.map(id => (
+          <div key={id} className="group flex items-center gap-3 rounded-lg bg-white/[0.02] px-3 py-2 transition-colors hover:bg-white/[0.04]">
+            <span className="text-xs font-mono text-blue-400 truncate flex-1 cursor-pointer hover:underline" onClick={() => router.push(`/campaigns/${id}`)}>
+              {id.length > 20 ? `${id.slice(0, 12)}...${id.slice(-8)}` : id}
+            </span>
+            <button
+              onClick={() => toggleBookmark(id)}
+              className="rounded p-1 text-gray-600 opacity-0 group-hover:opacity-100 hover:bg-red-500/10 hover:text-red-400 transition-all"
+              title="Remove bookmark"
+            >
+              <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        ))}
+      </div>
+    </PanelShell>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Panel: Keyboard Shortcuts
+// ---------------------------------------------------------------------------
+
+const SHORTCUTS = [
+  { keys: '⌘ K', description: 'Command palette' },
+  { keys: '⌘ B', description: 'Toggle panels drawer' },
+  { keys: 'g h', description: 'Go to Home' },
+  { keys: 'g c', description: 'Go to Campaigns' },
+  { keys: 'g a', description: 'Go to Accounts' },
+  { keys: 'g n', description: 'Go to Network' },
+  { keys: 'g e', description: 'Go to Entities' },
+  { keys: 'g l', description: 'Go to Alerts' },
+  { keys: 'g w', description: 'Go to Workspace' },
+  { keys: 'g r', description: 'Go to Reports' },
+  { keys: '?', description: 'Show shortcuts help' },
+  { keys: 'Esc', description: 'Close modal / panel' },
+]
+
+function KeyboardShortcutsPanel() {
+  return (
+    <PanelShell>
+      <div className="space-y-1">
+        {SHORTCUTS.map(s => (
+          <div key={s.keys} className="flex items-center justify-between py-1.5 border-b border-gray-800/30 last:border-0">
+            <span className="text-xs text-gray-400">{s.description}</span>
+            <div className="flex items-center gap-1">
+              {s.keys.split(' ').map((k, i) => (
+                <kbd key={i} className="rounded border border-gray-700 bg-gray-800 px-1.5 py-0.5 text-[10px] font-mono text-gray-400">
+                  {k}
+                </kbd>
               ))}
             </div>
           </div>
-        )
-      })}
+        ))}
       </div>
-    </div>
+    </PanelShell>
   )
+}
+
+// ---------------------------------------------------------------------------
+// Panel: Layout Profiles (placeholder — shows profile info per page)
+// ---------------------------------------------------------------------------
+
+function LayoutProfilesPanel() {
+  const pages = ['home', 'accounts', 'campaigns', 'network', 'entities', 'alerts']
+
+  return (
+    <PanelShell>
+      <div className="space-y-2">
+        <p className="text-[10px] text-gray-600">Saved layout profiles per page. Manage via the profile button in each page's header.</p>
+        {pages.map(page => {
+          const key = `dissipate:dockview_layout:${page}`
+          const hasLayout = typeof window !== 'undefined' && localStorage.getItem(key) !== null
+          return (
+            <div key={page} className="flex items-center justify-between rounded-lg bg-white/[0.02] px-3 py-2">
+              <span className="text-xs font-medium text-gray-300 capitalize">{page}</span>
+              <span className={`text-[10px] font-mono ${hasLayout ? 'text-cyan-400' : 'text-gray-600'}`}>
+                {hasLayout ? 'Custom layout' : 'Default'}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+    </PanelShell>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Panel components map
+// ---------------------------------------------------------------------------
+
+const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
+  'saved-views': () => <SavedViewsPanel />,
+  'bookmarked-campaigns': () => <BookmarkedCampaignsPanel />,
+  'keyboard-shortcuts': () => <KeyboardShortcutsPanel />,
+  'layout-profiles': () => <LayoutProfilesPanel />,
+}
+
+// ---------------------------------------------------------------------------
+// Config
+// ---------------------------------------------------------------------------
+
+const workspaceConfig: WorkspaceConfig = {
+  pageId: 'workspace',
+  title: 'Investigation Workspace',
+  subtitle: 'Saved views, bookmarks, and configuration',
+  components: panelComponents,
+  panels: WORKSPACE_PANELS,
+  presets: WORKSPACE_PRESETS,
+  buildPreset: buildWorkspacePreset,
+  defaultPreset: 'default',
+}
+
+// ---------------------------------------------------------------------------
+// Page
+// ---------------------------------------------------------------------------
+
+export default function WorkspacePage() {
+  const [Workspace, setWorkspace] = useState<typeof import('@/shared/components/DockviewWorkspace').DockviewWorkspace | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    import('@/shared/components/DockviewWorkspace').then((mod) => {
+      if (!cancelled) setWorkspace(() => mod.DockviewWorkspace)
+    })
+    return () => { cancelled = true }
+  }, [])
+
+  if (!Workspace) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <div className="flex items-center gap-3 text-xs text-gray-500">
+          <svg className="h-5 w-5 animate-spin text-cyan-500" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+          </svg>
+          Loading workspace...
+        </div>
+      </div>
+    )
+  }
+
+  return <Workspace config={workspaceConfig} />
 }
