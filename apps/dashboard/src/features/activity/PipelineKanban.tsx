@@ -211,96 +211,57 @@ export function PipelineKanban() {
 
   if (isLoading) {
     return (
-      <div className="rounded-xl border border-gray-800/60 bg-gray-900/80 p-4">
-        <div className="mb-3">
-          <h2 className="text-sm font-semibold text-white">Analysis Pipeline</h2>
-          <p className="text-[10px] text-gray-500">Observation flow through detection stages</p>
-        </div>
-        <div className="flex gap-2 overflow-x-auto">
-          {STAGES.map(s => (
-            <div key={s.id} className="min-w-[200px] w-[200px] h-48 animate-pulse rounded-lg bg-gray-800/40 shrink-0" />
-          ))}
-        </div>
+      <div className="flex gap-2 overflow-x-auto h-full">
+        {STAGES.map(s => (
+          <div key={s.id} className="min-w-[200px] w-[200px] h-48 animate-pulse rounded-lg bg-gray-800/40 shrink-0" />
+        ))}
       </div>
     )
   }
 
   if (isError) {
     return (
-      <div className="rounded-xl border border-gray-800/60 bg-gray-900/80 p-4">
-        <div className="mb-3">
-          <h2 className="text-sm font-semibold text-white">Analysis Pipeline</h2>
-        </div>
-        <div className="flex items-center justify-center py-8">
-          <p className="text-xs text-red-400 font-mono">Failed to load pipeline data</p>
-        </div>
+      <div className="flex items-center justify-center py-8">
+        <p className="text-xs text-red-400 font-mono">Failed to load pipeline data</p>
       </div>
     )
   }
 
   return (
-    <div className="rounded-xl border border-gray-800/60 bg-gray-900/80 p-4">
-      {/* header */}
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <h2 className="text-sm font-semibold text-white">Analysis Pipeline</h2>
-          <p className="text-[10px] text-gray-500">Real-time observation flow through detection stages</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-mono text-gray-400">
-            {items.length} enriched
-          </span>
-          {buckets.flagged.length > 0 && (
-            <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-mono font-bold text-red-400 ring-1 ring-red-500/20">
-              {buckets.flagged.length} flagged
-            </span>
-          )}
-          <div className="flex items-center gap-1.5">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-            </span>
-            <span className="text-[10px] font-mono font-bold text-emerald-400">LIVE</span>
-          </div>
-        </div>
-      </div>
+    <div className="flex gap-2 overflow-x-auto h-full pb-2" style={{ scrollbarWidth: 'thin', scrollbarColor: '#374151 transparent' }}>
+      {/* Ingested */}
+      <StageColumn
+        stage={STAGES[0]}
+        items={[]}
+        countOverride={ingestedCount}
+        ratePerMin={ratePerMin}
+      />
 
-      {/* kanban columns — horizontal scroll */}
-      <div className="flex gap-2 overflow-x-auto pb-2" style={{ scrollbarWidth: 'thin', scrollbarColor: '#374151 transparent' }}>
-        {/* Ingested */}
-        <StageColumn
-          stage={STAGES[0]}
-          items={[]}
-          countOverride={ingestedCount}
-          ratePerMin={ratePerMin}
-        />
+      {/* Triaged */}
+      <StageColumn
+        stage={STAGES[1]}
+        items={items}
+        countOverride={items.length}
+        showBreakdown
+      />
 
-        {/* Triaged */}
-        <StageColumn
-          stage={STAGES[1]}
-          items={items}
-          countOverride={items.length}
-          showBreakdown
-        />
+      {/* Enriched */}
+      <StageColumn
+        stage={STAGES[2]}
+        items={buckets.enriched}
+      />
 
-        {/* Enriched */}
-        <StageColumn
-          stage={STAGES[2]}
-          items={buckets.enriched}
-        />
+      {/* Flagged */}
+      <StageColumn
+        stage={STAGES[3]}
+        items={buckets.flagged}
+      />
 
-        {/* Flagged */}
-        <StageColumn
-          stage={STAGES[3]}
-          items={buckets.flagged}
-        />
-
-        {/* Campaign-Linked */}
-        <StageColumn
-          stage={STAGES[4]}
-          items={buckets.campaignLinked}
-        />
-      </div>
+      {/* Campaign-Linked */}
+      <StageColumn
+        stage={STAGES[4]}
+        items={buckets.campaignLinked}
+      />
     </div>
   )
 }

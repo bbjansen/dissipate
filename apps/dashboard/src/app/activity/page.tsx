@@ -1,56 +1,106 @@
 'use client'
 
-import { ActivityCharts } from '@/features/activity/ActivityCharts'
-import { PipelineKanban } from '@/features/activity/PipelineKanban'
-import { ThreatMap } from '@/features/activity/ThreatMap'
+import { useEffect, useState } from 'react'
+import type { IDockviewPanelProps, WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
+import { PanelShell } from '@/shared/components/DockviewWorkspace'
+import {
+  ACTIVITY_PANELS,
+  ACTIVITY_PRESETS,
+  buildActivityPreset,
+} from '@/features/activity/activity.workspace'
 import { useActivityFeed } from '@/features/home/hooks/useStats'
-import { PageHeader } from '@/shared/components/PageHeader'
+import { ActivityFeed } from '@/features/activity/ActivityFeed'
+import { ActivityCharts } from '@/features/activity/ActivityCharts'
+import { ThreatMap } from '@/features/activity/ThreatMap'
+import { PipelineKanban } from '@/features/activity/PipelineKanban'
 
-function CategoryBar({ items }: { items: { narrative_category: string }[] }) {
-  const counts: Record<string, number> = {}
-  for (const item of items) {
-    counts[item.narrative_category] = (counts[item.narrative_category] ?? 0) + 1
-  }
-  const total = items.length || 1
-  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1])
+// ---------------------------------------------------------------------------
+// Panel wrapper components — pass data where needed
+// ---------------------------------------------------------------------------
 
-  const colors: Record<string, string> = {
-    social_unrest: 'bg-red-500', election_integrity: 'bg-orange-500',
-    health: 'bg-blue-500', economic: 'bg-yellow-500',
-    military: 'bg-emerald-500', immigration: 'bg-violet-500', other: 'bg-gray-600',
+function ActivityFeedPanel() {
+  return (
+    <PanelShell>
+      <ActivityFeed />
+    </PanelShell>
+  )
+}
+
+function ActivityChartsPanel() {
+  const { data } = useActivityFeed()
+  const items = data ?? []
+
+  if (items.length === 0) {
+    return (
+      <PanelShell>
+        <div className="flex items-center justify-center py-8">
+          <p className="text-xs text-gray-600">Waiting for data...</p>
+        </div>
+      </PanelShell>
+    )
   }
 
   return (
-    <div>
-      <div className="flex h-2 w-full overflow-hidden rounded-full bg-gray-800">
-        {sorted.map(([cat, count]) => (
-          <div key={cat} className={`${colors[cat] ?? 'bg-gray-600'} transition-all`}
-               style={{ width: `${(count / total) * 100}%` }} />
-        ))}
-      </div>
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-        {sorted.filter(([c]) => c !== 'other').map(([cat, count]) => (
-          <span key={cat} className="flex items-center gap-1 text-[10px] text-gray-400">
-            <span className={`inline-block h-1.5 w-1.5 rounded-full ${colors[cat]}`} />
-            {cat.replace(/_/g, ' ')} ({count})
-          </span>
-        ))}
-      </div>
+    <PanelShell>
+      <ActivityCharts items={items} />
+    </PanelShell>
+  )
+}
+
+function ThreatMapPanel() {
+  const { data } = useActivityFeed()
+  const items = data ?? []
+
+  if (items.length === 0) {
+    return (
+      <PanelShell>
+        <div className="flex items-center justify-center py-8">
+          <p className="text-xs text-gray-600">Waiting for data...</p>
+        </div>
+      </PanelShell>
+    )
+  }
+
+  return (
+    <PanelShell>
+      <ThreatMap items={items} />
+    </PanelShell>
+  )
+}
+
+function PipelineKanbanPanel() {
+  return (
+    <PanelShell>
+      <PipelineKanban />
+    </PanelShell>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Panel components map
+// ---------------------------------------------------------------------------
+
+const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
+  'activity-feed': () => <ActivityFeedPanel />,
+  'activity-charts': () => <ActivityChartsPanel />,
+  'threat-map': () => <ThreatMapPanel />,
+  'pipeline-kanban': () => <PipelineKanbanPanel />,
+}
+
+// ---------------------------------------------------------------------------
+// Stats row — rendered in the workspace header stats slot
+// ---------------------------------------------------------------------------
+
+function StatCard({ label, value, color }: { label: string; value: string | number; color?: string }) {
+  return (
+    <div className="rounded bg-gray-900/60 px-2 py-0.5 text-center">
+      <span className={`font-mono tabular-nums text-xs font-bold ${color ?? 'text-gray-200'}`}>{value}</span>
+      <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">{label}</span>
     </div>
   )
 }
 
-function StatCard({ label, value, sub, color }: { label: string; value: string | number; sub?: string; color?: string }) {
-  return (
-    <div className="rounded-lg bg-gray-900/80 px-3 py-2">
-      <div className={`text-sm font-bold font-mono tabular-nums ${color ?? 'text-gray-200'}`}>{value}</div>
-      <div className="text-[10px] text-gray-500 uppercase tracking-wider">{label}</div>
-      {sub && <div className="text-[10px] text-gray-600 mt-0.5">{sub}</div>}
-    </div>
-  )
-}
-
-export default function ActivityPage() {
+function ActivityStats() {
   const { data } = useActivityFeed()
   const items = data ?? []
   const interesting = items.filter(i => i.narrative_category !== 'other')
@@ -59,60 +109,73 @@ export default function ActivityPage() {
   const actors = new Set(items.map(i => i.threat_actor_type).filter(a => a && a !== 'none'))
 
   return (
-    <div className="min-h-screen bg-gray-950">
-      <PageHeader
-        title="Live Feed"
-        subtitle="Real-time enrichment findings"
-        stats={
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-            </span>
-            <span className="text-[10px] font-mono font-bold text-emerald-400">LIVE</span>
-            <div className="rounded bg-gray-900/60 px-2 py-0.5 text-center">
-              <span className="font-mono tabular-nums text-xs font-bold text-gray-200">{items.length}</span>
-              <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">findings</span>
-            </div>
-          </div>
-        }
-      />
+    <>
+      <StatCard label="findings" value={items.length} />
+      <StatCard label="flagged" value={interesting.length} color="text-red-400" />
+      <StatCard label="w/ tactics" value={withTactics.length} color="text-amber-400" />
+      <StatCard label="threats" value={withThreats.length} color="text-orange-400" />
+      <StatCard label="actors" value={actors.size} color="text-purple-400" />
+    </>
+  )
+}
 
-      <div className="p-4 lg:p-6">
+// ---------------------------------------------------------------------------
+// LIVE indicator — rendered in the workspace header actions slot
+// ---------------------------------------------------------------------------
 
-      {/* Stats row */}
-      <div className="mb-4 grid grid-cols-2 md:grid-cols-5 gap-2">
-        <StatCard label="Total findings" value={items.length} />
-        <StatCard label="Flagged" value={interesting.length} color="text-red-400" sub={`${items.length ? Math.round((interesting.length / items.length) * 100) : 0}% of total`} />
-        <StatCard label="With tactics" value={withTactics.length} color="text-amber-400" />
-        <StatCard label="Threat signals" value={withThreats.length} color="text-orange-400" />
-        <StatCard label="Actor types" value={actors.size} color="text-purple-400" />
-      </div>
-
-      {/* Geographic threat map */}
-      {items.length > 0 && (
-        <div className="mb-4">
-          <ThreatMap items={items} />
-        </div>
-      )}
-
-      {/* Category distribution bar */}
-      {items.length > 0 && (
-        <div className="mb-4 rounded-lg bg-gray-900/80 px-4 py-3">
-          <CategoryBar items={items} />
-        </div>
-      )}
-
-      {/* Analytics charts */}
-      {items.length > 0 && (
-        <div className="mb-4">
-          <ActivityCharts items={items} />
-        </div>
-      )}
-
-      {/* Pipeline kanban view */}
-      <PipelineKanban />
-      </div>
+function LiveIndicator() {
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="relative flex h-2 w-2">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+      </span>
+      <span className="text-[10px] font-mono font-bold text-emerald-400">LIVE</span>
     </div>
   )
+}
+
+// ---------------------------------------------------------------------------
+// Page
+// ---------------------------------------------------------------------------
+
+export default function ActivityPage() {
+  const [Workspace, setWorkspace] = useState<typeof import('@/shared/components/DockviewWorkspace').DockviewWorkspace | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    import('@/shared/components/DockviewWorkspace').then((mod) => {
+      if (!cancelled) setWorkspace(() => mod.DockviewWorkspace)
+    })
+    return () => { cancelled = true }
+  }, [])
+
+  if (!Workspace) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-gray-950">
+        <div className="flex items-center gap-3 text-xs text-gray-500">
+          <svg className="h-5 w-5 animate-spin text-cyan-500" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+          </svg>
+          Loading workspace...
+        </div>
+      </div>
+    )
+  }
+
+  const activityConfig: WorkspaceConfig = {
+    pageId: 'activity',
+    title: 'Live Feed',
+    subtitle: 'Real-time enrichment findings',
+    components: panelComponents,
+    panels: ACTIVITY_PANELS,
+    presets: ACTIVITY_PRESETS,
+    buildPreset: buildActivityPreset,
+    defaultPreset: 'monitor',
+    stats: <ActivityStats />,
+    actions: <LiveIndicator />,
+  }
+
+  return <Workspace config={activityConfig} />
 }

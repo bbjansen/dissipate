@@ -1,0 +1,170 @@
+import type { DockviewApi } from 'dockview-react'
+import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace'
+
+// ---------------------------------------------------------------------------
+// Panel definitions with metadata
+// ---------------------------------------------------------------------------
+
+export const ACTIVITY_PANELS: PanelDefinition[] = [
+  {
+    id: 'activity-feed',
+    title: 'Intelligence Feed',
+    description: 'Real-time scrollable feed of LLM enrichment findings',
+    category: 'Feed',
+    icon: 'M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 01-2.25 2.25M16.5 7.5V18a2.25 2.25 0 002.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 002.25 2.25h13.5M6 7.5h3v3H6v-3z',
+  },
+  {
+    id: 'activity-charts',
+    title: 'Activity Charts',
+    description: 'Narrative timeline, threat level gauge, tactic heatmap, entity co-occurrence',
+    category: 'Analytics',
+    icon: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z',
+  },
+  {
+    id: 'threat-map',
+    title: 'Threat Map',
+    description: 'Geographic distribution of observations by inferred region',
+    category: 'Analytics',
+    icon: 'M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418',
+  },
+  {
+    id: 'pipeline-kanban',
+    title: 'Analysis Pipeline',
+    description: 'Observation flow through detection stages as a kanban board',
+    category: 'Pipeline',
+    icon: 'M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z',
+  },
+]
+
+// ---------------------------------------------------------------------------
+// Layout presets — 3 configurations
+// ---------------------------------------------------------------------------
+
+export const ACTIVITY_PRESETS: LayoutPresetDefinition[] = [
+  {
+    key: 'monitor',
+    name: 'Monitor',
+    description: 'Feed hero left 60%, charts right 40%, threat map and kanban bottom',
+    icon: 'M12 9v3.75m0-10.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.75c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.75h-.152c-3.196 0-6.1-1.248-8.25-3.285z',
+  },
+  {
+    key: 'analysis',
+    name: 'Analysis',
+    description: 'Charts and threat map dominant, feed in sidebar',
+    icon: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z',
+  },
+  {
+    key: 'pipeline',
+    name: 'Pipeline',
+    description: 'Kanban hero, feed below, charts tabbed with threat map',
+    icon: 'M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z',
+  },
+]
+
+// ---------------------------------------------------------------------------
+// Preset builders
+// ---------------------------------------------------------------------------
+
+export function buildActivityPreset(api: DockviewApi, presetKey: string) {
+  switch (presetKey) {
+    case 'monitor':
+      return buildMonitor(api)
+    case 'analysis':
+      return buildAnalysis(api)
+    case 'pipeline':
+      return buildPipeline(api)
+    default:
+      return buildMonitor(api)
+  }
+}
+
+// -- Monitor: Feed hero left 60%, charts right 40%, threat map + kanban bottom
+function buildMonitor(api: DockviewApi) {
+  const feed = api.addPanel({
+    id: 'activity-feed',
+    component: 'activity-feed',
+    title: 'Intelligence Feed',
+  })
+
+  const charts = api.addPanel({
+    id: 'activity-charts',
+    component: 'activity-charts',
+    title: 'Activity Charts',
+    position: { referencePanel: feed, direction: 'right' },
+  })
+
+  const threatMap = api.addPanel({
+    id: 'threat-map',
+    component: 'threat-map',
+    title: 'Threat Map',
+    position: { referencePanel: feed, direction: 'below' },
+  })
+
+  api.addPanel({
+    id: 'pipeline-kanban',
+    component: 'pipeline-kanban',
+    title: 'Analysis Pipeline',
+    position: { referencePanel: threatMap, direction: 'right' },
+  })
+}
+
+// -- Analysis: Charts and threat map dominant, feed in sidebar
+function buildAnalysis(api: DockviewApi) {
+  const charts = api.addPanel({
+    id: 'activity-charts',
+    component: 'activity-charts',
+    title: 'Activity Charts',
+  })
+
+  const threatMap = api.addPanel({
+    id: 'threat-map',
+    component: 'threat-map',
+    title: 'Threat Map',
+    position: { referencePanel: charts, direction: 'below' },
+  })
+
+  const feed = api.addPanel({
+    id: 'activity-feed',
+    component: 'activity-feed',
+    title: 'Intelligence Feed',
+    position: { referencePanel: charts, direction: 'right' },
+  })
+
+  api.addPanel({
+    id: 'pipeline-kanban',
+    component: 'pipeline-kanban',
+    title: 'Analysis Pipeline',
+    position: { referencePanel: feed, direction: 'below' },
+  })
+}
+
+// -- Pipeline: Kanban hero, feed below, charts tabbed with threat map
+function buildPipeline(api: DockviewApi) {
+  const kanban = api.addPanel({
+    id: 'pipeline-kanban',
+    component: 'pipeline-kanban',
+    title: 'Analysis Pipeline',
+  })
+
+  const charts = api.addPanel({
+    id: 'activity-charts',
+    component: 'activity-charts',
+    title: 'Activity Charts',
+    position: { referencePanel: kanban, direction: 'right' },
+  })
+
+  api.addPanel({
+    id: 'threat-map',
+    component: 'threat-map',
+    title: 'Threat Map',
+    position: { referencePanel: charts, direction: 'within' },
+    inactive: true,
+  })
+
+  api.addPanel({
+    id: 'activity-feed',
+    component: 'activity-feed',
+    title: 'Intelligence Feed',
+    position: { referencePanel: kanban, direction: 'below' },
+  })
+}

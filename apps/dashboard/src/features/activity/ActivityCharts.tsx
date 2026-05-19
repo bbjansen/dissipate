@@ -349,7 +349,7 @@ function ThreatGauge({ items }: { items: ActivityFeedItem[] }) {
       </ResponsiveContainer>
       {/* center label */}
       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-        <span className="text-xl font-bold font-mono text-white">{flaggedPct}%</span>
+        <span className="text-lg font-bold font-mono text-gray-200">{flaggedPct}%</span>
         <span className="text-[9px] text-gray-400 uppercase tracking-wider">flagged</span>
       </div>
     </div>
@@ -360,7 +360,7 @@ function ThreatGauge({ items }: { items: ActivityFeedItem[] }) {
 
 function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-3">
+    <div className="p-2">
       <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-gray-400">{title}</h3>
       {children}
     </div>

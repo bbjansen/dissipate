@@ -62,7 +62,7 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
 
   return (
     <div className={clsx(
-      'group rounded-lg border-l-[3px] bg-gray-800/30 px-3 py-2.5 transition-all hover:bg-gray-800/60',
+      'group rounded-lg border-l-[3px] bg-gray-800/30 px-3 py-2.5 transition-all hover:bg-white/[0.04]',
       cat.border,
       isInteresting && 'ring-1 ring-white/5'
     )}>
@@ -166,90 +166,50 @@ export function ActivityFeed() {
   }, [data])
 
   const items = data ?? []
-  const interestingCount = items.filter(i => i.narrative_category !== 'other').length
-
-  const header = (
-    <div className="mb-4 flex items-center justify-between">
-      <div>
-        <h2 className="text-sm font-semibold text-white">Intelligence Feed</h2>
-        <p className="mt-0.5 text-[10px] text-gray-500">
-          Real-time LLM enrichment findings
-        </p>
-      </div>
-      <div className="flex items-center gap-3">
-        {items.length > 0 && (
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-mono text-gray-400">
-              {items.length} total
-            </span>
-            {interestingCount > 0 && (
-              <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-mono font-bold text-red-400 ring-1 ring-red-500/20">
-                {interestingCount} flagged
-              </span>
-            )}
-          </div>
-        )}
-        <div className="flex items-center gap-1.5">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-          </span>
-          <span className="text-[10px] font-mono font-bold text-emerald-400">LIVE</span>
-        </div>
-      </div>
-    </div>
-  )
 
   if (isLoading) {
     return (
-      <div className="rounded-xl border border-gray-800/60 bg-gray-900/80 p-4">
-        {header}
-        <div className="space-y-2">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-20 animate-pulse rounded-lg bg-gray-800/40" />
-          ))}
-        </div>
+      <div className="space-y-2">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="h-20 animate-pulse rounded-lg bg-gray-800/40" />
+        ))}
       </div>
     )
   }
 
   if (isError) {
     return (
-      <div className="rounded-xl border border-gray-800/60 bg-gray-900/80 p-4">
-        {header}
-        <div className="flex items-center justify-center py-8">
-          <p className="text-xs text-red-400 font-mono">Failed to load intelligence feed</p>
+      <div className="flex items-center justify-center py-8">
+        <p className="text-xs text-red-400 font-mono">Failed to load intelligence feed</p>
+      </div>
+    )
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <div className="text-center">
+          <div className="mx-auto mb-3 h-10 w-10 rounded-full bg-gray-800 flex items-center justify-center">
+            <svg className="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+            </svg>
+          </div>
+          <p className="text-xs text-gray-500">Waiting for enrichment findings</p>
+          <p className="mt-1 text-[10px] text-gray-700">Browse social media to capture observations</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="rounded-xl border border-gray-800/60 bg-gray-900/80 p-4">
-      {header}
-      {items.length === 0 ? (
-        <div className="flex items-center justify-center py-16">
-          <div className="text-center">
-            <div className="mx-auto mb-3 h-10 w-10 rounded-full bg-gray-800 flex items-center justify-center">
-              <svg className="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
-              </svg>
-            </div>
-            <p className="text-xs text-gray-500">Waiting for enrichment findings</p>
-            <p className="mt-1 text-[10px] text-gray-700">Browse social media to capture observations</p>
-          </div>
-        </div>
-      ) : (
-        <div
-          ref={scrollRef}
-          className="max-h-[calc(100vh-380px)] grid grid-cols-1 lg:grid-cols-2 gap-1.5 overflow-y-auto pr-1"
-          style={{ scrollbarWidth: 'thin', scrollbarColor: '#374151 transparent' }}
-        >
-          {items.map(item => (
-            <FeedCard key={item.observation_id} item={item} />
-          ))}
-        </div>
-      )}
+    <div
+      ref={scrollRef}
+      className="h-full grid grid-cols-1 lg:grid-cols-2 gap-1.5 overflow-y-auto pr-1"
+      style={{ scrollbarWidth: 'thin', scrollbarColor: '#374151 transparent' }}
+    >
+      {items.map(item => (
+        <FeedCard key={item.observation_id} item={item} />
+      ))}
     </div>
   )
 }

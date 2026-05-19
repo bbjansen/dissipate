@@ -174,12 +174,8 @@ export function ThreatMap({ items }: Props) {
   const active = Object.entries(regionCounts).filter(([k]) => k !== 'uk').sort((a, b) => b[1] - a[1])
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-4">
-      <div className="flex items-center justify-between mb-3">
-        <div>
-          <h3 className="text-sm font-semibold text-white">Geographic Distribution</h3>
-          <p className="text-[10px] text-gray-500">Observation origin by inferred region</p>
-        </div>
+    <div className="h-full flex flex-col">
+      <div className="flex items-center justify-end mb-2 px-1">
         <div className="flex items-center gap-2 text-[9px] text-gray-500">
           <span className="inline-block h-2 w-2 rounded-sm bg-gray-700" /> None
           <span className="inline-block h-2 w-2 rounded-sm bg-teal-900" /> Low
@@ -188,7 +184,7 @@ export function ThreatMap({ items }: Props) {
         </div>
       </div>
 
-      <div className="rounded-lg overflow-hidden bg-[#0a0f1a] border border-gray-800/50">
+      <div className="flex-1 rounded-lg overflow-hidden bg-[#0a0f1a] border border-gray-800/50">
         <ComposableMap
           projection="geoEqualEarth"
           projectionConfig={{ scale: 140 }}
