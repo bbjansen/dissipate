@@ -183,7 +183,6 @@ export class Collector {
 
     this.browser = await chromium.launch({
       headless: true,
-      channel: 'chrome',
     });
 
     try {
