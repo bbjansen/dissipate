@@ -315,8 +315,6 @@ export function CampaignDetailPageInner({ campaignId }: { campaignId: string }) 
       title: displayName,
       subtitle: campaign?.status,
       backHref: '/campaigns',
-      stats: <CampaignHeaderStats />,
-      actions: <CampaignHeaderActions />,
       components: COMPONENTS,
       panels: CAMPAIGN_DETAIL_PANELS,
       presets: CAMPAIGN_DETAIL_PRESETS,
@@ -326,5 +324,11 @@ export function CampaignDetailPageInner({ campaignId }: { campaignId: string }) 
     [campaignId, displayName, campaign?.status],
   )
 
-  return <DockviewWorkspace config={config} />
+  return (
+    <DockviewWorkspace
+      config={config}
+      stats={<CampaignHeaderStats />}
+      actions={<CampaignHeaderActions />}
+    />
+  )
 }
