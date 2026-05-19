@@ -51,6 +51,7 @@ export default function AlertsPage() {
     type: '',
     dateRange: '24h',
     page: 1,
+    search: '',
   })
 
   const queryParams = useMemo(() => ({
@@ -79,9 +80,19 @@ export default function AlertsPage() {
 
   const displayedAlerts = useMemo(() => {
     if (!data) return []
-    if (filters.severities.length <= 1) return data.data
-    return data.data.filter((a) => filters.severities.includes(a.severity))
-  }, [data, filters.severities])
+    let result = data.data
+    if (filters.severities.length > 1) {
+      result = result.filter((a) => filters.severities.includes(a.severity))
+    }
+    if (filters.search.trim()) {
+      const term = filters.search.trim().toLowerCase()
+      result = result.filter((a) =>
+        a.title.toLowerCase().includes(term) ||
+        (a.body ?? '').toLowerCase().includes(term),
+      )
+    }
+    return result
+  }, [data, filters.severities, filters.search])
 
   const handleExport = useCallback(() => {
     const headers = ['Title', 'Severity', 'Type', 'Body', 'Account ID', 'Campaign ID', 'Created At', 'Acknowledged At']
