@@ -2,7 +2,7 @@
 const nextConfig = {
   output: 'standalone',
   experimental: {},
-  transpilePackages: ['graphology-shortest-path'],
+  transpilePackages: ['graphology-shortest-path', 'react-grid-layout'],
 }
 
 export default nextConfig
