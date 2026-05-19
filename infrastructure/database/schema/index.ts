@@ -18,3 +18,4 @@ export { accountScoreSnapshots } from './account-score-snapshots.schema';
 export { campaignAuditLog } from './campaign-audit-log.schema';
 export { observationAnnotations } from './observation-annotations.schema';
 export { auditLog } from './audit-log.schema';
+export { reportSchedules, generatedReports } from './report-schedules.schema';
