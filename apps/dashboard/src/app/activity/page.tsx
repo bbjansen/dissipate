@@ -42,8 +42,8 @@ function CategoryBar({ items }: { items: { narrative_category: string }[] }) {
 
 function StatCard({ label, value, sub, color }: { label: string; value: string | number; sub?: string; color?: string }) {
   return (
-    <div className="rounded-lg border border-gray-800 bg-gray-900/80 px-3 py-2">
-      <div className={`text-lg font-bold font-mono ${color ?? 'text-white'}`}>{value}</div>
+    <div className="rounded-lg bg-gray-900/80 px-3 py-2">
+      <div className={`text-sm font-bold font-mono tabular-nums ${color ?? 'text-gray-200'}`}>{value}</div>
       <div className="text-[10px] text-gray-500 uppercase tracking-wider">{label}</div>
       {sub && <div className="text-[10px] text-gray-600 mt-0.5">{sub}</div>}
     </div>
@@ -61,8 +61,8 @@ export default function ActivityPage() {
   return (
     <div className="min-h-screen bg-gray-950">
       <PageHeader
-        title="Intelligence Feed"
-        subtitle="Real-time CIB detection findings"
+        title="Live Feed"
+        subtitle="Real-time enrichment findings"
         stats={
           <div className="flex items-center gap-2">
             <span className="relative flex h-2 w-2">
@@ -70,8 +70,8 @@ export default function ActivityPage() {
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
             </span>
             <span className="text-[10px] font-mono font-bold text-emerald-400">LIVE</span>
-            <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
-              <span className="font-mono text-xs font-bold text-white">{items.length}</span>
+            <div className="rounded bg-gray-900/60 px-2 py-0.5 text-center">
+              <span className="font-mono tabular-nums text-xs font-bold text-gray-200">{items.length}</span>
               <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">findings</span>
             </div>
           </div>
@@ -98,7 +98,7 @@ export default function ActivityPage() {
 
       {/* Category distribution bar */}
       {items.length > 0 && (
-        <div className="mb-4 rounded-lg border border-gray-800 bg-gray-900/80 px-4 py-3">
+        <div className="mb-4 rounded-lg bg-gray-900/80 px-4 py-3">
           <CategoryBar items={items} />
         </div>
       )}
