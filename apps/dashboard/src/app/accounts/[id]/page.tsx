@@ -16,7 +16,6 @@ import { AccountCampaignList } from '@/features/accounts/AccountCampaignList'
 import { AccountEdgeList } from '@/features/accounts/AccountEdgeList'
 import { AccountEntityPanel } from '@/features/accounts/AccountEntityPanel'
 import { AccountActivityCalendar } from '@/features/accounts/AccountActivityCalendar'
-import { RoleGate } from '@/shared/components/RoleGate'
 
 const AccountNetworkMini = dynamic(
   () => import('@/features/accounts/AccountNetworkMini').then((m) => m.AccountNetworkMini),
@@ -119,17 +118,15 @@ export default function AccountDetailPage() {
 
         {/* Right column - Intel */}
         <div className="space-y-6 xl:col-span-7">
-          <RoleGate allowed={['analyst', 'guardian', 'staff']}>
-            <AccountCampaignList accountId={id} />
-            <AccountObservationTimeline accountId={id} />
-            <AccountEdgeList accountId={id} />
-            <AccountEntityPanel accountId={id} />
-            <AccountNetworkMini
-              accountId={id}
-              automationScore={account.automation_score ?? 0}
-              coordinationScore={account.coordination_score ?? 0}
-            />
-          </RoleGate>
+          <AccountCampaignList accountId={id} />
+          <AccountObservationTimeline accountId={id} />
+          <AccountEdgeList accountId={id} />
+          <AccountEntityPanel accountId={id} />
+          <AccountNetworkMini
+            accountId={id}
+            automationScore={account.automation_score ?? 0}
+            coordinationScore={account.coordination_score ?? 0}
+          />
         </div>
       </div>
     </div>
