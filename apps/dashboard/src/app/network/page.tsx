@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { NetworkFilters } from '@/features/network/NetworkFilters'
 import { NetworkLegend } from '@/features/network/NetworkLegend'
@@ -11,6 +12,8 @@ import type { EdgeType } from '@/features/network/network.constants'
 import { NetworkTimeSlider } from '@/features/network/NetworkTimeSlider'
 import { TopEdgesPanel } from '@/features/network/TopEdgesPanel'
 import { PathFinderPanel } from '@/features/network/PathFinderPanel'
+import { SelectionPanel } from '@/features/network/SelectionPanel'
+import type { ContextMenuAction } from '@/features/network/NodeContextMenu'
 const NeighborhoodPanel = dynamic(
   () => import('@/features/network/NeighborhoodPanel').then((m) => m.NeighborhoodPanel),
   { ssr: false },
@@ -142,6 +145,7 @@ function computeStats(data: NetworkGraphResponse) {
 
 export default function NetworkPage() {
   const searchParams = useSearchParams()
+  const router = useRouter()
   const highlightId = searchParams.get('highlight')
 
   // If highlight param is present, widen time window to 24h to find the node
@@ -155,6 +159,8 @@ export default function NetworkPage() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [animateFlows, setAnimateFlows] = useState(false)
   const [liveGraph, setLiveGraph] = useState<any>(null)
+  const [hiddenNodes, setHiddenNodes] = useState<Set<string>>(new Set())
+  const [multiSelectedNodes, setMultiSelectedNodes] = useState<Set<string>>(new Set())
   const graphHandleRef = useRef<GlobalNetworkGraphHandle>(null)
   const { data, isLoading, isError, error } = useNetworkGraph(params)
 
@@ -263,6 +269,90 @@ export default function NetworkPage() {
     },
     [],
   )
+
+  // --- Context menu actions ---
+  const contextMenuActions: ContextMenuAction = useMemo(
+    () => ({
+      viewAccount: (nodeId: string) => {
+        router.push(`/accounts/${encodeURIComponent(nodeId)}`)
+      },
+      centerOnNode: (nodeId: string) => {
+        const sigma = (graphHandleRef.current as any)?.__sigma
+        // Access the sigma instance via the ref chain. Since we expose the graph via
+        // getGraph(), we need to use the sigma instance from the ref to animate camera.
+        // As a fallback we can access it indirectly. The graph stores node positions.
+        const graph = graphHandleRef.current?.getGraph()
+        if (!graph || !graph.hasNode(nodeId)) return
+        const attrs = graph.getNodeAttributes(nodeId)
+        // Find the container's sigma instance via DOM. Since sigma writes a data attr,
+        // we just set the cluster highlight to trigger the visual focus.
+        setSelectedCluster(new Set([nodeId]))
+        setSelectedNodeId(nodeId)
+      },
+      setPathSource: (nodeId: string) => {
+        // This will be picked up by PathFinderPanel if we expose a way to set it.
+        // For now, highlight the node and set it as selectedNodeId so the user can
+        // use the path finder panel with it pre-filled. We store it in sessionStorage
+        // so PathFinderPanel can read it.
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem('pathFinderSource', nodeId)
+        }
+        setSelectedNodeId(nodeId)
+      },
+      highlightNeighborhood: (nodeId: string) => {
+        const graph = graphHandleRef.current?.getGraph()
+        if (!graph || !graph.hasNode(nodeId)) return
+        const neighbors = new Set<string>([nodeId])
+        graph.forEachNeighbor(nodeId, (neighbor) => {
+          neighbors.add(neighbor)
+        })
+        setSelectedCluster(neighbors)
+      },
+      copyAccountId: (nodeId: string) => {
+        navigator.clipboard.writeText(nodeId)
+      },
+      hideNode: (nodeId: string) => {
+        setHiddenNodes((prev) => {
+          const next = new Set(prev)
+          next.add(nodeId)
+          return next
+        })
+      },
+    }),
+    [router],
+  )
+
+  // --- Multi-selection handlers ---
+  const handleToggleNodeSelection = useCallback((nodeId: string) => {
+    setMultiSelectedNodes((prev) => {
+      const next = new Set(prev)
+      if (next.has(nodeId)) {
+        next.delete(nodeId)
+      } else {
+        next.add(nodeId)
+      }
+      return next
+    })
+  }, [])
+
+  const handleBoxSelect = useCallback((nodeIds: string[]) => {
+    setMultiSelectedNodes((prev) => {
+      const next = new Set(prev)
+      for (const id of nodeIds) {
+        next.add(id)
+      }
+      return next
+    })
+  }, [])
+
+  const handleClearSelection = useCallback(() => {
+    setMultiSelectedNodes(new Set())
+  }, [])
+
+  const handleFindConnections = useCallback(() => {
+    // Highlight only edges between selected nodes by setting them as a cluster
+    setSelectedCluster(multiSelectedNodes.size > 0 ? new Set(multiSelectedNodes) : null)
+  }, [multiSelectedNodes])
 
   return (
     <div className="flex h-screen flex-col bg-[#030712]">

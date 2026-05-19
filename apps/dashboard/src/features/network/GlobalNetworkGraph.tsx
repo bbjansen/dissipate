@@ -8,6 +8,8 @@ import forceAtlas2 from 'graphology-layout-forceatlas2'
 import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP, EDGE_LABEL_MAP } from './network.constants'
 import type { EdgeType } from './network.constants'
 import type { NetworkGraphResponse } from './hooks/useNetworkGraph'
+import { NodeContextMenu, CONTEXT_MENU_INITIAL } from './NodeContextMenu'
+import type { ContextMenuState, ContextMenuAction } from './NodeContextMenu'
 
 export interface GlobalNetworkGraphHandle {
   getGraph: () => MultiGraph | null
@@ -29,6 +31,16 @@ interface Props {
   replayCutoff?: Date | null
   /** Called when the graphology instance is ready */
   onGraphReady?: (graph: MultiGraph) => void
+  /** Context menu action callbacks for right-click on nodes */
+  contextMenuActions?: ContextMenuAction
+  /** Set of node IDs hidden via "Hide Node" in context menu */
+  hiddenNodes?: Set<string> | null
+  /** Set of multi-selected node IDs (displayed with cyan border ring) */
+  selectedNodes?: Set<string> | null
+  /** Callback when shift-clicking a node to toggle its selection */
+  onToggleNodeSelection?: (nodeId: string) => void
+  /** Callback for box selection — receives array of node IDs within the rectangle */
+  onBoxSelect?: (nodeIds: string[]) => void
 }
 
 interface TooltipState {
@@ -224,7 +236,7 @@ function ScoreBar({
 }
 
 export const GlobalNetworkGraph = forwardRef<GlobalNetworkGraphHandle, Props>(
-function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, pathNodes, pathEdges, onNodeSelect, animateFlows, replayCutoff, onGraphReady }, ref) {
+function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, pathNodes, pathEdges, onNodeSelect, animateFlows, replayCutoff, onGraphReady, contextMenuActions, hiddenNodes, selectedNodes, onToggleNodeSelection, onBoxSelect }, ref) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const sigmaRef = useRef<Sigma | null>(null)
   const graphRef = useRef<MultiGraph | null>(null)
@@ -235,6 +247,12 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
   const pathEdgesRef = useRef<Set<string> | null>(null)
   const animateFlowsRef = useRef<boolean>(false)
   const replayCutoffRef = useRef<number | null>(null)
+  const hiddenNodesRef = useRef<Set<string> | null>(null)
+  const selectedNodesRef = useRef<Set<string> | null>(null)
+  const [contextMenu, setContextMenu] = useState<ContextMenuState>(CONTEXT_MENU_INITIAL)
+  // Box selection state
+  const boxSelectRef = useRef<{ startX: number; startY: number; active: boolean } | null>(null)
+  const [boxRect, setBoxRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   const router = useRouter()
   const [tooltip, setTooltip] = useState<TooltipState>(TOOLTIP_INITIAL)
   const [edgeTooltip, setEdgeTooltip] = useState<EdgeTooltipState>(EDGE_TOOLTIP_INITIAL)
@@ -268,6 +286,20 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
     replayCutoffRef.current = replayCutoff ? replayCutoff.getTime() : null
     sigmaRef.current?.refresh()
   }, [replayCutoff])
+
+  useEffect(() => {
+    hiddenNodesRef.current = hiddenNodes ?? null
+    sigmaRef.current?.refresh()
+  }, [hiddenNodes])
+
+  useEffect(() => {
+    selectedNodesRef.current = selectedNodes ?? null
+    sigmaRef.current?.refresh()
+  }, [selectedNodes])
+
+  const handleCloseContextMenu = useCallback(() => {
+    setContextMenu(CONTEXT_MENU_INITIAL)
+  }, [])
 
   const handleNodeClick = useCallback(
     (nodeId: string) => {
@@ -480,8 +512,19 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
           }
         }
 
+        // Hide nodes that were hidden via context menu
+        const hn = hiddenNodesRef.current
+        if (hn && hn.has(node)) {
+          return { ...attrs, hidden: true, label: '' }
+        }
+
         // During entrance, hide label until node is mostly visible
         const showLabel = entranceProgress > 0.7
+
+        // Multi-selection: cyan border ring on selected nodes, dim others when selection active
+        const sn = selectedNodesRef.current
+        const isSelected = sn && sn.size > 0 && sn.has(node)
+        const hasSelection = sn && sn.size > 0
 
         // Path highlight: bright cyan for path nodes, dim everything else
         const pn = pathNodesRef.current
@@ -532,6 +575,25 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
         // Suppress label during entrance
         if (!showLabel) {
           return { ...attrs, label: '', zIndex: 0 }
+        }
+
+        // Multi-selection visual: selected nodes get cyan border, unselected dim
+        if (hasSelection && !isDragged) {
+          if (isSelected) {
+            return {
+              ...attrs,
+              borderColor: '#22d3ee',
+              borderSize: 3,
+              zIndex: 2,
+            }
+          }
+          // Dim unselected nodes when any selection is active
+          return {
+            ...attrs,
+            color: (attrs.color as string) + '40',
+            label: '',
+            zIndex: 0,
+          }
         }
 
         // When flows are animated, nodes get a soft glow halo
@@ -684,8 +746,14 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
     })
 
     // --- Click to navigate or select (only if not dragging) ---
-    renderer.on('clickNode', ({ node }) => {
+    renderer.on('clickNode', ({ node, event }) => {
       if (dragStateRef.current?.isDragging) return
+      const mouseEvent = event.original as MouseEvent
+      // Shift+click toggles multi-selection
+      if (mouseEvent.shiftKey && onToggleNodeSelection) {
+        onToggleNodeSelection(node)
+        return
+      }
       if (onNodeSelect) {
         onNodeSelect(node)
       } else {
@@ -693,11 +761,88 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
       }
     })
 
+    // --- Right-click context menu ---
+    renderer.on('rightClickNode', ({ node, event }) => {
+      const mouseEvent = event.original as MouseEvent
+      mouseEvent.preventDefault()
+      const containerRect = sigmaContainer.getBoundingClientRect()
+      const nodeAttrs = graph.getNodeAttributes(node)
+      setContextMenu({
+        visible: true,
+        x: mouseEvent.clientX - containerRect.left,
+        y: mouseEvent.clientY - containerRect.top,
+        nodeId: node,
+        nodeLabel: (nodeAttrs.label as string) ?? node,
+      })
+    })
+
+    // Prevent default browser context menu on the sigma container
+    const handleContextMenu = (e: MouseEvent) => {
+      e.preventDefault()
+    }
+    sigmaContainer.addEventListener('contextmenu', handleContextMenu)
+
+    // --- Box selection (Shift+drag on empty space) ---
+    const handleBoxMouseDown = (e: MouseEvent) => {
+      if (!e.shiftKey || e.button !== 0) return
+      // Only start box selection if not clicking on a node
+      const nodeAtPos = renderer.getNodeAtPosition({ x: e.offsetX, y: e.offsetY })
+      if (nodeAtPos) return
+      boxSelectRef.current = { startX: e.offsetX, startY: e.offsetY, active: true }
+      e.preventDefault()
+    }
+
+    const handleBoxMouseMove = (e: MouseEvent) => {
+      const bs = boxSelectRef.current
+      if (!bs?.active) return
+      const x = Math.min(bs.startX, e.offsetX)
+      const y = Math.min(bs.startY, e.offsetY)
+      const w = Math.abs(e.offsetX - bs.startX)
+      const h = Math.abs(e.offsetY - bs.startY)
+      setBoxRect({ x, y, w, h })
+    }
+
+    const handleBoxMouseUp = (e: MouseEvent) => {
+      const bs = boxSelectRef.current
+      if (!bs?.active) return
+      boxSelectRef.current = null
+
+      const x1 = Math.min(bs.startX, e.offsetX)
+      const y1 = Math.min(bs.startY, e.offsetY)
+      const x2 = Math.max(bs.startX, e.offsetX)
+      const y2 = Math.max(bs.startY, e.offsetY)
+
+      // Only count as a box selection if the rectangle is large enough
+      if (x2 - x1 > 5 && y2 - y1 > 5 && onBoxSelect) {
+        const selectedIds: string[] = []
+        graph.forEachNode((node) => {
+          const display = renderer.getNodeDisplayData(node)
+          if (!display || display.hidden) return
+          const vp = renderer.graphToViewport({ x: display.x, y: display.y })
+          if (vp.x >= x1 && vp.x <= x2 && vp.y >= y1 && vp.y <= y2) {
+            selectedIds.push(node)
+          }
+        })
+        if (selectedIds.length > 0) {
+          onBoxSelect(selectedIds)
+        }
+      }
+      setBoxRect(null)
+    }
+
+    sigmaContainer.addEventListener('mousedown', handleBoxMouseDown)
+    sigmaContainer.addEventListener('mousemove', handleBoxMouseMove)
+    sigmaContainer.addEventListener('mouseup', handleBoxMouseUp)
+
     return () => {
       cancelAnimationFrame(animFrameId)
       sigmaContainer.removeEventListener('mousemove', handleMouseMove)
       sigmaContainer.removeEventListener('mouseup', handleMouseUp)
       sigmaContainer.removeEventListener('mouseleave', handleMouseUp)
+      sigmaContainer.removeEventListener('contextmenu', handleContextMenu)
+      sigmaContainer.removeEventListener('mousedown', handleBoxMouseDown)
+      sigmaContainer.removeEventListener('mousemove', handleBoxMouseMove)
+      sigmaContainer.removeEventListener('mouseup', handleBoxMouseUp)
       renderer.kill()
       sigmaRef.current = null
       graphRef.current = null
@@ -777,6 +922,15 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
           <span className="text-[10px] text-gray-600">|</span>
           <span className="text-[10px] text-gray-500">
             click node to inspect
+          </span>
+          <span className="text-[10px] text-gray-600">|</span>
+          <span className="text-[10px] text-gray-500">right-click for menu</span>
+          <span className="text-[10px] text-gray-600">|</span>
+          <span className="flex items-center gap-1 text-[10px] text-gray-500">
+            <kbd className="rounded border border-gray-700/40 bg-gray-800/60 px-1 py-0.5 font-mono text-[9px] text-gray-400">
+              Shift
+            </kbd>
+            +click to select
           </span>
         </div>
       </div>
@@ -903,6 +1057,40 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
                 {edgeTooltip.weight.toFixed(3)}
               </span>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Right-click context menu */}
+      {contextMenuActions && (
+        <NodeContextMenu
+          state={contextMenu}
+          actions={contextMenuActions}
+          onClose={handleCloseContextMenu}
+        />
+      )}
+
+      {/* Box selection rectangle overlay */}
+      {boxRect && (
+        <div
+          className="pointer-events-none absolute border border-cyan-400/60 bg-cyan-400/10"
+          style={{
+            left: boxRect.x,
+            top: boxRect.y,
+            width: boxRect.w,
+            height: boxRect.h,
+          }}
+        />
+      )}
+
+      {/* Selection count badge */}
+      {selectedNodes && selectedNodes.size > 0 && (
+        <div className="pointer-events-none absolute left-1/2 top-4 z-30 -translate-x-1/2">
+          <div className="flex items-center gap-2 rounded-full border border-cyan-500/30 bg-gray-900/90 px-3 py-1.5 shadow-lg backdrop-blur-sm">
+            <span className="inline-flex h-2 w-2 rounded-full bg-cyan-400" />
+            <span className="text-xs font-medium text-cyan-300">
+              {selectedNodes.size} node{selectedNodes.size !== 1 ? 's' : ''} selected
+            </span>
           </div>
         </div>
       )}
