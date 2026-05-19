@@ -141,7 +141,13 @@ function computeStats(data: NetworkGraphResponse) {
 }
 
 export default function NetworkPage() {
-  const [params, setParams] = useState<NetworkFilterParams>(DEFAULT_PARAMS)
+  const searchParams = useSearchParams()
+  const highlightId = searchParams.get('highlight')
+
+  // If highlight param is present, widen time window to 24h to find the node
+  const [params, setParams] = useState<NetworkFilterParams>(
+    highlightId ? { ...DEFAULT_PARAMS, hours: 24 } : DEFAULT_PARAMS,
+  )
   const [selectedCluster, setSelectedCluster] = useState<Set<string> | null>(null)
   const [hiddenEdgeTypes, setHiddenEdgeTypes] = useState<Set<EdgeType>>(new Set())
   const [pathNodes, setPathNodes] = useState<Set<string> | null>(null)
@@ -151,16 +157,20 @@ export default function NetworkPage() {
   const [liveGraph, setLiveGraph] = useState<any>(null)
   const graphHandleRef = useRef<GlobalNetworkGraphHandle>(null)
   const { data, isLoading, isError, error } = useNetworkGraph(params)
-  const searchParams = useSearchParams()
 
   // Auto-select node from ?highlight= URL param and open sidebar
   useEffect(() => {
-    const highlightId = searchParams.get('highlight')
     if (highlightId && data && !selectedNodeId) {
-      setSelectedNodeId(highlightId)
-      setSelectedCluster(new Set([highlightId]))
+      // Check if node exists in the loaded graph data
+      const nodeExists = data.nodes.some(
+        (n: any) => (n.platform_author_id ?? n.id) === highlightId,
+      )
+      if (nodeExists) {
+        setSelectedNodeId(highlightId)
+        setSelectedCluster(new Set([highlightId]))
+      }
     }
-  }, [searchParams, data, selectedNodeId])
+  }, [highlightId, data, selectedNodeId])
 
   // Time-filtering state for replay — filters client-side, no re-fetch
   const [replayTo, setReplayTo] = useState<Date | null>(null)
