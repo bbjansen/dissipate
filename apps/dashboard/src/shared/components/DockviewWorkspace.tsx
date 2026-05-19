@@ -48,16 +48,12 @@ export interface WorkspaceConfig {
 }
 
 // ---------------------------------------------------------------------------
-// Panel shell — standard wrapper for panel content
+// Panel shell — re-export from dedicated module
 // ---------------------------------------------------------------------------
 
-export function PanelShell({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={`flex h-full w-full flex-col overflow-auto p-2 ${className ?? ''}`}>
-      {children}
-    </div>
-  )
-}
+export { PanelShellBasic as PanelShell } from './PanelShell'
+export { PanelShell as PanelShellV2 } from './PanelShell'
+export type { PanelDataState } from './PanelShell'
 
 // ---------------------------------------------------------------------------
 // Storage
