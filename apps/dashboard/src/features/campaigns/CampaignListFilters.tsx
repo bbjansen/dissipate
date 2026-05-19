@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo, useCallback, useRef } from 'react'
-import { useUiStore } from '@/store/ui.store'
+import { useCampaignFilters, type CampaignFilters } from './CampaignFilterContext'
 import { SaveViewButton } from '@/shared/components/SaveViewButton'
 import type { CampaignState } from './campaign.types'
 import { EDGE_COLOR_MAP, EDGE_LABEL_MAP, type EdgeType } from '@/features/network/network.constants'
@@ -111,15 +111,22 @@ function DualRangeSlider({
 }
 
 export function CampaignListFilters() {
-  const { filters, setFilters, resetFilters } = useUiStore()
+  const ctx = useCampaignFilters()
+  const { filters, resetFilters, setFilter } = ctx
+  // Compat shim — Zustand used partial updates, new context uses key-value
+  const setFilters = useCallback((partial: Partial<CampaignFilters>) => {
+    for (const [key, value] of Object.entries(partial)) {
+      setFilter(key as keyof CampaignFilters, value as any)
+    }
+  }, [setFilter])
   const [expanded, setExpanded] = useState(false)
 
   const activeFilterCount = useMemo(() => {
     let count = 0
-    if (filters.status !== null) count++
+    if (filters.status !== 'all') count++
     if (filters.platforms.length > 0) count++
     if (filters.coordination_score_min > 0 || filters.coordination_score_max < 1) count++
-    if (filters.date_from !== null || filters.date_to !== null) count++
+    if (filters.date_from || filters.date_to) count++
     if (filters.coordination_types.length > 0) count++
     return count
   }, [filters])
@@ -144,10 +151,10 @@ export function CampaignListFilters() {
 
   const removeFilter = useCallback((key: string) => {
     switch (key) {
-      case 'status': setFilters({ status: null }); break
+      case 'status': setFilters({ status: 'all' }); break
       case 'platforms': setFilters({ platforms: [] }); break
       case 'score_range': setFilters({ coordination_score_min: 0, coordination_score_max: 1 }); break
-      case 'date_range': setFilters({ date_from: null, date_to: null }); break
+      case 'date_range': setFilters({ date_from: '', date_to: '' }); break
       case 'coordination_types': setFilters({ coordination_types: [] }); break
     }
   }, [setFilters])
@@ -155,8 +162,8 @@ export function CampaignListFilters() {
   /** Build active filter chips for display above the list */
   const activeChips = useMemo(() => {
     const chips: { key: string; label: string }[] = []
-    if (filters.status !== null) {
-      chips.push({ key: 'status', label: `Status: ${formatStateLabel(filters.status)}` })
+    if (filters.status !== 'all') {
+      chips.push({ key: 'status', label: `Status: ${formatStateLabel(filters.status as CampaignState)}` })
     }
     if (filters.platforms.length > 0) {
       chips.push({ key: 'platforms', label: `Platforms: ${filters.platforms.map(formatPlatformLabel).join(', ')}` })
@@ -279,7 +286,7 @@ export function CampaignListFilters() {
                     key={state}
                     aria-label={`Filter by ${formatStateLabel(state)}`}
                     aria-pressed={isActive}
-                    onClick={() => setFilters({ status: isActive ? null : state })}
+                    onClick={() => setFilters({ status: isActive ? 'all' : state })}
                     className={`rounded-full border px-3 py-1 text-xs font-medium transition-all ${
                       isActive
                         ? STATE_CHIP_ACTIVE[state]
@@ -362,7 +369,7 @@ export function CampaignListFilters() {
                   id="date-from"
                   type="date"
                   value={filters.date_from ?? ''}
-                  onChange={e => setFilters({ date_from: e.target.value || null })}
+                  onChange={e => setFilters({ date_from: e.target.value || '' })}
                   className="rounded-md border border-border bg-gray-800 px-3 py-1.5 text-xs text-content transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 [color-scheme:dark]"
                 />
               </div>
@@ -373,13 +380,13 @@ export function CampaignListFilters() {
                   id="date-to"
                   type="date"
                   value={filters.date_to ?? ''}
-                  onChange={e => setFilters({ date_to: e.target.value || null })}
+                  onChange={e => setFilters({ date_to: e.target.value || '' })}
                   className="rounded-md border border-border bg-gray-800 px-3 py-1.5 text-xs text-content transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 [color-scheme:dark]"
                 />
               </div>
               {(filters.date_from || filters.date_to) && (
                 <button
-                  onClick={() => setFilters({ date_from: null, date_to: null })}
+                  onClick={() => setFilters({ date_from: '', date_to: '' })}
                   className="text-xs text-content-muted transition-colors hover:text-white"
                 >
                   Clear
