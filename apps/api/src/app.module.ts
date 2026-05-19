@@ -17,6 +17,8 @@ import { DashboardModule } from './app/modules/dashboard/dashboard.module';
 import { EntitiesModule } from './app/modules/entities/entities.module';
 import { AuditModule } from './app/modules/audit/audit.module';
 import { ReportsModule } from './app/modules/reports/reports.module';
+import { LayoutProfilesModule } from './app/modules/layout-profiles/layout-profiles.module';
+import { ConfigStoreModule } from './app/modules/config/config-store.module';
 import { JwtAuthGuard } from '../../../libs/common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../libs/common/guards/roles.guard';
 
@@ -43,6 +45,8 @@ import { RolesGuard } from '../../../libs/common/guards/roles.guard';
     EntitiesModule,
     AuditModule,
     ReportsModule,
+    LayoutProfilesModule,
+    ConfigStoreModule,
   ],
   providers: [
     {
