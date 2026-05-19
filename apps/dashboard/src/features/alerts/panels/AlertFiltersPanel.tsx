@@ -20,7 +20,12 @@ export function AlertFiltersPanel() {
 
   return (
     <PanelShellBasic>
-      <AlertFilters />
+      <AlertFilters
+        filters={ctx.filters}
+        onChange={ctx.setFilters}
+        total={ctx.total}
+        limit={20}
+      />
     </PanelShellBasic>
   )
 }
