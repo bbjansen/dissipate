@@ -70,7 +70,7 @@ function NarrativeTimeline({ items }: { items: ActivityFeedItem[] }) {
     return { data: sorted, categories: Array.from(cats) }
   }, [items])
 
-  if (data.length === 0) return <p className="text-xs text-gray-600">No timeline data</p>
+  if (data.length === 0) return <p className="text-xs text-content-muted">No timeline data</p>
 
   return (
     <ResponsiveContainer width="100%" height={180}>
@@ -155,7 +155,7 @@ function TacticHeatmap({ items }: { items: ActivityFeedItem[] }) {
     return { tactics: top, matrix: grid, max }
   }, [items])
 
-  if (tactics.length === 0) return <p className="text-xs text-gray-600">No tactic data</p>
+  if (tactics.length === 0) return <p className="text-xs text-content-muted">No tactic data</p>
 
   const max = Math.max(...matrix.flat(), 1)
 
@@ -173,20 +173,20 @@ function TacticHeatmap({ items }: { items: ActivityFeedItem[] }) {
         {/* header row */}
         <div />
         {tactics.map((t) => (
-          <div key={t} className="text-[8px] text-gray-500 truncate text-center" title={t}>
+          <div key={t} className="text-[8px] text-content-muted truncate text-center" title={t}>
             {t.slice(0, 4)}
           </div>
         ))}
         {/* data rows */}
         {tactics.map((row, r) => (
           <React.Fragment key={`row-${row}`}>
-            <div className="text-[9px] text-gray-400 truncate pr-1 flex items-center" title={row}>
+            <div className="text-[9px] text-content-secondary truncate pr-1 flex items-center" title={row}>
               {row.replace(/_/g, ' ')}
             </div>
             {tactics.map((_, c) => (
               <div
                 key={`${r}-${c}`}
-                className="w-7 h-7 rounded-sm flex items-center justify-center text-[8px] text-gray-300"
+                className="w-7 h-7 rounded-sm flex items-center justify-center text-[8px] text-content"
                 style={{ backgroundColor: cellColor(matrix[r][c]) }}
                 title={`${row} / ${tactics[c]}: ${matrix[r][c]}`}
               >
@@ -248,7 +248,7 @@ function EntityGraph({ items }: { items: ActivityFeedItem[] }) {
     return { nodes: names, edges: edgeList }
   }, [items])
 
-  if (nodes.length === 0) return <p className="text-xs text-gray-600">No entity data</p>
+  if (nodes.length === 0) return <p className="text-xs text-content-muted">No entity data</p>
 
   const cx = 140
   const cy = 100
@@ -321,7 +321,7 @@ function ThreatGauge({ items }: { items: ActivityFeedItem[] }) {
     return { data: d, flaggedPct: pct }
   }, [items])
 
-  if (data.length === 0) return <p className="text-xs text-gray-600">No threat data</p>
+  if (data.length === 0) return <p className="text-xs text-content-muted">No threat data</p>
 
   return (
     <div className="relative">
@@ -349,8 +349,8 @@ function ThreatGauge({ items }: { items: ActivityFeedItem[] }) {
       </ResponsiveContainer>
       {/* center label */}
       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-        <span className="text-lg font-bold font-mono text-gray-200">{flaggedPct}%</span>
-        <span className="text-[9px] text-gray-400 uppercase tracking-wider">flagged</span>
+        <span className="text-lg font-bold font-mono text-content">{flaggedPct}%</span>
+        <span className="text-[9px] text-content-secondary uppercase tracking-wider">flagged</span>
       </div>
     </div>
   )
@@ -361,7 +361,7 @@ function ThreatGauge({ items }: { items: ActivityFeedItem[] }) {
 function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="p-2">
-      <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-gray-400">{title}</h3>
+      <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-content-secondary">{title}</h3>
       {children}
     </div>
   )

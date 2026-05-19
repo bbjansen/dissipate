@@ -41,7 +41,7 @@ export function TacticFrequencyChart({ items }: Props) {
   if (data.length === 0) {
     return (
       <div className="flex h-full items-center justify-center">
-        <p className="text-xs text-gray-600">No tactic data</p>
+        <p className="text-xs text-content-muted">No tactic data</p>
       </div>
     )
   }

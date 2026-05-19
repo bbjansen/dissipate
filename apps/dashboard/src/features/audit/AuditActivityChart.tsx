@@ -27,16 +27,16 @@ function ChartTooltip({
 }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-md border border-gray-700 bg-[#111827] px-3 py-2 shadow-xl" style={{ fontSize: 12 }}>
-      <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">
+    <div className="rounded-md border border-border bg-surface-secondary px-3 py-2 shadow-xl" style={{ fontSize: 12 }}>
+      <p className="text-[10px] font-mono uppercase tracking-wider text-content-muted mb-1">
         {label}
       </p>
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-1.5">
           <span className="inline-block h-2 w-2 rounded-sm bg-cyan-400" />
-          <span className="text-[10px] text-gray-400">Events</span>
+          <span className="text-[10px] text-content-secondary">Events</span>
         </div>
-        <span className="text-xs font-bold font-mono text-cyan-400">
+        <span className="text-xs font-bold font-mono text-accent">
           {payload[0].value}
         </span>
       </div>
@@ -104,7 +104,7 @@ export function AuditActivityChart() {
 
   if (timeline.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center text-xs text-gray-500">
+      <div className="flex h-full items-center justify-center text-xs text-content-muted">
         No activity data for the selected range.
       </div>
     )

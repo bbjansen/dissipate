@@ -67,10 +67,10 @@ function PipelineCard({ item }: { item: ActivityFeedItem }) {
   return (
     <div className={clsx('rounded border-l-2 bg-white/[0.02] px-2 py-1 hover:bg-white/[0.04] transition-colors', borderCls)}>
       <div className="flex items-center justify-between">
-        <span className="text-[9px] text-gray-400 truncate">{label(item.narrative_category)}</span>
-        <span className="text-[8px] font-mono text-gray-600">{timeAgo(item.llm_enriched_at)}</span>
+        <span className="text-[9px] text-content-secondary truncate">{label(item.narrative_category)}</span>
+        <span className="text-[8px] font-mono text-content-muted">{timeAgo(item.llm_enriched_at)}</span>
       </div>
-      {detail && <p className="text-[9px] text-gray-500 truncate">{detail}</p>}
+      {detail && <p className="text-[9px] text-content-muted truncate">{detail}</p>}
     </div>
   )
 }
@@ -94,8 +94,8 @@ function TriagedBreakdown({ items }: { items: ActivityFeedItem[] }) {
             'bg-emerald-400': cat === 'military', 'bg-violet-400': cat === 'immigration',
             'bg-gray-500': cat === 'other',
           })} />
-          <span className="text-[9px] text-gray-500 truncate">{label(cat)}</span>
-          <span className="ml-auto text-[9px] font-mono text-gray-400">{count}</span>
+          <span className="text-[9px] text-content-muted truncate">{label(cat)}</span>
+          <span className="ml-auto text-[9px] font-mono text-content-secondary">{count}</span>
         </div>
       ))}
     </div>
@@ -116,11 +116,11 @@ function StageColumn({ stage, items, countOverride, ratePerMin, showBreakdown }:
 
   return (
     <div className={clsx(
-      'flex flex-col rounded-lg border min-w-[190px] w-[190px] shrink-0 bg-gray-900/40',
-      stage.highlighted ? stage.color : 'border-gray-800/40',
+      'flex flex-col rounded-lg border min-w-[190px] w-[190px] shrink-0 bg-surface-card',
+      stage.highlighted ? stage.color : 'border-border/40',
     )}>
       {/* header */}
-      <div className="flex items-center gap-2 px-2.5 py-2 border-b border-gray-800/30">
+      <div className="flex items-center gap-2 px-2.5 py-2 border-b border-border/30">
         <span className={clsx('inline-block h-1.5 w-1.5 rounded-full', {
           'bg-slate-400': stage.id === 'ingested',
           'bg-cyan-400': stage.id === 'triaged',
@@ -128,14 +128,14 @@ function StageColumn({ stage, items, countOverride, ratePerMin, showBreakdown }:
           'bg-rose-400': stage.id === 'flagged',
           'bg-amber-400': stage.id === 'campaign_linked',
         })} />
-        <span className="text-[10px] font-medium text-gray-300">{stage.label}</span>
+        <span className="text-[10px] font-medium text-content">{stage.label}</span>
         <span className={clsx('ml-auto text-xs font-mono font-bold', stage.textColor)}>{count}</span>
       </div>
 
       {/* rate badge for ingested */}
       {ratePerMin !== undefined && (
         <div className="px-2.5 pt-1.5">
-          <span className="text-[9px] font-mono text-gray-500">{ratePerMin.toFixed(1)}/min</span>
+          <span className="text-[9px] font-mono text-content-muted">{ratePerMin.toFixed(1)}/min</span>
         </div>
       )}
 
@@ -154,7 +154,7 @@ function StageColumn({ stage, items, countOverride, ratePerMin, showBreakdown }:
       >
         {items.length === 0 && countOverride === undefined ? (
           <div className="flex items-center justify-center py-4">
-            <span className="text-[10px] text-gray-700">No items</span>
+            <span className="text-[10px] text-content-muted">No items</span>
           </div>
         ) : (
           items.slice(0, 50).map(item => (
@@ -201,7 +201,7 @@ export function PipelineKanban() {
     return (
       <div className="flex gap-2 overflow-x-auto h-full">
         {STAGES.map(s => (
-          <div key={s.id} className="min-w-[200px] w-[200px] h-48 animate-pulse rounded-lg bg-gray-800/40 shrink-0" />
+          <div key={s.id} className="min-w-[200px] w-[200px] h-48 animate-pulse rounded-lg bg-surface-secondary/40 shrink-0" />
         ))}
       </div>
     )

@@ -109,7 +109,7 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
       {claims.length > 0 && (
         <div className="mt-1.5 space-y-0.5">
           {claims.slice(0, 2).map((c, i) => (
-            <p key={i} className="text-[11px] text-gray-300/80 leading-snug line-clamp-2 italic">
+            <p key={i} className="text-[11px] text-content/80 leading-snug line-clamp-2 italic">
               &ldquo;{c}&rdquo;
             </p>
           ))}

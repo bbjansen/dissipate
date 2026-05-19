@@ -38,7 +38,7 @@ function ActivityChartsPanel() {
     return (
       <PanelShell>
         <div className="flex items-center justify-center py-8">
-          <p className="text-xs text-gray-600">Waiting for data...</p>
+          <p className="text-xs text-content-muted">Waiting for data...</p>
         </div>
       </PanelShell>
     )
@@ -59,7 +59,7 @@ function ThreatMapPanel() {
     return (
       <PanelShell>
         <div className="flex items-center justify-center py-8">
-          <p className="text-xs text-gray-600">Waiting for data...</p>
+          <p className="text-xs text-content-muted">Waiting for data...</p>
         </div>
       </PanelShell>
     )
@@ -88,7 +88,7 @@ function NarrativeCategoryPanel() {
     return (
       <PanelShell>
         <div className="flex items-center justify-center py-8">
-          <p className="text-xs text-gray-600">Waiting for data...</p>
+          <p className="text-xs text-content-muted">Waiting for data...</p>
         </div>
       </PanelShell>
     )
@@ -109,7 +109,7 @@ function ThreatLevelPanel() {
     return (
       <PanelShell>
         <div className="flex items-center justify-center py-8">
-          <p className="text-xs text-gray-600">Waiting for data...</p>
+          <p className="text-xs text-content-muted">Waiting for data...</p>
         </div>
       </PanelShell>
     )
@@ -130,7 +130,7 @@ function TacticFrequencyPanel() {
     return (
       <PanelShell>
         <div className="flex items-center justify-center py-8">
-          <p className="text-xs text-gray-600">Waiting for data...</p>
+          <p className="text-xs text-content-muted">Waiting for data...</p>
         </div>
       </PanelShell>
     )
@@ -151,7 +151,7 @@ function EmotionalValencePanel() {
     return (
       <PanelShell>
         <div className="flex items-center justify-center py-8">
-          <p className="text-xs text-gray-600">Waiting for data...</p>
+          <p className="text-xs text-content-muted">Waiting for data...</p>
         </div>
       </PanelShell>
     )
@@ -185,9 +185,9 @@ const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
 
 function StatCard({ label, value, color }: { label: string; value: string | number; color?: string }) {
   return (
-    <div className="rounded bg-gray-900/60 px-2 py-0.5 text-center">
-      <span className={`font-mono tabular-nums text-xs font-bold ${color ?? 'text-gray-200'}`}>{value}</span>
-      <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">{label}</span>
+    <div className="rounded bg-surface-card px-2 py-0.5 text-center">
+      <span className={`font-mono tabular-nums text-xs font-bold ${color ?? 'text-content'}`}>{value}</span>
+      <span className="ml-1 text-[9px] uppercase tracking-wider text-content-muted">{label}</span>
     </div>
   )
 }
@@ -244,8 +244,8 @@ export default function ActivityPage() {
 
   if (!Workspace) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-950">
-        <div className="flex items-center gap-3 text-xs text-gray-500">
+      <div className="flex h-screen items-center justify-center bg-surface">
+        <div className="flex items-center gap-3 text-xs text-content-muted">
           <svg className="h-5 w-5 animate-spin text-cyan-500" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />

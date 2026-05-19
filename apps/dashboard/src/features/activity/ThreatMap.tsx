@@ -176,7 +176,7 @@ export function ThreatMap({ items }: Props) {
   return (
     <div className="h-full flex flex-col">
       <div className="flex items-center justify-end mb-2 px-1">
-        <div className="flex items-center gap-2 text-[9px] text-gray-500">
+        <div className="flex items-center gap-2 text-[9px] text-content-muted">
           <span className="inline-block h-2 w-2 rounded-sm bg-gray-700" /> None
           <span className="inline-block h-2 w-2 rounded-sm bg-teal-900" /> Low
           <span className="inline-block h-2 w-2 rounded-sm bg-teal-700" /> Med
@@ -184,7 +184,7 @@ export function ThreatMap({ items }: Props) {
         </div>
       </div>
 
-      <div className="flex-1 rounded-lg overflow-hidden bg-[#0a0f1a] border border-gray-800/50">
+      <div className="flex-1 rounded-lg overflow-hidden bg-[#0a0f1a] border border-border/50">
         <ComposableMap
           projection="geoEqualEarth"
           projectionConfig={{ scale: 140 }}
@@ -314,16 +314,16 @@ export function ThreatMap({ items }: Props) {
           }
         `}</style>
 
-        <Tooltip id="threat-map-tip" content={tip} className="!bg-gray-800 !text-gray-200 !text-xs !rounded-lg !px-3 !py-1.5 !z-50" />
+        <Tooltip id="threat-map-tip" content={tip} className="!bg-surface-secondary !text-content !text-xs !rounded-lg !px-3 !py-1.5 !z-50" />
       </div>
 
       {active.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {active.map(([region, count]) => (
-            <span key={region} className="flex items-center gap-1.5 rounded-md bg-gray-800/60 px-2 py-1 text-[10px]">
+            <span key={region} className="flex items-center gap-1.5 rounded-md bg-surface-secondary/60 px-2 py-1 text-[10px]">
               <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: getBadgeColor(count, maxCount) }} />
-              <span className="text-gray-300">{region.replace(/_/g, ' ')}</span>
-              <span className="font-mono font-bold text-gray-400">{count}</span>
+              <span className="text-content">{region.replace(/_/g, ' ')}</span>
+              <span className="font-mono font-bold text-content-secondary">{count}</span>
             </span>
           ))}
         </div>

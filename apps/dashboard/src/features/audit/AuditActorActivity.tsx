@@ -26,9 +26,9 @@ function ActorTooltip({
   if (!active || !payload?.length) return null
   const d = payload[0].payload
   return (
-    <div className="rounded-md border border-gray-700 bg-[#111827] px-3 py-2 shadow-xl" style={{ fontSize: 12 }}>
-      <p className="text-[10px] font-mono text-gray-500 mb-0.5 truncate max-w-[200px]">{d.name}</p>
-      <span className="text-xs font-bold font-mono text-cyan-400">{d.count} events</span>
+    <div className="rounded-md border border-border bg-surface-secondary px-3 py-2 shadow-xl" style={{ fontSize: 12 }}>
+      <p className="text-[10px] font-mono text-content-muted mb-0.5 truncate max-w-[200px]">{d.name}</p>
+      <span className="text-xs font-bold font-mono text-accent">{d.count} events</span>
     </div>
   )
 }
@@ -54,7 +54,7 @@ export function AuditActorActivity() {
 
   if (chartData.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center text-xs text-gray-500">
+      <div className="flex h-full items-center justify-center text-xs text-content-muted">
         No actor data available.
       </div>
     )

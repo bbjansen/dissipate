@@ -44,7 +44,7 @@ function AuditRow({
   return (
     <>
       <tr
-        className={`transition-colors cursor-pointer hover:bg-white/[0.04] ${isExpanded ? 'bg-gray-800/20' : ''}`}
+        className={`transition-colors cursor-pointer hover:bg-white/[0.04] ${isExpanded ? 'bg-surface-secondary/20' : ''}`}
         onClick={onToggle}
       >
         {/* Timeline dot */}
@@ -53,16 +53,16 @@ function AuditRow({
             <div className={`h-2 w-2 rounded-full ${actionDotColor(entry.action)}`} />
           </div>
         </td>
-        <td className="px-4 py-2.5 text-gray-300 font-mono tabular-nums whitespace-nowrap text-xs">
+        <td className="px-4 py-2.5 text-content font-mono tabular-nums whitespace-nowrap text-xs">
           {formatTimestamp(entry.created_at)}
         </td>
         <td className="px-4 py-2.5">
           <div className="flex flex-col">
-            <span className="text-xs text-gray-300 truncate max-w-[180px]">
+            <span className="text-xs text-content truncate max-w-[180px]">
               {entry.actor_email ?? entry.actor_id ?? 'System'}
             </span>
             {entry.actor_role && (
-              <span className="text-[10px] text-gray-500 uppercase tracking-wider">{entry.actor_role}</span>
+              <span className="text-[10px] text-content-muted uppercase tracking-wider">{entry.actor_role}</span>
             )}
           </div>
         </td>
@@ -73,15 +73,15 @@ function AuditRow({
         </td>
         <td className="px-4 py-2.5">
           <div className="flex flex-col">
-            <span className="text-xs text-gray-300 capitalize">{entry.resource_type}</span>
+            <span className="text-xs text-content capitalize">{entry.resource_type}</span>
             {entry.resource_id && (
-              <span className="text-[10px] text-gray-500 font-mono truncate max-w-[200px]">{entry.resource_id}</span>
+              <span className="text-[10px] text-content-muted font-mono truncate max-w-[200px]">{entry.resource_id}</span>
             )}
           </div>
         </td>
-        <td className="px-4 py-2.5 text-gray-500">
+        <td className="px-4 py-2.5 text-content-muted">
           {hasDetails ? (
-            <button className="flex items-center gap-1 text-gray-400 hover:text-gray-200 transition-colors">
+            <button className="flex items-center gap-1 text-content-secondary hover:text-content transition-colors">
               <svg
                 className={`h-3 w-3 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
                 fill="none"
@@ -94,14 +94,14 @@ function AuditRow({
               <span className="text-[10px] font-mono tabular-nums">{Object.keys(entry.details).length} fields</span>
             </button>
           ) : (
-            <span className="text-[10px] text-gray-600">--</span>
+            <span className="text-[10px] text-content-muted">--</span>
           )}
         </td>
       </tr>
       {isExpanded && hasDetails && (
-        <tr className="bg-gray-900/40">
+        <tr className="bg-surface-secondary/40">
           <td colSpan={6} className="px-4 py-3">
-            <pre className="rounded-lg bg-gray-950 p-3 text-[11px] text-gray-300 font-mono overflow-x-auto max-h-64">
+            <pre className="rounded-lg bg-surface p-3 text-[11px] text-content font-mono overflow-x-auto max-h-64">
               {JSON.stringify(entry.details, null, 2)}
             </pre>
           </td>
@@ -135,22 +135,22 @@ function AuditLogPanel() {
     <PanelShell>
       <div className="flex h-full flex-col">
         {/* Table */}
-        <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-gray-800/60">
+        <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border/60">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-gray-800/60 bg-white/[0.02]">
+              <tr className="border-b border-border/60 bg-white/[0.02]">
                 <th className="w-6 px-2 py-3"></th>
-                <th className="px-4 py-3 font-medium text-gray-400 uppercase tracking-wider text-[10px]">Timestamp</th>
-                <th className="px-4 py-3 font-medium text-gray-400 uppercase tracking-wider text-[10px]">Actor</th>
-                <th className="px-4 py-3 font-medium text-gray-400 uppercase tracking-wider text-[10px]">Action</th>
-                <th className="px-4 py-3 font-medium text-gray-400 uppercase tracking-wider text-[10px]">Resource</th>
-                <th className="px-4 py-3 font-medium text-gray-400 uppercase tracking-wider text-[10px]">Details</th>
+                <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Timestamp</th>
+                <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Actor</th>
+                <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Action</th>
+                <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Resource</th>
+                <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Details</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-800/40">
+            <tbody className="divide-y divide-border/40">
               {entries.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-xs text-gray-500">
+                  <td colSpan={6} className="px-4 py-12 text-center text-xs text-content-muted">
                     No audit log entries found for the selected filters.
                   </td>
                 </tr>
@@ -171,21 +171,21 @@ function AuditLogPanel() {
         {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex shrink-0 items-center justify-between pt-2">
-            <span className="text-xs text-gray-500 font-mono tabular-nums">
+            <span className="text-xs text-content-muted font-mono tabular-nums">
               Page {page} of {totalPages}
             </span>
             <div className="flex items-center gap-2">
               <button
                 disabled={!data?.hasPreviousPage}
                 onClick={() => setPage(page - 1)}
-                className="rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="rounded-lg border border-border bg-surface-secondary/60 px-3 py-1.5 text-xs font-medium text-content transition-colors hover:border-border hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Previous
               </button>
               <button
                 disabled={!data?.hasNextPage}
                 onClick={() => setPage(page + 1)}
-                className="rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="rounded-lg border border-border bg-surface-secondary/60 px-3 py-1.5 text-xs font-medium text-content transition-colors hover:border-border hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Next
               </button>
@@ -232,27 +232,27 @@ function AuditStatsBadges() {
 
   return (
     <>
-      <div className="flex items-center gap-2 rounded-lg border border-gray-700/60 bg-white/[0.02] px-4 py-2">
-        <svg className="h-3.5 w-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+      <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-white/[0.02] px-4 py-2">
+        <svg className="h-3.5 w-3.5 text-content-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
         </svg>
-        <span className="text-[10px] uppercase tracking-widest text-gray-500">Total Events</span>
-        <span className="font-mono text-xs tabular-nums text-gray-200">{data?.total ?? '--'}</span>
+        <span className="text-[10px] uppercase tracking-widest text-content-muted">Total Events</span>
+        <span className="font-mono text-xs tabular-nums text-content">{data?.total ?? '--'}</span>
       </div>
-      <div className="flex items-center gap-2 rounded-lg border border-gray-700/60 bg-white/[0.02] px-4 py-2">
-        <svg className="h-3.5 w-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+      <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-white/[0.02] px-4 py-2">
+        <svg className="h-3.5 w-3.5 text-content-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
-        <span className="text-[10px] uppercase tracking-widest text-gray-500">Events Today</span>
-        <span className="font-mono text-xs tabular-nums text-gray-200">{todayTotal ?? '--'}</span>
+        <span className="text-[10px] uppercase tracking-widest text-content-muted">Events Today</span>
+        <span className="font-mono text-xs tabular-nums text-content">{todayTotal ?? '--'}</span>
       </div>
       {mostCommonAction && (
-        <div className="flex items-center gap-2 rounded-lg border border-gray-700/60 bg-white/[0.02] px-4 py-2">
-          <svg className="h-3.5 w-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+        <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-white/[0.02] px-4 py-2">
+          <svg className="h-3.5 w-3.5 text-content-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
           </svg>
-          <span className="text-[10px] uppercase tracking-widest text-gray-500">Most Common</span>
-          <span className="text-xs text-gray-200">{mostCommonAction}</span>
+          <span className="text-[10px] uppercase tracking-widest text-content-muted">Most Common</span>
+          <span className="text-xs text-content">{mostCommonAction}</span>
         </div>
       )}
     </>
@@ -274,7 +274,7 @@ function AuditActionButtons() {
       <select
         value={action}
         onChange={(e) => setAction(e.target.value)}
-        className="rounded-lg border border-gray-700 bg-gray-900 px-2 py-1 text-[10px] text-gray-300 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+        className="rounded-lg border border-border bg-surface-secondary px-2 py-1 text-[10px] text-content focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
       >
         {ACTION_OPTIONS.map((opt) => (
           <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -284,7 +284,7 @@ function AuditActionButtons() {
       <select
         value={resource_type}
         onChange={(e) => setResourceType(e.target.value)}
-        className="rounded-lg border border-gray-700 bg-gray-900 px-2 py-1 text-[10px] text-gray-300 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+        className="rounded-lg border border-border bg-surface-secondary px-2 py-1 text-[10px] text-content focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
       >
         {RESOURCE_TYPE_OPTIONS.map((opt) => (
           <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -294,7 +294,7 @@ function AuditActionButtons() {
       <select
         value={dateRange}
         onChange={(e) => setDateRange(e.target.value)}
-        className="rounded-lg border border-gray-700 bg-gray-900 px-2 py-1 text-[10px] text-gray-300 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+        className="rounded-lg border border-border bg-surface-secondary px-2 py-1 text-[10px] text-content focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
       >
         {DATE_RANGE_OPTIONS.map((opt) => (
           <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -306,7 +306,7 @@ function AuditActionButtons() {
         placeholder="Filter by actor ID..."
         value={actorSearch}
         onChange={(e) => setActorSearch(e.target.value)}
-        className="rounded-lg border border-gray-700 bg-gray-900 px-2 py-1 text-[10px] text-gray-300 placeholder-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30 w-40"
+        className="rounded-lg border border-border bg-surface-secondary px-2 py-1 text-[10px] text-content placeholder-content-muted focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30 w-40"
       />
     </div>
   )
@@ -340,8 +340,8 @@ function AuditPageInner() {
 
   if (!Workspace) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-950">
-        <div className="flex items-center gap-3 text-xs text-gray-500">
+      <div className="flex h-screen items-center justify-center bg-surface">
+        <div className="flex items-center gap-3 text-xs text-content-muted">
           <svg className="h-5 w-5 animate-spin text-cyan-500" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />

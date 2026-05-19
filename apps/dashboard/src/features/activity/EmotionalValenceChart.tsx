@@ -49,7 +49,7 @@ export function EmotionalValenceChart({ items }: Props) {
   if (data.length === 0) {
     return (
       <div className="flex h-full items-center justify-center">
-        <p className="text-xs text-gray-600">No valence data</p>
+        <p className="text-xs text-content-muted">No valence data</p>
       </div>
     )
   }
@@ -93,7 +93,7 @@ export function EmotionalValenceChart({ items }: Props) {
               iconSize={8}
               wrapperStyle={{ fontSize: 10, color: '#9ca3af', paddingTop: 4 }}
               formatter={(value: string) => (
-                <span className="text-[10px] text-gray-400">{value}</span>
+                <span className="text-[10px] text-content-secondary">{value}</span>
               )}
             />
           </PieChart>

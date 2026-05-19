@@ -45,7 +45,7 @@ export function ThreatLevelGauge({ items }: Props) {
   if (segments.length === 0) {
     return (
       <div className="flex h-full items-center justify-center">
-        <p className="text-xs text-gray-600">No threat data</p>
+        <p className="text-xs text-content-muted">No threat data</p>
       </div>
     )
   }
@@ -65,7 +65,7 @@ export function ThreatLevelGauge({ items }: Props) {
             }}
           >
             {seg.pct >= 8 && (
-              <span className="text-[9px] font-bold text-gray-100/90">
+              <span className="text-[9px] font-bold text-content/90">
                 {seg.pct}%
               </span>
             )}
@@ -81,13 +81,13 @@ export function ThreatLevelGauge({ items }: Props) {
               className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
               style={{ backgroundColor: seg.config.color }}
             />
-            <span className="min-w-[70px] text-[11px] text-gray-400">
+            <span className="min-w-[70px] text-[11px] text-content-secondary">
               {label(seg.key)}
             </span>
-            <span className="font-mono text-[11px] tabular-nums text-gray-300">
+            <span className="font-mono text-[11px] tabular-nums text-content">
               {seg.count}
             </span>
-            <span className="text-[10px] text-gray-600">
+            <span className="text-[10px] text-content-muted">
               ({seg.pct}%)
             </span>
           </div>
