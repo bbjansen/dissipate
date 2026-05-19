@@ -32,6 +32,8 @@ export function useKeyboardShortcuts() {
     { keys: 'g n', label: 'g n', description: 'Go to Network', action: () => router.push('/network') },
     { keys: 'g e', label: 'g e', description: 'Go to Entities', action: () => router.push('/entities') },
     { keys: 'g l', label: 'g l', description: 'Go to Alerts', action: () => router.push('/alerts') },
+    { keys: 'g w', label: 'g w', description: 'Go to Workspace', action: () => router.push('/workspace') },
+    { keys: 'g r', label: 'g r', description: 'Go to Reports', action: () => router.push('/reports') },
     { keys: 'g h', label: 'g h', description: 'Go to Home', action: () => router.push('/') },
     { keys: '?', label: '?', description: 'Show keyboard shortcuts', action: toggleHelp },
     { keys: 'Escape', label: 'Esc', description: 'Close any open modal or panel', action: closeHelp },
@@ -86,6 +88,14 @@ export function useKeyboardShortcuts() {
           case 'n':
             e.preventDefault()
             router.push('/network')
+            break
+          case 'w':
+            e.preventDefault()
+            router.push('/workspace')
+            break
+          case 'r':
+            e.preventDefault()
+            router.push('/reports')
             break
           case 'h':
             e.preventDefault()
