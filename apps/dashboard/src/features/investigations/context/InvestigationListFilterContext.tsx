@@ -52,7 +52,7 @@ type InvestigationListFilterContextValue =
   InvestigationListFilterActions &
   InvestigationListDataState
 
-const InvestigationListFilterContext =
+export const InvestigationListFilterContext =
   createContext<InvestigationListFilterContextValue | null>(null)
 
 // ---------------------------------------------------------------------------
