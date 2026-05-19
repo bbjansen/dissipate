@@ -1,12 +1,21 @@
 'use client'
 
 import { useParams, useRouter } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import {
   useEntityDetail,
   useEntityCoOccurrences,
   useEntityAccounts,
 } from '@/features/entities/hooks/useEntities'
 import { ENTITY_TYPE_COLORS } from '@/features/entities/EntityGraph'
+
+const EntityCoOccurrenceGraph = dynamic(
+  () =>
+    import('@/features/entities/EntityCoOccurrenceGraph').then(
+      (mod) => mod.EntityCoOccurrenceGraph,
+    ),
+  { ssr: false, loading: () => <div className="h-[420px] animate-pulse rounded-xl bg-gray-800/50" /> },
+)
 
 function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return '--'
@@ -187,6 +196,16 @@ export default function EntityDetailPage() {
           </div>
         )}
       </div>
+
+      {/* Co-occurrence network graph */}
+      {coOccurrences && coOccurrences.length > 0 && (
+        <EntityCoOccurrenceGraph
+          entityId={decodedId}
+          entityName={entity.name}
+          entityType={entity.type ?? ''}
+          coOccurrences={coOccurrences}
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Co-occurrences panel */}
