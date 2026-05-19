@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import clsx from 'clsx'
 import Link from 'next/link'
 import type { Route } from 'next'
-import { useTopSuspiciousAccounts } from './hooks/useStats'
+import type { SuspiciousAccount } from './hooks/useStats'
 
 function truncateHash(hash: string | null | undefined, len = 8): string {
   if (!hash) return '\u2014'
@@ -19,57 +19,40 @@ function getScoreLevel(score: number) {
   return { textClass: 'text-cyan-400', borderClass: 'border-l-cyan-500/30', barColor: '#06b6d4' }
 }
 
-const PAGE_SIZE = 15
+interface TopSuspiciousAccountsProps {
+  accounts: SuspiciousAccount[]
+  meta: { total: number; page: number; limit: number }
+  page: number
+  pageSize: number
+  onPageChange: (page: number) => void
+}
 
-export function TopSuspiciousAccounts() {
-  const [page, setPage] = useState(1)
+export function TopSuspiciousAccounts({
+  accounts,
+  meta,
+  page,
+  pageSize,
+  onPageChange,
+}: TopSuspiciousAccountsProps) {
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
-  const { data: result, isLoading, isError } = useTopSuspiciousAccounts(page, PAGE_SIZE)
 
-  const accounts = result?.data ?? []
-  const meta = result?.meta
-  const totalPages = meta ? Math.ceil(meta.total / meta.limit) : 1
-
-  const header = (
-    <div className="mb-2 flex items-center justify-between shrink-0">
-      <span className="text-[10px] font-mono text-content-muted">
-        {meta ? `${meta.total.toLocaleString()} accounts` : ''}
-      </span>
-      <Link
-        href={'/accounts?sort=coordination_score&order=desc' as Route}
-        className="text-[10px] font-mono uppercase tracking-wider text-content-muted hover:text-accent transition-colors"
-      >
-        View All &rarr;
-      </Link>
-    </div>
-  )
-
-  if (isLoading) {
-    return (
-      <div>
-        {header}
-        <div className="space-y-1">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-9 animate-pulse rounded bg-surface-secondary/50" />
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  if (isError) {
-    return (
-      <div>
-        {header}
-        <p className="text-xs text-red-400 font-mono">Failed to load accounts</p>
-      </div>
-    )
-  }
+  const totalPages = Math.ceil(meta.total / meta.limit)
 
   return (
     <div suppressHydrationWarning>
-      {header}
+      {/* Header */}
+      <div className="mb-2 flex items-center justify-between shrink-0">
+        <span className="text-[10px] font-mono text-content-muted">
+          {meta.total.toLocaleString()} accounts
+        </span>
+        <Link
+          href={'/accounts?sort=coordination_score&order=desc' as Route}
+          className="text-[10px] font-mono uppercase tracking-wider text-content-muted hover:text-accent transition-colors"
+        >
+          View All &rarr;
+        </Link>
+      </div>
 
       {/* Column headers */}
       <div className="grid grid-cols-12 gap-2 px-3 pb-1">
@@ -85,7 +68,7 @@ export function TopSuspiciousAccounts() {
         {accounts.map((account, idx) => {
           const score = account.coordination_score ?? 0
           const level = getScoreLevel(score)
-          const rank = (page - 1) * PAGE_SIZE + idx + 1
+          const rank = (page - 1) * pageSize + idx + 1
 
           return (
             <Link
@@ -124,7 +107,7 @@ export function TopSuspiciousAccounts() {
       {mounted && totalPages > 1 && (
         <div className="mt-2 flex items-center justify-center gap-1">
           <button
-            onClick={() => setPage(p => Math.max(1, p - 1))}
+            onClick={() => onPageChange(Math.max(1, page - 1))}
             disabled={page <= 1}
             className="rounded px-2 py-0.5 text-[10px] font-mono text-content-secondary hover:bg-surface-secondary disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
           >
@@ -135,7 +118,7 @@ export function TopSuspiciousAccounts() {
             return (
               <button
                 key={p}
-                onClick={() => setPage(p)}
+                onClick={() => onPageChange(p)}
                 className={clsx(
                   'rounded px-1.5 py-0.5 text-[10px] font-mono transition-colors',
                   p === page ? 'bg-cyan-500/20 text-accent' : 'text-content-muted hover:bg-white/[0.04]',
@@ -146,7 +129,7 @@ export function TopSuspiciousAccounts() {
             )
           })}
           <button
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+            onClick={() => onPageChange(Math.min(totalPages, page + 1))}
             disabled={page >= totalPages}
             className="rounded px-2 py-0.5 text-[10px] font-mono text-content-secondary hover:bg-surface-secondary disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
           >

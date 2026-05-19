@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { PieChart, Pie, Cell } from 'recharts'
 import clsx from 'clsx'
-import { useCollectorHealth, type CollectorHealthBucket } from './hooks/useStats'
+import type { CollectorHealthBucket } from './hooks/useStats'
 
 const TIER_CONFIG: Record<
   string,
@@ -285,35 +285,15 @@ function AnimatedTierCards({
   )
 }
 
-export function CollectorHealthSummary() {
-  const { data, isLoading, isError } = useCollectorHealth()
-
-  if (isLoading) {
-    return (
-      <div className="">
-        <div className="mt-3 h-2 animate-pulse rounded-full bg-surface-secondary/50" />
-      </div>
-    )
-  }
-
-  if (isError || !data) {
-    return (
-      <div className="">
-        <p className="mt-2 text-xs text-red-400 font-mono">
-          OFFLINE -- Failed to load collector data
-        </p>
-      </div>
-    )
-  }
-
-  const total = data.reduce((sum, b) => sum + b.count, 0)
-  const isSingleTier = data.length === 1
+export function CollectorHealthSummary({ buckets }: { buckets: CollectorHealthBucket[] }) {
+  const total = buckets.reduce((sum, b) => sum + b.count, 0)
+  const isSingleTier = buckets.length === 1
 
   if (isSingleTier) {
-    return <SingleCollectorCard bucket={data[0]} />
+    return <SingleCollectorCard bucket={buckets[0]} />
   }
 
   return (
-    <AnimatedTierCards data={data} total={total} />
+    <AnimatedTierCards data={buckets} total={total} />
   )
 }

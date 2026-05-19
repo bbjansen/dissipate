@@ -1,7 +1,7 @@
 'use client'
 
 import clsx from 'clsx'
-import { useRecentAlerts } from './hooks/useStats'
+import type { AlertItem } from './hooks/useStats'
 
 const SEVERITY_CONFIG: Record<
   string,
@@ -67,94 +67,58 @@ function formatTimestamp(isoDate: string): string {
   })
 }
 
-export function RecentAlertsFeed() {
-  const { data, isLoading, isError } = useRecentAlerts()
-
-  const panelHeader = data && data.length > 0 ? (
+export function RecentAlertsFeed({ alerts }: { alerts: AlertItem[] }) {
+  const panelHeader = alerts.length > 0 ? (
     <div className="mb-2 flex items-center justify-end shrink-0">
       <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-mono font-bold text-red-400 ring-1 ring-red-500/20">
-        {data.length} recent
+        {alerts.length} recent
       </span>
     </div>
   ) : null
 
-  if (isLoading) {
-    return (
-      <div>
-        {panelHeader}
-        <div className="space-y-1.5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-10 animate-pulse rounded bg-surface-secondary/50" />
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  if (isError) {
-    return (
-      <div>
-        {panelHeader}
-        <p className="text-xs text-red-400 font-mono">
-          OFFLINE -- Failed to load alerts
-        </p>
-      </div>
-    )
-  }
-
-  const alerts = data ?? []
-
   return (
     <div>
       {panelHeader}
-      {alerts.length === 0 ? (
-        <div className="flex items-center justify-center py-8">
-          <p className="text-xs text-content-muted font-mono">
-            No active alerts &mdash; all clear
-          </p>
-        </div>
-      ) : (
-        <div className="max-h-[340px] space-y-1 overflow-y-auto pr-1 scrollbar-thin">
-          {alerts.map((alert) => {
-            const severity =
-              SEVERITY_CONFIG[alert.severity] ?? DEFAULT_SEVERITY
-            return (
-              <div
-                key={alert.alert_id}
+      <div className="max-h-[340px] space-y-1 overflow-y-auto pr-1 scrollbar-thin">
+        {alerts.map((alert) => {
+          const severity =
+            SEVERITY_CONFIG[alert.severity] ?? DEFAULT_SEVERITY
+          return (
+            <div
+              key={alert.alert_id}
+              className={clsx(
+                'flex items-start gap-2.5 rounded border-l-2 bg-white/[0.02] px-3 py-2 transition-colors hover:bg-white/[0.04]',
+                severity.borderColor,
+              )}
+            >
+              <span
                 className={clsx(
-                  'flex items-start gap-2.5 rounded border-l-2 bg-white/[0.02] px-3 py-2 transition-colors hover:bg-white/[0.04]',
-                  severity.borderColor,
+                  'mt-0.5 inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-mono font-bold ring-1',
+                  severity.badgeCls,
                 )}
               >
-                <span
-                  className={clsx(
-                    'mt-0.5 inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-mono font-bold ring-1',
-                    severity.badgeCls,
-                  )}
-                >
-                  {severity.label}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-content-secondary leading-snug truncate">
-                    {alert.title}
-                  </p>
-                  <div className="mt-0.5 flex items-center gap-2">
-                    <span className="text-[10px] font-mono text-content-muted">
-                      {formatTimestamp(alert.created_at)}
-                    </span>
-                    <span className="text-[10px] font-mono text-content-muted">
-                      {alert.type}
-                    </span>
-                  </div>
+                {severity.label}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-content-secondary leading-snug truncate">
+                  {alert.title}
+                </p>
+                <div className="mt-0.5 flex items-center gap-2">
+                  <span className="text-[10px] font-mono text-content-muted">
+                    {formatTimestamp(alert.created_at)}
+                  </span>
+                  <span className="text-[10px] font-mono text-content-muted">
+                    {alert.type}
+                  </span>
                 </div>
-                <span className="shrink-0 text-[10px] font-mono text-content-muted tabular-nums mt-0.5">
-                  {formatTimeAgo(alert.created_at)}
-                </span>
               </div>
-            )
-          })}
-        </div>
-      )}
+              <span className="shrink-0 text-[10px] font-mono text-content-muted tabular-nums mt-0.5">
+                {formatTimeAgo(alert.created_at)}
+              </span>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

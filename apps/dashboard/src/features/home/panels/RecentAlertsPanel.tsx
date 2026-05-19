@@ -1,12 +1,27 @@
 'use client'
 
-import { PanelShellBasic } from '@/shared/components/PanelShell'
+import { PanelShell, type PanelDataState } from '@/shared/components/PanelShell'
+import { useRecentAlerts } from '../hooks/useStats'
+import type { AlertItem } from '../hooks/useStats'
 import { RecentAlertsFeed } from '../RecentAlertsFeed'
 
+function useRecentAlertsData(): PanelDataState<AlertItem[]> {
+  const { data, isLoading, isError, refetch } = useRecentAlerts()
+  return {
+    data: !isLoading ? data : undefined,
+    isLoading,
+    isEmpty: !isLoading && (!data || data.length === 0),
+    isError,
+    error: undefined,
+    retry: refetch,
+  }
+}
+
 export function RecentAlertsPanel() {
+  const state = useRecentAlertsData()
   return (
-    <PanelShellBasic>
-      <RecentAlertsFeed />
-    </PanelShellBasic>
+    <PanelShell state={state} emptyMessage="No active alerts — all clear">
+      {(alerts) => <RecentAlertsFeed alerts={alerts} />}
+    </PanelShell>
   )
 }
