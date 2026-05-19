@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  CartesianGrid, Legend, ReferenceLine,
+  Legend, ReferenceLine,
 } from 'recharts'
 import type { CampaignDto } from './campaign.types'
 
@@ -61,7 +61,7 @@ function CustomTooltip({
 }) {
   if (!active || !payload?.length || !label) return null
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-900/95 px-4 py-3 shadow-xl backdrop-blur-sm">
+    <div className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 shadow-xl backdrop-blur-sm">
       <p className="mb-2 text-xs font-medium text-gray-400">
         {formatTooltipTime(label)}
       </p>
@@ -72,7 +72,7 @@ function CustomTooltip({
             style={{ backgroundColor: entry.color }}
           />
           <span className="text-gray-400 capitalize">{entry.name}:</span>
-          <span className="font-mono font-medium text-white">
+          <span className="font-mono font-medium text-gray-200">
             {(entry.value * 100).toFixed(0)}%
           </span>
         </div>
@@ -133,7 +133,7 @@ export function ConfidenceTrendChart({ campaign, timelineData }: Props) {
       className="rounded-lg border border-gray-800 bg-gray-900/80 p-5"
     >
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
           Confidence Trend
         </h3>
         {hasData && (
@@ -165,17 +165,16 @@ export function ConfidenceTrendChart({ campaign, timelineData }: Props) {
       {hasData ? (
         <ResponsiveContainer width="100%" height={290}>
           <LineChart data={trendData} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
             <XAxis
               dataKey="timestamp"
-              tick={{ fontSize: 10, fill: '#6b7280' }}
+              tick={{ fontSize: 9, fill: '#6b7280' }}
               tickFormatter={formatTickLabel}
               axisLine={{ stroke: '#374151' }}
               tickLine={{ stroke: '#374151' }}
             />
             <YAxis
               domain={[0, 1]}
-              tick={{ fontSize: 10, fill: '#6b7280' }}
+              tick={{ fontSize: 9, fill: '#6b7280' }}
               tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
               axisLine={false}
               tickLine={false}
@@ -242,7 +241,7 @@ export function ConfidenceTrendChart({ campaign, timelineData }: Props) {
           <svg className="mb-2 h-8 w-8 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" />
           </svg>
-          <p className="text-sm text-gray-500">No confidence trend data available</p>
+          <p className="text-xs text-gray-500">No confidence trend data available</p>
           <p className="mt-1 text-xs text-gray-600">
             Trend data will populate as the campaign progresses
           </p>
@@ -258,8 +257,8 @@ export function ConfidenceTrendChart({ campaign, timelineData }: Props) {
             { label: 'Content', value: campaign.confidence_content, color: DIMENSION_COLORS.content },
             { label: 'Behavioral', value: campaign.confidence_behavioral, color: DIMENSION_COLORS.behavioral },
           ].map(dim => (
-            <div key={dim.label} className="rounded-md border border-gray-800 bg-gray-800/40 px-3 py-2 text-center">
-              <span className="block font-mono text-lg font-bold" style={{ color: dim.color }}>
+            <div key={dim.label} className="rounded-md bg-white/[0.02] px-3 py-2 text-center">
+              <span className="block font-mono text-xs font-bold tabular-nums" style={{ color: dim.color }}>
                 {dim.value != null ? `${Math.round(dim.value * 100)}%` : '--'}
               </span>
               <span className="text-[10px] uppercase tracking-wider text-gray-500">{dim.label}</span>

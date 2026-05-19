@@ -186,7 +186,7 @@ export function InsightsPanel() {
           ))}
         </div>
       ) : insights.length === 0 ? (
-        <div className="flex h-24 items-center justify-center text-sm text-gray-600">
+        <div className="flex h-24 items-center justify-center text-xs text-gray-600">
           No insight data available
         </div>
       ) : (
@@ -194,7 +194,7 @@ export function InsightsPanel() {
           {insights.map(insight => (
             <div
               key={insight.id}
-              className="group relative flex flex-col gap-2 rounded-lg border border-gray-800/60 bg-gray-800/20 p-3 transition-all hover:border-gray-700/60 hover:bg-gray-800/40"
+              className="group relative flex flex-col gap-2 rounded-lg bg-white/[0.02] p-3 transition-all hover:bg-white/[0.04]"
             >
               <div className="flex items-center justify-between">
                 <div className={`flex h-7 w-7 items-center justify-center rounded-lg ${insight.bgColor}`}>
@@ -211,7 +211,7 @@ export function InsightsPanel() {
                 <TrendArrow trend={insight.trend} />
               </div>
               <div>
-                <span className="block font-mono text-lg font-bold text-white leading-tight">
+                <span className="block font-mono text-lg font-bold text-gray-200 leading-tight">
                   {insight.value}
                 </span>
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-gray-500 mt-0.5">

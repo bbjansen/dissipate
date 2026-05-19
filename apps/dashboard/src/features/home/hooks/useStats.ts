@@ -63,15 +63,12 @@ export function useScoreDistribution() {
   })
 }
 
-export function useTopSuspiciousAccounts() {
-  return useQuery<SuspiciousAccount[]>({
-    queryKey: ['accounts', 'top-suspicious'],
-    queryFn: async () => {
-      const res = await apiClient<{ data: SuspiciousAccount[]; meta: unknown }>(
-        '/accounts?sort=coordination_score&order=desc&limit=5',
-      )
-      return res.data
-    },
+export function useTopSuspiciousAccounts(page = 1, limit = 15) {
+  return useQuery<{ data: SuspiciousAccount[]; meta: { total: number; page: number; limit: number } }>({
+    queryKey: ['accounts', 'top-suspicious', page, limit],
+    queryFn: () => apiClient<{ data: SuspiciousAccount[]; meta: { total: number; page: number; limit: number } }>(
+      `/accounts?sort=coordination_score&order=desc&limit=${limit}&page=${page}`,
+    ),
     staleTime: 30_000,
   })
 }

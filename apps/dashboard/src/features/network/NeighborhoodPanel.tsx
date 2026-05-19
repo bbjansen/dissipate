@@ -113,13 +113,13 @@ function ScoreBar({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex items-center gap-2">
       <span className="w-20 text-[10px] text-gray-500">{label}</span>
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-700/60">
+      <div className="h-[1.5px] flex-1 overflow-hidden rounded-full bg-gray-800">
         <div
           className="h-full rounded-full transition-all"
           style={{ width: `${pct}%`, backgroundColor: barColor }}
         />
       </div>
-      <span className="w-8 text-right text-[11px] tabular-nums text-gray-300">
+      <span className="w-8 text-right text-[10px] font-mono tabular-nums text-gray-200">
         {value.toFixed(2)}
       </span>
     </div>
@@ -353,27 +353,27 @@ export function NeighborhoodPanel({ graph, nodeId, onClose }: Props) {
 
         {/* Stats grid */}
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-md bg-gray-800/40 px-2.5 py-2">
+          <div className="rounded-md bg-white/[0.02] px-2.5 py-2">
             <span className="block text-[10px] text-gray-500">Observations</span>
-            <span className="text-sm font-bold tabular-nums text-white">
+            <span className="text-xs font-bold font-mono tabular-nums text-gray-200">
               {details.observationCount.toLocaleString()}
             </span>
           </div>
-          <div className="rounded-md bg-gray-800/40 px-2.5 py-2">
+          <div className="rounded-md bg-white/[0.02] px-2.5 py-2">
             <span className="block text-[10px] text-gray-500">Degree</span>
-            <span className="text-sm font-bold tabular-nums text-cyan-400">
+            <span className="text-xs font-bold font-mono tabular-nums text-cyan-400">
               {details.degree}
             </span>
           </div>
-          <div className="rounded-md bg-gray-800/40 px-2.5 py-2">
+          <div className="rounded-md bg-white/[0.02] px-2.5 py-2">
             <span className="block text-[10px] text-gray-500">2-Hop Reach</span>
-            <span className="text-sm font-bold tabular-nums text-amber-400">
+            <span className="text-xs font-bold font-mono tabular-nums text-amber-400">
               {details.twoHopCount}
             </span>
           </div>
-          <div className="rounded-md bg-gray-800/40 px-2.5 py-2">
+          <div className="rounded-md bg-white/[0.02] px-2.5 py-2">
             <span className="block text-[10px] text-gray-500">Clustering</span>
-            <span className="text-sm font-bold tabular-nums text-emerald-400">
+            <span className="text-xs font-bold font-mono tabular-nums text-emerald-400">
               {details.clusteringCoefficient.toFixed(3)}
             </span>
           </div>

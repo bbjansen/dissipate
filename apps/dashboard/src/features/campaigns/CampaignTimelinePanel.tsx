@@ -2,7 +2,7 @@
 
 import {
   ComposedChart, Area, Line, XAxis, YAxis, Tooltip, ReferenceLine,
-  ReferenceArea, Brush, ResponsiveContainer, Legend, CartesianGrid,
+  ReferenceArea, Brush, ResponsiveContainer, Legend,
 } from 'recharts'
 
 interface TimelinePoint {
@@ -36,7 +36,7 @@ function formatTooltipTimestamp(ts: string): string {
 function CustomTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; name: string; color: string }>; label?: string }) {
   if (!active || !payload?.length || !label) return null
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-900/95 px-3 py-2 shadow-xl backdrop-blur-sm">
+    <div className="rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 shadow-xl backdrop-blur-sm">
       <p className="mb-1.5 text-xs font-medium text-gray-400">
         {formatTooltipTimestamp(label)}
       </p>
@@ -47,7 +47,7 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
             style={{ backgroundColor: entry.color }}
           />
           <span className="text-gray-400">{entry.name}:</span>
-          <span className="font-mono font-medium text-white">
+          <span className="font-mono font-medium text-gray-200">
             {entry.name === 'Coord. score'
               ? `${Math.round(entry.value * 100)}%`
               : entry.value.toLocaleString()
@@ -67,7 +67,7 @@ export function CampaignTimelinePanel({
   return (
     <section aria-label="Activity timeline" className="rounded-lg border border-gray-800 bg-gray-900/80 p-5">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
           Activity Timeline
         </h3>
         {hasData && (
@@ -106,22 +106,16 @@ export function CampaignTimelinePanel({
               </linearGradient>
             </defs>
 
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="#1f2937"
-              vertical={false}
-            />
-
             <XAxis
               dataKey="timestamp"
-              tick={{ fontSize: 10, fill: '#6b7280' }}
+              tick={{ fontSize: 9, fill: '#6b7280' }}
               tickFormatter={formatTick}
               axisLine={{ stroke: '#374151' }}
               tickLine={{ stroke: '#374151' }}
             />
             <YAxis
               yAxisId="left"
-              tick={{ fontSize: 10, fill: '#6b7280' }}
+              tick={{ fontSize: 9, fill: '#6b7280' }}
               axisLine={false}
               tickLine={false}
             />
@@ -129,7 +123,7 @@ export function CampaignTimelinePanel({
               yAxisId="right"
               orientation="right"
               domain={[0, 1]}
-              tick={{ fontSize: 10, fill: '#6b7280' }}
+              tick={{ fontSize: 9, fill: '#6b7280' }}
               axisLine={false}
               tickLine={false}
               tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
@@ -252,7 +246,7 @@ export function CampaignTimelinePanel({
           <svg className="mb-2 h-8 w-8 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
           </svg>
-          <p className="text-sm text-gray-500">No timeline data available yet</p>
+          <p className="text-xs text-gray-500">No timeline data available yet</p>
           <p className="mt-1 text-xs text-gray-600">Activity data will populate as observations are collected</p>
         </div>
       )}

@@ -388,7 +388,7 @@ function NetworkWorkspaceInner() {
     presets: NETWORK_PRESETS,
     buildPreset: buildNetworkPreset,
     defaultPreset: 'analysis',
-    headerRight: <NetworkHeaderRight />,
+    actions: <NetworkHeaderRight />,
   }
 
   if (!Workspace) {

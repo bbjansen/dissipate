@@ -181,7 +181,7 @@ export function ThreatAssessmentPanel({ campaign }: Props) {
                 {metric.value}
               </span>
             </div>
-            <div className="h-1 w-full overflow-hidden rounded-full bg-gray-800">
+            <div className="h-[1.5px] w-full overflow-hidden rounded-full bg-gray-800">
               <div
                 className="h-full rounded-full transition-all duration-700"
                 style={{
@@ -195,7 +195,7 @@ export function ThreatAssessmentPanel({ campaign }: Props) {
       </div>
 
       {/* Estimated Impact */}
-      <div className="rounded-md bg-gray-800/40 px-3 py-2.5">
+      <div className="rounded-md bg-white/[0.02] px-3 py-2.5">
         <div className="flex items-center justify-between">
           <span className="text-xs text-gray-500">Estimated Impact</span>
           <div className="flex items-center gap-0.5">

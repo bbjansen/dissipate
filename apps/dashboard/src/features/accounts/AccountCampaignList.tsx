@@ -45,10 +45,10 @@ export function AccountCampaignList({ accountId }: Props) {
   if (isError) {
     return (
       <div className="text-center">
-        <p className="text-sm text-red-400">Failed to load campaigns.</p>
+        <p className="text-xs text-red-400">Failed to load campaigns.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -61,7 +61,7 @@ export function AccountCampaignList({ accountId }: Props) {
   return (
     <div className="space-y-2">
       {list.length === 0 ? (
-        <p className="py-8 text-center text-sm text-gray-600">Not associated with any campaigns</p>
+        <p className="py-8 text-center text-xs text-gray-600">Not associated with any campaigns</p>
       ) : (
         <div className="space-y-2">
           {list.map((campaign) => {
@@ -71,11 +71,11 @@ export function AccountCampaignList({ accountId }: Props) {
               <button
                 key={campaign.campaign_id}
                 onClick={() => router.push(`/campaigns/${campaign.campaign_id}`)}
-                className="w-full rounded-lg border border-transparent bg-gray-800/30 p-3 text-left transition-all hover:border-gray-700/50 hover:bg-gray-800/50"
+                className="w-full rounded-lg bg-white/[0.02] p-3 text-left transition-all hover:bg-white/[0.04]"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-white">
+                    <p className="truncate text-xs font-medium text-gray-200">
                       {campaign.name ?? campaign.slug ?? `Campaign ${campaign.campaign_id.slice(0, 8)}`}
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -89,7 +89,7 @@ export function AccountCampaignList({ accountId }: Props) {
                   </div>
                   <div className="flex flex-shrink-0 items-center gap-1.5">
                     <span className={clsx('h-2 w-2 rounded-full', threatDotColor(campaign.coordination_score))} />
-                    <span className={clsx('font-mono text-xs font-semibold', scoreTextColor(campaign.coordination_score))}>
+                    <span className={clsx('font-mono tabular-nums text-xs font-semibold', scoreTextColor(campaign.coordination_score))}>
                       {campaign.coordination_score.toFixed(2)}
                     </span>
                   </div>

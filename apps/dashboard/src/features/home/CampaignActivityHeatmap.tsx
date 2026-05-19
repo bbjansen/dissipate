@@ -238,13 +238,13 @@ export function CampaignActivityHeatmap() {
         {/* Tooltip */}
         {tooltip && (
           <div
-            className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full rounded-md border border-gray-700/60 bg-gray-900/95 px-3 py-2 shadow-xl backdrop-blur-sm"
+            className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full rounded-md border border-gray-700 bg-gray-800 px-3 py-2 shadow-xl"
             style={{ left: tooltip.x, top: tooltip.y - 8 }}
           >
             <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500">
               {tooltip.day} at {String(tooltip.hour).padStart(2, '0')}:00
             </p>
-            <p className="mt-0.5 text-sm font-bold font-mono text-cyan-400">
+            <p className="mt-0.5 text-xs font-bold font-mono text-cyan-400">
               {tooltip.count} observation{tooltip.count !== 1 ? 's' : ''}
             </p>
           </div>

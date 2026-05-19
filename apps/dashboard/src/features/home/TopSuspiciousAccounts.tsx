@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import clsx from 'clsx'
 import Link from 'next/link'
 import type { Route } from 'next'
@@ -23,6 +23,8 @@ const PAGE_SIZE = 15
 
 export function TopSuspiciousAccounts() {
   const [page, setPage] = useState(1)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   const { data: result, isLoading, isError } = useTopSuspiciousAccounts(page, PAGE_SIZE)
 
   const accounts = result?.data ?? []
@@ -66,7 +68,7 @@ export function TopSuspiciousAccounts() {
   }
 
   return (
-    <div>
+    <div suppressHydrationWarning>
       {header}
 
       {/* Column headers */}
@@ -118,8 +120,8 @@ export function TopSuspiciousAccounts() {
         })}
       </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
+      {/* Pagination — client only to avoid hydration mismatch */}
+      {mounted && totalPages > 1 && (
         <div className="mt-2 flex items-center justify-center gap-1">
           <button
             onClick={() => setPage(p => Math.max(1, p - 1))}

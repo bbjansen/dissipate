@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 
 export const THEMES = ['midnight', 'arctic', 'military', 'corporate'] as const
 export type Theme = (typeof THEMES)[number]
@@ -17,18 +17,32 @@ function readStoredTheme(): Theme {
   return DEFAULT_THEME
 }
 
+function applyTheme(t: Theme) {
+  document.documentElement.setAttribute('data-theme', t)
+}
+
 export function useTheme() {
   const [theme, setThemeState] = useState<Theme>(readStoredTheme)
+  const committedRef = useRef<Theme>(theme)
 
-  function setTheme(t: Theme) {
+  const setTheme = useCallback((t: Theme) => {
     setThemeState(t)
+    committedRef.current = t
     localStorage.setItem(STORAGE_KEY, t)
-    document.documentElement.setAttribute('data-theme', t)
-  }
+    applyTheme(t)
+  }, [])
+
+  const previewTheme = useCallback((t: Theme) => {
+    applyTheme(t)
+  }, [])
+
+  const clearPreview = useCallback(() => {
+    applyTheme(committedRef.current)
+  }, [])
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme)
+    applyTheme(theme)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { theme, setTheme, themes: THEMES } as const
+  return { theme, setTheme, previewTheme, clearPreview, themes: THEMES } as const
 }

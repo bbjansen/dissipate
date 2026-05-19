@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react'
 import { useAuditLog, type AuditEntry } from '@/features/audit/hooks/useAuditLog'
+import { PageHeader } from '@/shared/components/PageHeader'
 
 const LIMIT = 25
 
@@ -123,15 +124,21 @@ export default function AuditPage() {
   const totalPages = data?.totalPages ?? 0
 
   return (
-    <div className="flex flex-col gap-6 p-6 min-h-screen">
-      {/* Header */}
-      <div>
-        <h1 className="text-xl font-bold text-white">Audit Log</h1>
-        <p className="text-xs text-gray-500 mt-0.5">
-          Track all analyst and system actions across the platform
-        </p>
-      </div>
+    <div className="flex flex-col min-h-screen">
+      <PageHeader
+        title="Audit Log"
+        subtitle="Track all analyst and system actions across the platform"
+        stats={data ? (
+          <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
+            <span className="font-mono text-xs font-bold text-white">{data.total}</span>
+            <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">
+              {data.total === 1 ? 'entry' : 'entries'}
+            </span>
+          </div>
+        ) : undefined}
+      />
 
+      <div className="flex flex-col gap-6 p-6">
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         {/* Action filter */}
@@ -176,11 +183,6 @@ export default function AuditPage() {
           className="rounded-lg border border-gray-700 bg-gray-900 px-3 py-1.5 text-xs text-gray-300 placeholder-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30 w-56"
         />
 
-        {data && (
-          <span className="ml-auto text-xs text-gray-500 tabular-nums">
-            {data.total} {data.total === 1 ? 'entry' : 'entries'}
-          </span>
-        )}
       </div>
 
       {/* Table */}
@@ -254,6 +256,7 @@ export default function AuditPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   )
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useCallback, useState } from 'react'
+import { PageHeader } from '@/shared/components/PageHeader'
 import { ExecutiveSummaryReport } from '@/features/reports/ExecutiveSummaryReport'
 import { AccountRiskReport } from '@/features/reports/AccountRiskReport'
 
@@ -84,16 +85,13 @@ export default function ReportsPage() {
   }, [])
 
   return (
-    <div className="flex flex-col gap-6 p-6 min-h-screen">
-      {/* Header */}
-      <div>
-        <h1 className="text-xl font-bold text-white">Report Templates</h1>
-        <p className="text-xs text-gray-500 mt-0.5">
-          Pre-built compliance and intelligence reports for CISOs, auditors, and
-          cross-functional leaders
-        </p>
-      </div>
+    <div className="flex flex-col min-h-screen">
+      <PageHeader
+        title="Report Templates"
+        subtitle="Pre-built compliance and intelligence reports for CISOs, auditors, and cross-functional leaders"
+      />
 
+      <div className="flex flex-col gap-6 p-6">
       {/* Template Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {TEMPLATES.map((template) => (
@@ -187,6 +185,7 @@ export default function ReportsPage() {
       {generating === 'account-risk' && (
         <AccountRiskReport onClose={handleClose} />
       )}
+      </div>
     </div>
   )
 }

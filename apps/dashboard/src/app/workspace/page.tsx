@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { useSavedViews, type SavedView } from '@/shared/hooks/useSavedViews.hook'
 import { useToast } from '@/shared/components/ToastProvider'
+import { PageHeader } from '@/shared/components/PageHeader'
 
 const PAGE_META: Record<string, { label: string; color: string; bgColor: string }> = {
   '/campaigns': { label: 'Campaigns', color: 'text-blue-400', bgColor: 'bg-blue-500/15 border-blue-500/30' },
@@ -60,18 +61,13 @@ export default function WorkspacePage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-white">Investigation Workspace</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {views.length > 0
-              ? `${views.length} saved view${views.length !== 1 ? 's' : ''} across ${grouped.size} page${grouped.size !== 1 ? 's' : ''}`
-              : 'Save filter configurations from any page to build your workspace'}
-          </p>
-        </div>
-        {views.length > 0 && (
+    <div className="flex flex-col min-h-screen">
+      <PageHeader
+        title="Investigation Workspace"
+        subtitle={views.length > 0
+          ? `${views.length} saved view${views.length !== 1 ? 's' : ''} across ${grouped.size} page${grouped.size !== 1 ? 's' : ''}`
+          : 'Save filter configurations from any page to build your workspace'}
+        actions={views.length > 0 ? (
           <button
             type="button"
             onClick={handleClearAll}
@@ -82,8 +78,10 @@ export default function WorkspacePage() {
             </svg>
             Clear All
           </button>
-        )}
-      </div>
+        ) : undefined}
+      />
+
+      <div className="space-y-6 p-6">
 
       {/* Empty state */}
       {views.length === 0 && (
@@ -175,6 +173,7 @@ export default function WorkspacePage() {
           </div>
         )
       })}
+      </div>
     </div>
   )
 }

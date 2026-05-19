@@ -75,7 +75,7 @@ function LoadingSkeleton() {
   return (
     <div className="space-y-3">
       {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="rounded-xl border-l-4 border-l-gray-700 border border-gray-800 bg-gray-900 p-4">
+        <div key={i} className="rounded-xl border-l-4 border-l-gray-700 bg-white/[0.02] p-4">
           <div className="flex items-start gap-3">
             <div className="space-y-2 flex-1">
               <div className="flex gap-2">
@@ -110,7 +110,7 @@ function EmptyState({ onClearFilters }: { onClearFilters?: () => void }) {
           </svg>
         </div>
       </div>
-      <p className="text-sm font-semibold text-gray-200">All clear</p>
+      <p className="text-xs font-semibold text-gray-200">All clear</p>
       <p className="text-xs text-gray-500 mt-1.5 text-center max-w-xs">
         No alerts match the current filters. The monitored environment is operating within expected parameters.
       </p>
@@ -141,7 +141,7 @@ function ConfirmDialog({ title, description, confirmLabel, confirmClass, onConfi
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="rounded-xl border border-gray-700 bg-gray-900 p-5 shadow-2xl max-w-sm w-full mx-4">
-        <p className="text-sm font-semibold text-gray-100">{title}</p>
+        <p className="text-xs font-semibold text-gray-200">{title}</p>
         <p className="text-xs text-gray-400 mt-2">{description}</p>
         <div className="flex items-center justify-end gap-2 mt-5">
           <button
@@ -191,7 +191,7 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
     <>
       <div
         className={clsx(
-          'group rounded-xl border-l-4 border border-gray-800 bg-gray-900 transition-all hover:bg-gray-900/80',
+          'group rounded-xl border-l-4 bg-white/[0.02] transition-all hover:bg-white/[0.04]',
           SEVERITY_BORDER[alert.severity] ?? 'border-l-gray-600',
           isAcknowledged && 'opacity-50',
           isNew && !isAcknowledged && 'animate-pulse-subtle',
@@ -261,7 +261,7 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
           </div>
 
           {/* Title */}
-          <p className="mt-2 text-sm font-semibold text-gray-100 leading-snug">{alert.title}</p>
+          <p className="mt-2 text-xs font-semibold text-gray-200 leading-snug">{alert.title}</p>
 
           {/* Body preview / expandable */}
           {alert.body && (

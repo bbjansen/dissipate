@@ -46,13 +46,13 @@ function ScoreProgressBar({ value }: { value: number }) {
   const safeValue = Number.isFinite(value) ? value : 0
   return (
     <div className="flex items-center gap-2">
-      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-gray-800">
+      <div className="w-16 overflow-hidden rounded-full bg-gray-800" style={{ height: '1.5px' }}>
         <div
           className={clsx('h-full rounded-full transition-all', scoreBarColor(safeValue))}
           style={{ width: `${Math.min(safeValue * 100, 100)}%` }}
         />
       </div>
-      <span className={clsx('font-mono text-xs font-semibold', scoreTextColor(safeValue))}>
+      <span className={clsx('font-mono tabular-nums text-xs font-semibold', scoreTextColor(safeValue))}>
         {safeValue.toFixed(2)}
       </span>
     </div>
@@ -73,7 +73,7 @@ export function AccountTable({
   return (
     <div>
       <div className="overflow-x-auto rounded-xl border border-gray-800">
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-left text-xs">
           <thead className="border-b border-gray-800 bg-gray-900/80 text-xs uppercase tracking-wider text-gray-500">
             <tr>
               {COLUMNS.map((col) => (
@@ -109,7 +109,7 @@ export function AccountTable({
                   className={clsx(
                     'cursor-pointer transition-colors',
                     colors.row,
-                    'hover:bg-gray-800/80',
+                    'hover:bg-white/[0.04]',
                     threat === 'critical' && 'border-l-2 border-l-red-500',
                     threat === 'elevated' && 'border-l-2 border-l-amber-500',
                   )}
@@ -117,7 +117,7 @@ export function AccountTable({
                 >
                   <td className="px-4 py-3">
                     <button
-                      className="font-mono text-sm text-cyan-400 transition-colors hover:text-cyan-300 hover:underline"
+                      className="font-mono text-xs text-cyan-400 transition-colors hover:text-cyan-300 hover:underline"
                       onClick={(e) => {
                         e.stopPropagation()
                         router.push(`/accounts/${account.platform_author_id}`)
@@ -145,7 +145,7 @@ export function AccountTable({
                     <ScoreProgressBar value={account.coordination_score ?? 0} />
                   </td>
                   <td className="px-4 py-3">
-                    <span className="font-mono text-xs text-gray-300">
+                    <span className="font-mono tabular-nums text-xs text-gray-300">
                       {account.observation_count.toLocaleString()}
                     </span>
                   </td>
@@ -164,7 +164,7 @@ export function AccountTable({
           <button
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
-            className="rounded-lg border border-gray-700 bg-gray-800/60 px-4 py-1.5 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
+            className="rounded-lg border border-gray-700 bg-gray-800/60 px-4 py-1.5 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
           >
             Previous
           </button>
@@ -199,7 +199,7 @@ export function AccountTable({
           <button
             disabled={page >= totalPages}
             onClick={() => onPageChange(page + 1)}
-            className="rounded-lg border border-gray-700 bg-gray-800/60 px-4 py-1.5 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
+            className="rounded-lg border border-gray-700 bg-gray-800/60 px-4 py-1.5 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
           >
             Next
           </button>

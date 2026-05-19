@@ -125,11 +125,34 @@ function EmptyState() {
 }
 
 // ---------------------------------------------------------------------------
-// Header right controls — filter bar + stats + export
+// Header stats badges
 // ---------------------------------------------------------------------------
 
-function AccountHeaderControls() {
+function AccountStatsBadges() {
   const { accounts, totalAccounts, isLoading } = useAccountFilters()
+
+  if (isLoading) return null
+
+  return (
+    <>
+      <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
+        <span className="font-mono text-xs font-bold text-white">{totalAccounts.toLocaleString()}</span>
+        <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">total</span>
+      </div>
+      <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
+        <span className="font-mono text-xs font-bold text-cyan-400">{accounts.length}</span>
+        <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">showing</span>
+      </div>
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Header action buttons
+// ---------------------------------------------------------------------------
+
+function AccountActionButtons() {
+  const { accounts, isLoading } = useAccountFilters()
 
   const handleExport = useCallback(() => {
     const headers = ['Pseudonym', 'Platform', 'Automation Score', 'Coordination Score', 'Bot Score', 'Observations', 'First Seen', 'Last Seen']
@@ -146,30 +169,18 @@ function AccountHeaderControls() {
     exportToCsv('accounts.csv', headers, rows)
   }, [accounts])
 
-  if (isLoading) return null
+  if (isLoading || accounts.length === 0) return null
 
   return (
-    <div className="flex items-center gap-1.5">
-      <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
-        <span className="font-mono text-xs font-bold text-white">{totalAccounts.toLocaleString()}</span>
-        <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">total</span>
-      </div>
-      <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
-        <span className="font-mono text-xs font-bold text-cyan-400">{accounts.length}</span>
-        <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">showing</span>
-      </div>
-      {accounts.length > 0 && (
-        <button
-          onClick={handleExport}
-          className="flex items-center gap-1 rounded border border-gray-700 bg-gray-800/60 px-2 py-0.5 text-[10px] font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
-        >
-          <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-          </svg>
-          Export
-        </button>
-      )}
-    </div>
+    <button
+      onClick={handleExport}
+      className="flex items-center gap-1 rounded border border-gray-700 bg-gray-800/60 px-2 py-0.5 text-[10px] font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+    >
+      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+      </svg>
+      Export
+    </button>
   )
 }
 
@@ -222,7 +233,8 @@ function AccountsPageInner() {
     presets: ACCOUNTS_PRESETS,
     buildPreset: buildAccountsPreset,
     defaultPreset: 'explorer',
-    headerRight: <AccountHeaderControls />,
+    stats: <AccountStatsBadges />,
+    actions: <AccountActionButtons />,
   }
 
   return <Workspace config={accountsConfig} />

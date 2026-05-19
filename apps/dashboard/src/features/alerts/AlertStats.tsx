@@ -92,14 +92,14 @@ export function AlertStats() {
             <div
               key={s.key}
               className={clsx(
-                'rounded-xl border-l-4 bg-gray-900 border border-gray-800 p-4',
+                'rounded-xl border-l-4 bg-white/[0.02] p-4',
                 s.border,
               )}
             >
               <span className={clsx('inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider', s.badge)}>
                 {s.label}
               </span>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-gray-700 animate-pulse">
+              <p className="mt-2 text-xs font-bold font-mono tabular-nums text-gray-700 animate-pulse">
                 &mdash;
               </p>
               <p className="text-[10px] text-gray-500 mt-1">Last 24h</p>
@@ -126,7 +126,7 @@ export function AlertStats() {
             <div
               key={s.key}
               className={clsx(
-                'rounded-xl border-l-4 bg-gray-900 border border-gray-800 p-4 transition-all hover:bg-gray-900/80',
+                'rounded-xl border-l-4 bg-white/[0.02] p-4 transition-all hover:bg-white/[0.04]',
                 s.border,
               )}
             >
@@ -152,7 +152,7 @@ export function AlertStats() {
                   </span>
                 )}
               </div>
-              <p className={clsx('mt-2 text-3xl font-bold tabular-nums', count != null ? s.text : 'text-gray-600')}>
+              <p className={clsx('mt-2 text-xs font-bold font-mono tabular-nums', count != null ? s.text : 'text-gray-600')}>
                 {count != null ? count : 0}
               </p>
               <p className="text-[10px] text-gray-500 mt-1">Last 24h</p>

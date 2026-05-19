@@ -4,7 +4,7 @@ import { useMemo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ScatterChart, Scatter, XAxis, YAxis, ZAxis, Tooltip,
-  ResponsiveContainer, CartesianGrid, ReferenceArea, ReferenceLine,
+  ResponsiveContainer, ReferenceArea, ReferenceLine,
   Label,
 } from 'recharts'
 import type { Account } from './account.types'
@@ -47,8 +47,8 @@ function CustomTooltip({
   const badge = PLATFORM_BADGES[d.platform] ?? { bg: 'bg-gray-800', text: 'text-gray-300', dot: 'bg-gray-500' }
 
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-900/95 px-4 py-3 shadow-xl backdrop-blur-sm">
-      <p className="mb-1.5 text-sm font-medium text-white">{d.pseudonym}</p>
+    <div className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-xs shadow-xl backdrop-blur-sm">
+      <p className="mb-1.5 text-xs font-medium text-gray-200">{d.pseudonym}</p>
       <div className="space-y-1 text-xs">
         <div className="flex items-center gap-2">
           <span className={`inline-block h-2 w-2 rounded-full ${badge.dot}`} />
@@ -58,17 +58,17 @@ function CustomTooltip({
         <div className="flex items-center gap-2">
           <span className="inline-block h-2 w-2 rounded-full bg-red-400" />
           <span className="text-gray-400">Automation:</span>
-          <span className="font-mono font-medium text-red-300">{(d.automation_score * 100).toFixed(0)}%</span>
+          <span className="font-mono tabular-nums font-medium text-red-300">{(d.automation_score * 100).toFixed(0)}%</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="inline-block h-2 w-2 rounded-full bg-cyan-400" />
           <span className="text-gray-400">Coordination:</span>
-          <span className="font-mono font-medium text-cyan-300">{(d.coordination_score * 100).toFixed(0)}%</span>
+          <span className="font-mono tabular-nums font-medium text-cyan-300">{(d.coordination_score * 100).toFixed(0)}%</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="inline-block h-2 w-2 rounded-full bg-gray-500" />
           <span className="text-gray-400">Observations:</span>
-          <span className="font-mono text-gray-200">{d.observation_count.toLocaleString()}</span>
+          <span className="font-mono tabular-nums text-gray-200">{d.observation_count.toLocaleString()}</span>
         </div>
       </div>
     </div>
@@ -119,7 +119,7 @@ export function AccountScatterPlot({ accounts }: Props) {
         <svg className="mb-2 h-8 w-8 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5" />
         </svg>
-        <p className="text-sm text-gray-500">No account data to display</p>
+        <p className="text-xs text-gray-500">No account data to display</p>
       </div>
     )
   }
@@ -127,10 +127,10 @@ export function AccountScatterPlot({ accounts }: Props) {
   return (
     <section
       aria-label="Account risk scatter plot"
-      className="rounded-lg border border-gray-800 bg-gray-900/80 p-5"
+      className="rounded-lg bg-white/[0.02] p-5"
     >
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
           Risk Scatter Plot
         </h3>
         {/* Platform legend */}
@@ -149,28 +149,27 @@ export function AccountScatterPlot({ accounts }: Props) {
 
       <ResponsiveContainer width="100%" height={420}>
         <ScatterChart margin={{ top: 20, right: 20, bottom: 30, left: 10 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
           <XAxis
             type="number"
             dataKey="automation_score"
             domain={[0, 1]}
-            tick={{ fontSize: 10, fill: '#6b7280' }}
+            tick={{ fontSize: 9, fill: '#6b7280' }}
             tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
             axisLine={{ stroke: '#374151' }}
             tickLine={{ stroke: '#374151' }}
           >
-            <Label value="Automation Score" position="bottom" offset={10} style={{ fontSize: 11, fill: '#6b7280' }} />
+            <Label value="Automation Score" position="bottom" offset={10} style={{ fontSize: 9, fill: '#6b7280' }} />
           </XAxis>
           <YAxis
             type="number"
             dataKey="coordination_score"
             domain={[0, 1]}
-            tick={{ fontSize: 10, fill: '#6b7280' }}
+            tick={{ fontSize: 9, fill: '#6b7280' }}
             tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
             axisLine={{ stroke: '#374151' }}
             tickLine={{ stroke: '#374151' }}
           >
-            <Label value="Coordination Score" angle={-90} position="left" offset={-5} style={{ fontSize: 11, fill: '#6b7280' }} />
+            <Label value="Coordination Score" angle={-90} position="left" offset={-5} style={{ fontSize: 9, fill: '#6b7280' }} />
           </YAxis>
           <ZAxis
             type="number"

@@ -32,10 +32,10 @@ export function AccountObservationTimeline({ accountId }: Props) {
   if (isError) {
     return (
       <div className="text-center">
-        <p className="text-sm text-red-400">Failed to load observations.</p>
+        <p className="text-xs text-red-400">Failed to load observations.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -48,7 +48,7 @@ export function AccountObservationTimeline({ accountId }: Props) {
   return (
     <div className="space-y-2">
       {observations.length === 0 ? (
-        <p className="py-8 text-center text-sm text-gray-600">No observations recorded.</p>
+        <p className="py-8 text-center text-xs text-gray-600">No observations recorded.</p>
       ) : (
         <div className="relative space-y-2">
           {/* Timeline line */}
@@ -67,10 +67,10 @@ export function AccountObservationTimeline({ accountId }: Props) {
                 <button
                   onClick={() => hasContent ? setExpandedId(isExpanded ? null : obs.id) : undefined}
                   className={clsx(
-                    'w-full rounded-lg border p-3 text-left transition-all',
+                    'w-full rounded-lg p-3 text-left transition-all',
                     isExpanded
-                      ? 'border-gray-700 bg-gray-800/60'
-                      : 'border-transparent bg-gray-800/30 hover:border-gray-700/50 hover:bg-gray-800/40',
+                      ? 'bg-white/[0.04]'
+                      : 'bg-white/[0.02] hover:bg-white/[0.04]',
                     hasContent && 'cursor-pointer',
                     !hasContent && 'cursor-default',
                   )}
@@ -142,7 +142,7 @@ export function AccountObservationTimeline({ accountId }: Props) {
                   {/* Expanded content */}
                   {isExpanded && hasContent && (
                     <div className="mt-3 border-t border-gray-700/50 pt-3">
-                      <p className="text-sm leading-relaxed text-gray-300">{obs.text_excerpt}</p>
+                      <p className="text-xs leading-relaxed text-gray-300">{obs.text_excerpt}</p>
                       <div className="mt-2 flex gap-4 text-xs text-gray-500">
                         <span>Likes: {(obs.likes ?? 0).toLocaleString()}</span>
                         <span>Reposts: {(obs.reposts ?? 0).toLocaleString()}</span>

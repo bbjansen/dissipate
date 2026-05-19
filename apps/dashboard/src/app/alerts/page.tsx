@@ -101,9 +101,27 @@ function formatElapsed(seconds: number): string {
   return `${minutes}m ago`
 }
 
-function AlertHeaderControls() {
-  const { displayedAlerts, dataUpdatedAt } = useAlertFilters()
+function AlertLiveIndicator() {
+  const { dataUpdatedAt } = useAlertFilters()
   const elapsed = useElapsedSeconds(dataUpdatedAt || undefined)
+
+  if (!dataUpdatedAt || dataUpdatedAt <= 0) return null
+
+  return (
+    <div className="flex items-center gap-1.5 rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5">
+      <span className="relative flex h-1.5 w-1.5">
+        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+      </span>
+      <span className="text-[9px] text-gray-500 tabular-nums font-mono">
+        {formatElapsed(elapsed)}
+      </span>
+    </div>
+  )
+}
+
+function AlertExportButton() {
+  const { displayedAlerts } = useAlertFilters()
 
   const handleExport = useCallback(() => {
     const headers = ['Title', 'Severity', 'Type', 'Body', 'Account ID', 'Campaign ID', 'Created At', 'Acknowledged At']
@@ -120,31 +138,18 @@ function AlertHeaderControls() {
     exportToCsv('alerts.csv', headers, rows)
   }, [displayedAlerts])
 
+  if (displayedAlerts.length === 0) return null
+
   return (
-    <div className="flex items-center gap-1.5">
-      {dataUpdatedAt > 0 && (
-        <div className="flex items-center gap-1.5 rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5">
-          <span className="relative flex h-1.5 w-1.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
-          </span>
-          <span className="text-[9px] text-gray-500 tabular-nums font-mono">
-            {formatElapsed(elapsed)}
-          </span>
-        </div>
-      )}
-      {displayedAlerts.length > 0 && (
-        <button
-          onClick={handleExport}
-          className="flex items-center gap-1 rounded border border-gray-700 bg-gray-800/60 px-2 py-0.5 text-[10px] font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
-        >
-          <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-          </svg>
-          Export
-        </button>
-      )}
-    </div>
+    <button
+      onClick={handleExport}
+      className="flex items-center gap-1 rounded border border-gray-700 bg-gray-800/60 px-2 py-0.5 text-[10px] font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+    >
+      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+      </svg>
+      Export
+    </button>
   )
 }
 
@@ -197,7 +202,8 @@ function AlertsPageInner() {
     presets: ALERTS_PRESETS,
     buildPreset: buildAlertsPreset,
     defaultPreset: 'monitor',
-    headerRight: <AlertHeaderControls />,
+    stats: <AlertLiveIndicator />,
+    actions: <AlertExportButton />,
   }
 
   return <Workspace config={alertsConfig} />

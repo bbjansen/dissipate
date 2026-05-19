@@ -66,7 +66,7 @@ export function QuickActionsPanel() {
             <Link
               key={action.href}
               href={action.href as Route}
-              className={`group flex flex-col items-center gap-2 rounded-lg border border-gray-800/60 bg-gray-800/30 px-3 py-3 transition-all hover:border-gray-700/60 hover:bg-gray-800/50 ${action.accentColor}`}
+              className={`group flex flex-col items-center gap-2 rounded-lg bg-white/[0.02] px-3 py-3 transition-all hover:bg-white/[0.04] ${action.accentColor}`}
             >
               <div className="flex items-center gap-2">
                 <svg

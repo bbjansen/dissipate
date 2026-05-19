@@ -33,7 +33,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="truncate text-lg font-bold text-white">{displayName}</h2>
+          <h2 className="truncate text-xs font-bold text-gray-200">{displayName}</h2>
           {campaign.detected_by && (
             <p className="mt-0.5 text-xs text-gray-500">
               Detected by <span className="text-gray-400">{campaign.detected_by}</span>
@@ -100,7 +100,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
                           {pct}%
                         </span>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-800">
+                      <div className="h-[1.5px] w-full overflow-hidden rounded-full bg-gray-800">
                         <div
                           className="h-full rounded-full transition-all duration-500"
                           style={{
@@ -160,7 +160,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
           <StatCell
             label="Accounts"
             value={
-              <span className="text-lg font-bold tabular-nums text-white">
+              <span className="text-xs font-bold font-mono tabular-nums text-gray-200">
                 {(campaign.account_count ?? 0).toLocaleString()}
               </span>
             }
@@ -168,7 +168,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
           <StatCell
             label="Edges"
             value={
-              <span className="text-lg font-bold tabular-nums text-white">
+              <span className="text-xs font-bold font-mono tabular-nums text-gray-200">
                 {(campaign.edge_count ?? 0).toLocaleString()}
               </span>
             }
@@ -176,7 +176,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
           <StatCell
             label="Observations"
             value={
-              <span className="text-lg font-bold tabular-nums text-white">
+              <span className="text-xs font-bold font-mono tabular-nums text-gray-200">
                 {(campaign.observation_count ?? 0).toLocaleString()}
               </span>
             }
@@ -184,7 +184,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
           <StatCell
             label="First activity"
             value={
-              <span className="text-sm text-white" title={campaign.first_activity_at}>
+              <span className="text-xs text-gray-200" title={campaign.first_activity_at}>
                 {formatRelativeTime(campaign.first_activity_at)}
               </span>
             }
@@ -192,7 +192,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
           <StatCell
             label="Last activity"
             value={
-              <span className="text-sm text-white" title={campaign.last_activity_at}>
+              <span className="text-xs text-gray-200" title={campaign.last_activity_at}>
                 {formatRelativeTime(campaign.last_activity_at)}
               </span>
             }
@@ -279,7 +279,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
 /** Stat cell for the grid layout */
 function StatCell({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="rounded-md bg-gray-800/40 px-3 py-2.5">
+    <div className="rounded-md bg-white/[0.02] px-3 py-2.5">
       <p className="text-[10px] font-medium uppercase tracking-wider text-gray-500">{label}</p>
       <div className="mt-1">{value}</div>
     </div>

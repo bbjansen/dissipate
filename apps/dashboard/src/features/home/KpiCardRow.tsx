@@ -235,8 +235,8 @@ export function KpiCardRow() {
                     <>
                       <span
                         className={clsx(
-                          'font-mono text-xl font-bold tracking-tight tabular-nums',
-                          isCritical ? 'text-red-400' : 'text-gray-100',
+                          'font-mono text-lg font-bold tracking-tight tabular-nums',
+                          isCritical ? 'text-red-400' : 'text-gray-200',
                         )}
                       >
                         {formatLargeNumber(value)}

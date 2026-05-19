@@ -63,7 +63,7 @@ export function CampaignSignalsPanel({ signals }: Props) {
         aria-label="Detection signals"
         className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-5"
       >
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
           Detection Signals
         </h3>
         <div className="flex h-32 flex-col items-center justify-center text-center">
@@ -80,7 +80,7 @@ export function CampaignSignalsPanel({ signals }: Props) {
               d="M9.348 14.652a3.75 3.75 0 010-5.304m5.304 0a3.75 3.75 0 010 5.304m-7.425 2.121a6.75 6.75 0 010-9.546m9.546 0a6.75 6.75 0 010 9.546M5.106 18.894c-3.808-3.808-3.808-9.98 0-13.788m13.788 0c3.808 3.808 3.808 9.98 0 13.788M12 12h.008v.008H12V12zm0 0a.375.375 0 11-.001-.001.375.375 0 01.001.001z"
             />
           </svg>
-          <p className="text-sm text-gray-500">No detection signals recorded</p>
+          <p className="text-xs text-gray-500">No detection signals recorded</p>
           <p className="mt-1 text-xs text-gray-600">
             Signals will appear as the detection pipeline processes observations
           </p>
@@ -103,7 +103,7 @@ export function CampaignSignalsPanel({ signals }: Props) {
       className="rounded-lg border border-gray-800 bg-gray-900/80 p-5 space-y-5"
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
           Detection Signals
         </h3>
         <span className="rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium text-gray-400">
@@ -125,7 +125,7 @@ export function CampaignSignalsPanel({ signals }: Props) {
           return (
             <div
               key={type}
-              className="rounded-md bg-gray-800/40 p-3 space-y-2"
+              className="rounded-md bg-white/[0.02] p-3 space-y-2 hover:bg-white/[0.04] transition-colors"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -155,7 +155,7 @@ export function CampaignSignalsPanel({ signals }: Props) {
                     {Math.round(bestConfidence * 100)}%
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-800">
+                <div className="h-[1.5px] w-full overflow-hidden rounded-full bg-gray-800">
                   <div
                     className="h-full rounded-full transition-all duration-500"
                     style={{

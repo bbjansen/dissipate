@@ -32,7 +32,7 @@ function StatCell({
 }) {
   return (
     <div className="flex flex-col items-center gap-0.5 px-3 first:pl-0 last:pr-0">
-      <span className={`text-sm font-semibold tabular-nums ${color}`}>
+      <span className={`text-xs font-semibold font-mono tabular-nums ${color}`}>
         {value}
       </span>
       <span className="text-[10px] uppercase tracking-wider text-gray-500">
@@ -119,7 +119,7 @@ export function NetworkStats({
         {clusterCount !== undefined && (
           <div className="flex items-center gap-1.5 px-3">
             <div className="flex flex-col items-center gap-0.5">
-              <span className="text-sm font-semibold tabular-nums text-emerald-400">
+              <span className="text-xs font-semibold font-mono tabular-nums text-emerald-400">
                 {clusterCount!.toLocaleString()}
               </span>
               <span className="text-[10px] uppercase tracking-wider text-gray-500">
@@ -218,7 +218,7 @@ export function NetworkStats({
                   className={`flex w-full items-center gap-3 rounded-md px-2.5 py-1.5 text-left transition-all ${
                     isSelected
                       ? 'bg-cyan-500/15 ring-1 ring-cyan-500/30'
-                      : 'bg-gray-800/40 hover:bg-gray-700/50'
+                      : 'bg-white/[0.02] hover:bg-white/[0.04]'
                   }`}
                 >
                   {/* Cluster index */}

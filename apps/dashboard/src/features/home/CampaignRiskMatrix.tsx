@@ -44,14 +44,6 @@ function getCellColor(count: number, maxCount: number): string {
   return 'bg-cyan-500/10'
 }
 
-function getCellBorder(count: number, maxCount: number): string {
-  if (count === 0) return 'border-gray-800/40'
-  const intensity = Math.min(1, count / Math.max(maxCount, 1))
-  if (intensity > 0.7) return 'border-red-500/30'
-  if (intensity > 0.4) return 'border-amber-500/25'
-  return 'border-cyan-500/20'
-}
-
 function buildFilterUrl(scale: ScaleBucket, sophistication: SophisticationBucket): string {
   const params = new URLSearchParams()
 
@@ -154,9 +146,9 @@ export function CampaignRiskMatrix() {
                         }
                       }}
                       disabled={cell.count === 0}
-                      className={`group relative flex h-14 items-center justify-center rounded-lg border transition-all ${getCellColor(cell.count, maxCount)} ${getCellBorder(cell.count, maxCount)} ${
+                      className={`group relative flex h-14 items-center justify-center rounded-lg transition-all ${getCellColor(cell.count, maxCount)} ${
                         cell.count > 0
-                          ? 'cursor-pointer hover:ring-1 hover:ring-gray-600'
+                          ? 'cursor-pointer hover:bg-white/[0.04]'
                           : 'cursor-default'
                       }`}
                       title={
@@ -167,7 +159,7 @@ export function CampaignRiskMatrix() {
                     >
                       <span
                         className={`font-mono text-lg font-bold tabular-nums ${
-                          cell.count > 0 ? 'text-white' : 'text-gray-700'
+                          cell.count > 0 ? 'text-gray-200' : 'text-gray-700'
                         }`}
                       >
                         {cell.count}
@@ -204,16 +196,16 @@ export function CampaignRiskMatrix() {
       {/* Legend */}
       <div className="mt-3 flex items-center justify-end gap-3 text-[10px] text-gray-600">
         <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-sm bg-cyan-500/10 ring-1 ring-cyan-500/20" /> Low
+          <span className="h-2 w-2 rounded-sm bg-cyan-500/10" /> Low
         </span>
         <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-sm bg-cyan-500/20 ring-1 ring-cyan-500/20" /> Moderate
+          <span className="h-2 w-2 rounded-sm bg-cyan-500/20" /> Moderate
         </span>
         <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-sm bg-amber-500/30 ring-1 ring-amber-500/25" /> Elevated
+          <span className="h-2 w-2 rounded-sm bg-amber-500/30" /> Elevated
         </span>
         <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-sm bg-red-500/40 ring-1 ring-red-500/30" /> Critical
+          <span className="h-2 w-2 rounded-sm bg-red-500/40" /> Critical
         </span>
       </div>
     </section>

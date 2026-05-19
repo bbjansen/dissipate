@@ -16,10 +16,45 @@ import { useToast } from '@/shared/components/ToastProvider'
 import { exportToCsv } from '@/shared/utils/export'
 
 // ---------------------------------------------------------------------------
-// Campaign Header panel
+// Header stats badges
 // ---------------------------------------------------------------------------
 
-function CampaignHeaderPanel() {
+function CampaignStatsBadges() {
+  const { campaigns } = useCampaignList()
+
+  if (campaigns.length === 0) return null
+
+  return (
+    <>
+      <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
+        <span className="font-mono text-xs font-bold text-white">{campaigns.length}</span>
+        <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">
+          campaign{campaigns.length !== 1 ? 's' : ''}
+        </span>
+      </div>
+      <div className="flex items-center gap-3 text-xs text-gray-500">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-red-500" />
+          High
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-amber-500" />
+          Med
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-green-500" />
+          Low
+        </span>
+      </div>
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Header action buttons
+// ---------------------------------------------------------------------------
+
+function CampaignActionButtons() {
   const { campaigns } = useCampaignList()
   const { toast } = useToast()
 
@@ -40,47 +75,18 @@ function CampaignHeaderPanel() {
     toast('CSV exported', 'success')
   }, [campaigns, toast])
 
+  if (campaigns.length === 0) return null
+
   return (
-    <PanelShell>
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-white">Campaigns</h1>
-          <p className="mt-0.5 text-sm text-gray-500">
-            {campaigns.length > 0
-              ? `${campaigns.length} campaign${campaigns.length !== 1 ? 's' : ''} detected`
-              : 'Monitoring for coordinated inauthentic behavior'
-            }
-          </p>
-        </div>
-        {campaigns.length > 0 && (
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-3 text-xs text-gray-500">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-red-500" />
-                High threat
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-amber-500" />
-                Medium
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-green-500" />
-                Low
-              </span>
-            </div>
-            <button
-              onClick={handleExport}
-              className="flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
-            >
-              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-              </svg>
-              Export
-            </button>
-          </div>
-        )}
-      </div>
-    </PanelShell>
+    <button
+      onClick={handleExport}
+      className="flex items-center gap-1.5 rounded border border-gray-700 bg-gray-800/60 px-2 py-0.5 text-[10px] font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+    >
+      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+      </svg>
+      Export
+    </button>
   )
 }
 
@@ -361,7 +367,6 @@ function EmptyState() {
 // ---------------------------------------------------------------------------
 
 const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
-  'campaign-header': () => <CampaignHeaderPanel />,
   'campaign-filters': () => <CampaignFiltersPanel />,
   'campaign-list': () => <CampaignListPanel />,
 }
@@ -404,6 +409,8 @@ export default function CampaignListPage() {
     presets: CAMPAIGNS_PRESETS,
     buildPreset: buildCampaignsPreset,
     defaultPreset: 'list',
+    stats: <CampaignStatsBadges />,
+    actions: <CampaignActionButtons />,
   }
 
   return <Workspace config={campaignsConfig} />

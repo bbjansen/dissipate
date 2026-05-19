@@ -167,7 +167,7 @@ export function TopEdgesPanel({
             key={edge.id}
             type="button"
             onClick={() => onEdgeSelect?.(edge.source, edge.target)}
-            className="flex w-full items-center gap-3 border-b border-gray-800/30 px-4 py-2 text-left transition-colors last:border-b-0 hover:bg-gray-800/40"
+            className="flex w-full items-center gap-3 border-b border-gray-800/30 px-4 py-2 text-left transition-colors last:border-b-0 hover:bg-white/[0.04]"
           >
             {/* Rank */}
             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-gray-800/60 text-[10px] font-semibold tabular-nums text-gray-400">
@@ -225,7 +225,7 @@ export function TopEdgesPanel({
 
             {/* Weight bar */}
             <div className="flex w-[80px] shrink-0 items-center gap-1.5">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-800">
+              <div className="h-[1.5px] flex-1 overflow-hidden rounded-full bg-gray-800">
                 <div
                   className="h-full rounded-full transition-all"
                   style={{

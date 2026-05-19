@@ -108,7 +108,7 @@ function AnnotationForm({
         value={content}
         onChange={(e) => setContent(e.target.value)}
         placeholder="Add observation note..."
-        className="w-full resize-none rounded bg-gray-900 px-2 py-1.5 text-sm text-gray-200 placeholder-gray-600 outline-none focus:ring-1 focus:ring-gray-600"
+        className="w-full resize-none rounded bg-gray-900 px-2 py-1.5 text-xs text-gray-200 placeholder-gray-600 outline-none focus:ring-1 focus:ring-gray-600"
         rows={2}
       />
       <div className="flex items-center gap-2">
@@ -160,7 +160,7 @@ function AnnotationList({ observationId }: { observationId: string }) {
       {annotations.map(ann => {
         const tagCfg = ann.tag ? TAG_CONFIG[ann.tag] : null
         return (
-          <div key={ann.id} className="flex items-start gap-2 rounded bg-gray-800/40 px-2 py-1">
+          <div key={ann.id} className="flex items-start gap-2 rounded bg-white/[0.02] px-2 py-1">
             {tagCfg && (
               <span className={`shrink-0 rounded border px-1.5 py-0.5 text-xs ${tagCfg.className}`}>
                 {tagCfg.label}
@@ -215,7 +215,7 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
   return (
     <section aria-label="Evidence feed" className="space-y-2">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Evidence Feed</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-400">Evidence Feed</h3>
         {observations.length > 0 && (
           <span className="text-[10px] text-gray-500">{observations.length} observations</span>
         )}
@@ -225,7 +225,7 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
           <svg className="mb-2 h-6 w-6 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
           </svg>
-          <p className="text-sm text-gray-500">No observations linked to this campaign</p>
+          <p className="text-xs text-gray-500">No observations linked to this campaign</p>
         </div>
       )}
       {pagedObservations.map(obs => {
@@ -237,7 +237,7 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
         return (
           <div
             key={obs.id}
-            className="flex items-start gap-2 rounded-md border-l-2 bg-gray-900/60 px-2.5 py-1.5"
+            className="flex items-start gap-2 rounded-md border-l-2 bg-white/[0.02] px-2.5 py-1.5 hover:bg-white/[0.04] transition-colors"
             style={{ borderLeftColor: borderColor }}
           >
             {/* Platform dot */}

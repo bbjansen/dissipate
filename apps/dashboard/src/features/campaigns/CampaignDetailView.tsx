@@ -78,13 +78,13 @@ export default function CampaignDetailView() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008zm0 0a.375.375 0 11-.001-.001.375.375 0 01.001.001zM21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
         </div>
-        <p className="text-lg font-medium text-white">Campaign not found</p>
-        <p className="mt-1 text-sm text-gray-400">
+        <p className="text-xs font-medium text-white">Campaign not found</p>
+        <p className="mt-1 text-xs text-gray-400">
           This campaign may have been removed or you may not have permission to view it.
         </p>
         <button
           onClick={() => router.push('/campaigns')}
-          className="mt-4 rounded-md border border-gray-700 px-4 py-2 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:text-white"
+          className="mt-4 rounded-md border border-gray-700 px-4 py-2 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:text-white"
         >
           Back to campaigns
         </button>
@@ -118,7 +118,7 @@ export default function CampaignDetailView() {
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => router.push('/campaigns')}
-              className="flex items-center gap-1.5 shrink-0 rounded-md px-2 py-1 text-sm text-gray-400 transition-colors hover:bg-gray-800 hover:text-white"
+              className="flex items-center gap-1.5 shrink-0 rounded-md px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-800 hover:text-white"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
@@ -128,7 +128,7 @@ export default function CampaignDetailView() {
             <svg className="h-4 w-4 shrink-0 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
             </svg>
-            <h1 className="truncate text-lg font-bold text-white">{displayName}</h1>
+            <h1 className="truncate text-xs font-bold text-gray-200">{displayName}</h1>
             <StatusBadge status={campaign.status} />
             {/* Bookmark toggle */}
             <button
@@ -155,7 +155,7 @@ export default function CampaignDetailView() {
                 className="h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: threatColor }}
               />
-              <span className="text-sm font-bold tabular-nums text-white">
+              <span className="text-xs font-bold font-mono tabular-nums text-gray-200">
                 {Math.round(campaign.coordination_score * 100)}%
               </span>
               <span className="text-xs text-gray-500">coordination</span>
@@ -244,7 +244,7 @@ export default function CampaignDetailView() {
         <div className="space-y-3">
           <button
             onClick={() => setDeepAnalysisOpen(prev => !prev)}
-            className="flex w-full items-center justify-between rounded-lg border border-gray-800 bg-gray-900/60 px-4 py-3 text-sm font-medium text-gray-400 transition-colors hover:border-gray-700 hover:text-gray-300"
+            className="flex w-full items-center justify-between rounded-lg border border-gray-800 bg-gray-900/60 px-4 py-3 text-xs font-medium text-gray-400 transition-colors hover:border-gray-700 hover:text-gray-300"
           >
             <span className="flex items-center gap-2">
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -300,7 +300,7 @@ export default function CampaignDetailView() {
         <div className="flex h-full flex-col">
           {/* Sidebar header */}
           <div className="flex items-center justify-between border-b border-gray-800 px-5 py-3">
-            <h2 className="text-sm font-semibold text-white">Investigation Notes</h2>
+            <h2 className="text-xs font-semibold text-white">Investigation Notes</h2>
             <button
               onClick={() => setNotesOpen(false)}
               className="rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-800 hover:text-white"

@@ -493,35 +493,6 @@ const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
 }
 
 // ---------------------------------------------------------------------------
-// Back button for headerRight
-// ---------------------------------------------------------------------------
-
-function BackButton() {
-  const router = useRouter()
-  return (
-    <button
-      onClick={() => router.push('/entities')}
-      className="group flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
-    >
-      <svg
-        className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        strokeWidth={2}
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M15 19l-7-7 7-7"
-        />
-      </svg>
-      Entity Explorer
-    </button>
-  )
-}
-
-// ---------------------------------------------------------------------------
 // Inner page — needs context to build workspace config
 // ---------------------------------------------------------------------------
 
@@ -553,7 +524,7 @@ function EntityDetailInner() {
       presets: ENTITY_DETAIL_PRESETS,
       buildPreset: buildEntityDetailPreset,
       defaultPreset: 'overview',
-      headerRight: <BackButton />,
+      backHref: '/entities',
     }),
     [entityId, entity],
   )

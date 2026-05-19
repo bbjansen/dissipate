@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useConfigList, useUpdateConfig } from '@/features/settings/hooks/useConfig'
 import { useToast } from '@/shared/components/ToastProvider'
 import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
+import { PageHeader } from '@/shared/components/PageHeader'
 
 /* ---------- Type definitions ---------- */
 
@@ -618,15 +619,13 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-xl font-bold text-white">Settings</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Manage system configuration, model providers, and privacy controls
-        </p>
-      </div>
+    <div className="flex flex-col min-h-screen">
+      <PageHeader
+        title="Settings"
+        subtitle="Manage system configuration, model providers, and privacy controls"
+      />
 
+      <div className="space-y-6 p-6">
       {isLoading ? (
         <LoadingSkeleton count={3} className="h-48" />
       ) : (
@@ -636,6 +635,7 @@ export default function SettingsPage() {
           <PrivacySection configMap={configMap} />
         </>
       )}
+      </div>
     </div>
   )
 }

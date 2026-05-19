@@ -7,7 +7,6 @@ import {
   Cell,
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
   ReferenceLine,
@@ -67,9 +66,9 @@ function HeatmapTooltip({ active, payload }: CustomTooltipProps) {
   else if (max >= 0.3) { riskLabel = 'Suspicious'; riskColor = 'text-yellow-400' }
 
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-900/95 px-4 py-3 shadow-xl backdrop-blur">
+    <div className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-xs shadow-xl backdrop-blur">
       <div className="mb-2 flex items-center justify-between gap-4">
-        <p className="font-mono text-sm font-semibold text-white">{d.pseudonym}</p>
+        <p className="font-mono text-xs font-semibold text-gray-200">{d.pseudonym}</p>
         <span className={`text-xs font-bold ${riskColor}`}>{riskLabel}</span>
       </div>
       <div className="space-y-1 text-xs">
@@ -79,11 +78,11 @@ function HeatmapTooltip({ active, payload }: CustomTooltipProps) {
         </div>
         <div className="flex justify-between gap-6">
           <span className="text-gray-500">Automation</span>
-          <span className="font-mono text-red-400">{d.x.toFixed(2)}</span>
+          <span className="font-mono tabular-nums text-red-400">{d.x.toFixed(2)}</span>
         </div>
         <div className="flex justify-between gap-6">
           <span className="text-gray-500">Coordination</span>
-          <span className="font-mono text-cyan-400">{d.y.toFixed(2)}</span>
+          <span className="font-mono tabular-nums text-cyan-400">{d.y.toFixed(2)}</span>
         </div>
       </div>
     </div>
@@ -104,11 +103,11 @@ export function ScoreHeatmap({ accounts }: Props) {
   }))
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
+    <div className="rounded-xl bg-white/[0.02] p-5">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="h-1 w-3 rounded-full bg-cyan-500" />
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-400">Score Distribution</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">Score Distribution</h3>
         </div>
         <div className="flex items-center gap-4 text-[10px] text-gray-600">
           <span className="flex items-center gap-1.5">
@@ -137,8 +136,6 @@ export function ScoreHeatmap({ accounts }: Props) {
           <ReferenceArea x1={0} x2={0.5} y1={0.5} y2={1} fill="#f59e0b" fillOpacity={0.03} />
           <ReferenceArea x1={0.5} x2={1} y1={0.5} y2={1} fill="#ef4444" fillOpacity={0.05} />
 
-          <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
-
           {/* Quadrant divider lines */}
           <ReferenceLine x={0.5} stroke="#374151" strokeDasharray="6 4" />
           <ReferenceLine y={0.5} stroke="#374151" strokeDasharray="6 4" />
@@ -149,10 +146,10 @@ export function ScoreHeatmap({ accounts }: Props) {
             domain={[0, 1]}
             ticks={[0, 0.25, 0.5, 0.75, 1]}
             name="Automation"
-            tick={{ fill: '#6b7280', fontSize: 10 }}
+            tick={{ fill: '#6b7280', fontSize: 9 }}
             tickLine={{ stroke: '#374151' }}
             axisLine={{ stroke: '#374151' }}
-            label={{ value: 'Automation Score', position: 'bottom', fill: '#6b7280', fontSize: 11, offset: 10 }}
+            label={{ value: 'Automation Score', position: 'bottom', fill: '#6b7280', fontSize: 9, offset: 10 }}
           />
           <YAxis
             type="number"
@@ -160,7 +157,7 @@ export function ScoreHeatmap({ accounts }: Props) {
             domain={[0, 1]}
             ticks={[0, 0.25, 0.5, 0.75, 1]}
             name="Coordination"
-            tick={{ fill: '#6b7280', fontSize: 10 }}
+            tick={{ fill: '#6b7280', fontSize: 9 }}
             tickLine={{ stroke: '#374151' }}
             axisLine={{ stroke: '#374151' }}
             label={{
@@ -168,7 +165,7 @@ export function ScoreHeatmap({ accounts }: Props) {
               angle: -90,
               position: 'insideLeft',
               fill: '#6b7280',
-              fontSize: 11,
+              fontSize: 9,
               offset: -2,
             }}
           />

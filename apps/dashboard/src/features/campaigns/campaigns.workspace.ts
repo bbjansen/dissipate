@@ -7,13 +7,6 @@ import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/component
 
 export const CAMPAIGNS_PANELS: PanelDefinition[] = [
   {
-    id: 'campaign-header',
-    title: 'Campaign Header',
-    description: 'Title bar with campaign count, threat legend, and export',
-    category: 'Overview',
-    icon: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z',
-  },
-  {
     id: 'campaign-filters',
     title: 'Filters',
     description: 'Status, platform, score range, date, coordination type, and bookmark filters',
@@ -71,18 +64,12 @@ export function buildCampaignsPreset(api: DockviewApi, presetKey: string) {
   }
 }
 
-// -- List: Header strip on top, filters below, campaign list as hero
+// -- List: Filters on top, campaign list below
 function buildList(api: DockviewApi) {
-  const header = api.addPanel({
-    id: 'campaign-header',
-    component: 'campaign-header',
-    title: 'Campaign Header',
-  })
   const filters = api.addPanel({
     id: 'campaign-filters',
     component: 'campaign-filters',
     title: 'Filters',
-    position: { referencePanel: header, direction: 'below' },
   })
   api.addPanel({
     id: 'campaign-list',
@@ -92,24 +79,18 @@ function buildList(api: DockviewApi) {
   })
 }
 
-// -- Analysis: Filters left sidebar (35%), header + list stacked right (65%)
+// -- Analysis: Filters left sidebar (35%), campaign list right (65%)
 function buildAnalysis(api: DockviewApi) {
   const filters = api.addPanel({
     id: 'campaign-filters',
     component: 'campaign-filters',
     title: 'Filters',
   })
-  const header = api.addPanel({
-    id: 'campaign-header',
-    component: 'campaign-header',
-    title: 'Campaign Header',
-    position: { referencePanel: filters, direction: 'right' },
-  })
   api.addPanel({
     id: 'campaign-list',
     component: 'campaign-list',
     title: 'Campaign List',
-    position: { referencePanel: header, direction: 'below' },
+    position: { referencePanel: filters, direction: 'right' },
   })
 }
 

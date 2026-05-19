@@ -61,7 +61,7 @@ export function EntityTable({
   return (
     <div>
       <div className="overflow-x-auto rounded-xl border border-gray-800">
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-left text-xs">
           <thead className="border-b border-gray-800 bg-gray-900/80 text-xs uppercase tracking-wider text-gray-500">
             <tr>
               {COLUMNS.map((col) => (
@@ -91,12 +91,12 @@ export function EntityTable({
               return (
                 <tr
                   key={entity.entity_id}
-                  className="cursor-pointer transition-colors hover:bg-gray-800/80"
+                  className="cursor-pointer transition-colors hover:bg-white/[0.04]"
                   onClick={() => router.push(`/entities/${encodeURIComponent(entity.entity_id)}` as any)}
                 >
                   <td className="px-4 py-3">
                     <button
-                      className="font-mono text-sm text-cyan-400 transition-colors hover:text-cyan-300 hover:underline"
+                      className="font-mono text-xs text-cyan-400 transition-colors hover:text-cyan-300 hover:underline"
                       onClick={(e) => {
                         e.stopPropagation()
                         router.push(`/entities/${encodeURIComponent(entity.entity_id)}` as any)
@@ -120,7 +120,7 @@ export function EntityTable({
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className="font-mono text-xs text-gray-300">
+                    <span className="font-mono tabular-nums text-xs text-gray-300">
                       {entity.mention_count.toLocaleString()}
                     </span>
                   </td>
@@ -137,7 +137,7 @@ export function EntityTable({
             {entities.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-12 text-center">
-                  <p className="text-sm text-gray-600">No entities match the current filters.</p>
+                  <p className="text-xs text-gray-600">No entities match the current filters.</p>
                   {onResetSearch && (
                     <button
                       onClick={onResetSearch}
@@ -158,7 +158,7 @@ export function EntityTable({
           <button
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
-            className="rounded-lg border border-gray-700 bg-gray-800/60 px-4 py-1.5 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
+            className="rounded-lg border border-gray-700 bg-gray-800/60 px-4 py-1.5 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
           >
             Previous
           </button>

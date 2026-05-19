@@ -61,10 +61,10 @@ export function AccountEdgeList({ accountId }: Props) {
   if (isError) {
     return (
       <div className="text-center">
-        <p className="text-sm text-red-400">Failed to load edges.</p>
+        <p className="text-xs text-red-400">Failed to load edges.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -75,10 +75,10 @@ export function AccountEdgeList({ accountId }: Props) {
   return (
     <div className="space-y-2">
       {edgeList.length === 0 ? (
-        <p className="py-8 text-center text-sm text-gray-600">No connections found.</p>
+        <p className="py-8 text-center text-xs text-gray-600">No connections found.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-gray-800/60">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto rounded-lg bg-white/[0.02]">
+          <table className="w-full text-left text-xs">
             <thead className="border-b border-gray-800 bg-gray-800/30 text-[10px] uppercase tracking-wider text-gray-600">
               <tr>
                 <th className="px-3 py-2">Peer Account</th>
@@ -99,7 +99,7 @@ export function AccountEdgeList({ accountId }: Props) {
                 return (
                   <tr
                     key={`${edge.edge_type}-${peerId}-${idx}`}
-                    className="transition-colors hover:bg-gray-800/40"
+                    className="transition-colors hover:bg-white/[0.04]"
                   >
                     <td className="px-3 py-2.5">
                       <button
@@ -122,13 +122,13 @@ export function AccountEdgeList({ accountId }: Props) {
                     </td>
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-2">
-                        <div className="h-1 w-12 overflow-hidden rounded-full bg-gray-800">
+                        <div className="w-12 overflow-hidden rounded-full bg-gray-800" style={{ height: '1.5px' }}>
                           <div
                             className={clsx('h-full rounded-full', weightBarColor(Number(edge.weight)))}
                             style={{ width: `${Math.min(Number(edge.weight) * 100, 100)}%` }}
                           />
                         </div>
-                        <span className={clsx('font-mono text-xs font-semibold', weightColor(Number(edge.weight)))}>
+                        <span className={clsx('font-mono tabular-nums text-xs font-semibold', weightColor(Number(edge.weight)))}>
                           {Number(edge.weight).toFixed(3)}
                         </span>
                       </div>

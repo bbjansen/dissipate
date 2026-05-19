@@ -153,10 +153,10 @@ function SingleCollectorCard({
         style={{ transitionDuration: '500ms' }}
       >
         <div className="flex items-baseline gap-1.5">
-          <span className={clsx('font-mono text-2xl font-bold tabular-nums', tier.textColor)}>
+          <span className={clsx('font-mono text-lg font-bold tabular-nums', tier.textColor)}>
             {bucket.count}
           </span>
-          <span className="text-xs text-gray-500">
+          <span className="text-[10px] text-gray-500">
             collector{bucket.count !== 1 ? 's' : ''}
           </span>
         </div>
@@ -212,8 +212,8 @@ function AnimatedTierCards({
             <div
               key={b.trust_tier}
               className={clsx(
-                'rounded-md border border-gray-800/40 px-3 py-2 transition-all ease-out',
-                tier.bgColor,
+                'rounded-lg bg-white/[0.02] px-3 py-2 transition-all ease-out',
+                '',
                 animated ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0',
               )}
               style={{

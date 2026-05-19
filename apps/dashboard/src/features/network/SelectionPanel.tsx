@@ -142,27 +142,27 @@ export function SelectionPanel({
         <div className="px-4 py-3">
           {/* Stats row */}
           <div className="mb-3 grid grid-cols-4 gap-3">
-            <div className="rounded-md bg-gray-800/50 px-2.5 py-2 text-center">
+            <div className="rounded-md bg-white/[0.02] px-2.5 py-2 text-center">
               <span className="block text-[10px] text-gray-500">Avg Automation</span>
-              <span className="text-sm font-bold tabular-nums text-amber-400">
+              <span className="text-xs font-bold font-mono tabular-nums text-amber-400">
                 {stats.avgAutomation.toFixed(2)}
               </span>
             </div>
-            <div className="rounded-md bg-gray-800/50 px-2.5 py-2 text-center">
+            <div className="rounded-md bg-white/[0.02] px-2.5 py-2 text-center">
               <span className="block text-[10px] text-gray-500">Avg Coordination</span>
-              <span className="text-sm font-bold tabular-nums text-red-400">
+              <span className="text-xs font-bold font-mono tabular-nums text-red-400">
                 {stats.avgCoordination.toFixed(2)}
               </span>
             </div>
-            <div className="rounded-md bg-gray-800/50 px-2.5 py-2 text-center">
+            <div className="rounded-md bg-white/[0.02] px-2.5 py-2 text-center">
               <span className="block text-[10px] text-gray-500">Observations</span>
-              <span className="text-sm font-bold tabular-nums text-white">
+              <span className="text-xs font-bold font-mono tabular-nums text-gray-200">
                 {stats.totalObservations.toLocaleString()}
               </span>
             </div>
-            <div className="rounded-md bg-gray-800/50 px-2.5 py-2 text-center">
+            <div className="rounded-md bg-white/[0.02] px-2.5 py-2 text-center">
               <span className="block text-[10px] text-gray-500">Platforms</span>
-              <span className="text-sm font-bold tabular-nums text-cyan-400">
+              <span className="text-xs font-bold font-mono tabular-nums text-cyan-400">
                 {stats.platformDistribution.size}
               </span>
             </div>

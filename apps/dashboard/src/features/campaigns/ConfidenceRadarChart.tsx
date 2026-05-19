@@ -31,7 +31,7 @@ export function ConfidenceRadarChart({ confidence }: Props) {
         />
         <PolarAngleAxis
           dataKey="dimension"
-          tick={{ fontSize: 11, fill: '#9ca3af' }}
+          tick={{ fontSize: 9, fill: '#6b7280' }}
         />
         <Radar
           name="Confidence"

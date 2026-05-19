@@ -5,7 +5,6 @@ import {
   Bar,
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
   Cell,
@@ -39,9 +38,9 @@ function ChartTooltip({ active, payload }: CustomTooltipProps) {
   if (!active || !payload?.length) return null
   const bucket = payload[0].payload
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-900/95 px-4 py-3 shadow-xl backdrop-blur">
+    <div className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-xs shadow-xl backdrop-blur">
       <p className="mb-1 text-xs font-semibold text-gray-400">{bucket.label} UTC</p>
-      <p className="font-mono text-sm font-semibold text-white">{bucket.count} observations</p>
+      <p className="font-mono tabular-nums text-xs font-semibold text-gray-200">{bucket.count} observations</p>
       {bucket.isOffHours && (
         <p className="mt-1 text-[10px] text-amber-400">Off-hours activity</p>
       )}
@@ -122,10 +121,10 @@ export function PostingPatternChart({ accountId }: Props) {
   if (isError) {
     return (
       <div className="text-center">
-        <p className="text-sm text-red-400">Failed to load posting data.</p>
+        <p className="text-xs text-red-400">Failed to load posting data.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -146,12 +145,11 @@ export function PostingPatternChart({ accountId }: Props) {
       </div>
 
       {observations.length === 0 ? (
-        <p className="py-12 text-center text-sm text-gray-600">No observation data for pattern analysis.</p>
+        <p className="py-12 text-center text-xs text-gray-600">No observation data for pattern analysis.</p>
       ) : (
         <>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={buckets} margin={{ top: 5, right: 10, bottom: 5, left: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
               <XAxis
                 dataKey="label"
                 tick={{ fill: '#6b7280', fontSize: 9 }}
@@ -160,7 +158,7 @@ export function PostingPatternChart({ accountId }: Props) {
                 interval={2}
               />
               <YAxis
-                tick={{ fill: '#6b7280', fontSize: 10 }}
+                tick={{ fill: '#6b7280', fontSize: 9 }}
                 tickLine={false}
                 axisLine={{ stroke: '#374151' }}
                 allowDecimals={false}

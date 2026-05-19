@@ -51,10 +51,10 @@ export function AccountEntityPanel({ accountId }: Props) {
   if (isError) {
     return (
       <div className="text-center">
-        <p className="text-sm text-red-400">Failed to load entities.</p>
+        <p className="text-xs text-red-400">Failed to load entities.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -68,7 +68,7 @@ export function AccountEntityPanel({ accountId }: Props) {
   return (
     <div className="space-y-1.5">
       {list.length === 0 ? (
-        <p className="py-8 text-center text-sm text-gray-600">No entity mentions extracted yet</p>
+        <p className="py-8 text-center text-xs text-gray-600">No entity mentions extracted yet</p>
       ) : (
         <div className="space-y-1.5">
           {list.map((entity) => {
@@ -79,7 +79,7 @@ export function AccountEntityPanel({ accountId }: Props) {
               <button
                 key={entity.entity_id}
                 onClick={() => router.push(`/entities/${entity.entity_id}`)}
-                className="group flex w-full items-center gap-3 rounded-lg bg-gray-800/30 px-3 py-2.5 text-left transition-all hover:bg-gray-800/50"
+                className="group flex w-full items-center gap-3 rounded-lg bg-white/[0.02] px-3 py-2.5 text-left transition-all hover:bg-white/[0.04]"
               >
                 {/* Icon */}
                 <svg className={clsx('h-4 w-4 flex-shrink-0', typeStyle.text)} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -89,7 +89,7 @@ export function AccountEntityPanel({ accountId }: Props) {
                 {/* Name + Type */}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="truncate text-sm text-white group-hover:text-cyan-300 transition-colors">
+                    <span className="truncate text-xs text-gray-200 group-hover:text-cyan-300 transition-colors">
                       {entity.name}
                     </span>
                     <span className={clsx('flex-shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-medium', typeStyle.bg, typeStyle.text)}>
@@ -97,7 +97,7 @@ export function AccountEntityPanel({ accountId }: Props) {
                     </span>
                   </div>
                   {/* Bar */}
-                  <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-gray-800">
+                  <div className="mt-1 w-full overflow-hidden rounded-full bg-gray-800" style={{ height: '1.5px' }}>
                     <div
                       className="h-full rounded-full bg-indigo-500/60 transition-all"
                       style={{ width: getMentionBarWidth(entity.mention_count, maxCount) }}
@@ -106,7 +106,7 @@ export function AccountEntityPanel({ accountId }: Props) {
                 </div>
 
                 {/* Count */}
-                <span className="flex-shrink-0 font-mono text-xs font-semibold text-gray-400">
+                <span className="flex-shrink-0 font-mono tabular-nums text-xs font-semibold text-gray-400">
                   {entity.mention_count}
                 </span>
               </button>

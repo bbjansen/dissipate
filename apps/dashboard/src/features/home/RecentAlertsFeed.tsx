@@ -122,7 +122,7 @@ export function RecentAlertsFeed() {
               <div
                 key={alert.alert_id}
                 className={clsx(
-                  'flex items-start gap-2.5 rounded border-l-2 bg-gray-800/30 px-3 py-2 transition-colors hover:bg-gray-800/50',
+                  'flex items-start gap-2.5 rounded border-l-2 bg-white/[0.02] px-3 py-2 transition-colors hover:bg-white/[0.04]',
                   severity.borderColor,
                 )}
               >
@@ -135,7 +135,7 @@ export function RecentAlertsFeed() {
                   {severity.label}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-gray-300 leading-snug truncate">
+                  <p className="text-xs text-gray-400 leading-snug truncate">
                     {alert.title}
                   </p>
                   <div className="mt-0.5 flex items-center gap-2">

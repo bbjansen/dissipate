@@ -45,7 +45,7 @@ function ScoreGauge({ value, label, color, bgColor, trailColor }: GaugeProps) {
   const isCritical = safeValue >= 0.85
 
   return (
-    <div className={clsx('flex flex-col items-center rounded-xl border p-4', bgColor)}>
+    <div className={clsx('flex flex-col items-center rounded-xl p-4 bg-white/[0.02] hover:bg-white/[0.04] transition-colors')}>
       <div className="relative h-40 w-40">
         <ResponsiveContainer width="100%" height="100%">
           <RadialBarChart
@@ -61,7 +61,7 @@ function ScoreGauge({ value, label, color, bgColor, trailColor }: GaugeProps) {
         </ResponsiveContainer>
         <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
           <span
-            className="font-mono text-3xl font-bold text-white"
+            className="font-mono tabular-nums text-3xl font-bold text-gray-200"
             style={isCritical ? { textShadow: '0 0 12px rgba(220,38,38,0.5)' } : undefined}
           >
             {safeValue.toFixed(2)}
@@ -104,7 +104,7 @@ export function AccountScoreCard({ account }: Props) {
       <div className="space-y-5">
         <div className="flex items-start justify-between">
           <div>
-            <span className="font-mono text-lg font-bold text-white">
+            <span className="font-mono text-lg font-bold text-gray-200">
               {truncateHash(fullPseudonym)}
             </span>
             <div className="mt-1.5 flex items-center gap-2">
@@ -192,7 +192,7 @@ export function AccountScoreCard({ account }: Props) {
               </svg>
               <span className="text-[10px] uppercase tracking-wider text-gray-500">Observations</span>
             </div>
-            <p className="mt-0.5 font-mono text-sm font-semibold text-white">{account.observation_count.toLocaleString()}</p>
+            <p className="mt-0.5 font-mono tabular-nums text-xs font-semibold text-gray-200">{account.observation_count.toLocaleString()}</p>
           </div>
           <div className="rounded-lg bg-gray-800/50 px-3 py-2">
             <div className="flex items-center gap-1.5">
@@ -201,7 +201,7 @@ export function AccountScoreCard({ account }: Props) {
               </svg>
               <span className="text-[10px] uppercase tracking-wider text-gray-500">Bot Score</span>
             </div>
-            <p className="mt-0.5 font-mono text-sm font-semibold text-white">{(Number.isFinite(account.bot_score) ? account.bot_score : 0).toFixed(2)}</p>
+            <p className="mt-0.5 font-mono tabular-nums text-xs font-semibold text-gray-200">{(Number.isFinite(account.bot_score) ? account.bot_score : 0).toFixed(2)}</p>
           </div>
           <div className="rounded-lg bg-gray-800/50 px-3 py-2">
             <div className="flex items-center gap-1.5">
@@ -210,7 +210,7 @@ export function AccountScoreCard({ account }: Props) {
               </svg>
               <span className="text-[10px] uppercase tracking-wider text-gray-500">First Seen</span>
             </div>
-            <p className="mt-0.5 text-sm text-white">{formatRelativeTime(account.first_seen_at)}</p>
+            <p className="mt-0.5 text-xs text-gray-200">{formatRelativeTime(account.first_seen_at)}</p>
           </div>
           <div className="rounded-lg bg-gray-800/50 px-3 py-2">
             <div className="flex items-center gap-1.5">
@@ -219,7 +219,7 @@ export function AccountScoreCard({ account }: Props) {
               </svg>
               <span className="text-[10px] uppercase tracking-wider text-gray-500">Last Seen</span>
             </div>
-            <p className="mt-0.5 text-sm text-white">{formatRelativeTime(account.last_seen_at)}</p>
+            <p className="mt-0.5 text-xs text-gray-200">{formatRelativeTime(account.last_seen_at)}</p>
           </div>
         </div>
 
@@ -227,7 +227,7 @@ export function AccountScoreCard({ account }: Props) {
         <div className="mt-4">
           <button
             onClick={() => router.push(`/network?highlight=${account.platform_author_id}`)}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-gray-700 bg-gray-800/50 px-4 py-2 text-sm text-gray-300 transition-colors hover:border-cyan-500/40 hover:bg-cyan-950/20 hover:text-cyan-300"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-gray-700 bg-gray-800/50 px-4 py-2 text-xs text-gray-300 transition-colors hover:border-cyan-500/40 hover:bg-cyan-950/20 hover:text-cyan-300"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
@@ -241,7 +241,7 @@ export function AccountScoreCard({ account }: Props) {
       <div className="space-y-2">
         <div className="flex items-start gap-3">
           <div className={clsx(
-            'rounded-lg px-3 py-1.5 text-sm font-bold',
+            'rounded-lg px-3 py-1.5 text-xs font-bold',
             threat === 'critical' && 'bg-red-900/40 text-red-300',
             threat === 'elevated' && 'bg-amber-900/40 text-amber-300',
             threat === 'moderate' && 'bg-yellow-900/40 text-yellow-300',
@@ -249,7 +249,7 @@ export function AccountScoreCard({ account }: Props) {
           )}>
             {risk.label}
           </div>
-          <p className="text-sm leading-relaxed text-gray-400">{risk.description}</p>
+          <p className="text-xs leading-relaxed text-gray-400">{risk.description}</p>
         </div>
       </div>
     </div>

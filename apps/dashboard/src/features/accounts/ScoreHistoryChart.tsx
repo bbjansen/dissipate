@@ -5,7 +5,6 @@ import {
   Area,
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
   Legend,
@@ -39,7 +38,7 @@ interface CustomTooltipProps {
 function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-900/95 px-4 py-3 shadow-xl backdrop-blur">
+    <div className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-xs shadow-xl backdrop-blur">
       <p className="mb-2 text-xs font-semibold text-gray-400">{label}</p>
       {payload.map((p) => (
         <div key={p.name} className="flex items-center justify-between gap-4 text-xs">
@@ -47,7 +46,7 @@ function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
             <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: p.color }} />
             <span className="text-gray-400">{p.name}</span>
           </span>
-          <span className="font-mono font-semibold" style={{ color: p.color }}>
+          <span className="font-mono tabular-nums font-semibold" style={{ color: p.color }}>
             {p.value.toFixed(3)}
           </span>
         </div>
@@ -66,10 +65,10 @@ export function ScoreHistoryChart({ accountId }: Props) {
   if (isError) {
     return (
       <div className="text-center">
-        <p className="text-sm text-red-400">Failed to load score history.</p>
+        <p className="text-xs text-red-400">Failed to load score history.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -86,7 +85,7 @@ export function ScoreHistoryChart({ accountId }: Props) {
   return (
     <div className="space-y-2">
       {chartData.length === 0 ? (
-        <p className="py-12 text-center text-sm text-gray-600">No score history available.</p>
+        <p className="py-12 text-center text-xs text-gray-600">No score history available.</p>
       ) : (
         <ResponsiveContainer width="100%" height={300}>
           <AreaChart data={chartData} margin={{ top: 5, right: 10, bottom: 5, left: 0 }}>
@@ -100,17 +99,16 @@ export function ScoreHistoryChart({ accountId }: Props) {
                 <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
             <XAxis
               dataKey="date"
-              tick={{ fill: '#6b7280', fontSize: 10 }}
+              tick={{ fill: '#6b7280', fontSize: 9 }}
               tickLine={false}
               axisLine={{ stroke: '#374151' }}
             />
             <YAxis
               domain={[0, 1]}
               ticks={[0, 0.25, 0.5, 0.75, 1]}
-              tick={{ fill: '#6b7280', fontSize: 10 }}
+              tick={{ fill: '#6b7280', fontSize: 9 }}
               tickLine={false}
               axisLine={{ stroke: '#374151' }}
             />

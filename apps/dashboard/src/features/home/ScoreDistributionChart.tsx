@@ -8,7 +8,6 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  CartesianGrid,
   Cell,
   LabelList,
 } from 'recharts'
@@ -41,11 +40,11 @@ function CustomTooltip({
 }) {
   if (!active || !payload?.length || label == null) return null
   return (
-    <div className="rounded-md border border-gray-700/60 bg-gray-900/95 px-3 py-2 shadow-xl backdrop-blur-sm">
+    <div className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 shadow-xl">
       <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500">
         Score Range {label}&ndash;{label + 10}
       </p>
-      <p className="mt-0.5 text-sm font-bold font-mono" style={{ color: getThreatColor(label) }}>
+      <p className="mt-0.5 text-xs font-bold font-mono" style={{ color: getThreatColor(label) }}>
         {payload[0].value.toLocaleString()} accounts
       </p>
       <p className="text-[10px] text-gray-500">
@@ -144,20 +143,15 @@ export function ScoreDistributionChart() {
               )
             })}
           </defs>
-          <CartesianGrid
-            strokeDasharray="3 3"
-            stroke="#1f2937"
-            vertical={false}
-          />
           <XAxis
             dataKey="bucket"
-            tick={{ fill: '#4b5563', fontSize: 10, fontFamily: 'monospace' }}
+            tick={{ fill: '#6b7280', fontSize: 9, fontFamily: 'monospace' }}
             tickLine={false}
             axisLine={false}
             tickFormatter={(v: number) => `${v}`}
           />
           <YAxis
-            tick={{ fill: '#4b5563', fontSize: 10, fontFamily: 'monospace' }}
+            tick={{ fill: '#6b7280', fontSize: 9, fontFamily: 'monospace' }}
             tickLine={false}
             axisLine={false}
             width={42}

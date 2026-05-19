@@ -8,7 +8,6 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  CartesianGrid,
 } from 'recharts'
 import { useAlerts, type Alert } from './hooks/useAlerts'
 
@@ -77,7 +76,7 @@ function TimelineTooltip({
   if (!active || !payload?.length) return null
   const total = payload.reduce((sum, p) => sum + p.value, 0)
   return (
-    <div className="rounded-md border border-gray-700/60 bg-gray-900/95 px-3 py-2 shadow-xl backdrop-blur-sm">
+    <div className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 shadow-xl backdrop-blur-sm text-xs">
       <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">
         {label}
       </p>
@@ -159,7 +158,7 @@ export function AlertSeverityTimeline() {
 
   if (isLoading) {
     return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/50 p-4">
+      <div className="rounded-xl bg-white/[0.02] p-4">
         {panelHeader}
         <div className="h-48 animate-pulse rounded bg-gray-800/50" />
       </div>
@@ -168,7 +167,7 @@ export function AlertSeverityTimeline() {
 
   if (isError) {
     return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/50 p-4">
+      <div className="rounded-xl bg-white/[0.02] p-4">
         {panelHeader}
         <p className="text-xs text-red-400 font-mono">
           OFFLINE -- Failed to load severity timeline
@@ -178,7 +177,7 @@ export function AlertSeverityTimeline() {
   }
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/50 p-4">
+    <div className="rounded-xl bg-white/[0.02] p-4">
       {panelHeader}
       <ResponsiveContainer width="100%" height={200}>
         <AreaChart
@@ -208,20 +207,15 @@ export function AlertSeverityTimeline() {
               </linearGradient>
             ))}
           </defs>
-          <CartesianGrid
-            strokeDasharray="3 3"
-            stroke="#1f2937"
-            vertical={false}
-          />
           <XAxis
             dataKey="label"
-            tick={{ fill: '#4b5563', fontSize: 9, fontFamily: 'monospace' }}
+            tick={{ fill: '#6b7280', fontSize: 9, fontFamily: 'monospace' }}
             tickLine={false}
             axisLine={false}
             interval={3}
           />
           <YAxis
-            tick={{ fill: '#4b5563', fontSize: 9, fontFamily: 'monospace' }}
+            tick={{ fill: '#6b7280', fontSize: 9, fontFamily: 'monospace' }}
             tickLine={false}
             axisLine={false}
             width={30}

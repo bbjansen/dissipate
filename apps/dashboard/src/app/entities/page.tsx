@@ -127,14 +127,40 @@ function EmptyState() {
 }
 
 // ---------------------------------------------------------------------------
-// Header right controls -- filter bar + stats badges
+// Header stats badges
 // ---------------------------------------------------------------------------
 
-function EntityHeaderControls() {
+function EntityStatsBadges() {
+  const { totalEntities, totalMentions, topType, isLoading } = useEntityFilters()
+
+  if (isLoading) return null
+
+  return (
+    <>
+      <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
+        <span className="font-mono text-xs font-bold text-white">{totalEntities.toLocaleString()}</span>
+        <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">total</span>
+      </div>
+      <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
+        <span className="font-mono text-xs font-bold text-cyan-400">{totalMentions.toLocaleString()}</span>
+        <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">mentions</span>
+      </div>
+      <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
+        <span className="font-mono text-xs font-bold text-purple-400">{topType}</span>
+        <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">top</span>
+      </div>
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Header action controls (filters)
+// ---------------------------------------------------------------------------
+
+function EntityActionControls() {
   const {
     entityType, setEntityType, minMentions, setMinMentions,
     searchInput, setSearchInput, search, setSearch, handleSearchSubmit,
-    totalEntities, totalMentions, topType, isLoading,
   } = useEntityFilters()
 
   return (
@@ -195,27 +221,6 @@ function EntityHeaderControls() {
           </button>
         )}
       </form>
-
-      {/* Separator */}
-      <div className="mx-0.5 h-4 w-px bg-gray-800" />
-
-      {/* Stats badges */}
-      {!isLoading && (
-        <>
-          <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
-            <span className="font-mono text-xs font-bold text-white">{totalEntities.toLocaleString()}</span>
-            <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">total</span>
-          </div>
-          <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
-            <span className="font-mono text-xs font-bold text-cyan-400">{totalMentions.toLocaleString()}</span>
-            <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">mentions</span>
-          </div>
-          <div className="rounded border border-gray-800 bg-gray-900/60 px-2 py-0.5 text-center">
-            <span className="font-mono text-xs font-bold text-purple-400">{topType}</span>
-            <span className="ml-1 text-[9px] uppercase tracking-wider text-gray-500">top</span>
-          </div>
-        </>
-      )}
     </div>
   )
 }
@@ -267,7 +272,8 @@ function EntitiesPageInner() {
     presets: ENTITIES_PRESETS,
     buildPreset: buildEntitiesPreset,
     defaultPreset: 'explorer',
-    headerRight: <EntityHeaderControls />,
+    stats: <EntityStatsBadges />,
+    actions: <EntityActionControls />,
   }
 
   return <Workspace config={entitiesConfig} />
