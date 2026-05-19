@@ -109,7 +109,8 @@ export const PLATFORM_BADGES: Record<string, { bg: string; text: string; dot: st
   youtube:   { bg: 'bg-red-900/60',     text: 'text-red-300',    dot: 'bg-red-400' },
 }
 
-export function truncateHash(hash: string): string {
+export function truncateHash(hash: string | null | undefined): string {
+  if (!hash) return '--'
   if (hash.length <= 14) return hash
   return `${hash.slice(0, 8)}\u2026${hash.slice(-4)}`
 }
