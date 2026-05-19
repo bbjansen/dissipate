@@ -9,6 +9,7 @@ import {
 } from '@/features/entities/hooks/useEntities'
 import { ENTITY_TYPE_COLORS } from '@/features/entities/EntityGraph'
 import { EntityMentionChart } from '@/features/entities/EntityMentionChart'
+import { EntityPlatformBreakdown } from '@/features/entities/EntityPlatformBreakdown'
 
 const EntityCoOccurrenceGraph = dynamic(
   () =>
@@ -95,7 +96,7 @@ export default function EntityDetailPage() {
     )
   }
 
-  const typeColor = ENTITY_TYPE_COLORS[entity.type] ?? '#6b7280'
+  const typeColor = (entity.type ? ENTITY_TYPE_COLORS[entity.type] : undefined) ?? '#6b7280'
 
   return (
     <div className="space-y-6 p-6">
@@ -282,8 +283,15 @@ export default function EntityDetailPage() {
           </div>
         </div>
 
-        {/* Accounts panel */}
-        <div className="rounded-xl border border-gray-800 bg-gray-900/50">
+        {/* Accounts column: platform breakdown + accounts list */}
+        <div className="space-y-6">
+          {/* Platform breakdown donut */}
+          {accounts && accounts.length > 0 && (
+            <EntityPlatformBreakdown accounts={accounts} />
+          )}
+
+          {/* Accounts panel */}
+          <div className="rounded-xl border border-gray-800 bg-gray-900/50">
           <div className="border-b border-gray-800/60 px-5 py-3">
             <div className="flex items-center gap-2">
               <svg className="h-4 w-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -344,6 +352,7 @@ export default function EntityDetailPage() {
               </div>
             )}
           </div>
+        </div>
         </div>
       </div>
     </div>
