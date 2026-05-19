@@ -37,6 +37,10 @@ export interface WorkspaceConfig {
   stats?: React.ReactNode
   /** Page-specific action buttons (export, filters) — rendered before workspace/profile buttons */
   actions?: React.ReactNode
+  /** Static content rendered between the action bar and dockview panels.
+   *  Use this for entity identity cards, page summaries, or any content
+   *  that must NEVER be a draggable panel. */
+  banner?: React.ReactNode
   /** @deprecated Use stats + actions instead */
   headerRight?: React.ReactNode
 }
@@ -274,8 +278,15 @@ export function DockviewWorkspace({ config }: Props) {
         </div>
       </div>
 
+      {/* ── Static banner (entity identity, page summary — never a panel) ── */}
+      {config.banner && (
+        <div className="shrink-0 border-b border-gray-800/40">
+          {config.banner}
+        </div>
+      )}
+
       {/* ── Dockview ── */}
-      <div className="relative flex-1">
+      <div className="relative flex-1 min-h-0">
         {DvReact ? (
           <DockviewInner
             config={config}
@@ -286,7 +297,7 @@ export function DockviewWorkspace({ config }: Props) {
           />
         ) : (
           <div className="flex h-full items-center justify-center">
-            <div className="flex items-center gap-3 text-sm text-gray-500">
+            <div className="flex items-center gap-3 text-xs text-gray-500">
               <svg className="h-5 w-5 animate-spin text-cyan-500" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
