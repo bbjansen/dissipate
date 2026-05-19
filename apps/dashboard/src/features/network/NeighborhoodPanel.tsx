@@ -212,9 +212,10 @@ function MiniEgoGraph({ graph, nodeId, onNodeClick }: { graph: MultiGraph; nodeI
     }
 
     let renderer: any = null
+    let cancelled = false
     ;(async () => {
       const { default: Sigma } = await import('sigma')
-      if (!container.isConnected) return // component unmounted during import
+      if (cancelled || !container.isConnected) return
       renderer = new Sigma(ego, container, {
         renderEdgeLabels: false,
         defaultEdgeType: 'line',
@@ -243,6 +244,7 @@ function MiniEgoGraph({ graph, nodeId, onNodeClick }: { graph: MultiGraph; nodeI
     })()
 
     return () => {
+      cancelled = true
       renderer?.kill()
     }
   }, [graph, nodeId])
