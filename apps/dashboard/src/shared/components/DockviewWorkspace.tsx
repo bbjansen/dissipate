@@ -25,13 +25,19 @@ export type { IDockviewPanelProps }
 export interface WorkspaceConfig {
   pageId: string
   title: string
-  subtitle: string
+  subtitle?: string
   components: Record<string, React.FC<IDockviewPanelProps>>
   panels: PanelDefinition[]
   presets: LayoutPresetDefinition[]
   buildPreset: (api: DockviewApi, presetKey: string) => void
   defaultPreset: string
-  /** Optional extra controls rendered in the toolbar right side */
+  /** Back navigation link (shows ← arrow before title) */
+  backHref?: string
+  /** Stats/badges rendered in center of header */
+  stats?: React.ReactNode
+  /** Page-specific action buttons (export, filters) — rendered before workspace/profile buttons */
+  actions?: React.ReactNode
+  /** @deprecated Use stats + actions instead */
   headerRight?: React.ReactNode
 }
 
@@ -212,28 +218,60 @@ export function DockviewWorkspace({ config }: Props) {
 
   return (
     <div className="flex h-full flex-col">
-      {/* ── Action bar — no title (sidebar + bottom bar handle that) ── */}
-      <div className="flex shrink-0 items-center justify-end gap-1.5 border-b border-gray-800/40 px-3 py-1">
-        {/* Page-specific controls (filters, export, back button, etc.) */}
-        {config.headerRight}
+      {/* ── Unified header bar ── */}
+      <div className="flex shrink-0 items-center border-b border-gray-800/40 px-3 py-1 gap-3">
+        {/* Left zone: back + title */}
+        <div className="flex items-center gap-2 min-w-0">
+          {config.backHref && (
+            <a
+              href={config.backHref}
+              className="rounded p-0.5 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+              </svg>
+            </a>
+          )}
+          <span className="text-xs font-semibold text-gray-300 uppercase tracking-wide truncate">
+            {config.title}
+          </span>
+          {config.subtitle && (
+            <span className="hidden lg:block text-[10px] text-gray-600 font-mono truncate">
+              {config.subtitle}
+            </span>
+          )}
+        </div>
 
-        {/* Workspace drawer toggle */}
-        <button
-          type="button"
-          onClick={() => setCatalogOpen(true)}
-          title="Panels & presets (⌘B)"
-          className="rounded p-1 text-gray-500 transition-colors hover:bg-gray-800 hover:text-cyan-400"
-        >
-          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
-          </svg>
-        </button>
+        {/* Center zone: stats */}
+        {config.stats && (
+          <div className="flex items-center gap-2 mx-auto">
+            {config.stats}
+          </div>
+        )}
 
-        {/* Profile switcher */}
-        <LayoutProfileSwitcher
-          page={config.pageId}
-          currentLayoutData={apiRef.current ? apiRef.current.toJSON() : undefined}
-        />
+        {/* Right zone: actions + workspace + profile */}
+        <div className="flex items-center gap-1.5 ml-auto shrink-0">
+          {/* Page-specific actions (export, filters, etc.) */}
+          {config.actions ?? config.headerRight}
+
+          {/* Workspace drawer toggle */}
+          <button
+            type="button"
+            onClick={() => setCatalogOpen(true)}
+            title="Panels & presets (⌘B)"
+            className="rounded p-1 text-gray-500 transition-colors hover:bg-gray-800 hover:text-cyan-400"
+          >
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+            </svg>
+          </button>
+
+          {/* Profile switcher */}
+          <LayoutProfileSwitcher
+            page={config.pageId}
+            currentLayoutData={apiRef.current ? apiRef.current.toJSON() : undefined}
+          />
+        </div>
       </div>
 
       {/* ── Dockview ── */}
