@@ -337,7 +337,7 @@ function NetworkHeaderRight() {
           className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[11px] font-medium backdrop-blur-md transition-all ${
             animateFlows
               ? 'border-cyan-500/40 bg-cyan-500/10 text-accent'
-              : 'border-border/30 bg-gray-900/70 text-content-muted hover:text-white'
+              : 'border-border/30 bg-surface-card text-content-muted hover:text-white'
           }`}
         >
           <span className={`inline-block h-1.5 w-1.5 rounded-full transition-colors ${animateFlows ? 'bg-cyan-400' : 'bg-gray-600'}`} />

@@ -30,7 +30,7 @@ export function Table({ children, className }: { children: React.ReactNode; clas
 
 export function Thead({ children }: { children: React.ReactNode }) {
   return (
-    <thead className="border-b border-gray-800/50 bg-gray-900/40 text-[9px] uppercase tracking-wider text-gray-500">
+    <thead className="border-b border-border bg-surface-card text-[9px] uppercase tracking-wider text-content-muted">
       {children}
     </thead>
   )
@@ -49,7 +49,7 @@ export function Th({ children, className, sortable, active, order, onClick }: {
   }
   return (
     <th className={clsx('px-3 py-2 font-medium', className)}>
-      <button onClick={onClick} className="flex items-center gap-1 transition-colors hover:text-gray-300">
+      <button onClick={onClick} className="flex items-center gap-1 transition-colors hover:text-content">
         {children}
         <span className={active ? 'text-cyan-400' : 'text-gray-700'}>
           {active ? (order === 'asc' ? '\u2191' : '\u2193') : '\u2195'}
@@ -60,7 +60,7 @@ export function Th({ children, className, sortable, active, order, onClick }: {
 }
 
 export function Tbody({ children }: { children: React.ReactNode }) {
-  return <tbody className="divide-y divide-gray-800/30">{children}</tbody>
+  return <tbody className="divide-y divide-border/30">{children}</tbody>
 }
 
 export function Tr({ children, className, onClick }: {
@@ -92,7 +92,7 @@ export function Td({ children, className, mono, muted }: {
     <td className={clsx(
       'px-3 py-2',
       mono && 'font-mono tabular-nums',
-      muted ? 'text-gray-500' : 'text-gray-300',
+      muted ? 'text-content-muted' : 'text-content',
       className,
     )}>
       {children}
@@ -161,7 +161,7 @@ export function TdBadge({ children, color, dotColor, className }: {
     <td className={clsx('px-3 py-2', className)}>
       <span className={clsx(
         'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium',
-        color ?? 'bg-gray-800/50 text-gray-400',
+        color ?? 'bg-gray-800/50 text-content-secondary',
       )}>
         {dotColor && <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: dotColor }} />}
         {children}
@@ -193,7 +193,7 @@ export function Pagination({ page, totalPages, onChange }: {
       <button
         onClick={() => onChange(Math.max(1, page - 1))}
         disabled={page <= 1}
-        className="rounded px-2 py-0.5 text-[10px] font-mono text-gray-400 hover:bg-white/[0.04] disabled:opacity-30 transition-colors"
+        className="rounded px-2 py-0.5 text-[10px] font-mono text-content-secondary hover:bg-white/[0.04] disabled:opacity-30 transition-colors"
       >
         Prev
       </button>
@@ -203,7 +203,7 @@ export function Pagination({ page, totalPages, onChange }: {
           onClick={() => onChange(p)}
           className={clsx(
             'rounded px-1.5 py-0.5 text-[10px] font-mono transition-colors',
-            p === page ? 'bg-cyan-500/15 text-cyan-400' : 'text-gray-500 hover:bg-white/[0.04]',
+            p === page ? 'bg-cyan-500/15 text-cyan-400' : 'text-content-muted hover:bg-white/[0.04]',
           )}
         >
           {p}
@@ -212,7 +212,7 @@ export function Pagination({ page, totalPages, onChange }: {
       <button
         onClick={() => onChange(Math.min(totalPages, page + 1))}
         disabled={page >= totalPages}
-        className="rounded px-2 py-0.5 text-[10px] font-mono text-gray-400 hover:bg-white/[0.04] disabled:opacity-30 transition-colors"
+        className="rounded px-2 py-0.5 text-[10px] font-mono text-content-secondary hover:bg-white/[0.04] disabled:opacity-30 transition-colors"
       >
         Next
       </button>

@@ -36,7 +36,7 @@ function deriveThreatLevel(stats: { alerts_24h: number; accounts: number } | und
   bgColor: string
   glowColor: string
 } {
-  if (!stats) return { label: 'UNKNOWN', color: 'text-gray-500', bgColor: 'bg-gray-800', glowColor: '' }
+  if (!stats) return { label: 'UNKNOWN', color: 'text-content-muted', bgColor: 'bg-gray-800', glowColor: '' }
   const ratio = stats.accounts > 0 ? stats.alerts_24h / stats.accounts : 0
   if (stats.alerts_24h >= 50 || ratio > 0.5) return { label: 'CRITICAL', color: 'text-red-400', bgColor: 'bg-red-950/50', glowColor: 'shadow-red-500/20 shadow-lg' }
   if (stats.alerts_24h >= 20 || ratio > 0.2) return { label: 'HIGH', color: 'text-orange-400', bgColor: 'bg-orange-950/30', glowColor: 'shadow-orange-500/10 shadow-md' }
@@ -84,13 +84,13 @@ export function Sidebar() {
 
       {/* Threat Level Indicator */}
       {collapsed ? (
-        <div className={`mx-2 mb-3 flex justify-center rounded-lg border border-gray-800/80 py-2 ${threat.bgColor}`}>
+        <div className={`mx-2 mb-3 flex justify-center rounded-lg border border-border py-2 ${threat.bgColor}`}>
           <span className={`text-[9px] font-bold font-mono ${threat.color}`}>{threat.label.slice(0, 4)}</span>
         </div>
       ) : (
-        <div className={`mx-4 mb-4 rounded-lg border border-gray-800/80 px-3 py-2.5 ${threat.bgColor} ${threat.glowColor} transition-all duration-500`}>
+        <div className={`mx-4 mb-4 rounded-lg border border-border px-3 py-2.5 ${threat.bgColor} ${threat.glowColor} transition-all duration-500`}>
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-medium tracking-widest text-gray-500 uppercase">Threat Level</span>
+            <span className="text-[10px] font-medium tracking-widest text-content-muted uppercase">Threat Level</span>
             <span className={`text-xs font-bold font-mono tracking-wider ${threat.color}`}>{threat.label}</span>
           </div>
           {stats && (
@@ -165,7 +165,7 @@ export function Sidebar() {
                       ? 'bg-red-500/20 text-red-400 ring-1 ring-red-500/30'
                       : isAlertBadge && badgeValue > 0
                         ? 'bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/20'
-                        : 'bg-gray-800 text-gray-400'
+                        : 'bg-gray-800 text-content-secondary'
                   }`}
                 >
                   {formatCompact(badgeValue)}
@@ -185,7 +185,7 @@ export function Sidebar() {
         >
           <span className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Saved Views</span>
           <svg
-            className={`h-3 w-3 text-gray-600 transition-transform ${savedViewsOpen ? 'rotate-180' : ''}`}
+            className={`h-3 w-3 text-content-muted transition-transform ${savedViewsOpen ? 'rotate-180' : ''}`}
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -198,7 +198,7 @@ export function Sidebar() {
         {savedViewsOpen && (
           <div className="mt-1.5 max-h-48 overflow-y-auto space-y-0.5 px-1">
             {displayedViews.length === 0 ? (
-              <p className="px-3 py-2 text-[10px] text-gray-600 leading-relaxed">
+              <p className="px-3 py-2 text-[10px] text-content-muted leading-relaxed">
                 No saved views — use the save button on any filter bar
               </p>
             ) : (
@@ -217,12 +217,12 @@ export function Sidebar() {
                       <span className={`shrink-0 rounded px-1 py-0.5 text-[9px] font-bold ${badge.color}`}>
                         {badge.label}
                       </span>
-                      <span className="truncate text-gray-300 group-hover:text-gray-200">{view.name}</span>
+                      <span className="truncate text-content group-hover:text-content">{view.name}</span>
                     </button>
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); deleteView(view.id) }}
-                      className="shrink-0 rounded p-0.5 text-gray-600 opacity-0 transition-all hover:text-red-400 group-hover:opacity-100"
+                      className="shrink-0 rounded p-0.5 text-content-muted opacity-0 transition-all hover:text-red-400 group-hover:opacity-100"
                       aria-label={`Delete ${view.name}`}
                     >
                       <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -265,7 +265,7 @@ export function Sidebar() {
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">Alerts 24h</span>
             <span className={`text-xs font-mono ${
-              stats?.alerts_24h != null && stats.alerts_24h >= 10 ? 'text-red-400' : 'text-gray-300'
+              stats?.alerts_24h != null && stats.alerts_24h >= 10 ? 'text-red-400' : 'text-content'
             }`}>
               {stats?.alerts_24h != null ? formatCompact(stats.alerts_24h) : '--'}
             </span>
@@ -277,7 +277,7 @@ export function Sidebar() {
       <button
         type="button"
         onClick={() => setCollapsed(c => !c)}
-        className="mx-3 mt-auto mb-2 flex items-center justify-center rounded-md p-1.5 text-gray-600 transition-colors hover:bg-gray-800/50 hover:text-gray-400"
+        className="mx-3 mt-auto mb-2 flex items-center justify-center rounded-md p-1.5 text-content-muted transition-colors hover:bg-gray-800/50 hover:text-content-secondary"
         title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
       >
         <svg className={`h-3.5 w-3.5 transition-transform ${collapsed ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

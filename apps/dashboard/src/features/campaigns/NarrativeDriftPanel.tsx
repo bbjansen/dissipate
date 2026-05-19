@@ -112,7 +112,7 @@ function TagBadge({ text, status, prefix }: { text: string; status: NarrativeTag
             ? 'bg-red-500/10 text-red-400/60 ring-red-500/30 line-through'
             : prefix
               ? 'bg-blue-900/30 text-blue-300 ring-blue-800/40'
-              : 'bg-gray-800 text-gray-300 ring-gray-700',
+              : 'bg-gray-800 text-content ring-gray-700',
       ].join(' ')}
     >
       {isNew && (
@@ -138,8 +138,8 @@ export function NarrativeDriftPanel({ campaign }: Props) {
         className="space-y-5"
       >
         <div className="flex h-32 flex-col items-center justify-center text-center">
-          <p className="text-xs text-gray-500">No narratives or hashtags recorded</p>
-          <p className="mt-1 text-xs text-gray-600">
+          <p className="text-xs text-content-muted">No narratives or hashtags recorded</p>
+          <p className="mt-1 text-xs text-content-muted">
             Narrative data will appear once the detection pipeline identifies campaign messaging
           </p>
         </div>
@@ -155,7 +155,7 @@ export function NarrativeDriftPanel({ campaign }: Props) {
       className="space-y-5"
     >
       <div className="flex items-center justify-end">
-        <div className="flex items-center gap-3 text-[10px] text-gray-500">
+        <div className="flex items-center gap-3 text-[10px] text-content-muted">
           <span className="flex items-center gap-1">
             <span className="h-2 w-2 rounded-full border-2 border-emerald-400" />
             New
@@ -198,7 +198,7 @@ export function NarrativeDriftPanel({ campaign }: Props) {
                   <span className="text-xs font-semibold" style={{ color }}>
                     {seg.label}
                   </span>
-                  <span className="text-[10px] text-gray-600">
+                  <span className="text-[10px] text-content-muted">
                     {seg.dateRange}
                   </span>
                 </div>
@@ -206,7 +206,7 @@ export function NarrativeDriftPanel({ campaign }: Props) {
                 {/* Narratives */}
                 {seg.narratives.length > 0 && (
                   <div className="mb-2">
-                    <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-gray-600">
+                    <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-content-muted">
                       Narratives
                     </p>
                     <div className="flex flex-wrap gap-1">
@@ -220,7 +220,7 @@ export function NarrativeDriftPanel({ campaign }: Props) {
                 {/* Hashtags */}
                 {seg.hashtags.length > 0 && (
                   <div>
-                    <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-gray-600">
+                    <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-content-muted">
                       Hashtags
                     </p>
                     <div className="flex flex-wrap gap-1">
@@ -232,7 +232,7 @@ export function NarrativeDriftPanel({ campaign }: Props) {
                 )}
 
                 {seg.narratives.length === 0 && seg.hashtags.length === 0 && (
-                  <p className="text-xs text-gray-600 italic">
+                  <p className="text-xs text-content-muted italic">
                     No narrative data for this segment
                   </p>
                 )}

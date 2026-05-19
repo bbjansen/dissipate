@@ -30,7 +30,7 @@ function weightColor(weight: number): string {
   if (weight >= 2.0) return 'text-red-400'
   if (weight >= 1.0) return 'text-amber-400'
   if (weight >= 0.5) return 'text-yellow-400'
-  return 'text-gray-400'
+  return 'text-content-secondary'
 }
 
 export function AccountCoordinationNetwork({ accountId }: Props) {
@@ -75,7 +75,7 @@ export function AccountCoordinationNetwork({ accountId }: Props) {
         <p className="text-xs text-red-400">Failed to load coordination data.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-border bg-gray-800 px-3 py-1 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -85,7 +85,7 @@ export function AccountCoordinationNetwork({ accountId }: Props) {
 
   if (neighbors.length === 0) {
     return (
-      <p className="py-8 text-center text-xs text-gray-600">
+      <p className="py-8 text-center text-xs text-content-muted">
         No coordination neighbors found.
       </p>
     )
@@ -93,7 +93,7 @@ export function AccountCoordinationNetwork({ accountId }: Props) {
 
   return (
     <div className="rounded-lg bg-white/[0.02] p-4">
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-content-secondary">
         Coordination Network
       </h3>
       <div className="space-y-1">
@@ -130,9 +130,9 @@ export function AccountCoordinationNetwork({ accountId }: Props) {
         ))}
       </div>
       {/* Edge type legend */}
-      <div className="mt-3 flex flex-wrap gap-2 border-t border-gray-800 pt-2">
+      <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-2">
         {Object.entries(EDGE_TYPE_DOT).map(([type, dotClass]) => (
-          <span key={type} className="flex items-center gap-1 text-[9px] text-gray-500">
+          <span key={type} className="flex items-center gap-1 text-[9px] text-content-muted">
             <span className={clsx('inline-block h-1.5 w-1.5 rounded-full', dotClass)} />
             {type.replace(/_/g, ' ')}
           </span>

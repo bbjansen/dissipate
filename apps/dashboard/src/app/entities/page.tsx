@@ -200,7 +200,7 @@ function EntityActionControls() {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search..."
-            className="w-28 rounded border border-border bg-gray-800/80 px-2 py-0.5 pr-6 text-[10px] text-content placeholder-gray-600 outline-none transition-colors focus:border-cyan-500/50"
+            className="w-28 rounded border border-border bg-gray-800/80 px-2 py-0.5 pr-6 text-[10px] text-content placeholder-content-muted outline-none transition-colors focus:border-cyan-500/50"
           />
           <button
             type="submit"

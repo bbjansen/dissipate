@@ -46,7 +46,8 @@ function timeAgo(iso: string): string {
   return `${Math.floor(h / 24)}d`
 }
 
-function label(s: string): string {
+function label(s: string | null | undefined): string {
+  if (!s) return ''
   return s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 

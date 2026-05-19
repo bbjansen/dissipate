@@ -101,7 +101,7 @@ export function AccountFilters({
             value={localSearch}
             onChange={(e) => handleSearchInput(e.target.value)}
             placeholder="Search by pseudonym or account ID..."
-            className="w-full rounded-lg border border-border bg-gray-800/80 py-2 pl-9 pr-3 text-xs text-content placeholder-gray-500 transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+            className="w-full rounded-lg border border-border bg-gray-800/80 py-2 pl-9 pr-3 text-xs text-content placeholder-content-muted transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
           />
           {localSearch && (
             <button

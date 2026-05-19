@@ -45,10 +45,10 @@ const TIER_CONFIG: Record<
 
 const DEFAULT_TIER = {
   barColor: 'bg-gray-600',
-  textColor: 'text-gray-400',
+  textColor: 'text-content-secondary',
   bgColor: 'bg-gray-600/10',
   dotColor: 'bg-gray-400',
-  badgeColor: 'bg-gray-600/20 text-gray-400 ring-gray-500/30',
+  badgeColor: 'bg-gray-600/20 text-content-secondary ring-gray-500/30',
   hex: '#4b5563',
 }
 

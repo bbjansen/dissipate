@@ -138,10 +138,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <span className={`shrink-0 rounded-md p-1 ${style.bg} ${style.icon}`}>
                 {TYPE_ICONS[t.type]}
               </span>
-              <span className="text-xs font-medium text-gray-200">{t.message}</span>
+              <span className="text-xs font-medium text-content">{t.message}</span>
               <button
                 onClick={() => dismiss(t.id)}
-                className="ml-2 shrink-0 rounded p-0.5 text-gray-500 transition-colors hover:text-gray-300"
+                className="ml-2 shrink-0 rounded p-0.5 text-content-muted transition-colors hover:text-content"
                 aria-label="Dismiss notification"
               >
                 <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

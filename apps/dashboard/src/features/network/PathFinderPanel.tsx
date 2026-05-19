@@ -279,7 +279,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
               onFocus={() => setSourceFocused(true)}
               onBlur={() => setTimeout(() => setSourceFocused(false), 150)}
               placeholder="Search by pseudonym..."
-              className="w-full rounded-md border border-border/50 bg-gray-800/60 px-3 py-1.5 text-xs text-content placeholder-gray-600 focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/20"
+              className="w-full rounded-md border border-border/50 bg-gray-800/60 px-3 py-1.5 text-xs text-content placeholder-content-muted focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/20"
             />
             {sourceId && (
               <span className="absolute right-2 top-[26px] text-[10px] text-emerald-400">
@@ -307,7 +307,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
               onFocus={() => setTargetFocused(true)}
               onBlur={() => setTimeout(() => setTargetFocused(false), 150)}
               placeholder="Search by pseudonym..."
-              className="w-full rounded-md border border-border/50 bg-gray-800/60 px-3 py-1.5 text-xs text-content placeholder-gray-600 focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/20"
+              className="w-full rounded-md border border-border/50 bg-gray-800/60 px-3 py-1.5 text-xs text-content placeholder-content-muted focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/20"
             />
             {targetId && (
               <span className="absolute right-2 top-[26px] text-[10px] text-emerald-400">

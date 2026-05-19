@@ -123,7 +123,7 @@ export function AlertFilters({ filters, onChange, total, limit }: AlertFiltersPr
           value={localSearch}
           onChange={(e) => handleSearchInput(e.target.value)}
           placeholder="Search alerts by title or body..."
-          className="w-full rounded-lg border border-border bg-gray-800/80 py-2 pl-9 pr-8 text-xs text-content placeholder-gray-500 transition-colors hover:border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500/30"
+          className="w-full rounded-lg border border-border bg-gray-800/80 py-2 pl-9 pr-8 text-xs text-content placeholder-content-muted transition-colors hover:border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500/30"
         />
         {localSearch && (
           <button

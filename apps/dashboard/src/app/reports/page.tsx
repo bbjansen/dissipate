@@ -126,19 +126,19 @@ export default function ReportsPage() {
       <div className="flex flex-col gap-6 p-6">
       {/* Quick Stats Bar */}
       <div className="flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2 rounded-lg border border-gray-700/60 bg-white/[0.02] px-4 py-2">
-          <svg className="h-3.5 w-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+        <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-white/[0.02] px-4 py-2">
+          <svg className="h-3.5 w-3.5 text-content-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
           </svg>
-          <span className="text-[10px] uppercase tracking-widest text-gray-500">Reports Generated</span>
-          <span className="font-mono text-xs tabular-nums text-gray-200">{totalGenerated}</span>
+          <span className="text-[10px] uppercase tracking-widest text-content-muted">Reports Generated</span>
+          <span className="font-mono text-xs tabular-nums text-content">{totalGenerated}</span>
         </div>
-        <div className="flex items-center gap-2 rounded-lg border border-gray-700/60 bg-white/[0.02] px-4 py-2">
-          <svg className="h-3.5 w-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+        <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-white/[0.02] px-4 py-2">
+          <svg className="h-3.5 w-3.5 text-content-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <span className="text-[10px] uppercase tracking-widest text-gray-500">Last Report</span>
-          <span className="font-mono text-xs tabular-nums text-gray-200">
+          <span className="text-[10px] uppercase tracking-widest text-content-muted">Last Report</span>
+          <span className="font-mono text-xs tabular-nums text-content">
             {lastReport ? formatRelativeTime(lastReport.created_at) : '--'}
           </span>
         </div>
@@ -151,8 +151,8 @@ export default function ReportsPage() {
             key={template.id}
             className={`group relative flex flex-col rounded-xl border transition-all duration-200 ${
               template.available
-                ? 'border-gray-800/60 bg-white/[0.02] hover:border-gray-700 hover:bg-white/[0.04]'
-                : 'border-gray-800/30 bg-white/[0.01] opacity-60'
+                ? 'border-border/60 bg-white/[0.02] hover:border-border hover:bg-white/[0.04]'
+                : 'border-border/30 bg-white/[0.01] opacity-60'
             }`}
           >
             <div className="flex flex-col gap-3 p-5 flex-1">
@@ -162,11 +162,11 @@ export default function ReportsPage() {
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${
                     template.available
                       ? 'bg-cyan-500/10 border-cyan-500/20'
-                      : 'bg-gray-800/40 border-gray-700/30'
+                      : 'bg-gray-800/40 border-border/30'
                   }`}
                 >
                   <svg
-                    className={`h-5 w-5 ${template.available ? 'text-cyan-400' : 'text-gray-500'}`}
+                    className={`h-5 w-5 ${template.available ? 'text-cyan-400' : 'text-content-muted'}`}
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -180,11 +180,11 @@ export default function ReportsPage() {
                   </svg>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h2 className="text-xs font-semibold text-gray-200">
+                  <h2 className="text-xs font-semibold text-content">
                     {template.title}
                   </h2>
                   {!template.available && (
-                    <span className="inline-block mt-1 text-[10px] font-medium tracking-wider text-gray-500 uppercase">
+                    <span className="inline-block mt-1 text-[10px] font-medium tracking-wider text-content-muted uppercase">
                       Coming Soon
                     </span>
                   )}
@@ -192,20 +192,20 @@ export default function ReportsPage() {
               </div>
 
               {/* Description */}
-              <p className="text-xs leading-relaxed text-gray-400">
+              <p className="text-xs leading-relaxed text-content-secondary">
                 {template.description}
               </p>
             </div>
 
             {/* Action */}
-            <div className="border-t border-gray-800/40 px-5 py-3">
+            <div className="border-t border-border/40 px-5 py-3">
               <button
                 onClick={() => handleGenerate(template.id)}
                 disabled={!template.available}
                 className={`flex w-full items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 ${
                   template.available
-                    ? 'bg-cyan-600/80 text-gray-200 hover:bg-cyan-500/80'
-                    : 'bg-gray-800/30 text-gray-600 border border-gray-800/40 cursor-not-allowed'
+                    ? 'bg-cyan-600/80 text-content hover:bg-cyan-500/80'
+                    : 'bg-gray-800/30 text-content-muted border border-border/40 cursor-not-allowed'
                 }`}
               >
                 <svg

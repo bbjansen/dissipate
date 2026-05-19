@@ -61,8 +61,8 @@ interface CustomTooltipProps {
 function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-xs shadow-xl">
-      <p className="mb-2 text-xs font-semibold text-gray-400">{label}</p>
+    <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 text-xs shadow-xl">
+      <p className="mb-2 text-xs font-semibold text-content-secondary">{label}</p>
       {payload.map((p) => (
         <div key={p.dataKey} className="flex items-center justify-between gap-4 text-xs">
           <span className="flex items-center gap-1.5">
@@ -70,7 +70,7 @@ function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
               className="inline-block h-1.5 w-1.5 rounded-full"
               style={{ backgroundColor: p.color }}
             />
-            <span className="text-gray-400">{p.name}</span>
+            <span className="text-content-secondary">{p.name}</span>
           </span>
           <span
             className="font-mono tabular-nums font-semibold"
@@ -137,7 +137,7 @@ export function AccountEngagementChart({ accountId }: Props) {
         <p className="text-xs text-red-400">Failed to load engagement data.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-border bg-gray-800 px-3 py-1 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -147,7 +147,7 @@ export function AccountEngagementChart({ accountId }: Props) {
 
   if (chartData.length === 0) {
     return (
-      <p className="py-8 text-center text-xs text-gray-600">
+      <p className="py-8 text-center text-xs text-content-muted">
         No engagement data for this account.
       </p>
     )
@@ -155,7 +155,7 @@ export function AccountEngagementChart({ accountId }: Props) {
 
   return (
     <div className="rounded-lg bg-white/[0.02] p-4">
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-content-secondary">
         Engagement Over Time
       </h3>
       <ResponsiveContainer width="100%" height={200}>
@@ -184,7 +184,7 @@ export function AccountEngagementChart({ accountId }: Props) {
               const dimmed = key ? hiddenMetrics.has(key) : false
               return (
                 <span
-                  className="text-gray-400"
+                  className="text-content-secondary"
                   style={{ opacity: dimmed ? 0.3 : 1 }}
                 >
                   {value}

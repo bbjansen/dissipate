@@ -15,7 +15,7 @@ export const WidgetCard = forwardRef<HTMLDivElement, WidgetCardProps>(
     return (
       <div
         ref={ref}
-        className={`flex flex-col rounded-xl border border-gray-800/60 bg-gray-900/80 overflow-hidden ${
+        className={`flex flex-col rounded-xl border border-border bg-surface-card overflow-hidden ${
           isEditing ? 'ring-1 ring-cyan-500/20' : ''
         } ${className ?? ''}`}
         style={style}
@@ -23,15 +23,15 @@ export const WidgetCard = forwardRef<HTMLDivElement, WidgetCardProps>(
       >
         {/* Header with drag handle */}
         <div
-          className={`drag-handle flex items-center gap-2 px-4 py-2.5 border-b border-gray-800/50 ${
+          className={`drag-handle flex items-center gap-2 px-4 py-2.5 border-b border-border ${
             isEditing
               ? 'cursor-grab bg-gray-800/40 active:cursor-grabbing'
-              : 'bg-gray-900/60'
+              : 'bg-surface-card'
           }`}
         >
           {isEditing && (
             <svg
-              className="h-4 w-4 shrink-0 text-gray-500"
+              className="h-4 w-4 shrink-0 text-content-muted"
               viewBox="0 0 16 16"
               fill="currentColor"
             >
@@ -43,7 +43,7 @@ export const WidgetCard = forwardRef<HTMLDivElement, WidgetCardProps>(
               <circle cx="10" cy="13" r="1.2" />
             </svg>
           )}
-          <span className="text-xs font-semibold tracking-wide text-gray-300 uppercase">
+          <span className="text-xs font-semibold tracking-wide text-content uppercase">
             {title}
           </span>
         </div>

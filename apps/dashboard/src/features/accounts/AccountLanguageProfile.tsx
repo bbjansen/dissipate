@@ -63,9 +63,9 @@ function ChartTooltip({ active, payload }: CustomTooltipProps) {
   if (!active || !payload?.length) return null
   const entry = payload[0].payload
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-xs shadow-xl">
-      <p className="mb-1 text-xs font-semibold text-gray-400">{entry.label}</p>
-      <p className="font-mono tabular-nums text-xs font-semibold text-gray-200">
+    <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 text-xs shadow-xl">
+      <p className="mb-1 text-xs font-semibold text-content-secondary">{entry.label}</p>
+      <p className="font-mono tabular-nums text-xs font-semibold text-content">
         {entry.count} observation{entry.count !== 1 ? 's' : ''}
       </p>
     </div>
@@ -106,7 +106,7 @@ export function AccountLanguageProfile({ accountId }: Props) {
         <p className="text-xs text-red-400">Failed to load language data.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-border bg-gray-800 px-3 py-1 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -116,7 +116,7 @@ export function AccountLanguageProfile({ accountId }: Props) {
 
   if (languages.length === 0) {
     return (
-      <p className="py-8 text-center text-xs text-gray-600">
+      <p className="py-8 text-center text-xs text-content-muted">
         No language data for this account.
       </p>
     )
@@ -127,7 +127,7 @@ export function AccountLanguageProfile({ accountId }: Props) {
     const lang = languages[0]
     return (
       <div className="rounded-lg bg-white/[0.02] p-4">
-        <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+        <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-content-secondary">
           Language Profile
         </h3>
         <div className="flex items-center gap-3">
@@ -135,8 +135,8 @@ export function AccountLanguageProfile({ accountId }: Props) {
             {lang.language.toUpperCase()}
           </span>
           <div>
-            <p className="text-sm font-semibold text-gray-200">{lang.label}</p>
-            <p className="font-mono tabular-nums text-xs text-gray-500">
+            <p className="text-sm font-semibold text-content">{lang.label}</p>
+            <p className="font-mono tabular-nums text-xs text-content-muted">
               {lang.count} observation{lang.count !== 1 ? 's' : ''}
             </p>
           </div>
@@ -148,7 +148,7 @@ export function AccountLanguageProfile({ accountId }: Props) {
   // Multiple languages: horizontal bar chart
   return (
     <div className="rounded-lg bg-white/[0.02] p-4">
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-content-secondary">
         Language Profile
       </h3>
       <ResponsiveContainer width="100%" height={languages.length * 28 + 20}>

@@ -205,7 +205,7 @@ export function CampaignNotesPanel({ campaignId, onNoteSaved }: Props) {
             value={notes}
             onChange={e => handleChange(e.target.value)}
             placeholder="Write investigation notes in Markdown..."
-            className="h-64 w-full resize-y rounded-md border border-border bg-gray-800/60 px-3 py-2.5 text-xs text-content placeholder-gray-600 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 font-mono"
+            className="h-64 w-full resize-y rounded-md border border-border bg-gray-800/60 px-3 py-2.5 text-xs text-content placeholder-content-muted transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 font-mono"
             spellCheck
           />
         </div>

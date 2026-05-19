@@ -63,7 +63,7 @@ export function EntityTypeDistribution({ coOccurrences }: Props) {
               d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z"
             />
           </svg>
-          <p className="text-xs text-gray-600">
+          <p className="text-xs text-content-muted">
             No co-occurring entity types to display
           </p>
         </div>
@@ -75,7 +75,7 @@ export function EntityTypeDistribution({ coOccurrences }: Props) {
 
   return (
     <div className="h-full w-full p-4">
-      <p className="mb-3 text-[10px] font-medium uppercase tracking-wider text-gray-500">
+      <p className="mb-3 text-[10px] font-medium uppercase tracking-wider text-content-muted">
         Co-occurring Entity Types
       </p>
       <div className="flex items-center gap-4">
@@ -119,19 +119,19 @@ export function EntityTypeDistribution({ coOccurrences }: Props) {
                 className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                 style={{ backgroundColor: entry.color }}
               />
-              <span className="flex-1 truncate text-xs text-gray-300">
+              <span className="flex-1 truncate text-xs text-content">
                 {entry.name}
               </span>
-              <span className="font-mono text-xs font-medium text-gray-400">
+              <span className="font-mono text-xs font-medium text-content-secondary">
                 {entry.value.toLocaleString()}
               </span>
-              <span className="text-[10px] text-gray-600">
+              <span className="text-[10px] text-content-muted">
                 ({((entry.value / total) * 100).toFixed(0)}%)
               </span>
             </div>
           ))}
           {chartData.length > 8 && (
-            <p className="text-[10px] text-gray-600">
+            <p className="text-[10px] text-content-muted">
               +{chartData.length - 8} more type{chartData.length - 8 !== 1 ? 's' : ''}
             </p>
           )}

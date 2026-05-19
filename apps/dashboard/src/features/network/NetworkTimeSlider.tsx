@@ -156,7 +156,7 @@ export function NetworkTimeSlider({
   if (totalRangeMs <= 0) return null
 
   return (
-    <div className="border-t border-gray-800/50 bg-gray-950/80 px-4 py-3">
+    <div className="border-t border-border/50 bg-surface/80 px-4 py-3">
       <div className="flex items-center gap-3">
         {/* Play/Pause button */}
         <button
@@ -182,14 +182,14 @@ export function NetworkTimeSlider({
         <button
           type="button"
           onClick={handleSpeedCycle}
-          className="shrink-0 rounded bg-gray-800/60 px-2 py-1 text-[11px] font-semibold tabular-nums text-gray-400 transition-colors hover:bg-gray-700/60 hover:text-gray-200"
+          className="shrink-0 rounded bg-gray-800/60 px-2 py-1 text-[11px] font-semibold tabular-nums text-content-secondary transition-colors hover:bg-gray-700/60 hover:text-content"
           aria-label={`Playback speed: ${speed}x`}
         >
           {speed}x
         </button>
 
         {/* From timestamp */}
-        <span className="shrink-0 text-[11px] tabular-nums text-gray-500">
+        <span className="shrink-0 text-[11px] tabular-nums text-content-muted">
           {formatDateShort(minTime)}
         </span>
 
@@ -221,7 +221,7 @@ export function NetworkTimeSlider({
         <button
           type="button"
           onClick={handleReset}
-          className="shrink-0 rounded p-1.5 text-gray-500 transition-colors hover:bg-white/[0.04] hover:text-gray-300"
+          className="shrink-0 rounded p-1.5 text-content-muted transition-colors hover:bg-white/[0.04] hover:text-content"
           aria-label="Reset to full range"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -231,7 +231,7 @@ export function NetworkTimeSlider({
         </button>
 
         {/* Duration label */}
-        <span className="shrink-0 rounded bg-gray-800/60 px-2 py-0.5 text-[10px] tabular-nums text-gray-500">
+        <span className="shrink-0 rounded bg-gray-800/60 px-2 py-0.5 text-[10px] tabular-nums text-content-muted">
           {formatDuration(currentTo.getTime() - minTime.getTime())} window
         </span>
       </div>

@@ -39,7 +39,7 @@ export function BehaviorFingerprint({ account }: Props) {
 
   return (
     <div className="rounded-lg bg-white/[0.02] p-4">
-      <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+      <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-content-secondary">
         Behavior Fingerprint
       </h3>
       <ResponsiveContainer width="100%" height={200}>
@@ -61,9 +61,9 @@ export function BehaviorFingerprint({ account }: Props) {
       </ResponsiveContainer>
       <div className="mt-1 flex flex-wrap justify-center gap-3">
         {data.map((point) => (
-          <span key={point.axis} className="text-[9px] text-gray-500">
+          <span key={point.axis} className="text-[9px] text-content-muted">
             {point.axis}:{' '}
-            <span className="font-mono tabular-nums text-gray-300">
+            <span className="font-mono tabular-nums text-content">
               {point.value.toFixed(2)}
             </span>
           </span>

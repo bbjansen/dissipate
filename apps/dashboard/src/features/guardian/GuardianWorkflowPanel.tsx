@@ -33,11 +33,11 @@ export function GuardianWorkflowPanel({ campaign, userTrustScore, action, escala
       <QuorumCounter votes={votes} requiredQuorum={requiredQuorum} />
       <DiversityScoreBadge score={diversityScore} />
       {!isGuardian && (
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-content-muted">
           Guardian rank (trust score ≥ 0.8) required to vote. Your score: {userTrustScore.toFixed(2)}
         </p>
       )}
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-content-muted">
         Retraction always requires 5 Guardians regardless of current state.
       </p>
       {escalated && <EscalationBanner reason={escalationReason} />}

@@ -46,7 +46,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-gray-950">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-surface">
       {/* Ambient glow behind card */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-500/5 blur-[100px]" />
@@ -55,10 +55,10 @@ export default function LoginPage() {
       <div className="relative z-10 w-full max-w-sm space-y-8 px-4">
         {/* Wordmark */}
         <div className="text-center">
-          <h1 className="text-sm font-black tracking-[0.25em] text-gray-200">
+          <h1 className="text-sm font-black tracking-[0.25em] text-content">
             DISSIPATE
           </h1>
-          <p className="mt-2 text-xs font-medium tracking-wide text-gray-500">
+          <p className="mt-2 text-xs font-medium tracking-wide text-content-muted">
             CIB Detection Platform
           </p>
         </div>
@@ -66,7 +66,7 @@ export default function LoginPage() {
         {/* Login card */}
         <form
           onSubmit={handleSubmit}
-          className="space-y-5 rounded-xl border border-gray-800/60 bg-gray-900/80 p-8 shadow-2xl backdrop-blur-sm"
+          className="space-y-5 rounded-xl border border-border bg-surface-card p-8 shadow-2xl backdrop-blur-sm"
         >
           {/* Error banner */}
           {form.error && (
@@ -80,7 +80,7 @@ export default function LoginPage() {
 
           {/* Email field */}
           <div className="space-y-1.5">
-            <label htmlFor="email" className="block text-xs font-semibold uppercase tracking-wider text-gray-400">
+            <label htmlFor="email" className="block text-xs font-semibold uppercase tracking-wider text-content-secondary">
               Email
             </label>
             <input
@@ -89,7 +89,7 @@ export default function LoginPage() {
               autoComplete="email"
               value={form.email}
               onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-              className="w-full rounded-lg border border-gray-700/50 bg-gray-800/70 px-3.5 py-2.5 text-xs text-gray-200 placeholder-gray-600 transition-colors focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+              className="w-full rounded-lg border border-border bg-gray-800/70 px-3.5 py-2.5 text-xs text-content placeholder-content-muted transition-colors focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
               placeholder="analyst@agency.gov"
             />
             {fieldErrors.email && <p className="text-xs text-red-400">{fieldErrors.email}</p>}
@@ -97,7 +97,7 @@ export default function LoginPage() {
 
           {/* Password field */}
           <div className="space-y-1.5">
-            <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wider text-gray-400">
+            <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wider text-content-secondary">
               Password
             </label>
             <input
@@ -106,7 +106,7 @@ export default function LoginPage() {
               autoComplete="current-password"
               value={form.password}
               onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
-              className="w-full rounded-lg border border-gray-700/50 bg-gray-800/70 px-3.5 py-2.5 text-xs text-gray-200 placeholder-gray-600 transition-colors focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+              className="w-full rounded-lg border border-border bg-gray-800/70 px-3.5 py-2.5 text-xs text-content placeholder-content-muted transition-colors focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
               placeholder="Enter password"
             />
             {fieldErrors.password && <p className="text-xs text-red-400">{fieldErrors.password}</p>}
@@ -133,7 +133,7 @@ export default function LoginPage() {
         </form>
 
         {/* Footer */}
-        <p className="text-center text-xs text-gray-600">
+        <p className="text-center text-xs text-content-muted">
           Authorized personnel only. All sessions are monitored.
         </p>
       </div>

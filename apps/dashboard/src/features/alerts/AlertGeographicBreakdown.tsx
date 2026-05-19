@@ -75,12 +75,12 @@ function GeoTooltip({
   if (!active || !payload?.length) return null
   const entry = payload[0].payload
   return (
-    <div className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 shadow-xl text-xs">
-      <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">
+    <div className="rounded-md border border-border bg-gray-800 px-3 py-2 shadow-xl text-xs">
+      <p className="text-[10px] font-mono uppercase tracking-wider text-content-muted mb-1">
         {entry.region}
       </p>
       <div className="flex items-center justify-between gap-4">
-        <span className="text-gray-400">Alerts</span>
+        <span className="text-content-secondary">Alerts</span>
         <span className="font-mono font-bold text-cyan-400">
           {entry.count}
         </span>
@@ -141,7 +141,7 @@ export function AlertGeographicBreakdown() {
               d="M20.893 13.393l-1.135-1.135a2.252 2.252 0 01-.421-.585l-1.08-2.16a.414.414 0 00-.663-.107.827.827 0 01-.812.21l-1.273-.363a.89.89 0 00-.738 1.595l.587.39c.59.395.674 1.23.172 1.732l-.2.2c-.212.212-.33.498-.33.796v.41c0 .409-.11.809-.32 1.158l-1.315 2.191a2.11 2.11 0 01-1.81 1.025 1.055 1.055 0 01-1.055-1.055v-1.172c0-.92-.56-1.747-1.414-2.089l-.655-.261a2.25 2.25 0 01-1.383-2.46l.007-.042a2.25 2.25 0 01.29-.787l.09-.15a2.25 2.25 0 012.37-1.048l1.178.236a1.125 1.125 0 001.302-.795l.208-.73a1.125 1.125 0 00-.578-1.315l-.665-.332-.091.091a2.25 2.25 0 01-1.591.659h-.18c-.249 0-.487.1-.662.274a.931.931 0 01-1.458-1.137l1.411-2.353a2.25 2.25 0 00.286-.76m11.928 9.869A9 9 0 008.965 3.525m11.928 9.868A9 9 0 118.965 3.525"
             />
           </svg>
-          <p className="text-xs text-gray-600">No geographic data available</p>
+          <p className="text-xs text-content-muted">No geographic data available</p>
           <p className="mt-1 text-[10px] text-gray-700">
             Geographic signals appear when alerts reference location data
           </p>
@@ -155,7 +155,7 @@ export function AlertGeographicBreakdown() {
 
   return (
     <div className="h-full w-full p-4">
-      <p className="mb-3 text-[10px] font-medium uppercase tracking-wider text-gray-500">
+      <p className="mb-3 text-[10px] font-medium uppercase tracking-wider text-content-muted">
         Alert Distribution by Region (7d)
       </p>
       <div style={{ height: chartHeight }}>

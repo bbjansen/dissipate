@@ -185,7 +185,7 @@ export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivit
         aria-label="Temporal coordination heatmap"
         className="space-y-0"
       >
-        <div className="flex h-32 items-center justify-center text-xs text-gray-600">
+        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
           No timeline data available for analysis
         </div>
       </section>
@@ -198,10 +198,10 @@ export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivit
       className="space-y-0"
     >
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-[10px] text-gray-600">
+        <p className="text-[10px] text-content-muted">
           Activity distribution by hour (UTC) and day of week
         </p>
-        <span className="rounded bg-gray-800/80 px-2 py-0.5 text-[10px] tabular-nums text-gray-500">
+        <span className="rounded bg-gray-800/80 px-2 py-0.5 text-[10px] tabular-nums text-content-muted">
           {totalActivity.toLocaleString()} total observations
         </span>
       </div>
@@ -213,7 +213,7 @@ export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivit
             {HOURS.map((h) => (
               <span
                 key={h}
-                className="flex-1 text-center text-[9px] tabular-nums text-gray-600"
+                className="flex-1 text-center text-[9px] tabular-nums text-content-muted"
               >
                 {h % 3 === 0 ? formatHour(h) : ''}
               </span>
@@ -225,7 +225,7 @@ export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivit
             {DAYS.map((dayLabel, dayIdx) => (
               <div key={dayLabel} className="flex items-center gap-[2px]">
                 {/* Day label */}
-                <span className="w-[36px] shrink-0 text-right text-[10px] text-gray-500">
+                <span className="w-[36px] shrink-0 text-right text-[10px] text-content-muted">
                   {dayLabel}
                 </span>
 
@@ -281,7 +281,7 @@ export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivit
           {/* Tooltip */}
           {hoveredCell && (
             <div className="mt-2 flex items-center gap-4 rounded bg-gray-800/80 px-3 py-1.5">
-              <span className="text-[11px] text-gray-400">
+              <span className="text-[11px] text-content-secondary">
                 {hoveredCell.dayLabel} {formatHour(hoveredCell.hour)} UTC
               </span>
               <span className="text-[11px] font-semibold tabular-nums text-white">
@@ -300,7 +300,7 @@ export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivit
           {/* Legend */}
           <div className="mt-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] text-gray-600">Low</span>
+              <span className="text-[10px] text-content-muted">Low</span>
               <div className="flex gap-[2px]">
                 {[0.1, 0.3, 0.5, 0.7, 1.0].map((opacity, i) => (
                   <div
@@ -315,7 +315,7 @@ export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivit
                   />
                 ))}
               </div>
-              <span className="text-[10px] text-gray-600">High</span>
+              <span className="text-[10px] text-content-muted">High</span>
             </div>
 
             {/* Suspicious windows alert */}

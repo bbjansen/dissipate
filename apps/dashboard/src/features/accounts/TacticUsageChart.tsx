@@ -56,9 +56,9 @@ function ChartTooltip({ active, payload }: CustomTooltipProps) {
   if (!active || !payload?.length) return null
   const entry = payload[0].payload
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-xs shadow-xl">
-      <p className="mb-1 text-xs font-semibold text-gray-400">{entry.label}</p>
-      <p className="font-mono tabular-nums text-xs font-semibold text-gray-200">
+    <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 text-xs shadow-xl">
+      <p className="mb-1 text-xs font-semibold text-content-secondary">{entry.label}</p>
+      <p className="font-mono tabular-nums text-xs font-semibold text-content">
         {entry.count} occurrences
       </p>
     </div>
@@ -101,7 +101,7 @@ export function TacticUsageChart({ accountId }: Props) {
         <p className="text-xs text-red-400">Failed to load tactic data.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-border bg-gray-800 px-3 py-1 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -111,7 +111,7 @@ export function TacticUsageChart({ accountId }: Props) {
 
   if (bars.length === 0) {
     return (
-      <p className="py-8 text-center text-xs text-gray-600">
+      <p className="py-8 text-center text-xs text-content-muted">
         No manipulation tactics detected for this account.
       </p>
     )
@@ -119,7 +119,7 @@ export function TacticUsageChart({ accountId }: Props) {
 
   return (
     <div className="rounded-lg bg-white/[0.02] p-4">
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-content-secondary">
         Tactic Usage
       </h3>
       <ResponsiveContainer width="100%" height={180}>

@@ -27,8 +27,8 @@ const ITEM_TYPES = ['observation', 'account', 'campaign', 'entity', 'alert'] as 
 const STATUS_STYLES: Record<string, string> = {
   open: 'bg-cyan-500/15 text-cyan-400 ring-1 ring-cyan-500/30',
   in_progress: 'bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30',
-  closed: 'bg-gray-500/15 text-gray-400 ring-1 ring-gray-500/30',
-  archived: 'bg-gray-500/10 text-gray-500 ring-1 ring-gray-500/20',
+  closed: 'bg-gray-500/15 text-content-secondary ring-1 ring-gray-500/30',
+  archived: 'bg-gray-500/10 text-content-muted ring-1 ring-gray-500/20',
 }
 
 const STATUS_DOT_COLORS: Record<string, string> = {
@@ -147,21 +147,21 @@ function ConfirmDialog({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
       onClick={(e) => { if (e.target === e.currentTarget) onCancel() }}
     >
-      <div className="w-full max-w-sm rounded-xl border border-white/[0.08] bg-gray-900 p-6 shadow-2xl">
+      <div className="w-full max-w-sm rounded-xl border border-white/[0.08] bg-surface-secondary p-6 shadow-2xl">
         <div className="mb-3 flex items-center gap-2">
           <div className={`rounded-full p-2 ${isDanger ? 'bg-red-500/10' : 'bg-cyan-500/10'}`}>
             <svg className={`h-4 w-4 ${isDanger ? 'text-red-400' : 'text-cyan-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
             </svg>
           </div>
-          <h3 className="text-xs font-semibold text-gray-200">{title}</h3>
+          <h3 className="text-xs font-semibold text-content">{title}</h3>
         </div>
-        <p className="text-xs text-gray-400 leading-relaxed">{message}</p>
+        <p className="text-xs text-content-secondary leading-relaxed">{message}</p>
         <div className="mt-5 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-lg border border-white/[0.08] px-3.5 py-1.5 text-xs text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-gray-200"
+            className="rounded-lg border border-white/[0.08] px-3.5 py-1.5 text-xs text-content-secondary transition-colors hover:bg-white/[0.04] hover:text-content"
           >
             Cancel
           </button>
@@ -242,7 +242,7 @@ function InvestigationHeader({
       <div className="flex items-center gap-3 mb-2">
         <Link
           href="/investigations"
-          className="flex items-center gap-1 text-xs text-gray-500 transition-colors hover:text-gray-300"
+          className="flex items-center gap-1 text-xs text-content-muted transition-colors hover:text-content"
         >
           <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
@@ -265,23 +265,23 @@ function InvestigationHeader({
                 if (e.key === 'Enter') commitNameEdit()
                 if (e.key === 'Escape') { setEditName(name); setEditing(false) }
               }}
-              className="w-full rounded border border-cyan-500/40 bg-transparent px-1 py-0.5 text-xs font-semibold text-gray-200 outline-none ring-1 ring-cyan-500/20"
+              className="w-full rounded border border-cyan-500/40 bg-transparent px-1 py-0.5 text-xs font-semibold text-content outline-none ring-1 ring-cyan-500/20"
             />
           ) : (
             <button
               type="button"
               onClick={() => { setEditName(name); setEditing(true) }}
-              className="group flex items-center gap-1.5 text-xs font-semibold text-gray-200 transition-colors hover:text-white"
+              className="group flex items-center gap-1.5 text-xs font-semibold text-content transition-colors hover:text-white"
               title="Click to edit name"
             >
               {name}
-              <svg className="h-3 w-3 text-gray-600 opacity-0 transition-opacity group-hover:opacity-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="h-3 w-3 text-content-muted opacity-0 transition-opacity group-hover:opacity-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
               </svg>
             </button>
           )}
           {description && (
-            <p className="mt-1 text-xs text-gray-500">{description}</p>
+            <p className="mt-1 text-xs text-content-muted">{description}</p>
           )}
         </div>
 
@@ -289,7 +289,7 @@ function InvestigationHeader({
           <select
             value={status}
             onChange={(e) => onUpdateStatus(e.target.value)}
-            className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-300 outline-none transition-colors focus:border-cyan-500/50"
+            className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-content outline-none transition-colors focus:border-cyan-500/50"
           >
             {STATUS_OPTIONS.map((s) => (
               <option key={s} value={s}>{formatStatus(s)}</option>
@@ -298,7 +298,7 @@ function InvestigationHeader({
           <select
             value={severity}
             onChange={(e) => onUpdateSeverity(e.target.value)}
-            className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-300 outline-none transition-colors focus:border-cyan-500/50"
+            className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-content outline-none transition-colors focus:border-cyan-500/50"
           >
             {SEVERITY_OPTIONS.map((s) => (
               <option key={s} value={s}>{s}</option>
@@ -308,29 +308,29 @@ function InvestigationHeader({
       </div>
 
       {/* Meta info row */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-gray-500">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-content-muted">
         {leadAnalyst && (
           <span className="flex items-center gap-1">
-            <svg className="h-3 w-3 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <svg className="h-3 w-3 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
             </svg>
-            <span className="text-gray-400">{leadAnalyst}</span>
+            <span className="text-content-secondary">{leadAnalyst}</span>
           </span>
         )}
         <span className="flex items-center gap-1">
-          <svg className="h-3 w-3 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+          <svg className="h-3 w-3 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
           </svg>
-          Created <span className="font-mono tabular-nums text-gray-400">{formatDate(createdAt)}</span>
+          Created <span className="font-mono tabular-nums text-content-secondary">{formatDate(createdAt)}</span>
         </span>
         <span className="flex items-center gap-1">
-          Updated <span className="font-mono tabular-nums text-gray-400">{formatRelative(updatedAt)}</span>
+          Updated <span className="font-mono tabular-nums text-content-secondary">{formatRelative(updatedAt)}</span>
         </span>
         <span className="flex items-center gap-1 font-mono tabular-nums">
-          <span className="text-gray-400">{itemCount}</span> items
+          <span className="text-content-secondary">{itemCount}</span> items
         </span>
         <span className="flex items-center gap-1 font-mono tabular-nums">
-          <span className="text-gray-400">{noteCount}</span> notes
+          <span className="text-content-secondary">{noteCount}</span> notes
         </span>
       </div>
     </div>
@@ -370,22 +370,22 @@ function EvidenceItem({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span
-              className={`inline-flex rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${ITEM_TYPE_STYLES[item.item_type] ?? 'bg-gray-500/15 text-gray-400'}`}
+              className={`inline-flex rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${ITEM_TYPE_STYLES[item.item_type] ?? 'bg-gray-500/15 text-content-secondary'}`}
             >
               {item.item_type}
             </span>
-            <span className="truncate text-xs font-medium text-gray-300">
+            <span className="truncate text-xs font-medium text-content">
               {item.label || item.item_id}
             </span>
-            <span className="ml-auto shrink-0 text-[10px] font-mono tabular-nums text-gray-600">
+            <span className="ml-auto shrink-0 text-[10px] font-mono tabular-nums text-content-muted">
               {formatRelative(item.added_at)}
             </span>
           </div>
           {item.notes && (
-            <p className="mt-1 text-xs text-gray-500 line-clamp-2">{item.notes}</p>
+            <p className="mt-1 text-xs text-content-muted line-clamp-2">{item.notes}</p>
           )}
           <div className="mt-0.5 flex items-center gap-2">
-            <p className="text-[10px] font-mono text-gray-600 truncate">{item.item_id}</p>
+            <p className="text-[10px] font-mono text-content-muted truncate">{item.item_id}</p>
             {linkPrefix && (
               <Link
                 href={`${linkPrefix}/${item.item_id}`}
@@ -405,7 +405,7 @@ function EvidenceItem({
             type="button"
             onClick={onPin}
             title={item.pinned ? 'Unpin' : 'Pin'}
-            className="rounded p-1 text-gray-600 transition-colors hover:bg-white/[0.06] hover:text-cyan-400"
+            className="rounded p-1 text-content-muted transition-colors hover:bg-white/[0.06] hover:text-cyan-400"
           >
             <svg
               className="h-3 w-3"
@@ -420,7 +420,7 @@ function EvidenceItem({
           <button
             type="button"
             onClick={() => setShowRemoveConfirm(true)}
-            className="rounded p-1 text-gray-600 transition-colors hover:bg-red-500/10 hover:text-red-400"
+            className="rounded p-1 text-content-muted transition-colors hover:bg-red-500/10 hover:text-red-400"
             title="Remove evidence"
           >
             <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -482,7 +482,7 @@ function AddItemForm({ investigationId }: { investigationId: string }) {
       <button
         type="button"
         onClick={() => setExpanded(true)}
-        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-white/[0.08] py-2.5 text-xs text-gray-500 transition-colors hover:border-white/[0.15] hover:text-gray-300"
+        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-white/[0.08] py-2.5 text-xs text-content-muted transition-colors hover:border-white/[0.15] hover:text-content"
       >
         <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -501,7 +501,7 @@ function AddItemForm({ investigationId }: { investigationId: string }) {
         <select
           value={itemType}
           onChange={(e) => setItemType(e.target.value)}
-          className="rounded border border-white/[0.08] bg-white/[0.03] px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-300 outline-none"
+          className="rounded border border-white/[0.08] bg-white/[0.03] px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-content outline-none"
         >
           {ITEM_TYPES.map((t) => (
             <option key={t} value={t}>
@@ -515,7 +515,7 @@ function AddItemForm({ investigationId }: { investigationId: string }) {
           onChange={(e) => setItemId(e.target.value)}
           placeholder="ID (UUID or identifier)"
           autoFocus
-          className="flex-1 rounded border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-gray-200 placeholder-gray-600 outline-none focus:border-cyan-500/50"
+          className="flex-1 rounded border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-content placeholder-content-muted outline-none focus:border-cyan-500/50"
         />
       </div>
       <input
@@ -523,20 +523,20 @@ function AddItemForm({ investigationId }: { investigationId: string }) {
         value={label}
         onChange={(e) => setLabel(e.target.value)}
         placeholder="Label (optional)"
-        className="w-full rounded border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-gray-200 placeholder-gray-600 outline-none focus:border-cyan-500/50"
+        className="w-full rounded border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-content placeholder-content-muted outline-none focus:border-cyan-500/50"
       />
       <textarea
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
         placeholder="Notes (optional)"
         rows={2}
-        className="w-full rounded border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-gray-200 placeholder-gray-600 outline-none focus:border-cyan-500/50 resize-none"
+        className="w-full rounded border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-content placeholder-content-muted outline-none focus:border-cyan-500/50 resize-none"
       />
       <div className="flex justify-end gap-2">
         <button
           type="button"
           onClick={() => setExpanded(false)}
-          className="rounded px-3 py-1.5 text-xs text-gray-500 transition-colors hover:text-gray-300"
+          className="rounded px-3 py-1.5 text-xs text-content-muted transition-colors hover:text-content"
         >
           Cancel
         </button>
@@ -577,7 +577,7 @@ function CollapsibleGroup({
         className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left transition-colors hover:bg-white/[0.02]"
       >
         <svg
-          className={`h-3 w-3 text-gray-600 transition-transform ${open ? 'rotate-90' : ''}`}
+          className={`h-3 w-3 text-content-muted transition-transform ${open ? 'rotate-90' : ''}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -587,7 +587,7 @@ function CollapsibleGroup({
         </svg>
         {iconPath && (
           <svg
-            className={`h-3 w-3 ${ITEM_TYPE_STYLES[type]?.includes('text-') ? ITEM_TYPE_STYLES[type].split(' ').find((c) => c.startsWith('text-')) : 'text-gray-400'}`}
+            className={`h-3 w-3 ${ITEM_TYPE_STYLES[type]?.includes('text-') ? ITEM_TYPE_STYLES[type].split(' ').find((c) => c.startsWith('text-')) : 'text-content-secondary'}`}
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -597,11 +597,11 @@ function CollapsibleGroup({
           </svg>
         )}
         <span
-          className={`inline-flex rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${ITEM_TYPE_STYLES[type] ?? 'bg-gray-500/15 text-gray-400'}`}
+          className={`inline-flex rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${ITEM_TYPE_STYLES[type] ?? 'bg-gray-500/15 text-content-secondary'}`}
         >
           {type}s
         </span>
-        <span className="font-mono tabular-nums text-[10px] text-gray-600">{items.length}</span>
+        <span className="font-mono tabular-nums text-[10px] text-content-muted">{items.length}</span>
       </button>
       {open && (
         <div className="mt-1.5 space-y-1.5 pl-2">
@@ -650,10 +650,10 @@ function EvidenceBoard({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-500">
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-content-muted">
           Evidence Board
         </h2>
-        <span className="text-[10px] font-mono tabular-nums text-gray-600">{items.length} items</span>
+        <span className="text-[10px] font-mono tabular-nums text-content-muted">{items.length} items</span>
       </div>
 
       {/* Pinned items */}
@@ -692,8 +692,8 @@ function EvidenceBoard({
           <svg className="mx-auto h-8 w-8 text-gray-700 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
           </svg>
-          <p className="text-xs text-gray-500">No evidence collected yet.</p>
-          <p className="mt-1 text-[10px] text-gray-600">
+          <p className="text-xs text-content-muted">No evidence collected yet.</p>
+          <p className="mt-1 text-[10px] text-content-muted">
             Add observations, accounts, campaigns, or entities to build your case.
           </p>
         </div>
@@ -716,12 +716,12 @@ function NoteEntry({ note }: { note: InvestigationNote }) {
         <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-500/15 text-[8px] font-bold text-cyan-400">
           {getInitials(note.author || 'AN')}
         </div>
-        <span className="text-[10px] font-medium text-gray-400">{note.author || 'Analyst'}</span>
-        <span className="ml-auto text-[10px] font-mono tabular-nums text-gray-600">
+        <span className="text-[10px] font-medium text-content-secondary">{note.author || 'Analyst'}</span>
+        <span className="ml-auto text-[10px] font-mono tabular-nums text-content-muted">
           {formatTimestamp(note.created_at)}
         </span>
       </div>
-      <p className="text-xs text-gray-300 whitespace-pre-wrap leading-relaxed pl-7">{note.content}</p>
+      <p className="text-xs text-content whitespace-pre-wrap leading-relaxed pl-7">{note.content}</p>
     </div>
   )
 }
@@ -746,7 +746,7 @@ function AddNoteForm({ investigationId }: { investigationId: string }) {
         onChange={(e) => setContent(e.target.value)}
         placeholder="Add a note..."
         rows={3}
-        className="w-full rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs text-gray-200 placeholder-gray-600 outline-none transition-colors focus:border-cyan-500/50 resize-none"
+        className="w-full rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs text-content placeholder-content-muted outline-none transition-colors focus:border-cyan-500/50 resize-none"
       />
       <div className="mt-2 flex justify-end">
         <button
@@ -765,8 +765,8 @@ function TimelineView({ entries }: { entries: TimelineEntry[] }) {
   if (entries.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-white/[0.06] px-6 py-8 text-center">
-        <p className="text-xs text-gray-500">Timeline is empty.</p>
-        <p className="mt-1 text-[10px] text-gray-600">
+        <p className="text-xs text-content-muted">Timeline is empty.</p>
+        <p className="mt-1 text-[10px] text-content-muted">
           Add items or notes to see activity here.
         </p>
       </div>
@@ -791,7 +791,7 @@ function TimelineView({ entries }: { entries: TimelineEntry[] }) {
               <div className="flex items-center gap-2">
                 {entry.entry_type === 'item' && entry.item_type && (
                   <span
-                    className={`inline-flex rounded px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider ${ITEM_TYPE_STYLES[entry.item_type] ?? 'bg-gray-500/15 text-gray-400'}`}
+                    className={`inline-flex rounded px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider ${ITEM_TYPE_STYLES[entry.item_type] ?? 'bg-gray-500/15 text-content-secondary'}`}
                   >
                     {entry.item_type}
                   </span>
@@ -801,14 +801,14 @@ function TimelineView({ entries }: { entries: TimelineEntry[] }) {
                     note
                   </span>
                 )}
-                <span className="truncate text-xs text-gray-300">
+                <span className="truncate text-xs text-content">
                   {entry.entry_type === 'item'
                     ? entry.label || entry.item_id || 'Item added'
                     : entry.notes
                       ? entry.notes.slice(0, 80) + (entry.notes.length > 80 ? '...' : '')
                       : 'Note'}
                 </span>
-                <span className="ml-auto shrink-0 text-[9px] font-mono tabular-nums text-gray-600">
+                <span className="ml-auto shrink-0 text-[9px] font-mono tabular-nums text-content-muted">
                   {formatRelative(entry.timestamp)}
                 </span>
               </div>
@@ -865,7 +865,7 @@ function SummaryView({
     <div className="space-y-4">
       {/* Severity */}
       <div className="rounded-lg bg-white/[0.02] p-3">
-        <div className="text-[10px] font-semibold uppercase tracking-widest text-gray-500 mb-2">
+        <div className="text-[10px] font-semibold uppercase tracking-widest text-content-muted mb-2">
           Severity
         </div>
         <span
@@ -877,11 +877,11 @@ function SummaryView({
 
       {/* Items by type */}
       <div className="rounded-lg bg-white/[0.02] p-3">
-        <div className="text-[10px] font-semibold uppercase tracking-widest text-gray-500 mb-2">
+        <div className="text-[10px] font-semibold uppercase tracking-widest text-content-muted mb-2">
           Evidence by Type
         </div>
         {items.length === 0 ? (
-          <p className="text-xs text-gray-600">No items yet.</p>
+          <p className="text-xs text-content-muted">No items yet.</p>
         ) : (
           <div className="space-y-1.5">
             {typeOrder
@@ -894,7 +894,7 @@ function SummaryView({
                 return (
                   <div key={type} className="flex items-center gap-2">
                     <span
-                      className={`w-16 text-right text-[10px] font-semibold uppercase tracking-wider ${ITEM_TYPE_STYLES[type]?.split(' ').find((c) => c.startsWith('text-')) ?? 'text-gray-400'}`}
+                      className={`w-16 text-right text-[10px] font-semibold uppercase tracking-wider ${ITEM_TYPE_STYLES[type]?.split(' ').find((c) => c.startsWith('text-')) ?? 'text-content-secondary'}`}
                     >
                       {type}
                     </span>
@@ -904,7 +904,7 @@ function SummaryView({
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <span className="w-6 text-right font-mono tabular-nums text-[10px] text-gray-400">
+                    <span className="w-6 text-right font-mono tabular-nums text-[10px] text-content-secondary">
                       {count}
                     </span>
                   </div>
@@ -917,14 +917,14 @@ function SummaryView({
       {/* Top entities */}
       {topEntities.length > 0 && (
         <div className="rounded-lg bg-white/[0.02] p-3">
-          <div className="text-[10px] font-semibold uppercase tracking-widest text-gray-500 mb-2">
+          <div className="text-[10px] font-semibold uppercase tracking-widest text-content-muted mb-2">
             Top Labels
           </div>
           <div className="space-y-1">
             {topEntities.map(([label, count]) => (
               <div key={label} className="flex items-center justify-between gap-2">
-                <span className="truncate text-xs text-gray-300">{label}</span>
-                <span className="shrink-0 font-mono tabular-nums text-[10px] text-gray-500">
+                <span className="truncate text-xs text-content">{label}</span>
+                <span className="shrink-0 font-mono tabular-nums text-[10px] text-content-muted">
                   {count}
                 </span>
               </div>
@@ -936,14 +936,14 @@ function SummaryView({
       {/* Date range */}
       {dateRange && (
         <div className="rounded-lg bg-white/[0.02] p-3">
-          <div className="text-[10px] font-semibold uppercase tracking-widest text-gray-500 mb-2">
+          <div className="text-[10px] font-semibold uppercase tracking-widest text-content-muted mb-2">
             Evidence Date Range
           </div>
-          <div className="flex items-center gap-2 text-xs text-gray-400">
+          <div className="flex items-center gap-2 text-xs text-content-secondary">
             <span className="font-mono tabular-nums">
               {formatDate(dateRange.earliest.toISOString())}
             </span>
-            <span className="text-gray-600">&ndash;</span>
+            <span className="text-content-muted">&ndash;</span>
             <span className="font-mono tabular-nums">
               {formatDate(dateRange.latest.toISOString())}
             </span>
@@ -953,10 +953,10 @@ function SummaryView({
 
       {/* Analyst activity */}
       <div className="rounded-lg bg-white/[0.02] p-3">
-        <div className="text-[10px] font-semibold uppercase tracking-widest text-gray-500 mb-2">
+        <div className="text-[10px] font-semibold uppercase tracking-widest text-content-muted mb-2">
           Analyst Activity
         </div>
-        <div className="flex items-center gap-4 text-xs text-gray-400">
+        <div className="flex items-center gap-4 text-xs text-content-secondary">
           <span className="font-mono tabular-nums">{notes.length} notes</span>
           <span className="font-mono tabular-nums">{items.filter((i) => i.pinned).length} pinned</span>
         </div>
@@ -998,8 +998,8 @@ function NotesAndTimeline({
               onClick={() => setActiveTab(tab)}
               className={`flex-1 rounded-md px-3 py-1.5 text-[10px] font-semibold uppercase tracking-widest transition-all ${
                 activeTab === tab
-                  ? 'bg-white/[0.06] text-gray-200'
-                  : 'text-gray-500 hover:text-gray-300'
+                  ? 'bg-white/[0.06] text-content'
+                  : 'text-content-muted hover:text-content'
               }`}
             >
               {label}
@@ -1016,8 +1016,8 @@ function NotesAndTimeline({
               notes.map((note) => <NoteEntry key={note.id} note={note} />)
             ) : (
               <div className="rounded-lg border border-dashed border-white/[0.06] px-6 py-8 text-center">
-                <p className="text-xs text-gray-500">No notes yet.</p>
-                <p className="mt-1 text-[10px] text-gray-600">
+                <p className="text-xs text-content-muted">No notes yet.</p>
+                <p className="mt-1 text-[10px] text-content-muted">
                   Add analyst notes to document findings and theories.
                 </p>
               </div>
@@ -1144,7 +1144,7 @@ function ActionBar({
           <button
             type="button"
             onClick={() => setShowCloseConfirm(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] px-3 py-1.5 text-xs text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-gray-200"
+            className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] px-3 py-1.5 text-xs text-content-secondary transition-colors hover:bg-white/[0.04] hover:text-content"
           >
             <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -1156,7 +1156,7 @@ function ActionBar({
         <button
           type="button"
           onClick={handleExport}
-          className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] px-3 py-1.5 text-xs text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-gray-200"
+          className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] px-3 py-1.5 text-xs text-content-secondary transition-colors hover:bg-white/[0.04] hover:text-content"
         >
           <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -1168,7 +1168,7 @@ function ActionBar({
           <button
             type="button"
             onClick={() => setShowArchiveConfirm(true)}
-            className="ml-auto flex items-center gap-1.5 rounded-lg border border-white/[0.08] px-3 py-1.5 text-xs text-gray-500 transition-colors hover:bg-white/[0.04] hover:text-gray-400"
+            className="ml-auto flex items-center gap-1.5 rounded-lg border border-white/[0.08] px-3 py-1.5 text-xs text-content-muted transition-colors hover:bg-white/[0.04] hover:text-content-secondary"
           >
             <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
@@ -1305,13 +1305,13 @@ export default function InvestigationDetailPage() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
           </svg>
         </div>
-        <p className="text-xs font-medium text-gray-200">Investigation not found</p>
-        <p className="mt-1 text-xs text-gray-500">
+        <p className="text-xs font-medium text-content">Investigation not found</p>
+        <p className="mt-1 text-xs text-content-muted">
           It may have been deleted or the ID is incorrect.
         </p>
         <Link
           href="/investigations"
-          className="mt-4 rounded-lg border border-white/[0.08] px-4 py-2 text-xs text-gray-300 transition-colors hover:bg-white/[0.04] hover:text-gray-200"
+          className="mt-4 rounded-lg border border-white/[0.08] px-4 py-2 text-xs text-content transition-colors hover:bg-white/[0.04] hover:text-content"
         >
           Back to Investigations
         </Link>

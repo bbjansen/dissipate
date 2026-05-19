@@ -39,12 +39,12 @@ function ConfidenceCompareBar({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs">
-        <span className="text-gray-400">{label}</span>
+        <span className="text-content-secondary">{label}</span>
         <div className="flex items-center gap-3">
           <span className={`font-mono font-medium ${THREAT_TEXT_CLASSES[threatA]}`} title={nameA}>
             {pctA}%
           </span>
-          <span className="text-gray-600">vs</span>
+          <span className="text-content-muted">vs</span>
           <span className={`font-mono font-medium ${THREAT_TEXT_CLASSES[threatB]}`} title={nameB}>
             {pctB}%
           </span>
@@ -71,10 +71,10 @@ function ConfidenceCompareBar({
 function StatCompare({ label, valueA, valueB }: { label: string; valueA: React.ReactNode; valueB: React.ReactNode }) {
   return (
     <div className="rounded-md bg-gray-800/40 px-3 py-2.5">
-      <p className="text-[10px] font-medium uppercase tracking-wider text-gray-500 mb-2">{label}</p>
+      <p className="text-[10px] font-medium uppercase tracking-wider text-content-muted mb-2">{label}</p>
       <div className="grid grid-cols-2 gap-2">
-        <div className="text-xs font-mono text-gray-200">{valueA}</div>
-        <div className="text-xs font-mono text-gray-200">{valueB}</div>
+        <div className="text-xs font-mono text-content">{valueA}</div>
+        <div className="text-xs font-mono text-content">{valueB}</div>
       </div>
     </div>
   )
@@ -89,7 +89,7 @@ function CampaignHeader({ campaign, color }: { campaign: CampaignDto; color: str
     <div className="rounded-lg bg-white/[0.02] p-4">
       <div className="flex items-center gap-2 mb-2">
         <span className="h-3 w-3 rounded-full" style={{ backgroundColor: color }} />
-        <h3 className="truncate text-xs font-bold text-gray-200">{displayName}</h3>
+        <h3 className="truncate text-xs font-bold text-content">{displayName}</h3>
         <StatusBadge status={campaign.status} />
       </div>
       <div className="flex items-center gap-3">
@@ -100,7 +100,7 @@ function CampaignHeader({ campaign, color }: { campaign: CampaignDto; color: str
         <span className={`text-lg font-bold tabular-nums ${THREAT_TEXT_CLASSES[threatLevel]}`}>
           {scorePct}%
         </span>
-        <span className="text-xs text-gray-500">coordination</span>
+        <span className="text-xs text-content-muted">coordination</span>
       </div>
       <div className="mt-2 flex flex-wrap gap-1">
         {campaign.platforms.map(p => (
@@ -112,7 +112,7 @@ function CampaignHeader({ campaign, color }: { campaign: CampaignDto; color: str
           </span>
         ))}
       </div>
-      <div className="mt-2 text-xs text-gray-500">
+      <div className="mt-2 text-xs text-content-muted">
         Last active {formatRelativeTime(campaign.last_activity_at)}
       </div>
     </div>
@@ -148,21 +148,21 @@ function CampaignSelector() {
           <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
         </svg>
       </div>
-      <p className="text-lg font-medium text-gray-200">Compare Campaigns</p>
-      <p className="mt-1 text-xs text-gray-400">
+      <p className="text-lg font-medium text-content">Compare Campaigns</p>
+      <p className="mt-1 text-xs text-content-secondary">
         Select two campaigns to compare side-by-side
       </p>
 
       <div className="mt-6 w-full max-w-md space-y-4">
         <div>
-          <label className="mb-1.5 block text-left text-[10px] font-medium uppercase tracking-wider text-gray-500">
+          <label className="mb-1.5 block text-left text-[10px] font-medium uppercase tracking-wider text-content-muted">
             Campaign A
           </label>
           <select
             value={selectedA}
             onChange={(e) => setSelectedA(e.target.value)}
             disabled={isLoading}
-            className="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-xs text-gray-200 transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 disabled:opacity-50"
+            className="w-full rounded-lg border border-border bg-surface-secondary px-3 py-2 text-xs text-content transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 disabled:opacity-50"
           >
             <option value="">
               {isLoading ? 'Loading campaigns...' : 'Select a campaign'}
@@ -176,14 +176,14 @@ function CampaignSelector() {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-left text-[10px] font-medium uppercase tracking-wider text-gray-500">
+          <label className="mb-1.5 block text-left text-[10px] font-medium uppercase tracking-wider text-content-muted">
             Campaign B
           </label>
           <select
             value={selectedB}
             onChange={(e) => setSelectedB(e.target.value)}
             disabled={isLoading}
-            className="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-xs text-gray-200 transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 disabled:opacity-50"
+            className="w-full rounded-lg border border-border bg-surface-secondary px-3 py-2 text-xs text-content transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 disabled:opacity-50"
           >
             <option value="">
               {isLoading ? 'Loading campaigns...' : 'Select a campaign'}
@@ -205,7 +205,7 @@ function CampaignSelector() {
         <button
           onClick={handleCompare}
           disabled={!canCompare}
-          className="w-full rounded-lg bg-cyan-600 px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-cyan-500 disabled:cursor-not-allowed disabled:bg-gray-800 disabled:text-gray-600"
+          className="w-full rounded-lg bg-cyan-600 px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-cyan-500 disabled:cursor-not-allowed disabled:bg-gray-800 disabled:text-content-muted"
         >
           Compare Campaigns
         </button>
@@ -213,7 +213,7 @@ function CampaignSelector() {
 
       <button
         onClick={() => router.push('/campaigns')}
-        className="mt-6 rounded-md border border-gray-700 px-4 py-2 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:text-gray-200"
+        className="mt-6 rounded-md border border-border px-4 py-2 text-xs text-content transition-colors hover:border-gray-600 hover:text-content"
       >
         Back to campaigns
       </button>
@@ -262,13 +262,13 @@ export default function CampaignCompareView() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008zm0 0a.375.375 0 11-.001-.001.375.375 0 01.001.001zM21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
         </div>
-        <p className="text-lg font-medium text-gray-200">Unable to load campaigns</p>
-        <p className="mt-1 text-xs text-gray-400">
+        <p className="text-lg font-medium text-content">Unable to load campaigns</p>
+        <p className="mt-1 text-xs text-content-secondary">
           One or both campaigns could not be found.
         </p>
         <button
           onClick={() => router.push('/campaigns')}
-          className="mt-4 rounded-md border border-gray-700 px-4 py-2 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:text-gray-200"
+          className="mt-4 rounded-md border border-border px-4 py-2 text-xs text-content transition-colors hover:border-gray-600 hover:text-content"
         >
           Back to campaigns
         </button>
@@ -301,7 +301,7 @@ export default function CampaignCompareView() {
       <div className="flex items-center gap-3">
         <button
           onClick={() => router.push('/campaigns')}
-          className="flex items-center gap-1.5 shrink-0 rounded-md px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-gray-200"
+          className="flex items-center gap-1.5 shrink-0 rounded-md px-2 py-1 text-xs text-content-secondary transition-colors hover:bg-white/[0.04] hover:text-content"
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
@@ -311,7 +311,7 @@ export default function CampaignCompareView() {
         <svg className="h-4 w-4 shrink-0 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
         </svg>
-        <h1 className="text-lg font-bold text-gray-200">Campaign Comparison</h1>
+        <h1 className="text-lg font-bold text-content">Campaign Comparison</h1>
       </div>
 
       {/* Campaign Headers side-by-side */}
@@ -323,17 +323,17 @@ export default function CampaignCompareView() {
       {/* Confidence Breakdown Comparison */}
       <div className="rounded-lg bg-white/[0.02] p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-content-secondary">
             Confidence Breakdown
           </h3>
           <div className="flex items-center gap-3 text-xs">
             <span className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-cyan-500" />
-              <span className="text-gray-400">{nameA}</span>
+              <span className="text-content-secondary">{nameA}</span>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-purple-500" />
-              <span className="text-gray-400">{nameB}</span>
+              <span className="text-content-secondary">{nameB}</span>
             </span>
           </div>
         </div>
@@ -370,7 +370,7 @@ export default function CampaignCompareView() {
         {/* Side-by-side radar charts */}
         <div className="grid grid-cols-2 gap-4 pt-2">
           <div>
-            <p className="mb-1 text-center text-[10px] font-medium uppercase tracking-wider text-gray-500">{nameA}</p>
+            <p className="mb-1 text-center text-[10px] font-medium uppercase tracking-wider text-content-muted">{nameA}</p>
             <ConfidenceRadarChart
               confidence={{
                 structural: campA.confidence_structural,
@@ -381,7 +381,7 @@ export default function CampaignCompareView() {
             />
           </div>
           <div>
-            <p className="mb-1 text-center text-[10px] font-medium uppercase tracking-wider text-gray-500">{nameB}</p>
+            <p className="mb-1 text-center text-[10px] font-medium uppercase tracking-wider text-content-muted">{nameB}</p>
             <ConfidenceRadarChart
               confidence={{
                 structural: campB.confidence_structural,
@@ -396,12 +396,12 @@ export default function CampaignCompareView() {
 
       {/* Platform Distribution */}
       <div className="rounded-lg bg-white/[0.02] p-5 space-y-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-content-secondary">
           Platform Distribution
         </h3>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-gray-500">{nameA}</p>
+            <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-content-muted">{nameA}</p>
             <div className="flex flex-wrap gap-1.5">
               {campA.platforms.map(p => {
                 const isShared = sharedPlatforms.some(sp => sp.toLowerCase() === p.toLowerCase())
@@ -422,7 +422,7 @@ export default function CampaignCompareView() {
             </div>
           </div>
           <div>
-            <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-gray-500">{nameB}</p>
+            <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-content-muted">{nameB}</p>
             <div className="flex flex-wrap gap-1.5">
               {campB.platforms.map(p => {
                 const isShared = sharedPlatforms.some(sp => sp.toLowerCase() === p.toLowerCase())
@@ -453,7 +453,7 @@ export default function CampaignCompareView() {
       {/* Timelines side-by-side */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div>
-          <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-gray-500">{nameA}</p>
+          <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-content-muted">{nameA}</p>
           <CampaignTimelinePanel
             data={detailA.timelineData}
             peakActivity={campA.peak_activity_at ?? null}
@@ -462,7 +462,7 @@ export default function CampaignCompareView() {
           />
         </div>
         <div>
-          <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-gray-500">{nameB}</p>
+          <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-content-muted">{nameB}</p>
           <CampaignTimelinePanel
             data={detailB.timelineData}
             peakActivity={campB.peak_activity_at ?? null}
@@ -474,7 +474,7 @@ export default function CampaignCompareView() {
 
       {/* Account Overlap */}
       <div className="rounded-lg bg-white/[0.02] p-5 space-y-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-content-secondary">
           Account Overlap
         </h3>
         <div className="grid grid-cols-3 gap-4">
@@ -521,19 +521,19 @@ export default function CampaignCompareView() {
             </div>
           </div>
         ) : (
-          <p className="text-xs text-gray-500">No overlapping accounts found in the loaded graph data.</p>
+          <p className="text-xs text-content-muted">No overlapping accounts found in the loaded graph data.</p>
         )}
       </div>
 
       {/* Shared Narratives & Hashtags */}
       {(sharedNarratives.length > 0 || sharedHashtags.length > 0) && (
         <div className="rounded-lg bg-white/[0.02] p-5 space-y-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-content-secondary">
             Shared Intelligence
           </h3>
           {sharedNarratives.length > 0 && (
             <div>
-              <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-gray-500">
+              <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-content-muted">
                 Shared Narratives
               </p>
               <div className="flex flex-wrap gap-1">
@@ -550,7 +550,7 @@ export default function CampaignCompareView() {
           )}
           {sharedHashtags.length > 0 && (
             <div>
-              <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-gray-500">
+              <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-content-muted">
                 Shared Hashtags
               </p>
               <div className="flex flex-wrap gap-1">

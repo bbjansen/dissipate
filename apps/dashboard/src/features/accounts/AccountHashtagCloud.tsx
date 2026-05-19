@@ -63,7 +63,7 @@ export function AccountHashtagCloud({ accountId }: Props) {
         <p className="text-xs text-red-400">Failed to load hashtag data.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-border bg-gray-800 px-3 py-1 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -73,7 +73,7 @@ export function AccountHashtagCloud({ accountId }: Props) {
 
   if (tags.length === 0) {
     return (
-      <p className="py-8 text-center text-xs text-gray-600">
+      <p className="py-8 text-center text-xs text-content-muted">
         No hashtags found for this account.
       </p>
     )
@@ -81,7 +81,7 @@ export function AccountHashtagCloud({ accountId }: Props) {
 
   return (
     <div className="rounded-lg bg-white/[0.02] p-4">
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-content-secondary">
         Hashtag Cloud
       </h3>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -112,11 +112,11 @@ export function AccountHashtagCloud({ accountId }: Props) {
         })}
       </div>
       {selectedTag !== null && (
-        <div className="mt-3 border-t border-gray-800 pt-2">
-          <span className="text-[10px] text-gray-500">
+        <div className="mt-3 border-t border-border pt-2">
+          <span className="text-[10px] text-content-muted">
             <span className="font-semibold text-cyan-400">#{selectedTag}</span>
             {' '}appeared{' '}
-            <span className="font-mono tabular-nums font-semibold text-gray-300">
+            <span className="font-mono tabular-nums font-semibold text-content">
               {tags.find((t) => t.tag === selectedTag)?.count ?? 0}
             </span>{' '}
             time{(tags.find((t) => t.tag === selectedTag)?.count ?? 0) !== 1 ? 's' : ''}

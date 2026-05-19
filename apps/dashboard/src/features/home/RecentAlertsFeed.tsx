@@ -34,15 +34,15 @@ const SEVERITY_CONFIG: Record<
   info: {
     label: 'INFO',
     borderColor: 'border-l-gray-600',
-    badgeCls: 'bg-gray-700/40 text-gray-400 ring-gray-600/20',
-    iconColor: 'text-gray-500',
+    badgeCls: 'bg-gray-700/40 text-content-secondary ring-gray-600/20',
+    iconColor: 'text-content-muted',
   },
 }
 const DEFAULT_SEVERITY = {
   label: 'UNK',
   borderColor: 'border-l-gray-600',
-  badgeCls: 'bg-gray-700/40 text-gray-400 ring-gray-600/20',
-  iconColor: 'text-gray-500',
+  badgeCls: 'bg-gray-700/40 text-content-secondary ring-gray-600/20',
+  iconColor: 'text-content-muted',
 }
 
 function formatTimeAgo(isoDate: string): string {

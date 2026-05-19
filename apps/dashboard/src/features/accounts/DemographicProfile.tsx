@@ -93,9 +93,9 @@ function MiniDonut({ data, fieldLabel }: { data: SliceEntry[]; fieldLabel: strin
     return (
       <div className="flex flex-col items-center gap-1">
         <div className="flex h-20 w-20 items-center justify-center">
-          <span className="text-[9px] text-gray-600">No data</span>
+          <span className="text-[9px] text-content-muted">No data</span>
         </div>
-        <span className="text-[9px] text-gray-500">{fieldLabel}</span>
+        <span className="text-[9px] text-content-muted">{fieldLabel}</span>
       </div>
     )
   }
@@ -128,7 +128,7 @@ function MiniDonut({ data, fieldLabel }: { data: SliceEntry[]; fieldLabel: strin
           </span>
         </div>
       </div>
-      <span className="text-[9px] text-gray-500">{fieldLabel}</span>
+      <span className="text-[9px] text-content-muted">{fieldLabel}</span>
     </div>
   )
 }
@@ -155,7 +155,7 @@ export function DemographicProfile({ accountId }: Props) {
         <p className="text-xs text-red-400">Failed to load demographic data.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-border bg-gray-800 px-3 py-1 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -166,7 +166,7 @@ export function DemographicProfile({ accountId }: Props) {
   const observations = data?.data ?? []
   if (observations.length === 0) {
     return (
-      <p className="py-8 text-center text-xs text-gray-600">
+      <p className="py-8 text-center text-xs text-content-muted">
         No observation data for demographic analysis.
       </p>
     )
@@ -174,7 +174,7 @@ export function DemographicProfile({ accountId }: Props) {
 
   return (
     <div className="rounded-lg bg-white/[0.02] p-4">
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-content-secondary">
         Demographic Profile
       </h3>
       <div className="grid grid-cols-2 gap-4">
@@ -183,18 +183,18 @@ export function DemographicProfile({ accountId }: Props) {
         ))}
       </div>
       {/* Legend for top distribution */}
-      <div className="mt-3 flex flex-wrap gap-2 border-t border-gray-800 pt-3">
+      <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
         {distributions
           .flatMap((d) => d.data.slice(0, 1))
           .filter((d) => d.name)
           .map((entry) => (
-            <span key={entry.name} className="flex items-center gap-1 text-[9px] text-gray-500">
+            <span key={entry.name} className="flex items-center gap-1 text-[9px] text-content-muted">
               <span
                 className="inline-block h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: entry.color }}
               />
               {label(entry.name)}
-              <span className="font-mono tabular-nums text-gray-600">{entry.value}</span>
+              <span className="font-mono tabular-nums text-content-muted">{entry.value}</span>
             </span>
           ))}
       </div>

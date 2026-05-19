@@ -112,8 +112,8 @@ function SentimentTooltip({
   if (!active || !payload?.length) return null
   const total = payload.reduce((sum, p) => sum + p.value, 0)
   return (
-    <div className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 shadow-xl text-xs">
-      <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">
+    <div className="rounded-md border border-border bg-gray-800 px-3 py-2 shadow-xl text-xs">
+      <p className="text-[10px] font-mono uppercase tracking-wider text-content-muted mb-1">
         {label}
       </p>
       {payload
@@ -129,7 +129,7 @@ function SentimentTooltip({
                 className="inline-block h-2 w-2 rounded-sm"
                 style={{ backgroundColor: p.color }}
               />
-              <span className="text-[10px] text-gray-400 capitalize">
+              <span className="text-[10px] text-content-secondary capitalize">
                 {p.name}
               </span>
             </div>
@@ -141,9 +141,9 @@ function SentimentTooltip({
             </span>
           </div>
         ))}
-      <div className="mt-1 border-t border-gray-700/40 pt-1 flex items-center justify-between">
-        <span className="text-[10px] text-gray-500">Total</span>
-        <span className="text-xs font-bold font-mono text-gray-300">
+      <div className="mt-1 border-t border-border/40 pt-1 flex items-center justify-between">
+        <span className="text-[10px] text-content-muted">Total</span>
+        <span className="text-xs font-bold font-mono text-content">
           {total}
         </span>
       </div>
@@ -204,7 +204,7 @@ export function EntitySentimentOverTime({ entityId }: Props) {
               d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5"
             />
           </svg>
-          <p className="text-xs text-gray-600">
+          <p className="text-xs text-content-muted">
             No observation data for sentiment analysis
           </p>
           <p className="mt-1 text-[10px] text-gray-700">
@@ -221,7 +221,7 @@ export function EntitySentimentOverTime({ entityId }: Props) {
   return (
     <div className="h-full w-full p-4">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[10px] font-medium uppercase tracking-wider text-gray-500">
+        <p className="text-[10px] font-medium uppercase tracking-wider text-content-muted">
           Sentiment Distribution Over Time
         </p>
         <div className="flex items-center gap-3">
@@ -233,7 +233,7 @@ export function EntitySentimentOverTime({ entityId }: Props) {
                   className="inline-block h-2 w-2 rounded-sm"
                   style={{ backgroundColor: SENTIMENT_COLORS[sev] }}
                 />
-                <span className="text-[10px] text-gray-500 capitalize">
+                <span className="text-[10px] text-content-muted capitalize">
                   {sev}
                 </span>
               </div>

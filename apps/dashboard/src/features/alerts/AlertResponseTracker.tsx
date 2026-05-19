@@ -84,19 +84,19 @@ function ResponseTooltip({
   if (!active || !payload?.length) return null
   const bucket = payload[0].payload
   return (
-    <div className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 shadow-xl text-xs">
-      <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">
+    <div className="rounded-md border border-border bg-gray-800 px-3 py-2 shadow-xl text-xs">
+      <p className="text-[10px] font-mono uppercase tracking-wider text-content-muted mb-1">
         {label}
       </p>
       <div className="flex items-center justify-between gap-4">
-        <span className="text-gray-400">Avg response</span>
+        <span className="text-content-secondary">Avg response</span>
         <span className="font-mono font-bold text-cyan-400">
           {bucket.avgMinutes}m
         </span>
       </div>
       <div className="flex items-center justify-between gap-4">
-        <span className="text-gray-400">Acknowledged</span>
-        <span className="font-mono font-bold text-gray-300">
+        <span className="text-content-secondary">Acknowledged</span>
+        <span className="font-mono font-bold text-content">
           {bucket.count}
         </span>
       </div>
@@ -156,7 +156,7 @@ export function AlertResponseTracker() {
               d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <p className="text-xs text-gray-600">No response data yet</p>
+          <p className="text-xs text-content-muted">No response data yet</p>
         </div>
       </div>
     )
@@ -171,7 +171,7 @@ export function AlertResponseTracker() {
     <div className="h-full w-full p-4">
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <p className="text-[10px] font-medium uppercase tracking-wider text-gray-500">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-content-muted">
             Avg Response Time (7d)
           </p>
           <p className="mt-0.5 text-lg font-bold font-mono tabular-nums text-cyan-400">
@@ -180,7 +180,7 @@ export function AlertResponseTracker() {
         </div>
         <div className="flex items-center gap-1.5 rounded bg-gray-800/60 px-2 py-1">
           <svg
-            className="h-3 w-3 text-gray-500"
+            className="h-3 w-3 text-content-muted"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -192,7 +192,7 @@ export function AlertResponseTracker() {
               d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <span className="text-[10px] text-gray-500">
+          <span className="text-[10px] text-content-muted">
             Creation to acknowledgment
           </span>
         </div>

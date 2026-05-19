@@ -125,7 +125,7 @@ export function AccountNetworkMini({ accountId, automationScore }: Props) {
   }
 
   if (!edges || edges.length === 0) {
-    return <p className="text-xs text-gray-500">No edges found for this account.</p>
+    return <p className="text-xs text-content-muted">No edges found for this account.</p>
   }
 
   return (
@@ -135,7 +135,7 @@ export function AccountNetworkMini({ accountId, automationScore }: Props) {
         className="min-h-[256px] flex-1 w-full rounded"
         style={{ backgroundColor: '#030712' }}
       />
-      <p className="mt-2 text-xs text-gray-600">
+      <p className="mt-2 text-xs text-content-muted">
         {edges.length} edges to {new Set(edges.flatMap(e => [e.source_platform_author_id, e.target_platform_author_id])).size - 1} neighbors
       </p>
     </div>

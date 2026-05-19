@@ -43,7 +43,7 @@ export function ReviewActionButtons({ campaign, isGuardian, onConfirm, onDispute
       </button>
       <button
         onClick={onDefer}
-        className="rounded-lg bg-gray-700 px-4 py-2 text-xs text-gray-300 hover:bg-gray-600"
+        className="rounded-lg bg-gray-700 px-4 py-2 text-xs text-content hover:bg-gray-600"
       >
         Defer 24h
       </button>

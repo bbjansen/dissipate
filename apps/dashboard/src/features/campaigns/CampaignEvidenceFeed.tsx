@@ -109,7 +109,7 @@ function AnnotationForm({
         value={content}
         onChange={(e) => setContent(e.target.value)}
         placeholder="Add observation note..."
-        className="w-full resize-none rounded bg-surface-secondary px-2 py-1.5 text-xs text-content placeholder-gray-600 outline-none focus:ring-1 focus:ring-gray-600"
+        className="w-full resize-none rounded bg-surface-secondary px-2 py-1.5 text-xs text-content placeholder-content-muted outline-none focus:ring-1 focus:ring-gray-600"
         rows={2}
       />
       <div className="flex items-center gap-2">

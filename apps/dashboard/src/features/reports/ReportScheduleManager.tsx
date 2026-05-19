@@ -151,13 +151,13 @@ export function ReportScheduleManager() {
   )
 
   return (
-    <div className="rounded-xl border border-gray-800/60 bg-gray-900/50 p-5">
+    <div className="rounded-xl border border-border/60 bg-surface-card p-5">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h2 className="text-xs font-semibold text-gray-100 uppercase tracking-wider">
+          <h2 className="text-xs font-semibold text-content uppercase tracking-wider">
             Scheduled Reports
           </h2>
-          <p className="mt-0.5 text-xs text-gray-500">
+          <p className="mt-0.5 text-xs text-content-muted">
             Configure automated report generation on a recurring schedule
           </p>
         </div>
@@ -174,27 +174,27 @@ export function ReportScheduleManager() {
 
       {/* Schedule Form */}
       {showForm && (
-        <div className="mb-5 rounded-lg border border-gray-700/60 bg-gray-800/40 p-4">
-          <h3 className="mb-3 text-xs font-semibold text-gray-300 uppercase tracking-wider">
+        <div className="mb-5 rounded-lg border border-border/60 bg-gray-800/40 p-4">
+          <h3 className="mb-3 text-xs font-semibold text-content uppercase tracking-wider">
             {editingId ? 'Edit Schedule' : 'New Schedule'}
           </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-400">Name</label>
+              <label className="mb-1 block text-xs font-medium text-content-secondary">Name</label>
               <input
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                 placeholder="Weekly Executive Summary"
-                className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-xs text-gray-200 placeholder-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                className="w-full rounded-md border border-border bg-surface-secondarypx-3 py-1.5 text-xs text-content placeholder-content-muted focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-400">Template</label>
+              <label className="mb-1 block text-xs font-medium text-content-secondary">Template</label>
               <select
                 value={form.template}
                 onChange={(e) => setForm((f) => ({ ...f, template: e.target.value }))}
-                className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-xs text-gray-200 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                className="w-full rounded-md border border-border bg-surface-secondarypx-3 py-1.5 text-xs text-content focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
               >
                 {TEMPLATES.map((t) => (
                   <option key={t.value} value={t.value}>
@@ -204,11 +204,11 @@ export function ReportScheduleManager() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-400">Schedule</label>
+              <label className="mb-1 block text-xs font-medium text-content-secondary">Schedule</label>
               <select
                 value={form.schedulePreset}
                 onChange={(e) => setForm((f) => ({ ...f, schedulePreset: e.target.value }))}
-                className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-xs text-gray-200 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                className="w-full rounded-md border border-border bg-surface-secondarypx-3 py-1.5 text-xs text-content focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
               >
                 {SCHEDULE_PRESETS.map((p) => (
                   <option key={p.value} value={p.value}>
@@ -219,7 +219,7 @@ export function ReportScheduleManager() {
             </div>
             {form.schedulePreset === 'custom' && (
               <div>
-                <label className="mb-1 block text-xs font-medium text-gray-400">
+                <label className="mb-1 block text-xs font-medium text-content-secondary">
                   Cron Expression
                 </label>
                 <input
@@ -227,12 +227,12 @@ export function ReportScheduleManager() {
                   value={form.customCron}
                   onChange={(e) => setForm((f) => ({ ...f, customCron: e.target.value }))}
                   placeholder="0 9 * * 1"
-                  className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-1.5 text-xs text-gray-200 placeholder-gray-600 font-mono focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                  className="w-full rounded-md border border-border bg-surface-secondarypx-3 py-1.5 text-xs text-content placeholder-content-muted font-mono focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
                 />
               </div>
             )}
             <div className="flex items-end">
-              <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-content cursor-pointer">
                 <input
                   type="checkbox"
                   checked={form.enabled}
@@ -257,7 +257,7 @@ export function ReportScheduleManager() {
             </button>
             <button
               onClick={resetForm}
-              className="rounded-lg border border-gray-700 px-4 py-1.5 text-xs font-medium text-gray-400 transition-colors hover:border-gray-600 hover:text-gray-300"
+              className="rounded-lg border border-border px-4 py-1.5 text-xs font-medium text-content-secondary transition-colors hover:border-gray-600 hover:text-content"
             >
               Cancel
             </button>
@@ -275,8 +275,8 @@ export function ReportScheduleManager() {
           <svg className="mb-3 h-10 w-10 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <p className="text-xs text-gray-500">No scheduled reports configured</p>
-          <p className="mt-1 text-xs text-gray-600">
+          <p className="text-xs text-content-muted">No scheduled reports configured</p>
+          <p className="mt-1 text-xs text-content-muted">
             Create a schedule to automate report generation
           </p>
         </div>
@@ -284,7 +284,7 @@ export function ReportScheduleManager() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-gray-800/60 text-xs font-medium uppercase tracking-wider text-gray-500">
+              <tr className="border-b border-border/60 text-xs font-medium uppercase tracking-wider text-content-muted">
                 <th className="pb-2 pr-4">Name</th>
                 <th className="pb-2 pr-4">Template</th>
                 <th className="pb-2 pr-4">Schedule</th>
@@ -297,13 +297,13 @@ export function ReportScheduleManager() {
             <tbody className="divide-y divide-gray-800/40">
               {schedules.map((s) => (
                 <tr key={s.id} className="group">
-                  <td className="py-3 pr-4 text-gray-200 font-medium">{s.name}</td>
+                  <td className="py-3 pr-4 text-content font-medium">{s.name}</td>
                   <td className="py-3 pr-4">
-                    <span className="inline-flex rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium text-gray-300">
+                    <span className="inline-flex rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium text-content">
                       {templateLabel(s.template)}
                     </span>
                   </td>
-                  <td className="py-3 pr-4 text-xs text-gray-400 font-mono">
+                  <td className="py-3 pr-4 text-xs text-content-secondary font-mono">
                     {cronToHuman(s.schedule)}
                   </td>
                   <td className="py-3 pr-4">
@@ -321,17 +321,17 @@ export function ReportScheduleManager() {
                       />
                     </button>
                   </td>
-                  <td className="py-3 pr-4 text-xs text-gray-500 tabular-nums">
+                  <td className="py-3 pr-4 text-xs text-content-muted tabular-nums">
                     {formatDateTime(s.last_run_at)}
                   </td>
-                  <td className="py-3 pr-4 text-xs text-gray-500 tabular-nums">
+                  <td className="py-3 pr-4 text-xs text-content-muted tabular-nums">
                     {formatDateTime(s.next_run_at)}
                   </td>
                   <td className="py-3">
                     <div className="flex items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100">
                       <button
                         onClick={() => handleEdit(s)}
-                        className="rounded px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-gray-200"
+                        className="rounded px-2 py-1 text-xs text-content-secondary transition-colors hover:bg-white/[0.04] hover:text-content"
                         title="Edit schedule"
                       >
                         Edit
@@ -347,7 +347,7 @@ export function ReportScheduleManager() {
                           </button>
                           <button
                             onClick={() => setConfirmDeleteId(null)}
-                            className="rounded px-2 py-1 text-xs text-gray-500 transition-colors hover:bg-white/[0.04]"
+                            className="rounded px-2 py-1 text-xs text-content-muted transition-colors hover:bg-white/[0.04]"
                           >
                             Cancel
                           </button>
@@ -355,7 +355,7 @@ export function ReportScheduleManager() {
                       ) : (
                         <button
                           onClick={() => setConfirmDeleteId(s.id)}
-                          className="rounded px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-red-400"
+                          className="rounded px-2 py-1 text-xs text-content-secondary transition-colors hover:bg-white/[0.04] hover:text-red-400"
                           title="Delete schedule"
                         >
                           Delete

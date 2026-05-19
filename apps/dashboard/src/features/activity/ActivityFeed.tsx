@@ -12,10 +12,10 @@ const CATEGORY_CONFIG: Record<string, { border: string; badge: string; icon: str
   economic:           { border: 'border-l-yellow-500',  badge: 'bg-yellow-500/15 text-yellow-400 ring-yellow-500/20', icon: 'chart' },
   military:           { border: 'border-l-emerald-500', badge: 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/20', icon: 'shield' },
   immigration:        { border: 'border-l-violet-500',  badge: 'bg-violet-500/15 text-violet-400 ring-violet-500/20', icon: 'globe' },
-  other:              { border: 'border-l-gray-600',    badge: 'bg-gray-700/40 text-gray-400 ring-gray-600/20',     icon: 'dot' },
+  other:              { border: 'border-l-gray-600',    badge: 'bg-gray-700/40 text-content-secondary ring-gray-600/20',     icon: 'dot' },
 }
 
-const DEFAULT_CATEGORY = { border: 'border-l-gray-600', badge: 'bg-gray-700/40 text-gray-400 ring-gray-600/20', icon: 'dot' }
+const DEFAULT_CATEGORY = { border: 'border-l-gray-600', badge: 'bg-gray-700/40 text-content-secondary ring-gray-600/20', icon: 'dot' }
 
 const THREAT_BADGE: Record<string, string> = {
   actionable: 'bg-red-500/20 text-red-300 ring-red-500/30',
@@ -27,7 +27,7 @@ const THREAT_BADGE: Record<string, string> = {
 
 const EMOTION_ICON: Record<string, string> = {
   anger: 'text-red-400', outrage: 'text-red-300', fear: 'text-amber-400',
-  hope: 'text-emerald-400', pride: 'text-blue-400', neutral: 'text-gray-500',
+  hope: 'text-emerald-400', pride: 'text-blue-400', neutral: 'text-content-muted',
 }
 
 function timeAgo(iso: string): string {
@@ -54,7 +54,7 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
   const geoFiltered = geoArr.filter((s: string) => s && s !== 'unknown')
   const geo = geoFiltered.length > 0 ? geoFiltered.join(', ') : null
   const emotion = item.emotional_valence ?? 'neutral'
-  const emotionCls = EMOTION_ICON[emotion] ?? 'text-gray-500'
+  const emotionCls = EMOTION_ICON[emotion] ?? 'text-content-muted'
   const threatCls = item.threat_level ? THREAT_BADGE[item.threat_level] : ''
   const age = item.author_age_range && item.author_age_range !== 'unknown' ? item.author_age_range : null
   const gender = item.author_gender_signals && item.author_gender_signals !== 'unknown' ? item.author_gender_signals : null
@@ -134,13 +134,13 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
         )}
 
         {age && (
-          <span className="rounded bg-gray-700/50 px-1.5 py-0.5 text-[10px] text-gray-400">
+          <span className="rounded bg-gray-700/50 px-1.5 py-0.5 text-[10px] text-content-secondary">
             {label(age)}
           </span>
         )}
 
         {gender && gender !== 'ambiguous' && (
-          <span className="rounded bg-gray-700/50 px-1.5 py-0.5 text-[10px] text-gray-400">
+          <span className="rounded bg-gray-700/50 px-1.5 py-0.5 text-[10px] text-content-secondary">
             {label(gender)}
           </span>
         )}

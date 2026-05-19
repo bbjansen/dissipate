@@ -58,13 +58,13 @@ function ChartTooltip({ active, payload }: CustomTooltipProps) {
   if (!active || !payload?.length) return null
   const point = payload[0].payload
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 text-xs shadow-xl">
-      <p className="mb-2 text-xs font-semibold text-gray-400">{point.date}</p>
+    <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 text-xs shadow-xl">
+      <p className="mb-2 text-xs font-semibold text-content-secondary">{point.date}</p>
       {point.automation_score != null && (
         <div className="flex items-center justify-between gap-4 text-xs">
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-500" />
-            <span className="text-gray-400">Automation</span>
+            <span className="text-content-secondary">Automation</span>
           </span>
           <span className="font-mono tabular-nums font-semibold text-red-400">
             {point.automation_score.toFixed(3)}
@@ -75,7 +75,7 @@ function ChartTooltip({ active, payload }: CustomTooltipProps) {
         <div className="flex items-center justify-between gap-4 text-xs">
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-cyan-500" />
-            <span className="text-gray-400">Coordination</span>
+            <span className="text-content-secondary">Coordination</span>
           </span>
           <span className="font-mono tabular-nums font-semibold text-cyan-400">
             {point.coordination_score.toFixed(3)}
@@ -83,15 +83,15 @@ function ChartTooltip({ active, payload }: CustomTooltipProps) {
         </div>
       )}
       {point.obsCategory && (
-        <div className="mt-1 flex items-center gap-1.5 border-t border-gray-700 pt-1 text-xs">
+        <div className="mt-1 flex items-center gap-1.5 border-t border-border pt-1 text-xs">
           <span
             className="inline-block h-1.5 w-1.5 rounded-full"
             style={{ backgroundColor: CATEGORY_COLORS[point.obsCategory] ?? '#6b7280' }}
           />
-          <span className="text-gray-400">
+          <span className="text-content-secondary">
             {point.obsType?.replace(/_/g, ' ') ?? 'Observation'}
           </span>
-          <span className="text-gray-600">
+          <span className="text-content-muted">
             {point.obsCategory.replace(/_/g, ' ')}
           </span>
         </div>
@@ -184,7 +184,7 @@ export function AccountRiskTimeline({ accountId }: Props) {
         <p className="text-xs text-red-400">Failed to load risk timeline data.</p>
         <button
           onClick={() => refetch()}
-          className="mt-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+          className="mt-2 rounded-lg border border-border bg-gray-800 px-3 py-1 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
         >
           Retry
         </button>
@@ -194,7 +194,7 @@ export function AccountRiskTimeline({ accountId }: Props) {
 
   if (chartData.length === 0) {
     return (
-      <p className="py-8 text-center text-xs text-gray-600">
+      <p className="py-8 text-center text-xs text-content-muted">
         No risk timeline data for this account.
       </p>
     )
@@ -202,7 +202,7 @@ export function AccountRiskTimeline({ accountId }: Props) {
 
   return (
     <div className="rounded-lg bg-white/[0.02] p-4">
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-content-secondary">
         Risk Timeline
       </h3>
       <ResponsiveContainer width="100%" height={200}>
@@ -236,7 +236,7 @@ export function AccountRiskTimeline({ accountId }: Props) {
             iconType="circle"
             iconSize={8}
             formatter={(value: string) => (
-              <span className="text-gray-400">{value}</span>
+              <span className="text-content-secondary">{value}</span>
             )}
           />
           <Area
@@ -270,9 +270,9 @@ export function AccountRiskTimeline({ accountId }: Props) {
         </ComposedChart>
       </ResponsiveContainer>
       {/* Category legend */}
-      <div className="mt-2 flex flex-wrap gap-2 border-t border-gray-800 pt-2">
+      <div className="mt-2 flex flex-wrap gap-2 border-t border-border pt-2">
         {Object.entries(CATEGORY_COLORS).map(([cat, color]) => (
-          <span key={cat} className="flex items-center gap-1 text-[9px] text-gray-500">
+          <span key={cat} className="flex items-center gap-1 text-[9px] text-content-muted">
             <span
               className="inline-block h-1.5 w-1.5 rounded-full"
               style={{ backgroundColor: color }}

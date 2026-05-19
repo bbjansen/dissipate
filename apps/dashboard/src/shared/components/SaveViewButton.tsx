@@ -79,7 +79,7 @@ export function SaveViewButton({ page, getFilters }: Props) {
             ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400'
             : open
               ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-300'
-              : 'border-gray-700 bg-gray-800/60 text-gray-400 hover:border-gray-600 hover:text-gray-200'
+              : 'border-border bg-gray-800/60 text-content-secondary hover:border-gray-600 hover:text-content'
         }`}
       >
         {justSaved ? (
@@ -95,10 +95,10 @@ export function SaveViewButton({ page, getFilters }: Props) {
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-30 mt-2 w-72 rounded-lg border border-gray-700 bg-gray-900 p-3 shadow-xl shadow-black/40 animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className="absolute left-0 top-full z-30 mt-2 w-72 rounded-lg border border-border bg-surface-secondary p-3 shadow-xl shadow-black/40 animate-in fade-in slide-in-from-top-1 duration-150">
           <div className="space-y-2.5">
             <div>
-              <label htmlFor="save-view-name" className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-gray-500">
+              <label htmlFor="save-view-name" className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-content-muted">
                 Name
               </label>
               <input
@@ -109,11 +109,11 @@ export function SaveViewButton({ page, getFilters }: Props) {
                 onChange={e => setName(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="My investigation..."
-                className="w-full rounded-md border border-gray-700 bg-gray-800 px-2.5 py-1.5 text-xs text-gray-200 placeholder-gray-500 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+                className="w-full rounded-md border border-border bg-gray-800 px-2.5 py-1.5 text-xs text-content placeholder-content-muted transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
               />
             </div>
             <div>
-              <label htmlFor="save-view-desc" className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-gray-500">
+              <label htmlFor="save-view-desc" className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-content-muted">
                 Description (optional)
               </label>
               <input
@@ -123,7 +123,7 @@ export function SaveViewButton({ page, getFilters }: Props) {
                 onChange={e => setDescription(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="What this view tracks..."
-                className="w-full rounded-md border border-gray-700 bg-gray-800 px-2.5 py-1.5 text-xs text-gray-200 placeholder-gray-500 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+                className="w-full rounded-md border border-border bg-gray-800 px-2.5 py-1.5 text-xs text-content placeholder-content-muted transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
               />
             </div>
             <button

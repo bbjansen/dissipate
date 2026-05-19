@@ -8,8 +8,8 @@ export function QuorumCounter({ votes, requiredQuorum }: Props) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-xs">
-        <span className="text-gray-400">Guardian votes</span>
-        <span className="font-mono text-gray-200">{vote_count} / {requiredQuorum}</span>
+        <span className="text-content-secondary">Guardian votes</span>
+        <span className="font-mono text-content">{vote_count} / {requiredQuorum}</span>
       </div>
       <div
         role="progressbar"
@@ -23,7 +23,7 @@ export function QuorumCounter({ votes, requiredQuorum }: Props) {
           style={{ width: `${progress_pct}%` }}
         />
       </div>
-      <div className="flex items-center justify-between text-xs text-gray-400">
+      <div className="flex items-center justify-between text-xs text-content-secondary">
         <span>Weighted score: {(weighted_vote * 100).toFixed(0)}% (threshold 66%)</span>
         {quorum_met && <span className="font-semibold text-green-400">Quorum met</span>}
       </div>

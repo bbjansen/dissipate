@@ -79,13 +79,13 @@ function SectionCard({
     <div className="rounded-xl bg-white/[0.02] p-6">
       <div className="mb-5 flex items-center justify-between">
         <div>
-          <h2 className="text-xs font-semibold text-gray-200">{title}</h2>
-          <p className="mt-0.5 text-xs text-gray-500">{description}</p>
+          <h2 className="text-xs font-semibold text-content">{title}</h2>
+          <p className="mt-0.5 text-xs text-content-muted">{description}</p>
         </div>
         <button
           onClick={onSave}
           disabled={saving}
-          className="flex items-center gap-1.5 text-xs bg-cyan-600/80 hover:bg-cyan-500/80 text-gray-200 rounded-lg px-3 py-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex items-center gap-1.5 text-xs bg-cyan-600/80 hover:bg-cyan-500/80 text-content rounded-lg px-3 py-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
         >
           {saving ? (
             <svg className="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -116,7 +116,7 @@ function Toggle({
 }) {
   return (
     <label className="flex cursor-pointer items-center justify-between">
-      <span className="text-xs text-gray-300">{label}</span>
+      <span className="text-xs text-content">{label}</span>
       <button
         type="button"
         role="switch"
@@ -153,7 +153,7 @@ function NumberField({
 }) {
   return (
     <label className="flex items-center justify-between gap-4">
-      <span className="text-xs text-gray-300">{label}</span>
+      <span className="text-xs text-content">{label}</span>
       <input
         type="number"
         value={value}
@@ -161,7 +161,7 @@ function NumberField({
         max={max}
         step={step}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-28 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-right text-xs font-mono tabular-nums text-gray-200 outline-none transition-colors focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/25"
+        className="w-28 rounded-lg border border-border bg-gray-800 px-3 py-1.5 text-right text-xs font-mono tabular-nums text-content outline-none transition-colors focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/25"
       />
     </label>
   )
@@ -178,12 +178,12 @@ function TextField({
 }) {
   return (
     <label className="flex items-center justify-between gap-4">
-      <span className="shrink-0 text-xs text-gray-300">{label}</span>
+      <span className="shrink-0 text-xs text-content">{label}</span>
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-64 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 outline-none transition-colors focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/25"
+        className="w-64 rounded-lg border border-border bg-gray-800 px-3 py-1.5 text-xs text-content outline-none transition-colors focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/25"
       />
     </label>
   )
@@ -202,11 +202,11 @@ function SelectField({
 }) {
   return (
     <label className="flex items-center justify-between gap-4">
-      <span className="text-xs text-gray-300">{label}</span>
+      <span className="text-xs text-content">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-28 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 outline-none transition-colors focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/25"
+        className="w-28 rounded-lg border border-border bg-gray-800 px-3 py-1.5 text-xs text-content outline-none transition-colors focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/25"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -232,13 +232,13 @@ function ProviderCard({
   const displayName = name.charAt(0).toUpperCase() + name.slice(1)
 
   return (
-    <div className="rounded-lg border border-gray-700/60 bg-gray-800/40 p-4 space-y-3">
+    <div className="rounded-lg border border-border/60 bg-gray-800/40 p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div
             className={`h-2 w-2 rounded-full ${config.enabled ? 'bg-green-400' : 'bg-gray-600'}`}
           />
-          <span className="text-xs font-medium text-gray-200">{displayName}</span>
+          <span className="text-xs font-medium text-content">{displayName}</span>
         </div>
         <Toggle
           label=""
@@ -359,8 +359,8 @@ function LlmProvidersSection({
       </div>
 
       {/* Rate limits */}
-      <div className="border-t border-gray-800 pt-4">
-        <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-gray-500">
+      <div className="border-t border-border pt-4">
+        <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-content-muted">
           Rate Limits
         </h3>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -400,8 +400,8 @@ function LlmProvidersSection({
       </div>
 
       {/* Slot allocation */}
-      <div className="border-t border-gray-800 pt-4">
-        <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-gray-500">
+      <div className="border-t border-border pt-4">
+        <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-content-muted">
           Slot Allocation
         </h3>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -602,13 +602,13 @@ function SystemStatusSection({
   return (
     <div className="rounded-xl bg-white/[0.02] p-6">
       <div className="mb-5">
-        <h2 className="text-xs font-semibold text-gray-200">System Status</h2>
-        <p className="mt-0.5 text-xs text-gray-500">Live overview of proxy connections, enrichment pipeline, and database</p>
+        <h2 className="text-xs font-semibold text-content">System Status</h2>
+        <p className="mt-0.5 text-xs text-content-muted">Live overview of proxy connections, enrichment pipeline, and database</p>
       </div>
 
       {/* Provider connection status */}
       <div className="mb-4">
-        <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-gray-500">
+        <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-content-muted">
           LLM Provider Connections
         </h3>
         <div className="flex flex-wrap gap-3">
@@ -618,13 +618,13 @@ function SystemStatusSection({
             return (
               <div
                 key={name}
-                className="flex items-center gap-2 rounded-lg border border-gray-700/60 bg-gray-800/40 px-3 py-2"
+                className="flex items-center gap-2 rounded-lg border border-border/60 bg-gray-800/40 px-3 py-2"
               >
                 <div
                   className={`h-2 w-2 rounded-full ${p.enabled ? 'bg-green-400 shadow-[0_0_6px_rgba(74,222,128,0.4)]' : 'bg-gray-600'}`}
                 />
-                <span className="text-xs text-gray-200">{displayName}</span>
-                <span className={`text-[10px] uppercase tracking-wider ${p.enabled ? 'text-green-400' : 'text-gray-500'}`}>
+                <span className="text-xs text-content">{displayName}</span>
+                <span className={`text-[10px] uppercase tracking-wider ${p.enabled ? 'text-green-400' : 'text-content-muted'}`}>
                   {p.enabled ? 'Connected' : 'Disabled'}
                 </span>
               </div>
@@ -635,27 +635,27 @@ function SystemStatusSection({
 
       {/* Stats grid */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-gray-700/60 bg-gray-800/40 px-4 py-3">
-          <span className="text-[10px] uppercase tracking-widest text-gray-500">Enrichment Rate</span>
-          <div className="mt-1 font-mono text-xs tabular-nums text-gray-200">
+        <div className="rounded-lg border border-border/60 bg-gray-800/40 px-4 py-3">
+          <span className="text-[10px] uppercase tracking-widest text-content-muted">Enrichment Rate</span>
+          <div className="mt-1 font-mono text-xs tabular-nums text-content">
             {statsLoading ? '...' : enrichmentRate}
           </div>
         </div>
-        <div className="rounded-lg border border-gray-700/60 bg-gray-800/40 px-4 py-3">
-          <span className="text-[10px] uppercase tracking-widest text-gray-500">Observations</span>
-          <div className="mt-1 font-mono text-xs tabular-nums text-gray-200">
+        <div className="rounded-lg border border-border/60 bg-gray-800/40 px-4 py-3">
+          <span className="text-[10px] uppercase tracking-widest text-content-muted">Observations</span>
+          <div className="mt-1 font-mono text-xs tabular-nums text-content">
             {statsLoading ? '...' : stats?.observations.toLocaleString() ?? '--'}
           </div>
         </div>
-        <div className="rounded-lg border border-gray-700/60 bg-gray-800/40 px-4 py-3">
-          <span className="text-[10px] uppercase tracking-widest text-gray-500">Entities</span>
-          <div className="mt-1 font-mono text-xs tabular-nums text-gray-200">
+        <div className="rounded-lg border border-border/60 bg-gray-800/40 px-4 py-3">
+          <span className="text-[10px] uppercase tracking-widest text-content-muted">Entities</span>
+          <div className="mt-1 font-mono text-xs tabular-nums text-content">
             {statsLoading ? '...' : (stats?.entities ?? 0).toLocaleString()}
           </div>
         </div>
-        <div className="rounded-lg border border-gray-700/60 bg-gray-800/40 px-4 py-3">
-          <span className="text-[10px] uppercase tracking-widest text-gray-500">Open Campaigns</span>
-          <div className="mt-1 font-mono text-xs tabular-nums text-gray-200">
+        <div className="rounded-lg border border-border/60 bg-gray-800/40 px-4 py-3">
+          <span className="text-[10px] uppercase tracking-widest text-content-muted">Open Campaigns</span>
+          <div className="mt-1 font-mono text-xs tabular-nums text-content">
             {statsLoading ? '...' : stats?.open_campaigns.toLocaleString() ?? '--'}
           </div>
         </div>
@@ -685,8 +685,8 @@ function ApiKeysSection({
   return (
     <div className="rounded-xl bg-white/[0.02] p-6">
       <div className="mb-5">
-        <h2 className="text-xs font-semibold text-gray-200">API Keys</h2>
-        <p className="mt-0.5 text-xs text-gray-500">Configured API keys for external service providers</p>
+        <h2 className="text-xs font-semibold text-content">API Keys</h2>
+        <p className="mt-0.5 text-xs text-content-muted">Configured API keys for external service providers</p>
       </div>
       <div className="space-y-2">
         {keyConfigs.map(({ key, label }) => {
@@ -695,15 +695,15 @@ function ApiKeysSection({
           return (
             <div
               key={key}
-              className="flex items-center justify-between rounded-lg border border-gray-700/60 bg-gray-800/40 px-4 py-2.5"
+              className="flex items-center justify-between rounded-lg border border-border/60 bg-gray-800/40 px-4 py-2.5"
             >
               <div className="flex items-center gap-2">
                 <div
                   className={`h-2 w-2 rounded-full ${configured ? 'bg-green-400 shadow-[0_0_6px_rgba(74,222,128,0.4)]' : 'bg-gray-600'}`}
                 />
-                <span className="text-xs text-gray-200">{label}</span>
+                <span className="text-xs text-content">{label}</span>
               </div>
-              <span className="font-mono text-xs text-gray-400">
+              <span className="font-mono text-xs text-content-secondary">
                 {configured ? masked : 'Not configured'}
               </span>
             </div>
@@ -748,7 +748,7 @@ export default function SettingsPage() {
           <p className="text-xs text-red-400">Failed to load configuration.</p>
           <button
             onClick={() => refetch()}
-            className="mt-3 rounded-lg border border-gray-700 bg-gray-800 px-4 py-2 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700"
+            className="mt-3 rounded-lg border border-border bg-gray-800 px-4 py-2 text-xs text-content transition-colors hover:border-gray-600 hover:bg-gray-700"
           >
             Retry
           </button>

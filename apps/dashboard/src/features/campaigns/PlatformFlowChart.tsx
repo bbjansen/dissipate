@@ -213,8 +213,8 @@ export function PlatformFlowChart({ graphData }: Props) {
         className="space-y-3"
       >
         <div className="flex h-32 flex-col items-center justify-center text-center">
-          <p className="text-xs text-gray-500">No cross-platform edges</p>
-          <p className="mt-1 text-xs text-gray-600">
+          <p className="text-xs text-content-muted">No cross-platform edges</p>
+          <p className="mt-1 text-xs text-content-muted">
             All coordination occurs within single platforms
           </p>
         </div>
@@ -235,7 +235,7 @@ export function PlatformFlowChart({ graphData }: Props) {
       className="space-y-3"
     >
       <div className="flex items-center justify-end">
-        <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-gray-400">
+        <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-content-secondary">
           {totalCrossEdges} cross-platform edges
         </span>
       </div>
@@ -333,14 +333,14 @@ export function PlatformFlowChart({ graphData }: Props) {
           >
             {hoveredLink.platformA}
           </span>
-          <span className="mx-2 text-gray-500">&harr;</span>
+          <span className="mx-2 text-content-muted">&harr;</span>
           <span
             className="font-semibold capitalize"
             style={{ color: getPlatformColor(hoveredLink.platformB) }}
           >
             {hoveredLink.platformB}
           </span>
-          <span className="mx-2 text-gray-600">|</span>
+          <span className="mx-2 text-content-muted">|</span>
           <span className="font-semibold text-cyan-400">
             {hoveredLink.edgeCount} coordination edges
           </span>
@@ -355,8 +355,8 @@ export function PlatformFlowChart({ graphData }: Props) {
           >
             {hoveredArc}
           </span>
-          <span className="mx-2 text-gray-600">|</span>
-          <span className="text-gray-300">
+          <span className="mx-2 text-content-muted">|</span>
+          <span className="text-content">
             {arcs.find((a) => a.platform === hoveredArc)?.edgeCount ?? 0} cross-platform edges
           </span>
         </div>
