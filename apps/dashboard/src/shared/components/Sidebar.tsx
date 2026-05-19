@@ -7,6 +7,7 @@ import { ConnectionStatusIndicator } from './ConnectionStatusIndicator'
 import { ActivityPulse } from './ActivityPulse'
 import { useOverviewStats } from '@/features/home/hooks/useStats'
 import { useSavedViews } from '@/shared/hooks/useSavedViews.hook'
+import { ThemeSwitcher } from './ThemeSwitcher'
 
 const NAV_ITEMS = [
   { href: '/', label: 'Overview', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1', badgeKey: 'observations' as const },
@@ -226,8 +227,14 @@ export function Sidebar() {
         )}
       </div>
 
+      {/* Theme Switcher */}
+      <div className="mt-auto border-t border-gray-800/50 px-4 pt-3 pb-1 flex items-center justify-between">
+        <span className="text-[10px] font-semibold tracking-widest text-gray-600 uppercase">Theme</span>
+        <ThemeSwitcher />
+      </div>
+
       {/* Bottom Section: Live Stats Summary */}
-      <div className="mt-auto border-t border-gray-800/50 px-4 py-4">
+      <div className="border-t border-gray-800/50 px-4 py-4">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-medium tracking-widest text-gray-600 uppercase">Ingest Rate</span>
