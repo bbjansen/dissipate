@@ -73,7 +73,7 @@ export function TopSuspiciousAccounts() {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+      <div>
         {panelHeader}
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
@@ -86,7 +86,7 @@ export function TopSuspiciousAccounts() {
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+      <div>
         {panelHeader}
         <p className="text-xs text-red-400 font-mono">
           OFFLINE -- Failed to load accounts
@@ -98,7 +98,7 @@ export function TopSuspiciousAccounts() {
   const accounts = data ?? []
 
   return (
-    <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+    <div>
       {panelHeader}
       {accounts.length === 0 ? (
         <p className="text-xs text-gray-600 font-mono">No accounts flagged</p>

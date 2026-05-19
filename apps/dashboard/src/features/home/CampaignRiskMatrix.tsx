@@ -116,7 +116,7 @@ export function CampaignRiskMatrix() {
   const totalCampaigns = campaigns?.length ?? 0
 
   return (
-    <section aria-label="Campaign risk matrix" className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+    <section aria-label="Campaign risk matrix">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="flex h-6 w-6 items-center justify-center rounded-md bg-red-500/15">

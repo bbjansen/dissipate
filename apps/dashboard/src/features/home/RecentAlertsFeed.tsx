@@ -90,7 +90,7 @@ export function RecentAlertsFeed() {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+      <div>
         {panelHeader}
         <div className="space-y-1.5">
           {Array.from({ length: 5 }).map((_, i) => (
@@ -103,7 +103,7 @@ export function RecentAlertsFeed() {
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+      <div>
         {panelHeader}
         <p className="text-xs text-red-400 font-mono">
           OFFLINE -- Failed to load alerts
@@ -115,7 +115,7 @@ export function RecentAlertsFeed() {
   const alerts = data ?? []
 
   return (
-    <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+    <div>
       {panelHeader}
       {alerts.length === 0 ? (
         <div className="flex items-center justify-center py-8">

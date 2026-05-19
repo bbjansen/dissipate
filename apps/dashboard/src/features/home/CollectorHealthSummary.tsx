@@ -132,7 +132,7 @@ function SingleCollectorCard({
   }, [])
 
   return (
-    <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-3">
+    <div className="">
       <div className="flex items-center justify-between">
         {panelHeader}
         <span
@@ -191,7 +191,7 @@ function AnimatedTierCards({
   }, [])
 
   return (
-    <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+    <div className="">
       <div className="flex items-center justify-between">
         {panelHeader}
         <span className="font-mono text-xs text-gray-500">
@@ -270,7 +270,7 @@ export function CollectorHealthSummary() {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+      <div className="">
         {panelHeader}
         <div className="mt-3 h-2 animate-pulse rounded-full bg-gray-800/50" />
       </div>
@@ -279,7 +279,7 @@ export function CollectorHealthSummary() {
 
   if (isError || !data) {
     return (
-      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+      <div className="">
         {panelHeader}
         <p className="mt-2 text-xs text-red-400 font-mono">
           OFFLINE -- Failed to load collector data

@@ -197,7 +197,7 @@ export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props
       </button>
 
       {open && (
-        <div className="absolute left-0 bottom-full z-50 mb-2 w-72 rounded-lg border border-gray-700 bg-gray-900 shadow-xl shadow-black/40 animate-in fade-in slide-in-from-bottom-1 duration-150">
+        <div className="absolute right-0 top-full z-[60] mt-2 w-72 rounded-lg border border-gray-700 bg-gray-900 shadow-xl shadow-black/40">
           {/* Input view for create/rename */}
           {(view === 'new' || view === 'rename') && (
             <div className="border-b border-gray-800 p-3">

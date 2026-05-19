@@ -82,6 +82,32 @@ export interface CollectorHealthBucket {
   avg_trust_score: number
 }
 
+export interface ActivityFeedItem {
+  observation_id: string
+  narrative_category: string
+  emotional_valence: string | null
+  manipulation_tactics: string[] | null
+  threat_actor_type: string | null
+  threat_level: string | null
+  geographic_signals: string[] | null
+  subculture_indicators: string[] | null
+  key_claims: string[] | null
+  extracted_entities: Record<string, unknown>[] | null
+  llm_provider: string | null
+  llm_enriched_at: string
+  author_age_range: string | null
+  author_gender_signals: string | null
+}
+
+export function useActivityFeed() {
+  return useQuery<ActivityFeedItem[]>({
+    queryKey: ['stats', 'activity-feed'],
+    queryFn: () => apiClient<ActivityFeedItem[]>('/stats/activity-feed'),
+    refetchInterval: 10_000,
+    staleTime: 5_000,
+  })
+}
+
 export function useCollectorHealth() {
   return useQuery<CollectorHealthBucket[]>({
     queryKey: ['stats', 'collector-health'],

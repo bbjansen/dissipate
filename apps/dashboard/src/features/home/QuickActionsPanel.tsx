@@ -58,7 +58,7 @@ export function QuickActionsPanel() {
   const { data, isLoading } = useOverviewStats()
 
   return (
-    <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+    <div>
       <div className="mb-3">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
           Quick Actions

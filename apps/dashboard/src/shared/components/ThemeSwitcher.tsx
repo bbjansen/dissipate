@@ -58,7 +58,7 @@ export function ThemeSwitcher() {
       </button>
 
       {open && (
-        <div className="absolute bottom-full left-0 mb-2 w-52 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-1.5 shadow-xl z-50">
+        <div className="absolute bottom-full left-0 mb-2 w-52 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-1.5 shadow-xl z-[60]">
           <div className="px-2 py-1.5 mb-1">
             <span className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Theme</span>
           </div>

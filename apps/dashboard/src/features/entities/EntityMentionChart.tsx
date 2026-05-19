@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import {
   BarChart,
   Bar,
@@ -28,11 +29,51 @@ function truncateLabel(label: string | null | undefined, maxLen = 22): string {
   return label.slice(0, maxLen - 1) + '\u2026'
 }
 
+interface ClickableTickProps {
+  x: number
+  y: number
+  payload: { value: string; index: number }
+  chartData: ChartDatum[]
+  onClickEntity: (id: string) => void
+}
+
+function ClickableYTick({ x, y, payload, chartData, onClickEntity }: ClickableTickProps) {
+  const entry = chartData[payload.index]
+  if (!entry) return null
+
+  return (
+    <g>
+      <text
+        x={x}
+        y={y}
+        dy={4}
+        textAnchor="end"
+        fill="#d1d5db"
+        fontSize={11}
+        fontFamily="JetBrains Mono, Menlo, monospace"
+        style={{ cursor: 'pointer' }}
+        onClick={() => onClickEntity(entry.id)}
+        onMouseEnter={(e) => {
+          ;(e.target as SVGTextElement).setAttribute('fill', entry.color)
+          ;(e.target as SVGTextElement).style.textDecoration = 'underline'
+        }}
+        onMouseLeave={(e) => {
+          ;(e.target as SVGTextElement).setAttribute('fill', '#d1d5db')
+          ;(e.target as SVGTextElement).style.textDecoration = 'none'
+        }}
+      >
+        {payload.value}
+      </text>
+    </g>
+  )
+}
+
 interface Props {
   coOccurrences: CoOccurrence[]
 }
 
 interface ChartDatum {
+  id: string
   name: string
   fullName: string
   count: number
@@ -41,11 +82,13 @@ interface ChartDatum {
 }
 
 export function EntityMentionChart({ coOccurrences }: Props) {
+  const router = useRouter()
   const sorted = [...coOccurrences]
     .sort((a, b) => b.co_occurrence_count - a.co_occurrence_count)
     .slice(0, 15)
 
   const chartData: ChartDatum[] = sorted.map((c) => ({
+    id: c.entity_id,
     name: truncateLabel(c.name ?? c.entity_name),
     fullName: c.name ?? c.entity_name ?? '--',
     count: c.co_occurrence_count,
@@ -102,7 +145,13 @@ export function EntityMentionChart({ coOccurrences }: Props) {
               type="category"
               dataKey="name"
               width={140}
-              tick={{ fill: '#d1d5db', fontSize: 11, fontFamily: 'JetBrains Mono, Menlo, monospace' }}
+              tick={(props: any) => (
+                <ClickableYTick
+                  {...props}
+                  chartData={chartData}
+                  onClickEntity={(id) => router.push(`/entities/${encodeURIComponent(id)}`)}
+                />
+              )}
               axisLine={false}
               tickLine={false}
             />
@@ -124,7 +173,18 @@ export function EntityMentionChart({ coOccurrences }: Props) {
               }}
               labelFormatter={() => ''}
             />
-            <Bar dataKey="count" radius={[0, 4, 4, 0]} barSize={20}>
+            <Bar
+              dataKey="count"
+              radius={[0, 4, 4, 0]}
+              barSize={20}
+              cursor="pointer"
+              onClick={(data: any) => {
+                const entry = (data?.payload ?? data) as ChartDatum | undefined
+                if (entry?.id) {
+                  router.push(`/entities/${encodeURIComponent(entry.id)}`)
+                }
+              }}
+            >
               {chartData.map((entry, idx) => (
                 <Cell key={idx} fill={entry.color} fillOpacity={0.85} />
               ))}

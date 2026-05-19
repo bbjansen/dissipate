@@ -109,16 +109,16 @@ export function ThroughputSparkline() {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+      <div className="flex h-full flex-col">
         {panelHeader}
-        <div className="h-52 animate-pulse rounded bg-gray-800/50" />
+        <div className="min-h-0 flex-1 animate-pulse rounded bg-gray-800/50" />
       </div>
     )
   }
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+      <div className="flex h-full flex-col">
         {panelHeader}
         <p className="text-xs text-red-400 font-mono">OFFLINE -- Failed to load throughput data</p>
       </div>
@@ -126,10 +126,10 @@ export function ThroughputSparkline() {
   }
 
   return (
-    <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+    <div className="flex h-full flex-col">
       {panelHeader}
       {limitedData && (
-        <div className="mb-2 flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 border border-amber-500/20">
+        <div className="mb-2 flex shrink-0 items-center gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 border border-amber-500/20">
           <svg className="h-3.5 w-3.5 text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126z" />
           </svg>
@@ -138,7 +138,8 @@ export function ThroughputSparkline() {
           </span>
         </div>
       )}
-      <ResponsiveContainer width="100%" height={300}>
+      <div className="min-h-0 flex-1">
+        <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={chartData}
           margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
@@ -211,7 +212,8 @@ export function ThroughputSparkline() {
             animationEasing="ease-out"
           />
         </AreaChart>
-      </ResponsiveContainer>
+        </ResponsiveContainer>
+      </div>
     </div>
   )
 }

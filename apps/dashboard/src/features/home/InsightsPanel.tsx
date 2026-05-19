@@ -173,7 +173,7 @@ export function InsightsPanel() {
   }, [campaigns, topAccounts, stats])
 
   return (
-    <section aria-label="Automated insights" className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+    <section aria-label="Automated insights">
       <div className="mb-3 flex items-center gap-2">
         <div className="flex h-6 w-6 items-center justify-center rounded-md bg-cyan-500/15">
           <svg className="h-3.5 w-3.5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

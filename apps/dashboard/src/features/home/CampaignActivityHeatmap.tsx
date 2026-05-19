@@ -179,7 +179,7 @@ export function CampaignActivityHeatmap() {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+      <div>
         {panelHeader}
         <div className="h-48 animate-pulse rounded bg-gray-800/50" />
       </div>
@@ -188,7 +188,7 @@ export function CampaignActivityHeatmap() {
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+      <div>
         {panelHeader}
         <p className="text-xs text-red-400 font-mono">
           OFFLINE -- Failed to load campaign activity
@@ -200,7 +200,7 @@ export function CampaignActivityHeatmap() {
   const hourLabels = [0, 3, 6, 9, 12, 15, 18, 21]
 
   return (
-    <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+    <div>
       {panelHeader}
       <div className="relative overflow-x-auto">
         {/* Hour labels across the top */}

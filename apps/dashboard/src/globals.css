@@ -1,3 +1,5 @@
+@import 'dockview-react/dist/styles/dockview.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -82,6 +84,157 @@
   --threat-high: #ef4444;
   --threat-medium: #eab308;
   --threat-low: #22c55e;
+}
+
+/* ─── Dockview custom theme ─── */
+
+.dockview-theme-dissipate {
+  --dv-background-color: #030712;
+  --dv-paneview-header-border-color: rgba(55, 65, 81, 0.4);
+  --dv-tabs-and-actions-container-background-color: #0f172a;
+  --dv-tabs-and-actions-container-height: 36px;
+  --dv-tabs-and-actions-container-font-size: 11px;
+  --dv-activegroup-visiblepanel-tab-background-color: #1e293b;
+  --dv-activegroup-hiddenpanel-tab-background-color: #0f172a;
+  --dv-activegroup-visiblepanel-tab-color: #e2e8f0;
+  --dv-activegroup-hiddenpanel-tab-color: #64748b;
+  --dv-inactivegroup-visiblepanel-tab-background-color: #1e293b;
+  --dv-inactivegroup-hiddenpanel-tab-background-color: #0f172a;
+  --dv-inactivegroup-visiblepanel-tab-color: #94a3b8;
+  --dv-inactivegroup-hiddenpanel-tab-color: #475569;
+  --dv-tab-divider-color: rgba(55, 65, 81, 0.3);
+  --dv-separator-border: rgba(55, 65, 81, 0.5);
+  --dv-drag-over-background-color: rgba(6, 182, 212, 0.08);
+  --dv-drag-over-border-color: rgba(6, 182, 212, 0.4);
+  --dv-sash-color: transparent;
+  --dv-sash-hover-color: rgba(6, 182, 212, 0.5);
+  --dv-icon-hover-background-color: rgba(148, 163, 184, 0.15);
+  --dv-floating-box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --dv-floating-border: 1px solid rgba(6, 182, 212, 0.2);
+  --dv-group-view-background-color: #030712;
+}
+
+/* Active tab accent underline */
+.dockview-theme-dissipate .tab.active-tab {
+  border-bottom: 2px solid var(--accent-primary, #06b6d4);
+}
+
+/* Sash resize handle — subtle on hover */
+.dockview-theme-dissipate .dv-resize-container > .dv-sash {
+  transition: background-color 150ms ease;
+}
+.dockview-theme-dissipate .dv-resize-container > .dv-sash:hover {
+  background-color: rgba(6, 182, 212, 0.3);
+}
+
+/* Panel content area */
+.dockview-theme-dissipate .dv-groupview-content {
+  background: #030712;
+}
+
+/* Watermark (empty state) */
+.dockview-theme-dissipate .dv-watermark {
+  background: #030712;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+}
+
+/* Theme-responsive dockview — adapt to design tokens */
+[data-theme="arctic"] .dockview-theme-dissipate {
+  --dv-background-color: #f8fafc;
+  --dv-tabs-and-actions-container-background-color: #e2e8f0;
+  --dv-activegroup-visiblepanel-tab-background-color: #ffffff;
+  --dv-activegroup-hiddenpanel-tab-background-color: #e2e8f0;
+  --dv-activegroup-visiblepanel-tab-color: #0f172a;
+  --dv-activegroup-hiddenpanel-tab-color: #94a3b8;
+  --dv-inactivegroup-visiblepanel-tab-background-color: #f1f5f9;
+  --dv-inactivegroup-hiddenpanel-tab-background-color: #e2e8f0;
+  --dv-inactivegroup-visiblepanel-tab-color: #334155;
+  --dv-inactivegroup-hiddenpanel-tab-color: #94a3b8;
+  --dv-separator-border: rgba(203, 213, 225, 0.8);
+  --dv-drag-over-background-color: rgba(6, 182, 212, 0.06);
+  --dv-sash-hover-color: rgba(6, 182, 212, 0.4);
+  --dv-group-view-background-color: #f8fafc;
+  --dv-floating-box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+}
+
+[data-theme="arctic"] .dockview-theme-dissipate .dv-groupview-content {
+  background: #f8fafc;
+}
+
+[data-theme="military"] .dockview-theme-dissipate {
+  --dv-background-color: #0a0f0a;
+  --dv-tabs-and-actions-container-background-color: #1a2e1a;
+  --dv-activegroup-visiblepanel-tab-background-color: #1f3a1f;
+  --dv-activegroup-hiddenpanel-tab-background-color: #1a2e1a;
+  --dv-activegroup-visiblepanel-tab-color: #d4edda;
+  --dv-activegroup-hiddenpanel-tab-color: #5a8a5e;
+  --dv-separator-border: rgba(34, 80, 34, 0.5);
+  --dv-drag-over-background-color: rgba(34, 197, 94, 0.08);
+  --dv-sash-hover-color: rgba(34, 197, 94, 0.4);
+  --dv-group-view-background-color: #0a0f0a;
+}
+
+[data-theme="corporate"] .dockview-theme-dissipate {
+  --dv-background-color: #0c1220;
+  --dv-tabs-and-actions-container-background-color: #1e293b;
+  --dv-activegroup-visiblepanel-tab-background-color: #334155;
+  --dv-activegroup-hiddenpanel-tab-background-color: #1e293b;
+  --dv-activegroup-visiblepanel-tab-color: #e2e8f0;
+  --dv-activegroup-hiddenpanel-tab-color: #64748b;
+  --dv-separator-border: rgba(71, 85, 105, 0.5);
+  --dv-drag-over-background-color: rgba(59, 130, 246, 0.08);
+  --dv-sash-hover-color: rgba(59, 130, 246, 0.4);
+  --dv-group-view-background-color: #0c1220;
+}
+
+/* ─── Custom scrollbar styling ─── */
+
+/* Webkit (Chrome, Safari, Edge) */
+.dockview-theme-dissipate ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.dockview-theme-dissipate ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dockview-theme-dissipate ::-webkit-scrollbar-thumb {
+  background: rgba(75, 85, 99, 0.4);
+  border-radius: 3px;
+}
+.dockview-theme-dissipate ::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 114, 128, 0.6);
+}
+
+/* Also apply to panel shells globally */
+.dockview-panel-shell::-webkit-scrollbar,
+[class*="overflow-auto"]::-webkit-scrollbar,
+[class*="overflow-y-auto"]::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+[class*="overflow-auto"]::-webkit-scrollbar-track,
+[class*="overflow-y-auto"]::-webkit-scrollbar-track {
+  background: transparent;
+}
+[class*="overflow-auto"]::-webkit-scrollbar-thumb,
+[class*="overflow-y-auto"]::-webkit-scrollbar-thumb {
+  background: rgba(75, 85, 99, 0.3);
+  border-radius: 3px;
+}
+[class*="overflow-auto"]::-webkit-scrollbar-thumb:hover,
+[class*="overflow-y-auto"]::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 114, 128, 0.5);
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(75, 85, 99, 0.4) transparent;
 }
 
 /* ─── react-grid-layout base styles ─── */

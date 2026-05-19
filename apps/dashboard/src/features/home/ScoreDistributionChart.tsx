@@ -112,16 +112,16 @@ export function ScoreDistributionChart() {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+      <div className="flex h-full flex-col">
         {panelHeader}
-        <div className="h-52 animate-pulse rounded bg-gray-800/50" />
+        <div className="min-h-0 flex-1 animate-pulse rounded bg-gray-800/50" />
       </div>
     )
   }
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+      <div className="flex h-full flex-col">
         {panelHeader}
         <p className="text-xs text-red-400 font-mono">OFFLINE -- Failed to load score distribution</p>
       </div>
@@ -129,13 +129,14 @@ export function ScoreDistributionChart() {
   }
 
   return (
-    <div className="rounded-lg border border-gray-800/60 bg-gray-900/80 p-4">
+    <div className="flex h-full flex-col">
       {panelHeader}
-      <ResponsiveContainer width="100%" height={220}>
-        <BarChart
-          data={data ?? []}
-          margin={{ top: 20, right: 4, bottom: 0, left: -8 }}
-        >
+      <div className="min-h-0 flex-1">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={data ?? []}
+            margin={{ top: 20, right: 4, bottom: 0, left: -8 }}
+          >
           <defs>
             {(data ?? []).map((entry, i) => {
               const baseColor = getThreatColor(entry.bucket)
@@ -195,6 +196,7 @@ export function ScoreDistributionChart() {
           </Bar>
         </BarChart>
       </ResponsiveContainer>
+      </div>
     </div>
   )
 }
