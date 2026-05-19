@@ -149,28 +149,11 @@ export function CampaignActivityHeatmap() {
   )
 
   const panelHeader = (
-    <div className="mb-4 flex items-center justify-between">
-      <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Campaign Activity Heatmap
-        </h2>
-        <p className="mt-0.5 text-[10px] text-gray-600 font-mono">
-          Observation intensity over the past 7 days
-        </p>
-      </div>
+    <div className="mb-2 flex items-center justify-end shrink-0">
       <div className="flex items-center gap-1.5">
         <span className="text-[10px] text-gray-600">Less</span>
-        {[
-          'bg-gray-800/40',
-          'bg-cyan-700/40',
-          'bg-cyan-600/60',
-          'bg-cyan-500/80',
-          'bg-cyan-400',
-        ].map((cls, i) => (
-          <span
-            key={i}
-            className={`inline-block h-2.5 w-2.5 rounded-sm ${cls}`}
-          />
+        {['bg-gray-800/40', 'bg-cyan-700/40', 'bg-cyan-600/60', 'bg-cyan-500/80', 'bg-cyan-400'].map((cls, i) => (
+          <span key={i} className={`inline-block h-2 w-2 rounded-sm ${cls}`} />
         ))}
         <span className="text-[10px] text-gray-600">More</span>
       </div>

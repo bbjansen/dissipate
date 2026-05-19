@@ -59,14 +59,6 @@ export function QuickActionsPanel() {
 
   return (
     <div>
-      <div className="mb-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Quick Actions
-        </h2>
-        <p className="mt-0.5 text-[10px] text-gray-600 font-mono">
-          Jump to key views
-        </p>
-      </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {ACTIONS.map((action) => {
           const count = data?.[action.statKey] ?? 0

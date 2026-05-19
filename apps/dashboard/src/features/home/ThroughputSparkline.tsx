@@ -86,26 +86,14 @@ export function ThroughputSparkline() {
 
   const latestCount = chartData.length > 0 ? chartData[chartData.length - 1].obs_count : 0
 
-  const panelHeader = (
-    <div className="mb-4 flex items-center justify-between">
-      <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Observation Throughput
-        </h2>
-        <p className="mt-0.5 text-[10px] text-gray-600 font-mono">
-          Events per hour &mdash; 24h window
-        </p>
+  const panelHeader = chartData.length > 0 ? (
+    <div className="mb-2 flex items-center justify-end shrink-0">
+      <div className="text-right">
+        <span className="font-mono text-lg font-bold text-cyan-400">{latestCount.toLocaleString()}</span>
+        <span className="ml-1.5 text-[10px] text-gray-600 font-mono">latest hour</span>
       </div>
-      {chartData.length > 0 && (
-        <div className="text-right">
-          <p className="font-mono text-lg font-bold text-cyan-400">
-            {latestCount.toLocaleString()}
-          </p>
-          <p className="text-[10px] text-gray-600 font-mono">latest hour</p>
-        </div>
-      )}
     </div>
-  )
+  ) : null
 
   if (isLoading) {
     return (

@@ -258,15 +258,7 @@ function AnimatedTierCards({
 export function CollectorHealthSummary() {
   const { data, isLoading, isError } = useCollectorHealth()
 
-  const panelHeader = (
-    <div className="flex items-center justify-between">
-      <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Collector Health
-        </h2>
-      </div>
-    </div>
-  )
+  const panelHeader = null
 
   if (isLoading) {
     return (

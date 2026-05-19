@@ -70,23 +70,13 @@ function formatTimestamp(isoDate: string): string {
 export function RecentAlertsFeed() {
   const { data, isLoading, isError } = useRecentAlerts()
 
-  const panelHeader = (
-    <div className="mb-3 flex items-center justify-between">
-      <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Recent Alerts
-        </h2>
-        <p className="mt-0.5 text-[10px] text-gray-600 font-mono">
-          Latest threat notifications
-        </p>
-      </div>
-      {data && data.length > 0 && (
-        <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-mono font-bold text-red-400 ring-1 ring-red-500/20">
-          {data.length} recent
-        </span>
-      )}
+  const panelHeader = data && data.length > 0 ? (
+    <div className="mb-2 flex items-center justify-end shrink-0">
+      <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-mono font-bold text-red-400 ring-1 ring-red-500/20">
+        {data.length} recent
+      </span>
     </div>
-  )
+  ) : null
 
   if (isLoading) {
     return (

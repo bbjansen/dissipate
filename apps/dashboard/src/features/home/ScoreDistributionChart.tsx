@@ -83,15 +83,7 @@ export function ScoreDistributionChart() {
   }
 
   const panelHeader = (
-    <div className="mb-4 flex items-center justify-between">
-      <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Automation Score Distribution
-        </h2>
-        <p className="mt-0.5 text-[10px] text-gray-600 font-mono">
-          Account scoring histogram &mdash; click a bar to filter
-        </p>
-      </div>
+    <div className="mb-2 flex items-center justify-end shrink-0">
       <div className="flex items-center gap-3">
         {[
           { color: '#06b6d4', label: 'Minimal' },
@@ -99,10 +91,7 @@ export function ScoreDistributionChart() {
           { color: '#ef4444', label: 'Critical' },
         ].map(({ color, label }) => (
           <div key={label} className="flex items-center gap-1">
-            <span
-              className="inline-block h-2 w-2 rounded-sm"
-              style={{ backgroundColor: color }}
-            />
+            <span className="inline-block h-2 w-2 rounded-sm" style={{ backgroundColor: color }} />
             <span className="text-[10px] text-gray-500">{label}</span>
           </div>
         ))}

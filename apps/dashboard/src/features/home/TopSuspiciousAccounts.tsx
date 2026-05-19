@@ -53,15 +53,7 @@ export function TopSuspiciousAccounts() {
   const { data, isLoading, isError } = useTopSuspiciousAccounts()
 
   const panelHeader = (
-    <div className="mb-3 flex items-center justify-between">
-      <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Top Suspicious Accounts
-        </h2>
-        <p className="mt-0.5 text-[10px] text-gray-600 font-mono">
-          Ranked by coordination score
-        </p>
-      </div>
+    <div className="mb-2 flex items-center justify-end shrink-0">
       <Link
         href={'/accounts?sort=coordination_score&order=desc' as Route}
         className="text-[10px] font-mono uppercase tracking-wider text-gray-600 hover:text-cyan-400 transition-colors"
