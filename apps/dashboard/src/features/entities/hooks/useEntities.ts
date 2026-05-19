@@ -30,9 +30,12 @@ export interface EntityDetail extends Entity {
 
 export interface CoOccurrence {
   entity_id: string
-  entity_name: string
+  name: string
+  entity_name?: string // alias
   entity_type: string
   co_occurrence_count: number
+  mention_count?: number
+  normalized?: string
 }
 
 export interface EntityAccount {

@@ -46,8 +46,8 @@ export function EntityMentionChart({ coOccurrences }: Props) {
     .slice(0, 15)
 
   const chartData: ChartDatum[] = sorted.map((c) => ({
-    name: truncateLabel(c.entity_name),
-    fullName: c.entity_name,
+    name: truncateLabel(c.name ?? c.entity_name),
+    fullName: c.name ?? c.entity_name ?? '--',
     count: c.co_occurrence_count,
     type: c.entity_type ?? 'unknown',
     color: entityColor(c.entity_type),

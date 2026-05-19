@@ -93,7 +93,7 @@ export function EntityTagCloud({ coOccurrences }: Props) {
                   backgroundColor: isHovered ? color + '18' : 'transparent',
                 }}
               >
-                {tag.entity_name}
+                {tag.name ?? tag.entity_name}
               </button>
 
               {/* Hover tooltip */}
@@ -113,7 +113,7 @@ export function EntityTagCloud({ coOccurrences }: Props) {
                         style={{ backgroundColor: color }}
                       />
                       <span className="text-xs font-medium text-gray-200">
-                        {tag.entity_name}
+                        {tag.name ?? tag.entity_name}
                       </span>
                     </div>
                     <div className="mt-1 flex items-center gap-3 text-[10px]">

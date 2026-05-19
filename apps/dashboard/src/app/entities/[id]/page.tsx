@@ -240,7 +240,7 @@ export default function EntityDetailPage() {
                       />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-gray-200">
-                          {cooc.entity_name}
+                          {cooc.name ?? cooc.entity_name}
                         </p>
                         <span
                           className="text-[10px] font-medium uppercase tracking-wide"

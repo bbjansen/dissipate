@@ -103,12 +103,12 @@ export function EntityCoOccurrenceGraph({
       const angle = Math.random() * 2 * Math.PI
       const radius = 30 + Math.random() * 70
       graph.addNode(cooc.entity_id, {
-        label: truncateLabel(cooc.entity_name),
+        label: truncateLabel(cooc.name ?? cooc.entity_name),
         x: Math.cos(angle) * radius,
         y: Math.sin(angle) * radius,
         size: coocNodeSize(cooc.co_occurrence_count, maxCount),
         color: entityColor(cooc.entity_type),
-        entity_name: cooc.entity_name,
+        entity_name: cooc.name ?? cooc.entity_name,
         entity_type: cooc.entity_type ?? 'unknown',
         co_occurrence_count: cooc.co_occurrence_count,
         isCenter: false,
