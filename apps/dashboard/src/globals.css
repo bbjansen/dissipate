@@ -6,6 +6,14 @@
 
 /* ─── Design Token System ─── */
 
+/* Theme-aware subtle overlays — replaces bg-white/[0.02] pattern */
+.bg-tint { background: rgba(255, 255, 255, 0.02); }
+.bg-tint-hover { background: rgba(255, 255, 255, 0.04); }
+.hover\:bg-tint:hover { background: rgba(255, 255, 255, 0.04); }
+[data-theme="arctic"] .bg-tint { background: rgba(0, 0, 0, 0.03); }
+[data-theme="arctic"] .bg-tint-hover { background: rgba(0, 0, 0, 0.05); }
+[data-theme="arctic"] .hover\:bg-tint:hover { background: rgba(0, 0, 0, 0.05); }
+
 /* Default: Midnight (current dark theme) */
 :root, [data-theme="midnight"] {
   --bg-primary: #030712;
@@ -239,6 +247,15 @@
 * {
   scrollbar-width: thin;
   scrollbar-color: rgba(75, 85, 99, 0.4) transparent;
+}
+[data-theme="arctic"] * {
+  scrollbar-color: rgba(148, 163, 184, 0.5) transparent;
+}
+[data-theme="arctic"] ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4) !important;
+}
+[data-theme="arctic"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.6) !important;
 }
 
 /* ─── react-grid-layout base styles ─── */
