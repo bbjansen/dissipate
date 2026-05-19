@@ -39,13 +39,13 @@ export function NetworkFilters({ params, onApply, isLoading, hiddenEdgeTypes, on
   const [minWeight, setMinWeight] = useState(params.min_weight)
   const [limit, setLimit] = useState(params.limit)
 
-  function handleApply() {
-    onApply({ hours, min_weight: minWeight, limit })
+  function apply(overrides: Partial<NetworkFilterParams> = {}) {
+    onApply({ hours, min_weight: minWeight, limit, ...overrides })
   }
 
   function handlePreset(value: number) {
     setHours(value)
-    onApply({ hours: value, min_weight: minWeight, limit })
+    apply({ hours: value })
   }
 
   return (
@@ -88,7 +88,7 @@ export function NetworkFilters({ params, onApply, isLoading, hiddenEdgeTypes, on
               max={1}
               step={0.05}
               value={minWeight}
-              onChange={(e) => setMinWeight(Number(e.target.value))}
+              onChange={(e) => { const v = Number(e.target.value); setMinWeight(v); apply({ min_weight: v }) }}
               className="h-1 w-28 cursor-pointer appearance-none rounded-full bg-gray-700 accent-cyan-500"
             />
             <span className="min-w-[2.5rem] rounded bg-gray-800/80 px-1.5 py-0.5 text-center text-xs tabular-nums text-cyan-400">
@@ -108,7 +108,7 @@ export function NetworkFilters({ params, onApply, isLoading, hiddenEdgeTypes, on
           <select
             id="max-nodes"
             value={limit}
-            onChange={(e) => setLimit(Number(e.target.value))}
+            onChange={(e) => { const v = Number(e.target.value); setLimit(v); apply({ limit: v }) }}
             className="rounded border border-gray-700/50 bg-gray-800/60 px-2.5 py-1 text-xs text-gray-300 transition-colors focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/20"
           >
             {LIMIT_OPTIONS.map((opt) => (
@@ -119,36 +119,16 @@ export function NetworkFilters({ params, onApply, isLoading, hiddenEdgeTypes, on
           </select>
         </div>
 
-        {/* Apply button */}
-        <button
-          type="button"
-          onClick={handleApply}
-          disabled={isLoading}
-          className="ml-auto flex items-center gap-1.5 rounded bg-cyan-600/80 px-4 py-1.5 text-xs font-medium text-white transition-all hover:bg-cyan-500/80 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {isLoading && (
-            <svg
-              className="h-3 w-3 animate-spin"
-              viewBox="0 0 24 24"
-              fill="none"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              />
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-              />
+        {/* Loading indicator */}
+        {isLoading && (
+          <div className="ml-auto flex items-center gap-1.5">
+            <svg className="h-3 w-3 animate-spin text-cyan-400" viewBox="0 0 24 24" fill="none">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
             </svg>
-          )}
-          {isLoading ? 'Scanning...' : 'Apply'}
-        </button>
+            <span className="text-[10px] text-cyan-400">Scanning...</span>
+          </div>
+        )}
       </div>
 
       {/* Edge type filter toggles */}
