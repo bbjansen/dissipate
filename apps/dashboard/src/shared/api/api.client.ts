@@ -64,7 +64,9 @@ export async function apiClient<T>(path: string, options: RequestOptions = {}): 
     const data = await res.json().catch(() => ({ message: res.statusText }))
     throw new ApiError(res.status, data.message ?? res.statusText)
   }
-  return res.json() as Promise<T>
+  const text = await res.text()
+  if (!text) return {} as T
+  return JSON.parse(text) as T
 }
 
 async function tryRefresh(): Promise<boolean> {
