@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback, useMemo } from 'react'
+import { useSearchParams, useRouter } from 'next/navigation'
 import { useAccountList } from '@/features/accounts/hooks/useAccounts'
 import { AccountTable } from '@/features/accounts/AccountTable'
 import { AccountScatterPlot } from '@/features/accounts/AccountScatterPlot'
@@ -10,6 +11,15 @@ import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
 import { exportToCsv } from '@/shared/utils/export'
 
 export default function AccountsPage() {
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const idsParam = searchParams.get('ids')
+  const filterIds = useMemo(() => {
+    if (!idsParam) return null
+    const ids = idsParam.split(',').map((id) => id.trim()).filter(Boolean)
+    return ids.length > 0 ? new Set(ids) : null
+  }, [idsParam])
+
   const [page, setPage] = useState(1)
   const [sort, setSort] = useState('coordination_score')
   const [order, setOrder] = useState<'asc' | 'desc'>('desc')
@@ -19,11 +29,14 @@ export default function AccountsPage() {
   const [viewMode, setViewMode] = useState<'table' | 'scatter'>('table')
   const [search, setSearch] = useState('')
 
+  // When filtering by IDs from the network graph, fetch a wider page to capture them all
+  const fetchLimit = filterIds ? Math.max(200, filterIds.size * 2) : 20
+
   const { data, isLoading, isError, refetch } = useAccountList({
     sort,
     order,
     page,
-    limit: 20,
+    limit: fetchLimit,
     min_automation_score: minAutomation,
     min_coordination_score: minCoordination,
     platform: platform || undefined,
@@ -40,14 +53,26 @@ export default function AccountsPage() {
 
   const rawAccounts = data?.data ?? []
   const accounts = useMemo(() => {
-    if (!search.trim()) return rawAccounts
+    let filtered = rawAccounts
+    // Apply client-side ID filtering from network graph selection
+    if (filterIds) {
+      filtered = filtered.filter((a) => {
+        const authorId = a.platform_author_id ?? ''
+        return filterIds.has(authorId)
+      })
+    }
+    if (!search.trim()) return filtered
     const term = search.trim().toLowerCase()
-    return rawAccounts.filter((a) => {
+    return filtered.filter((a) => {
       const pseudonym = (a.pseudonym ?? '').toLowerCase()
       const authorId = (a.platform_author_id ?? '').toLowerCase()
       return pseudonym.includes(term) || authorId.includes(term)
     })
-  }, [rawAccounts, search])
+  }, [rawAccounts, search, filterIds])
+
+  const handleClearIdFilter = useCallback(() => {
+    router.push('/accounts')
+  }, [router])
   const totalPages = data?.meta ? Math.ceil(data.meta.total / data.meta.limit) : 1
   const totalAccounts = data?.meta?.total ?? 0
 
@@ -99,6 +124,32 @@ export default function AccountsPage() {
 
   return (
     <div className="space-y-6 p-6">
+      {/* Network graph selection filter banner */}
+      {filterIds && (
+        <div className="flex items-center gap-3 rounded-lg border border-cyan-500/30 bg-cyan-500/5 px-4 py-2.5">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-cyan-400">
+            <circle cx="6" cy="6" r="2.5" />
+            <circle cx="18" cy="6" r="2.5" />
+            <circle cx="12" cy="18" r="2.5" />
+            <line x1="8.2" y1="7" x2="10.5" y2="16" />
+            <line x1="15.8" y1="7" x2="13.5" y2="16" />
+            <line x1="8.5" y1="6" x2="15.5" y2="6" />
+          </svg>
+          <span className="text-xs text-cyan-300">
+            Showing <strong>{filterIds.size}</strong> account{filterIds.size !== 1 ? 's' : ''} selected from the network graph
+          </span>
+          <button
+            onClick={handleClearIdFilter}
+            className="ml-auto flex items-center gap-1 rounded-md border border-gray-700/50 px-2.5 py-1 text-[11px] text-gray-400 transition-colors hover:bg-gray-800 hover:text-gray-200"
+          >
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+              <path d="M2 2l6 6M8 2l-6 6" />
+            </svg>
+            Clear filter
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>

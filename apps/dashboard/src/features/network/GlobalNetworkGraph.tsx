@@ -436,6 +436,16 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
         const color = attrs.color ?? EDGE_COLOR_MAP[domainType] ?? '#374151'
         const size = Math.max(1, attrs.size ?? EDGE_THICKNESS_MAP[domainType] ?? 2)
 
+        // Hide edges connected to hidden nodes
+        const hn = hiddenNodesRef.current
+        if (hn && hn.size > 0) {
+          const src = graph.source(edge)
+          const tgt = graph.target(edge)
+          if (hn.has(src) || hn.has(tgt)) {
+            return { ...attrs, hidden: true, color: 'transparent', size: 0 }
+          }
+        }
+
         // Replay cutoff: hide edges after the time cursor
         const cutoff = replayCutoffRef.current
         if (cutoff !== null) {
@@ -786,8 +796,19 @@ function GlobalNetworkGraphInner({ data, highlightedNodes, hiddenEdgeTypes, path
     const handleBoxMouseDown = (e: MouseEvent) => {
       if (!e.shiftKey || e.button !== 0) return
       // Only start box selection if not clicking on a node
-      const nodeAtPos = renderer.getNodeAtPosition({ x: e.offsetX, y: e.offsetY })
-      if (nodeAtPos) return
+      // Check if any node is near the click position by iterating display data
+      let clickedNode = false
+      const clickX = e.offsetX
+      const clickY = e.offsetY
+      graph.forEachNode((node) => {
+        if (clickedNode) return
+        const display = renderer.getNodeDisplayData(node)
+        if (!display || display.hidden) return
+        const vp = renderer.graphToViewport({ x: display.x, y: display.y })
+        const dist = Math.sqrt((vp.x - clickX) ** 2 + (vp.y - clickY) ** 2)
+        if (dist <= display.size + 4) clickedNode = true
+      })
+      if (clickedNode) return
       boxSelectRef.current = { startX: e.offsetX, startY: e.offsetY, active: true }
       e.preventDefault()
     }

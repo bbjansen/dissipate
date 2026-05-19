@@ -571,6 +571,37 @@ export default function NetworkPage() {
           </div>
         )}
 
+        {/* Selection panel - bottom center, above the time slider */}
+        {filteredData && multiSelectedNodes.size > 0 && (
+          <SelectionPanel
+            selectedNodes={multiSelectedNodes}
+            graph={liveGraph}
+            onClearSelection={handleClearSelection}
+            onFindConnections={handleFindConnections}
+          />
+        )}
+
+        {/* Hidden nodes indicator - top center */}
+        {hiddenNodes.size > 0 && (
+          <div className="absolute left-1/2 top-14 z-10 -translate-x-1/2">
+            <button
+              type="button"
+              onClick={() => setHiddenNodes(new Set())}
+              className="flex items-center gap-2 rounded-lg border border-gray-700/30 bg-gray-900/80 px-3 py-1.5 text-[11px] text-gray-400 backdrop-blur-sm transition-colors hover:bg-gray-800 hover:text-gray-200"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94" />
+                <path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19" />
+                <line x1="1" y1="1" x2="23" y2="23" />
+              </svg>
+              {hiddenNodes.size} node{hiddenNodes.size !== 1 ? 's' : ''} hidden
+              <span className="ml-1 rounded bg-gray-700/60 px-1.5 py-0.5 text-[10px]">
+                Show all
+              </span>
+            </button>
+          </div>
+        )}
+
         {/* Flow toggle + Legend - bottom right */}
         {filteredData && (
           <div className="absolute bottom-4 right-4 flex flex-col items-end gap-2">
