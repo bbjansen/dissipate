@@ -52,7 +52,7 @@ export interface AlertDataState {
 
 type AlertFilterContextValue = AlertFilterActions & AlertDataState
 
-const AlertFilterContext = createContext<AlertFilterContextValue | null>(null)
+export const AlertFilterContext = createContext<AlertFilterContextValue | null>(null)
 
 // ---------------------------------------------------------------------------
 // Default filter state
