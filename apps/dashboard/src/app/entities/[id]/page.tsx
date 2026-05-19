@@ -104,119 +104,46 @@ function LazyCoOccurrenceGraph() {
 // Panel components
 // ---------------------------------------------------------------------------
 
-function EntityHeaderPanel() {
-  const { entity, typeColor, isLoading } = useEntityDetailContext()
-
-  if (isLoading || !entity) {
-    return (
-      <PanelShell>
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-8 animate-pulse rounded-lg bg-gray-800/40" />
-          ))}
-        </div>
-      </PanelShell>
-    )
-  }
+function EntityHeaderStats() {
+  const { entity, typeColor } = useEntityDetailContext()
+  if (!entity) return null
 
   return (
-    <PanelShell>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div
-            className="flex h-12 w-12 items-center justify-center rounded-xl"
-            style={{
-              backgroundColor: typeColor + '20',
-              borderColor: typeColor + '40',
-              borderWidth: 1,
-            }}
-          >
-            <svg
-              className="h-6 w-6"
-              style={{ color: typeColor }}
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={1.5}
-            >
-              <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2" />
-              <line x1="12" y1="22" x2="12" y2="15.5" />
-              <polyline points="22 8.5 12 15.5 2 8.5" />
-            </svg>
-          </div>
-          <div>
-            <h1 className="text-sm font-bold text-content">{entity.name}</h1>
-            <div className="mt-1 flex items-center gap-3">
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium"
-                style={{
-                  backgroundColor: typeColor + '25',
-                  color: typeColor,
-                }}
-              >
-                <span
-                  className="inline-block h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: typeColor }}
-                />
-                {formatTypeLabel(entity.entity_type ?? entity.type)}
-              </span>
-              {entity.description && (
-                <span className="text-xs text-content-muted">
-                  {entity.description}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Stat chips */}
-        <div className="flex items-center gap-3">
-          <div className="px-3 py-1.5 text-center">
-            <span className="block font-mono tabular-nums text-sm font-bold text-accent">
-              {entity.mention_count.toLocaleString()}
-            </span>
-            <span className="text-[10px] uppercase tracking-wider text-content-muted">
-              Mentions
-            </span>
-          </div>
-          <div className="px-3 py-1.5 text-center">
-            <span className="block text-xs font-medium text-content">
-              {formatDate(entity.first_seen_at)}
-            </span>
-            <span className="text-[10px] uppercase tracking-wider text-content-muted">
-              First Seen
-            </span>
-          </div>
-          <div className="px-3 py-1.5 text-center">
-            <span className="block text-xs font-medium text-content">
-              {formatDate(entity.last_seen_at)}
-            </span>
-            <span className="text-[10px] uppercase tracking-wider text-content-muted">
-              Last Seen
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Aliases */}
+    <>
+      <span
+        className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium"
+        style={{ backgroundColor: typeColor + '25', color: typeColor }}
+      >
+        <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: typeColor }} />
+        {formatTypeLabel(entity.entity_type ?? entity.type)}
+      </span>
+      <span className="h-3 w-px bg-gray-800" />
+      <span className="text-[10px] font-bold font-mono tabular-nums text-[var(--accent-primary)]">
+        {entity.mention_count.toLocaleString()}
+      </span>
+      <span className="text-[10px] text-[var(--text-muted)]">mentions</span>
+      <span className="h-3 w-px bg-gray-800" />
+      <span className="text-[10px] text-[var(--text-muted)]" title={entity.first_seen_at}>
+        First seen {formatDate(entity.first_seen_at)}
+      </span>
+      <span className="h-3 w-px bg-gray-800" />
+      <span className="text-[10px] text-[var(--text-muted)]" title={entity.last_seen_at}>
+        Last seen {formatDate(entity.last_seen_at)}
+      </span>
       {entity.aliases && entity.aliases.length > 0 && (
-        <div className="mt-4 border-t border-border/60 pt-3">
-          <span className="text-[10px] font-medium uppercase tracking-widest text-content-muted">
-            Aliases
-          </span>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {entity.aliases.map((alias) => (
-              <span
-                key={alias}
-                className="rounded-md bg-gray-800/80 px-2 py-0.5 font-mono text-xs text-content-secondary"
-              >
-                {alias}
-              </span>
-            ))}
-          </div>
-        </div>
+        <>
+          <span className="h-3 w-px bg-gray-800" />
+          {entity.aliases.slice(0, 3).map((alias) => (
+            <span key={alias} className="rounded bg-gray-800/80 px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+              {alias}
+            </span>
+          ))}
+          {entity.aliases.length > 3 && (
+            <span className="text-[10px] text-[var(--text-muted)]">+{entity.aliases.length - 3}</span>
+          )}
+        </>
       )}
-    </PanelShell>
+    </>
   )
 }
 
@@ -531,7 +458,6 @@ function EntityTypeDistributionPanel() {
 // ---------------------------------------------------------------------------
 
 const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
-  'entity-header': () => <EntityHeaderPanel />,
   'entity-cooccurrences': () => <EntityCoOccurrencesPanel />,
   'entity-graph': () => <EntityGraphPanel />,
   'entity-mentions': () => <EntityMentionsPanel />,
@@ -569,6 +495,7 @@ function EntityDetailInner() {
       subtitle: entity?.entity_type ?? entity?.type
         ? formatTypeLabel(entity.entity_type ?? entity.type)
         : 'Loading...',
+      stats: <EntityHeaderStats />,
       components: panelComponents,
       panels: ENTITY_DETAIL_PANELS,
       presets: ENTITY_DETAIL_PRESETS,

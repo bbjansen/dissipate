@@ -3,23 +3,42 @@
 from __future__ import annotations
 
 import abc
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .pricing import LLMResult
 
 
 class LLMProvider(abc.ABC):
-    """Contract for LLM backends used by the CognitiveWorker."""
+    """Single LLM endpoint that can make chat completion calls.
+
+    Implementations wrap a specific API (OpenAI-compatible, Ollama, etc.).
+    To add a new provider: subclass this, implement ``complete()`` and
+    ``close()``, then register it in ``factory.py``.
+    """
+
+    @property
+    @abc.abstractmethod
+    def name(self) -> str:
+        """Human-readable label, e.g. ``claude/sonnet-4`` or ``ollama/llama3``."""
 
     @abc.abstractmethod
-    async def enrich(self, text: str, language: str) -> dict:
-        """Send *text* to the LLM and return the structured enrichment dict.
+    async def complete(
+        self,
+        messages: list[dict],
+        max_tokens: int = 1024,
+        temperature: float = 0.1,
+        json_mode: bool = True,
+    ) -> "LLMResult":
+        """Send messages and return structured result with token usage.
 
-        The returned dict must conform to the CognitiveEnrichment schema.
-        Raises ``LLMProviderError`` on transient or permanent failures.
+        Raises ``LLMProviderError`` on failure.
         """
 
     @abc.abstractmethod
     async def close(self) -> None:
-        """Release any resources held by the provider."""
+        """Release resources held by this provider."""
 
 
 class LLMProviderError(Exception):
-    """Raised when an LLM call fails (timeout, rate-limit, bad response)."""
+    """Raised when an LLM call fails (timeout, rate-limit, bad response, auth)."""

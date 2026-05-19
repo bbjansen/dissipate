@@ -28,39 +28,83 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://dissipate:dissipate_
 QUEUE_NAME = "q.deep_analysis"
 PREFETCH = int(os.environ.get("PREFETCH_COUNT", "2"))
 
-# LLM config — Tier 2: paid model for deep campaign analysis via OpenRouter
-OPENROUTER_API_KEY = os.environ.get("OPENAI_API_KEY", "")
-DEEP_MODEL = "anthropic/claude-3.5-haiku"
+# LLM config — Tier 2: deep campaign analysis via Claude proxy
+CLAUDE_PROXY_URL = os.environ.get("CLAUDE_PROXY_URL", "http://host.docker.internal:3456/v1")
+DEEP_MODEL = "claude-sonnet-4"
 MAX_TOKENS = 2048
 
 
-async def call_llm(prompt: str) -> dict:
-    """Call the LLM via OpenRouter."""
+async def call_llm(prompt: str, db_pool=None, campaign_id: str | None = None) -> dict:
+    """Call the LLM via Claude proxy with metrics tracking."""
+    import time
     from openai import AsyncOpenAI
 
     client = AsyncOpenAI(
-        api_key=OPENROUTER_API_KEY,
-        base_url="https://openrouter.ai/api/v1",
+        api_key="not-needed",
+        base_url=CLAUDE_PROXY_URL,
     )
 
-    response = await client.chat.completions.create(
-        model=DEEP_MODEL,
-        max_tokens=MAX_TOKENS,
-        temperature=0.2,
-        messages=[
-            {"role": "system", "content": "You are a threat intelligence analyst. Respond only with valid JSON."},
-            {"role": "user", "content": prompt},
-        ],
-        response_format={"type": "json_object"},
-    )
+    t0 = time.monotonic()
+    try:
+        response = await client.chat.completions.create(
+            model=DEEP_MODEL,
+            max_tokens=MAX_TOKENS,
+            temperature=0.2,
+            messages=[
+                {"role": "system", "content": "You are a threat intelligence analyst. Respond only with valid JSON."},
+                {"role": "user", "content": prompt},
+            ],
+            response_format={"type": "json_object"},
+        )
+        latency_ms = int((time.monotonic() - t0) * 1000)
 
-    text = response.choices[0].message.content or "{}"
-    # Strip markdown fences if present
-    if text.startswith("```"):
-        text = text.split("\n", 1)[1] if "\n" in text else text[3:]
-        if text.endswith("```"):
-            text = text[:-3]
-    return json.loads(text)
+        text = response.choices[0].message.content or "{}"
+        if text.startswith("```"):
+            text = text.split("\n", 1)[1] if "\n" in text else text[3:]
+            if text.endswith("```"):
+                text = text[:-3]
+
+        # Log call metrics
+        usage = response.usage
+        if db_pool is not None:
+            try:
+                # Inline pricing (avoid cross-service imports)
+                input_t = usage.prompt_tokens if usage else 0
+                output_t = usage.completion_tokens if usage else 0
+                imputed = input_t * 3.00 / 1_000_000 + output_t * 15.00 / 1_000_000  # sonnet-4 rates
+                await db_pool.execute(
+                    """INSERT INTO llm_calls
+                       (campaign_id, service, tier, provider, model,
+                        input_tokens, output_tokens, latency_ms,
+                        cache_hit, success, real_cost_usd, imputed_cost_usd)
+                       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)""",
+                    campaign_id, "deep_analysis", "campaign_analysis",
+                    "claude/sonnet-4", response.model or DEEP_MODEL,
+                    input_t, output_t, latency_ms,
+                    False, True, 0.0, imputed,
+                )
+            except Exception as exc:
+                logger.debug("llm_call_log_failed", error=str(exc))
+
+        return json.loads(text)
+    except Exception as exc:
+        latency_ms = int((time.monotonic() - t0) * 1000)
+        if db_pool is not None:
+            try:
+                await db_pool.execute(
+                    """INSERT INTO llm_calls
+                       (campaign_id, service, tier, provider, model,
+                        input_tokens, output_tokens, latency_ms,
+                        cache_hit, success, error, real_cost_usd, imputed_cost_usd)
+                       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)""",
+                    campaign_id, "deep_analysis", "campaign_analysis",
+                    "claude/sonnet-4", DEEP_MODEL,
+                    0, 0, latency_ms,
+                    False, False, str(exc)[:500], 0.0, 0.0,
+                )
+            except Exception:
+                pass
+        raise
 
 
 class DeepAnalysisWorker:
@@ -105,7 +149,7 @@ class DeepAnalysisWorker:
         # Build prompt and call LLM
         prompt = build_deep_analysis_prompt(context)
         try:
-            result = await call_llm(prompt)
+            result = await call_llm(prompt, db_pool=self.pool, campaign_id=campaign_id)
         except Exception as exc:
             log.warning("llm_call_failed", error=str(exc))
             return

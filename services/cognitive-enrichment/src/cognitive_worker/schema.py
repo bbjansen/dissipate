@@ -86,15 +86,12 @@ def validate_enrichment(data: dict) -> dict:
 
         elif kind == "enum_array":
             if not isinstance(val, list):
-                raise SchemaValidationError(f"{name} must be a list")
-            if len(val) < min_items:
-                raise SchemaValidationError(
-                    f"{name} must have at least {min_items} item(s)"
-                )
+                val = [val] if isinstance(val, str) else ["none"]
+                data[name] = val
+            # Truncate gracefully instead of rejecting
             if len(val) > max_items:
-                raise SchemaValidationError(
-                    f"{name} must have at most {max_items} item(s)"
-                )
+                val = val[:max_items]
+                data[name] = val
             cleaned = []
             for item in val:
                 if isinstance(item, str):

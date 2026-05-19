@@ -22,8 +22,16 @@ function applyTheme(t: Theme) {
 }
 
 export function useTheme() {
-  const [theme, setThemeState] = useState<Theme>(readStoredTheme)
-  const committedRef = useRef<Theme>(theme)
+  const [theme, setThemeState] = useState<Theme>(DEFAULT_THEME)
+  const committedRef = useRef<Theme>(DEFAULT_THEME)
+
+  // Sync from localStorage after mount to avoid SSR/client mismatch
+  useEffect(() => {
+    const stored = readStoredTheme()
+    setThemeState(stored)
+    committedRef.current = stored
+    applyTheme(stored)
+  }, [])
 
   const setTheme = useCallback((t: Theme) => {
     setThemeState(t)
@@ -39,10 +47,6 @@ export function useTheme() {
   const clearPreview = useCallback(() => {
     applyTheme(committedRef.current)
   }, [])
-
-  useEffect(() => {
-    applyTheme(theme)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return { theme, setTheme, previewTheme, clearPreview, themes: THEMES } as const
 }

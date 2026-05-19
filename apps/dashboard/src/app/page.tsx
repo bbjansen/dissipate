@@ -22,6 +22,13 @@ import { CampaignActivityHeatmap } from '@/features/home/CampaignActivityHeatmap
 // QuickActionsPanel removed — replaced by Cmd+K command palette
 import { InsightsPanel } from '@/features/home/InsightsPanel'
 import { CampaignRiskMatrix } from '@/features/home/CampaignRiskMatrix'
+import { LlmCostKpi } from '@/features/llm-finops/LlmCostKpi'
+import { LlmTokenKpi } from '@/features/llm-finops/LlmTokenKpi'
+import { LlmCacheKpi } from '@/features/llm-finops/LlmCacheKpi'
+import { LlmCostTimeline } from '@/features/llm-finops/LlmCostTimeline'
+import { LlmModelDistribution } from '@/features/llm-finops/LlmModelDistribution'
+import { LlmModelPerformance } from '@/features/llm-finops/LlmModelPerformance'
+import { LlmCostByTier } from '@/features/llm-finops/LlmCostByTier'
 
 // ---------------------------------------------------------------------------
 // Panel components map
@@ -38,6 +45,13 @@ const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
   'campaign-heatmap': () => <PanelShell><CampaignActivityHeatmap /></PanelShell>,
   'top-suspicious': () => <PanelShell><TopSuspiciousAccounts /></PanelShell>,
   'recent-alerts': () => <PanelShell><RecentAlertsFeed /></PanelShell>,
+  'llm-cost-kpi': () => <PanelShell><LlmCostKpi /></PanelShell>,
+  'llm-token-kpi': () => <PanelShell><LlmTokenKpi /></PanelShell>,
+  'llm-cache-kpi': () => <PanelShell><LlmCacheKpi /></PanelShell>,
+  'llm-cost-timeline': () => <PanelShell><LlmCostTimeline /></PanelShell>,
+  'llm-model-distribution': () => <PanelShell><LlmModelDistribution /></PanelShell>,
+  'llm-model-performance': () => <PanelShell><LlmModelPerformance /></PanelShell>,
+  'llm-cost-by-tier': () => <PanelShell><LlmCostByTier /></PanelShell>,
 }
 
 // ---------------------------------------------------------------------------

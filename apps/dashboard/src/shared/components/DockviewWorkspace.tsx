@@ -6,6 +6,8 @@ import type {
   DockviewReadyEvent,
   IDockviewPanelProps,
   IDockviewPanelHeaderProps,
+  IDockviewHeaderActionsProps,
+  IWatermarkPanelProps,
 } from 'dockview-react'
 import { useLayoutProfiles } from '@/shared/hooks/useLayoutProfiles.hook'
 import { LayoutProfileSwitcher } from '@/shared/components/LayoutProfileSwitcher'
@@ -84,6 +86,76 @@ function loadFromStorage(pageId: string): object | null {
 // Tab
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Group header actions — maximize, float, lock buttons on each panel group
+// ---------------------------------------------------------------------------
+
+function GroupActions(props: IDockviewHeaderActionsProps) {
+  const handleFloat = useCallback(() => {
+    const group = props.group
+    if (group) {
+      props.containerApi.addFloatingGroup(group, { width: 500, height: 400 })
+    }
+  }, [props.group, props.containerApi])
+
+  const handleMaximize = useCallback(() => {
+    if (props.api.isMaximized()) {
+      props.api.exitMaximized()
+    } else {
+      props.api.maximize()
+    }
+  }, [props.api])
+
+  return (
+    <div className="flex items-center gap-0.5 pr-1">
+      <button
+        type="button"
+        title="Float panel"
+        onClick={handleFloat}
+        className="rounded p-0.5 text-content-muted transition-colors hover:bg-white/[0.06] hover:text-content-secondary"
+      >
+        <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        title="Maximize"
+        onClick={handleMaximize}
+        className="rounded p-0.5 text-content-muted transition-colors hover:bg-white/[0.06] hover:text-content-secondary"
+      >
+        <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+        </svg>
+      </button>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Watermark — shown when all panels are closed
+// ---------------------------------------------------------------------------
+
+function DissipateWatermark(_props: IWatermarkPanelProps) {
+  return (
+    <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/10 border border-cyan-500/20">
+        <svg className="h-6 w-6 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+        </svg>
+      </div>
+      <p className="text-xs font-medium text-content">No panels open</p>
+      <p className="max-w-xs text-[10px] text-content-muted">
+        Press <kbd className="rounded border border-border bg-gray-800 px-1 py-0.5 font-mono text-content-secondary">&#8984;B</kbd> to open the panel catalog, or drag panels from the toolbar.
+      </p>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Tab
+// ---------------------------------------------------------------------------
+
 let DefaultTabCached: any = null
 
 function DissipateTab(props: IDockviewPanelHeaderProps) {
@@ -142,6 +214,10 @@ function DockviewInner({ config, DockviewReact, onApiReady, initialLayoutData, o
       onReady={handleReady}
       components={config.components}
       defaultTabComponent={DissipateTab}
+      watermarkComponent={DissipateWatermark}
+      rightHeaderActionsComponent={GroupActions}
+      dndEdges={{ size: { value: 15, type: 'percentage' } }}
+      floatingGroupBounds="boundedWithinViewport"
     />
   )
 }

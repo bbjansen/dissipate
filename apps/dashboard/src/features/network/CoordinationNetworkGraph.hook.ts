@@ -37,6 +37,7 @@ export function useCoordinationGraph({ containerRef, dto, onNodeSelect }: Option
     let pulsePhase = 0
 
     const sigma = new Sigma(graph, container, {
+      allowInvalidContainer: true,
       renderEdgeLabels: false,
       defaultEdgeType: 'line',
       defaultEdgeColor: '#374151',

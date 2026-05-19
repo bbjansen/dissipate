@@ -302,7 +302,7 @@ class DetectionEngine:
                     5000,  # max edges per cycle
                 )
                 if new_edges and new_edges > 0:
-                    logger.info("embedding_similarity_edges_created", new_edges=new_edges)
+                    logger.info("embedding_similarity_edges_created: %d new edges", new_edges)
         except Exception:
             logger.exception("embedding_similarity_refresh_failed")
 

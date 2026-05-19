@@ -3,11 +3,11 @@ import { sql } from 'drizzle-orm';
 
 export const auditLog = pgTable('audit_log', {
   id:            uuid('id').defaultRandom().primaryKey(),
-  actor_id:      uuid('actor_id'),
+  actor_id:      text('actor_id').notNull(),
   actor_email:   text('actor_email'),
-  actor_role:    text('actor_role'),
+  actor_role:    text('actor_role').notNull().default('system'),
   action:        text('action').notNull(),
-  resource_type: text('resource_type').notNull(),
+  resource_type: text('resource_type'),
   resource_id:   text('resource_id'),
   details:       jsonb('details').default(sql`'{}'::jsonb`),
   ip_address:    text('ip_address'),

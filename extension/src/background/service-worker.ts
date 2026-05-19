@@ -134,6 +134,7 @@ async function pseudonymize(raw: RawObservation, hmacKey: CryptoKey): Promise<St
     source_app: raw.source_app ?? null,
     possibly_sensitive: raw.possibly_sensitive ?? null,
     media_keys: raw.media_keys ?? [],
+    media_urls: raw.media_urls ?? [],
     account_creation_date: raw.account_creation_date ?? null,
     followers: raw.followers ?? null,
     following: raw.following ?? null,
@@ -212,7 +213,7 @@ async function uploadToApi(
   tier: 2 | 3 = 3,
 ): Promise<void> {
   const items = observations.map(obs => {
-    // Base: metadata that all upload tiers include
+    // Identity & classification
     const item: Record<string, unknown> = {
       platform: obs.platform,
       platform_post_id: obs.post_id_hash,
@@ -220,28 +221,45 @@ async function uploadToApi(
       observed_at: obs.observed_at,
       obs_type: obs.obs_type,
       dp_epsilon: DEFAULT_DP_EPSILON,
-      text_hash: obs.text_hash,
-      text_length: obs.text_length,
-      likes: obs.likes,
-      reposts: obs.reposts,
-      replies: obs.replies,
-      quotes: obs.quotes,
-      views: obs.views,
-      bookmarks: obs.bookmarks,
-      has_url: obs.has_url,
-      has_media: obs.has_media,
-      media_count: obs.media_count,
-      hashtags: obs.hashtags,
-      urls: obs.urls_hashed,
-      cascade_depth: obs.cascade_depth,
-      reply_to_id: obs.reply_to_id_hash,
-      repost_of_id: obs.repost_of_id_hash,
     };
 
-    // Tier 3 only: text content for LLM enrichment + embeddings
+    // Text metadata (always sent — needed for dedup and stats)
+    item.text_hash = obs.text_hash;
+    item.text_length = obs.text_length;
+    item.language = obs.language;
+
+    // Tier 3: full text for LLM enrichment + embeddings
     if (tier >= 3) {
       item.text_excerpt = obs.text_excerpt;
-      item.language = obs.language;
+    }
+
+    // Engagement metrics
+    item.likes = obs.likes;
+    item.reposts = obs.reposts;
+    item.replies = obs.replies;
+    item.quotes = obs.quotes;
+    item.views = obs.views;
+    item.bookmarks = obs.bookmarks;
+
+    // Content signals
+    item.has_url = obs.has_url;
+    item.has_media = obs.has_media;
+    item.media_count = obs.media_count;
+    item.hashtags = obs.hashtags;
+    item.urls = obs.urls_hashed;
+
+    // Cascade / thread context
+    item.cascade_depth = obs.cascade_depth;
+    item.reply_to_id = obs.reply_to_id_hash;
+    item.repost_of_id = obs.repost_of_id_hash;
+
+    // Media URLs for stego/CLIP workers (all tiers — images are public CDN links)
+    if (obs.media_urls?.length) {
+      item.platform_data = { media: obs.media_urls.map(url => ({ url })) };
+    }
+
+    // Tier 3: extended metadata
+    if (tier >= 3) {
       item.source_app = obs.source_app ?? undefined;
       item.conversation_id = obs.conversation_id ?? undefined;
       item.possibly_sensitive = obs.possibly_sensitive ?? undefined;
@@ -260,7 +278,7 @@ async function uploadToApi(
       'Content-Type': 'application/json',
       'X-API-Key': collectorHash,
     },
-    body: JSON.stringify({ observations: items, extension_version: EXTENSION_VERSION }),
+    body: JSON.stringify({ observations: items, extension_version: EXTENSION_VERSION, tier }),
   });
 
   if (!response.ok) {

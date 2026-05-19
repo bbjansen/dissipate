@@ -14,11 +14,32 @@ export const ACTIVITY_PANELS: PanelDefinition[] = [
     icon: 'M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 01-2.25 2.25M16.5 7.5V18a2.25 2.25 0 002.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 002.25 2.25h13.5M6 7.5h3v3H6v-3z',
   },
   {
-    id: 'activity-charts',
-    title: 'Activity Charts',
-    description: 'Narrative timeline, threat level gauge, tactic heatmap, entity co-occurrence',
+    id: 'narrative-timeline',
+    title: 'Narrative Timeline',
+    description: 'Stacked area chart of narrative categories over time',
     category: 'Analytics',
-    icon: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z',
+    icon: 'M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941',
+  },
+  {
+    id: 'threat-gauge',
+    title: 'Threat Level Gauge',
+    description: 'Donut chart of threat level distribution with flagged percentage',
+    category: 'Analytics',
+    icon: 'M12 9v3.75m0-10.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.75c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.75h-.152c-3.196 0-6.1-1.248-8.25-3.285z',
+  },
+  {
+    id: 'tactic-heatmap',
+    title: 'Tactic Heatmap',
+    description: 'Co-occurrence matrix of manipulation tactics',
+    category: 'Analytics',
+    icon: 'M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6z',
+  },
+  {
+    id: 'entity-cooccurrence',
+    title: 'Entity Co-occurrence',
+    description: 'Mini graph of top co-occurring entities from enrichment',
+    category: 'Analytics',
+    icon: 'M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9',
   },
   {
     id: 'threat-map',
@@ -106,7 +127,7 @@ export function buildActivityPreset(api: DockviewApi, presetKey: string) {
   }
 }
 
-// -- Monitor: Feed hero left 60%, charts right 40%, threat map + kanban bottom
+// -- Monitor: Feed left, 4 charts in 2x2 right, threat map + kanban bottom
 function buildMonitor(api: DockviewApi) {
   const feed = api.addPanel({
     id: 'activity-feed',
@@ -114,11 +135,32 @@ function buildMonitor(api: DockviewApi) {
     title: 'Intelligence Feed',
   })
 
-  api.addPanel({
-    id: 'activity-charts',
-    component: 'activity-charts',
-    title: 'Activity Charts',
+  const narrative = api.addPanel({
+    id: 'narrative-timeline',
+    component: 'narrative-timeline',
+    title: 'Narrative Timeline',
     position: { referencePanel: feed, direction: 'right' },
+  })
+
+  const threat = api.addPanel({
+    id: 'threat-gauge',
+    component: 'threat-gauge',
+    title: 'Threat Level',
+    position: { referencePanel: narrative, direction: 'right' },
+  })
+
+  api.addPanel({
+    id: 'tactic-heatmap',
+    component: 'tactic-heatmap',
+    title: 'Tactic Heatmap',
+    position: { referencePanel: narrative, direction: 'below' },
+  })
+
+  api.addPanel({
+    id: 'entity-cooccurrence',
+    component: 'entity-cooccurrence',
+    title: 'Entity Co-occurrence',
+    position: { referencePanel: threat, direction: 'below' },
   })
 
   const threatMap = api.addPanel({
@@ -169,11 +211,11 @@ function buildAnalysis(api: DockviewApi) {
     position: { referencePanel: narrativePanel, direction: 'below' },
   })
 
-  // Bottom-center (tabbed): original charts + threat map
-  const charts = api.addPanel({
-    id: 'activity-charts',
-    component: 'activity-charts',
-    title: 'Activity Charts',
+  // Bottom-center: narrative timeline + threat map tabbed
+  const narrative = api.addPanel({
+    id: 'narrative-timeline',
+    component: 'narrative-timeline',
+    title: 'Narrative Timeline',
     position: { referencePanel: tacticPanel, direction: 'right' },
   })
 
@@ -181,7 +223,23 @@ function buildAnalysis(api: DockviewApi) {
     id: 'threat-map',
     component: 'threat-map',
     title: 'Threat Map',
-    position: { referencePanel: charts, direction: 'within' },
+    position: { referencePanel: narrative, direction: 'within' },
+    inactive: true,
+  })
+
+  api.addPanel({
+    id: 'tactic-heatmap',
+    component: 'tactic-heatmap',
+    title: 'Tactic Heatmap',
+    position: { referencePanel: narrative, direction: 'within' },
+    inactive: true,
+  })
+
+  api.addPanel({
+    id: 'entity-cooccurrence',
+    component: 'entity-cooccurrence',
+    title: 'Entity Co-occurrence',
+    position: { referencePanel: narrative, direction: 'within' },
     inactive: true,
   })
 
@@ -201,7 +259,7 @@ function buildAnalysis(api: DockviewApi) {
   })
 }
 
-// -- Pipeline: Kanban hero, feed below, charts tabbed with threat map
+// -- Pipeline: Kanban hero, feed below, charts tabbed right
 function buildPipeline(api: DockviewApi) {
   const kanban = api.addPanel({
     id: 'pipeline-kanban',
@@ -209,18 +267,26 @@ function buildPipeline(api: DockviewApi) {
     title: 'Analysis Pipeline',
   })
 
-  const charts = api.addPanel({
-    id: 'activity-charts',
-    component: 'activity-charts',
-    title: 'Activity Charts',
+  const narrative = api.addPanel({
+    id: 'narrative-timeline',
+    component: 'narrative-timeline',
+    title: 'Narrative Timeline',
     position: { referencePanel: kanban, direction: 'right' },
+  })
+
+  api.addPanel({
+    id: 'threat-gauge',
+    component: 'threat-gauge',
+    title: 'Threat Level',
+    position: { referencePanel: narrative, direction: 'within' },
+    inactive: true,
   })
 
   api.addPanel({
     id: 'threat-map',
     component: 'threat-map',
     title: 'Threat Map',
-    position: { referencePanel: charts, direction: 'within' },
+    position: { referencePanel: narrative, direction: 'within' },
     inactive: true,
   })
 

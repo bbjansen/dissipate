@@ -146,8 +146,9 @@ def _build_context(
     # Account summary
     acc_lines = []
     for a in account_rows[:15]:
+        author_id = a.get('platform_author_id') or 'unknown'
         acc_lines.append(
-            f"- {a['platform_author_id'][:16]}... "
+            f"- {author_id[:16]}... "
             f"auto={a.get('automation_score', 0):.2f} "
             f"coord={a.get('coordination_score', 0):.2f} "
             f"obs={a.get('observation_count', 0)}"

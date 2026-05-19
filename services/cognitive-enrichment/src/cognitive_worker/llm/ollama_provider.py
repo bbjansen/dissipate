@@ -1,42 +1,55 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Ollama provider via httpx for local/self-hosted models."""
+"""Ollama provider for local/self-hosted models."""
 from __future__ import annotations
 
-import json
-import os
-
 import httpx
-import structlog
 
 from .provider import LLMProvider, LLMProviderError
-from ..prompt import build_prompt, ENRICHMENT_JSON_SCHEMA
-
-log = structlog.get_logger()
+from .pricing import LLMResult
 
 
 class OllamaProvider(LLMProvider):
-    """Calls a local Ollama instance for cognitive enrichment."""
+    """Single Ollama endpoint for local inference."""
 
-    def __init__(self) -> None:
-        self._base_url = os.environ.get(
-            "OLLAMA_BASE_URL", "http://localhost:11434"
-        )
-        self._model = os.environ.get("OLLAMA_MODEL", "llama3.1:8b")
+    def __init__(
+        self,
+        *,
+        name: str | None = None,
+        base_url: str = "http://localhost:11434",
+        model: str = "llama3.1:8b",
+    ) -> None:
+        self._name = name or f"ollama/{model}"
+        self._base_url = base_url.rstrip("/")
+        self._model = model
         self._client = httpx.AsyncClient(timeout=120.0)
 
-    async def enrich(self, text: str, language: str) -> dict:
-        prompt = build_prompt(text, language)
-        payload = {
+    @property
+    def name(self) -> str:
+        return self._name
+
+    async def complete(
+        self,
+        messages: list[dict],
+        max_tokens: int = 1024,
+        temperature: float = 0.1,
+        json_mode: bool = True,
+    ) -> LLMResult:
+        # Ollama uses a prompt-based API; flatten messages
+        prompt = "\n\n".join(
+            f"{'System' if m['role'] == 'system' else 'User'}: {m['content']}"
+            for m in messages
+        )
+        payload: dict = {
             "model": self._model,
-            "prompt": (
-                "You are a disinformation analysis system. "
-                "Respond ONLY with valid JSON matching the provided schema. "
-                "Do not include any other text.\n\n"
-                f"{prompt}"
-            ),
+            "prompt": prompt,
             "stream": False,
-            "format": "json",
+            "options": {
+                "temperature": temperature,
+                "num_predict": max_tokens,
+            },
         }
+        if json_mode:
+            payload["format"] = "json"
 
         try:
             resp = await self._client.post(
@@ -45,32 +58,15 @@ class OllamaProvider(LLMProvider):
             )
             resp.raise_for_status()
         except httpx.HTTPError as exc:
-            raise LLMProviderError(f"Ollama API call failed: {exc}") from exc
+            raise LLMProviderError(f"[{self._name}] {exc}") from exc
 
         body = resp.json()
-        raw = body.get("response", "").strip()
-        return self._parse_response(raw)
+        return LLMResult(
+            text=body.get("response", "").strip(),
+            input_tokens=body.get("prompt_eval_count", 0),
+            output_tokens=body.get("eval_count", 0),
+            model=self._model,
+        )
 
     async def close(self) -> None:
         await self._client.aclose()
-
-    @staticmethod
-    def _parse_response(raw: str) -> dict:
-        if raw.startswith("```"):
-            lines = raw.split("\n")
-            lines = lines[1:]
-            if lines and lines[-1].strip() == "```":
-                lines = lines[:-1]
-            raw = "\n".join(lines)
-
-        try:
-            data = json.loads(raw)
-        except json.JSONDecodeError as exc:
-            raise LLMProviderError(f"LLM returned invalid JSON: {exc}") from exc
-
-        required = set(ENRICHMENT_JSON_SCHEMA["required"])
-        missing = required - set(data.keys())
-        if missing:
-            raise LLMProviderError(f"LLM response missing keys: {missing}")
-
-        return data

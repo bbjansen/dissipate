@@ -10,7 +10,7 @@ import {
 } from '@/features/activity/activity.workspace'
 import { useActivityFeed } from '@/features/home/hooks/useStats'
 import { ActivityFeed } from '@/features/activity/ActivityFeed'
-import { ActivityCharts } from '@/features/activity/ActivityCharts'
+import { NarrativeTimelinePanel as NarrativeTimelineChart, ThreatGaugePanel as ThreatGaugeChart, TacticHeatmapPanel as TacticHeatmapChart, EntityGraphPanel as EntityGraphChart } from '@/features/activity/ActivityCharts'
 import { ThreatMap } from '@/features/activity/ThreatMap'
 import { PipelineKanban } from '@/features/activity/PipelineKanban'
 import { NarrativeCategoryChart } from '@/features/activity/NarrativeCategoryChart'
@@ -30,25 +30,32 @@ function ActivityFeedPanel() {
   )
 }
 
-function ActivityChartsPanel() {
+function NarrativeTimelinePanel() {
   const { data } = useActivityFeed()
   const items = data ?? []
+  if (items.length === 0) return <PanelShell><div className="flex items-center justify-center py-8"><p className="text-xs text-content-muted">Waiting for data...</p></div></PanelShell>
+  return <PanelShell><NarrativeTimelineChart items={items} /></PanelShell>
+}
 
-  if (items.length === 0) {
-    return (
-      <PanelShell>
-        <div className="flex items-center justify-center py-8">
-          <p className="text-xs text-content-muted">Waiting for data...</p>
-        </div>
-      </PanelShell>
-    )
-  }
+function ThreatGaugePanel() {
+  const { data } = useActivityFeed()
+  const items = data ?? []
+  if (items.length === 0) return <PanelShell><div className="flex items-center justify-center py-8"><p className="text-xs text-content-muted">Waiting for data...</p></div></PanelShell>
+  return <PanelShell><ThreatGaugeChart items={items} /></PanelShell>
+}
 
-  return (
-    <PanelShell>
-      <ActivityCharts items={items} />
-    </PanelShell>
-  )
+function TacticHeatmapPanel() {
+  const { data } = useActivityFeed()
+  const items = data ?? []
+  if (items.length === 0) return <PanelShell><div className="flex items-center justify-center py-8"><p className="text-xs text-content-muted">Waiting for data...</p></div></PanelShell>
+  return <PanelShell><TacticHeatmapChart items={items} /></PanelShell>
+}
+
+function EntityGraphPanel() {
+  const { data } = useActivityFeed()
+  const items = data ?? []
+  if (items.length === 0) return <PanelShell><div className="flex items-center justify-center py-8"><p className="text-xs text-content-muted">Waiting for data...</p></div></PanelShell>
+  return <PanelShell><EntityGraphChart items={items} /></PanelShell>
 }
 
 function ThreatMapPanel() {
@@ -170,7 +177,10 @@ function EmotionalValencePanel() {
 
 const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
   'activity-feed': () => <ActivityFeedPanel />,
-  'activity-charts': () => <ActivityChartsPanel />,
+  'narrative-timeline': () => <NarrativeTimelinePanel />,
+  'threat-gauge': () => <ThreatGaugePanel />,
+  'tactic-heatmap': () => <TacticHeatmapPanel />,
+  'entity-cooccurrence': () => <EntityGraphPanel />,
   'threat-map': () => <ThreatMapPanel />,
   'pipeline-kanban': () => <PipelineKanbanPanel />,
   'narrative-categories': () => <NarrativeCategoryPanel />,

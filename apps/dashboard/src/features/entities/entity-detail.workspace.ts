@@ -10,13 +10,6 @@ import type {
 
 export const ENTITY_DETAIL_PANELS: PanelDefinition[] = [
   {
-    id: 'entity-header',
-    title: 'Entity Header',
-    description: 'Entity name, type badge, stats, and aliases',
-    category: 'Overview',
-    icon: 'M12 2L22 8.5V15.5L12 22L2 15.5V8.5L12 2z',
-  },
-  {
     id: 'entity-cooccurrences',
     title: 'Co-occurring Entities',
     description: 'Clickable co-occurrence table with type badges',
@@ -125,17 +118,10 @@ export function buildEntityDetailPreset(
 // -- Overview: header top, graph + cooccurrences side by side, mentions below,
 //    tags + platforms + accounts bottom row
 function buildOverview(api: DockviewApi) {
-  const header = api.addPanel({
-    id: 'entity-header',
-    component: 'entity-header',
-    title: 'Entity Header',
-  })
-
   const graph = api.addPanel({
     id: 'entity-graph',
     component: 'entity-graph',
     title: 'Co-occurrence Graph',
-    position: { referencePanel: header, direction: 'below' },
   })
 
   api.addPanel({
@@ -194,14 +180,6 @@ function buildGraphFocus(api: DockviewApi) {
     id: 'entity-graph',
     component: 'entity-graph',
     title: 'Co-occurrence Graph',
-  })
-
-  api.addPanel({
-    id: 'entity-header',
-    component: 'entity-header',
-    title: 'Entity Header',
-    position: { referencePanel: graph, direction: 'within' },
-    inactive: true,
   })
 
   const cooc = api.addPanel({
@@ -278,11 +256,4 @@ function buildDataView(api: DockviewApi) {
     position: { referencePanel: sentiment, direction: 'right' },
   })
 
-  api.addPanel({
-    id: 'entity-header',
-    component: 'entity-header',
-    title: 'Entity Header',
-    position: { referencePanel: accounts, direction: 'within' },
-    inactive: true,
-  })
 }

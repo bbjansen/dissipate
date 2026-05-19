@@ -36,8 +36,10 @@ const THREAT_COLORS: Record<string, string> = {
 
 /* ── helpers ──────────────────────────────────────────────── */
 
-function bucketTime(iso: string): string {
+function bucketTime(iso: string | undefined | null): string {
+  if (!iso) return new Date(0).toISOString()
   const d = new Date(iso)
+  if (isNaN(d.getTime())) return new Date(0).toISOString()
   const m = d.getMinutes()
   d.setMinutes(m - (m % 10), 0, 0)
   return d.toISOString()
@@ -367,7 +369,45 @@ function ChartCard({ title, children }: { title: string; children: React.ReactNo
   )
 }
 
-/* ── Exported composite ──────────────────────────────────── */
+/* ── Individually exported panels ────────────────────────── */
+
+export function NarrativeTimelinePanel({ items }: { items: ActivityFeedItem[] }) {
+  if (items.length === 0) return <p className="text-xs text-content-muted">No timeline data</p>
+  return (
+    <ChartCard title="Narrative Timeline">
+      <NarrativeTimeline items={items} />
+    </ChartCard>
+  )
+}
+
+export function ThreatGaugePanel({ items }: { items: ActivityFeedItem[] }) {
+  if (items.length === 0) return <p className="text-xs text-content-muted">No threat data</p>
+  return (
+    <ChartCard title="Threat Level">
+      <ThreatGauge items={items} />
+    </ChartCard>
+  )
+}
+
+export function TacticHeatmapPanel({ items }: { items: ActivityFeedItem[] }) {
+  if (items.length === 0) return <p className="text-xs text-content-muted">No tactic data</p>
+  return (
+    <ChartCard title="Tactic Heatmap">
+      <TacticHeatmap items={items} />
+    </ChartCard>
+  )
+}
+
+export function EntityGraphPanel({ items }: { items: ActivityFeedItem[] }) {
+  if (items.length === 0) return <p className="text-xs text-content-muted">No entity data</p>
+  return (
+    <ChartCard title="Entity Co-occurrence">
+      <EntityGraph items={items} />
+    </ChartCard>
+  )
+}
+
+/* ── Exported composite (kept for backwards compat) ─────── */
 
 interface ActivityChartsProps {
   items: ActivityFeedItem[]
@@ -378,18 +418,10 @@ export function ActivityCharts({ items }: ActivityChartsProps) {
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <ChartCard title="Narrative Timeline">
-        <NarrativeTimeline items={items} />
-      </ChartCard>
-      <ChartCard title="Threat Level">
-        <ThreatGauge items={items} />
-      </ChartCard>
-      <ChartCard title="Tactic Heatmap">
-        <TacticHeatmap items={items} />
-      </ChartCard>
-      <ChartCard title="Entity Co-occurrence">
-        <EntityGraph items={items} />
-      </ChartCard>
+      <NarrativeTimelinePanel items={items} />
+      <ThreatGaugePanel items={items} />
+      <TacticHeatmapPanel items={items} />
+      <EntityGraphPanel items={items} />
     </div>
   )
 }

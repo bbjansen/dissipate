@@ -29,6 +29,7 @@ export interface RawObservation {
   source_app?: string;
   possibly_sensitive?: boolean;
   media_keys?: string[];
+  media_urls?: string[];
   account_creation_date?: string;
   followers?: number;
   following?: number;
@@ -64,6 +65,7 @@ export interface StoredObservation {
   source_app: string | null;
   possibly_sensitive: boolean | null;
   media_keys: string[];
+  media_urls: string[];
   account_creation_date: string | null;
   followers: number | null;
   following: number | null;

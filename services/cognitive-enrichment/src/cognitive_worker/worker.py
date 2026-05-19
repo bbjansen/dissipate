@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import time
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -17,8 +18,8 @@ from shared.config import get_database_url, get_rabbitmq_url
 from shared.db import create_pool
 from shared.events import AnalysisReadyMessage, FeatureCompletedEvent
 
-from .llm import LLMProvider, create_provider
-from .llm.provider import LLMProviderError
+from .llm import ProviderPool, LLMProviderError
+from .llm.factory import create_pool as create_llm_pool
 from .rate_limiter import LLMRateLimiter
 from .schema import SchemaValidationError, validate_enrichment
 
@@ -102,7 +103,7 @@ class CognitiveWorker:
         self._publish_channel: Optional[aio_pika.abc.AbstractChannel] = None
         self._exchange: Optional[aio_pika.abc.AbstractExchange] = None
         self._redis: Optional[redis.Redis] = None
-        self._provider: Optional[LLMProvider] = None
+        self._llm_pool: Optional[ProviderPool] = None
         self._shutdown_event = asyncio.Event()
         self._rate_limiter: Optional[LLMRateLimiter] = None
 
@@ -138,7 +139,8 @@ class CognitiveWorker:
         await _ensure_enrichment_columns(self._pool)
 
         self._redis = redis.from_url(REDIS_URL, decode_responses=True)
-        self._provider = create_provider()
+        self._llm_pool = create_llm_pool()
+        self._llm_pool.set_db(self._pool)
         self._rate_limiter = LLMRateLimiter()
 
         self._connection = await aio_pika.connect_robust(get_rabbitmq_url())
@@ -180,8 +182,8 @@ class CognitiveWorker:
             await self._process_batch(list(self._batch))
             self._batch.clear()
 
-        if self._provider:
-            await self._provider.close()
+        if self._llm_pool:
+            await self._llm_pool.close()
         if self._redis:
             await self._redis.aclose()
         if self._connection and not self._connection.is_closed:
@@ -269,6 +271,20 @@ class CognitiveWorker:
         if cached:
             log.info("cache_hit", text_hash=text_hash)
             enrichment = json.loads(cached)
+            # Log cache hit for FinOps tracking
+            from .llm.pool import _log_llm_call
+            asyncio.ensure_future(_log_llm_call(
+                self._pool,
+                observation_id=msg.observation_id,
+                campaign_id=None,
+                service="cognitive",
+                tier="cache_hit",
+                provider="redis",
+                model="cache",
+                input_tokens=0, output_tokens=0, latency_ms=0,
+                cache_hit=True, success=True, error=None,
+                real_cost=0, imputed_cost=0,
+            ))
             await self._update_observation(msg.observation_id, enrichment)
             await self._publish_completion(msg, success=True)
             return
@@ -276,7 +292,7 @@ class CognitiveWorker:
         # Step 5-6: Call LLM with sanitized input (rate-limited)
         try:
             async with self._rate_limiter:
-                enrichment = await self._provider.enrich(text_excerpt, language)
+                enrichment = await self._llm_pool.enrich(text_excerpt, language, observation_id=msg.observation_id)
         except LLMProviderError as exc:
             log.warning("llm_call_failed", error=str(exc))
             await self._publish_completion(msg, success=False, error=str(exc))
@@ -289,6 +305,9 @@ class CognitiveWorker:
             log.warning("schema_validation_failed", error=str(exc))
             await self._publish_completion(msg, success=False, error=str(exc))
             return
+
+        # Capture model tag before _update_observation pops it
+        model_used = enrichment.get("_model", "unknown")
 
         # Step 10: Update observations
         await self._update_observation(msg.observation_id, enrichment)
@@ -308,7 +327,36 @@ class CognitiveWorker:
 
         # Step 12: Publish completion
         await self._publish_completion(msg, success=True)
-        log.info("enrichment_complete")
+        # Rich logging — show what we found
+        cat = enrichment.get("narrative_category", "other")
+        tactics = enrichment.get("manipulation_tactics", ["none"])
+        actor = enrichment.get("threat_actor_type", "none")
+        threat = enrichment.get("threat_level", "none")
+        geo = enrichment.get("geographic_signals", "unknown")
+        subculture = enrichment.get("subculture_indicators", ["none"])
+        entities = enrichment.get("extracted_entities", [])
+        entity_names = [e.get("name", "?") for e in entities[:3]] if entities else []
+        claims = enrichment.get("key_claims", [])
+
+        is_interesting = cat != "other" or tactics != ["none"] or actor != "none"
+
+        if is_interesting:
+            log.info("enrichment_finding",
+                     model=model_used,
+                     category=cat,
+                     tactics=tactics,
+                     actor=actor,
+                     threat=threat,
+                     geo=geo,
+                     subculture=subculture,
+                     entities=entity_names,
+                     claims=claims[:1] if claims else [],
+                     confidence=f"{confidence:.2f}")
+        else:
+            log.info("enrichment_complete",
+                     model=model_used,
+                     category=cat,
+                     confidence=f"{confidence:.2f}")
 
     # ------------------------------------------------------------------
     # Database operations
@@ -359,8 +407,18 @@ class CognitiveWorker:
                     call_to_action       = $22,
                     threat_actor_type    = $23,
                     source_credibility   = $24,
-                    coordination_hints   = $25,
-                    claim_verifiability  = $26
+                    coordination_hints       = $25,
+                    claim_verifiability      = $26,
+                    author_age_range         = $27,
+                    author_gender_signals    = $28,
+                    author_socioeconomic     = $29,
+                    author_education_level   = $30,
+                    cultural_identity_signals= $31,
+                    religious_signals        = $32,
+                    geographic_signals       = $33,
+                    subculture_indicators    = $34,
+                    emoji_coded_signals      = $35,
+                    radicalization_stage     = $36
                 WHERE observation_id = $1
                 """,
                 observation_id,
@@ -374,7 +432,7 @@ class CognitiveWorker:
                 enrichment.get("authenticity_signals", []),
                 enrichment.get("key_claims", []),
                 datetime.now(timezone.utc),
-                self._provider.__class__.__name__,
+                enrichment.pop("_model", self._llm_pool.label if self._llm_pool else "unknown"),
                 enrichment.get("manipulation_tactics", ["none"]),
                 enrichment.get("scam_indicators", ["none"]),
                 enrichment.get("urgency_level", "none"),
@@ -389,6 +447,16 @@ class CognitiveWorker:
                 enrichment.get("source_credibility", "no_source"),
                 enrichment.get("coordination_hints", ["none"]),
                 enrichment.get("claim_verifiability", "not_applicable"),
+                enrichment.get("author_age_range", "unknown"),
+                enrichment.get("author_gender_signals", "unknown"),
+                enrichment.get("author_socioeconomic", "unknown"),
+                enrichment.get("author_education_level", "unknown"),
+                enrichment.get("cultural_identity_signals", ["none"]),
+                enrichment.get("religious_signals", "none"),
+                enrichment.get("geographic_signals", "unknown"),
+                enrichment.get("subculture_indicators", ["none"]),
+                enrichment.get("emoji_coded_signals", ["none"]),
+                enrichment.get("radicalization_stage", "none"),
             )
 
     # ------------------------------------------------------------------
@@ -402,7 +470,7 @@ class CognitiveWorker:
         if not text or len(text) < 10:
             return
         try:
-            embedding = await self._get_embedding(text)
+            embedding = await self._get_embedding(text, observation_id=observation_id)
             if embedding:
                 async with self._pool.acquire() as conn:
                     await conn.execute(
@@ -413,43 +481,77 @@ class CognitiveWorker:
         except Exception as exc:
             log.warning("embedding_failed", error=str(exc))
 
-    async def _get_embedding(self, text: str) -> list[float] | None:
-        """Get embedding from local sentence-transformers model or OpenRouter fallback."""
-        # Try local model first (privacy-preserving, no external API)
+    async def _get_embedding(self, text: str, observation_id: str | None = None) -> list[float] | None:
+        """Get embedding — OpenAI with retry (dev) → local (prod) → skip."""
+        if self._openai_embed_client is not None:
+            for attempt in range(2):
+                try:
+                    t0 = time.monotonic()
+                    resp = await asyncio.wait_for(
+                        self._openai_embed_client.embeddings.create(
+                            model="text-embedding-3-small",
+                            input=text[:8000],
+                        ),
+                        timeout=15.0,
+                    )
+                    latency_ms = int((time.monotonic() - t0) * 1000)
+                    usage = resp.usage
+                    from .llm.pool import _log_llm_call
+                    from .llm.pricing import calculate_costs
+                    real, imputed = calculate_costs(
+                        "openai/embedding", "text-embedding-3-small",
+                        usage.prompt_tokens if usage else 0, 0,
+                    )
+                    asyncio.ensure_future(_log_llm_call(
+                        self._pool,
+                        observation_id=observation_id,
+                        campaign_id=None,
+                        service="cognitive",
+                        tier="embedding",
+                        provider="openai/embedding",
+                        model="text-embedding-3-small",
+                        input_tokens=usage.prompt_tokens if usage else 0,
+                        output_tokens=0,
+                        latency_ms=latency_ms,
+                        cache_hit=False, success=True, error=None,
+                        real_cost=real, imputed_cost=imputed,
+                    ))
+                    return resp.data[0].embedding
+                except asyncio.TimeoutError:
+                    if attempt == 0:
+                        continue  # retry once on timeout
+                    log.debug("openai_embedding_timeout")
+                except Exception as exc:
+                    log.debug("openai_embedding_failed", error=str(exc))
+                    break  # don't retry non-timeout errors
+
         if self._embedding_model is not None:
-            import asyncio
             loop = asyncio.get_running_loop()
-            result = await loop.run_in_executor(
+            return await loop.run_in_executor(
                 None, lambda: self._embedding_model.encode(text).tolist()
             )
-            return result
 
-        # Fallback: OpenRouter embeddings API (for dev when local model not available)
-        try:
-            from openai import AsyncOpenAI
-            client = AsyncOpenAI(
-                api_key=os.environ.get("OPENAI_API_KEY", ""),
-                base_url=os.environ.get("OPENAI_BASE_URL", "https://openrouter.ai/api/v1"),
-            )
-            resp = await client.embeddings.create(
-                model="qwen/qwen3-embedding-8b",
-                input=text[:512],  # Truncate to save tokens
-            )
-            await client.close()
-            return resp.data[0].embedding
-        except Exception as exc:
-            log.debug("embedding_fallback_failed", error=str(exc))
-            return None
+        return None
 
     def _init_local_embedding_model(self) -> None:
-        """Try to load sentence-transformers model locally."""
+        """Initialize embedding provider — OpenAI preferred, local fallback."""
+        from openai import AsyncOpenAI
+
+        self._openai_embed_client = None
+        oai_key = os.environ.get("OPENAI_DIRECT_API_KEY", "")
+        if oai_key:
+            self._openai_embed_client = AsyncOpenAI(api_key=oai_key, base_url="https://api.openai.com/v1")
+            self._embedding_model = None
+            log.info("embedding_using_openai", model="text-embedding-3-small", dim=1536)
+            return
+
         try:
             from sentence_transformers import SentenceTransformer
             self._embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
             log.info("embedding_model_loaded", model="all-MiniLM-L6-v2", dim=384)
         except ImportError:
             self._embedding_model = None
-            log.info("embedding_model_not_available", fallback="openrouter")
+            log.info("embedding_model_not_available")
 
     # ------------------------------------------------------------------
 

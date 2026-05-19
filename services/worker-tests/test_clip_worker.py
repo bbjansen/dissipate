@@ -205,3 +205,9 @@ class TestMediaURLExtraction:
     def test_string_media_list(self):
         data = {"media": ["https://example.com/image.jpg"]}
         assert self._extract(data) == "https://example.com/image.jpg"
+
+    def test_dict_input_bypasses_json_parse(self):
+        """When platform_data is already a dict (e.g. JSONB column), extraction still works."""
+        from clip_worker.worker import CLIPWorker
+        data = {"media": [{"url": "https://pbs.twimg.com/media/xyz.jpg"}]}
+        assert CLIPWorker._extract_media_url(data) == "https://pbs.twimg.com/media/xyz.jpg"

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module, OnModuleInit } from '@nestjs/common';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import Redis from 'ioredis';
@@ -16,9 +16,11 @@ import { AuthModule } from './app/modules/auth/auth.module';
 import { DashboardModule } from './app/modules/dashboard/dashboard.module';
 import { EntitiesModule } from './app/modules/entities/entities.module';
 import { AuditModule } from './app/modules/audit/audit.module';
+import { AuditService } from './app/modules/audit/audit.service';
 import { ReportsModule } from './app/modules/reports/reports.module';
 import { LayoutProfilesModule } from './app/modules/layout-profiles/layout-profiles.module';
 import { ConfigStoreModule } from './app/modules/config/config-store.module';
+import { InvestigationsModule } from './app/modules/investigations/investigations.module';
 import { JwtAuthGuard } from '../../../libs/common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../libs/common/guards/roles.guard';
 
@@ -47,11 +49,12 @@ import { RolesGuard } from '../../../libs/common/guards/roles.guard';
     ReportsModule,
     LayoutProfilesModule,
     ConfigStoreModule,
+    InvestigationsModule,
   ],
   providers: [
     {
       provide: APP_GUARD,
-      useFactory: (reflector: Reflector, redis: Redis) => new JwtAuthGuard(reflector, redis),
+      useFactory: (reflector: Reflector, redis: Redis) => new JwtAuthGuard(reflector, redis as any),
       inject: [Reflector, REDIS_AUTH_CONNECTION],
     },
     {
@@ -61,4 +64,22 @@ import { RolesGuard } from '../../../libs/common/guards/roles.guard';
     },
   ],
 })
-export class AppModule {}
+export class AppModule implements OnModuleInit {
+  private readonly logger = new Logger(AppModule.name);
+
+  constructor(private readonly auditService: AuditService) {}
+
+  async onModuleInit() {
+    try {
+      await this.auditService.log({
+        actor_id: 'system',
+        actor_role: 'system',
+        action: 'system.started',
+        resource_type: 'api',
+        details: { version: process.env['npm_package_version'] ?? '0.1.0' },
+      });
+    } catch (err) {
+      this.logger.warn(`Failed to log system startup: ${err}`);
+    }
+  }
+}

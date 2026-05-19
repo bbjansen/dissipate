@@ -239,5 +239,18 @@ class TestMediaURLExtraction:
     def test_direct_media_url(self):
         assert self._extract({"media_url": "https://x.com/img.jpg"}) == "https://x.com/img.jpg"
 
+    def test_twitter_media_array(self):
+        data = {"media": [{"url": "https://pbs.twimg.com/media/abc.jpg"}]}
+        assert self._extract(data) == "https://pbs.twimg.com/media/abc.jpg"
+
     def test_none_returns_none(self):
         assert self._extract(None) is None
+
+    def test_empty_dict(self):
+        assert self._extract({}) is None
+
+    def test_dict_input_bypasses_json_parse(self):
+        """When platform_data is already a dict (e.g. JSONB column), extraction still works."""
+        from stego_worker.worker import SteganalysisWorker
+        data = {"media": [{"url": "https://pbs.twimg.com/media/xyz.jpg"}]}
+        assert SteganalysisWorker._extract_media_url(data) == "https://pbs.twimg.com/media/xyz.jpg"

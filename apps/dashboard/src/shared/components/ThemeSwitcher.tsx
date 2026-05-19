@@ -103,10 +103,13 @@ function MiniPreview({ meta }: { meta: typeof THEME_META[Theme] }) {
 export function ThemeSwitcher() {
   const { theme, setTheme } = useTheme()
   const [open, setOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const [pos, setPos] = useState({ left: 0, bottom: 0 })
   const containerRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => setMounted(true), [])
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -170,7 +173,7 @@ export function ThemeSwitcher() {
       </button>
 
       {/* Dropdown panel — portaled to body to escape sidebar overflow */}
-      {typeof document !== 'undefined' && createPortal(
+      {mounted && createPortal(
       <div
         ref={panelRef}
         role="listbox"

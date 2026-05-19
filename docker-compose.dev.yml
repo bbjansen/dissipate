@@ -306,6 +306,24 @@ services:
     networks:
       - dissipate-dev
 
+  claude-proxy:
+    build:
+      context: services/claude-proxy
+    container_name: dissipate-claude-proxy
+    restart: on-failure
+    ports:
+      - "3456:3456"
+    volumes:
+      - claude-proxy-config:/home/claude
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3456/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - dissipate-dev
+
   cognitive-worker:
     build:
       context: .
@@ -316,10 +334,10 @@ services:
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
       REDIS_URL: redis://redis-ephemeral:6379
-      OPENAI_API_KEY: ${OPENAI_API_KEY}
-      OPENAI_BASE_URL: https://openrouter.ai/api/v1
-      LLM_MAX_CONCURRENT: ${LLM_MAX_CONCURRENT:-3}
-      PREFETCH_COUNT: "5"
+      CLAUDE_PROXY_URL: http://host.docker.internal:3456/v1
+      OPENAI_DIRECT_API_KEY: ${OPENAI_DIRECT_API_KEY:-}
+      LLM_MAX_CONCURRENT: ${LLM_MAX_CONCURRENT:-10}
+      PREFETCH_COUNT: "20"
     depends_on:
       postgres:
         condition: service_healthy
@@ -411,8 +429,7 @@ services:
     environment:
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
-      OPENAI_API_KEY: ${OPENAI_API_KEY}
-      OPENAI_BASE_URL: https://openrouter.ai/api/v1
+      CLAUDE_PROXY_URL: http://host.docker.internal:3456/v1
       PREFETCH_COUNT: "2"
     depends_on:
       postgres:
@@ -487,6 +504,7 @@ volumes:
   gw_app_modules:
   pipeline_root_modules:
   pipeline_app_modules:
+  claude-proxy-config:
 
 networks:
   dissipate-dev:

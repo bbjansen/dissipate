@@ -6,11 +6,11 @@ import { auditLog } from '../../../../../../infrastructure/database/schema/audit
 type AuditEntry = typeof auditLog.$inferSelect;
 
 export interface LogEntryParams {
-  actor_id?: string | null;
+  actor_id: string;
   actor_email?: string | null;
   actor_role?: string | null;
   action: string;
-  resource_type: string;
+  resource_type?: string | null;
   resource_id?: string | null;
   details?: Record<string, unknown>;
   ip_address?: string | null;
@@ -34,11 +34,11 @@ export class AuditRepository extends BaseRepository {
     const [entry] = await this.db
       .insert(auditLog)
       .values({
-        actor_id: params.actor_id ?? null,
+        actor_id: params.actor_id,
         actor_email: params.actor_email ?? null,
-        actor_role: params.actor_role ?? null,
+        actor_role: params.actor_role ?? 'system',
         action: params.action,
-        resource_type: params.resource_type,
+        resource_type: params.resource_type ?? null,
         resource_id: params.resource_id ?? null,
         details: params.details ?? {},
         ip_address: params.ip_address ?? null,

@@ -77,7 +77,7 @@ export class ObservationIngestion {
       if (!isDuplicate) {
         // 3. Insert observation row
         const [obsRow] = await tx.insert(observations).values({
-          platform: item.platform,
+          platform: item.platform as any,
           platform_post_id: item.platform_post_id,
           platform_author_id: item.platform_author_id,
           observed_at: new Date(item.observed_at),
@@ -109,13 +109,13 @@ export class ObservationIngestion {
           has_media: item.has_media ?? false,
           hashtags: item.hashtags ?? [],
           urls: item.urls ?? [],
-          stego_flag: item.stego_flag ?? 'not_checked',
+          stego_flag: (item.stego_flag ?? 'not_checked') as any,
           stego_score: item.stego_score,
           source_app: item.source_app ?? null,
           conversation_id: item.conversation_id ?? null,
           possibly_sensitive: item.possibly_sensitive ?? null,
           media_keys: item.media_keys ?? null,
-          platform_data: item.platform_data ?? {},
+          platform_data: item.platform_data != null ? JSON.stringify(item.platform_data) : null,
         }).onConflictDoNothing()
           .returning();
         obsId = obsRow?.observation_id ?? null;
@@ -126,7 +126,7 @@ export class ObservationIngestion {
             last_seen_at: sql`now()`,
             updated_at: sql`now()`,
           })
-          .where(and(eq(observations.platform, item.platform), eq(observations.platform_post_id, item.platform_post_id)));
+          .where(and(eq(observations.platform, item.platform as any), eq(observations.platform_post_id, item.platform_post_id)));
       }
 
       // 3. Update collector stats atomically

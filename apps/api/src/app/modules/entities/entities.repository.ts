@@ -156,6 +156,26 @@ export class EntitiesRepository extends BaseRepository {
     return rows.rows;
   }
 
+  async findObservations(entityId: string, limit = 500): Promise<any[]> {
+    const safeLimit = Math.min(limit, 1000);
+
+    return this.cached<any[]>(`obs:${entityId}`, CACHE_TTL_MS, async () => {
+      const rows = await this.db.execute(sql`
+        SELECT
+          o.observation_id,
+          o.observed_at,
+          o.cc_sentiment AS sentiment
+        FROM entity_mentions em
+        JOIN observations o ON o.observation_id = em.observation_id
+        WHERE em.entity_id = ${entityId}
+          AND o.observed_at IS NOT NULL
+        ORDER BY o.observed_at DESC
+        LIMIT ${safeLimit}
+      `);
+      return rows.rows;
+    });
+  }
+
   async getGraph(minMentions = 2, limit = 200, entityType?: string): Promise<EntityGraph> {
     const safeLimit = Math.min(limit, 500);
 

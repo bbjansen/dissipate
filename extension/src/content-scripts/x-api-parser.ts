@@ -279,10 +279,13 @@ function parseTweetResult(
   // Possibly sensitive flag
   const possiblySensitive = legacy.possibly_sensitive as boolean | undefined;
 
-  // Media keys for fingerprinting
+  // Media keys + CDN URLs for fingerprinting, stego analysis, and CLIP embeddings
   const extMedia = (legacy.extended_entities as Record<string, unknown>)?.media as Array<Record<string, unknown>> | undefined;
   const mediaKeys = (extMedia ?? [])
     .map(m => (m.media_key ?? m.id_str) as string | undefined)
+    .filter(Boolean) as string[];
+  const mediaUrls = (extMedia ?? [])
+    .map(m => (m.media_url_https ?? m.media_url) as string | undefined)
     .filter(Boolean) as string[];
 
   const obs: RawObservation = {
@@ -315,6 +318,7 @@ function parseTweetResult(
   if (sourceApp) obs.source_app = sourceApp;
   if (possiblySensitive != null) obs.possibly_sensitive = possiblySensitive;
   if (mediaKeys.length > 0) obs.media_keys = mediaKeys;
+  if (mediaUrls.length > 0) obs.media_urls = mediaUrls;
   if (accountCreatedAt) obs.account_creation_date = new Date(accountCreatedAt).toISOString();
   if (followersCount !== undefined) obs.followers = followersCount;
   if (followingCount !== undefined) obs.following = followingCount;

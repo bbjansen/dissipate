@@ -218,36 +218,36 @@ class TestPromptBuilder:
 # --------------------------------------------------------------------------
 
 
-class TestAnthropicParsing:
+class TestResponseParsing:
     def test_parse_valid_json(self) -> None:
-        from cognitive_worker.llm.anthropic_provider import AnthropicProvider
+        from cognitive_worker.llm.pool import _parse_response
 
         data = _valid_enrichment()
         raw = json.dumps(data)
-        result = AnthropicProvider._parse_response(raw)
+        result = _parse_response(raw, set())
         assert result == data
 
     def test_parse_json_with_markdown_fences(self) -> None:
-        from cognitive_worker.llm.anthropic_provider import AnthropicProvider
+        from cognitive_worker.llm.pool import _parse_response
 
         data = _valid_enrichment()
         raw = f"```json\n{json.dumps(data)}\n```"
-        result = AnthropicProvider._parse_response(raw)
+        result = _parse_response(raw, set())
         assert result == data
 
     def test_parse_invalid_json_raises(self) -> None:
-        from cognitive_worker.llm.anthropic_provider import AnthropicProvider
+        from cognitive_worker.llm.pool import _parse_response
         from cognitive_worker.llm.provider import LLMProviderError
 
-        with pytest.raises(LLMProviderError, match="invalid JSON"):
-            AnthropicProvider._parse_response("not json at all")
+        with pytest.raises(LLMProviderError, match="Invalid JSON"):
+            _parse_response("not json at all", set())
 
     def test_parse_missing_keys_raises(self) -> None:
-        from cognitive_worker.llm.anthropic_provider import AnthropicProvider
+        from cognitive_worker.llm.pool import _parse_response
         from cognitive_worker.llm.provider import LLMProviderError
 
         with pytest.raises(LLMProviderError, match="missing keys"):
-            AnthropicProvider._parse_response('{"only_one_key": "value"}')
+            _parse_response('{"only_one_key": "value"}', set())
 
 
 # --------------------------------------------------------------------------
@@ -312,7 +312,7 @@ class TestTrustGate:
         worker = CognitiveWorker()
         worker._pool = MagicMock()
         worker._redis = AsyncMock()
-        worker._provider = AsyncMock()
+        worker._llm_pool = AsyncMock()
         worker._exchange = AsyncMock()
         worker._rate_limiter = LLMRateLimiter(max_rpm=0, max_concurrent=10)
 
@@ -338,7 +338,7 @@ class TestTrustGate:
         await worker._process_single(msg)
 
         # Should publish completion (success=True) but NOT call the LLM
-        worker._provider.enrich.assert_not_called()
+        worker._llm_pool.enrich.assert_not_called()
         worker._publish_completion.assert_called_once()
 
     @pytest.mark.asyncio
@@ -346,7 +346,7 @@ class TestTrustGate:
         worker = CognitiveWorker()
         worker._pool = MagicMock()
         worker._redis = AsyncMock()
-        worker._provider = AsyncMock()
+        worker._llm_pool = AsyncMock()
         worker._exchange = AsyncMock()
         worker._rate_limiter = LLMRateLimiter(max_rpm=0, max_concurrent=10)
 
@@ -370,7 +370,7 @@ class TestTrustGate:
 
         await worker._process_single(msg)
 
-        worker._provider.enrich.assert_not_called()
+        worker._llm_pool.enrich.assert_not_called()
         worker._publish_completion.assert_called_once()
 
 

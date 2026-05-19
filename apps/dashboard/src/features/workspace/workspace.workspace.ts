@@ -13,6 +13,11 @@ import { ALERTS_PANELS } from '@/features/alerts/alerts.workspace'
 import { NETWORK_PANELS } from '@/features/network/network.workspace'
 import { ACTIVITY_PANELS } from '@/features/activity/activity.workspace'
 import { AUDIT_PANELS } from '@/features/audit/audit.workspace'
+import { INVESTIGATIONS_LIST_PANELS } from '@/features/investigations/investigations-list.workspace'
+import { INVESTIGATION_DETAIL_PANELS } from '@/features/investigations/investigation-detail.workspace'
+import { ACCOUNT_DETAIL_PANELS } from '@/features/accounts/account-detail.workspace'
+import { CAMPAIGN_DETAIL_PANELS } from '@/features/campaigns/campaign-detail.workspace'
+import { ENTITY_DETAIL_PANELS } from '@/features/entities/entity-detail.workspace'
 
 // ---------------------------------------------------------------------------
 // Workspace-native panels
@@ -66,6 +71,11 @@ export const WORKSPACE_PANELS: PanelDefinition[] = [
   ...recategorize(ALERTS_PANELS, 'Alerts'),
   ...recategorize(NETWORK_PANELS, 'Network'),
   ...recategorize(AUDIT_PANELS, 'Audit'),
+  ...recategorize(INVESTIGATIONS_LIST_PANELS, 'Investigations'),
+  ...recategorize(INVESTIGATION_DETAIL_PANELS, 'Investigations'),
+  ...recategorize(ACCOUNT_DETAIL_PANELS, 'Account Detail'),
+  ...recategorize(CAMPAIGN_DETAIL_PANELS, 'Campaign Detail'),
+  ...recategorize(ENTITY_DETAIL_PANELS, 'Entity Detail'),
   ...NATIVE_PANELS,
 ]
 

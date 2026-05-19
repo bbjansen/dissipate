@@ -58,4 +58,12 @@ export class EntitiesController {
   ) {
     return this.repo.findMentioningAccounts(id, limit);
   }
+
+  @Get(':id/observations')
+  getObservations(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('limit', new DefaultValuePipe(500), ParseIntPipe) limit: number,
+  ) {
+    return this.repo.findObservations(id, limit);
+  }
 }

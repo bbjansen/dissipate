@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useParams } from 'next/navigation'
 import {
   DockviewWorkspace,
@@ -41,10 +41,15 @@ import {
 } from '@/features/campaigns/campaign-detail.workspace'
 
 // ---------------------------------------------------------------------------
-// Lazy-loaded network graph (useEffect import, NOT next/dynamic)
+// Lazy-loaded network graph (SSR-disabled via next/dynamic)
 // ---------------------------------------------------------------------------
 
-type CoordinationNetworkGraphType = typeof import('@/features/network/CoordinationNetworkGraph').CoordinationNetworkGraph
+import dynamic from 'next/dynamic'
+
+const CoordinationNetworkGraph = dynamic(
+  () => import('@/features/network/CoordinationNetworkGraph').then((m) => m.CoordinationNetworkGraph),
+  { ssr: false },
+)
 
 // ---------------------------------------------------------------------------
 // Panel components -- each reads from CampaignDetailContext
@@ -122,17 +127,8 @@ function RelatedPanel(_props: IDockviewPanelProps) {
 
 function NetworkPanel(_props: IDockviewPanelProps) {
   const { graphData } = useCampaignDetailContext()
-  const [Graph, setGraph] = useState<CoordinationNetworkGraphType | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
-    import('@/features/network/CoordinationNetworkGraph').then((m) => {
-      if (!cancelled) setGraph(() => m.CoordinationNetworkGraph)
-    })
-    return () => { cancelled = true }
-  }, [])
-
-  if (!Graph) {
+  if (!graphData) {
     return (
       <PanelShell>
         <div className="flex h-full items-center justify-center text-xs text-content-muted">
@@ -144,7 +140,7 @@ function NetworkPanel(_props: IDockviewPanelProps) {
 
   return (
     <PanelShell>
-      <Graph dto={graphData} />
+      <CoordinationNetworkGraph dto={graphData} />
     </PanelShell>
   )
 }

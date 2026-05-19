@@ -70,6 +70,55 @@ export const HOME_PANELS: PanelDefinition[] = [
     category: 'Alerts',
     icon: 'M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0',
   },
+  {
+    id: 'llm-cost-kpi',
+    title: 'LLM Cost Overview',
+    description: 'Real spend vs imputed cost and Max subscription savings',
+    category: 'FinOps',
+    icon: 'M12 6v12m-3-2.818.879.659 1.171-1.171.879-.659M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+  },
+  {
+    id: 'llm-token-kpi',
+    title: 'Token Usage',
+    description: 'Total token consumption across all LLM providers',
+    category: 'FinOps',
+    icon: 'M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343',
+  },
+  {
+    id: 'llm-cache-kpi',
+    title: 'Cache & Latency',
+    description: 'Cache hit rate, average latency, and error count',
+    category: 'FinOps',
+    icon: 'M13 10V3L4 14h7v7l9-11h-7z',
+  },
+  {
+    id: 'llm-cost-timeline',
+    title: 'LLM Cost Timeline',
+    description: 'Real vs imputed costs over time',
+    category: 'FinOps',
+    icon: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75z',
+  },
+  {
+    id: 'llm-model-distribution',
+    title: 'Model Distribution',
+    description: 'LLM call distribution by model',
+    category: 'FinOps',
+    icon: 'M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z',
+  },
+  {
+    id: 'llm-model-performance',
+    title: 'Model Performance',
+    description: 'Per-model metrics: calls, latency, errors, cost',
+    category: 'FinOps',
+    icon: 'M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75',
+  },
+  {
+    id: 'llm-cost-by-tier',
+    title: 'Cost by Tier',
+    description: 'Cost breakdown: triage vs full vs embedding',
+    category: 'FinOps',
+    icon: 'M3 4.5h14.25M3 9h9.75M3 13.5h5.25m5.25-.75L17.25 9m0 0L21 12.75M17.25 9v12',
+  },
 ]
 
 // ---------------------------------------------------------------------------

@@ -92,6 +92,12 @@ import { useNetworkGraph } from '@/features/network/hooks/useNetworkGraph'
 import { useAuditLog } from '@/features/audit/hooks/useAuditLog'
 
 // ---------------------------------------------------------------------------
+// Investigation panels (standalone — no detail context available in workspace)
+// ---------------------------------------------------------------------------
+
+import { useInvestigationList } from '@/features/investigations/hooks/useInvestigations'
+
+// ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
@@ -376,14 +382,14 @@ function WsCampaignBubblesPanel() {
 // ---------------------------------------------------------------------------
 
 function WsAccountTablePanel() {
-  const { data, isLoading } = useAccountList({ page: 1, limit: 25 })
+  const { data, isLoading } = useAccountList({ page: 1, limit: 25, sort: 'last_seen_at', order: 'desc' })
   const accounts = data?.data ?? []
   const totalPages = data?.meta ? Math.ceil(data.meta.total / data.meta.limit) : 1
   if (isLoading) return <LoadingPlaceholder text="Loading accounts..." />
   if (accounts.length === 0) return <LoadingPlaceholder text="No accounts found" />
   return (
     <PanelShell>
-      <AccountTable accounts={accounts} page={1} totalPages={totalPages} onPageChange={() => {}} sort="coordination_score" order="desc" onSortChange={() => {}} />
+      <AccountTable accounts={accounts} page={1} totalPages={totalPages} onPageChange={() => {}} sort="last_seen_at" order="desc" onSortChange={() => {}} />
     </PanelShell>
   )
 }
@@ -529,6 +535,104 @@ function WsAuditLogPanel() {
 }
 
 // ---------------------------------------------------------------------------
+// Investigation panels
+// ---------------------------------------------------------------------------
+
+function WsInvestigationListPanel() {
+  const { data, isLoading } = useInvestigationList()
+  const investigations = data ?? []
+  const router = useRouter()
+
+  if (isLoading) return <LoadingPlaceholder text="Loading investigations..." />
+  if (investigations.length === 0) return <ContextPlaceholder text="No investigations yet" />
+
+  const STATUS_DOT: Record<string, string> = {
+    open: 'bg-cyan-400', in_progress: 'bg-amber-400', closed: 'bg-gray-400', archived: 'bg-gray-600',
+  }
+  const SEVERITY_BADGE: Record<string, string> = {
+    low: 'bg-green-500/15 text-green-400', medium: 'bg-amber-500/15 text-amber-400',
+    high: 'bg-orange-500/15 text-orange-400', critical: 'bg-red-500/15 text-red-400',
+  }
+
+  return (
+    <PanelShell>
+      <div className="space-y-2">
+        {investigations.map(inv => (
+          <button
+            key={inv.investigation_id}
+            type="button"
+            onClick={() => router.push(`/investigations/${inv.investigation_id}`)}
+            className="group flex w-full items-start gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.02] p-3 text-left transition-all hover:bg-white/[0.04] hover:border-white/[0.1]"
+          >
+            <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[inv.status] ?? 'bg-cyan-400'}`} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-content group-hover:text-white">{inv.name}</p>
+              <div className="mt-1 flex items-center gap-2 text-[10px] text-content-muted">
+                <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${SEVERITY_BADGE[inv.severity] ?? SEVERITY_BADGE.medium}`}>{inv.severity}</span>
+                <span className="font-mono tabular-nums">{inv.item_count} items</span>
+                <span className="font-mono tabular-nums">{inv.note_count} notes</span>
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
+    </PanelShell>
+  )
+}
+
+function WsInvestigationFiltersPanel() {
+  return <ContextPlaceholder text="Use the Investigations page for full filter controls" />
+}
+
+function WsInvestigationStatsPanel() {
+  const { data, isLoading } = useInvestigationList()
+  const investigations = data ?? []
+
+  if (isLoading) return <LoadingPlaceholder text="Loading stats..." />
+
+  const open = investigations.filter(i => i.status === 'open').length
+  const inProgress = investigations.filter(i => i.status === 'in_progress').length
+  const totalItems = investigations.reduce((s, i) => s + i.item_count, 0)
+
+  const cells = [
+    { label: 'Total', value: investigations.length, color: 'text-content' },
+    { label: 'Open', value: open, color: 'text-cyan-400' },
+    { label: 'In Progress', value: inProgress, color: 'text-amber-400' },
+    { label: 'Items', value: totalItems, color: 'text-content' },
+  ]
+
+  return (
+    <PanelShell>
+      <div className="flex items-center gap-1 rounded-lg bg-white/[0.02] px-1 py-1">
+        {cells.map(cell => (
+          <div key={cell.label} className="flex flex-1 flex-col items-center gap-0.5 px-2 py-1.5">
+            <span className={`font-mono tabular-nums text-xs font-bold ${cell.color}`}>{cell.value}</span>
+            <span className="text-[9px] uppercase tracking-widest text-content-muted">{cell.label}</span>
+          </div>
+        ))}
+      </div>
+    </PanelShell>
+  )
+}
+
+// Detail panels need InvestigationDetailContext — show navigation prompt in workspace
+function WsEvidenceBoardPanel() {
+  return <ContextPlaceholder text="Open an investigation to view its evidence board" />
+}
+function WsInvestigationNotesPanel() {
+  return <ContextPlaceholder text="Open an investigation to view analyst notes" />
+}
+function WsInvestigationTimelinePanel() {
+  return <ContextPlaceholder text="Open an investigation to view its timeline" />
+}
+function WsInvestigationSummaryPanel() {
+  return <ContextPlaceholder text="Open an investigation to view its summary" />
+}
+function WsInvestigationActionsPanel() {
+  return <ContextPlaceholder text="Open an investigation to access actions" />
+}
+
+// ---------------------------------------------------------------------------
 // Panel components map -- universal registry for DockviewWorkspace
 // ---------------------------------------------------------------------------
 
@@ -594,4 +698,62 @@ export const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
   'audit-timeline': () => <PanelShell><AuditActivityChart /></PanelShell>,
   'audit-actions': () => <PanelShell><AuditActionBreakdown /></PanelShell>,
   'audit-actors': () => <PanelShell><AuditActorActivity /></PanelShell>,
+
+  // Investigation list panels
+  'investigation-list': () => <WsInvestigationListPanel />,
+  'investigation-filters': () => <WsInvestigationFiltersPanel />,
+  'investigation-stats': () => <WsInvestigationStatsPanel />,
+
+  // Investigation detail panels (need context — show navigation prompt)
+  'evidence-board': () => <WsEvidenceBoardPanel />,
+  'investigation-notes': () => <WsInvestigationNotesPanel />,
+  'investigation-timeline': () => <WsInvestigationTimelinePanel />,
+  'investigation-summary': () => <WsInvestigationSummaryPanel />,
+  'investigation-actions': () => <WsInvestigationActionsPanel />,
+
+  // Account detail panels (need AccountDetailContext)
+  'threat-profile': () => <ContextPlaceholder text="Open an account to view its threat profile" />,
+  'score-card': () => <ContextPlaceholder text="Open an account to view its score card" />,
+  'activity-calendar': () => <ContextPlaceholder text="Open an account to view its activity calendar" />,
+  'score-history': () => <ContextPlaceholder text="Open an account to view score history" />,
+  'posting-pattern': () => <ContextPlaceholder text="Open an account to view posting patterns" />,
+  'observation-timeline': () => <ContextPlaceholder text="Open an account to view observations" />,
+  'edge-list': () => <ContextPlaceholder text="Open an account to view connected accounts" />,
+  'entity-panel': () => <ContextPlaceholder text="Open an account to view entities" />,
+  'network-mini': () => <ContextPlaceholder text="Open an account to view its network neighborhood" />,
+  'demographic-profile': () => <ContextPlaceholder text="Open an account to view demographic profile" />,
+  'behavior-fingerprint': () => <ContextPlaceholder text="Open an account to view behavior fingerprint" />,
+  'narrative-breakdown': () => <ContextPlaceholder text="Open an account to view narrative breakdown" />,
+  'tactic-usage': () => <ContextPlaceholder text="Open an account to view tactic usage" />,
+  'language-profile': () => <ContextPlaceholder text="Open an account to view language profile" />,
+  'hashtag-cloud': () => <ContextPlaceholder text="Open an account to view hashtag cloud" />,
+  'engagement-chart': () => <ContextPlaceholder text="Open an account to view engagement chart" />,
+  'coordination-network': () => <ContextPlaceholder text="Open an account to view coordination network" />,
+  'risk-timeline': () => <ContextPlaceholder text="Open an account to view risk timeline" />,
+
+  // Campaign detail panels (need CampaignDetailContext)
+  'campaign-summary': () => <ContextPlaceholder text="Open a campaign to view its summary" />,
+  'campaign-evidence': () => <ContextPlaceholder text="Open a campaign to view evidence feed" />,
+  'campaign-timeline': () => <ContextPlaceholder text="Open a campaign to view activity timeline" />,
+  'campaign-evolution': () => <ContextPlaceholder text="Open a campaign to view evolution timeline" />,
+  'campaign-signals': () => <ContextPlaceholder text="Open a campaign to view signals" />,
+  'campaign-related': () => <ContextPlaceholder text="Open a campaign to view related campaigns" />,
+  'campaign-network': () => <ContextPlaceholder text="Open a campaign to view coordination network" />,
+  'campaign-threat': () => <ContextPlaceholder text="Open a campaign to view threat assessment" />,
+  'campaign-tactics': () => <ContextPlaceholder text="Open a campaign to view tactic mapping" />,
+  'campaign-ioc': () => <ContextPlaceholder text="Open a campaign to view IOCs" />,
+  'campaign-confidence': () => <ContextPlaceholder text="Open a campaign to view confidence trend" />,
+  'campaign-overlap': () => <ContextPlaceholder text="Open a campaign to view overlap chart" />,
+  'campaign-workflow': () => <ContextPlaceholder text="Open a campaign to view workflow" />,
+  'campaign-notes': () => <ContextPlaceholder text="Open a campaign to view investigation notes" />,
+  'campaign-botscore': () => <ContextPlaceholder text="Open a campaign to view bot score breakdown" />,
+
+  // Entity detail panels (need EntityDetailContext)
+  'entity-cooccurrences': () => <ContextPlaceholder text="Open an entity to view co-occurrences" />,
+  'entity-mentions': () => <ContextPlaceholder text="Open an entity to view mention distribution" />,
+  'entity-tags': () => <ContextPlaceholder text="Open an entity to view tag cloud" />,
+  'entity-platforms': () => <ContextPlaceholder text="Open an entity to view platform breakdown" />,
+  'entity-accounts': () => <ContextPlaceholder text="Open an entity to view mentioning accounts" />,
+  'entity-sentiment': () => <ContextPlaceholder text="Open an entity to view sentiment over time" />,
+  'entity-type-distribution': () => <ContextPlaceholder text="Open an entity to view co-occurring types" />,
 }

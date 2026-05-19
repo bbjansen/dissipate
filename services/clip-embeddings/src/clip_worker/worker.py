@@ -111,13 +111,23 @@ class CLIPWorker(BaseWorker):
             return True
 
     @staticmethod
-    def _extract_media_url(platform_data: Optional[str]) -> Optional[str]:
-        """Extract the first media URL from the platform_data JSON text."""
+    def _extract_media_url(platform_data: Any) -> Optional[str]:
+        """Extract the first media URL from platform_data.
+
+        Handles both a JSON string (text column) and a dict (JSONB column).
+        """
         if not platform_data:
             return None
-        try:
-            data: Any = json.loads(platform_data)
-        except (json.JSONDecodeError, TypeError):
+
+        # Parse JSON string into dict; if already a dict (JSONB), use as-is
+        if isinstance(platform_data, str):
+            try:
+                data: Any = json.loads(platform_data)
+            except (json.JSONDecodeError, TypeError):
+                return None
+        elif isinstance(platform_data, dict):
+            data = platform_data
+        else:
             return None
 
         # Try common locations for media URLs in platform data

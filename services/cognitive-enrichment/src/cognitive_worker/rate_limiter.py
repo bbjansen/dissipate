@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Async token-bucket rate limiter + concurrency semaphore for LLM calls.
 
-Prevents overwhelming local Ollama (OOM / laptop crash) and respects
-cloud provider rate limits (e.g. Groq free tier = 30 RPM).
+Prevents overwhelming local models (OOM) and respects cloud provider
+rate limits.
 
 Usage:
     limiter = LLMRateLimiter(max_rpm=28, max_concurrent=2)
@@ -19,9 +19,8 @@ import structlog
 
 log = structlog.get_logger()
 
-# Defaults: generous enough for cloud APIs, safe for local Ollama
-DEFAULT_MAX_RPM = 0        # 0 = unlimited (cloud with high limits)
-DEFAULT_MAX_CONCURRENT = 3  # caps parallel Ollama inferences
+DEFAULT_MAX_RPM = 0        # 0 = unlimited
+DEFAULT_MAX_CONCURRENT = 3
 
 
 class LLMRateLimiter:

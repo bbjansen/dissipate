@@ -49,8 +49,8 @@ const PLATFORM_LABELS: Record<string, string> = {
 
 const TIER_PILL_LABELS: Record<number, string> = {
   1: 'Private',
-  2: 'Connected',
-  3: 'Aggregate',
+  2: 'Metadata Only',
+  3: 'Full',
 };
 
 // ── Formatting ──────────────────────────────────────────────────────────────
