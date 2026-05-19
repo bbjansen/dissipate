@@ -2,6 +2,88 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─── Design Token System ─── */
+
+/* Default: Midnight (current dark theme) */
+:root, [data-theme="midnight"] {
+  --bg-primary: #030712;
+  --bg-secondary: #0f172a;
+  --bg-card: rgba(17, 24, 39, 0.8);
+  --bg-card-hover: rgba(31, 41, 55, 0.6);
+  --border-primary: rgba(55, 65, 81, 0.5);
+  --border-accent: rgba(6, 182, 212, 0.3);
+  --text-primary: #f9fafb;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+  --accent-primary: #06b6d4;
+  --accent-success: #22c55e;
+  --accent-warning: #f59e0b;
+  --accent-danger: #ef4444;
+  --threat-high: #ef4444;
+  --threat-medium: #f59e0b;
+  --threat-low: #22c55e;
+}
+
+/* Arctic Light */
+[data-theme="arctic"] {
+  --bg-primary: #f8fafc;
+  --bg-secondary: #e2e8f0;
+  --bg-card: rgba(255, 255, 255, 0.9);
+  --bg-card-hover: rgba(241, 245, 249, 0.9);
+  --border-primary: rgba(203, 213, 225, 0.8);
+  --border-accent: rgba(6, 182, 212, 0.4);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --accent-primary: #0891b2;
+  --accent-success: #16a34a;
+  --accent-warning: #d97706;
+  --accent-danger: #dc2626;
+  --threat-high: #dc2626;
+  --threat-medium: #d97706;
+  --threat-low: #16a34a;
+}
+
+/* Military Green */
+[data-theme="military"] {
+  --bg-primary: #0a0f0a;
+  --bg-secondary: #1a2e1a;
+  --bg-card: rgba(20, 40, 20, 0.8);
+  --bg-card-hover: rgba(30, 50, 30, 0.6);
+  --border-primary: rgba(34, 80, 34, 0.5);
+  --border-accent: rgba(34, 197, 94, 0.3);
+  --text-primary: #d4edda;
+  --text-secondary: #86b88a;
+  --text-muted: #5a8a5e;
+  --accent-primary: #22c55e;
+  --accent-success: #4ade80;
+  --accent-warning: #fbbf24;
+  --accent-danger: #f87171;
+  --threat-high: #f87171;
+  --threat-medium: #fbbf24;
+  --threat-low: #4ade80;
+}
+
+/* Corporate Blue */
+[data-theme="corporate"] {
+  --bg-primary: #0c1220;
+  --bg-secondary: #1e293b;
+  --bg-card: rgba(30, 41, 59, 0.8);
+  --bg-card-hover: rgba(51, 65, 85, 0.6);
+  --border-primary: rgba(71, 85, 105, 0.5);
+  --border-accent: rgba(59, 130, 246, 0.3);
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-primary: #3b82f6;
+  --accent-success: #22c55e;
+  --accent-warning: #eab308;
+  --accent-danger: #ef4444;
+  --threat-high: #ef4444;
+  --threat-medium: #eab308;
+  --threat-low: #22c55e;
+}
+
 @keyframes slide-in-right {
   from {
     transform: translateX(100%);
