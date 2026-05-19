@@ -29,10 +29,11 @@ export class EntitiesController {
 
   @Get('graph')
   getGraph(
-    @Query('min_mentions', new DefaultValuePipe(2), ParseIntPipe) minMentions: number,
-    @Query('limit', new DefaultValuePipe(200), ParseIntPipe) limit: number,
+    @Query('type') type?: string,
+    @Query('min_mentions', new DefaultValuePipe(2), ParseIntPipe) minMentions?: number,
+    @Query('limit', new DefaultValuePipe(200), ParseIntPipe) limit?: number,
   ) {
-    return this.repo.getGraph(minMentions, limit);
+    return this.repo.getGraph(minMentions ?? 2, limit ?? 200, type);
   }
 
   @Get(':id')

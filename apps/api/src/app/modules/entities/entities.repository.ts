@@ -156,8 +156,10 @@ export class EntitiesRepository extends BaseRepository {
     return rows.rows;
   }
 
-  async getGraph(minMentions = 2, limit = 200): Promise<EntityGraph> {
+  async getGraph(minMentions = 2, limit = 200, entityType?: string): Promise<EntityGraph> {
     const safeLimit = Math.min(limit, 500);
+
+    const typeFilter = entityType ? sql` AND entity_type = ${entityType}` : sql``;
 
     const nodeRows = await this.db.execute<GraphNode>(sql`
       SELECT
@@ -166,7 +168,7 @@ export class EntitiesRepository extends BaseRepository {
         name,
         mention_count
       FROM entities
-      WHERE mention_count >= ${minMentions}
+      WHERE mention_count >= ${minMentions} ${typeFilter}
       ORDER BY mention_count DESC
       LIMIT ${safeLimit}
     `);
@@ -180,10 +182,10 @@ export class EntitiesRepository extends BaseRepository {
       JOIN entity_mentions em2 ON em1.observation_id = em2.observation_id
         AND em1.entity_id < em2.entity_id
       WHERE em1.entity_id IN (
-        SELECT entity_id FROM entities WHERE mention_count >= ${minMentions}
+        SELECT entity_id FROM entities WHERE mention_count >= ${minMentions} ${typeFilter}
       )
       AND em2.entity_id IN (
-        SELECT entity_id FROM entities WHERE mention_count >= ${minMentions}
+        SELECT entity_id FROM entities WHERE mention_count >= ${minMentions} ${typeFilter}
       )
       GROUP BY em1.entity_id, em2.entity_id
       ORDER BY weight DESC
