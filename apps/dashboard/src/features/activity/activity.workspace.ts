@@ -86,7 +86,7 @@ function buildMonitor(api: DockviewApi) {
     title: 'Intelligence Feed',
   })
 
-  const charts = api.addPanel({
+  api.addPanel({
     id: 'activity-charts',
     component: 'activity-charts',
     title: 'Activity Charts',
@@ -116,7 +116,7 @@ function buildAnalysis(api: DockviewApi) {
     title: 'Activity Charts',
   })
 
-  const threatMap = api.addPanel({
+  api.addPanel({
     id: 'threat-map',
     component: 'threat-map',
     title: 'Threat Map',
