@@ -16,14 +16,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <html lang="en" className="dark">
-      <body className="bg-gray-950 text-gray-100 h-screen flex antialiased">
+      <body className="bg-[var(--bg-primary)] text-[var(--text-primary)] h-screen flex antialiased">
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
             <SocketProvider>
               <CommandPalette />
               <KeyboardShortcutsProvider />
               <Sidebar />
-              <main className="flex-1 overflow-y-auto bg-gray-950 pb-7">
+              <main className="flex-1 overflow-y-auto bg-[var(--bg-primary)] pb-7">
                 {children}
               </main>
               <BottomBar />

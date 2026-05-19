@@ -71,7 +71,7 @@ export function BottomBar() {
         : 'bg-gray-600'
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 h-7 border-t border-gray-800/50 bg-gray-950/95 backdrop-blur-sm px-4 flex items-center justify-between text-[10px] text-gray-500">
+    <div className="fixed bottom-0 left-0 right-0 z-40 h-7 border-t border-[var(--border-primary)] backdrop-blur-sm px-4 flex items-center justify-between text-[10px] text-[var(--text-muted)]" style={{ backgroundColor: 'color-mix(in srgb, var(--bg-primary) 95%, transparent)' }}>
       {/* Left: current page */}
       <span className="font-medium tracking-wide uppercase">{pageName}</span>
 

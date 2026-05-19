@@ -58,7 +58,7 @@ export function Sidebar() {
   const displayedViews = views.slice(0, 10)
 
   return (
-    <aside className="flex w-56 shrink-0 flex-col border-r border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-y-auto">
+    <aside className="flex w-56 shrink-0 flex-col border-r border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-y-auto pb-8">
       {/* Logo / Wordmark */}
       <div className="px-5 pt-5 pb-4">
         <div className="flex items-center gap-2.5">
