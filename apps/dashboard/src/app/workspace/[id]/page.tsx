@@ -8,7 +8,7 @@ import {
   WORKSPACE_PRESETS,
   buildWorkspacePreset,
 } from '@/features/workspace/workspace.workspace'
-import { panelComponents } from '@/features/workspace/WorkspacePanelWrappers'
+import { allPanelComponents as panelComponents } from '@/shared/workspace/panel-registry'
 import { useUpdateWorkspace, type WorkspaceProfile } from '@/features/workspace/hooks/useWorkspaces'
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/shared/api/api.client'
