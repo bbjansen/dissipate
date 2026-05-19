@@ -490,6 +490,11 @@ export default function NetworkPage() {
             animateFlows={animateFlows}
             replayCutoff={replayTo}
             onGraphReady={handleGraphReady}
+            contextMenuActions={contextMenuActions}
+            hiddenNodes={hiddenNodes.size > 0 ? hiddenNodes : null}
+            selectedNodes={multiSelectedNodes.size > 0 ? multiSelectedNodes : null}
+            onToggleNodeSelection={handleToggleNodeSelection}
+            onBoxSelect={handleBoxSelect}
           />
         )}
 
