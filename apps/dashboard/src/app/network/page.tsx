@@ -482,6 +482,7 @@ export default function NetworkPage() {
             <button
               type="button"
               onClick={() => setAnimateFlows((v) => !v)}
+              title="Visualize data flow patterns — edges pulse with intensity proportional to coordination weight"
               className={`pointer-events-auto flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[11px] font-medium backdrop-blur-md transition-all ${
                 animateFlows
                   ? 'border-cyan-500/40 bg-cyan-500/10 text-cyan-400'
