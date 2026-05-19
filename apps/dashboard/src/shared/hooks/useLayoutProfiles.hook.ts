@@ -1,0 +1,249 @@
+'use client'
+
+import { useState, useCallback, useEffect, useRef } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { apiClient, ApiError } from '@/shared/api/api.client'
+
+const STORAGE_KEY = 'dissipate:layout_profiles'
+const AUTO_SAVE_DEBOUNCE_MS = 2000
+
+export interface LayoutProfile {
+  id: string
+  user_id: string | null
+  name: string
+  page: string
+  layout_type: string
+  layout_data: unknown
+  is_default: boolean
+  is_shared: boolean
+  role_default: string | null
+  created_at: string
+  updated_at: string
+}
+
+interface LayoutProfilesResponse {
+  user: LayoutProfile[]
+  defaults: LayoutProfile[]
+  shared: LayoutProfile[]
+}
+
+interface CreateProfilePayload {
+  user_id?: string
+  name: string
+  page: string
+  layout_type?: string
+  layout_data?: unknown
+  is_default?: boolean
+  is_shared?: boolean
+  role_default?: string
+}
+
+interface UpdateProfilePayload {
+  name?: string
+  layout_data?: unknown
+  is_default?: boolean
+  is_shared?: boolean
+}
+
+// localStorage fallback for offline mode
+function loadFromStorage(page: string): LayoutProfilesResponse {
+  if (typeof window === 'undefined') return { user: [], defaults: [], shared: [] }
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return { user: [], defaults: [], shared: [] }
+    const all: Record<string, LayoutProfilesResponse> = JSON.parse(raw)
+    return all[page] ?? { user: [], defaults: [], shared: [] }
+  } catch {
+    return { user: [], defaults: [], shared: [] }
+  }
+}
+
+function persistToStorage(page: string, data: LayoutProfilesResponse): void {
+  if (typeof window === 'undefined') return
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    const all: Record<string, LayoutProfilesResponse> = raw ? JSON.parse(raw) : {}
+    all[page] = data
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(all))
+  } catch {
+    // localStorage may be full or disabled
+  }
+}
+
+export function useLayoutProfiles(page: string, userId?: string) {
+  const queryClient = useQueryClient()
+  const [isOffline, setIsOffline] = useState(false)
+  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingAutoSaveRef = useRef<{ id: string; layoutData: unknown } | null>(null)
+
+  const queryKey = ['layout-profiles', page, userId ?? 'anonymous']
+
+  const { data, isLoading, error } = useQuery<LayoutProfilesResponse>({
+    queryKey,
+    queryFn: async () => {
+      try {
+        const params = new URLSearchParams({ page })
+        if (userId) params.set('user_id', userId)
+        const result = await apiClient<LayoutProfilesResponse>(`/layout-profiles?${params.toString()}`)
+        setIsOffline(false)
+        persistToStorage(page, result)
+        return result
+      } catch (err) {
+        if (err instanceof ApiError) throw err
+        // Network error, fall back to localStorage
+        setIsOffline(true)
+        return loadFromStorage(page)
+      }
+    },
+    staleTime: 30_000,
+  })
+
+  const profiles = data ?? loadFromStorage(page)
+
+  // Active profile: first is_default among user profiles, or first user profile, or null
+  const activeProfile =
+    profiles.user.find(p => p.is_default) ??
+    profiles.user[0] ??
+    null
+
+  const createMutation = useMutation({
+    mutationFn: (payload: CreateProfilePayload) =>
+      apiClient<LayoutProfile>('/layout-profiles', { method: 'POST', body: payload }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey })
+    },
+  })
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, ...payload }: UpdateProfilePayload & { id: string }) =>
+      apiClient<LayoutProfile>(`/layout-profiles/${id}`, { method: 'PUT', body: payload }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey })
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiClient<void>(`/layout-profiles/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey })
+    },
+  })
+
+  const setDefaultMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiClient<{ status: string }>(`/layout-profiles/${id}/set-default`, { method: 'POST' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey })
+    },
+  })
+
+  const saveProfile = useCallback(
+    async (name: string, layoutData: unknown) => {
+      return createMutation.mutateAsync({
+        user_id: userId,
+        name,
+        page,
+        layout_type: 'grid',
+        layout_data: layoutData,
+      })
+    },
+    [createMutation, userId, page],
+  )
+
+  const updateProfile = useCallback(
+    async (id: string, payload: UpdateProfilePayload) => {
+      return updateMutation.mutateAsync({ id, ...payload })
+    },
+    [updateMutation],
+  )
+
+  const deleteProfile = useCallback(
+    async (id: string) => {
+      return deleteMutation.mutateAsync(id)
+    },
+    [deleteMutation],
+  )
+
+  const setDefault = useCallback(
+    async (id: string) => {
+      return setDefaultMutation.mutateAsync(id)
+    },
+    [setDefaultMutation],
+  )
+
+  const duplicateProfile = useCallback(
+    async (sourceId: string, newName: string) => {
+      const source = [...profiles.user, ...profiles.defaults, ...profiles.shared].find(p => p.id === sourceId)
+      if (!source) return
+      return createMutation.mutateAsync({
+        user_id: userId,
+        name: newName,
+        page,
+        layout_type: source.layout_type,
+        layout_data: source.layout_data,
+      })
+    },
+    [profiles, createMutation, userId, page],
+  )
+
+  const toggleShare = useCallback(
+    async (id: string) => {
+      const profile = profiles.user.find(p => p.id === id)
+      if (!profile) return
+      return updateMutation.mutateAsync({ id, is_shared: !profile.is_shared })
+    },
+    [profiles.user, updateMutation],
+  )
+
+  // Auto-save: debounced update of layout_data for a profile
+  const scheduleAutoSave = useCallback(
+    (id: string, layoutData: unknown) => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current)
+      }
+      pendingAutoSaveRef.current = { id, layoutData }
+      autoSaveTimerRef.current = setTimeout(() => {
+        const pending = pendingAutoSaveRef.current
+        if (pending) {
+          updateMutation.mutate({ id: pending.id, layout_data: pending.layoutData })
+          pendingAutoSaveRef.current = null
+        }
+      }, AUTO_SAVE_DEBOUNCE_MS)
+    },
+    [updateMutation],
+  )
+
+  // Flush pending auto-save on unmount
+  useEffect(() => {
+    return () => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current)
+        const pending = pendingAutoSaveRef.current
+        if (pending) {
+          // Fire-and-forget save
+          apiClient(`/layout-profiles/${pending.id}`, {
+            method: 'PUT',
+            body: { layout_data: pending.layoutData },
+          }).catch(() => {})
+        }
+      }
+    }
+  }, [])
+
+  return {
+    profiles,
+    activeProfile,
+    isLoading,
+    isOffline,
+    error,
+    saveProfile,
+    updateProfile,
+    deleteProfile,
+    setDefault,
+    duplicateProfile,
+    toggleShare,
+    scheduleAutoSave,
+    isSaving: createMutation.isPending || updateMutation.isPending,
+  }
+}
