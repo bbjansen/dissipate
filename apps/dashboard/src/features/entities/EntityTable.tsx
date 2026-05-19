@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import clsx from 'clsx'
 import { ENTITY_TYPE_COLORS } from './EntityGraph'
 import type { Entity } from './hooks/useEntities'
+import { relativeTime, absoluteTime } from '@/shared/utils/time'
 
 interface Props {
   entities: Entity[]
@@ -121,11 +122,11 @@ export function EntityTable({
                       {entity.mention_count.toLocaleString()}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-500">
-                    {formatRelativeTime(entity.first_seen_at)}
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-500" title={absoluteTime(entity.first_seen_at)}>
+                    {relativeTime(entity.first_seen_at)}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-500">
-                    {formatRelativeTime(entity.last_seen_at)}
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-500" title={absoluteTime(entity.last_seen_at)}>
+                    {relativeTime(entity.last_seen_at)}
                   </td>
                 </tr>
               )
