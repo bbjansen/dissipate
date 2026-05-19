@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { eq, desc, sql } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../../libs/common/database/base.repository';
-import { PaginatedQuery, PaginatedResponse } from '../../../../../../../libs/common/database/pagination.dto';
+import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
+import { PaginatedQuery, PaginatedResponse } from '../../../../../../libs/common/database/pagination.dto';
 import {
   reportSchedules,
   generatedReports,
-} from '../../../../../../../infrastructure/database/schema/report-schedules.schema';
+} from '../../../../../../infrastructure/database/schema/report-schedules.schema';
 
 type ReportSchedule = typeof reportSchedules.$inferSelect;
 type GeneratedReport = typeof generatedReports.$inferSelect;

@@ -10,8 +10,8 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
-import { PaginatedQuery } from '../../../../../../../libs/common/database/pagination.dto';
+import { Public } from '../../../../../../libs/common/decorators/public.decorator';
+import { PaginatedQuery } from '../../../../../../libs/common/database/pagination.dto';
 import { ReportsRepository, CreateScheduleData, UpdateScheduleData, SaveGeneratedReportData } from './reports.repository';
 
 @Controller({ path: 'reports', version: '1' })
