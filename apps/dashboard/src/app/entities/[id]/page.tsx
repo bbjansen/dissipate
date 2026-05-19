@@ -10,6 +10,7 @@ import {
 import { ENTITY_TYPE_COLORS } from '@/features/entities/EntityGraph'
 import { EntityMentionChart } from '@/features/entities/EntityMentionChart'
 import { EntityPlatformBreakdown } from '@/features/entities/EntityPlatformBreakdown'
+import { EntityTagCloud } from '@/features/entities/EntityTagCloud'
 
 const EntityCoOccurrenceGraph = dynamic(
   () =>
@@ -209,11 +210,15 @@ export default function EntityDetailPage() {
         />
       )}
 
-      {/* Mention distribution chart */}
+      {/* Row 2: Mention distribution + Tag cloud */}
       {coOccurrences && coOccurrences.length > 0 && (
-        <EntityMentionChart coOccurrences={coOccurrences} />
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          <EntityMentionChart coOccurrences={coOccurrences} />
+          <EntityTagCloud coOccurrences={coOccurrences} />
+        </div>
       )}
 
+      {/* Row 3: Co-occurring entities list + Accounts column */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Co-occurrences panel */}
         <div className="rounded-xl border border-gray-800 bg-gray-900/50">
