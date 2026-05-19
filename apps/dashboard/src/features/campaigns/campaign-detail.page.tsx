@@ -3,29 +3,12 @@
 import { useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import {
-  PanelShell,
-  type IDockviewPanelProps,
   type WorkspaceConfig,
 } from '@/shared/components/DockviewWorkspace'
 import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
 import {
   useCampaignDetailContext,
 } from '@/features/campaigns/CampaignDetailContext'
-import { CampaignSummaryPanel } from '@/features/campaigns/CampaignSummaryPanel'
-import { CampaignEvidenceFeed } from '@/features/campaigns/CampaignEvidenceFeed'
-import { CampaignTimelinePanel } from '@/features/campaigns/CampaignTimelinePanel'
-import { CampaignEvolutionTimeline } from '@/features/campaigns/CampaignEvolutionTimeline'
-import { CampaignSignalsPanel } from '@/features/campaigns/CampaignSignalsPanel'
-import { CampaignRelatedPanel } from '@/features/campaigns/CampaignRelatedPanel'
-import { BotScoreBreakdownPanel } from '@/features/campaigns/BotScoreBreakdownPanel'
-import { ThreatAssessmentPanel } from '@/features/campaigns/ThreatAssessmentPanel'
-import { TacticMappingPanel } from '@/features/campaigns/TacticMappingPanel'
-import { IOCPanel } from '@/features/campaigns/IOCPanel'
-import { ConfidenceTrendChart } from '@/features/campaigns/ConfidenceTrendChart'
-import { CampaignOverlapChart } from '@/features/campaigns/CampaignOverlapChart'
-import { GuardianWorkflowPanel } from '@/features/guardian/GuardianWorkflowPanel'
-import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
-import { CampaignNotesPanel } from '@/features/campaigns/CampaignNotesPanel'
 import { CampaignReportExport } from '@/features/campaigns/CampaignReportExport'
 import { StatusBadge } from '@/shared/components/StatusBadge'
 import {
@@ -38,221 +21,12 @@ import {
   CAMPAIGN_DETAIL_PRESETS,
   buildCampaignDetailPreset,
 } from '@/features/campaigns/campaign-detail.workspace'
-
-// ---------------------------------------------------------------------------
-// Lazy-loaded network graph (SSR-disabled via next/dynamic)
-// ---------------------------------------------------------------------------
-
-const CoordinationNetworkGraph = dynamic(
-  () => import('@/features/network/CoordinationNetworkGraph').then((m) => m.CoordinationNetworkGraph),
-  { ssr: false },
-)
+import { panelComponents } from './panels/detail'
 
 const DockviewWorkspace = dynamic(
   () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
   { ssr: false, loading: () => <WorkspaceLoadingFallback /> },
 )
-
-// ---------------------------------------------------------------------------
-// Panel components -- each reads from CampaignDetailContext
-// ---------------------------------------------------------------------------
-
-function SummaryPanel(_props: IDockviewPanelProps) {
-  const { campaign } = useCampaignDetailContext()
-  if (!campaign) return null
-  return (
-    <PanelShell>
-      <CampaignSummaryPanel campaign={campaign} />
-    </PanelShell>
-  )
-}
-
-function EvidencePanel(_props: IDockviewPanelProps) {
-  const { campaignId } = useCampaignDetailContext()
-  return (
-    <PanelShell>
-      <CampaignEvidenceFeed campaignId={campaignId} />
-    </PanelShell>
-  )
-}
-
-function TimelinePanel(_props: IDockviewPanelProps) {
-  const { campaign, timelineData } = useCampaignDetailContext()
-  if (!campaign) return null
-  return (
-    <PanelShell>
-      <CampaignTimelinePanel
-        data={timelineData}
-        peakActivity={campaign.peak_activity_at ?? null}
-        firstObserved={campaign.first_activity_at}
-        lastObserved={campaign.last_activity_at}
-      />
-    </PanelShell>
-  )
-}
-
-function EvolutionPanel(_props: IDockviewPanelProps) {
-  const { campaign } = useCampaignDetailContext()
-  if (!campaign) return null
-  return (
-    <PanelShell>
-      <CampaignEvolutionTimeline campaign={campaign} />
-    </PanelShell>
-  )
-}
-
-function SignalsPanel(_props: IDockviewPanelProps) {
-  const { campaign } = useCampaignDetailContext()
-  if (!campaign) return null
-  return (
-    <PanelShell>
-      <CampaignSignalsPanel signals={campaign.signal_flags ?? []} />
-    </PanelShell>
-  )
-}
-
-function RelatedPanel(_props: IDockviewPanelProps) {
-  const { campaign, campaignId, relatedCampaigns, isLoadingRelated } = useCampaignDetailContext()
-  if (!campaign) return null
-  return (
-    <PanelShell>
-      <CampaignRelatedPanel
-        campaigns={relatedCampaigns}
-        isLoading={isLoadingRelated}
-        currentNarratives={campaign.primary_narratives}
-        currentHashtags={campaign.primary_hashtags}
-        currentCampaignId={campaignId}
-      />
-    </PanelShell>
-  )
-}
-
-function NetworkPanel(_props: IDockviewPanelProps) {
-  const { graphData } = useCampaignDetailContext()
-
-  if (!graphData) {
-    return (
-      <PanelShell>
-        <div className="flex h-full items-center justify-center text-xs text-content-muted">
-          Loading graph...
-        </div>
-      </PanelShell>
-    )
-  }
-
-  return (
-    <PanelShell>
-      <CoordinationNetworkGraph dto={graphData} />
-    </PanelShell>
-  )
-}
-
-function ThreatPanel(_props: IDockviewPanelProps) {
-  const { campaign } = useCampaignDetailContext()
-  if (!campaign) return null
-  return (
-    <PanelShell>
-      <ThreatAssessmentPanel campaign={campaign} />
-    </PanelShell>
-  )
-}
-
-function TacticsPanel(_props: IDockviewPanelProps) {
-  const { campaign } = useCampaignDetailContext()
-  if (!campaign) return null
-  return (
-    <PanelShell>
-      <TacticMappingPanel campaign={campaign} />
-    </PanelShell>
-  )
-}
-
-function IOCPanelWrapper(_props: IDockviewPanelProps) {
-  const { campaign, campaignId } = useCampaignDetailContext()
-  if (!campaign) return null
-  return (
-    <PanelShell>
-      <IOCPanel campaign={campaign} campaignId={campaignId} />
-    </PanelShell>
-  )
-}
-
-function ConfidencePanel(_props: IDockviewPanelProps) {
-  const { campaign, timelineData } = useCampaignDetailContext()
-  if (!campaign) return null
-  return (
-    <PanelShell>
-      <ConfidenceTrendChart campaign={campaign} timelineData={timelineData} />
-    </PanelShell>
-  )
-}
-
-function OverlapPanel(_props: IDockviewPanelProps) {
-  const { campaign, relatedCampaigns } = useCampaignDetailContext()
-  if (!campaign) return null
-  return (
-    <PanelShell>
-      <CampaignOverlapChart
-        currentCampaign={campaign}
-        relatedCampaigns={relatedCampaigns}
-      />
-    </PanelShell>
-  )
-}
-
-function WorkflowPanel(_props: IDockviewPanelProps) {
-  const { campaign, isGuardianRole, userTrustScore } = useCampaignDetailContext()
-  if (!campaign) return null
-  return (
-    <PanelShell>
-      {isGuardianRole ? (
-        <GuardianWorkflowPanel campaign={campaign} userTrustScore={userTrustScore} />
-      ) : (
-        <AnalystReviewPanel campaign={campaign} userTrustScore={userTrustScore} />
-      )}
-    </PanelShell>
-  )
-}
-
-function NotesPanel(_props: IDockviewPanelProps) {
-  const { campaignId } = useCampaignDetailContext()
-  return (
-    <PanelShell>
-      <CampaignNotesPanel campaignId={campaignId} />
-    </PanelShell>
-  )
-}
-
-function BotScorePanel(_props: IDockviewPanelProps) {
-  const { botScoreData } = useCampaignDetailContext()
-  return (
-    <PanelShell>
-      <BotScoreBreakdownPanel data={botScoreData} />
-    </PanelShell>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Component map -- stable reference
-// ---------------------------------------------------------------------------
-
-const COMPONENTS: Record<string, React.FC<IDockviewPanelProps>> = {
-  'campaign-summary': SummaryPanel,
-  'campaign-evidence': EvidencePanel,
-  'campaign-timeline': TimelinePanel,
-  'campaign-evolution': EvolutionPanel,
-  'campaign-signals': SignalsPanel,
-  'campaign-related': RelatedPanel,
-  'campaign-network': NetworkPanel,
-  'campaign-threat': ThreatPanel,
-  'campaign-tactics': TacticsPanel,
-  'campaign-ioc': IOCPanelWrapper,
-  'campaign-confidence': ConfidencePanel,
-  'campaign-overlap': OverlapPanel,
-  'campaign-workflow': WorkflowPanel,
-  'campaign-notes': NotesPanel,
-  'campaign-botscore': BotScorePanel,
-}
 
 // ---------------------------------------------------------------------------
 // Header stats
@@ -315,7 +89,7 @@ export function CampaignDetailPageInner({ campaignId }: { campaignId: string }) 
       title: displayName,
       subtitle: campaign?.status,
       backHref: '/campaigns',
-      components: COMPONENTS,
+      components: panelComponents,
       panels: CAMPAIGN_DETAIL_PANELS,
       presets: CAMPAIGN_DETAIL_PRESETS,
       buildPreset: buildCampaignDetailPreset,
