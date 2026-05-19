@@ -57,7 +57,12 @@ export default function HomePage() {
     setResetKey(k => k + 1)
   }, [])
 
+  const handleSaveLayout = useCallback(() => {
+    saveWidgetLayout(LAYOUT_ID)
+  }, [])
+
   const handleDoneEditing = useCallback(() => {
+    saveWidgetLayout(LAYOUT_ID)
     setIsEditing(false)
   }, [])
 
@@ -111,6 +116,13 @@ export default function HomePage() {
             className="rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-400 transition-colors hover:border-red-500/40 hover:text-red-400"
           >
             Reset Layout
+          </button>
+          <button
+            type="button"
+            onClick={handleSaveLayout}
+            className="rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-400 transition-colors hover:border-emerald-500/40 hover:text-emerald-400"
+          >
+            Save
           </button>
           <button
             type="button"
