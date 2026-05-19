@@ -264,14 +264,34 @@ function PrintableReport({ campaign, campaignId, relatedCampaigns }: Props) {
 }
 
 export function CampaignReportExport({ campaign, campaignId, relatedCampaigns }: Props) {
-  const handlePrint = useCallback(() => {
-    window.print()
-  }, [])
+  const handleGenerate = useCallback(() => {
+    // Render the PrintableReport into a hidden div, extract its HTML, open in new tab
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+
+    // Use the existing PrintableReport by temporarily showing it
+    const reportEl = document.querySelector('.print-report')
+    if (reportEl) {
+      const clone = reportEl.cloneNode(true) as HTMLElement
+      clone.style.display = 'block'
+
+      const win = window.open('', '_blank')
+      if (!win) { document.body.removeChild(container); return }
+
+      const style = win.document.createElement('style')
+      style.textContent = `body{font-family:Georgia,'Times New Roman',serif;font-size:11pt;line-height:1.6;color:#111;max-width:800px;margin:0 auto;padding:40px}h1{font-size:22pt}h2{font-size:14pt;border-bottom:1px solid #ddd;padding-bottom:4px;margin-top:24px}table{width:100%;border-collapse:collapse;margin-top:8px;font-size:10pt}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eee}th{background:#f5f5f5}`
+      win.document.head.appendChild(style)
+      win.document.title = `${campaign.name ?? campaign.slug} — Report`
+      win.document.body.appendChild(clone)
+      setTimeout(() => win.print(), 300)
+    }
+    document.body.removeChild(container)
+  }, [campaign])
 
   return (
     <>
       <button
-        onClick={handlePrint}
+        onClick={handleGenerate}
         className="flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
         title="Generate printable report"
       >
@@ -281,7 +301,7 @@ export function CampaignReportExport({ campaign, campaignId, relatedCampaigns }:
         Generate Report
       </button>
 
-      {/* Hidden printable view rendered in DOM for @media print */}
+      {/* Hidden printable view rendered in DOM — cloned to new window on generate */}
       <PrintableReport
         campaign={campaign}
         campaignId={campaignId}
