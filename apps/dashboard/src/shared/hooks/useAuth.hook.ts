@@ -1,21 +1,41 @@
-import { useQuery } from '@tanstack/react-query'
-import { apiClient } from '@/shared/api/api.client'
+import { useAuthStore, CommunityUser } from '@/shared/stores/auth.store';
 
-export type UserRole = 'analyst' | 'guardian' | 'staff' | 'public'
+export type UserRole = 'analyst' | 'guardian' | 'staff' | 'public' | 'community';
 
 export interface AuthUser {
-  id: string
-  email?: string
-  role: UserRole
-  display_name?: string
-  trust_score_band?: string
+  id: string;
+  email?: string;
+  role: UserRole;
+  display_name?: string;
+  trust_score_band?: string;
+  x_handle?: string;
+  x_avatar_url?: string;
+  collector_tier?: number;
+  token_balance?: number;
 }
 
 export function useAuth() {
-  return useQuery<AuthUser>({
-    queryKey: ['me'],
-    queryFn: () => apiClient<AuthUser>('/auth/me'),
-    retry: false,
-    staleTime: 60_000,
-  })
+  const { user, isAuthenticated, isLoading } = useAuthStore();
+
+  const authUser: AuthUser | undefined = user
+    ? {
+        id: user.id,
+        role: user.role as UserRole,
+        display_name: user.x_display_name ?? user.x_handle,
+        x_handle: user.x_handle,
+        x_avatar_url: user.x_avatar_url,
+        collector_tier: user.collector_tier,
+        token_balance: user.token_balance,
+      }
+    : undefined;
+
+  return {
+    data: authUser,
+    isAuthenticated,
+    isLoading,
+    isError: false,
+    error: null,
+  };
 }
+
+export type { CommunityUser };

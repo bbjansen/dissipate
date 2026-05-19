@@ -3,25 +3,25 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-// ConnectionStatusIndicator removed — BottomBar handles connection status
 import { ActivityPulse } from './ActivityPulse'
 import { useOverviewStats } from '@/features/home/hooks/useStats'
 import { useSavedViews } from '@/shared/hooks/useSavedViews.hook'
 import { ThemeSwitcher } from './ThemeSwitcher'
+import { useAuthStore } from '@/shared/stores/auth.store'
+import { ConnectXButton } from './ConnectXButton'
 
 const NAV_ITEMS = [
-  { href: '/', label: 'Overview', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1', badgeKey: 'observations' as const },
-  { href: '/campaigns', label: 'Campaigns', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', badgeKey: 'open_campaigns' as const },
-  { href: '/investigations', label: 'Investigations', icon: 'M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z', badgeKey: undefined },
-  { href: '/accounts', label: 'Accounts', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', badgeKey: 'accounts' as const },
-  { href: '/network', label: 'Network', icon: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1', badgeKey: 'edges' as const },
-  { href: '/entities', label: 'Entities', icon: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4', badgeKey: 'entities' as const },
-  { href: '/alerts', label: 'Alerts', icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9', badgeKey: 'alerts_24h' as const },
-  { href: '/activity', label: 'Live Feed', icon: 'M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75', badgeKey: undefined },
-  { href: '/reports', label: 'Reports', icon: 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z', badgeKey: undefined },
-  { href: '/workspace', label: 'Workspace', icon: 'M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z', badgeKey: undefined },
-  { href: '/audit', label: 'Audit Log', icon: 'M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z', badgeKey: undefined },
-  { href: '/settings', label: 'Settings', icon: 'M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z M15 12a3 3 0 11-6 0 3 3 0 016 0z', badgeKey: undefined },
+  { href: '/', label: 'Overview', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1', badgeKey: 'observations' as const, gated: false },
+  { href: '/campaigns', label: 'Campaigns', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', badgeKey: 'open_campaigns' as const, gated: false },
+  { href: '/accounts', label: 'Accounts', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', badgeKey: 'accounts' as const, gated: false },
+  { href: '/entities', label: 'Entities', icon: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4', badgeKey: 'entities' as const, gated: false },
+  { href: '/network', label: 'Network', icon: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1', badgeKey: 'edges' as const, gated: false },
+  { href: '/alerts', label: 'Alerts', icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9', badgeKey: 'alerts_24h' as const, gated: true },
+  { href: '/activity', label: 'Live Feed', icon: 'M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75', badgeKey: undefined, gated: true },
+  { href: '/investigations', label: 'Investigations', icon: 'M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z', badgeKey: undefined, gated: true },
+  { href: '/reports', label: 'Reports', icon: 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z', badgeKey: undefined, gated: true },
+  { href: '/workspace', label: 'Workspace', icon: 'M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z', badgeKey: undefined, gated: true },
+  { href: '/audit', label: 'Audit Log', icon: 'M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z', badgeKey: undefined, gated: true },
 ] as const
 
 function formatCompact(n: number): string {
@@ -62,6 +62,8 @@ export function Sidebar() {
   const [savedViewsOpen, setSavedViewsOpen] = useState(true)
   const [collapsed, setCollapsed] = useState(false)
   const displayedViews = views.slice(0, 10)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const user = useAuthStore((s) => s.user)
 
   return (
     <aside className={`relative z-30 flex shrink-0 flex-col border-r border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-y-auto pb-8 transition-all duration-200 ${collapsed ? 'w-14' : 'w-56'}`}>
@@ -120,7 +122,7 @@ export function Sidebar() {
 
       {/* Nav Items */}
       <nav className="flex-1 space-y-0.5 px-2">
-        {NAV_ITEMS.map(({ href, label, icon, badgeKey }) => {
+        {NAV_ITEMS.map(({ href, label, icon, badgeKey, gated }) => {
           const active = href === '/' ? pathname === '/' : pathname.startsWith(href)
           const badgeValue = mounted && badgeKey ? stats?.[badgeKey] : undefined
           const isAlertBadge = badgeKey === 'alerts_24h'
@@ -171,9 +173,47 @@ export function Sidebar() {
                   {formatCompact(badgeValue)}
                 </span>
               )}
+
+              {/* Lock icon for gated items */}
+              {!collapsed && gated && !isAuthenticated && (
+                <svg className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                </svg>
+              )}
             </Link>
           )
         })}
+
+        {/* Profile — only when authenticated */}
+        {isAuthenticated && (
+          <Link
+            href="/profile"
+            title={collapsed ? 'Profile' : undefined}
+            className={`group relative flex items-center rounded-lg py-2 text-xs transition-all duration-200 ${
+              collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+            } ${
+              pathname === '/profile'
+                ? 'bg-[var(--bg-card)] text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
+            }`}
+          >
+            {user?.x_avatar_url ? (
+              <img src={user.x_avatar_url} alt="" className="h-4 w-4 rounded-full shrink-0" />
+            ) : (
+              <svg className="h-4 w-4 shrink-0 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+              </svg>
+            )}
+            {!collapsed && <span className="flex-1">Profile</span>}
+          </Link>
+        )}
+
+        {/* Connect with X — only when not authenticated */}
+        {!isAuthenticated && !collapsed && (
+          <div className="px-2 pt-2">
+            <ConnectXButton size="sm" className="w-full justify-center" />
+          </div>
+        )}
       </nav>
 
       {/* Saved Views Section — hidden when collapsed */}

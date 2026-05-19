@@ -21,6 +21,7 @@ import { ReportsModule } from './app/modules/reports/reports.module';
 import { LayoutProfilesModule } from './app/modules/layout-profiles/layout-profiles.module';
 import { ConfigStoreModule } from './app/modules/config/config-store.module';
 import { InvestigationsModule } from './app/modules/investigations/investigations.module';
+import { XAuthModule } from './app/modules/x-auth/x-auth.module';
 import { JwtAuthGuard } from '../../../libs/common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../libs/common/guards/roles.guard';
 
@@ -43,6 +44,7 @@ import { RolesGuard } from '../../../libs/common/guards/roles.guard';
     AlertsModule,
     NetworkModule,
     AuthModule,
+    XAuthModule,
     DashboardModule,
     EntitiesModule,
     AuditModule,

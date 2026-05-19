@@ -73,17 +73,26 @@ async function tryRefresh(): Promise<boolean> {
   const refreshToken = getRefreshToken()
   if (!refreshToken) return false
 
-  try {
-    const res = await fetch(`${BASE_URL}${API_PREFIX}/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-    })
-    if (!res.ok) return false
-    const data = await res.json()
-    setTokens(data.access_token, data.refresh_token)
-    return true
-  } catch {
-    return false
+  const endpoints = [
+    `${BASE_URL}${API_PREFIX}/auth/x/refresh`,
+    `${BASE_URL}${API_PREFIX}/auth/refresh`,
+  ]
+
+  for (const endpoint of endpoints) {
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      })
+      if (!res.ok) continue
+      const data = await res.json()
+      setTokens(data.access_token, data.refresh_token)
+      return true
+    } catch {
+      continue
+    }
   }
+
+  return false
 }

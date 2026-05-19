@@ -1,13 +1,21 @@
 'use client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { SocketProvider } from '@/shared/providers/SocketProvider'
 import { ToastProvider } from '@/shared/components/ToastProvider'
 import { Sidebar } from '@/shared/components/Sidebar'
 import { CommandPalette } from '@/shared/components/CommandPalette'
 import { KeyboardShortcutsProvider } from '@/shared/components/KeyboardShortcutsProvider'
 import { BottomBar } from '@/shared/components/BottomBar'
+import { NudgeProvider } from '@/shared/components/NudgeProvider'
+import { useAuthStore } from '@/shared/stores/auth.store'
 import '../globals.css'
+
+function AuthHydrator({ children }: { children: React.ReactNode }) {
+  const hydrate = useAuthStore((s) => s.hydrate)
+  useEffect(() => { hydrate() }, [hydrate])
+  return <>{children}</>
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient({
@@ -23,8 +31,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <CommandPalette />
               <KeyboardShortcutsProvider />
               <Sidebar />
-              <main className="flex-1 min-w-0 overflow-hidden pb-7">
-                {children}
+              <main className="flex-1 min-w-0 overflow-hidden pb-7 flex flex-col">
+                <NudgeProvider>
+                  <AuthHydrator>
+                    {children}
+                  </AuthHydrator>
+                </NudgeProvider>
               </main>
               <BottomBar />
             </SocketProvider>
