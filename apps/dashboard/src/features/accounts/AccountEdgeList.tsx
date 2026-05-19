@@ -89,13 +89,10 @@ export function AccountEdgeList({ accountId }: Props) {
             <tbody className="divide-y divide-gray-800/40">
               {edgeList.map((edge, idx) => {
                 const peerId =
-                  edge.source_author_id === accountId
-                    ? edge.target_author_id
-                    : edge.source_author_id
-                const peerLabel =
-                  edge.source_author_id === accountId
-                    ? edge.target_pseudonym
-                    : edge.source_pseudonym
+                  edge.source_platform_author_id === accountId
+                    ? edge.target_platform_author_id
+                    : edge.source_platform_author_id
+                const peerLabel = peerId
                 const edgeConfig = EDGE_TYPE_CONFIG[edge.edge_type] ?? { bg: 'bg-gray-700/40', text: 'text-gray-300' }
 
                 return (

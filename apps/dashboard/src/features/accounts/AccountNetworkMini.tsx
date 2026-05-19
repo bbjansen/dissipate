@@ -31,7 +31,7 @@ export function AccountNetworkMini({ accountId, automationScore }: Props) {
     const container = containerRef.current
     if (!container || !edges || edges.length === 0) return
 
-    const graph = new MultiGraph()
+    const graph = new MultiGraph({ multi: true })
 
     // Add center node
     graph.addNode(accountId, {
@@ -46,9 +46,9 @@ export function AccountNetworkMini({ accountId, automationScore }: Props) {
     const neighbors = new Set<string>()
     for (const edge of edges) {
       const neighborId =
-        edge.source_author_id === accountId
-          ? edge.target_author_id
-          : edge.source_author_id
+        edge.source_platform_author_id === accountId
+          ? edge.target_platform_author_id
+          : edge.source_platform_author_id
 
       if (!neighbors.has(neighborId)) {
         neighbors.add(neighborId)
@@ -63,8 +63,8 @@ export function AccountNetworkMini({ accountId, automationScore }: Props) {
 
       const edgeType = edge.edge_type as EdgeType
       graph.addEdge(
-        edge.source_author_id,
-        edge.target_author_id,
+        edge.source_platform_author_id,
+        edge.target_platform_author_id,
         {
           color: EDGE_COLOR_MAP[edgeType] ?? '#374151',
           size: (EDGE_THICKNESS_MAP[edgeType] ?? 2) * 0.75,
@@ -125,7 +125,7 @@ export function AccountNetworkMini({ accountId, automationScore }: Props) {
         style={{ backgroundColor: '#030712' }}
       />
       <p className="mt-2 text-xs text-gray-600">
-        {edges.length} edges to {new Set(edges.flatMap(e => [e.source_author_id, e.target_author_id])).size - 1} neighbors
+        {edges.length} edges to {new Set(edges.flatMap(e => [e.source_platform_author_id, e.target_platform_author_id])).size - 1} neighbors
       </p>
     </div>
   )

@@ -29,12 +29,10 @@ export interface Observation {
 }
 
 export interface Edge {
-  source_author_id: string
-  target_author_id: string
-  source_pseudonym?: string
-  target_pseudonym?: string
+  source_platform_author_id: string
+  target_platform_author_id: string
   edge_type: string
-  weight: number
+  weight: number | string
   window_start?: string
   window_end?: string
 }
