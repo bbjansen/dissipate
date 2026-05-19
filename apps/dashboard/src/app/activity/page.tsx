@@ -13,6 +13,10 @@ import { ActivityFeed } from '@/features/activity/ActivityFeed'
 import { ActivityCharts } from '@/features/activity/ActivityCharts'
 import { ThreatMap } from '@/features/activity/ThreatMap'
 import { PipelineKanban } from '@/features/activity/PipelineKanban'
+import { NarrativeCategoryChart } from '@/features/activity/NarrativeCategoryChart'
+import { ThreatLevelGauge } from '@/features/activity/ThreatLevelGauge'
+import { TacticFrequencyChart } from '@/features/activity/TacticFrequencyChart'
+import { EmotionalValenceChart } from '@/features/activity/EmotionalValenceChart'
 
 // ---------------------------------------------------------------------------
 // Panel wrapper components — pass data where needed
@@ -76,6 +80,90 @@ function PipelineKanbanPanel() {
   )
 }
 
+function NarrativeCategoryPanel() {
+  const { data } = useActivityFeed()
+  const items = data ?? []
+
+  if (items.length === 0) {
+    return (
+      <PanelShell>
+        <div className="flex items-center justify-center py-8">
+          <p className="text-xs text-gray-600">Waiting for data...</p>
+        </div>
+      </PanelShell>
+    )
+  }
+
+  return (
+    <PanelShell>
+      <NarrativeCategoryChart items={items} />
+    </PanelShell>
+  )
+}
+
+function ThreatLevelPanel() {
+  const { data } = useActivityFeed()
+  const items = data ?? []
+
+  if (items.length === 0) {
+    return (
+      <PanelShell>
+        <div className="flex items-center justify-center py-8">
+          <p className="text-xs text-gray-600">Waiting for data...</p>
+        </div>
+      </PanelShell>
+    )
+  }
+
+  return (
+    <PanelShell>
+      <ThreatLevelGauge items={items} />
+    </PanelShell>
+  )
+}
+
+function TacticFrequencyPanel() {
+  const { data } = useActivityFeed()
+  const items = data ?? []
+
+  if (items.length === 0) {
+    return (
+      <PanelShell>
+        <div className="flex items-center justify-center py-8">
+          <p className="text-xs text-gray-600">Waiting for data...</p>
+        </div>
+      </PanelShell>
+    )
+  }
+
+  return (
+    <PanelShell>
+      <TacticFrequencyChart items={items} />
+    </PanelShell>
+  )
+}
+
+function EmotionalValencePanel() {
+  const { data } = useActivityFeed()
+  const items = data ?? []
+
+  if (items.length === 0) {
+    return (
+      <PanelShell>
+        <div className="flex items-center justify-center py-8">
+          <p className="text-xs text-gray-600">Waiting for data...</p>
+        </div>
+      </PanelShell>
+    )
+  }
+
+  return (
+    <PanelShell>
+      <EmotionalValenceChart items={items} />
+    </PanelShell>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Panel components map
 // ---------------------------------------------------------------------------
@@ -85,6 +173,10 @@ const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
   'activity-charts': () => <ActivityChartsPanel />,
   'threat-map': () => <ThreatMapPanel />,
   'pipeline-kanban': () => <PipelineKanbanPanel />,
+  'narrative-categories': () => <NarrativeCategoryPanel />,
+  'threat-levels': () => <ThreatLevelPanel />,
+  'tactic-frequency': () => <TacticFrequencyPanel />,
+  'emotional-valence': () => <EmotionalValencePanel />,
 }
 
 // ---------------------------------------------------------------------------

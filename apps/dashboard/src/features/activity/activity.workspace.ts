@@ -34,6 +34,34 @@ export const ACTIVITY_PANELS: PanelDefinition[] = [
     category: 'Pipeline',
     icon: 'M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z',
   },
+  {
+    id: 'narrative-categories',
+    title: 'Narrative Categories',
+    description: 'Donut chart showing narrative category distribution',
+    category: 'Analytics',
+    icon: 'M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z',
+  },
+  {
+    id: 'threat-levels',
+    title: 'Threat Levels',
+    description: 'Stacked bar showing threat level distribution with counts',
+    category: 'Analytics',
+    icon: 'M12 9v3.75m0-10.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.75c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.75h-.152c-3.196 0-6.1-1.248-8.25-3.285z',
+  },
+  {
+    id: 'tactic-frequency',
+    title: 'Tactic Frequency',
+    description: 'Horizontal bar chart of top manipulation tactics by occurrence',
+    category: 'Analytics',
+    icon: 'M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v12m0 0l-3.75-3.75M17.25 21L21 17.25',
+  },
+  {
+    id: 'emotional-valence',
+    title: 'Emotional Valence',
+    description: 'Donut chart of emotional valence distribution across findings',
+    category: 'Analytics',
+    icon: 'M15.182 15.182a4.5 4.5 0 01-6.364 0M21 12a9 9 0 11-18 0 9 9 0 0118 0zM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75zm-.375 0h.008v.015h-.008V9.75zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75zm-.375 0h.008v.015h-.008V9.75z',
+  },
 ]
 
 // ---------------------------------------------------------------------------
@@ -108,26 +136,61 @@ function buildMonitor(api: DockviewApi) {
   })
 }
 
-// -- Analysis: Charts and threat map dominant, feed in sidebar
+// -- Analysis: Enrichment analytics dominant, feed in sidebar
 function buildAnalysis(api: DockviewApi) {
+  // Top-left: narrative categories donut
+  const narrativePanel = api.addPanel({
+    id: 'narrative-categories',
+    component: 'narrative-categories',
+    title: 'Narrative Categories',
+  })
+
+  // Top-right (tabbed): emotional valence + threat levels
+  const emotionalPanel = api.addPanel({
+    id: 'emotional-valence',
+    component: 'emotional-valence',
+    title: 'Emotional Valence',
+    position: { referencePanel: narrativePanel, direction: 'right' },
+  })
+
+  api.addPanel({
+    id: 'threat-levels',
+    component: 'threat-levels',
+    title: 'Threat Levels',
+    position: { referencePanel: emotionalPanel, direction: 'within' },
+    inactive: true,
+  })
+
+  // Bottom-left: tactic frequency bar chart
+  const tacticPanel = api.addPanel({
+    id: 'tactic-frequency',
+    component: 'tactic-frequency',
+    title: 'Tactic Frequency',
+    position: { referencePanel: narrativePanel, direction: 'below' },
+  })
+
+  // Bottom-center (tabbed): original charts + threat map
   const charts = api.addPanel({
     id: 'activity-charts',
     component: 'activity-charts',
     title: 'Activity Charts',
+    position: { referencePanel: tacticPanel, direction: 'right' },
   })
 
   api.addPanel({
     id: 'threat-map',
     component: 'threat-map',
     title: 'Threat Map',
-    position: { referencePanel: charts, direction: 'below' },
+    position: { referencePanel: charts, direction: 'within' },
+    inactive: true,
   })
 
+  // Right sidebar: feed + pipeline
   const feed = api.addPanel({
     id: 'activity-feed',
     component: 'activity-feed',
     title: 'Intelligence Feed',
-    position: { referencePanel: charts, direction: 'right' },
+    position: { referencePanel: narrativePanel, direction: 'right' },
   })
 
   api.addPanel({
