@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
+import { CommunityAuth } from '../../../../../../libs/common/decorators/community-auth.decorator';
 import { LayoutProfileRepository } from './layout-profiles.repository';
 
 interface CreateLayoutProfileDto {
@@ -45,7 +46,7 @@ export class LayoutProfileController {
     };
   }
 
-  @Public()
+  @CommunityAuth()
   @Post()
   async create(@Body() dto: CreateLayoutProfileDto) {
     return this.repo.create({
@@ -60,20 +61,20 @@ export class LayoutProfileController {
     });
   }
 
-  @Public()
+  @CommunityAuth()
   @Put(':id')
   async update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateLayoutProfileDto) {
     return this.repo.update(id, dto);
   }
 
-  @Public()
+  @CommunityAuth()
   @Delete(':id')
   @HttpCode(204)
   async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     await this.repo.delete(id);
   }
 
-  @Public()
+  @CommunityAuth()
   @Post(':id/set-default')
   @HttpCode(200)
   async setDefault(@Param('id', ParseUUIDPipe) id: string) {
