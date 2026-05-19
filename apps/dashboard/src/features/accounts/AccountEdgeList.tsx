@@ -127,11 +127,11 @@ export function AccountEdgeList({ accountId }: Props) {
                         <div className="h-1 w-12 overflow-hidden rounded-full bg-gray-800">
                           <div
                             className={clsx('h-full rounded-full', weightBarColor(edge.weight))}
-                            style={{ width: `${Math.min(edge.weight * 100, 100)}%` }}
+                            style={{ width: `${Math.min(Number(edge.weight) * 100, 100)}%` }}
                           />
                         </div>
-                        <span className={clsx('font-mono text-xs font-semibold', weightColor(edge.weight))}>
-                          {edge.weight.toFixed(3)}
+                        <span className={clsx('font-mono text-xs font-semibold', weightColor(Number(edge.weight)))}>
+                          {Number(edge.weight).toFixed(3)}
                         </span>
                       </div>
                     </td>
