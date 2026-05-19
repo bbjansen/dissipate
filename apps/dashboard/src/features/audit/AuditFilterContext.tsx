@@ -203,7 +203,7 @@ export interface AuditDataState {
 
 type AuditFilterContextValue = AuditFilterState & AuditFilterActions & AuditDataState
 
-const AuditFilterContext = createContext<AuditFilterContextValue | null>(null)
+export const AuditFilterContext = createContext<AuditFilterContextValue | null>(null)
 
 // ---------------------------------------------------------------------------
 // Provider
