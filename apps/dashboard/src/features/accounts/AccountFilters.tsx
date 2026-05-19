@@ -79,12 +79,8 @@ export function AccountFilters({
   }, [minAutomation, minCoordination, platform, sort, order, search])
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="h-1 w-3 rounded-full bg-cyan-500" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Filters</span>
-        </div>
+    <div className="p-5">
+      <div className="mb-4 flex items-center justify-end">
         <SaveViewButton page="/accounts" getFilters={getFilters} />
       </div>
 
@@ -105,7 +101,7 @@ export function AccountFilters({
             value={localSearch}
             onChange={(e) => handleSearchInput(e.target.value)}
             placeholder="Search by pseudonym or account ID..."
-            className="w-full rounded-lg border border-gray-700 bg-gray-800/80 py-2 pl-9 pr-3 text-sm text-white placeholder-gray-500 transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+            className="w-full rounded-lg border border-gray-700 bg-gray-800/80 py-2 pl-9 pr-3 text-xs text-gray-200 placeholder-gray-500 transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
           />
           {localSearch && (
             <button
@@ -231,7 +227,7 @@ export function AccountFilters({
                 aria-label="Sort accounts"
                 value={sort}
                 onChange={(e) => onSortChange(e.target.value)}
-                className="w-full appearance-none rounded-lg border border-gray-700 bg-gray-800/80 px-3 py-2 pr-8 text-sm text-white transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
+                className="w-full appearance-none rounded-lg border border-gray-700 bg-gray-800/80 px-3 py-2 pr-8 text-xs text-gray-200 transition-colors hover:border-gray-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/30"
               >
                 {SORT_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -248,7 +244,7 @@ export function AccountFilters({
             <button
               type="button"
               onClick={() => onOrderChange(order === 'desc' ? 'asc' : 'desc')}
-              className="flex items-center gap-1 rounded-lg border border-gray-700 bg-gray-800/80 px-3 py-2 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:text-white"
+              className="flex items-center gap-1 rounded-lg border border-gray-700 bg-gray-800/80 px-3 py-2 text-xs font-medium text-gray-300 transition-colors hover:border-gray-600 hover:text-gray-200"
               title={order === 'desc' ? 'Descending — click for ascending' : 'Ascending — click for descending'}
             >
               {order === 'desc' ? (

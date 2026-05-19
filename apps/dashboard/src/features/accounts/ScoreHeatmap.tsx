@@ -103,30 +103,25 @@ export function ScoreHeatmap({ accounts }: Props) {
   }))
 
   return (
-    <div className="rounded-xl bg-white/[0.02] p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="h-1 w-3 rounded-full bg-cyan-500" />
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">Score Distribution</h3>
-        </div>
-        <div className="flex items-center gap-4 text-[10px] text-gray-600">
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
-            Low Risk
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2 w-2 rounded-full bg-yellow-500" />
-            Suspicious
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500" />
-            High Risk
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded-full bg-red-500" />
-            Critical
-          </span>
-        </div>
+    <div className="h-full w-full">
+      {/* Risk level legend */}
+      <div className="mb-2 flex flex-wrap items-center gap-4 px-2 text-[10px] text-gray-600">
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
+          Low Risk
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-2 w-2 rounded-full bg-yellow-500" />
+          Suspicious
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500" />
+          High Risk
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-3 rounded-full bg-red-500" />
+          Critical
+        </span>
       </div>
       <ResponsiveContainer width="100%" height={360}>
         <ScatterChart margin={{ top: 20, right: 20, bottom: 30, left: 10 }}>

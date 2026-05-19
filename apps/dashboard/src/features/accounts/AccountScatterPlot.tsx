@@ -127,24 +127,19 @@ export function AccountScatterPlot({ accounts }: Props) {
   return (
     <section
       aria-label="Account risk scatter plot"
-      className="rounded-lg bg-white/[0.02] p-5"
+      className="h-full w-full"
     >
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Risk Scatter Plot
-        </h3>
-        {/* Platform legend */}
-        <div className="flex flex-wrap items-center gap-3 text-[10px] text-gray-500">
-          {Object.entries(platformGroups).map(([platform, points]) => (
-            <span key={platform} className="flex items-center gap-1">
-              <span
-                className="inline-block h-2 w-2 rounded-full"
-                style={{ backgroundColor: PLATFORM_SCATTER_COLORS[platform] ?? DEFAULT_DOT_COLOR }}
-              />
-              {platform.replace(/_/g, ' ')} ({points.length})
-            </span>
-          ))}
-        </div>
+      {/* Platform legend */}
+      <div className="mb-2 flex flex-wrap items-center gap-3 px-2 text-[10px] text-gray-500">
+        {Object.entries(platformGroups).map(([platform, points]) => (
+          <span key={platform} className="flex items-center gap-1">
+            <span
+              className="inline-block h-2 w-2 rounded-full"
+              style={{ backgroundColor: PLATFORM_SCATTER_COLORS[platform] ?? DEFAULT_DOT_COLOR }}
+            />
+            {platform.replace(/_/g, ' ')} ({points.length})
+          </span>
+        ))}
       </div>
 
       <ResponsiveContainer width="100%" height={420}>

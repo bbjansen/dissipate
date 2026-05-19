@@ -72,7 +72,7 @@ export function AccountTable({
 
   return (
     <div>
-      <div className="overflow-x-auto rounded-xl border border-gray-800">
+      <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-gray-800 bg-gray-900/80 text-xs uppercase tracking-wider text-gray-500">
             <tr>

@@ -62,7 +62,6 @@ export function TopEdgesPanel({
   onEdgeSelect,
   maxEdges = 10,
 }: Props) {
-  const [collapsed, setCollapsed] = useState(true)
   const [expanded, setExpanded] = useState(false)
 
   const topEdges = useMemo(() => {
@@ -107,61 +106,27 @@ export function TopEdgesPanel({
   const displayEdges = expanded ? topEdges : topEdges.slice(0, 5)
 
   return (
-    <div className="rounded-lg border border-gray-700/30 bg-gray-900/70 backdrop-blur-md">
-      {/* Header */}
-      <button
-        type="button"
-        onClick={() => setCollapsed((prev) => !prev)}
-        className={`flex w-full items-center justify-between px-4 py-2.5 transition-colors hover:bg-gray-800/30 ${collapsed ? '' : 'border-b border-gray-700/30'}`}
-      >
+    <div>
+      {/* Toggle controls */}
+      <div className="flex items-center justify-between px-4 py-2">
         <div className="flex items-center gap-2">
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="text-amber-400"
-          >
-            <path d="M6 3v18M18 3v18M3 12h18M3 6h18M3 18h18" />
-          </svg>
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-gray-400">
-            Top Edges
-          </h3>
           <span className="rounded bg-gray-800/80 px-1.5 py-0.5 text-[10px] tabular-nums text-gray-500">
             {topEdges.length}
           </span>
-        </div>
-        <div className="flex items-center gap-2">
-          {!collapsed && topEdges.length > 5 && (
-            <span
-              onClick={(e) => { e.stopPropagation(); setExpanded((prev) => !prev) }}
+          {topEdges.length > 5 && (
+            <button
+              type="button"
+              onClick={() => setExpanded((prev) => !prev)}
               className="rounded px-2 py-0.5 text-[10px] text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-300"
             >
               {expanded ? 'Show less' : `Show all ${topEdges.length}`}
-            </span>
+            </button>
           )}
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 12 12"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={`text-gray-500 transition-transform ${collapsed ? '' : 'rotate-180'}`}
-          >
-            <path d="M3 4.5l3 3 3-3" />
-          </svg>
         </div>
-      </button>
+      </div>
 
       {/* Edge rows */}
-      {!collapsed && <div className="max-h-[360px] overflow-y-auto">
+      <div className="max-h-[360px] overflow-y-auto">
         {displayEdges.map((edge, idx) => (
           <button
             key={edge.id}
@@ -201,7 +166,7 @@ export function TopEdgesPanel({
 
             {/* Edge type badge */}
             <span
-              className="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white"
+              className="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-gray-200"
               style={{ backgroundColor: edge.color + '40', color: edge.color }}
             >
               {edge.label.split('(')[0].trim()}
@@ -240,7 +205,7 @@ export function TopEdgesPanel({
             </div>
           </button>
         ))}
-      </div>}
+      </div>
     </div>
   )
 }

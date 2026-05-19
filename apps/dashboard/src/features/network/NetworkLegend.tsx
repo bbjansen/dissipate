@@ -33,7 +33,7 @@ function dashArray(style: 'solid' | 'dashed' | 'dotted'): string | undefined {
 
 export function NetworkLegend() {
   return (
-    <div className="rounded-lg border border-gray-700/30 bg-gray-900/70 px-3 py-2.5 backdrop-blur-md">
+    <div className="px-3 py-2.5">
       {/* Node Colors section */}
       <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-gray-500">
         Node Colors

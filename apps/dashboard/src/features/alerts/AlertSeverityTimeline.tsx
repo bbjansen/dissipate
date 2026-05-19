@@ -128,38 +128,28 @@ export function AlertSeverityTimeline() {
     [data],
   )
 
-  const panelHeader = (
-    <div className="mb-4 flex items-center justify-between">
-      <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-          Alert Severity Timeline
-        </h2>
-        <p className="mt-0.5 text-[10px] text-gray-600 font-mono">
-          Alert volume by severity over the past 24 hours
-        </p>
-      </div>
-      <div className="flex items-center gap-3">
-        {SEVERITY_ORDER.slice()
-          .reverse()
-          .map((sev) => (
-            <div key={sev} className="flex items-center gap-1">
-              <span
-                className="inline-block h-2 w-2 rounded-sm"
-                style={{ backgroundColor: SEVERITY_COLORS[sev] }}
-              />
-              <span className="text-[10px] text-gray-500 capitalize">
-                {sev}
-              </span>
-            </div>
-          ))}
-      </div>
+  const severityLegend = (
+    <div className="mb-2 flex flex-wrap items-center gap-3 px-2">
+      {SEVERITY_ORDER.slice()
+        .reverse()
+        .map((sev) => (
+          <div key={sev} className="flex items-center gap-1">
+            <span
+              className="inline-block h-2 w-2 rounded-sm"
+              style={{ backgroundColor: SEVERITY_COLORS[sev] }}
+            />
+            <span className="text-[10px] text-gray-500 capitalize">
+              {sev}
+            </span>
+          </div>
+        ))}
     </div>
   )
 
   if (isLoading) {
     return (
-      <div className="rounded-xl bg-white/[0.02] p-4">
-        {panelHeader}
+      <div className="h-full w-full p-2">
+        {severityLegend}
         <div className="h-48 animate-pulse rounded bg-gray-800/50" />
       </div>
     )
@@ -167,8 +157,8 @@ export function AlertSeverityTimeline() {
 
   if (isError) {
     return (
-      <div className="rounded-xl bg-white/[0.02] p-4">
-        {panelHeader}
+      <div className="h-full w-full p-2">
+        {severityLegend}
         <p className="text-xs text-red-400 font-mono">
           OFFLINE -- Failed to load severity timeline
         </p>
@@ -177,8 +167,8 @@ export function AlertSeverityTimeline() {
   }
 
   return (
-    <div className="rounded-xl bg-white/[0.02] p-4">
-      {panelHeader}
+    <div className="h-full w-full p-2">
+      {severityLegend}
       <ResponsiveContainer width="100%" height={200}>
         <AreaChart
           data={timeline}

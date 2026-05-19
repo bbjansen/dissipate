@@ -60,7 +60,7 @@ export function EntityTable({
 
   return (
     <div>
-      <div className="overflow-x-auto rounded-xl border border-gray-800">
+      <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-gray-800 bg-gray-900/80 text-xs uppercase tracking-wider text-gray-500">
             <tr>
@@ -193,7 +193,7 @@ export function EntityTable({
           <button
             disabled={page >= totalPages}
             onClick={() => onPageChange(page + 1)}
-            className="rounded-lg border border-gray-700 bg-gray-800/60 px-4 py-1.5 text-sm text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
+            className="rounded-lg border border-gray-700 bg-gray-800/60 px-4 py-1.5 text-xs text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
           >
             Next
           </button>
