@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import clsx from 'clsx'
 import { useAccountEdges } from './hooks/useAccounts'
@@ -39,6 +39,7 @@ function weightBarColor(weight: number): string {
 export function AccountEdgeList({ accountId }: Props) {
   const router = useRouter()
   const { data: edges, isLoading, isError, refetch } = useAccountEdges(accountId)
+  const [page, setPage] = useState(1)
 
   if (isLoading) {
     return (
@@ -63,8 +64,16 @@ export function AccountEdgeList({ accountId }: Props) {
     )
   }
 
-  const edgeList = edges ?? []
-  const [page, setPage] = useState(1)
+  const rawEdgeList = edges ?? []
+  const edgeList = useMemo(() => {
+    return rawEdgeList.filter((edge, idx, arr) => {
+      const key = [edge.source_platform_author_id, edge.target_platform_author_id, edge.edge_type].sort().join('|')
+      return idx === arr.findIndex((e) => {
+        const k = [e.source_platform_author_id, e.target_platform_author_id, e.edge_type].sort().join('|')
+        return k === key
+      })
+    })
+  }, [rawEdgeList])
   const totalPages = Math.max(1, Math.ceil(edgeList.length / EDGES_PER_PAGE))
   const pagedEdges = edgeList.slice((page - 1) * EDGES_PER_PAGE, page * EDGES_PER_PAGE)
 
