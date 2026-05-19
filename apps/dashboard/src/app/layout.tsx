@@ -15,8 +15,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   }))
 
   return (
-    <html lang="en" className="dark">
-      <body className="bg-[var(--bg-primary)] text-[var(--text-primary)] h-screen flex antialiased">
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <body className="bg-[var(--bg-primary)] text-[var(--text-primary)] h-screen flex antialiased" suppressHydrationWarning>
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
             <SocketProvider>
