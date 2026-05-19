@@ -1,6 +1,7 @@
 'use client'
 
 import { Suspense, useEffect, useState, useCallback } from 'react'
+import { AuthGate } from '@/shared/components/AuthGate'
 import type { IDockviewPanelProps } from '@/shared/components/DockviewWorkspace'
 import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
 import {
@@ -146,10 +147,12 @@ function InvestigationsPageInner() {
 
 export default function InvestigationsPage() {
   return (
-    <Suspense fallback={<div className="p-6"><LoadingSkeleton count={4} className="h-20" /></div>}>
-      <InvestigationListFilterProvider>
-        <InvestigationsPageInner />
-      </InvestigationListFilterProvider>
-    </Suspense>
+    <AuthGate feature="Investigations" preview="Build custom cases, track evidence, and collaborate on threat analysis">
+      <Suspense fallback={<div className="p-6"><LoadingSkeleton count={4} className="h-20" /></div>}>
+        <InvestigationListFilterProvider>
+          <InvestigationsPageInner />
+        </InvestigationListFilterProvider>
+      </Suspense>
+    </AuthGate>
   )
 }

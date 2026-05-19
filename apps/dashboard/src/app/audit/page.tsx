@@ -1,6 +1,7 @@
 'use client'
 
 import { Suspense, useEffect, useState, useCallback } from 'react'
+import { AuthGate } from '@/shared/components/AuthGate'
 import type { IDockviewPanelProps } from '@/shared/components/DockviewWorkspace'
 import { PanelShell } from '@/shared/components/DockviewWorkspace'
 import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
@@ -374,10 +375,12 @@ function AuditPageInner() {
 
 export default function AuditPage() {
   return (
-    <Suspense fallback={<div className="p-6"><LoadingSkeleton count={4} className="h-20" /></div>}>
-      <AuditFilterProvider>
-        <AuditPageInner />
-      </AuditFilterProvider>
-    </Suspense>
+    <AuthGate feature="Audit Log" preview="Review all platform actions for compliance and investigation">
+      <Suspense fallback={<div className="p-6"><LoadingSkeleton count={4} className="h-20" /></div>}>
+        <AuditFilterProvider>
+          <AuditPageInner />
+        </AuditFilterProvider>
+      </Suspense>
+    </AuthGate>
   )
 }

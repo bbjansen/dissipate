@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { AuthGate } from '@/shared/components/AuthGate'
 import { useCallback, useState } from 'react'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { ExecutiveSummaryReport } from '@/features/reports/ExecutiveSummaryReport'
@@ -117,6 +118,7 @@ export default function ReportsPage() {
   }, [])
 
   return (
+    <AuthGate feature="Reports" preview="Generate pre-built intelligence and compliance reports">
     <div className="flex flex-col min-h-screen">
       <PageHeader
         title="Report Templates"
@@ -239,5 +241,6 @@ export default function ReportsPage() {
       )}
       </div>
     </div>
+    </AuthGate>
   )
 }

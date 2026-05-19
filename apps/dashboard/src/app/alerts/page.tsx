@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { AuthGate } from '@/shared/components/AuthGate'
 import type { IDockviewPanelProps } from '@/shared/components/DockviewWorkspace'
 import { PanelShell } from '@/shared/components/DockviewWorkspace'
 import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
@@ -235,8 +236,10 @@ function AlertsPageInner() {
 
 export default function AlertsPage() {
   return (
-    <AlertFilterProvider>
-      <AlertsPageInner />
-    </AlertFilterProvider>
+    <AuthGate feature="Alerts" preview="Monitor, triage, and respond to detected CIB alerts in real-time">
+      <AlertFilterProvider>
+        <AlertsPageInner />
+      </AlertFilterProvider>
+    </AuthGate>
   )
 }

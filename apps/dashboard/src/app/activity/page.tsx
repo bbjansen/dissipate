@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { AuthGate } from '@/shared/components/AuthGate'
 import type { IDockviewPanelProps, WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
 import { PanelShell } from '@/shared/components/DockviewWorkspace'
 import {
@@ -279,5 +280,9 @@ export default function ActivityPage() {
     actions: <LiveIndicator />,
   }
 
-  return <Workspace config={activityConfig} />
+  return (
+    <AuthGate feature="Live Feed" preview="Real-time stream of enrichment findings from the detection pipeline">
+      <Workspace config={activityConfig} />
+    </AuthGate>
+  )
 }
