@@ -35,16 +35,6 @@ export interface WorkspaceConfig {
   defaultPreset: string
   /** Back navigation link (shows ← arrow before title) */
   backHref?: string
-  /** Stats/badges rendered in center of header */
-  stats?: React.ReactNode
-  /** Page-specific action buttons (export, filters) — rendered before workspace/profile buttons */
-  actions?: React.ReactNode
-  /** Static content rendered between the action bar and dockview panels.
-   *  Use this for entity identity cards, page summaries, or any content
-   *  that must NEVER be a draggable panel. */
-  banner?: React.ReactNode
-  /** @deprecated Use stats + actions instead */
-  headerRight?: React.ReactNode
 }
 
 // ---------------------------------------------------------------------------
@@ -298,7 +288,12 @@ function DockviewInner({ config, DockviewReact, onApiReady, initialLayoutData, o
 // Public component
 // ---------------------------------------------------------------------------
 
-interface DockviewWorkspaceProps {
+export function DockviewWorkspace({
+  config,
+  stats,
+  actions,
+  banner,
+}: {
   config: WorkspaceConfig
   /** Stats/badges rendered in center of header (reactive, safe to re-render) */
   stats?: React.ReactNode
@@ -306,9 +301,7 @@ interface DockviewWorkspaceProps {
   actions?: React.ReactNode
   /** Static content below header, never a panel (reactive) */
   banner?: React.ReactNode
-}
-
-export function DockviewWorkspace({ config, stats: statsProp, actions: actionsProp, banner: bannerProp }: DockviewWorkspaceProps) {
+}) {
   const apiRef = useRef<DockviewApi | null>(null)
   const [DvReact, setDvReact] = useState<typeof import('dockview-react').DockviewReact | null>(null)
   const [catalogOpen, setCatalogOpen] = useState(false)
@@ -401,16 +394,16 @@ export function DockviewWorkspace({ config, stats: statsProp, actions: actionsPr
         </div>
 
         {/* Center zone: stats */}
-        {(statsProp ?? config.stats) && (
+        {(stats) && (
           <div className="flex items-center gap-2 mx-auto">
-            {statsProp ?? config.stats}
+            {stats}
           </div>
         )}
 
         {/* Right zone: actions + workspace + profile */}
         <div className="flex items-center gap-1.5 ml-auto shrink-0">
           {/* Page-specific actions (export, filters, etc.) */}
-          {actionsProp ?? config.actions ?? config.headerRight}
+          {actions}
 
           {/* Workspace drawer toggle */}
           <button
@@ -433,9 +426,9 @@ export function DockviewWorkspace({ config, stats: statsProp, actions: actionsPr
       </div>
 
       {/* ── Static banner (entity identity, page summary — never a panel) ── */}
-      {(bannerProp ?? config.banner) && (
+      {(banner) && (
         <div className="shrink-0 border-b border-border">
-          {bannerProp ?? config.banner}
+          {banner}
         </div>
       )}
 

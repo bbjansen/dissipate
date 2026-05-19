@@ -133,16 +133,20 @@ export default function WorkspaceDetailPage() {
     presets: WORKSPACE_PRESETS,
     buildPreset: buildWorkspacePreset,
     defaultPreset,
-    actions: (
-      <EditModeActions
-        name={editName}
-        onNameChange={setEditName}
-        onSave={handleSave}
-        onBack={handleBack}
-        isSaving={updateWorkspace.isPending}
-      />
-    ),
   }
 
-  return <DockviewWorkspace config={workspaceConfig} />
+  return (
+    <DockviewWorkspace
+      config={workspaceConfig}
+      actions={
+        <EditModeActions
+          name={editName}
+          onNameChange={setEditName}
+          onSave={handleSave}
+          onBack={handleBack}
+          isSaving={updateWorkspace.isPending}
+        />
+      }
+    />
+  )
 }
