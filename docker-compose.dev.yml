@@ -499,6 +499,25 @@ services:
     networks:
       - dissipate-dev
 
+  data-collector:
+    build:
+      context: .
+      dockerfile: services/data-collector/Dockerfile
+    container_name: dissipate-data-collector
+    restart: on-failure
+    volumes:
+      - ./services/data-collector/data:/app/data
+      - ./services/data-collector/config.yaml:/app/config.yaml:ro
+    environment:
+      - API_BASE_URL=http://api:3000
+    depends_on:
+      api:
+        condition: service_started
+    networks:
+      - dissipate-dev
+    profiles:
+      - collector
+
 volumes:
   pgdata:
   redis_auth_data:
