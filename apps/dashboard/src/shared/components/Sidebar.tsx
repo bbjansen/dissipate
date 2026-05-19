@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 // ConnectionStatusIndicator removed — BottomBar handles connection status
@@ -12,6 +12,7 @@ import { ThemeSwitcher } from './ThemeSwitcher'
 const NAV_ITEMS = [
   { href: '/', label: 'Overview', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1', badgeKey: 'observations' as const },
   { href: '/campaigns', label: 'Campaigns', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', badgeKey: 'open_campaigns' as const },
+  { href: '/investigations', label: 'Investigations', icon: 'M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z', badgeKey: undefined },
   { href: '/accounts', label: 'Accounts', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', badgeKey: 'accounts' as const },
   { href: '/network', label: 'Network', icon: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1', badgeKey: 'edges' as const },
   { href: '/entities', label: 'Entities', icon: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4', badgeKey: 'entities' as const },
@@ -53,8 +54,10 @@ const PAGE_BADGES: Record<string, { label: string; color: string }> = {
 
 export function Sidebar() {
   const pathname = usePathname()
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   const { data: stats } = useOverviewStats()
-  const threat = deriveThreatLevel(stats)
+  const threat = deriveThreatLevel(mounted ? stats : undefined)
   const { views, loadView, deleteView } = useSavedViews()
   const [savedViewsOpen, setSavedViewsOpen] = useState(true)
   const [collapsed, setCollapsed] = useState(false)
@@ -72,7 +75,7 @@ export function Sidebar() {
           </div>
           {!collapsed && (
             <div>
-              <span className="text-sm font-bold tracking-wider text-[var(--text-primary)]">DISSIPATE</span>
+              <span className="text-xs font-bold tracking-wider text-[var(--text-primary)]">DISSIPATE</span>
               <span className="block text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">CIB Detection</span>
             </div>
           )}
@@ -119,7 +122,7 @@ export function Sidebar() {
       <nav className="flex-1 space-y-0.5 px-2">
         {NAV_ITEMS.map(({ href, label, icon, badgeKey }) => {
           const active = href === '/' ? pathname === '/' : pathname.startsWith(href)
-          const badgeValue = badgeKey ? stats?.[badgeKey] : undefined
+          const badgeValue = mounted && badgeKey ? stats?.[badgeKey] : undefined
           const isAlertBadge = badgeKey === 'alerts_24h'
 
           return (
@@ -127,7 +130,7 @@ export function Sidebar() {
               key={href}
               href={href as string}
               title={collapsed ? label : undefined}
-              className={`group relative flex items-center rounded-lg py-2 text-sm transition-all duration-200 ${
+              className={`group relative flex items-center rounded-lg py-2 text-xs transition-all duration-200 ${
                 collapsed ? 'justify-center px-2' : 'gap-3 px-3'
               } ${
                 active
@@ -204,7 +207,7 @@ export function Sidebar() {
                 return (
                   <div
                     key={view.id}
-                    className="group flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors hover:bg-gray-800/50"
+                    className="group flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors hover:bg-white/[0.04]"
                   >
                     <button
                       type="button"
@@ -214,7 +217,7 @@ export function Sidebar() {
                       <span className={`shrink-0 rounded px-1 py-0.5 text-[9px] font-bold ${badge.color}`}>
                         {badge.label}
                       </span>
-                      <span className="truncate text-gray-300 group-hover:text-white">{view.name}</span>
+                      <span className="truncate text-gray-300 group-hover:text-gray-200">{view.name}</span>
                     </button>
                     <button
                       type="button"
