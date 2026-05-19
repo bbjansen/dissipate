@@ -1,0 +1,17 @@
+import { campaignPanelComponents } from '@/features/campaigns/panels'
+
+// Central panel registry — aggregates all feature panel exports for the universal workspace.
+// Features are added here as they migrate to the new panel architecture.
+// Once all features migrate, WorkspacePanelWrappers.tsx is deleted.
+
+export const allPanelComponents: Record<string, React.FC> = {
+  ...campaignPanelComponents,
+  // ...accountPanelComponents,        // Phase 3
+  // ...entityPanelComponents,         // Phase 3
+  // ...alertPanelComponents,          // Phase 3
+  // ...networkPanelComponents,        // Phase 3
+  // ...auditPanelComponents,          // Phase 3
+  // ...homePanelComponents,           // Phase 3
+  // ...activityPanelComponents,       // Phase 3
+  // ...investigationPanelComponents,  // Phase 3
+}
