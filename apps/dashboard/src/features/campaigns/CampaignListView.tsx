@@ -7,8 +7,10 @@ import { CampaignListRow } from './CampaignListRow'
 import { useBookmarks } from '@/shared/hooks/useBookmarks.hook'
 import { useToast } from '@/shared/components/ToastProvider'
 import { exportToCsv } from '@/shared/utils/export'
+import { useAuthStore } from '@/shared/stores/auth.store'
 
 export default function CampaignListView() {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const { campaigns, isLoading, isError } = useCampaignList()
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false)
@@ -161,7 +163,9 @@ export default function CampaignListView() {
             </div>
             <button
               onClick={handleExport}
-              className="flex items-center gap-1.5 rounded-lg border border-border bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-content transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
+              disabled={!isAuthenticated}
+              title={!isAuthenticated ? 'Connect with X to use this feature' : undefined}
+              className={`flex items-center gap-1.5 rounded-lg border border-border bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-content transition-colors ${!isAuthenticated ? 'opacity-50 cursor-not-allowed' : 'hover:border-gray-600 hover:bg-gray-700 hover:text-white'}`}
             >
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -179,11 +183,15 @@ export default function CampaignListView() {
       {campaigns.length > 0 && (
         <div className="flex items-center gap-3">
           <button
-            onClick={() => setShowBookmarkedOnly(prev => !prev)}
+            onClick={() => { if (isAuthenticated) setShowBookmarkedOnly(prev => !prev) }}
+            disabled={!isAuthenticated}
+            title={!isAuthenticated ? 'Connect with X to use this feature' : undefined}
             className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all ${
-              showBookmarkedOnly
-                ? 'border-amber-500/50 bg-amber-500/10 text-amber-400'
-                : 'border-border bg-gray-800/60 text-content-secondary hover:border-gray-600 hover:text-white'
+              !isAuthenticated
+                ? 'opacity-50 cursor-not-allowed border-border bg-gray-800/60 text-content-secondary'
+                : showBookmarkedOnly
+                  ? 'border-amber-500/50 bg-amber-500/10 text-amber-400'
+                  : 'border-border bg-gray-800/60 text-content-secondary hover:border-gray-600 hover:text-white'
             }`}
           >
             <svg className="h-3.5 w-3.5" fill={showBookmarkedOnly ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={showBookmarkedOnly ? 0 : 1.5}>
@@ -223,7 +231,9 @@ export default function CampaignListView() {
                 if (el) el.indeterminate = selectedIds.size > 0 && selectedIds.size < visibleCampaigns.length
               }}
               onChange={toggleSelectAll}
-              className="h-4 w-4 shrink-0 cursor-pointer rounded border-gray-600 bg-gray-800 text-cyan-500 accent-cyan-500 focus:ring-cyan-500/50 focus:ring-offset-0"
+              disabled={!isAuthenticated}
+              title={!isAuthenticated ? 'Connect with X to use this feature' : undefined}
+              className={`h-4 w-4 shrink-0 rounded border-gray-600 bg-gray-800 text-cyan-500 accent-cyan-500 focus:ring-cyan-500/50 focus:ring-offset-0 ${!isAuthenticated ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
             />
             <span className="font-medium">
               {selectedIds.size > 0
@@ -238,17 +248,17 @@ export default function CampaignListView() {
               key={c.campaign_id}
               campaign={c}
               selected={selectedIds.has(c.campaign_id)}
-              onToggleSelect={toggleSelect}
-              bulkMode={selectedIds.size > 0}
+              onToggleSelect={isAuthenticated ? toggleSelect : undefined}
+              bulkMode={isAuthenticated && selectedIds.size > 0}
               bookmarked={isBookmarked(c.campaign_id)}
-              onToggleBookmark={(cid: string) => { const was = isBookmarked(cid); toggleBookmark(cid); toast(was ? 'Bookmark removed' : 'Campaign bookmarked', 'success') }}
+              onToggleBookmark={isAuthenticated ? (cid: string) => { const was = isBookmarked(cid); toggleBookmark(cid); toast(was ? 'Bookmark removed' : 'Campaign bookmarked', 'success') } : undefined}
             />
           ))}
         </div>
       )}
 
       {/* Floating action bar */}
-      {selectedIds.size > 0 && (
+      {isAuthenticated && selectedIds.size > 0 && (
         <div className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-border bg-gray-800 px-5 py-3 shadow-2xl shadow-black/40">
           <span className="flex items-center gap-2 text-xs font-medium text-content">
             <span className="flex h-6 min-w-[24px] items-center justify-center rounded-full bg-cyan-500/20 px-2 text-xs font-bold tabular-nums text-accent">

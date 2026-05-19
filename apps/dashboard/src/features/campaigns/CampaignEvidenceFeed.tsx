@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/shared/api/api.client'
 import { useToast } from '@/shared/components/ToastProvider'
+import { useAuthStore } from '@/shared/stores/auth.store'
 import {
   PLATFORM_HEX_COLORS,
   getPlatformBadge,
@@ -181,6 +182,7 @@ function AnnotationList({ observationId }: { observationId: string }) {
 const PAGE_SIZE = 10
 
 export function CampaignEvidenceFeed({ campaignId }: Props) {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const [annotatingId, setAnnotatingId] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const { toast } = useToast()
@@ -267,21 +269,25 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
               <button
                 aria-label={`Flag observation ${obs.id}`}
                 onClick={() => flagObservation(obs.id)}
-                className="text-[10px] text-red-500/60 hover:text-red-400"
+                disabled={!isAuthenticated}
+                title={!isAuthenticated ? 'Connect with X to use this feature' : undefined}
+                className={`text-[10px] ${!isAuthenticated ? 'opacity-50 cursor-not-allowed text-red-500/60' : 'text-red-500/60 hover:text-red-400'}`}
               >
                 Flag
               </button>
               <button
                 aria-label={`Annotate observation ${obs.id}`}
-                onClick={() => setAnnotatingId(annotatingId === obs.id ? null : obs.id)}
-                className="text-[10px] text-content-muted hover:text-white"
+                onClick={() => { if (isAuthenticated) setAnnotatingId(annotatingId === obs.id ? null : obs.id) }}
+                disabled={!isAuthenticated}
+                title={!isAuthenticated ? 'Connect with X to use this feature' : undefined}
+                className={`text-[10px] ${!isAuthenticated ? 'opacity-50 cursor-not-allowed text-content-muted' : 'text-content-muted hover:text-white'}`}
               >
                 Note
               </button>
             </div>
 
             {/* Inline annotation form (expands below) */}
-            {annotatingId === obs.id && (
+            {isAuthenticated && annotatingId === obs.id && (
               <div className="mt-1">
                 <AnnotationForm
                   observationId={obs.id}

@@ -2,6 +2,7 @@
 
 import { useMemo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import { useAuthStore } from '@/shared/stores/auth.store'
 import type MultiGraph from 'graphology'
 import { EDGE_LABEL_MAP } from './network.constants'
 import type { EdgeType } from './network.constants'
@@ -90,6 +91,7 @@ export function SelectionPanel({
   onClearSelection,
   onFindConnections,
 }: Props) {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const router = useRouter()
 
   const stats = useMemo(() => {
@@ -228,7 +230,9 @@ export function SelectionPanel({
             <button
               type="button"
               onClick={handleCopyIds}
-              className="flex items-center gap-1.5 rounded-md border border-border/50 px-3 py-1.5 text-[11px] font-medium text-content transition-colors hover:bg-gray-800 hover:text-white"
+              disabled={!isAuthenticated}
+              title={!isAuthenticated ? 'Connect with X to use this feature' : undefined}
+              className={`flex items-center gap-1.5 rounded-md border border-border/50 px-3 py-1.5 text-[11px] font-medium text-content transition-colors ${!isAuthenticated ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-800 hover:text-white'}`}
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="9" y="9" width="13" height="13" rx="2" />

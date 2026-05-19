@@ -25,6 +25,7 @@ import { PlatformFlowChart } from './PlatformFlowChart'
 import { useAuth } from '@/shared/hooks/useAuth.hook'
 import { useBookmarks } from '@/shared/hooks/useBookmarks.hook'
 import { useToast } from '@/shared/components/ToastProvider'
+import { useAuthStore } from '@/shared/stores/auth.store'
 import { StatusBadge } from '@/shared/components/StatusBadge'
 import {
   getThreatLevel,
@@ -36,6 +37,7 @@ export default function CampaignDetailView() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const { campaign, isLoading, isError, timelineData, graphData, relatedCampaigns, isLoadingRelated } = useCampaignDetail(id)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const { data: authUser } = useAuth()
   const { isBookmarked, toggleBookmark } = useBookmarks()
   const { toast } = useToast()
@@ -133,8 +135,10 @@ export default function CampaignDetailView() {
             {/* Bookmark toggle */}
             <button
               aria-label={isBookmarked(id) ? 'Remove bookmark' : 'Bookmark this campaign'}
-              onClick={() => { const wasBookmarked = isBookmarked(id); toggleBookmark(id); toast(wasBookmarked ? 'Bookmark removed' : 'Campaign bookmarked', 'success') }}
-              className="shrink-0 rounded-md p-1.5 transition-colors hover:bg-gray-800"
+              onClick={() => { if (!isAuthenticated) return; const wasBookmarked = isBookmarked(id); toggleBookmark(id); toast(wasBookmarked ? 'Bookmark removed' : 'Campaign bookmarked', 'success') }}
+              disabled={!isAuthenticated}
+              title={!isAuthenticated ? 'Connect with X to use this feature' : undefined}
+              className={`shrink-0 rounded-md p-1.5 transition-colors ${!isAuthenticated ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-800'}`}
             >
               {isBookmarked(id) ? (
                 <svg className="h-5 w-5 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
@@ -167,11 +171,15 @@ export default function CampaignDetailView() {
             <span className="h-4 w-px bg-gray-800" />
             {/* Notes sidebar toggle */}
             <button
-              onClick={() => setNotesOpen(prev => !prev)}
+              onClick={() => { if (isAuthenticated) setNotesOpen(prev => !prev) }}
+              disabled={!isAuthenticated}
+              title={!isAuthenticated ? 'Connect with X to use this feature' : undefined}
               className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                notesOpen
-                  ? 'bg-cyan-500/10 text-accent ring-1 ring-cyan-500/30'
-                  : 'text-content-secondary hover:bg-white/[0.04] hover:text-white'
+                !isAuthenticated
+                  ? 'opacity-50 cursor-not-allowed text-content-secondary'
+                  : notesOpen
+                    ? 'bg-cyan-500/10 text-accent ring-1 ring-cyan-500/30'
+                    : 'text-content-secondary hover:bg-white/[0.04] hover:text-white'
               }`}
             >
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -276,19 +284,21 @@ export default function CampaignDetailView() {
         </div>
 
         {/* Row 7: Workflow buttons (confirm/dispute/retract) */}
-        <div className="grid grid-cols-1">
-          {isGuardianRole ? (
-            <GuardianWorkflowPanel
-              campaign={campaign}
-              userTrustScore={userTrustScore}
-            />
-          ) : (
-            <AnalystReviewPanel
-              campaign={campaign}
-              userTrustScore={userTrustScore}
-            />
-          )}
-        </div>
+        {isAuthenticated && (
+          <div className="grid grid-cols-1">
+            {isGuardianRole ? (
+              <GuardianWorkflowPanel
+                campaign={campaign}
+                userTrustScore={userTrustScore}
+              />
+            ) : (
+              <AnalystReviewPanel
+                campaign={campaign}
+                userTrustScore={userTrustScore}
+              />
+            )}
+          </div>
+        )}
       </div>
 
       {/* Investigation Notes -- slide-out right sidebar */}

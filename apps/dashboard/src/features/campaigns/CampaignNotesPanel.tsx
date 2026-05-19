@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useAuthStore } from '@/shared/stores/auth.store'
 
 /**
  * Minimal markdown-to-HTML converter.
@@ -104,6 +105,7 @@ function getStorageKey(campaignId: string): string {
 }
 
 export function CampaignNotesPanel({ campaignId, onNoteSaved }: Props) {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const [notes, setNotes] = useState('')
   const [lastSaved, setLastSaved] = useState<string | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -204,8 +206,10 @@ export function CampaignNotesPanel({ campaignId, onNoteSaved }: Props) {
           <textarea
             value={notes}
             onChange={e => handleChange(e.target.value)}
-            placeholder="Write investigation notes in Markdown..."
-            className="h-64 w-full resize-y rounded-md border border-border bg-gray-800/60 px-3 py-2.5 text-xs text-content placeholder-content-muted transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 font-mono"
+            placeholder={!isAuthenticated ? 'Connect with X to write notes...' : 'Write investigation notes in Markdown...'}
+            disabled={!isAuthenticated}
+            title={!isAuthenticated ? 'Connect with X to use this feature' : undefined}
+            className={`h-64 w-full resize-y rounded-md border border-border bg-gray-800/60 px-3 py-2.5 text-xs text-content placeholder-content-muted transition-colors font-mono ${!isAuthenticated ? 'opacity-50 cursor-not-allowed' : 'focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50'}`}
             spellCheck
           />
         </div>

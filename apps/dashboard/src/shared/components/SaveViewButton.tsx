@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { useSavedViews } from '@/shared/hooks/useSavedViews.hook'
 import { useToast } from '@/shared/components/ToastProvider'
+import { useAuthStore } from '@/shared/stores/auth.store'
 
 interface Props {
   page: string
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function SaveViewButton({ page, getFilters }: Props) {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -73,8 +75,11 @@ export function SaveViewButton({ page, getFilters }: Props) {
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        onClick={() => setOpen(prev => !prev)}
+        onClick={() => { if (isAuthenticated) setOpen(prev => !prev) }}
+        disabled={!isAuthenticated}
+        title={!isAuthenticated ? 'Connect with X to use this feature' : undefined}
         className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all ${
+          !isAuthenticated ? 'opacity-50 cursor-not-allowed' :
           justSaved
             ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400'
             : open
@@ -94,7 +99,7 @@ export function SaveViewButton({ page, getFilters }: Props) {
         {justSaved ? 'Saved' : 'Save View'}
       </button>
 
-      {open && (
+      {open && isAuthenticated && (
         <div className="absolute left-0 top-full z-30 mt-2 w-72 rounded-lg border border-border bg-surface-secondary p-3 shadow-xl shadow-black/40 animate-in fade-in slide-in-from-top-1 duration-150">
           <div className="space-y-2.5">
             <div>

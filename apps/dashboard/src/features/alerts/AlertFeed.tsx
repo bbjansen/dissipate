@@ -6,6 +6,7 @@ import Link from 'next/link'
 import type { Route } from 'next'
 import type { Alert } from './hooks/useAlerts'
 import { relativeTime, absoluteTime } from '@/shared/utils/time'
+import { useAuthStore } from '@/shared/stores/auth.store'
 
 interface AlertFeedProps {
   alerts: Alert[]
@@ -155,6 +156,7 @@ interface AlertCardProps {
 }
 
 function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const [expanded, setExpanded] = useState(false)
   const [confirmAction, setConfirmAction] = useState<'acknowledge' | 'dismiss' | null>(null)
   const isAcknowledged = !!alert.acknowledged_at
@@ -221,9 +223,10 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
             <div className="flex items-center gap-1 shrink-0 opacity-40 hover:opacity-100 transition-opacity">
               {onAcknowledge && !isAcknowledged && (
                 <button
-                  onClick={() => setConfirmAction('acknowledge')}
-                  title="Acknowledge alert"
-                  className="rounded-lg p-1.5 text-content-muted hover:bg-blue-500/10 hover:text-blue-400 transition-colors"
+                  onClick={() => { if (isAuthenticated) setConfirmAction('acknowledge') }}
+                  disabled={!isAuthenticated}
+                  title={!isAuthenticated ? 'Connect with X to use this feature' : 'Acknowledge alert'}
+                  className={`rounded-lg p-1.5 text-content-muted transition-colors ${!isAuthenticated ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-500/10 hover:text-blue-400'}`}
                 >
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
@@ -232,9 +235,10 @@ function AlertCard({ alert, onAcknowledge, onDismiss }: AlertCardProps) {
               )}
               {onDismiss && (
                 <button
-                  onClick={() => setConfirmAction('dismiss')}
-                  title="Dismiss alert"
-                  className="rounded-lg p-1.5 text-content-muted hover:bg-[#ef4444]/10 hover:text-[#ef4444] transition-colors"
+                  onClick={() => { if (isAuthenticated) setConfirmAction('dismiss') }}
+                  disabled={!isAuthenticated}
+                  title={!isAuthenticated ? 'Connect with X to use this feature' : 'Dismiss alert'}
+                  className={`rounded-lg p-1.5 text-content-muted transition-colors ${!isAuthenticated ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#ef4444]/10 hover:text-[#ef4444]'}`}
                 >
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />

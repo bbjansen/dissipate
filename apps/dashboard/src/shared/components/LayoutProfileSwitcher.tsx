@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { useLayoutProfiles, type LayoutProfile } from '@/shared/hooks/useLayoutProfiles.hook'
 import { useToast } from '@/shared/components/ToastProvider'
+import { useAuthStore } from '@/shared/stores/auth.store'
 
 interface Props {
   page: string
@@ -13,6 +14,7 @@ interface Props {
 type DropdownView = 'list' | 'new' | 'rename'
 
 export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props) {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const {
     profiles,
     activeProfile,
@@ -173,10 +175,14 @@ export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props
       <button
         type="button"
         onClick={() => {
+          if (!isAuthenticated) return
           setOpen(prev => !prev)
           if (open) resetView()
         }}
+        disabled={!isAuthenticated}
+        title={!isAuthenticated ? 'Connect with X to use this feature' : undefined}
         className={`flex items-center gap-1.5 rounded px-2 py-0.5 text-[10px] font-medium transition-all ${
+          !isAuthenticated ? 'opacity-50 cursor-not-allowed' :
           open
             ? 'bg-cyan-500/10 text-cyan-300'
             : activeProfile
@@ -204,7 +210,7 @@ export function LayoutProfileSwitcher({ page, userId, currentLayoutData }: Props
         </svg>
       </button>
 
-      {open && (
+      {open && isAuthenticated && (
         <div className="absolute right-0 top-full z-[60] mt-2 w-72 rounded-lg border border-border bg-surface-secondary shadow-xl shadow-black/40">
           {/* Input view for create/rename */}
           {(view === 'new' || view === 'rename') && (
