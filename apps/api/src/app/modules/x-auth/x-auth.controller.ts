@@ -31,7 +31,7 @@ export class XAuthController {
   @Get()
   async authorize(@Response() res: ExpressResponse) {
     const url = await this.xAuthService.generateAuthUrl();
-    res.redirect(url);
+    res.redirect(302, url);
   }
 
   @Public()
@@ -41,7 +41,7 @@ export class XAuthController {
     @Response() res: ExpressResponse,
   ) {
     const result = await this.xAuthService.handleCallback(query.code, query.state);
-    res.redirect(result);
+    res.redirect(302, result);
   }
 
   @Public()

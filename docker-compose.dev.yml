@@ -160,6 +160,11 @@ services:
         qHEhhPedHznp9VzA8xSsLzc684lhRD8K78qAWBI8rD7cY9NjwUqWJn6wn7XuU0+H
         EQIDAQAB
         -----END PUBLIC KEY-----
+      X_CLIENT_ID: Sk9ZVFNBUHFzQWdUb3ZLN3p0Vng6MTpjaQ
+      X_CLIENT_SECRET: c206om_60qnUzyo80gCk9cxQLIFJelxcQvbZDeD8M0lIZ-QoX0
+      X_CALLBACK_URL: http://localhost:3000/v1/auth/x/callback
+      DASHBOARD_URL: http://localhost:3002
+      X_TOKEN_ENCRYPTION_KEY: c1de78990475f37a9b07554281850b68c7b329e257dad96d4cd03a7c4e94f767
     ports:
       - "3000:3000"
     volumes:
