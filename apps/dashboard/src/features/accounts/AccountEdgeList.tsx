@@ -41,6 +41,19 @@ export function AccountEdgeList({ accountId }: Props) {
   const { data: edges, isLoading, isError, refetch } = useAccountEdges(accountId)
   const [page, setPage] = useState(1)
 
+  const rawEdgeList = edges ?? []
+  const edgeList = useMemo(() => {
+    return rawEdgeList.filter((edge, idx, arr) => {
+      const key = [edge.source_platform_author_id, edge.target_platform_author_id, edge.edge_type].sort().join('|')
+      return idx === arr.findIndex((e) => {
+        const k = [e.source_platform_author_id, e.target_platform_author_id, e.edge_type].sort().join('|')
+        return k === key
+      })
+    })
+  }, [rawEdgeList])
+  const totalPages = Math.max(1, Math.ceil(edgeList.length / EDGES_PER_PAGE))
+  const pagedEdges = edgeList.slice((page - 1) * EDGES_PER_PAGE, page * EDGES_PER_PAGE)
+
   if (isLoading) {
     return (
       <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
@@ -63,19 +76,6 @@ export function AccountEdgeList({ accountId }: Props) {
       </div>
     )
   }
-
-  const rawEdgeList = edges ?? []
-  const edgeList = useMemo(() => {
-    return rawEdgeList.filter((edge, idx, arr) => {
-      const key = [edge.source_platform_author_id, edge.target_platform_author_id, edge.edge_type].sort().join('|')
-      return idx === arr.findIndex((e) => {
-        const k = [e.source_platform_author_id, e.target_platform_author_id, e.edge_type].sort().join('|')
-        return k === key
-      })
-    })
-  }, [rawEdgeList])
-  const totalPages = Math.max(1, Math.ceil(edgeList.length / EDGES_PER_PAGE))
-  const pagedEdges = edgeList.slice((page - 1) * EDGES_PER_PAGE, page * EDGES_PER_PAGE)
 
   return (
     <div className="rounded-xl border border-gray-800 bg-gray-900/80 p-5">
