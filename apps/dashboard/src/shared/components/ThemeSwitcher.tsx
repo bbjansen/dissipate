@@ -1,54 +1,154 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useTheme, THEMES, type Theme } from '@/shared/hooks/useTheme.hook'
 
-const THEME_META: Record<Theme, { label: string; colors: [string, string, string, string] }> = {
+const THEME_META: Record<Theme, {
+  label: string
+  description: string
+  bg: string
+  cardBg: string
+  accent: string
+  text: string
+  textMuted: string
+  danger: string
+  success: string
+}> = {
   midnight: {
     label: 'Midnight',
-    colors: ['#030712', '#06b6d4', '#ef4444', '#22c55e'],
+    description: 'Dark with cyan accents',
+    bg: '#030712',
+    cardBg: '#111827',
+    accent: '#06b6d4',
+    text: '#f9fafb',
+    textMuted: '#6b7280',
+    danger: '#ef4444',
+    success: '#22c55e',
   },
   arctic: {
     label: 'Arctic Light',
-    colors: ['#f8fafc', '#0891b2', '#dc2626', '#16a34a'],
+    description: 'Clean light interface',
+    bg: '#f8fafc',
+    cardBg: '#ffffff',
+    accent: '#0891b2',
+    text: '#0f172a',
+    textMuted: '#94a3b8',
+    danger: '#dc2626',
+    success: '#16a34a',
   },
   military: {
-    label: 'Military Green',
-    colors: ['#0a0f0a', '#22c55e', '#f87171', '#4ade80'],
+    label: 'Military',
+    description: 'Tactical green tones',
+    bg: '#0a0f0a',
+    cardBg: '#142814',
+    accent: '#22c55e',
+    text: '#d4edda',
+    textMuted: '#5a8a5e',
+    danger: '#f87171',
+    success: '#4ade80',
   },
   corporate: {
-    label: 'Corporate Blue',
-    colors: ['#0c1220', '#3b82f6', '#ef4444', '#22c55e'],
+    label: 'Corporate',
+    description: 'Professional blue palette',
+    bg: '#0c1220',
+    cardBg: '#1e293b',
+    accent: '#3b82f6',
+    text: '#e2e8f0',
+    textMuted: '#64748b',
+    danger: '#ef4444',
+    success: '#22c55e',
   },
 }
 
+function MiniPreview({ meta }: { meta: typeof THEME_META[Theme] }) {
+  return (
+    <div
+      className="w-full h-[42px] rounded overflow-hidden border border-black/10 flex flex-col"
+      style={{ backgroundColor: meta.bg }}
+    >
+      {/* Fake top bar */}
+      <div
+        className="flex items-center gap-1 px-1.5 py-[3px]"
+        style={{ backgroundColor: meta.cardBg }}
+      >
+        <span className="h-[3px] rounded-full" style={{ width: 12, backgroundColor: meta.accent }} />
+        <span className="h-[3px] rounded-full" style={{ width: 8, backgroundColor: meta.textMuted }} />
+        <span className="flex-1" />
+        <span className="h-[4px] w-[4px] rounded-full" style={{ backgroundColor: meta.danger }} />
+        <span className="h-[4px] w-[4px] rounded-full" style={{ backgroundColor: meta.success }} />
+      </div>
+      {/* Fake content area */}
+      <div className="flex-1 flex gap-1 px-1.5 py-1">
+        {/* Sidebar */}
+        <div className="flex flex-col gap-[2px] w-3" style={{ opacity: 0.6 }}>
+          <span className="h-[2px] rounded-full" style={{ backgroundColor: meta.textMuted, width: '100%' }} />
+          <span className="h-[2px] rounded-full" style={{ backgroundColor: meta.accent, width: '100%' }} />
+          <span className="h-[2px] rounded-full" style={{ backgroundColor: meta.textMuted, width: '80%' }} />
+        </div>
+        {/* Main content */}
+        <div className="flex-1 flex flex-col gap-[2px] pl-1">
+          <span className="h-[2px] rounded-full" style={{ backgroundColor: meta.text, width: '60%', opacity: 0.5 }} />
+          <div className="flex gap-[3px]">
+            <span className="h-[6px] flex-1 rounded-sm" style={{ backgroundColor: meta.cardBg }} />
+            <span className="h-[6px] flex-1 rounded-sm" style={{ backgroundColor: meta.cardBg }} />
+          </div>
+          <span className="h-[2px] rounded-full" style={{ backgroundColor: meta.textMuted, width: '40%', opacity: 0.4 }} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function ThemeSwitcher() {
-  const { theme, setTheme } = useTheme()
+  const { theme, setTheme, previewTheme, clearPreview } = useTheme()
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false)
+        clearPreview()
+      }
+    }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape' && open) {
+        setOpen(false)
+        clearPreview()
       }
     }
     if (open) {
       document.addEventListener('mousedown', handleClickOutside)
+      document.addEventListener('keydown', handleEscape)
     }
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [open])
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [open, clearPreview])
+
+  const handleSelect = useCallback((t: Theme) => {
+    setTheme(t)
+    setOpen(false)
+  }, [setTheme])
 
   return (
     <div ref={containerRef} className="relative">
       <button
         type="button"
         onClick={() => setOpen(prev => !prev)}
-        className="flex items-center justify-center rounded-md p-1.5 text-gray-500 transition-colors hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-secondary)]"
+        className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[var(--text-muted)] transition-all duration-200 hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-secondary)]"
         aria-label="Switch theme"
-        title="Switch theme"
+        aria-expanded={open}
+        aria-haspopup="listbox"
       >
-        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+        {/* Active theme swatch */}
+        <span
+          className="h-3.5 w-3.5 rounded-full ring-1 ring-[var(--border-primary)] ring-offset-1 ring-offset-[var(--bg-secondary)]"
+          style={{ backgroundColor: THEME_META[theme].accent }}
+        />
+        <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -57,52 +157,72 @@ export function ThemeSwitcher() {
         </svg>
       </button>
 
-      {open && (
-        <div className="absolute bottom-full left-0 mb-2 w-52 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-1.5 shadow-xl z-[60]">
-          <div className="px-2 py-1.5 mb-1">
+      {/* Dropdown panel */}
+      <div
+        ref={panelRef}
+        role="listbox"
+        aria-label="Select theme"
+        className={`absolute bottom-full left-0 mb-2 w-56 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] shadow-2xl z-[60] transition-all duration-200 origin-bottom-left ${
+          open
+            ? 'opacity-100 scale-100 pointer-events-auto'
+            : 'opacity-0 scale-95 pointer-events-none'
+        }`}
+      >
+        <div className="p-2">
+          <div className="px-2 pt-1 pb-2">
             <span className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Theme</span>
           </div>
-          {THEMES.map(t => {
-            const meta = THEME_META[t]
-            const isActive = t === theme
-            return (
-              <button
-                key={t}
-                type="button"
-                onClick={() => {
-                  setTheme(t)
-                  setOpen(false)
-                }}
-                className={`flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm transition-colors ${
-                  isActive
-                    ? 'bg-[var(--bg-card)] text-[var(--text-primary)]'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {/* Color preview dots */}
-                <div className="flex items-center gap-1">
-                  {meta.colors.map((color, i) => (
-                    <span
-                      key={i}
-                      className="h-2.5 w-2.5 rounded-full border border-[var(--border-primary)]"
-                      style={{ backgroundColor: color }}
-                    />
-                  ))}
-                </div>
 
-                <span className="flex-1 text-left text-xs font-medium">{meta.label}</span>
+          <div className="space-y-1">
+            {THEMES.map(t => {
+              const meta = THEME_META[t]
+              const isActive = t === theme
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  role="option"
+                  aria-selected={isActive}
+                  onClick={() => handleSelect(t)}
+                  onMouseEnter={() => previewTheme(t)}
+                  onMouseLeave={() => clearPreview()}
+                  className={`group flex w-full items-center gap-3 rounded-lg p-2 text-left transition-all duration-150 ${
+                    isActive
+                      ? 'bg-[var(--bg-card)] ring-1 ring-[var(--border-accent)]'
+                      : 'hover:bg-[var(--bg-card-hover)]'
+                  }`}
+                >
+                  {/* Mini UI preview */}
+                  <div className="w-16 shrink-0">
+                    <MiniPreview meta={meta} />
+                  </div>
 
-                {/* Active checkmark */}
-                {isActive && (
-                  <svg className="h-3.5 w-3.5 text-[var(--accent-primary)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                  </svg>
-                )}
-              </button>
-            )
-          })}
+                  {/* Label + description */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`text-xs font-semibold truncate ${
+                        isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
+                      }`}>
+                        {meta.label}
+                      </span>
+                      {isActive && (
+                        <svg className="h-3 w-3 shrink-0 text-[var(--accent-primary)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                        </svg>
+                      )}
+                    </div>
+                    <span className={`text-[10px] leading-tight ${
+                      isActive ? 'text-[var(--text-muted)]' : 'text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]'
+                    }`}>
+                      {meta.description}
+                    </span>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   )
 }

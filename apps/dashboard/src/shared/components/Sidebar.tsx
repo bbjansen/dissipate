@@ -61,7 +61,7 @@ export function Sidebar() {
   const displayedViews = views.slice(0, 10)
 
   return (
-    <aside className={`flex shrink-0 flex-col border-r border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-y-auto pb-8 transition-all duration-200 ${collapsed ? 'w-14' : 'w-56'}`}>
+    <aside className={`relative z-30 flex shrink-0 flex-col border-r border-[var(--border-primary)] bg-[var(--bg-secondary)] overflow-y-auto pb-8 transition-all duration-200 ${collapsed ? 'w-14' : 'w-56'}`}>
       {/* Logo */}
       <div className={`pt-4 pb-3 ${collapsed ? 'px-3 flex justify-center' : 'px-5'}`}>
         <div className="flex items-center gap-2.5">
