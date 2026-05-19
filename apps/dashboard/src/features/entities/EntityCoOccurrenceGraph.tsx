@@ -191,17 +191,8 @@ export function EntityCoOccurrenceGraph({
 
   if (coOccurrences.length === 0) {
     return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/50 p-5">
-        <div className="mb-3 flex items-center gap-2">
-          <svg className="h-4 w-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <circle cx="12" cy="12" r="3" />
-            <path d="M12 2v4m0 12v4m-7.07-2.93l2.83-2.83m8.48-8.48l2.83-2.83M2 12h4m12 0h4m-2.93 7.07l-2.83-2.83M6.76 6.76L3.93 3.93" />
-          </svg>
-          <h2 className="text-sm font-semibold text-gray-200">Co-occurrence Network</h2>
-        </div>
-        <div className="flex h-48 items-center justify-center text-sm text-gray-600">
-          No co-occurrence data available
-        </div>
+      <div className="flex h-48 items-center justify-center text-sm text-gray-600">
+        No co-occurrence data available
       </div>
     )
   }
@@ -209,20 +200,8 @@ export function EntityCoOccurrenceGraph({
   const typeBadgeColor = entityColor(tooltip.type)
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900/50">
-      <div className="border-b border-gray-800/60 px-5 py-3">
-        <div className="flex items-center gap-2">
-          <svg className="h-4 w-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <circle cx="12" cy="12" r="3" />
-            <path d="M12 2v4m0 12v4m-7.07-2.93l2.83-2.83m8.48-8.48l2.83-2.83M2 12h4m12 0h4m-2.93 7.07l-2.83-2.83M6.76 6.76L3.93 3.93" />
-          </svg>
-          <h2 className="text-sm font-semibold text-gray-200">Co-occurrence Network</h2>
-          <span className="ml-auto text-[10px] text-gray-600">
-            click a node to inspect
-          </span>
-        </div>
-      </div>
-      <div className="relative" style={{ height: 420 }}>
+    <div className="h-full w-full">
+      <div className="relative h-full">
         <div
           ref={containerRef}
           className="h-full w-full"
