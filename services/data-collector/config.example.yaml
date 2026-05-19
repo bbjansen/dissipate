@@ -1,0 +1,46 @@
+api:
+  baseUrl: "http://localhost:3000"
+  collectorHash: "your-64-char-hex-collector-hash-here-000000000000000000000000000"
+  tier: 3
+
+profiles:
+  - name: "account-1"
+    cookies: "data/cookies/account-1.json"
+
+strategies:
+  search:
+    enabled: true
+    queries:
+      - "#disinformation"
+      - "#propaganda"
+    mode: "live"
+    maxScrolls: 50
+
+  userTimeline:
+    enabled: true
+    handles:
+      - "BBCBreaking"
+    includeReplies: true
+    maxScrolls: 30
+
+  homeFeed:
+    enabled: true
+    feed: "latest"
+    maxScrolls: 40
+
+  threadExpansion:
+    enabled: true
+    maxDepth: 10
+
+timing:
+  scrollDelayMs: [2000, 5000]
+  navigationDelayMs: [5000, 15000]
+  profileRotationMin: 30
+  sessionMaxMin: 120
+  cooldownMin: 10
+  idleTimeoutMs: 10000
+
+daemon:
+  healthFile: "data/health.json"
+  backoffMin: 15
+  maxConsecutive429: 3
