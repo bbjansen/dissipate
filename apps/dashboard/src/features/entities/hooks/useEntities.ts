@@ -6,7 +6,8 @@ import { apiClient } from '@/shared/api/api.client'
 export interface Entity {
   entity_id: string
   name: string
-  type: string
+  entity_type: string
+  type?: string // alias — some code still reads this
   mention_count: number
   first_seen_at: string
   last_seen_at: string

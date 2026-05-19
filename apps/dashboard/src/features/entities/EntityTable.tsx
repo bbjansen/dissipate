@@ -84,7 +84,7 @@ export function EntityTable({
           </thead>
           <tbody className="divide-y divide-gray-800/60">
             {entities.map((entity) => {
-              const typeColor = ENTITY_TYPE_COLORS[entity.type] ?? '#6b7280'
+              const typeColor = ENTITY_TYPE_COLORS[entity.entity_type ?? entity.type ?? ''] ?? '#6b7280'
               return (
                 <tr
                   key={entity.entity_id}
@@ -112,7 +112,7 @@ export function EntityTable({
                         style={{ backgroundColor: typeColor }}
                       />
                       <span style={{ color: typeColor }}>
-                        {formatTypeLabel(entity.type)}
+                        {formatTypeLabel(entity.entity_type ?? entity.type)}
                       </span>
                     </span>
                   </td>

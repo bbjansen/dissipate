@@ -22,7 +22,8 @@ function formatTypeLabel(type: string | null | undefined): string {
   return type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-function truncateLabel(label: string, maxLen = 22): string {
+function truncateLabel(label: string | null | undefined, maxLen = 22): string {
+  if (!label) return '--'
   if (label.length <= maxLen) return label
   return label.slice(0, maxLen - 1) + '\u2026'
 }
