@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { useAccountList } from '@/features/accounts/hooks/useAccounts'
 import { AccountTable } from '@/features/accounts/AccountTable'
 import { AccountScatterPlot } from '@/features/accounts/AccountScatterPlot'
@@ -17,6 +17,7 @@ export default function AccountsPage() {
   const [minCoordination, setMinCoordination] = useState(0)
   const [platform, setPlatform] = useState('')
   const [viewMode, setViewMode] = useState<'table' | 'scatter'>('table')
+  const [search, setSearch] = useState('')
 
   const { data, isLoading, isError, refetch } = useAccountList({
     sort,
@@ -28,7 +29,16 @@ export default function AccountsPage() {
     platform: platform || undefined,
   })
 
-  const accounts = data?.data ?? []
+  const rawAccounts = data?.data ?? []
+  const accounts = useMemo(() => {
+    if (!search.trim()) return rawAccounts
+    const term = search.trim().toLowerCase()
+    return rawAccounts.filter((a) => {
+      const pseudonym = (a.pseudonym ?? '').toLowerCase()
+      const authorId = (a.platform_author_id ?? '').toLowerCase()
+      return pseudonym.includes(term) || authorId.includes(term)
+    })
+  }, [rawAccounts, search])
   const totalPages = data?.meta ? Math.ceil(data.meta.total / data.meta.limit) : 1
   const totalAccounts = data?.meta?.total ?? 0
 
@@ -151,11 +161,13 @@ export default function AccountsPage() {
         platform={platform}
         sort={sort}
         order={order}
+        search={search}
         onMinAutomationChange={(v) => { setMinAutomation(v); setPage(1) }}
         onMinCoordinationChange={(v) => { setMinCoordination(v); setPage(1) }}
         onPlatformChange={(v) => { setPlatform(v); setPage(1) }}
         onSortChange={handleSortChange}
         onOrderChange={(v) => { setOrder(v); setPage(1) }}
+        onSearchChange={(v) => { setSearch(v); setPage(1) }}
       />
 
       {isLoading ? (
