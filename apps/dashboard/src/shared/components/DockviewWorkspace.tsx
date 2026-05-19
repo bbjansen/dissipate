@@ -16,32 +16,39 @@ import {
 } from '@/shared/components/PanelCatalogDrawer'
 
 // ---------------------------------------------------------------------------
-// Types for consumers
+// Public types
 // ---------------------------------------------------------------------------
 
 export type { PanelDefinition, LayoutPresetDefinition }
+export type { IDockviewPanelProps }
 
 export interface WorkspaceConfig {
-  /** Unique page identifier for profile storage */
   pageId: string
-  /** Page title shown in the header */
   title: string
-  /** Page subtitle */
   subtitle: string
-  /** Panel component map — keys match PanelDefinition.id */
   components: Record<string, React.FC<IDockviewPanelProps>>
-  /** Available panels with metadata */
   panels: PanelDefinition[]
-  /** Layout presets */
   presets: LayoutPresetDefinition[]
-  /** Preset layout builders — called with the API to build each preset */
   buildPreset: (api: DockviewApi, presetKey: string) => void
-  /** Default preset key to use when no saved layout exists */
   defaultPreset: string
+  /** Optional extra controls rendered in the toolbar right side */
+  headerRight?: React.ReactNode
 }
 
 // ---------------------------------------------------------------------------
-// Storage helpers
+// Panel shell — standard wrapper for panel content
+// ---------------------------------------------------------------------------
+
+export function PanelShell({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`flex h-full w-full flex-col overflow-auto p-2 ${className ?? ''}`}>
+      {children}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Storage
 // ---------------------------------------------------------------------------
 
 function storageKey(pageId: string): string {
@@ -51,7 +58,7 @@ function storageKey(pageId: string): string {
 function saveToStorage(pageId: string, api: DockviewApi) {
   try {
     localStorage.setItem(storageKey(pageId), JSON.stringify(api.toJSON()))
-  } catch { /* storage full */ }
+  } catch { /* full */ }
 }
 
 function loadFromStorage(pageId: string): object | null {
@@ -64,23 +71,22 @@ function loadFromStorage(pageId: string): object | null {
 }
 
 // ---------------------------------------------------------------------------
-// Tab component
+// Tab
 // ---------------------------------------------------------------------------
 
-let DockviewDefaultTabCached: any = null
+let DefaultTabCached: any = null
 
 function DissipateTab(props: IDockviewPanelHeaderProps) {
-  if (!DockviewDefaultTabCached) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const mod = require('dockview-react')
-    DockviewDefaultTabCached = mod.DockviewDefaultTab
+  if (!DefaultTabCached) {
+    const mod = require('dockview-react') // eslint-disable-line
+    DefaultTabCached = mod.DockviewDefaultTab
   }
-  const Tab = DockviewDefaultTabCached!
+  const Tab = DefaultTabCached!
   return <Tab {...props} />
 }
 
 // ---------------------------------------------------------------------------
-// Main workspace component (lazy-loaded)
+// Inner dockview renderer
 // ---------------------------------------------------------------------------
 
 interface InnerProps {
@@ -91,52 +97,30 @@ interface InnerProps {
   onLayoutChange: (data: unknown) => void
 }
 
-function DockviewInner({
-  config,
-  DockviewReact,
-  onApiReady,
-  initialLayoutData,
-  onLayoutChange,
-}: InnerProps) {
-  const onLayoutChangeRef = useRef(onLayoutChange)
-  onLayoutChangeRef.current = onLayoutChange
+function DockviewInner({ config, DockviewReact, onApiReady, initialLayoutData, onLayoutChange }: InnerProps) {
+  const changeRef = useRef(onLayoutChange)
+  changeRef.current = onLayoutChange
 
   const handleReady = useCallback(
     (event: DockviewReadyEvent) => {
       const api = event.api
       let restored = false
 
-      // Try profile data first
       if (initialLayoutData && typeof initialLayoutData === 'object') {
-        try {
-          api.fromJSON(initialLayoutData as any)
-          restored = true
-        } catch { /* corrupted profile data */ }
+        try { api.fromJSON(initialLayoutData as any); restored = true } catch { /* bad data */ }
       }
-
-      // Then localStorage
       if (!restored) {
         const stored = loadFromStorage(config.pageId)
         if (stored) {
-          try {
-            api.fromJSON(stored as any)
-            restored = true
-          } catch {
-            localStorage.removeItem(storageKey(config.pageId))
-          }
+          try { api.fromJSON(stored as any); restored = true } catch { localStorage.removeItem(storageKey(config.pageId)) }
         }
       }
-
-      // Default preset
-      if (!restored) {
-        config.buildPreset(api, config.defaultPreset)
-      }
+      if (!restored) config.buildPreset(api, config.defaultPreset)
 
       onApiReady(api)
-
       api.onDidLayoutChange(() => {
         saveToStorage(config.pageId, api)
-        onLayoutChangeRef.current(api.toJSON())
+        changeRef.current(api.toJSON())
       })
     },
     [config, onApiReady, initialLayoutData],
@@ -153,7 +137,7 @@ function DockviewInner({
 }
 
 // ---------------------------------------------------------------------------
-// Public wrapper — handles lazy loading, toolbar, catalog, profiles
+// Public component
 // ---------------------------------------------------------------------------
 
 interface Props {
@@ -162,7 +146,7 @@ interface Props {
 
 export function DockviewWorkspace({ config }: Props) {
   const apiRef = useRef<DockviewApi | null>(null)
-  const [DockviewReactComp, setDockviewReactComp] = useState<typeof import('dockview-react').DockviewReact | null>(null)
+  const [DvReact, setDvReact] = useState<typeof import('dockview-react').DockviewReact | null>(null)
   const [catalogOpen, setCatalogOpen] = useState(false)
   const [openPanelIds, setOpenPanelIds] = useState<Set<string>>(new Set())
 
@@ -171,69 +155,42 @@ export function DockviewWorkspace({ config }: Props) {
   // Lazy-load dockview (SSR-safe)
   useEffect(() => {
     let cancelled = false
-    import('dockview-react').then((mod) => {
-      if (!cancelled) setDockviewReactComp(() => mod.DockviewReact)
-    })
+    import('dockview-react').then((m) => { if (!cancelled) setDvReact(() => m.DockviewReact) })
     return () => { cancelled = true }
   }, [])
 
-  // Track open panels
   const syncOpenPanels = useCallback(() => {
     if (!apiRef.current) return
     const ids = new Set<string>()
-    const panels = apiRef.current.panels
-    for (const p of panels) {
-      ids.add(p.id)
-    }
+    for (const p of apiRef.current.panels) ids.add(p.id)
     setOpenPanelIds(ids)
   }, [])
 
-  const handleApiReady = useCallback(
-    (api: DockviewApi) => {
-      apiRef.current = api
-      syncOpenPanels()
-      api.onDidAddPanel(() => syncOpenPanels())
-      api.onDidRemovePanel(() => syncOpenPanels())
-    },
-    [syncOpenPanels],
-  )
+  const handleApiReady = useCallback((api: DockviewApi) => {
+    apiRef.current = api
+    syncOpenPanels()
+    api.onDidAddPanel(() => syncOpenPanels())
+    api.onDidRemovePanel(() => syncOpenPanels())
+  }, [syncOpenPanels])
 
-  const handleLayoutChange = useCallback(
-    (layoutData: unknown) => {
-      if (activeProfile) {
-        scheduleAutoSave(activeProfile.id, layoutData)
-      }
-    },
-    [activeProfile, scheduleAutoSave],
-  )
+  const handleLayoutChange = useCallback((layoutData: unknown) => {
+    if (activeProfile) scheduleAutoSave(activeProfile.id, layoutData)
+  }, [activeProfile, scheduleAutoSave])
 
-  const handleTogglePanel = useCallback(
-    (panel: PanelDefinition) => {
-      if (!apiRef.current) return
-      const existing = apiRef.current.getPanel(panel.id)
-      if (existing) {
-        existing.api.close()
-      } else {
-        apiRef.current.addPanel({
-          id: panel.id,
-          component: panel.id,
-          title: panel.title,
-        })
-      }
-    },
-    [],
-  )
+  const handleTogglePanel = useCallback((panel: PanelDefinition) => {
+    if (!apiRef.current) return
+    const existing = apiRef.current.getPanel(panel.id)
+    if (existing) { existing.api.close() }
+    else { apiRef.current.addPanel({ id: panel.id, component: panel.id, title: panel.title }) }
+  }, [])
 
-  const handleApplyPreset = useCallback(
-    (key: string) => {
-      if (!apiRef.current) return
-      apiRef.current.clear()
-      config.buildPreset(apiRef.current, key)
-      saveToStorage(config.pageId, apiRef.current)
-      syncOpenPanels()
-    },
-    [config, syncOpenPanels],
-  )
+  const handleApplyPreset = useCallback((key: string) => {
+    if (!apiRef.current) return
+    apiRef.current.clear()
+    config.buildPreset(apiRef.current, key)
+    saveToStorage(config.pageId, apiRef.current)
+    syncOpenPanels()
+  }, [config, syncOpenPanels])
 
   const handleResetLayout = useCallback(() => {
     if (!apiRef.current) return
@@ -244,47 +201,39 @@ export function DockviewWorkspace({ config }: Props) {
     syncOpenPanels()
   }, [config, syncOpenPanels])
 
-  // Keyboard shortcut: Cmd+B toggles catalog
+  // Cmd+B toggles catalog
   useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'b') {
-        e.preventDefault()
-        setCatalogOpen((v) => !v)
-      }
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'b') { e.preventDefault(); setCatalogOpen(v => !v) }
     }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
-
-  const initialLayoutData = activeProfile?.layout_data ?? undefined
 
   return (
     <div className="flex h-screen flex-col bg-gray-950">
-      {/* Toolbar */}
-      <div className="flex shrink-0 items-center justify-between border-b border-gray-800/50 px-4 py-2 lg:px-6">
-        <div>
-          <h1 className="text-base font-semibold tracking-wide text-gray-100 uppercase">
+      {/* ── Compact toolbar ── */}
+      <div className="flex shrink-0 items-center justify-between border-b border-gray-800/50 px-4 py-1.5 lg:px-5">
+        <div className="flex items-center gap-3">
+          <h1 className="text-sm font-semibold tracking-wide text-gray-200 uppercase">
             {config.title}
           </h1>
-          <p className="mt-0.5 text-[10px] text-gray-500 font-mono">
+          <span className="hidden sm:block text-[10px] text-gray-600 font-mono">
             {config.subtitle}
-          </p>
+          </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Workspace catalog */}
+        <div className="flex items-center gap-1.5">
+          {/* Workspace drawer toggle */}
           <button
             type="button"
             onClick={() => setCatalogOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-gray-400 transition-colors hover:border-cyan-500/40 hover:text-cyan-400"
+            title="Workspace panels (⌘B)"
+            className="rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-800 hover:text-cyan-400"
           >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
             </svg>
-            Workspace
-            <kbd className="hidden sm:inline-flex rounded border border-gray-700 bg-gray-800 px-1 py-0.5 text-[9px] font-mono text-gray-500">
-              {typeof navigator !== 'undefined' && /Mac/.test(navigator.userAgent) ? '\u2318' : 'Ctrl'}B
-            </kbd>
           </button>
 
           {/* Profile switcher */}
@@ -293,8 +242,11 @@ export function DockviewWorkspace({ config }: Props) {
             currentLayoutData={apiRef.current ? apiRef.current.toJSON() : undefined}
           />
 
-          {/* Live indicator */}
-          <div className="flex items-center gap-2 border-l border-gray-800 pl-3">
+          {/* Page-specific controls */}
+          {config.headerRight}
+
+          {/* Live dot */}
+          <div className="flex items-center gap-1.5 border-l border-gray-800 pl-2 ml-1">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
@@ -304,14 +256,14 @@ export function DockviewWorkspace({ config }: Props) {
         </div>
       </div>
 
-      {/* Dockview */}
+      {/* ── Dockview ── */}
       <div className="relative flex-1">
-        {DockviewReactComp ? (
+        {DvReact ? (
           <DockviewInner
             config={config}
-            DockviewReact={DockviewReactComp}
+            DockviewReact={DvReact}
             onApiReady={handleApiReady}
-            initialLayoutData={initialLayoutData}
+            initialLayoutData={activeProfile?.layout_data ?? undefined}
             onLayoutChange={handleLayoutChange}
           />
         ) : (
@@ -327,7 +279,7 @@ export function DockviewWorkspace({ config }: Props) {
         )}
       </div>
 
-      {/* Panel catalog drawer */}
+      {/* ── Catalog drawer ── */}
       <PanelCatalogDrawer
         open={catalogOpen}
         onClose={() => setCatalogOpen(false)}

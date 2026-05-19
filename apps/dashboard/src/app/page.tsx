@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook'
-import type { IDockviewPanelProps } from 'dockview-react'
-import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
+import type { WorkspaceConfig, IDockviewPanelProps } from '@/shared/components/DockviewWorkspace'
+import { PanelShell } from '@/shared/components/DockviewWorkspace'
 import {
   HOME_PANELS,
   HOME_PRESETS,
@@ -22,18 +22,6 @@ import { CampaignActivityHeatmap } from '@/features/home/CampaignActivityHeatmap
 // QuickActionsPanel removed — replaced by Cmd+K command palette
 import { InsightsPanel } from '@/features/home/InsightsPanel'
 import { CampaignRiskMatrix } from '@/features/home/CampaignRiskMatrix'
-
-// ---------------------------------------------------------------------------
-// Panel shell — fills dockview panel space
-// ---------------------------------------------------------------------------
-
-function PanelShell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex h-full w-full flex-col overflow-auto p-2">
-      {children}
-    </div>
-  )
-}
 
 // ---------------------------------------------------------------------------
 // Panel components map
