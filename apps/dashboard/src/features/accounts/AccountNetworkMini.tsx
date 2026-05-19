@@ -68,6 +68,7 @@ export function AccountNetworkMini({ accountId, automationScore }: Props) {
         edge.source_platform_author_id,
         edge.target_platform_author_id,
         {
+          type: 'line',
           color: EDGE_COLOR_MAP[edgeType] ?? '#374151',
           size: (EDGE_THICKNESS_MAP[edgeType] ?? 2) * 0.75,
         },
@@ -81,23 +82,35 @@ export function AccountNetworkMini({ accountId, automationScore }: Props) {
     let renderer: any = null
     let cancelled = false
     ;(async () => {
-      const { default: Sigma } = await import('sigma')
-      if (cancelled || !container.isConnected) return
-      renderer = new Sigma(graph, container, {
-        renderEdgeLabels: false,
-        defaultEdgeColor: '#374151',
-        labelColor: { color: '#9ca3af' },
-        labelSize: 9,
-        labelRenderedSizeThreshold: 6,
-      })
-
-      renderer.on('clickNode', ({ node }: { node: string }) => {
-        if (node !== accountId) {
-          router.push(`/accounts/${node}` as any)
+      try {
+        const { default: Sigma } = await import('sigma')
+        if (cancelled || !container.isConnected) return
+        // Sigma needs non-zero container dimensions
+        if (container.clientWidth === 0 || container.clientHeight === 0) {
+          console.warn('AccountNetworkMini: container has zero dimensions, retrying in 200ms')
+          await new Promise(r => setTimeout(r, 200))
+          if (cancelled || !container.isConnected) return
         }
-      })
+        renderer = new Sigma(graph, container, {
+          renderEdgeLabels: false,
+          defaultEdgeType: 'line',
+          defaultEdgeColor: '#374151',
+          labelColor: { color: '#9ca3af' },
+          labelSize: 9,
+          labelRenderedSizeThreshold: 6,
+          allowInvalidContainer: true,
+        })
 
-      sigmaRef.current = renderer
+        renderer.on('clickNode', ({ node }: { node: string }) => {
+          if (node !== accountId) {
+            router.push(`/accounts/${node}` as any)
+          }
+        })
+
+        sigmaRef.current = renderer
+      } catch (err) {
+        console.error('AccountNetworkMini: Sigma initialization failed', err)
+      }
     })()
 
     return () => {
