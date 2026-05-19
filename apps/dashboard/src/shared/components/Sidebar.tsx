@@ -120,7 +120,7 @@ export function Sidebar() {
           return (
             <Link
               key={href}
-              href={href}
+              href={href as string}
               className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all duration-200 ${
                 active
                   ? 'bg-gray-800/70 text-white'
