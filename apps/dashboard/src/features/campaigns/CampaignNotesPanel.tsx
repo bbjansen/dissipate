@@ -100,11 +100,7 @@ interface Props {
 }
 
 function getStorageKey(campaignId: string): string {
-  return `dissipate_notes_${campaignId}`
-}
-
-function getTimestampKey(campaignId: string): string {
-  return `dissipate_notes_ts_${campaignId}`
+  return `dissipate:notes:${campaignId}`
 }
 
 export function CampaignNotesPanel({ campaignId, onNoteSaved }: Props) {
@@ -116,17 +112,42 @@ export function CampaignNotesPanel({ campaignId, onNoteSaved }: Props) {
 
   // Load from localStorage on mount / campaignId change
   useEffect(() => {
-    const stored = localStorage.getItem(getStorageKey(campaignId))
-    const ts = localStorage.getItem(getTimestampKey(campaignId))
-    setNotes(stored ?? '')
-    setLastSaved(ts)
+    const key = getStorageKey(campaignId)
+    try {
+      const raw = localStorage.getItem(key)
+      if (raw) {
+        const parsed = JSON.parse(raw) as { content: string; savedAt: string }
+        setNotes(parsed.content ?? '')
+        setLastSaved(parsed.savedAt ?? null)
+      } else {
+        // Migrate old format keys
+        const oldContent = localStorage.getItem(`dissipate_notes_${campaignId}`)
+        const oldTs = localStorage.getItem(`dissipate_notes_ts_${campaignId}`)
+        if (oldContent) {
+          setNotes(oldContent)
+          setLastSaved(oldTs)
+          // Migrate to new format
+          localStorage.setItem(key, JSON.stringify({ content: oldContent, savedAt: oldTs }))
+          localStorage.removeItem(`dissipate_notes_${campaignId}`)
+          localStorage.removeItem(`dissipate_notes_ts_${campaignId}`)
+        } else {
+          setNotes('')
+          setLastSaved(null)
+        }
+      }
+    } catch {
+      setNotes('')
+      setLastSaved(null)
+    }
   }, [campaignId])
 
   const saveNotes = useCallback(
     (value: string) => {
       const now = new Date().toISOString()
-      localStorage.setItem(getStorageKey(campaignId), value)
-      localStorage.setItem(getTimestampKey(campaignId), now)
+      localStorage.setItem(
+        getStorageKey(campaignId),
+        JSON.stringify({ content: value, savedAt: now }),
+      )
       setLastSaved(now)
       onSaveRef.current?.()
     },
