@@ -29,8 +29,7 @@ export function GuardianWorkflowPanel({ campaign, userTrustScore, action, escala
   const diversityScore = campaign.guardian_review?.panel_diversity_score ?? 0
 
   return (
-    <section aria-label="Guardian governance" className="rounded-lg bg-gray-900 p-5 space-y-4">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Guardian Governance</h3>
+    <section aria-label="Guardian governance" className="space-y-4">
       <QuorumCounter votes={votes} requiredQuorum={requiredQuorum} />
       <DiversityScoreBadge score={diversityScore} />
       {!isGuardian && (

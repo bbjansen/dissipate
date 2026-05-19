@@ -68,7 +68,6 @@ export function CampaignAuditTrail({ campaignId }: Props) {
   if (isLoading) {
     return (
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Audit Trail</h3>
         <div className="animate-pulse space-y-2">
           {[1, 2, 3].map(i => (
             <div key={i} className="h-10 rounded bg-gray-800/50" />
@@ -81,15 +80,13 @@ export function CampaignAuditTrail({ campaignId }: Props) {
   if (entries.length === 0) {
     return (
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Audit Trail</h3>
-        <p className="text-sm text-gray-500">No audit entries recorded yet.</p>
+        <p className="text-xs text-gray-500">No audit entries recorded yet.</p>
       </div>
     )
   }
 
   return (
     <section aria-label="Campaign audit trail" className="space-y-3">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Audit Trail</h3>
       <div className="relative">
         {/* Vertical line */}
         <div className="absolute left-3 top-2 bottom-2 w-px bg-gray-700" />
@@ -115,7 +112,7 @@ export function CampaignAuditTrail({ campaignId }: Props) {
                 {/* Content */}
                 <div className={`flex-1 pb-4 ${isLast ? 'pb-0' : ''}`}>
                   <div className="flex items-baseline gap-2">
-                    <span className={`text-sm font-medium ${config.color}`}>
+                    <span className={`text-xs font-medium ${config.color}`}>
                       {config.icon} {config.label}
                     </span>
                     {entry.actor_role && (

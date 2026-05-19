@@ -14,7 +14,7 @@ export function CoordinationNetworkGraph({ dto, serverImageUrl, onNodeSelect }: 
 
   if (serverImageUrl) {
     return (
-      <section aria-label="Coordination network graph" className="rounded-lg bg-gray-900 p-5">
+      <section aria-label="Coordination network graph">
         <img src={serverImageUrl} alt="Coordination network" className="w-full rounded" />
         <a href={serverImageUrl} download className="mt-2 block text-xs text-blue-400 hover:underline">
           Download SVG/PNG
@@ -25,7 +25,7 @@ export function CoordinationNetworkGraph({ dto, serverImageUrl, onNodeSelect }: 
   }
 
   return (
-    <section aria-label="Coordination network graph" className="rounded-lg bg-gray-900 p-5">
+    <section aria-label="Coordination network graph">
       <div ref={containerRef} className="h-96 w-full rounded" aria-hidden="true" />
       <NetworkTable nodes={dto.nodes} edges={dto.edges} />
     </section>

@@ -89,7 +89,7 @@ function DropdownList({
 }) {
   if (items.length === 0) return null
   return (
-    <ul className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-md border border-gray-700/50 bg-gray-900/95 shadow-lg backdrop-blur-md">
+    <ul className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-md border border-gray-700/50 bg-gray-800 shadow-lg">
       {items.map((id) => {
         const label = (graph.getNodeAttribute(id, 'label') as string) ?? id
         const platform = (graph.getNodeAttribute(id, 'platform') as string) ?? ''
@@ -101,7 +101,7 @@ function DropdownList({
                 e.preventDefault()
                 onSelect(id)
               }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors hover:bg-gray-800"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors hover:bg-white/[0.04]"
             >
               <span className="truncate font-mono text-gray-200">{label}</span>
               {platform && (
@@ -225,7 +225,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
   }, [onHighlightPath])
 
   return (
-    <div className="rounded-lg border border-gray-700/30 bg-gray-900/70 backdrop-blur-md">
+    <div>
       {/* Header toggle */}
       <button
         type="button"
@@ -346,7 +346,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
               <button
                 type="button"
                 onClick={handleClear}
-                className="flex items-center gap-1 rounded-md border border-gray-700/50 px-3 py-1.5 text-xs text-gray-400 transition-colors hover:bg-gray-800 hover:text-gray-200"
+                className="flex items-center gap-1 rounded-md border border-gray-700/50 px-3 py-1.5 text-xs text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-gray-200"
               >
                 <svg
                   width="10"
@@ -378,19 +378,19 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
               <div className="flex items-center gap-4">
                 <div className="flex flex-col">
                   <span className="text-[10px] text-gray-500">Hops</span>
-                  <span className="text-sm font-bold tabular-nums text-cyan-400">
+                  <span className="text-xs font-bold tabular-nums text-cyan-400">
                     {pathResult.hopCount}
                   </span>
                 </div>
                 <div className="flex flex-col">
                   <span className="text-[10px] text-gray-500">Total weight</span>
-                  <span className="text-sm font-bold tabular-nums text-amber-400">
+                  <span className="text-xs font-bold tabular-nums text-amber-400">
                     {pathResult.totalWeight.toFixed(3)}
                   </span>
                 </div>
                 <div className="flex flex-col">
                   <span className="text-[10px] text-gray-500">Path nodes</span>
-                  <span className="text-sm font-bold tabular-nums text-white">
+                  <span className="text-xs font-bold tabular-nums text-gray-200">
                     {pathResult.nodePath.length}
                   </span>
                 </div>
