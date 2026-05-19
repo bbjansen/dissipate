@@ -200,8 +200,9 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
     staleTime: 60_000,
   })
 
-  async function flagObservation(observationId: string) {
-    await apiClient(`/v1/observations/${observationId}/flag`, { method: 'POST' })
+  async function flagObservation(_observationId: string) {
+    // TODO: implement POST /v1/observations/:id/flag endpoint
+    alert('Flag functionality coming soon')
   }
 
   if (isLoading) {
