@@ -240,7 +240,7 @@ export function TopEdgesPanel({
             </div>
           </button>
         ))}
-      </div>
+      </div>}
     </div>
   )
 }

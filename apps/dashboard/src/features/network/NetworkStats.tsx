@@ -64,8 +64,36 @@ export function NetworkStats({
   selectedCluster,
 }: Props) {
   const [expanded, setExpanded] = useState(false)
+  const [minimized, setMinimized] = useState(false)
 
   const hasClusterDetails = clusters && clusters.length > 0 && onClusterSelect
+
+  if (minimized) {
+    return (
+      <button
+        type="button"
+        onClick={() => setMinimized(false)}
+        className="rounded-lg border border-gray-700/30 bg-gray-900/70 px-3 py-1.5 backdrop-blur-md text-[11px] tabular-nums text-gray-400 hover:bg-gray-800/50 hover:text-gray-300 transition-colors flex items-center gap-2"
+      >
+        <span className="text-cyan-400 font-semibold">{nodeCount.toLocaleString()} N</span>
+        <span className="text-gray-600">|</span>
+        <span className="text-cyan-400 font-semibold">{edgeCount.toLocaleString()} E</span>
+        <svg
+          width="10"
+          height="10"
+          viewBox="0 0 12 12"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="text-gray-500 ml-1"
+        >
+          <path d="M3 7.5l3-3 3 3" />
+        </svg>
+      </button>
+    )
+  }
 
   return (
     <div className="rounded-lg border border-gray-700/30 bg-gray-900/70 px-4 py-2.5 backdrop-blur-md">
@@ -122,6 +150,28 @@ export function NetworkStats({
             )}
           </div>
         )}
+        {/* Minimize button */}
+        <div className="pl-2 border-l border-gray-700/40">
+          <button
+            type="button"
+            onClick={() => setMinimized(true)}
+            className="rounded p-0.5 text-gray-500 transition-colors hover:bg-gray-700/40 hover:text-gray-300"
+            aria-label="Minimize stats"
+            title="Minimize"
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 12 12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            >
+              <path d="M3 6h6" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       {/* Cluster detail panel */}
