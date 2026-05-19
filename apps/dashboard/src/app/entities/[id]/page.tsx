@@ -8,6 +8,7 @@ import {
   useEntityAccounts,
 } from '@/features/entities/hooks/useEntities'
 import { ENTITY_TYPE_COLORS } from '@/features/entities/EntityGraph'
+import { EntityMentionChart } from '@/features/entities/EntityMentionChart'
 
 const EntityCoOccurrenceGraph = dynamic(
   () =>
@@ -205,6 +206,11 @@ export default function EntityDetailPage() {
           entityType={entity.type ?? ''}
           coOccurrences={coOccurrences}
         />
+      )}
+
+      {/* Mention distribution chart */}
+      {coOccurrences && coOccurrences.length > 0 && (
+        <EntityMentionChart coOccurrences={coOccurrences} />
       )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
