@@ -49,8 +49,9 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
   const tactics = (item.manipulation_tactics ?? []).filter(t => t !== 'none')
   const claims = item.key_claims ?? []
   const subcult = (item.subculture_indicators ?? []).filter(s => s !== 'none')
-  const geoArr = item.geographic_signals ?? []
-  const geoFiltered = geoArr.filter((s: string) => s !== 'unknown')
+  const geoRaw = item.geographic_signals ?? []
+  const geoArr = Array.isArray(geoRaw) ? geoRaw : [String(geoRaw)]
+  const geoFiltered = geoArr.filter((s: string) => s && s !== 'unknown')
   const geo = geoFiltered.length > 0 ? geoFiltered.join(', ') : null
   const emotion = item.emotional_valence ?? 'neutral'
   const emotionCls = EMOTION_ICON[emotion] ?? 'text-gray-500'
