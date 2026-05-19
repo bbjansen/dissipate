@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from 'react'
 import clsx from 'clsx'
-import { useActivityFeed } from '@/features/home/hooks/useStats'
 import type { ActivityFeedItem } from '@/features/home/hooks/useStats'
 
 const CATEGORY_CONFIG: Record<string, { border: string; badge: string; icon: string }> = {
@@ -154,54 +153,16 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
   )
 }
 
-export function ActivityFeed() {
-  const { data, isLoading, isError } = useActivityFeed()
+export function ActivityFeed({ items }: { items: ActivityFeedItem[] }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const prevCountRef = useRef(0)
 
   useEffect(() => {
-    const count = data?.length ?? 0
-    if (count > prevCountRef.current && scrollRef.current) {
+    if (items.length > prevCountRef.current && scrollRef.current) {
       scrollRef.current.scrollTop = 0
     }
-    prevCountRef.current = count
-  }, [data])
-
-  const items = data ?? []
-
-  if (isLoading) {
-    return (
-      <div className="space-y-2">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-20 animate-pulse rounded-lg bg-surface-secondary/40" />
-        ))}
-      </div>
-    )
-  }
-
-  if (isError) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <p className="text-xs text-red-400 font-mono">Failed to load intelligence feed</p>
-      </div>
-    )
-  }
-
-  if (items.length === 0) {
-    return (
-      <div className="flex items-center justify-center py-16">
-        <div className="text-center">
-          <div className="mx-auto mb-3 h-10 w-10 rounded-full bg-surface-secondary flex items-center justify-center">
-            <svg className="h-5 w-5 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
-            </svg>
-          </div>
-          <p className="text-xs text-content-muted">Waiting for enrichment findings</p>
-          <p className="mt-1 text-[10px] text-content-muted">Browse social media to capture observations</p>
-        </div>
-      </div>
-    )
-  }
+    prevCountRef.current = items.length
+  }, [items])
 
   return (
     <div
