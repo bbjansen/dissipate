@@ -19,11 +19,11 @@ export interface LogEntryParams {
 export interface FindAllParams {
   page: number;
   limit: number;
-  actor_id?: string;
-  action?: string;
-  resource_type?: string;
-  from?: string;
-  to?: string;
+  actor_id?: string | undefined;
+  action?: string | undefined;
+  resource_type?: string | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
 }
 
 @Injectable()

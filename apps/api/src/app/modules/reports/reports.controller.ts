@@ -1,0 +1,65 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
+import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
+import { PaginatedQuery } from '../../../../../../../libs/common/database/pagination.dto';
+import { ReportsRepository, CreateScheduleData, UpdateScheduleData, SaveGeneratedReportData } from './reports.repository';
+
+@Controller({ path: 'reports', version: '1' })
+export class ReportsController {
+  constructor(private readonly repo: ReportsRepository) {}
+
+  @Public()
+  @Get('schedules')
+  listSchedules() {
+    return this.repo.findAllSchedules();
+  }
+
+  @Public()
+  @Post('schedules')
+  createSchedule(@Body() body: CreateScheduleData) {
+    return this.repo.createSchedule(body);
+  }
+
+  @Public()
+  @Put('schedules/:id')
+  async updateSchedule(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateScheduleData,
+  ) {
+    const result = await this.repo.updateSchedule(id, body);
+    if (!result) throw new NotFoundException(`Schedule ${id} not found`);
+    return result;
+  }
+
+  @Public()
+  @Delete('schedules/:id')
+  async deleteSchedule(@Param('id', ParseUUIDPipe) id: string) {
+    const deleted = await this.repo.deleteSchedule(id);
+    if (!deleted) throw new NotFoundException(`Schedule ${id} not found`);
+    return { deleted: true };
+  }
+
+  @Public()
+  @Get('generated')
+  listGeneratedReports(@Query() query: PaginatedQuery) {
+    return this.repo.findGeneratedReports(query);
+  }
+
+  @Public()
+  @Get('generated/:id')
+  async getGeneratedReport(@Param('id', ParseUUIDPipe) id: string) {
+    const report = await this.repo.findReportById(id);
+    if (!report) throw new NotFoundException(`Report ${id} not found`);
+    return report;
+  }
+}
