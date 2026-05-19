@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { useTheme, THEMES, type Theme } from '@/shared/hooks/useTheme.hook'
 
 const THEME_META: Record<Theme, {
@@ -100,22 +101,26 @@ function MiniPreview({ meta }: { meta: typeof THEME_META[Theme] }) {
 }
 
 export function ThemeSwitcher() {
-  const { theme, setTheme, previewTheme, clearPreview } = useTheme()
+  const { theme, setTheme } = useTheme()
   const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState({ left: 0, bottom: 0 })
   const containerRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      if (
+        containerRef.current && !containerRef.current.contains(target) &&
+        panelRef.current && !panelRef.current.contains(target)
+      ) {
         setOpen(false)
-        clearPreview()
       }
     }
     function handleEscape(e: KeyboardEvent) {
       if (e.key === 'Escape' && open) {
         setOpen(false)
-        clearPreview()
       }
     }
     if (open) {
@@ -126,7 +131,7 @@ export function ThemeSwitcher() {
       document.removeEventListener('mousedown', handleClickOutside)
       document.removeEventListener('keydown', handleEscape)
     }
-  }, [open, clearPreview])
+  }, [open])
 
   const handleSelect = useCallback((t: Theme) => {
     setTheme(t)
@@ -137,7 +142,14 @@ export function ThemeSwitcher() {
     <div ref={containerRef} className="relative">
       <button
         type="button"
-        onClick={() => setOpen(prev => !prev)}
+        ref={buttonRef}
+        onClick={() => {
+          if (!open && buttonRef.current) {
+            const rect = buttonRef.current.getBoundingClientRect()
+            setPos({ left: rect.left, bottom: window.innerHeight - rect.top + 8 })
+          }
+          setOpen(prev => !prev)
+        }}
         className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[var(--text-muted)] transition-all duration-200 hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-secondary)]"
         aria-label="Switch theme"
         aria-expanded={open}
@@ -157,16 +169,18 @@ export function ThemeSwitcher() {
         </svg>
       </button>
 
-      {/* Dropdown panel */}
+      {/* Dropdown panel — portaled to body to escape sidebar overflow */}
+      {typeof document !== 'undefined' && createPortal(
       <div
         ref={panelRef}
         role="listbox"
         aria-label="Select theme"
-        className={`absolute bottom-full left-0 mb-2 w-56 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] shadow-2xl z-[60] transition-all duration-200 origin-bottom-left ${
+        className={`fixed w-56 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-secondary)] shadow-2xl z-[60] transition-all duration-200 origin-bottom-left ${
           open
             ? 'opacity-100 scale-100 pointer-events-auto'
             : 'opacity-0 scale-95 pointer-events-none'
         }`}
+        style={{ left: pos.left, bottom: pos.bottom }}
       >
         <div className="p-2">
           <div className="px-2 pt-1 pb-2">
@@ -184,8 +198,8 @@ export function ThemeSwitcher() {
                   role="option"
                   aria-selected={isActive}
                   onClick={() => handleSelect(t)}
-                  onMouseEnter={() => previewTheme(t)}
-                  onMouseLeave={() => clearPreview()}
+                  onMouseEnter={() => {}}
+                  onMouseLeave={() => {}}
                   className={`group flex w-full items-center gap-3 rounded-lg p-2 text-left transition-all duration-150 ${
                     isActive
                       ? 'bg-[var(--bg-card)] ring-1 ring-[var(--border-accent)]'
@@ -222,7 +236,9 @@ export function ThemeSwitcher() {
             })}
           </div>
         </div>
-      </div>
+      </div>,
+      document.body,
+      )}
     </div>
   )
 }
