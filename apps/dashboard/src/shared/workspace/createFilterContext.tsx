@@ -12,7 +12,7 @@ export interface PaginatedResponse<T> {
   meta: { total: number; page: number; limit: number }
 }
 
-export interface FilterContextValue<TFilters extends Record<string, unknown>, TRow> {
+export interface FilterContextValue<TFilters extends Record<string, any>, TRow> {
   // Filter state
   filters: TFilters
   setFilter: <K extends keyof TFilters>(key: K, value: TFilters[K]) => void
@@ -43,7 +43,7 @@ export interface FilterContextValue<TFilters extends Record<string, unknown>, TR
 // Server-paginated factory
 // ---------------------------------------------------------------------------
 
-export interface CreateFilterContextOptions<TFilters extends Record<string, unknown>, TRow> {
+export interface CreateFilterContextOptions<TFilters extends Record<string, any>, TRow> {
   queryKey: string
   defaultFilters: TFilters
   defaultSort: string
@@ -64,7 +64,7 @@ export interface CreateFilterContextOptions<TFilters extends Record<string, unkn
 // Client-filtered factory (API returns all items, filtering/sorting/pagination done client-side)
 // ---------------------------------------------------------------------------
 
-export interface CreateClientFilterContextOptions<TFilters extends Record<string, unknown>, TRow> {
+export interface CreateClientFilterContextOptions<TFilters extends Record<string, any>, TRow> {
   queryKey: string
   defaultFilters: TFilters
   defaultSort: string
@@ -83,7 +83,7 @@ export interface CreateClientFilterContextOptions<TFilters extends Record<string
 // Shared internal component
 // ---------------------------------------------------------------------------
 
-function useFilterState<TFilters extends Record<string, unknown>>(
+function useFilterState<TFilters extends Record<string, any>>(
   defaultFilters: TFilters,
   defaultSort: string,
   defaultOrder: 'asc' | 'desc',
@@ -122,7 +122,7 @@ function useFilterState<TFilters extends Record<string, unknown>>(
 // Server-paginated factory
 // ---------------------------------------------------------------------------
 
-export function createFilterContext<TFilters extends Record<string, unknown>, TRow>(
+export function createFilterContext<TFilters extends Record<string, any>, TRow>(
   options: CreateFilterContextOptions<TFilters, TRow>,
 ) {
   type CtxValue = FilterContextValue<TFilters, TRow>
@@ -180,7 +180,7 @@ function defaultSortFn<T>(a: T, b: T, sort: string, order: 'asc' | 'desc'): numb
   return (va > vb ? 1 : va < vb ? -1 : 0) * dir
 }
 
-export function createClientFilterContext<TFilters extends Record<string, unknown>, TRow>(
+export function createClientFilterContext<TFilters extends Record<string, any>, TRow>(
   options: CreateClientFilterContextOptions<TFilters, TRow>,
 ) {
   type CtxValue = FilterContextValue<TFilters, TRow>
