@@ -147,11 +147,14 @@ def _build_context(
     acc_lines = []
     for a in account_rows[:15]:
         author_id = a.get('platform_author_id') or 'unknown'
+        auto = a.get('automation_score') or 0
+        coord = a.get('coordination_score') or 0
+        obs = a.get('observation_count') or 0
         acc_lines.append(
             f"- {author_id[:16]}... "
-            f"auto={a.get('automation_score', 0):.2f} "
-            f"coord={a.get('coordination_score', 0):.2f} "
-            f"obs={a.get('observation_count', 0)}"
+            f"auto={auto:.2f} "
+            f"coord={coord:.2f} "
+            f"obs={obs}"
         )
 
     # Enrichment signal summary
