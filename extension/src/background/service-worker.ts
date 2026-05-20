@@ -3,6 +3,7 @@
 import { ConfigManager } from './config.manager';
 import { importHmacKey, hmacHex, sha256Hex } from '../shared/crypto/hmac';
 import type { RawObservation, StoredObservation } from '../shared/types/observation.types';
+import type { FlaggedAccountCacheEntry, ShieldSeverity } from '../shared/types/shield.types';
 import { LocalSQLiteStore } from '../workers/storage/local-sqlite.store';
 import { LocalObservationRepo } from '../repositories/local-observation.repo';
 import { LocalAccountRepo } from '../repositories/local-account.repo';
@@ -446,6 +447,147 @@ export interface ExtensionStats {
   debugStats: DebugStats | null;
 }
 
+/**
+ * Check a handle against local SQLite data for co-action patterns.
+ * Resolves the raw handle to an HMAC hash via the identity map, then
+ * queries observations for suspicious signals (co-action participation,
+ * high repost ratio, high URL ratio).
+ *
+ * Returns a compact cache entry if the account looks suspicious, null otherwise.
+ */
+async function checkAccountLocal(handle: string): Promise<FlaggedAccountCacheEntry | null> {
+  const store = await getStore();
+  const normalised = handle.toLowerCase();
+
+  // Resolve handle → HMAC hash via the identity map
+  const identityRows = await store.query<{ hash: string }>(
+    `SELECT hash FROM debug_identity_map
+     WHERE LOWER(raw_value) = ? AND field_type = 'author' LIMIT 1`,
+    [normalised],
+  );
+  if (identityRows.length === 0) return null;
+  const authorHash = identityRows[0]!.hash;
+
+  // Fetch the account record
+  const accountRows = await store.query<{
+    obs_count: number;
+    automation_score: number | null;
+    coordination_score: number | null;
+    first_seen_at: string;
+  }>(
+    'SELECT obs_count, automation_score, coordination_score, first_seen_at FROM accounts WHERE author_id_hash = ? LIMIT 1',
+    [authorHash],
+  );
+  if (accountRows.length === 0) return null;
+  const account = accountRows[0]!;
+
+  // If server-synced scores exist and are meaningful, use them directly
+  if ((account.automation_score ?? 0) >= 0.5 || (account.coordination_score ?? 0) >= 0.5) {
+    const autoScore = account.automation_score ?? 0;
+    const coordScore = account.coordination_score ?? 0;
+    const maxScore = Math.max(autoScore, coordScore);
+    let severity: ShieldSeverity = 'low';
+    if (maxScore >= 0.9) severity = 'critical';
+    else if (maxScore >= 0.7) severity = 'high';
+    else if (maxScore >= 0.5) severity = 'medium';
+
+    return {
+      s: severity,
+      a: autoScore,
+      c: coordScore,
+      r: 'Flagged by enriched account scores',
+      cam: [],
+    };
+  }
+
+  // Need at least 3 observations to derive local signals
+  if (account.obs_count < 3) return null;
+
+  // Check for co-action involvement: did this author post text that 3+ different
+  // authors also posted within the last 24 hours?
+  const alertCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const coActionRows = await store.query<{ shared_text_count: number }>(
+    `SELECT COUNT(*) as shared_text_count FROM (
+       SELECT o.text_hash FROM observations o
+       WHERE o.author_id_hash = ? AND o.observed_at >= ?
+         AND o.text_hash IN (
+           SELECT text_hash FROM observations
+           WHERE observed_at >= ?
+           GROUP BY text_hash
+           HAVING COUNT(DISTINCT author_id_hash) >= 3
+         )
+       GROUP BY o.text_hash
+     )`,
+    [authorHash, alertCutoff, alertCutoff],
+  );
+  const sharedTextCount = coActionRows[0]?.shared_text_count ?? 0;
+
+  // Calculate content pattern signals from recent observations
+  const patternRows = await store.query<{
+    total: number;
+    reposts: number;
+    with_url: number;
+  }>(
+    `SELECT
+       COUNT(*) as total,
+       SUM(CASE WHEN repost_of_id_hash IS NOT NULL THEN 1 ELSE 0 END) as reposts,
+       SUM(CASE WHEN has_url = 1 THEN 1 ELSE 0 END) as with_url
+     FROM observations
+     WHERE author_id_hash = ? AND observed_at >= ?`,
+    [authorHash, alertCutoff],
+  );
+  const patterns = patternRows[0];
+  if (!patterns || patterns.total === 0) return null;
+
+  const repostRatio = patterns.reposts / patterns.total;
+  const urlRatio = patterns.with_url / patterns.total;
+
+  // Scoring: combine co-action signals with content pattern heuristics
+  let localAutoScore = 0;
+  let localCoordScore = 0;
+  const reasons: string[] = [];
+
+  // Co-action is the strongest coordination signal
+  if (sharedTextCount >= 3) {
+    localCoordScore = 0.9;
+    reasons.push(`${sharedTextCount} co-action texts`);
+  } else if (sharedTextCount >= 1) {
+    localCoordScore = 0.6;
+    reasons.push(`${sharedTextCount} co-action text(s)`);
+  }
+
+  // High repost ratio suggests automation
+  if (repostRatio >= 0.9 && patterns.total >= 5) {
+    localAutoScore = Math.max(localAutoScore, 0.7);
+    reasons.push(`${(repostRatio * 100).toFixed(0)}% reposts`);
+  } else if (repostRatio >= 0.7 && patterns.total >= 5) {
+    localAutoScore = Math.max(localAutoScore, 0.5);
+    reasons.push(`${(repostRatio * 100).toFixed(0)}% reposts`);
+  }
+
+  // High URL ratio with many posts is a spam signal
+  if (urlRatio >= 0.8 && patterns.total >= 5) {
+    localAutoScore = Math.max(localAutoScore, 0.5);
+    reasons.push(`${(urlRatio * 100).toFixed(0)}% URLs`);
+  }
+
+  // Only flag if we have meaningful signals
+  const maxScore = Math.max(localAutoScore, localCoordScore);
+  if (maxScore < 0.5) return null;
+
+  let severity: ShieldSeverity = 'low';
+  if (maxScore >= 0.9) severity = 'high';
+  else if (maxScore >= 0.6) severity = 'medium';
+
+  return {
+    s: severity,
+    a: localAutoScore,
+    c: localCoordScore,
+    r: `Local: ${reasons.join(', ')}`,
+    cam: [],
+  };
+}
+
 export async function routeMessage(message: MessageEnvelope): Promise<RoutingResult> {
   switch (message.type) {
     case 'OBSERVATION_BATCH': {
@@ -468,29 +610,31 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
         (message.payload as RawObservation[]).map(r => pseudonymize(r, hmacKey))
       );
 
-      // Debug mode: store hash→raw_handle mappings for algorithm verification
-      const debugEnabled = await configManager.getDebug();
-      if (debugEnabled) {
-        try {
-          const store = await getStore();
-          const rawBatch = message.payload as RawObservation[];
-          for (let i = 0; i < stored.length; i++) {
-            const raw = rawBatch[i]!;
-            const obs = stored[i]!;
-            await store.run(
-              `INSERT OR IGNORE INTO debug_identity_map (hash, raw_value, field_type, platform)
-               VALUES (?, ?, 'author', ?)`,
-              [obs.author_id_hash, raw.platform_author_id, raw.platform],
-            );
+      // Always store author handle→hash mappings so the Shield overlay can
+      // resolve raw handles to HMAC hashes for local data lookups (all tiers).
+      // Post ID mappings are only stored in debug mode.
+      try {
+        const store = await getStore();
+        const rawBatch = message.payload as RawObservation[];
+        const debugEnabled = await configManager.getDebug();
+        for (let i = 0; i < stored.length; i++) {
+          const raw = rawBatch[i]!;
+          const obs = stored[i]!;
+          await store.run(
+            `INSERT OR IGNORE INTO debug_identity_map (hash, raw_value, field_type, platform)
+             VALUES (?, ?, 'author', ?)`,
+            [obs.author_id_hash, raw.platform_author_id, raw.platform],
+          );
+          if (debugEnabled) {
             await store.run(
               `INSERT OR IGNORE INTO debug_identity_map (hash, raw_value, field_type, platform)
                VALUES (?, ?, 'post', ?)`,
               [obs.post_id_hash, raw.platform_post_id, raw.platform],
             );
           }
-        } catch (err) {
-          console.warn('[Dissipate SW] Debug identity map storage failed:', err);
         }
+      } catch (err) {
+        console.warn('[Dissipate SW] Identity map storage failed:', err);
       }
 
       // Tier 1: store locally in SQLite (direct, no sub-worker)
@@ -801,8 +945,27 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
 
     case 'SHIELD_CHECK_ACCOUNT': {
       const { handle } = message.payload as { handle: string };
-      const result = checkAccount(handle);
-      return { handled: true, data: result };
+      const cacheResult = checkAccount(handle);
+      if (cacheResult.flagged) {
+        return { handled: true, data: cacheResult };
+      }
+
+      // Fallback: check local SQLite data for co-action patterns.
+      // This enables the overlay for Tier 1 (local-only) users who have no
+      // server-synced cache but do have locally observed co-action signals.
+      try {
+        const localEntry = await checkAccountLocal(handle);
+        if (localEntry) {
+          return {
+            handled: true,
+            data: { flagged: true, entry: localEntry },
+          };
+        }
+      } catch (err) {
+        console.warn('[Dissipate SW] Local account check failed:', err);
+      }
+
+      return { handled: true, data: cacheResult };
     }
 
     case 'SHIELD_CHECK_ACCOUNTS_BULK': {
