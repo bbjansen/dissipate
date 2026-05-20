@@ -16,8 +16,8 @@ dependencies = [
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "pytest-mock>=3.14"]
 
 [build-system]
-requires = ["setuptools>=75"]
-build-backend = "setuptools.backends._legacy:_Backend"
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
