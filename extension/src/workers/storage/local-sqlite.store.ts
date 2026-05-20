@@ -123,6 +123,23 @@ export class LocalSQLiteStore {
 
     this.db = await this.sqlite.open_v2(DB_NAME);
     await this.runSchema(SCHEMA_SQL);
+    await this.runMigrations();
+  }
+
+  private async runMigrations(): Promise<void> {
+    // Add automation_score column if it doesn't exist
+    try {
+      await this.runSchema(`ALTER TABLE accounts ADD COLUMN automation_score REAL`);
+    } catch {
+      // Column already exists -- expected after first migration
+    }
+
+    // Add coordination_score column if it doesn't exist
+    try {
+      await this.runSchema(`ALTER TABLE accounts ADD COLUMN coordination_score REAL`);
+    } catch {
+      // Column already exists -- expected after first migration
+    }
   }
 
   async query<T extends object>(sql: string, params: unknown[] = []): Promise<T[]> {
