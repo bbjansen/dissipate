@@ -28,49 +28,55 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://dissipate:dissipate_
 QUEUE_NAME = "q.deep_analysis"
 PREFETCH = int(os.environ.get("PREFETCH_COUNT", "2"))
 
-# LLM config — Tier 2: deep campaign analysis via Claude proxy
-CLAUDE_PROXY_URL = os.environ.get("CLAUDE_PROXY_URL", "http://host.docker.internal:3456/v1")
+# LLM config — Tier 2: deep campaign analysis via LLM router
+LLM_ROUTER_URL = os.environ.get("LLM_ROUTER_URL", "http://llm-router:3457")
 DEEP_MODEL = "claude-sonnet-4"
 MAX_TOKENS = 2048
 
 
 async def call_llm(prompt: str, db_pool=None, campaign_id: str | None = None) -> dict:
-    """Call the LLM via Claude proxy with metrics tracking."""
+    """Call the LLM via the LLM router with metrics tracking."""
     import time
-    from openai import AsyncOpenAI
+    import httpx
 
-    client = AsyncOpenAI(
-        api_key="not-needed",
-        base_url=CLAUDE_PROXY_URL,
-    )
+    url = f"{LLM_ROUTER_URL.rstrip('/')}/v1/chat/completions"
+    body = {
+        "messages": [
+            {"role": "system", "content": "You are a threat intelligence analyst. Respond only with valid JSON."},
+            {"role": "user", "content": prompt},
+        ],
+        "max_tokens": MAX_TOKENS,
+        "temperature": 0.2,
+        "response_format": {"type": "json_object"},
+        "metadata": {"tier": "full"},
+    }
 
     t0 = time.monotonic()
     try:
-        response = await client.chat.completions.create(
-            model=DEEP_MODEL,
-            max_tokens=MAX_TOKENS,
-            temperature=0.2,
-            messages=[
-                {"role": "system", "content": "You are a threat intelligence analyst. Respond only with valid JSON."},
-                {"role": "user", "content": prompt},
-            ],
-            response_format={"type": "json_object"},
-        )
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            resp = await client.post(url, json=body, headers={"Content-Type": "application/json"})
         latency_ms = int((time.monotonic() - t0) * 1000)
 
-        text = response.choices[0].message.content or "{}"
+        if resp.status_code != 200:
+            raise RuntimeError(f"LLM router returned {resp.status_code}: {resp.text[:500]}")
+
+        data = resp.json()
+        if "error" in data:
+            raise RuntimeError(f"LLM router error: {data['error'].get('message', str(data['error']))}")
+
+        choice = data.get("choices", [{}])[0]
+        text = choice.get("message", {}).get("content", "{}")
+        usage = data.get("usage", {})
         if text.startswith("```"):
             text = text.split("\n", 1)[1] if "\n" in text else text[3:]
             if text.endswith("```"):
                 text = text[:-3]
 
         # Log call metrics
-        usage = response.usage
         if db_pool is not None:
             try:
-                # Inline pricing (avoid cross-service imports)
-                input_t = usage.prompt_tokens if usage else 0
-                output_t = usage.completion_tokens if usage else 0
+                input_t = usage.get("prompt_tokens", 0)
+                output_t = usage.get("completion_tokens", 0)
                 imputed = input_t * 3.00 / 1_000_000 + output_t * 15.00 / 1_000_000  # sonnet-4 rates
                 await db_pool.execute(
                     """INSERT INTO llm_calls
@@ -79,7 +85,7 @@ async def call_llm(prompt: str, db_pool=None, campaign_id: str | None = None) ->
                         cache_hit, success, real_cost_usd, imputed_cost_usd)
                        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)""",
                     campaign_id, "deep_analysis", "campaign_analysis",
-                    "claude/sonnet-4", response.model or DEEP_MODEL,
+                    "claude/sonnet-4", data.get("model", DEEP_MODEL),
                     input_t, output_t, latency_ms,
                     False, True, 0.0, imputed,
                 )
