@@ -96,6 +96,8 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
     if not edges:
         return {}
 
+    results: dict = {}
+
     # PageRank + eigenvector (these need full graph)
     pagerank = compute_pagerank(edges)
     eigenvector = compute_eigenvector_centrality(edges)
@@ -270,13 +272,14 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
         except Exception as exc:
             log.debug("snapshot_failed", error=str(exc))
 
-    return {
+    results.update({
         "pagerank_nodes": len(pagerank),
         "eigenvector_nodes": len(eigenvector),
         "cliques": len(cliques),
         "algebraic_connectivity": spectral.get("algebraic_connectivity", 0.0),
         "python_accounts_updated": updated,
-    }
+    })
+    return results
 
 
 async def ensure_graph_metric_columns(pool: asyncpg.Pool) -> None:
