@@ -25,9 +25,11 @@ class OpenAICompatibleProvider(LLMProvider):
         api_key: str,
         model: str,
         base_url: str | None = None,
+        supports_structured_output: bool = True,
     ) -> None:
         self._name = name
         self._model = model
+        self._supports_structured_output = supports_structured_output
         kwargs: dict = {"api_key": api_key}
         if base_url:
             kwargs["base_url"] = base_url
@@ -52,7 +54,7 @@ class OpenAICompatibleProvider(LLMProvider):
                 "temperature": temperature,
                 "messages": messages,
             }
-            if json_schema:
+            if json_schema and self._supports_structured_output:
                 # Strict structured output — constrained decoding guarantees
                 # the response adheres to the schema. Zero parse failures.
                 kwargs["response_format"] = {
