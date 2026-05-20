@@ -20,10 +20,12 @@ interface Settings {
 
 const PRESET_RULES: Omit<FilterRule, 'id'>[] = [
   { type: 'automation_score', operator: '>', value: '0.7', action: 'flag', enabled: true },
-  { type: 'account_age', operator: '<', value: '30', action: 'flag', enabled: true },
+  { type: 'coordination_score', operator: '>', value: '0.6', action: 'flag', enabled: true },
+  { type: 'account_age', operator: '<', value: '7', action: 'flag', enabled: true },
   { type: 'text', operator: 'contains', value: '*airdrop*', action: 'hide', enabled: false },
   { type: 'text', operator: 'contains', value: '*giveaway*', action: 'hide', enabled: false },
   { type: 'source', operator: '=', value: 'api', action: 'flag', enabled: true },
+  { type: 'identical_posts', operator: '>', value: '3', action: 'flag', enabled: true },
 ];
 
 const ACTION_STYLES = {
@@ -33,7 +35,7 @@ const ACTION_STYLES = {
 };
 
 export function FilterRulesPanel() {
-  const { data: settings, isLoading } = useShieldRpc<Settings>('getSettings');
+  const { data: settings, isLoading, error } = useShieldRpc<Settings>('getSettings');
   const updateMutation = useShieldMutation('updateSettings');
   const [showPresets, setShowPresets] = useState(false);
 
@@ -63,12 +65,24 @@ export function FilterRulesPanel() {
     );
   }
 
+  if (error) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
+        <svg className="h-8 w-8 text-[var(--accent-danger)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+        </svg>
+        <p className="text-xs text-[var(--accent-danger)] text-center">Failed to load filter rules</p>
+        <p className="text-[10px] text-[var(--text-muted)] text-center">{error.message}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="h-full overflow-y-auto p-4 space-y-3">
       {/* Header */}
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
-          {rules.length} rules
+          {rules.length} {rules.length === 1 ? 'rule' : 'rules'}
         </span>
         <button
           type="button"
@@ -82,7 +96,7 @@ export function FilterRulesPanel() {
       {/* Preset selector */}
       {showPresets && (
         <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-subtle)] p-3 space-y-2">
-          <span className="text-[10px] text-[var(--text-muted)]">Quick add:</span>
+          <span className="text-[10px] text-[var(--text-muted)]">CIB detection presets:</span>
           {PRESET_RULES.map((p, i) => (
             <button
               key={i}
@@ -93,7 +107,7 @@ export function FilterRulesPanel() {
               <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${ACTION_STYLES[p.action]}`}>
                 {p.action}
               </span>
-              <span>{p.type} {p.operator} {p.value}</span>
+              <span className="truncate">{p.type} {p.operator} {p.value}</span>
             </button>
           ))}
         </div>
@@ -132,7 +146,7 @@ export function FilterRulesPanel() {
             <button
               type="button"
               onClick={() => removeRule(rule.id)}
-              className="text-[var(--text-muted)] hover:text-red-400 transition-colors shrink-0"
+              className="text-[var(--text-muted)] hover:text-[var(--accent-danger)] transition-colors shrink-0"
             >
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -144,11 +158,17 @@ export function FilterRulesPanel() {
 
       {rules.length === 0 && !showPresets && (
         <div className="text-center py-8">
+          <svg className="h-8 w-8 mx-auto text-[var(--text-muted)] mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z" />
+          </svg>
           <p className="text-xs text-[var(--text-muted)]">No filter rules configured</p>
+          <p className="text-[10px] text-[var(--text-muted)] mt-1 max-w-[200px] mx-auto">
+            Add rules to automatically flag or hide coordinated inauthentic behavior
+          </p>
           <button
             type="button"
             onClick={() => setShowPresets(true)}
-            className="mt-2 text-[10px] font-semibold text-[var(--accent-primary)] hover:underline"
+            className="mt-3 text-[10px] font-semibold text-[var(--accent-primary)] hover:underline"
           >
             Add your first rule
           </button>
