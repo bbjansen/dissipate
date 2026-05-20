@@ -235,6 +235,25 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {}
+    },
+    {
+      "name": "q.graph.sync",
+      "vhost": "dissipate",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-max-priority": 3,
+        "x-dead-letter-exchange": "dlx",
+        "x-dead-letter-routing-key": "q.graph.sync.dlq",
+        "x-message-ttl": 7200000
+      }
+    },
+    {
+      "name": "q.graph.sync.dlq",
+      "vhost": "dissipate",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
     }
   ],
   "bindings": [
@@ -356,6 +375,14 @@
       "destination": "q.trust_score",
       "destination_type": "queue",
       "routing_key": "",
+      "arguments": {}
+    },
+    {
+      "source": "dlx",
+      "vhost": "dissipate",
+      "destination": "q.graph.sync.dlq",
+      "destination_type": "queue",
+      "routing_key": "q.graph.sync.dlq",
       "arguments": {}
     }
   ],
