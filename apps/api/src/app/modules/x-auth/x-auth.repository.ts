@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq, gte, isNull, isNotNull } from 'drizzle-orm';
 import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
 import { communityUsers } from '../../../../../../infrastructure/database/schema/community-users.schema';
 
@@ -134,5 +134,36 @@ export class XAuthRepository extends BaseRepository {
     }
 
     return updated ?? null;
+  }
+
+  async findTier2PlusUsers(): Promise<CommunityUser[]> {
+    return this.db
+      .select()
+      .from(communityUsers)
+      .where(
+        and(
+          gte(communityUsers.collector_tier, 2),
+          isNull(communityUsers.tweet_sync_error),
+          isNotNull(communityUsers.x_tokens_encrypted),
+        )
+      );
+  }
+
+  async updateSyncState(
+    id: string,
+    state: {
+      tweet_sync_cursor?: string | null;
+      tweet_backfill_cursor?: string | null;
+      tweet_backfill_complete?: boolean;
+      tweet_last_synced_at?: Date;
+      tweet_sync_error?: string | null;
+      x_tokens_encrypted?: string;
+    },
+  ): Promise<void> {
+    await this.db
+      .update(communityUsers)
+      .set({ ...state, updated_at: new Date() })
+      .where(eq(communityUsers.id, id));
+    await this.invalidate(`id:${id}`);
   }
 }

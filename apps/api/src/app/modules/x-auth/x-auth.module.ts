@@ -9,6 +9,6 @@ import { XAuthRepository } from './x-auth.repository';
   imports: [AuthModule, AuditModule],
   controllers: [XAuthController],
   providers: [XAuthService, XAuthRepository],
-  exports: [XAuthService],
+  exports: [XAuthService, XAuthRepository],
 })
 export class XAuthModule {}
