@@ -23,6 +23,7 @@ from .metrics import (
     compute_eigenvector_centrality,
     compute_spectral_properties,
 )
+from .identity_resolution import update_identity_clusters
 from .information_theory import posting_time_entropy, hashtag_entropy
 from .walk_analysis import detect_cliques, two_hop_clique_score
 
@@ -57,6 +58,11 @@ async def run_batch_analysis(pool: asyncpg.Pool) -> dict:
         results["entity_campaign_links"] = await compute_entity_campaign_links(pool)
     except Exception as exc:
         log.warning("sql_entity_campaign_failed", error=str(exc))
+
+    try:
+        results["identity_clusters_updated"] = await update_identity_clusters(pool)
+    except Exception as exc:
+        log.warning("identity_resolution_failed", error=str(exc))
 
     # ── Phase 2: Python algorithms (only if enough data) ──
     async with pool.acquire() as conn:
@@ -291,6 +297,7 @@ async def ensure_graph_metric_columns(pool: asyncpg.Pool) -> None:
         ("posting_entropy", "double precision DEFAULT 0"),
         ("hashtag_entropy", "double precision DEFAULT 0"),
         ("clique_score", "double precision DEFAULT 0"),
+        ("identity_cluster_id", "text DEFAULT NULL"),
     ]
     async with pool.acquire() as conn:
         for col_name, col_type in columns:
