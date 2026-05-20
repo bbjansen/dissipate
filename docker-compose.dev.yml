@@ -475,6 +475,26 @@ services:
     networks:
       - dissipate-dev
 
+  push-notification:
+    build:
+      context: .
+      dockerfile: services/push-notification/Dockerfile
+    container_name: dissipate-push-notification
+    restart: on-failure
+    environment:
+      AMQP_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-generate-me}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-generate-me}
+      VAPID_CLAIMS_EMAIL: mailto:admin@dissipate.io
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+
   # ── Observability ───────────────────────────────────────────────────────
   prometheus:
     image: prom/prometheus:v2.53.0
