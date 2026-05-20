@@ -11,10 +11,11 @@ export class LocalObservationRepo {
           text_hash, text_length, text_excerpt, language,
           likes, reposts, replies, quotes, views, bookmarks,
           has_url, has_media, media_count, hashtags_json, urls_hashed_json,
-          cascade_depth, bot_score, session_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          cascade_depth, location, bot_score, session_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(platform, post_id_hash) DO UPDATE SET
          bot_score = COALESCE(excluded.bot_score, observations.bot_score),
+         location  = COALESCE(excluded.location, observations.location),
          likes     = MAX(excluded.likes,    observations.likes),
          reposts   = MAX(excluded.reposts,  observations.reposts),
          replies   = MAX(excluded.replies,  observations.replies),
@@ -41,6 +42,7 @@ export class LocalObservationRepo {
         JSON.stringify(obs.hashtags),
         JSON.stringify(obs.urls_hashed),
         obs.cascade_depth,
+        obs.location ?? null,
         obs.bot_score ?? null,
         obs.session_id,
       ],
@@ -100,6 +102,7 @@ interface RawRow {
   hashtags_json: string;
   urls_hashed_json: string;
   cascade_depth: number;
+  location: string | null;
   bot_score: number | null;
   session_id: string;
 }
@@ -127,6 +130,7 @@ function rowToObs(row: RawRow): StoredObservation {
     hashtags: JSON.parse(row.hashtags_json) as string[],
     urls_hashed: JSON.parse(row.urls_hashed_json) as string[],
     cascade_depth: row.cascade_depth,
+    location: row.location,
     bot_score: row.bot_score,
     session_id: row.session_id,
   };

@@ -271,6 +271,7 @@ function parseTweetResult(
   const lang = legacy.lang as string | undefined;
   const followersCount = (userLegacy?.followers_count ?? userCore?.followers_count) as number | undefined;
   const followingCount = (userLegacy?.friends_count ?? userCore?.friends_count) as number | undefined;
+  const userLocation = (userLegacy?.location as string | undefined) || undefined;
 
   // Source app (e.g. "Twitter Web App", "TweetDeck") — valuable for bot detection
   // X's legacy.source is an HTML string like '<a href="...">Twitter Web App</a>'
@@ -327,6 +328,7 @@ function parseTweetResult(
   if (accountCreatedAt) obs.account_creation_date = new Date(accountCreatedAt).toISOString();
   if (followersCount !== undefined) obs.followers = followersCount;
   if (followingCount !== undefined) obs.following = followingCount;
+  if (userLocation) obs.location = userLocation;
 
   return obs;
 }

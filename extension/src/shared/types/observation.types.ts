@@ -33,6 +33,7 @@ export interface RawObservation {
   account_creation_date?: string;
   followers?: number;
   following?: number;
+  location?: string;
   collector_session_id: string;
 }
 
@@ -69,6 +70,7 @@ export interface StoredObservation {
   account_creation_date: string | null;
   followers: number | null;
   following: number | null;
+  location: string | null;
   bot_score: number | null;
   session_id: string;
 }
@@ -81,4 +83,5 @@ export interface StoredAccount {
   obs_count: number;
   followers: number | null;
   following: number | null;
+  location: string | null;
 }

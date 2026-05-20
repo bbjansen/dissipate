@@ -143,6 +143,7 @@ async function pseudonymize(raw: RawObservation, hmacKey: CryptoKey): Promise<St
     account_creation_date: raw.account_creation_date ?? null,
     followers: raw.followers ?? null,
     following: raw.following ?? null,
+    location: raw.location ?? null,
     bot_score: null,
     session_id: raw.collector_session_id,
   };
@@ -278,6 +279,7 @@ async function uploadToApi(
       item.account_creation_date = obs.account_creation_date ?? undefined;
       item.followers = obs.followers ?? undefined;
       item.following = obs.following ?? undefined;
+      item.location = obs.location ?? undefined;
     }
 
     return item;
@@ -396,6 +398,7 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
             obs_count: 0,
             followers: obs.followers ?? null,
             following: obs.following ?? null,
+            location: obs.location ?? null,
           });
           await repos.obsRepo.upsert(obs);
         }

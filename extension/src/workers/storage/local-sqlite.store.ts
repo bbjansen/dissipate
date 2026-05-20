@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS accounts (
   last_seen_at   TEXT NOT NULL,
   obs_count      INTEGER NOT NULL DEFAULT 0,
   followers      INTEGER,
-  following      INTEGER
+  following      INTEGER,
+  location       TEXT
 ) STRICT;
 
 CREATE TABLE IF NOT EXISTS observations (
@@ -44,6 +45,7 @@ CREATE TABLE IF NOT EXISTS observations (
   hashtags_json         TEXT NOT NULL DEFAULT '[]',
   urls_hashed_json      TEXT NOT NULL DEFAULT '[]',
   cascade_depth         INTEGER NOT NULL DEFAULT 0,
+  location              TEXT,
   bot_score             REAL,
   session_id            TEXT NOT NULL,
   created_at            TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))

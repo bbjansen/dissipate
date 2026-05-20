@@ -7,12 +7,13 @@ export class LocalAccountRepo {
   async upsert(account: StoredAccount): Promise<void> {
     await this.store.run(
       `INSERT INTO accounts
-         (author_id_hash, platform, first_seen_at, last_seen_at, obs_count, followers, following)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
+         (author_id_hash, platform, first_seen_at, last_seen_at, obs_count, followers, following, location)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(author_id_hash) DO UPDATE SET
          last_seen_at = excluded.last_seen_at,
          followers    = COALESCE(excluded.followers, accounts.followers),
-         following    = COALESCE(excluded.following, accounts.following)`,
+         following    = COALESCE(excluded.following, accounts.following),
+         location     = COALESCE(excluded.location, accounts.location)`,
       [
         account.author_id_hash,
         account.platform,
@@ -21,6 +22,7 @@ export class LocalAccountRepo {
         account.obs_count,
         account.followers ?? null,
         account.following ?? null,
+        account.location ?? null,
       ],
     );
   }
