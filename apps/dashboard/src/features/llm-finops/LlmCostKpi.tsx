@@ -2,10 +2,11 @@
 
 import { useLlmSummary } from './hooks/useLlmStats'
 
-function fmt(n: number): string {
-  if (n >= 1000) return `$${(n / 1000).toFixed(1)}K`
-  if (n >= 1) return `$${n.toFixed(2)}`
-  return `$${n.toFixed(4)}`
+function fmt(n: unknown): string {
+  const v = typeof n === 'number' ? n : Number(n) || 0
+  if (v >= 1000) return `$${(v / 1000).toFixed(1)}K`
+  if (v >= 1) return `$${v.toFixed(2)}`
+  return `$${v.toFixed(4)}`
 }
 
 export function LlmCostKpi({ period = '24h' }: { period?: string }) {
