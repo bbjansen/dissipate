@@ -6,6 +6,14 @@ import type { RawObservation, StoredObservation } from '../shared/types/observat
 import { LocalSQLiteStore } from '../workers/storage/local-sqlite.store';
 import { LocalObservationRepo } from '../repositories/local-observation.repo';
 import { LocalAccountRepo } from '../repositories/local-account.repo';
+import { initShieldWs, getShieldWsStatus, reconnectShieldWs } from './shield-ws';
+import {
+  initShieldCache,
+  checkAccount,
+  checkAccountsBulk,
+  getCacheStats,
+  forceCacheSync,
+} from './shield-cache';
 
 // MV3 Service Workers terminate after ~30s of inactivity.
 // chrome.alarms is the only reliable keep-alive mechanism.
@@ -55,6 +63,10 @@ chrome.runtime.onInstalled.addListener(async () => {
 // Also ensure prerequisites on every SW startup (MV3 restarts frequently)
 ensureHmacKey().catch(console.error);
 ensureInterceptorRegistered().catch(console.error);
+
+// Initialize Shield subsystems (WebSocket + cache)
+initShieldWs();
+initShieldCache();
 
 // Register the MAIN world fetch interceptor via chrome.scripting.
 // This bypasses the page's CSP — unlike <script> tag injection, Chrome
@@ -692,6 +704,52 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
         : { handled: true, data: result.data };
     }
 
+    case 'SHIELD_CHECK_ACCOUNT': {
+      const { author_id_hash } = message.payload as { author_id_hash: string };
+      const result = checkAccount(author_id_hash);
+      return { handled: true, data: result };
+    }
+
+    case 'SHIELD_CHECK_ACCOUNTS_BULK': {
+      const { author_id_hashes } = message.payload as { author_id_hashes: string[] };
+      const result = checkAccountsBulk(author_id_hashes);
+      return { handled: true, data: result };
+    }
+
+    case 'SHIELD_GET_STATUS': {
+      const wsStatus = getShieldWsStatus();
+      const cacheStats = getCacheStats();
+      return {
+        handled: true,
+        data: {
+          ws: wsStatus,
+          cache: cacheStats,
+        },
+      };
+    }
+
+    case 'SHIELD_FORCE_SYNC': {
+      forceCacheSync();
+      return { handled: true };
+    }
+
+    case 'SHIELD_RECONNECT': {
+      reconnectShieldWs();
+      return { handled: true };
+    }
+
+    case 'SET_JWT_TOKEN': {
+      const configManager = new ConfigManager();
+      await configManager.setJwtToken(message.payload as string);
+      return { handled: true };
+    }
+
+    case 'CLEAR_JWT_TOKEN': {
+      const configManager = new ConfigManager();
+      await configManager.clearJwtToken();
+      return { handled: true };
+    }
+
     default:
       return { handled: false, error: `Unknown message type: ${message.type}` };
   }
@@ -709,7 +767,16 @@ async function handleRpc(
     switch (method) {
       case 'ping': {
         const tier = await configManager.getTier();
-        return { data: { version: EXTENSION_VERSION, tier, capabilities: ['rpc', 'observations', 'stats', 'settings'] } };
+        const wsStatus = getShieldWsStatus();
+        const cacheStats = getCacheStats();
+        return {
+          data: {
+            version: EXTENSION_VERSION,
+            tier,
+            capabilities: ['rpc', 'observations', 'stats', 'settings', 'shield'],
+            shield: { ws: wsStatus, cache: cacheStats },
+          },
+        };
       }
 
       case 'getStats': {
