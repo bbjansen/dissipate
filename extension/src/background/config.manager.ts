@@ -8,9 +8,13 @@ const KEY_HMAC = 'dissipate_hmac_key_bytes';
 const KEY_COLLECTOR_HASH = 'dissipate_collector_hash';
 const KEY_API_BASE_URL = 'dissipate_api_base_url';
 const KEY_DEBUG = 'dissipate_debug';
+const KEY_JWT_TOKEN = 'dissipate_jwt_token';
+const KEY_WS_GATEWAY_URL = 'dissipate_ws_gateway_url';
+const KEY_SHIELD_ENABLED = 'dissipate_shield_enabled';
 
 // Default dev API base URL — override via setApiBaseUrl() in the popup
 const DEFAULT_API_BASE_URL = 'http://localhost:3000';
+const DEFAULT_WS_GATEWAY_URL = 'ws://localhost:3001';
 
 export class ConfigManager {
   async getTier(): Promise<Tier> {
@@ -91,6 +95,57 @@ export class ConfigManager {
   async setDebug(enabled: boolean): Promise<void> {
     return new Promise((resolve) => {
       chrome.storage.local.set({ [KEY_DEBUG]: enabled }, resolve);
+    });
+  }
+
+  async getJwtToken(): Promise<string | null> {
+    return new Promise((resolve) => {
+      chrome.storage.local.get([KEY_JWT_TOKEN], (result) => {
+        const stored = result[KEY_JWT_TOKEN];
+        resolve(typeof stored === 'string' ? stored : null);
+      });
+    });
+  }
+
+  async setJwtToken(token: string): Promise<void> {
+    return new Promise((resolve) => {
+      chrome.storage.local.set({ [KEY_JWT_TOKEN]: token }, resolve);
+    });
+  }
+
+  async clearJwtToken(): Promise<void> {
+    return new Promise((resolve) => {
+      chrome.storage.local.remove(KEY_JWT_TOKEN, resolve);
+    });
+  }
+
+  async getWsGatewayUrl(): Promise<string> {
+    return new Promise((resolve) => {
+      chrome.storage.local.get([KEY_WS_GATEWAY_URL], (result) => {
+        const stored = result[KEY_WS_GATEWAY_URL];
+        resolve(typeof stored === 'string' ? stored : DEFAULT_WS_GATEWAY_URL);
+      });
+    });
+  }
+
+  async setWsGatewayUrl(url: string): Promise<void> {
+    return new Promise((resolve) => {
+      chrome.storage.local.set({ [KEY_WS_GATEWAY_URL]: url }, resolve);
+    });
+  }
+
+  async getShieldEnabled(): Promise<boolean> {
+    return new Promise((resolve) => {
+      chrome.storage.local.get([KEY_SHIELD_ENABLED], (result) => {
+        // Shield is enabled by default for tier 2+
+        resolve(result[KEY_SHIELD_ENABLED] !== false);
+      });
+    });
+  }
+
+  async setShieldEnabled(enabled: boolean): Promise<void> {
+    return new Promise((resolve) => {
+      chrome.storage.local.set({ [KEY_SHIELD_ENABLED]: enabled }, resolve);
     });
   }
 }
