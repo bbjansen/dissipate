@@ -153,6 +153,60 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
             except Exception:
                 break
 
+        # ACF/PACF bot-regularity detection
+        from .autocorrelation import bot_regularity_score
+        bot_regular_count = 0
+
+        # Fetch posting intervals per account (consecutive observed_at differences)
+        interval_rows = await conn.fetch("""
+            SELECT platform_author_id,
+                   ARRAY_AGG(
+                       EXTRACT(EPOCH FROM observed_at)
+                       ORDER BY observed_at
+                   ) as timestamps_epoch
+            FROM observations
+            WHERE observed_at > NOW() - INTERVAL '7 days'
+              AND deleted_at IS NULL
+            GROUP BY platform_author_id
+            HAVING COUNT(*) >= 16
+        """)
+
+        for row in interval_rows:
+            ts_epochs = row["timestamps_epoch"] or []
+            if len(ts_epochs) < 16:
+                continue
+            # Compute inter-post intervals in seconds
+            intervals = [
+                float(ts_epochs[i] - ts_epochs[i - 1])
+                for i in range(1, len(ts_epochs))
+                if ts_epochs[i] - ts_epochs[i - 1] > 0
+            ]
+            if len(intervals) < 15:
+                continue
+            regularity = bot_regularity_score(intervals)
+            acf_lag1 = regularity["acf_lag1"]
+
+            try:
+                await conn.execute("""
+                    UPDATE accounts SET acf_lag1 = $2
+                    WHERE platform_author_id = $1
+                """, row["platform_author_id"], round(acf_lag1, 6))
+            except Exception:
+                break  # column might not exist
+
+            if regularity["is_regular"]:
+                bot_regular_count += 1
+                log.info("bot_regular_account_detected",
+                         author_id=row["platform_author_id"],
+                         acf_lag1=acf_lag1,
+                         ar1_phi=regularity["ar1_phi"])
+
+        if bot_regular_count > 0:
+            log.warning("bot_regularity_summary",
+                        regular_accounts=bot_regular_count,
+                        total_evaluated=len(interval_rows))
+        results["bot_regular_accounts"] = bot_regular_count
+
         # KL divergence — detect behavioral drift (account hijack/campaign pivot)
         from .information_theory import behavioral_drift
         drift_alerts = []
@@ -298,6 +352,7 @@ async def ensure_graph_metric_columns(pool: asyncpg.Pool) -> None:
         ("hashtag_entropy", "double precision DEFAULT 0"),
         ("clique_score", "double precision DEFAULT 0"),
         ("identity_cluster_id", "text DEFAULT NULL"),
+        ("acf_lag1", "double precision DEFAULT 0"),
     ]
     async with pool.acquire() as conn:
         for col_name, col_type in columns:
