@@ -83,8 +83,6 @@ export function BottomBar() {
           <>
             <span className="text-[var(--border-primary)]">|</span>
             <span className="text-blue-400 font-medium">@{user.x_handle}</span>
-            <span className="tabular-nums">Tier {user.collector_tier || '—'}</span>
-            <span className="text-[var(--accent-primary)] tabular-nums">{user.token_balance} tokens</span>
           </>
         )}
       </div>
