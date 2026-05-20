@@ -82,13 +82,18 @@ function extractInstructions(body: unknown): unknown[] {
     return ((tl?.instructions as unknown[]) ?? []);
   }
 
-  // UserTweets / UserTweetsAndReplies
-  const user = d.user as Record<string, unknown> | undefined;
-  const userResult = user?.result as Record<string, unknown> | undefined;
+  // UserTweets / UserTweetsAndReplies — multiple known response shapes
+  const user = (d.user ?? d.user_by_screen_name ?? d.user_result) as Record<string, unknown> | undefined;
+  const userResult = (user?.result ?? user) as Record<string, unknown> | undefined;
   if (userResult?.timeline_v2) {
     const tl = (userResult.timeline_v2 as Record<string, unknown>).timeline as
       | Record<string, unknown>
       | undefined;
+    return ((tl?.instructions as unknown[]) ?? []);
+  }
+  // Newer variant: data.user.result.timeline
+  if (userResult?.timeline) {
+    const tl = userResult.timeline as Record<string, unknown>;
     return ((tl?.instructions as unknown[]) ?? []);
   }
 
