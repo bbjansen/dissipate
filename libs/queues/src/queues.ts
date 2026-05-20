@@ -14,6 +14,7 @@ export const Queues = {
   FEATURE_ML_SCORE:  'q.feature.ml_score',
   FEATURE_LLM:       'q.feature.llm',
   ALERT_PUSH:        'q.alert.push',
+  PUSH_DELIVER:      'q.push.deliver',
   CAMPAIGN:          'q.campaign',
   QUARANTINE:        'q.quarantine',
   // Dead-letter queues — .dlq suffix
@@ -22,6 +23,7 @@ export const Queues = {
   DLQ_TRUST_SCORE:   'q.trust_score.dlq',
   DLQ_FEATURE:       'q.feature.dlq',
   DLQ_ALERT_PUSH:    'q.alert.push.dlq',
+  DLQ_PUSH_DELIVER:  'q.push.deliver.dlq',
   DLQ_CAMPAIGN:      'q.campaign.dlq',
 } as const;
 
