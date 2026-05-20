@@ -19,7 +19,9 @@ log = structlog.get_logger()
 _MODELS_DIR = Path(os.environ.get("MODELS_DIR", "models"))
 
 # Feature vector length per spec section 2.8
-FEATURE_VECTOR_LENGTH = 13
+# Extended from 13 to 18 with graph metrics + entropy features
+FEATURE_VECTOR_LENGTH = 18
+LEGACY_FEATURE_VECTOR_LENGTH = 13
 
 
 class StubClassifier:

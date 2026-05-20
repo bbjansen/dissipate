@@ -17,7 +17,7 @@ async def assemble_feature_vector(
     platform_author_id: str,
     platform: str,
 ) -> Optional[np.ndarray]:
-    """Build the 13-element feature vector for a given account.
+    """Build the 18-element feature vector for a given account.
 
     Feature order (must match model training):
         [0]  posting_regularity
@@ -33,15 +33,46 @@ async def assemble_feature_vector(
         [10] avg_reposts
         [11] text_length_avg
         [12] has_media_ratio
+        [13] pagerank
+        [14] eigenvector_centrality
+        [15] posting_entropy
+        [16] clique_score
+        [17] degree_centrality
     """
     async with pool.acquire() as conn:
-        # Step 1: Account features
+        # Step 1: Account features (including graph metrics)
+        # Use dynamic column detection to gracefully handle missing columns
+        graph_cols = ""
+        try:
+            col_check = await conn.fetch("""
+                SELECT column_name FROM information_schema.columns
+                WHERE table_name = 'accounts'
+                  AND column_name IN ('pagerank', 'eigenvector_centrality',
+                                      'posting_entropy', 'clique_score',
+                                      'degree_centrality')
+            """)
+            available_graph_cols = {r["column_name"] for r in col_check}
+        except Exception:
+            available_graph_cols = set()
+
+        graph_select_parts = []
+        for col in ("pagerank", "eigenvector_centrality", "posting_entropy",
+                     "clique_score", "degree_centrality"):
+            if col in available_graph_cols:
+                graph_select_parts.append(f"{col}")
+            else:
+                default = "0" if col == "degree_centrality" else "0.0"
+                graph_select_parts.append(f"{default} AS {col}")
+
+        graph_cols = ", " + ", ".join(graph_select_parts)
+
         account = await conn.fetchrow(
-            """
+            f"""
             SELECT posting_regularity,
                    avg_post_interval_s,
                    burst_score,
                    first_seen_at
+                   {graph_cols}
             FROM accounts
             WHERE platform_author_id = $1 AND platform = $2
             """,
@@ -59,6 +90,13 @@ async def assemble_feature_vector(
         posting_regularity = float(account["posting_regularity"] or 0.0)
         avg_post_interval_s = float(account["avg_post_interval_s"] or 0.0)
         burst_score = float(account["burst_score"] or 0.0)
+
+        # Graph / entropy features
+        pagerank = float(account["pagerank"] or 0.0)
+        eigenvector_centrality = float(account["eigenvector_centrality"] or 0.0)
+        posting_entropy = float(account["posting_entropy"] or 0.0)
+        clique_score = float(account["clique_score"] or 0.0)
+        degree_centrality = float(account["degree_centrality"] or 0)
 
         # Account age from first_seen_at
         first_seen = account["first_seen_at"]
@@ -130,8 +168,8 @@ async def assemble_feature_vector(
         text_length_avg = float(obs_stats["text_length_avg"])
         has_media_ratio = float(obs_stats["has_media_ratio"])
 
-    # Step 4: Assemble in spec order
-    return np.array(
+    # Step 4: Assemble in spec order (18 features)
+    full_vector = np.array(
         [
             posting_regularity,       # [0]
             avg_post_interval_s,      # [1]
@@ -146,6 +184,12 @@ async def assemble_feature_vector(
             avg_reposts,              # [10]
             text_length_avg,          # [11]
             has_media_ratio,          # [12]
+            pagerank,                 # [13]
+            eigenvector_centrality,   # [14]
+            posting_entropy,          # [15]
+            clique_score,             # [16]
+            degree_centrality,        # [17]
         ],
         dtype=np.float64,
     )
+    return full_vector

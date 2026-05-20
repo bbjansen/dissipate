@@ -15,7 +15,7 @@ from shared.base_worker import BaseWorker
 from shared.events import AnalysisReadyMessage
 
 from .features import assemble_feature_vector
-from .models import create_stub_models, load_mlp_model, load_xgb_model
+from .models import create_stub_models, load_mlp_model, load_xgb_model, LEGACY_FEATURE_VECTOR_LENGTH
 
 log = structlog.get_logger()
 
@@ -100,10 +100,21 @@ class MLEnsembleWorker(BaseWorker):
             return False
 
         # Step 5: Run ensemble
+        # Models trained on 13 features may reject 18-feature input.
+        # Fall back to legacy (first 13) features if the full vector fails.
         X = features.reshape(1, -1)
-
-        mlp_proba = self._mlp.predict_proba(X)[0]
-        xgb_proba = self._xgb.predict_proba(X)[0]
+        try:
+            mlp_proba = self._mlp.predict_proba(X)[0]
+            xgb_proba = self._xgb.predict_proba(X)[0]
+        except (ValueError, Exception) as exc:
+            logger.warning(
+                "model_dimension_mismatch_falling_back_to_legacy",
+                full_features=features.shape[0],
+                error=str(exc),
+            )
+            X_legacy = features[:LEGACY_FEATURE_VECTOR_LENGTH].reshape(1, -1)
+            mlp_proba = self._mlp.predict_proba(X_legacy)[0]
+            xgb_proba = self._xgb.predict_proba(X_legacy)[0]
 
         # Average of both classifiers — take the positive-class probability
         automation_score = float((mlp_proba[1] + xgb_proba[1]) / 2.0)
