@@ -3,6 +3,21 @@
  * Container entrypoint — wraps the proxy's startServer with 0.0.0.0 binding
  * so it's reachable from other Docker containers and the host.
  */
+
+// Suppress noisy subprocess logs from claude-max-api-proxy internals
+const _suppress = (msg) =>
+  typeof msg === 'string' && (
+    msg.includes('[Subprocess] Received') ||
+    msg.includes('[Subprocess] stderr:') ||
+    msg.includes('[Subprocess] stdout:') ||
+    msg.includes('[Subprocess] Process')
+  );
+
+const _origLog = console.log;
+const _origError = console.error;
+console.log = (...args) => { if (!_suppress(args[0])) _origLog.apply(console, args); };
+console.error = (...args) => { if (!_suppress(args[0])) _origError.apply(console, args); };
+
 import { startServer, stopServer } from "/usr/local/lib/node_modules/claude-max-api-proxy/dist/server/index.js";
 import { verifyClaude, verifyAuth } from "/usr/local/lib/node_modules/claude-max-api-proxy/dist/subprocess/manager.js";
 
