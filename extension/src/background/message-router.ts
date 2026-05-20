@@ -20,6 +20,11 @@ import { getShieldWsStatus, reconnectShieldWs } from './shield-ws';
 import { forceScoreSync } from './shield-score-sync';
 import type { MessageEnvelope, RoutingResult, DebugStats, ExtensionStats } from './types';
 import { EXTENSION_VERSION } from './types';
+import {
+  ObservationBatchMessage,
+  SetTierMessage,
+  RpcMessage,
+} from '../shared/validation/messages';
 
 // Signal tier changes via chrome.storage -- content scripts on dashboard pages
 // listen for storage changes and forward to the page via postMessage.
@@ -82,7 +87,12 @@ export async function routeMessage(
 ): Promise<RoutingResult> {
   switch (message.type) {
     case 'OBSERVATION_BATCH': {
-      const result = await handleObservationBatch(message.payload, ensureHmacKey);
+      const parsed = ObservationBatchMessage.safeParse(message);
+      if (!parsed.success) {
+        console.warn('[Dissipate SW] OBSERVATION_BATCH validation failed:', parsed.error.format());
+        return { handled: false, error: `Validation failed: ${parsed.error.message}` };
+      }
+      const result = await handleObservationBatch(parsed.data.payload, ensureHmacKey);
       // Refresh badge count after new observations are stored
       refreshBadge();
       return result;
@@ -316,8 +326,13 @@ export async function routeMessage(
     }
 
     case 'SET_TIER': {
+      const tierParsed = SetTierMessage.safeParse(message);
+      if (!tierParsed.success) {
+        console.warn('[Dissipate SW] SET_TIER validation failed:', tierParsed.error.format());
+        return { handled: false, error: `Validation failed: ${tierParsed.error.message}` };
+      }
       const configManager = new ConfigManager();
-      const newTier = message.payload as 1 | 2 | 3;
+      const newTier = tierParsed.data.payload;
       await configManager.setTier(newTier);
       // Notify all dashboard tabs about the tier change
       broadcastToDashboard({ type: 'dissipate:tier-changed', tier: newTier });
@@ -331,7 +346,12 @@ export async function routeMessage(
     }
 
     case 'RPC': {
-      const { method, params } = (message as any).payload ?? {};
+      const rpcParsed = RpcMessage.safeParse(message);
+      if (!rpcParsed.success) {
+        console.warn('[Dissipate SW] RPC validation failed:', rpcParsed.error.format());
+        return { handled: false, error: `Validation failed: ${rpcParsed.error.message}` };
+      }
+      const { method, params } = rpcParsed.data.payload;
       const result = await handleRpc(method, params ?? {});
       return result.error
         ? { handled: true, data: result.data, error: result.error }
