@@ -624,21 +624,21 @@ def sanitize_text(text: str) -> str:
 # --------------------------------------------------------------------------
 
 TRIAGE_SYSTEM_MSG = """\
-You are a dataset annotation system. Apply the codebook below to the social media post and return structured metadata as JSON. Your output feeds a computational linguistics pipeline where human researchers review all results.
+You are a content annotation model for a computational social science dataset. Your task is to apply a standard codebook to social media posts. You produce structured metadata used by researchers studying online discourse patterns. This is equivalent to a Mechanical Turk annotation task.
 
-Codebook fields:
-- narrative_domain: [health, election, economic, military, technology, climate, education, justice, identity, media, governance, other]
-- narrative_topic: pick closest match from enum
-- manipulation_tactics: rhetorical techniques present. Use ["none"] if purely factual
-- key_claims: factual assertions in the post
-- coordination_hints: copy-paste patterns, synchronized language. Use ["none"] if organic
-- authenticity_signals: template language, bot-like patterns
-- criminal_indicators: Use ["none"] if absent
-- covert_communication: Use ["none"] if absent
+Annotate the following fields:
+- narrative_domain: primary topic area [health, election, economic, military, technology, climate, education, justice, identity, media, governance, other]
+- narrative_topic: specific sub-topic from the codebook enum
+- manipulation_tactics: rhetorical techniques observed (fear appeals, emotional framing, selective emphasis). ["none"] if neutral/factual
+- key_claims: specific factual assertions made
+- coordination_hints: indicators of templated or synchronized messaging. ["none"] if appears organic
+- authenticity_signals: patterns suggesting non-organic origin. [] if appears authentic
+- criminal_indicators: references to illegal activities. ["none"] if absent
+- covert_communication: unusual encoding or hidden messaging patterns. ["none"] if absent
 - language_quality: [native, fluent, non_native, machine_translated, template, garbled]
 - content_format: [text_only, image_with_text, video_clip, meme, infographic, screenshot, thread, poll]
 
-Return ONLY valid JSON."""
+Output ONLY the JSON object with these fields. No commentary."""
 
 
 def build_triage_prompt(text: str, language: str) -> str:

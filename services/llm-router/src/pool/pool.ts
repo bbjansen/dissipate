@@ -8,8 +8,10 @@ import { OllamaProvider } from "../providers/ollama.js";
 export class ProviderPool {
   private triageSlots: Slot[] = [];
   private fullSlots: Slot[] = [];
+  private detectionSlots: Slot[] = [];
   private triageIndex = 0;
   private fullIndex = 0;
+  private detectionIndex = 0;
 
   constructor(private readonly config: AppConfig) {
     this.initializeSlots();
@@ -39,8 +41,16 @@ export class ProviderPool {
       }
     }
 
+    // Build detection slots (prefer Ollama for local inference)
+    const detectionModel = this.config.tiers.detection.model;
+    const ollamaProviders = providers.filter(p => p.name.includes("ollama"));
+    const detectionProviderList = ollamaProviders.length > 0 ? ollamaProviders : providers;
+    for (const provider of detectionProviderList) {
+      this.detectionSlots.push(new Slot(provider, detectionModel, failureThreshold, probeIntervalMs));
+    }
+
     logger.info(
-      { triageSlots: this.triageSlots.length, fullSlots: this.fullSlots.length },
+      { triageSlots: this.triageSlots.length, fullSlots: this.fullSlots.length, detectionSlots: this.detectionSlots.length },
       "Provider pool initialized"
     );
   }
@@ -65,12 +75,12 @@ export class ProviderPool {
   }
 
   async complete(
-    tier: "triage" | "full",
+    tier: "triage" | "full" | "detection",
     messages: Message[],
     options: Omit<CompletionOptions, "model">
   ): Promise<LLMResult> {
-    const slots = tier === "triage" ? this.triageSlots : this.fullSlots;
-    const indexRef = tier === "triage" ? "triageIndex" : "fullIndex";
+    const slots = tier === "triage" ? this.triageSlots : tier === "detection" ? this.detectionSlots : this.fullSlots;
+    const indexRef = tier === "triage" ? "triageIndex" : tier === "detection" ? "detectionIndex" : "fullIndex";
 
     if (slots.length === 0) {
       throw new Error(`No providers configured for tier: ${tier}`);

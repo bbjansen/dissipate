@@ -5,7 +5,7 @@ import type { ProviderPool } from "../pool/pool.js";
 import { logger } from "../index.js";
 
 interface EnforceOptions {
-  tier: "triage" | "full";
+  tier: "triage" | "full" | "detection";
   maxTokens: number;
   temperature: number;
   maxRetries: number;

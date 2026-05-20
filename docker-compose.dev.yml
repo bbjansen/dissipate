@@ -336,6 +336,21 @@ services:
     networks:
       - dissipate-dev
 
+  ollama:
+    image: ollama/ollama:latest
+    container_name: dissipate-ollama
+    restart: on-failure
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+    networks:
+      - dissipate-dev
+
   llm-router:
     build:
       context: services/llm-router
@@ -343,15 +358,19 @@ services:
     restart: on-failure
     environment:
       CLAUDE_PROXY_URL: http://host.docker.internal:3456/v1
+      OLLAMA_URL: http://ollama:11434
       TRIAGE_MODEL: claude-haiku-4
       FULL_MODEL: claude-sonnet-4
       FULL_FALLBACK_MODEL: claude-opus-4
+      DETECTION_MODEL: llama3.1:8b
       PORT: "3457"
       MAX_RETRIES: "2"
     ports:
       - "3457:3457"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    depends_on:
+      - ollama
     networks:
       - dissipate-dev
 
@@ -642,6 +661,7 @@ volumes:
   pipeline_root_modules:
   pipeline_app_modules:
   claude-proxy-config:
+  ollama_data:
 
 networks:
   dissipate-dev:

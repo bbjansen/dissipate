@@ -20,6 +20,7 @@ export interface AppConfig {
   tiers: {
     triage: TierConfig;
     full: TierConfig;
+    detection: TierConfig;
   };
   circuitBreaker: {
     failureThreshold: number;
@@ -97,6 +98,10 @@ export function loadConfig(): AppConfig {
         model: optionalEnv("FULL_MODEL", "claude-sonnet-4"),
         fallbackModel: process.env["FULL_FALLBACK_MODEL"],
         maxTokens: parseInt(optionalEnv("FULL_MAX_TOKENS", "2048"), 10),
+      },
+      detection: {
+        model: optionalEnv("DETECTION_MODEL", "llama3.1:8b"),
+        maxTokens: parseInt(optionalEnv("DETECTION_MAX_TOKENS", "1024"), 10),
       },
     },
     circuitBreaker: {
