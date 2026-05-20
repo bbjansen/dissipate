@@ -162,7 +162,7 @@ function handleMessage(raw: string): void {
       break;
 
     default:
-      console.debug(LOG_PREFIX, 'Unknown message type:', (msg as Record<string, unknown>).type);
+      console.debug(LOG_PREFIX, 'Unknown message type:', (msg as unknown as Record<string, unknown>).type);
   }
 }
 
