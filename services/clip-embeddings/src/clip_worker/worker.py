@@ -13,6 +13,7 @@ import asyncpg
 import structlog
 from pgvector.asyncpg import register_vector
 
+from clip_worker.audio import is_audio_content, compute_audio_fingerprint
 from clip_worker.embedder import generate_embedding
 from clip_worker.media import download_image
 from shared.base_worker import BaseWorker
@@ -106,6 +107,27 @@ class CLIPWorker(BaseWorker):
                 media_type,
                 datetime.now(timezone.utc),
             )
+
+            # Audio fingerprinting for video/audio content
+            if is_audio_content(media_url, media_type):
+                try:
+                    audio_fp = await compute_audio_fingerprint(media_url)
+                    if audio_fp:
+                        await conn.execute(
+                            """
+                            UPDATE media_fingerprints
+                            SET audio_fingerprint = $2
+                            WHERE observation_id = $1
+                            """,
+                            msg.observation_id,
+                            json.dumps(audio_fp),
+                        )
+                        log.info("clip.audio_fingerprint_stored")
+                except Exception as exc:
+                    if "audio_fingerprint" in str(exc) and "does not exist" in str(exc):
+                        log.debug("audio_fingerprint_column_missing")
+                    else:
+                        log.debug("audio_fingerprint_failed", error=str(exc))
 
             log.info("clip.fingerprint_stored")
             return True
