@@ -12,34 +12,97 @@ ENRICHMENT_JSON_SCHEMA: dict = {
     "type": "object",
     "additionalProperties": False,
     "required": [
+        # Narrative
+        "narrative_domain", "narrative_topic",
         # Core
-        "narrative_category", "emotional_valence", "cc_sentiment",
-        "tone_labels", "authenticity_signals", "key_claims",
+        "emotional_valence", "cc_sentiment", "tone_labels",
+        "authenticity_signals", "key_claims",
         "cc_who", "cc_what", "cc_about_whom", "cc_citing",
-        # Manipulation & Scam
+        # Manipulation
         "manipulation_tactics", "scam_indicators", "urgency_level",
+        # Criminal
+        "criminal_indicators", "criminal_severity", "exploitation_vectors",
+        # Covert
+        "covert_communication", "covert_confidence",
         # Threat & Harm
         "threat_level", "harm_type",
-        # Language Fingerprinting
+        # Content
+        "content_format", "media_manipulation", "virality_indicators",
+        # Language
         "language_quality", "linguistic_markers",
-        # Narrative & Targeting
-        "narrative_sub", "target_demographic", "call_to_action",
-        # Actor Profiling
-        "threat_actor_type",
-        # Entity Extraction
+        # Targeting
+        "target_demographic", "call_to_action", "target_vulnerability",
+        # Actor
+        "threat_actor_type", "actor_sophistication", "actor_motivation", "actor_resources",
+        # Campaign
+        "temporal_pattern", "campaign_lifecycle", "influence_mechanism",
+        # OpSec
+        "opsec_level", "evasion_tactics",
+        # Coordination
+        "coordination_hints",
+        # Credibility
+        "source_credibility", "claim_verifiability",
+        # Entities
         "extracted_entities",
-        # Credibility & Coordination
-        "source_credibility", "coordination_hints", "claim_verifiability",
+        # Demographics
+        "author_age_range", "author_gender_signals", "author_socioeconomic",
+        "author_education_level", "cultural_identity_signals",
+        "religious_signals", "geographic_signals",
+        # Subculture
+        "subculture_indicators", "emoji_coded_signals", "radicalization_stage",
     ],
     "properties": {
-        # ── Core ─────────────────────────────────────────────────────
-        "narrative_category": {
+        # ── Narrative (hierarchical) ────────────────────────────────
+        "narrative_domain": {
             "type": "string",
             "enum": [
-                "immigration", "election_integrity", "health", "economic",
-                "military", "social_unrest", "other",
+                "health", "election", "economic", "military", "technology",
+                "climate", "education", "justice", "identity", "media",
+                "governance", "other",
             ],
         },
+        "narrative_topic": {
+            "type": "string",
+            "enum": [
+                # health
+                "anti_vax", "anti_pharma", "pandemic_denial", "bioweapon",
+                "natural_cure", "food_safety", "mental_health",
+                # election
+                "voter_fraud", "mail_ballot", "machine_tampering",
+                "foreign_meddling", "voter_suppression", "gerrymandering",
+                # economic
+                "inflation_panic", "crypto_fraud", "bank_collapse",
+                "housing_crisis", "job_automation", "sanctions",
+                # military
+                "conflict_propaganda", "nuclear_threat", "draft_fear",
+                "war_crimes", "defense_spending", "proxy_wars",
+                # technology
+                "ai_doom", "surveillance", "big_tech_censorship",
+                "data_harvesting", "deepfakes", "cyber_attack",
+                # climate
+                "denial", "greenwash", "eco_collapse",
+                "geoengineering", "fossil_lobby", "just_transition",
+                # education
+                "curriculum_wars", "campus_protest", "indoctrination",
+                "school_safety", "student_debt",
+                # justice
+                "police_violence", "prison_reform", "judicial_corruption",
+                "immigration_enforcement", "drug_policy",
+                # identity
+                "gender_ideology", "racial_division", "religious_persecution",
+                "cultural_erasure", "lgbtq_rights",
+                # media
+                "fake_news_claims", "state_media", "censorship",
+                "algorithm_manipulation", "journalist_threat",
+                # governance
+                "deep_state", "sovereignty", "corruption",
+                "authoritarianism", "civil_liberties", "secession",
+                # other
+                "unclassified",
+            ],
+        },
+
+        # ── Core ────────────────────────────────────────────────────
         "emotional_valence": {
             "type": "string",
             "enum": ["fear", "anger", "outrage", "hope", "neutral", "pride"],
@@ -71,7 +134,7 @@ ENRICHMENT_JSON_SCHEMA: dict = {
         "cc_about_whom": {"type": "string"},
         "cc_citing": {"type": "string"},
 
-        # ── Manipulation & Scam ──────────────────────────────────────
+        # ── Manipulation ────────────────────────────────────────────
         "manipulation_tactics": {
             "type": "array", "minItems": 1, "maxItems": 3,
             "items": {
@@ -80,7 +143,10 @@ ENRICHMENT_JSON_SCHEMA: dict = {
                     "gaslighting", "strawman", "false_authority",
                     "manufactured_consensus", "fear_mongering", "wedge_issue",
                     "whataboutism", "emotional_blackmail", "false_dichotomy",
-                    "bandwagon", "none",
+                    "bandwagon", "rage_farming", "engagement_bait",
+                    "concern_trolling", "sealioning", "gish_gallop",
+                    "narrative_seeding", "controlled_opposition",
+                    "platform_manipulation", "decontextualization", "none",
                 ],
             },
         },
@@ -91,7 +157,9 @@ ENRICHMENT_JSON_SCHEMA: dict = {
                 "enum": [
                     "crypto_scam", "fake_giveaway", "credential_harvest",
                     "advance_fee", "impersonation", "pump_and_dump",
-                    "romance_scam", "tech_support", "none",
+                    "romance_scam", "tech_support", "investment_fraud",
+                    "dropshipping_scam", "fake_charity", "deepfake_extortion",
+                    "ai_generated_lure", "none",
                 ],
             },
         },
@@ -100,7 +168,60 @@ ENRICHMENT_JSON_SCHEMA: dict = {
             "enum": ["none", "low", "medium", "high", "extreme"],
         },
 
-        # ── Threat & Harm ────────────────────────────────────────────
+        # ── Criminal ────────────────────────────────────────────────
+        "criminal_indicators": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "human_trafficking", "sexual_exploitation", "child_exploitation",
+                    "sextortion", "blackmail", "drug_trade", "weapons_trade",
+                    "document_forgery", "money_laundering", "organ_trade",
+                    "forced_labor", "kidnapping_threat", "contract_violence",
+                    "intelligence_recruitment", "honeypot_operation", "contraband_market",
+                    "cult_recruitment", "coercive_control", "ritualistic_abuse",
+                    "suicide_promotion", "self_harm_promotion", "swatting", "none",
+                ],
+            },
+        },
+        "criminal_severity": {
+            "type": "string",
+            "enum": ["none", "ambient", "coded", "direct", "imminent"],
+        },
+        "exploitation_vectors": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "financial_pressure", "emotional_manipulation", "isolation_tactics",
+                    "grooming", "false_identity", "authority_abuse", "dependency_creation",
+                    "blackmail_leverage", "community_pressure", "platform_entrapment",
+                    "encrypted_redirect", "none",
+                ],
+            },
+        },
+
+        # ── Covert Communication ────────────────────────────────────
+        "covert_communication": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "steganography_suspected", "number_station_pattern", "acrostic_message",
+                    "emoji_cipher", "first_letter_encoding", "unicode_homoglyph",
+                    "image_embedded_data", "metadata_payload", "link_shortener_chain",
+                    "double_meaning_phrases", "known_codeword_lexicon", "unusual_formatting",
+                    "zero_width_characters", "base64_fragments", "dead_drop_reference",
+                    "timing_based_signal", "none",
+                ],
+            },
+        },
+        "covert_confidence": {
+            "type": "string",
+            "enum": ["none", "speculative", "pattern_match", "high_confidence"],
+        },
+
+        # ── Threat & Harm ───────────────────────────────────────────
         "threat_level": {
             "type": "string",
             "enum": ["none", "implicit", "veiled", "explicit", "actionable"],
@@ -116,7 +237,39 @@ ENRICHMENT_JSON_SCHEMA: dict = {
             },
         },
 
-        # ── Language Fingerprinting ──────────────────────────────────
+        # ── Content & Media ─────────────────────────────────────────
+        "content_format": {
+            "type": "string",
+            "enum": [
+                "text_only", "image_with_text", "video_clip", "audio_clip",
+                "meme", "infographic", "screenshot", "thread", "poll",
+                "livestream_clip",
+            ],
+        },
+        "media_manipulation": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "unaltered", "cropped_misleading", "out_of_context", "cheapfake",
+                    "deepfake", "ai_generated_image", "ai_generated_text",
+                    "doctored_screenshot", "synthetic_voice", "none",
+                ],
+            },
+        },
+        "virality_indicators": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "emotional_hook", "shareability_optimized", "rage_bait_title",
+                    "cliffhanger", "call_to_reshare", "algorithm_optimized",
+                    "trending_hijack", "none",
+                ],
+            },
+        },
+
+        # ── Language Fingerprinting ─────────────────────────────────
         "language_quality": {
             "type": "string",
             "enum": [
@@ -136,15 +289,7 @@ ENRICHMENT_JSON_SCHEMA: dict = {
             },
         },
 
-        # ── Narrative & Targeting ────────────────────────────────────
-        "narrative_sub": {
-            "type": "string",
-            "enum": [
-                "technology", "environment", "religion", "conspiracy",
-                "culture_war", "crypto_finance", "geopolitics",
-                "public_safety", "media_distrust", "identity_politics", "none",
-            ],
-        },
+        # ── Targeting ───────────────────────────────────────────────
         "target_demographic": {
             "type": "string",
             "enum": [
@@ -160,19 +305,129 @@ ENRICHMENT_JSON_SCHEMA: dict = {
                 "attend_event", "contact_official", "install_app", "buy", "none",
             ],
         },
+        "target_vulnerability": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "financial_distress", "health_anxiety", "grief", "loneliness",
+                    "ideological_commitment", "youth_naivety", "elderly_trust",
+                    "political_disillusion", "immigration_stress", "none",
+                ],
+            },
+        },
 
-        # ── Actor Profiling ───────────────────────────────────────────
+        # ── Actor Profiling ─────────────────────────────────────────
         "threat_actor_type": {
             "type": "string",
             "enum": [
-                "state_sponsored", "organized_crime", "darknet_criminal",
+                "state_sponsored", "state_proxy", "military_intelligence",
+                "organized_crime", "cartel", "darknet_criminal",
                 "hacktivist", "slacktivist", "script_kiddie",
-                "activist", "volunteer", "influencer", "troll_farm",
-                "commercial_spam", "unknown", "none",
+                "activist", "volunteer", "influencer", "grifter",
+                "troll_farm", "disinformation_agency", "commercial_spam",
+                "cult_leader", "extremist_cell", "lone_wolf",
+                "unknown", "none",
+            ],
+        },
+        "actor_sophistication": {
+            "type": "string",
+            "enum": ["amateur", "semi_organized", "professional", "institutional", "state_grade"],
+        },
+        "actor_motivation": {
+            "type": "array", "minItems": 1, "maxItems": 2,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "financial_gain", "political_influence", "ideological_commitment",
+                    "ego_attention", "revenge", "recruitment", "destabilization",
+                    "intelligence_gathering", "market_manipulation", "religious_zeal",
+                    "territorial_control", "personal_vendetta", "unknown", "none",
+                ],
+            },
+        },
+        "actor_resources": {
+            "type": "string",
+            "enum": ["individual", "small_group", "funded_operation", "institutional_backing", "nation_state"],
+        },
+
+        # ── Campaign & Temporal ─────────────────────────────────────
+        "temporal_pattern": {
+            "type": "string",
+            "enum": [
+                "one_off", "recurring", "escalating", "coordinated_burst",
+                "slow_drip", "event_reactive", "pre_positioned",
+                "dormant_reactivated", "none",
+            ],
+        },
+        "campaign_lifecycle": {
+            "type": "string",
+            "enum": [
+                "seeding", "amplification", "mainstream_crossover",
+                "counter_narrative", "cleanup", "dormant", "none",
+            ],
+        },
+        "influence_mechanism": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "authority_appeal", "grassroots_simulation", "celebrity_amplification",
+                    "media_citation_loop", "academic_laundering", "think_tank_legitimization",
+                    "bot_amplification", "paid_promotion", "community_infiltration", "none",
+                ],
+            },
+        },
+
+        # ── OpSec ──────────────────────────────────────────────────
+        "opsec_level": {
+            "type": "string",
+            "enum": ["none", "basic", "moderate", "advanced", "state_grade"],
+        },
+        "evasion_tactics": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "vpn_indicators", "burner_account", "rapid_deletion",
+                    "name_variation", "platform_hopping", "language_switching",
+                    "plausible_deniability", "legal_threat_hedging", "none",
+                ],
+            },
+        },
+
+        # ── Coordination ───────────────────────────────────────────
+        "coordination_hints": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {
+                "type": "string",
+                "enum": [
+                    "copy_paste", "mentions_deadline", "references_other_posts",
+                    "astroturf_language", "recruits_others", "brigading_call",
+                    "synchronized_posting", "hashtag_hijacking", "sock_puppet_network",
+                    "mass_reporting", "reply_flooding", "algorithmic_gaming",
+                    "cross_platform_amplification", "none",
+                ],
+            },
+        },
+
+        # ── Credibility ────────────────────────────────────────────
+        "source_credibility": {
+            "type": "string",
+            "enum": [
+                "verifiable", "unverifiable", "fabricated",
+                "misattributed", "outdated", "no_source",
+            ],
+        },
+        "claim_verifiability": {
+            "type": "string",
+            "enum": [
+                "verifiable", "partially_verifiable",
+                "unverifiable", "not_applicable",
             ],
         },
 
-        # ── Entity Extraction ─────────────────────────────────────────
+        # ── Entity Extraction ──────────────────────────────────────
         "extracted_entities": {
             "type": "array", "maxItems": 8,
             "items": {
@@ -197,34 +452,7 @@ ENRICHMENT_JSON_SCHEMA: dict = {
             },
         },
 
-        # ── Credibility & Coordination ───────────────────────────────
-        "source_credibility": {
-            "type": "string",
-            "enum": [
-                "verifiable", "unverifiable", "fabricated",
-                "misattributed", "outdated", "no_source",
-            ],
-        },
-        "coordination_hints": {
-            "type": "array", "minItems": 1, "maxItems": 3,
-            "items": {
-                "type": "string",
-                "enum": [
-                    "copy_paste", "mentions_deadline", "references_other_posts",
-                    "astroturf_language", "recruits_others", "brigading_call",
-                    "none",
-                ],
-            },
-        },
-        "claim_verifiability": {
-            "type": "string",
-            "enum": [
-                "verifiable", "partially_verifiable",
-                "unverifiable", "not_applicable",
-            ],
-        },
-
-        # ── Demographic Profiling (inferred from text) ──────────────
+        # ── Demographics ───────────────────────────────────────────
         "author_age_range": {
             "type": "string",
             "enum": ["teen", "young_adult", "adult", "middle_aged", "senior", "unknown"],
@@ -267,7 +495,7 @@ ENRICHMENT_JSON_SCHEMA: dict = {
             ],
         },
 
-        # ── Subculture & Group Indicators ────────────────────────────
+        # ── Subculture ─────────────────────────────────────────────
         "subculture_indicators": {
             "type": "array", "maxItems": 3,
             "items": {
