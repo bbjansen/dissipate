@@ -213,6 +213,38 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
 
         results["high_mi_pairs"] = len(high_mi_pairs)
 
+        # Hashtag entropy per account
+        try:
+            hashtag_rows = await conn.fetch("""
+                SELECT platform_author_id,
+                       ARRAY_AGG(h) as hashtags
+                FROM observations,
+                     LATERAL unnest(hashtags) AS h
+                WHERE observed_at > NOW() - INTERVAL '7 days'
+                  AND deleted_at IS NULL
+                  AND hashtags IS NOT NULL
+                GROUP BY platform_author_id
+                HAVING COUNT(*) >= 3
+            """)
+
+            from .information_theory import hashtag_entropy as compute_hashtag_entropy
+            hashtag_updated = 0
+            for row in hashtag_rows:
+                tags = [t for t in (row["hashtags"] or []) if t]
+                ent = compute_hashtag_entropy(tags)
+                try:
+                    await conn.execute("""
+                        UPDATE accounts SET hashtag_entropy = $2
+                        WHERE platform_author_id = $1
+                    """, row["platform_author_id"], round(ent, 6))
+                    hashtag_updated += 1
+                except Exception:
+                    break  # column might not exist
+
+            results["hashtag_entropy_updated"] = hashtag_updated
+        except Exception as exc:
+            log.warning("hashtag_entropy_failed", error=str(exc))
+
         # Store snapshot
         snapshot = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
