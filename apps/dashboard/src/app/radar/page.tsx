@@ -5,18 +5,6 @@ import { ConnectXButton } from '@/shared/components/ConnectXButton';
 import { apiClient } from '@/shared/api/api.client';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-const Bot = ({ className = '' }: { className?: string }) => (
-  <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M16 3v1.5m0 15V21m-8-9h8m-8 0a4 4 0 01-4-4V7.5a4 4 0 014-4h8a4 4 0 014 4V8a4 4 0 01-4 4m-8 0v4a4 4 0 004 4h0a4 4 0 004-4v-4" /></svg>
-);
-const Target = ({ className = '' }: { className?: string }) => (
-  <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg>
-);
-const Shuffle = ({ className = '' }: { className?: string }) => (
-  <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" /></svg>
-);
-const Radio = ({ className = '' }: { className?: string }) => (
-  <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9.348 14.652a3.75 3.75 0 010-5.304m5.304 0a3.75 3.75 0 010 5.304m-7.425 2.121a6.75 6.75 0 010-9.546m9.546 0a6.75 6.75 0 010 9.546M5.106 18.894c-3.808-3.808-3.808-9.98 0-13.788m13.788 0c3.808 3.808 3.808 9.98 0 13.788M12 12h.008v.008H12V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
-);
 import { RadarPageInner } from '@/features/radar/radar.page';
 
 interface PersonalStats {
@@ -165,10 +153,10 @@ function ConnectLanding() {
           {/* What we detect */}
           <div className="mt-8 grid grid-cols-4 gap-3 max-w-lg mx-auto">
             {[
-              { label: 'Bot Swarms', icon: <Bot className="h-5 w-5" />, color: 'text-red-400 bg-red-500/10 border-red-500/20' },
-              { label: 'Campaigns', icon: <Target className="h-5 w-5" />, color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
-              { label: 'Network Shifts', icon: <Shuffle className="h-5 w-5" />, color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
-              { label: 'Narrative Ops', icon: <Radio className="h-5 w-5" />, color: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
+              { label: 'Bot Swarms', icon: <span className="text-lg">🤖</span>, color: 'text-red-400 bg-red-500/10 border-red-500/20' },
+              { label: 'Campaigns', icon: <span className="text-lg">🎯</span>, color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
+              { label: 'Network Shifts', icon: <span className="text-lg">🔀</span>, color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
+              { label: 'Narrative Ops', icon: <span className="text-lg">📡</span>, color: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
             ].map((d) => (
               <div key={d.label} className={`rounded-lg border p-3 flex flex-col items-center ${d.color}`}>
                 {d.icon}
