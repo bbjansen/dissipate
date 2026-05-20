@@ -144,6 +144,54 @@ export class GraphRepository {
   }
 
   /**
+   * Get globally flagged accounts regardless of any user's graph.
+   * Returns the top N most dangerous accounts from the accounts table,
+   * ordered by their highest score. Used for Tier 1 overlay protection
+   * and as a supplement when a user's graph is empty.
+   */
+  async getGlobalThreats(limit: number): Promise<Array<{
+    target_author_id: string;
+    screen_name: string | null;
+    automation_score: number | null;
+    coordination_score: number | null;
+    campaign_ids: string[];
+    discovered_at: Date;
+  }>> {
+    /* eslint-disable @typescript-eslint/no-explicit-any */
+    const result = await this.db.execute(sql`
+      SELECT
+        a.platform_author_id AS target_author_id,
+        (SELECT ug.target_screen_name
+         FROM user_graph ug
+         WHERE ug.target_author_id = a.platform_author_id
+           AND ug.target_screen_name IS NOT NULL
+         LIMIT 1) AS screen_name,
+        a.automation_score,
+        a.coordination_score,
+        COALESCE(
+          (SELECT array_agg(DISTINCT cm.campaign_id)
+           FROM campaign_members cm
+           WHERE cm.platform_author_id = a.platform_author_id),
+          ARRAY[]::text[]
+        ) AS campaign_ids,
+        NOW() AS discovered_at
+      FROM accounts a
+      WHERE (a.automation_score > 0.7 OR a.coordination_score > 0.7)
+      ORDER BY GREATEST(COALESCE(a.automation_score, 0), COALESCE(a.coordination_score, 0)) DESC
+      LIMIT ${limit}
+    `);
+
+    return (result.rows ?? []).map((row: any) => ({
+      target_author_id: row.target_author_id,
+      screen_name: row.screen_name,
+      automation_score: row.automation_score ? Number(row.automation_score) : null,
+      coordination_score: row.coordination_score ? Number(row.coordination_score) : null,
+      campaign_ids: row.campaign_ids ?? [],
+      discovered_at: new Date(row.discovered_at),
+    }));
+  }
+
+  /**
    * Upsert an interaction edge into user_graph.
    * Called from POST /v1/shield/interactions (extension reports).
    */

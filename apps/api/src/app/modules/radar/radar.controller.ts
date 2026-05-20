@@ -33,8 +33,44 @@ import type {
 import type {
   NetworkSummaryResponse,
   ThreatsEnvelope,
+  ExtensionFlaggedAccount,
   ScanStatusResponse,
 } from './dto/scan-summary.dto';
+
+/**
+ * Convert a raw flagged-account row into the envelope shape consumed by the extension.
+ */
+function toExtensionFlaggedAccount(f: {
+  screen_name: string | null;
+  target_author_id: string;
+  automation_score: number | null;
+  coordination_score: number | null;
+  campaign_ids: string[];
+  discovered_at: Date;
+}): ExtensionFlaggedAccount {
+  const autoScore = f.automation_score ?? 0;
+  const coordScore = f.coordination_score ?? 0;
+  const maxScore = Math.max(autoScore, coordScore);
+  const severity: ExtensionFlaggedAccount['severity'] =
+    maxScore >= 0.95 ? 'critical' :
+    maxScore >= 0.8  ? 'high' :
+    maxScore >= 0.6  ? 'medium' :
+                       'low';
+
+  const reasons: string[] = [];
+  if (autoScore > 0.7) reasons.push(`automation ${(autoScore * 100).toFixed(0)}%`);
+  if (coordScore > 0.7) reasons.push(`coordination ${(coordScore * 100).toFixed(0)}%`);
+
+  return {
+    handle: f.screen_name ?? f.target_author_id,
+    severity,
+    automation_score: autoScore,
+    coordination_score: coordScore,
+    campaign_ids: f.campaign_ids,
+    flagged_at: f.discovered_at.toISOString(),
+    reason_summary: reasons.join(', ') || 'Flagged by analysis pipeline',
+  };
+}
 
 @Controller('v1/radar')
 export class RadarController {
@@ -125,41 +161,50 @@ export class RadarController {
 
   /**
    * GET /v1/radar/threats
-   * Get flagged accounts in the user's graph (quarantine list).
+   * Get flagged accounts — merges the user's personal graph with global top threats.
    * Returns { accounts: FlaggedAccount[] } matching the extension's expected format.
+   * Deduplicates by target_author_id so personal entries take priority.
    */
   @Get('threats')
   async getThreats(
     @Req() req: any,
   ): Promise<ThreatsEnvelope> {
     const userId = req.user.sub ?? req.user.id;
-    const flagged = await this.graphRepo.getFlaggedAccounts(userId);
 
+    const [personal, global] = await Promise.all([
+      this.graphRepo.getFlaggedAccounts(userId),
+      this.graphRepo.getGlobalThreats(200),
+    ]);
+
+    // Personal entries take priority — index by author ID
+    const seen = new Set<string>();
+    const merged: ExtensionFlaggedAccount[] = [];
+
+    for (const f of personal) {
+      seen.add(f.target_author_id);
+      merged.push(toExtensionFlaggedAccount(f));
+    }
+
+    for (const f of global) {
+      if (seen.has(f.target_author_id)) continue;
+      seen.add(f.target_author_id);
+      merged.push(toExtensionFlaggedAccount(f));
+    }
+
+    return { accounts: merged };
+  }
+
+  /**
+   * GET /v1/radar/threats/global
+   * Public endpoint — returns top 50 globally flagged accounts without authentication.
+   * Enables Tier 1 users (no JWT) to get basic overlay protection.
+   */
+  @Public()
+  @Get('threats/global')
+  async getGlobalThreats(): Promise<ThreatsEnvelope> {
+    const global = await this.graphRepo.getGlobalThreats(50);
     return {
-      accounts: flagged.map((f) => {
-        const autoScore = f.automation_score ?? 0;
-        const coordScore = f.coordination_score ?? 0;
-        const maxScore = Math.max(autoScore, coordScore);
-        const severity =
-          maxScore >= 0.95 ? 'critical' as const :
-          maxScore >= 0.8  ? 'high' as const :
-          maxScore >= 0.6  ? 'medium' as const :
-                             'low' as const;
-
-        const reasons: string[] = [];
-        if (autoScore > 0.7) reasons.push(`automation ${(autoScore * 100).toFixed(0)}%`);
-        if (coordScore > 0.7) reasons.push(`coordination ${(coordScore * 100).toFixed(0)}%`);
-
-        return {
-          handle: f.screen_name ?? f.target_author_id,
-          severity,
-          automation_score: autoScore,
-          coordination_score: coordScore,
-          campaign_ids: f.campaign_ids,
-          flagged_at: f.discovered_at.toISOString(),
-          reason_summary: reasons.join(', ') || 'Flagged by analysis pipeline',
-        };
-      }),
+      accounts: global.map(toExtensionFlaggedAccount),
     };
   }
 

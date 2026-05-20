@@ -64,25 +64,15 @@ function toCompactEntry(account: FlaggedAccount): FlaggedAccountCacheEntry {
 
 /**
  * Fetch the flagged accounts list from the API and update the cache.
- * The API returns lowercased screen names (handles) so the extension
- * can match directly against handles visible in the DOM.
  *
- * Dependency: GET /v1/radar/threats must join user_graph
- * with accounts to return handles instead of rest_id hashes.
+ * - Authenticated (has JWT): calls /v1/radar/threats (personal + global, top 200)
+ * - Unauthenticated (no JWT): calls /v1/radar/threats/global (global only, top 50)
+ *
+ * This ensures the overlay always has data regardless of auth state,
+ * so Tier 1 users get basic protection without a graph sync.
  */
 async function syncFromApi(): Promise<void> {
   const configManager = new ConfigManager();
-  const jwtToken = await configManager.getJwtToken();
-  if (!jwtToken) {
-    console.log(LOG_PREFIX, 'No JWT — skipping cache sync');
-    return;
-  }
-
-  const tier = await configManager.getTier();
-  if (tier < 2) {
-    console.log(LOG_PREFIX, 'Tier', tier, '— skipping cache sync');
-    return;
-  }
 
   const shieldEnabled = await configManager.getShieldEnabled();
   if (!shieldEnabled) {
@@ -91,20 +81,29 @@ async function syncFromApi(): Promise<void> {
   }
 
   const apiBaseUrl = await configManager.getApiBaseUrl();
-  const url = `${apiBaseUrl}/v1/radar/threats`;
+  const jwtToken = await configManager.getJwtToken();
+
+  // Choose endpoint based on auth state
+  const url = jwtToken
+    ? `${apiBaseUrl}/v1/radar/threats`
+    : `${apiBaseUrl}/v1/radar/threats/global`;
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (jwtToken) {
+    headers['Authorization'] = `Bearer ${jwtToken}`;
+  }
 
   try {
     console.log(LOG_PREFIX, 'Syncing flagged accounts from', url);
-    const response = await fetch(url, {
-      headers: {
-        'Authorization': `Bearer ${jwtToken}`,
-        'Content-Type': 'application/json',
-      },
-    });
+    const response = await fetch(url, { headers });
 
     if (response.status === 401) {
-      console.warn(LOG_PREFIX, 'JWT expired or invalid — clearing token');
+      console.warn(LOG_PREFIX, 'JWT expired or invalid — clearing token, falling back to global');
       await configManager.clearJwtToken();
+      // Retry immediately with the global (public) endpoint
+      await syncFromApi();
       return;
     }
 
