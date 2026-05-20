@@ -14,8 +14,11 @@ import { ApiKeyGuard } from '../collector-auth/guards/api-key.guard';
 import { GraphSyncDispatcher } from './graph-sync.dispatcher';
 import { GraphSyncIngestion } from './graph-sync.ingestion';
 import { GraphRepository } from './graph.repository';
+import { ShieldAuditRepository } from './shield-audit.repository';
 import { RequestGraphSyncDto } from './dto/request-graph-sync.dto';
 import { GraphSyncResultPayloadDto } from './dto/graph-sync-result.dto';
+import { BatchShieldAuditDto } from './dto/shield-audit.dto';
+import type { AccountScoresResponse } from './dto/shield-audit.dto';
 import type {
   GraphSummaryResponse,
   FlaggedAccountResponse,
@@ -28,6 +31,7 @@ export class ShieldController {
     private readonly dispatcher: GraphSyncDispatcher,
     private readonly ingestion: GraphSyncIngestion,
     private readonly graphRepo: GraphRepository,
+    private readonly auditRepo: ShieldAuditRepository,
   ) {}
 
   /**
@@ -122,5 +126,35 @@ export class ShieldController {
     @Headers('x-api-key') _apiKey: string,
   ): Promise<{ inserted: number; flagged: number }> {
     return this.ingestion.ingest(dto);
+  }
+
+  /**
+   * GET /v1/shield/account-scores?since=ISO8601&cursor=xxx
+   * Pull enriched account scores since the given timestamp.
+   * Requires JWT auth and tier 2+.
+   */
+  @Get('account-scores')
+  async getAccountScores(
+    @Req() req: any,
+  ): Promise<AccountScoresResponse> {
+    const since = (req.query.since as string) ?? new Date(0).toISOString();
+    const cursor = (req.query.cursor as string) ?? null;
+    return this.auditRepo.getScoresSince(since, cursor);
+  }
+
+  /**
+   * POST /v1/shield/audit
+   * Batch upload pseudonymized audit events from the extension.
+   * Requires JWT auth and tier 2+.
+   */
+  @Post('audit')
+  @HttpCode(HttpStatus.CREATED)
+  async submitAuditEvents(
+    @Body() dto: BatchShieldAuditDto,
+    @Req() req: any,
+  ): Promise<{ inserted: number }> {
+    const userId = req.user.sub ?? req.user.id;
+    const inserted = await this.auditRepo.insertAuditEvents(userId, dto.events);
+    return { inserted };
   }
 }
