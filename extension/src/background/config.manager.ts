@@ -11,6 +11,8 @@ const KEY_DEBUG = 'dissipate_debug';
 const KEY_JWT_TOKEN = 'dissipate_jwt_token';
 const KEY_WS_GATEWAY_URL = 'dissipate_ws_gateway_url';
 const KEY_SHIELD_ENABLED = 'dissipate_shield_enabled';
+const KEY_SHIELD_OVERLAY_ENABLED = 'dissipate_shield_overlay_enabled';
+const KEY_SHIELD_OVERLAY_MIN_SEVERITY = 'dissipate_shield_overlay_min_severity';
 
 // Default dev API base URL — override via setApiBaseUrl() in the popup
 const DEFAULT_API_BASE_URL = 'http://localhost:3000';
@@ -146,6 +148,41 @@ export class ConfigManager {
   async setShieldEnabled(enabled: boolean): Promise<void> {
     return new Promise((resolve) => {
       chrome.storage.local.set({ [KEY_SHIELD_ENABLED]: enabled }, resolve);
+    });
+  }
+
+  async getOverlayEnabled(): Promise<boolean> {
+    return new Promise((resolve) => {
+      chrome.storage.local.get([KEY_SHIELD_OVERLAY_ENABLED], (result) => {
+        // Overlay is enabled by default
+        resolve(result[KEY_SHIELD_OVERLAY_ENABLED] !== false);
+      });
+    });
+  }
+
+  async setOverlayEnabled(enabled: boolean): Promise<void> {
+    return new Promise((resolve) => {
+      chrome.storage.local.set({ [KEY_SHIELD_OVERLAY_ENABLED]: enabled }, resolve);
+    });
+  }
+
+  async getOverlayMinSeverity(): Promise<string> {
+    return new Promise((resolve) => {
+      chrome.storage.local.get([KEY_SHIELD_OVERLAY_MIN_SEVERITY], (result) => {
+        const stored = result[KEY_SHIELD_OVERLAY_MIN_SEVERITY];
+        const valid = ['low', 'medium', 'high', 'critical'];
+        resolve(valid.includes(stored as string) ? (stored as string) : 'low');
+      });
+    });
+  }
+
+  async setOverlayMinSeverity(severity: string): Promise<void> {
+    const valid = ['low', 'medium', 'high', 'critical'];
+    if (!valid.includes(severity)) {
+      return Promise.reject(new Error(`Invalid severity: ${severity}. Must be low, medium, high, or critical.`));
+    }
+    return new Promise((resolve) => {
+      chrome.storage.local.set({ [KEY_SHIELD_OVERLAY_MIN_SEVERITY]: severity }, resolve);
     });
   }
 }

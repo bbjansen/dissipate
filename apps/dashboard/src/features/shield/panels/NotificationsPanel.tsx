@@ -12,6 +12,8 @@ interface Settings {
     new_campaign?: boolean;
     severity_threshold?: number;
   };
+  overlayEnabled: boolean;
+  overlayMinSeverity: string;
 }
 
 const ALERT_TYPES = [
@@ -49,6 +51,8 @@ export function NotificationsPanel() {
   const updateMutation = useShieldMutation('updateSettings');
 
   const notifications = settings?.notifications ?? {};
+  const overlayEnabled = settings?.overlayEnabled ?? true;
+  const overlayMinSeverity = settings?.overlayMinSeverity ?? 'low';
 
   function toggle(key: string) {
     const updated = { ...notifications, [key]: !notifications[key as keyof typeof notifications] };
@@ -57,6 +61,14 @@ export function NotificationsPanel() {
 
   function setThreshold(value: number) {
     updateMutation.mutate({ notifications: { ...notifications, severity_threshold: value } });
+  }
+
+  function toggleOverlay() {
+    updateMutation.mutate({ overlayEnabled: !overlayEnabled });
+  }
+
+  function setOverlaySeverity(value: string) {
+    updateMutation.mutate({ overlayMinSeverity: value });
   }
 
   if (isLoading) {
@@ -83,6 +95,55 @@ export function NotificationsPanel() {
 
   return (
     <div className="h-full overflow-y-auto p-4 space-y-4">
+      {/* Overlay settings */}
+      <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Risk Overlay</span>
+
+      <div className="space-y-2">
+        <button
+          type="button"
+          onClick={toggleOverlay}
+          className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-all duration-200 ${
+            overlayEnabled
+              ? 'border-[var(--accent-primary)]/30 bg-[var(--accent-primary)]/[0.03]'
+              : 'border-[var(--border-primary)] bg-[var(--bg-card)] opacity-60'
+          }`}
+        >
+          <span className="shrink-0">
+            <svg className="h-4 w-4 text-[var(--accent-primary)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+            </svg>
+          </span>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold text-[var(--text-primary)]">Show risk indicators on X.com</p>
+            <p className="text-[10px] text-[var(--text-muted)] truncate">Highlight flagged accounts with colored rings and badges</p>
+          </div>
+          <div className={`h-5 w-9 rounded-full transition-colors duration-200 flex items-center px-0.5 shrink-0 ${
+            overlayEnabled ? 'bg-[var(--accent-primary)]' : 'bg-[var(--bg-subtle)]'
+          }`}>
+            <div className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+              overlayEnabled ? 'translate-x-4' : 'translate-x-0'
+            }`} />
+          </div>
+        </button>
+
+        {overlayEnabled && (
+          <div className="flex items-center gap-2 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-card)] px-3 py-2.5">
+            <span className="text-[10px] text-[var(--text-muted)] shrink-0">Min severity</span>
+            <select
+              value={overlayMinSeverity}
+              onChange={(e) => setOverlaySeverity(e.target.value)}
+              className="flex-1 rounded border border-[var(--border-primary)] bg-[var(--bg-subtle)] px-2 py-1 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent-primary)]"
+            >
+              <option value="low">Low (show all)</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical only</option>
+            </select>
+          </div>
+        )}
+      </div>
+
       <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Alert Types</span>
 
       <div className="space-y-2">

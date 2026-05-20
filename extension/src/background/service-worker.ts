@@ -1311,6 +1311,8 @@ async function handleRpc(
 
       case 'getSettings': {
         const tier = await configManager.getTier();
+        const overlayEnabled = await configManager.getOverlayEnabled();
+        const overlayMinSeverity = await configManager.getOverlayMinSeverity();
         const filtersRaw = await new Promise<Record<string, unknown>>((resolve) => {
           chrome.storage.local.get({ dissipate_filter_rules: [], dissipate_notification_settings: {} }, resolve);
         });
@@ -1319,6 +1321,8 @@ async function handleRpc(
             tier,
             filters: filtersRaw['dissipate_filter_rules'] ?? [],
             notifications: filtersRaw['dissipate_notification_settings'] ?? {},
+            overlayEnabled,
+            overlayMinSeverity,
           },
         };
       }
@@ -1327,6 +1331,12 @@ async function handleRpc(
         const updates: Record<string, unknown> = {};
         if (params.filters !== undefined) updates['dissipate_filter_rules'] = params.filters;
         if (params.notifications !== undefined) updates['dissipate_notification_settings'] = params.notifications;
+        if (params.overlayEnabled !== undefined) {
+          await configManager.setOverlayEnabled(params.overlayEnabled as boolean);
+        }
+        if (params.overlayMinSeverity !== undefined) {
+          await configManager.setOverlayMinSeverity(params.overlayMinSeverity as string);
+        }
         if (Object.keys(updates).length > 0) {
           await new Promise<void>((resolve) => chrome.storage.local.set(updates, resolve));
         }

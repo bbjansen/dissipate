@@ -11,9 +11,23 @@ const SHIELD_ATTR = 'data-dissipate-shield';
 const SHIELD_TOOLTIP_CLASS = '__dissipate_shield_tooltip';
 const SHIELD_BANNER_ID = '__dissipate_shield_banner';
 const SHIELD_BADGE_CLASS = '__dissipate_shield_badge';
+const OVERLAY_ENABLED_KEY = 'dissipate_shield_overlay_enabled';
+const OVERLAY_MIN_SEVERITY_KEY = 'dissipate_shield_overlay_min_severity';
+
+// Severity ordering for threshold comparison
+const SEVERITY_ORDER: Record<ShieldSeverity, number> = {
+  low: 0,
+  medium: 1,
+  high: 2,
+  critical: 3,
+};
 
 // Debounce timer for batch lookups from DOM mutations
 let pendingLookupTimer: ReturnType<typeof setTimeout> | null = null;
+
+// Overlay state
+let overlayEnabled = true;
+let overlayMinSeverity: ShieldSeverity = 'low';
 
 // Cache of already-checked handles to avoid repeated message passing.
 // Maps raw handle -> { flagged, entry } or null (checked but not flagged).
@@ -302,6 +316,7 @@ function getProfilePageHandle(): string | null {
  * and apply visual indicators if so.
  */
 async function processArticle(article: Element): Promise<void> {
+  if (!overlayEnabled) return;
   if (article.hasAttribute(SHIELD_ATTR)) return;
   article.setAttribute(SHIELD_ATTR, 'checked');
 
@@ -310,6 +325,9 @@ async function processArticle(article: Element): Promise<void> {
 
   const entry = await checkHandle(handle);
   if (!entry) return;
+
+  // Check if entry meets the minimum severity threshold
+  if (SEVERITY_ORDER[entry.s] < SEVERITY_ORDER[overlayMinSeverity]) return;
 
   // Find the avatar element within this article
   const avatarEl = article.querySelector('[data-testid="Tweet-User-Avatar"]') as HTMLElement
@@ -325,11 +343,16 @@ async function processArticle(article: Element): Promise<void> {
  * and inject a warning banner if so.
  */
 async function processProfilePage(): Promise<void> {
+  if (!overlayEnabled) return;
+
   const handle = getProfilePageHandle();
   if (!handle) return;
 
   const entry = await checkHandle(handle);
   if (!entry) return;
+
+  // Check if entry meets the minimum severity threshold
+  if (SEVERITY_ORDER[entry.s] < SEVERITY_ORDER[overlayMinSeverity]) return;
 
   injectProfileBanner(entry);
 }
@@ -345,6 +368,26 @@ function scanVisibleArticles(): void {
   }
 }
 
+/**
+ * Remove all existing shield overlay decorations from the DOM.
+ * Called when the overlay is toggled off or when settings change.
+ */
+function removeAllOverlays(): void {
+  // Remove shield attributes so articles can be re-processed later
+  document.querySelectorAll(`[${SHIELD_ATTR}]`).forEach((el) => {
+    el.removeAttribute(SHIELD_ATTR);
+    // Remove badges
+    el.querySelectorAll(`.${SHIELD_BADGE_CLASS}`).forEach((b) => b.remove());
+    // Remove tooltip listeners are bound to elements, so we
+    // remove the tooltips themselves (listeners will no-op after removal)
+    el.querySelectorAll(`.${SHIELD_TOOLTIP_CLASS}`).forEach((t) => t.remove());
+  });
+  // Remove profile banner
+  document.getElementById(SHIELD_BANNER_ID)?.remove();
+  // Clear local check cache so re-scans pick up fresh data
+  localCheckCache.clear();
+}
+
 // ── MutationObserver ───────────────────────────────────────────────────────
 
 let shieldObserver: MutationObserver | null = null;
@@ -354,6 +397,8 @@ let shieldObserver: MutationObserver | null = null;
  * Uses the same MutationObserver pattern as observation.collector.ts.
  */
 function startObserver(): void {
+  if (!overlayEnabled) return;
+
   const feedSelector = 'div[data-testid="primaryColumn"] section[role="region"]';
   const feedEl = document.querySelector(feedSelector);
 
@@ -364,6 +409,7 @@ function startObserver(): void {
   }
 
   shieldObserver = new MutationObserver((mutations) => {
+    if (!overlayEnabled) return;
     let hasNewArticles = false;
     for (const mutation of mutations) {
       for (const node of mutation.addedNodes) {
@@ -391,6 +437,21 @@ function startObserver(): void {
 
   // Initial scan of already-visible articles
   scanVisibleArticles();
+}
+
+/**
+ * Stop the MutationObserver and clean up.
+ */
+function stopObserver(): void {
+  if (shieldObserver) {
+    shieldObserver.disconnect();
+    shieldObserver = null;
+    console.log(LOG_PREFIX, 'MutationObserver stopped');
+  }
+  if (pendingLookupTimer) {
+    clearTimeout(pendingLookupTimer);
+    pendingLookupTimer = null;
+  }
 }
 
 /**
@@ -436,27 +497,53 @@ function onNavigate(): void {
 // ── Cache invalidation listener ────────────────────────────────────────────
 
 /**
- * Listen for cache updates from the service worker.
+ * Listen for cache updates and settings changes from the service worker.
  * When the flagged accounts cache is refreshed, clear the local check cache
- * and re-scan visible articles.
+ * and re-scan visible articles. When overlay settings change, toggle the
+ * observer on/off or re-scan with new threshold.
  */
-function watchCacheUpdates(): void {
+function watchCacheAndSettingsUpdates(): void {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
+
+    // Cache refresh — re-scan visible articles
     if (changes['dissipate_flagged_accounts']) {
       console.log(LOG_PREFIX, 'Flagged accounts cache updated — re-scanning');
-      localCheckCache.clear();
-      // Remove old shield attributes so articles get re-checked
-      document.querySelectorAll(`[${SHIELD_ATTR}]`).forEach((el) => {
-        el.removeAttribute(SHIELD_ATTR);
-        // Remove badges
-        el.querySelectorAll(`.${SHIELD_BADGE_CLASS}`).forEach((b) => b.remove());
-      });
-      // Remove profile banner
-      document.getElementById(SHIELD_BANNER_ID)?.remove();
-      // Re-scan
-      scanVisibleArticles();
-      processProfilePage();
+      removeAllOverlays();
+      if (overlayEnabled) {
+        scanVisibleArticles();
+        processProfilePage();
+      }
+    }
+
+    // Overlay toggle
+    if (changes[OVERLAY_ENABLED_KEY]) {
+      const newValue = changes[OVERLAY_ENABLED_KEY].newValue;
+      overlayEnabled = newValue !== false;
+      console.log(LOG_PREFIX, 'Overlay', overlayEnabled ? 'enabled' : 'disabled');
+
+      if (!overlayEnabled) {
+        stopObserver();
+        removeAllOverlays();
+      } else {
+        startObserver();
+        processProfilePage();
+      }
+    }
+
+    // Severity threshold change — re-scan with new threshold
+    if (changes[OVERLAY_MIN_SEVERITY_KEY]) {
+      const newValue = changes[OVERLAY_MIN_SEVERITY_KEY].newValue as ShieldSeverity;
+      const valid: ShieldSeverity[] = ['low', 'medium', 'high', 'critical'];
+      overlayMinSeverity = valid.includes(newValue) ? newValue : 'low';
+      console.log(LOG_PREFIX, 'Min severity set to', overlayMinSeverity);
+
+      // Re-scan: remove existing overlays and re-apply with new threshold
+      removeAllOverlays();
+      if (overlayEnabled) {
+        scanVisibleArticles();
+        processProfilePage();
+      }
     }
   });
 }
@@ -464,13 +551,39 @@ function watchCacheUpdates(): void {
 // ── Public API ─────────────────────────────────────────────────────────────
 
 /**
+ * Load overlay settings from chrome.storage.local.
+ * Returns a promise that resolves when settings are loaded.
+ */
+function loadOverlaySettings(): Promise<void> {
+  return new Promise((resolve) => {
+    chrome.storage.local.get(
+      { [OVERLAY_ENABLED_KEY]: true, [OVERLAY_MIN_SEVERITY_KEY]: 'low' },
+      (result) => {
+        overlayEnabled = result[OVERLAY_ENABLED_KEY] !== false;
+        const severity = result[OVERLAY_MIN_SEVERITY_KEY] as ShieldSeverity;
+        const valid: ShieldSeverity[] = ['low', 'medium', 'high', 'critical'];
+        overlayMinSeverity = valid.includes(severity) ? severity : 'low';
+        resolve();
+      },
+    );
+  });
+}
+
+/**
  * Initialize the Shield overlay system.
  * Call from bootstrap.ts after the page has started loading.
  */
 export function initShieldOverlay(): void {
   console.log(LOG_PREFIX, 'Initializing');
-  startObserver();
-  watchNavigation();
-  watchCacheUpdates();
-  processProfilePage();
+
+  // Load settings first, then start if enabled
+  loadOverlaySettings().then(() => {
+    console.log(LOG_PREFIX, 'Settings loaded: enabled =', overlayEnabled, ', minSeverity =', overlayMinSeverity);
+    if (overlayEnabled) {
+      startObserver();
+      processProfilePage();
+    }
+    watchNavigation();
+    watchCacheAndSettingsUpdates();
+  });
 }
