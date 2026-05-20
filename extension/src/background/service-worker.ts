@@ -750,6 +750,46 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
       return { handled: true };
     }
 
+    case 'SHIELD_REPORT_INTERACTION': {
+      const report = message.payload as {
+        platform: string;
+        target_author_id_hash: string;
+        target_post_id_hash: string;
+        interaction_type: string;
+        observed_at: string;
+      };
+
+      // Fire-and-forget: upload to API in the background
+      (async () => {
+        try {
+          const configManager = new ConfigManager();
+          const jwtToken = await configManager.getJwtToken();
+          if (!jwtToken) return;
+
+          const tier = await configManager.getTier();
+          if (tier < 2) return;
+
+          const apiBaseUrl = await configManager.getApiBaseUrl();
+          const response = await fetch(`${apiBaseUrl}/v1/shield/interactions`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${jwtToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(report),
+          });
+
+          if (!response.ok) {
+            console.warn('[Shield Interaction] API error:', response.status);
+          }
+        } catch (err) {
+          console.warn('[Shield Interaction] Upload failed:', err);
+        }
+      })();
+
+      return { handled: true };
+    }
+
     default:
       return { handled: false, error: `Unknown message type: ${message.type}` };
   }
