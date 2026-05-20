@@ -24,7 +24,6 @@ export async function enforceSchema(
   options: EnforceOptions
 ): Promise<EnforceResult> {
   const augmentedMessages = injectSchemaPrompt(messages, schema);
-  const messagesWithPrefill = addAssistantPrefill(augmentedMessages);
 
   let lastError = "";
   let lastRaw: LLMResult | undefined;
@@ -32,8 +31,8 @@ export async function enforceSchema(
   for (let attempt = 1; attempt <= options.maxRetries + 1; attempt++) {
     const callMessages =
       attempt === 1
-        ? messagesWithPrefill
-        : addRetryFeedback(messagesWithPrefill, lastError);
+        ? augmentedMessages
+        : addRetryFeedback(augmentedMessages, lastError);
 
     const result = await pool.complete(options.tier, callMessages, {
       maxTokens: options.maxTokens,
@@ -43,8 +42,7 @@ export async function enforceSchema(
 
     lastRaw = result;
 
-    // Reconstruct full JSON since we prefilled with "{"
-    const fullText = "{" + result.text;
+    const fullText = result.text.trim();
 
     const validation = validateResponse(fullText, schema);
     if (validation.data) {
@@ -112,15 +110,9 @@ function buildSchemaDescription(schema: JsonSchema): string {
   return lines.join("\n");
 }
 
-function addAssistantPrefill(messages: Message[]): Message[] {
-  return [...messages, { role: "assistant", content: "{" }];
-}
-
 function addRetryFeedback(messages: Message[], error: string): Message[] {
-  // Remove the last assistant prefill, add error feedback, then re-add prefill
-  const withoutPrefill = messages.slice(0, -1);
   return [
-    ...withoutPrefill,
+    ...messages,
     {
       role: "user",
       content: `Your previous response was invalid JSON. Error: ${error}\n\nPlease try again. Output ONLY a valid JSON object matching the schema.`,
