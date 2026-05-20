@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useQueryClient } from '@tanstack/react-query'
 import { SocketContext } from '@/shared/providers/SocketProvider'
 import { useOverviewStats } from '@/features/home/hooks/useStats'
-// LayoutProfileSwitcher moved to DockviewWorkspace toolbar per page
+import { useAuthStore } from '@/shared/stores/auth.store'
 
 const ROUTE_NAMES: Record<string, string> = {
   '/': 'Overview',
@@ -38,6 +38,8 @@ export function BottomBar() {
   const { status } = useContext(SocketContext)
   const { data: stats } = useOverviewStats()
   const queryClient = useQueryClient()
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const user = useAuthStore((s) => s.user)
 
   const [lastRefreshLabel, setLastRefreshLabel] = useState('--')
 
@@ -74,9 +76,17 @@ export function BottomBar() {
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-40 h-7 border-t border-[var(--border-primary)] backdrop-blur-sm px-4 flex items-center justify-between text-[10px] text-[var(--text-muted)]" style={{ backgroundColor: 'color-mix(in srgb, var(--bg-primary) 95%, transparent)' }}>
-      {/* Left: current page + layout profile switcher */}
-      <div className="flex items-center gap-2">
+      {/* Left: current page + user info */}
+      <div className="flex items-center gap-3">
         <span className="font-medium tracking-wide uppercase">{pageName}</span>
+        {isAuthenticated && user && (
+          <>
+            <span className="text-[var(--border-primary)]">|</span>
+            <span className="text-blue-400 font-medium">@{user.x_handle}</span>
+            <span className="tabular-nums">Tier {user.collector_tier || '—'}</span>
+            <span className="text-[var(--accent-primary)] tabular-nums">{user.token_balance} tokens</span>
+          </>
+        )}
       </div>
 
       {/* Center: last refresh */}
