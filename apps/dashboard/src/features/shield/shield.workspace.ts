@@ -221,4 +221,8 @@ function buildMinimal(api: DockviewApi) {
   });
 }
 
-export const guestPanels = ['shield-status', 'shield-health', 'shield-threats'];
+export const guestPanels = [
+  'shield-status', 'shield-health', 'shield-insights',
+  'shield-threats', 'shield-accounts', 'shield-narratives',
+  'shield-timeline', 'shield-platforms',
+];
