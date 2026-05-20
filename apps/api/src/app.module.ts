@@ -22,6 +22,7 @@ import { LayoutProfilesModule } from './app/modules/layout-profiles/layout-profi
 import { ConfigStoreModule } from './app/modules/config/config-store.module';
 import { InvestigationsModule } from './app/modules/investigations/investigations.module';
 import { XAuthModule } from './app/modules/x-auth/x-auth.module';
+import { TweetSyncModule } from './app/modules/tweet-sync/tweet-sync.module';
 import { JwtAuthGuard } from '../../../libs/common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../libs/common/guards/roles.guard';
 
@@ -45,6 +46,7 @@ import { RolesGuard } from '../../../libs/common/guards/roles.guard';
     NetworkModule,
     AuthModule,
     XAuthModule,
+    TweetSyncModule,
     DashboardModule,
     EntitiesModule,
     AuditModule,
