@@ -150,15 +150,10 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
   return true; // Keep message channel open for async handlers
 });
 
-// Broadcast a message to all dashboard tabs via their content script bridge
+// Signal tier changes via chrome.storage — content scripts on dashboard pages
+// listen for storage changes and forward to the page via postMessage.
 function broadcastToDashboard(message: Record<string, unknown>): void {
-  chrome.tabs.query({}, (tabs) => {
-    for (const tab of tabs) {
-      if (tab.id && tab.url && (tab.url.includes('localhost') || tab.url.includes('dissipate.io'))) {
-        chrome.tabs.sendMessage(tab.id, { type: 'BROADCAST', payload: message }).catch(() => {});
-      }
-    }
-  });
+  chrome.storage.local.set({ dissipate_broadcast: { ...message, ts: Date.now() } });
 }
 
 const EXTENSION_VERSION = '0.1.0';

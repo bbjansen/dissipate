@@ -3,7 +3,7 @@
 // Generic RPC bridge: forwards dissipate:rpc messages from the dashboard
 // to the extension service worker and relays responses back.
 // Also handles legacy dissipate:ping for backward compat.
-// Receives broadcast messages from the service worker and forwards to the page.
+// Listens for chrome.storage changes to push updates to the dashboard page.
 
 window.addEventListener('message', (event: MessageEvent) => {
   if (event.source !== window) return;
@@ -38,10 +38,11 @@ window.addEventListener('message', (event: MessageEvent) => {
   }
 });
 
-// Listen for broadcasts from the service worker (e.g., tier changes)
-// and forward them to the dashboard page via postMessage
-chrome.runtime.onMessage.addListener((message: { type: string; payload?: unknown }) => {
-  if (message.type === 'BROADCAST' && message.payload) {
-    window.postMessage(message.payload, '*');
+// Listen for broadcast signals via chrome.storage.onChanged
+// The service worker writes to dissipate_broadcast when tier changes etc.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return;
+  if (changes['dissipate_broadcast']?.newValue) {
+    window.postMessage(changes['dissipate_broadcast'].newValue, '*');
   }
 });
