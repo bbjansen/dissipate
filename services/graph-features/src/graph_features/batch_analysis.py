@@ -179,6 +179,40 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
 
         results["drift_alerts"] = len(drift_alerts)
 
+        # Mutual information — detect soft coordination between connected accounts
+        from .information_theory import mutual_information
+
+        # Get pairs of accounts that share edges
+        edge_pairs = await conn.fetch("""
+            SELECT DISTINCT source_platform_author_id as a, target_platform_author_id as b
+            FROM edges
+            WHERE edge_type = 'co_timing'
+              AND created_at > NOW() - INTERVAL '7 days'
+            LIMIT 200
+        """)
+
+        # Build hour lookup from account_rows
+        hours_by_author = {row["platform_author_id"]: row["hours"] or [] for row in account_rows}
+
+        high_mi_pairs = []
+        for pair in edge_pairs:
+            a_hours = hours_by_author.get(pair["a"], [])
+            b_hours = hours_by_author.get(pair["b"], [])
+            if len(a_hours) >= 5 and len(b_hours) >= 5:
+                mi = mutual_information(a_hours, b_hours)
+                if mi > 1.0:  # Significant coordination threshold
+                    high_mi_pairs.append({
+                        "account_a": pair["a"],
+                        "account_b": pair["b"],
+                        "mutual_info": mi,
+                    })
+
+        if high_mi_pairs:
+            log.info("soft_coordination_detected", pairs=len(high_mi_pairs),
+                    max_mi=max(p["mutual_info"] for p in high_mi_pairs))
+
+        results["high_mi_pairs"] = len(high_mi_pairs)
+
         # Store snapshot
         snapshot = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
