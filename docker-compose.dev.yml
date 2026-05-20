@@ -316,6 +316,13 @@ services:
       context: services/claude-proxy
     container_name: dissipate-claude-proxy
     restart: on-failure
+    environment:
+      NODE_OPTIONS: "--no-warnings"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
       - "3456:3456"
     volumes:
@@ -360,7 +367,10 @@ services:
       REDIS_URL: redis://redis-ephemeral:6379
       LLM_ROUTER_URL: http://llm-router:3457
       OPENAI_DIRECT_API_KEY: ${OPENAI_DIRECT_API_KEY:-}
-      LLM_MAX_CONCURRENT: ${LLM_MAX_CONCURRENT:-10}
+      LLM_MAX_CONCURRENT: ${LLM_MAX_CONCURRENT:-2}
+      LLM_MAX_RPM: ${LLM_MAX_RPM:-10}
+      LLM_BATCH_SIZE: ${LLM_BATCH_SIZE:-5}
+      LLM_BATCH_TIMEOUT: ${LLM_BATCH_TIMEOUT:-30}
       PREFETCH_COUNT: "20"
     depends_on:
       postgres:
