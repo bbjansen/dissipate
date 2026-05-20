@@ -174,30 +174,6 @@ export function Sidebar() {
           )
         })}
 
-        {/* Profile — only when authenticated */}
-        {isAuthenticated && (
-          <Link
-            href="/profile"
-            title={collapsed ? 'Profile' : undefined}
-            className={`group relative flex items-center rounded-lg py-2 text-xs transition-all duration-200 ${
-              collapsed ? 'justify-center px-2' : 'gap-3 px-3'
-            } ${
-              pathname === '/profile'
-                ? 'bg-[var(--bg-card)] text-[var(--text-primary)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
-            }`}
-          >
-            {user?.x_avatar_url ? (
-              <img src={user.x_avatar_url} alt="" className="h-4 w-4 rounded-full shrink-0" />
-            ) : (
-              <svg className="h-4 w-4 shrink-0 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-              </svg>
-            )}
-            {!collapsed && <span className="flex-1">Profile</span>}
-          </Link>
-        )}
-
         {/* Shield & Radar */}
         <div className="mt-1 pt-1 border-t border-[var(--border-primary)] space-y-0.5">
           <Link
@@ -245,6 +221,30 @@ export function Sidebar() {
             {!collapsed && <span className="flex-1">Radar</span>}
           </Link>
         </div>
+
+        {/* Profile — only when authenticated */}
+        {isAuthenticated && (
+          <Link
+            href="/profile"
+            title={collapsed ? 'Profile' : undefined}
+            className={`group relative flex items-center rounded-lg py-2 text-xs transition-all duration-200 ${
+              collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+            } ${
+              pathname === '/profile'
+                ? 'bg-[var(--bg-card)] text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
+            }`}
+          >
+            {user?.x_avatar_url ? (
+              <img src={user.x_avatar_url} alt="" className="h-4 w-4 rounded-full shrink-0" />
+            ) : (
+              <svg className="h-4 w-4 shrink-0 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+              </svg>
+            )}
+            {!collapsed && <span className="flex-1">Profile</span>}
+          </Link>
+        )}
 
         {/* Connect with X — only when not authenticated */}
         {!isAuthenticated && !collapsed && (
