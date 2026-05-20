@@ -539,23 +539,54 @@ def _enum_set(field: str) -> set[str]:
         return set(prop["items"]["enum"])
     return set(prop["enum"])
 
-VALID_NARRATIVE_CATEGORIES = _enum_set("narrative_category")
+# Narrative
+VALID_NARRATIVE_DOMAINS    = _enum_set("narrative_domain")
+VALID_NARRATIVE_TOPICS     = _enum_set("narrative_topic")
+# Core
 VALID_EMOTIONAL_VALENCES   = _enum_set("emotional_valence")
 VALID_SENTIMENTS           = _enum_set("cc_sentiment")
 VALID_TONE_LABELS          = _enum_set("tone_labels")
+# Manipulation
 VALID_MANIPULATION_TACTICS = _enum_set("manipulation_tactics")
 VALID_SCAM_INDICATORS      = _enum_set("scam_indicators")
 VALID_URGENCY_LEVELS       = _enum_set("urgency_level")
+# Criminal
+VALID_CRIMINAL_INDICATORS  = _enum_set("criminal_indicators")
+VALID_CRIMINAL_SEVERITY    = _enum_set("criminal_severity")
+VALID_EXPLOITATION_VECTORS = _enum_set("exploitation_vectors")
+# Covert
+VALID_COVERT_COMMUNICATION = _enum_set("covert_communication")
+VALID_COVERT_CONFIDENCE    = _enum_set("covert_confidence")
+# Threat
 VALID_THREAT_LEVELS        = _enum_set("threat_level")
 VALID_HARM_TYPES           = _enum_set("harm_type")
+# Content
+VALID_CONTENT_FORMATS      = _enum_set("content_format")
+VALID_MEDIA_MANIPULATION   = _enum_set("media_manipulation")
+VALID_VIRALITY_INDICATORS  = _enum_set("virality_indicators")
+# Language
 VALID_LANGUAGE_QUALITY     = _enum_set("language_quality")
 VALID_LINGUISTIC_MARKERS   = _enum_set("linguistic_markers")
-VALID_NARRATIVE_SUBS       = _enum_set("narrative_sub")
+# Targeting
 VALID_TARGET_DEMOGRAPHICS  = _enum_set("target_demographic")
 VALID_CALLS_TO_ACTION      = _enum_set("call_to_action")
+VALID_TARGET_VULNERABILITY = _enum_set("target_vulnerability")
+# Actor
 VALID_THREAT_ACTOR_TYPES   = _enum_set("threat_actor_type")
-VALID_SOURCE_CREDIBILITY   = _enum_set("source_credibility")
+VALID_ACTOR_SOPHISTICATION = _enum_set("actor_sophistication")
+VALID_ACTOR_MOTIVATION     = _enum_set("actor_motivation")
+VALID_ACTOR_RESOURCES      = _enum_set("actor_resources")
+# Campaign
+VALID_TEMPORAL_PATTERNS    = _enum_set("temporal_pattern")
+VALID_CAMPAIGN_LIFECYCLE   = _enum_set("campaign_lifecycle")
+VALID_INFLUENCE_MECHANISMS = _enum_set("influence_mechanism")
+# OpSec
+VALID_OPSEC_LEVELS         = _enum_set("opsec_level")
+VALID_EVASION_TACTICS      = _enum_set("evasion_tactics")
+# Coordination
 VALID_COORDINATION_HINTS   = _enum_set("coordination_hints")
+# Credibility
+VALID_SOURCE_CREDIBILITY   = _enum_set("source_credibility")
 VALID_CLAIM_VERIFIABILITY  = _enum_set("claim_verifiability")
 
 # --------------------------------------------------------------------------
@@ -595,6 +626,10 @@ TRIAGE_SYSTEM_MSG = """\
 You are a CIB triage analyst. Classify social media posts to decide if full analysis is needed. Be precise — false positives waste resources.
 
 Guidelines:
+- narrative_domain + narrative_topic: classify the primary narrative domain and specific topic
+- criminal_indicators: flag any signs of criminal activity (trafficking, exploitation, trade, extortion)
+- covert_communication: flag steganography, coded messages, hidden signals
+- content_format: identify the content type (text, image, meme, video, thread, etc.)
 - key_claims: only fact-checkable assertions, empty array if opinion only
 - authenticity_signals: specific inauthenticity patterns, empty if organic
 - coordination_hints: only if clear evidence of coordination"""
@@ -607,28 +642,56 @@ def build_triage_prompt(text: str, language: str) -> str:
 
 
 TRIAGE_FIELDS = {
-    "narrative_category", "manipulation_tactics", "coordination_hints",
-    "key_claims", "authenticity_signals", "language_quality",
+    "narrative_domain", "narrative_topic", "manipulation_tactics",
+    "coordination_hints", "language_quality", "key_claims",
+    "authenticity_signals", "criminal_indicators", "covert_communication",
+    "content_format",
 }
 
 # Default values for non-triage fields (merged into result when triage-only)
 TRIAGE_DEFAULTS = {
+    # Core
     "emotional_valence": "neutral",
     "cc_sentiment": "neutral",
     "tone_labels": ["informational"],
     "cc_who": "", "cc_what": "", "cc_about_whom": "", "cc_citing": "",
+    # Manipulation
     "scam_indicators": ["none"],
     "urgency_level": "none",
+    # Criminal
+    "criminal_severity": "none",
+    "exploitation_vectors": ["none"],
+    # Covert
+    "covert_confidence": "none",
+    # Threat
     "threat_level": "none",
     "harm_type": ["none"],
+    # Content
+    "media_manipulation": ["none"],
+    "virality_indicators": ["none"],
+    # Language
     "linguistic_markers": ["none"],
-    "narrative_sub": "none",
+    # Targeting
     "target_demographic": "general",
     "call_to_action": "none",
+    "target_vulnerability": ["none"],
+    # Actor
     "threat_actor_type": "none",
+    "actor_sophistication": "amateur",
+    "actor_motivation": ["none"],
+    "actor_resources": "individual",
+    # Campaign
+    "temporal_pattern": "none",
+    "campaign_lifecycle": "none",
+    "influence_mechanism": ["none"],
+    # OpSec
+    "opsec_level": "none",
+    "evasion_tactics": ["none"],
+    # Credibility
     "source_credibility": "no_source",
     "claim_verifiability": "not_applicable",
     "extracted_entities": [],
+    # Demographics
     "author_age_range": "unknown",
     "author_gender_signals": "unknown",
     "author_socioeconomic": "unknown",
@@ -636,6 +699,7 @@ TRIAGE_DEFAULTS = {
     "cultural_identity_signals": ["none"],
     "religious_signals": "none",
     "geographic_signals": "unknown",
+    # Subculture
     "subculture_indicators": ["none"],
     "emoji_coded_signals": ["none"],
     "radicalization_stage": "none",
@@ -644,13 +708,19 @@ TRIAGE_DEFAULTS = {
 
 def is_triage_interesting(triage: dict) -> bool:
     """Check if triage results warrant a full paid enrichment pass."""
-    if triage.get("narrative_category", "other") != "other":
+    if triage.get("narrative_domain", "other") != "other":
         return True
     tactics = triage.get("manipulation_tactics", ["none"])
     if tactics != ["none"]:
         return True
     hints = triage.get("coordination_hints", ["none"])
     if hints != ["none"]:
+        return True
+    criminal = triage.get("criminal_indicators", ["none"])
+    if criminal != ["none"]:
+        return True
+    covert = triage.get("covert_communication", ["none"])
+    if covert != ["none"]:
         return True
     if triage.get("key_claims"):
         return True
@@ -668,17 +738,26 @@ def is_triage_interesting(triage: dict) -> bool:
 FULL_SYSTEM_MSG = """\
 You are a senior CIB analyst. Perform deep analysis on flagged social media posts.
 
-Analysis axes: narrative, manipulation, actor profiling, entities, threats, coordination signals.
+Analysis axes: narrative, manipulation, criminal activity, covert communications, content/media, actor profiling, campaign lifecycle, operational security, entities, threats, coordination signals.
 
 Field guidance (schema is enforced automatically):
+- narrative_domain + narrative_topic: hierarchical classification (domain is broad, topic is specific)
 - cc_who: role/identity of speaker, not username. "" if unclear
 - cc_what: core message/action. "" if unclear
 - cc_about_whom: target of discussion. "" if unclear
 - cc_citing: sources/authority cited. "" if none
+- criminal_indicators: trafficking, exploitation, illegal trade, extortion, cult activity, etc.
+- criminal_severity: none < ambient < coded < direct < imminent
+- covert_communication: steganography, coded messages, hidden signals in text/media
+- exploitation_vectors: HOW victims are targeted (grooming, isolation, pressure, etc.)
+- content_format: what kind of content this is (text, meme, video, thread, etc.)
+- media_manipulation: whether media has been altered (deepfake, out of context, AI-generated)
+- actor_sophistication + actor_resources: how professional and well-funded the actor appears
+- temporal_pattern: one-off post vs coordinated burst vs slow drip campaign
+- opsec_level: how carefully the actor hides their identity/intent
 - key_claims: only fact-checkable assertions, empty if opinion only
 - authenticity_signals: specific inauthenticity patterns, empty if organic
 - extracted_entities: up to 8, each with name/type/role
-- coordination_hints: only with clear evidence
 - Use "none" for absent enum values, empty string for absent text, empty array for absent lists"""
 
 
