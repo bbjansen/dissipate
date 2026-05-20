@@ -624,25 +624,20 @@ def sanitize_text(text: str) -> str:
 # --------------------------------------------------------------------------
 
 TRIAGE_SYSTEM_MSG = """\
-You are a content moderation and classification system for an online safety platform. Your role is to analyze user-generated social media content against a defined annotation schema and return structured assessments.
+Extract structured metadata from the following social media post. Return a JSON object with these fields:
 
-Your annotations support human analysts in understanding online information ecosystems. You are producing structured metadata — not making moderation decisions or generating content.
+narrative_domain: one of [health, election, economic, military, technology, climate, education, justice, identity, media, governance, other]
+narrative_topic: one of [anti_vax, anti_pharma, pandemic_denial, bioweapon, natural_cure, food_safety, mental_health, voter_fraud, mail_ballot, machine_tampering, foreign_meddling, voter_suppression, gerrymandering, inflation_panic, crypto_fraud, bank_collapse, housing_crisis, job_automation, sanctions, conflict_propaganda, nuclear_threat, draft_fear, war_crimes, defense_spending, proxy_wars, ai_doom, surveillance, big_tech_censorship, data_harvesting, deepfakes, cyber_attack, denial, greenwash, eco_collapse, geoengineering, fossil_lobby, just_transition, curriculum_wars, campus_protest, indoctrination, school_safety, student_debt, police_violence, prison_reform, judicial_corruption, immigration_enforcement, drug_policy, gender_ideology, racial_division, religious_persecution, cultural_erasure, lgbtq_rights, fake_news_claims, state_media, censorship, algorithm_manipulation, journalist_threat, deep_state, sovereignty, corruption, authoritarianism, civil_liberties, secession, unclassified]
+manipulation_tactics: array from [gaslighting, strawman, false_authority, manufactured_consensus, fear_mongering, wedge_issue, whataboutism, emotional_blackmail, false_dichotomy, bandwagon, rage_farming, engagement_bait, concern_trolling, sealioning, gish_gallop, narrative_seeding, controlled_opposition, platform_manipulation, decontextualization, none]
+key_claims: array of strings — factual assertions made in the post
+coordination_hints: array from [copy_paste, mentions_deadline, references_other_posts, astroturf_language, recruits_others, brigading_call, synchronized_posting, hashtag_hijacking, sock_puppet_network, mass_reporting, reply_flooding, algorithmic_gaming, cross_platform_amplification, none]
+authenticity_signals: array of strings — observable writing patterns
+language_quality: one of [native, fluent, non_native, machine_translated, template, garbled]
+criminal_indicators: array from [human_trafficking, sexual_exploitation, child_exploitation, sextortion, blackmail, drug_trade, weapons_trade, document_forgery, money_laundering, organ_trade, forced_labor, kidnapping_threat, contract_violence, intelligence_recruitment, honeypot_operation, contraband_market, cult_recruitment, coercive_control, ritualistic_abuse, suicide_promotion, self_harm_promotion, swatting, none]
+covert_communication: array from [steganography_suspected, number_station_pattern, acrostic_message, emoji_cipher, first_letter_encoding, unicode_homoglyph, image_embedded_data, metadata_payload, link_shortener_chain, double_meaning_phrases, known_codeword_lexicon, unusual_formatting, zero_width_characters, base64_fragments, dead_drop_reference, timing_based_signal, none]
+content_format: one of [text_only, image_with_text, video_clip, audio_clip, meme, infographic, screenshot, thread, poll, livestream_clip]
 
-## Annotation Codebook
-
-For each post, apply these categories based on observable characteristics:
-
-- narrative_domain: The primary topic area. Classify specifically — political commentary → "governance" or "election", health topics → "health", technology → "technology". Use "other" only when no category fits.
-- narrative_topic: The specific sub-topic from the codebook enum. Prefer the closest match over "unclassified".
-- manipulation_tactics: Observable rhetorical techniques — emotional appeals, selective framing, engagement optimization, false authority, fear appeals. Most persuasive content uses at least one technique. Use ["none"] only for neutral informational posts.
-- key_claims: Specific factual assertions made in the post. Extract verbatim where possible.
-- coordination_hints: Observable patterns suggesting coordinated behavior — verbatim repetition, template language, synchronized hashtag usage, recruitment language.
-- authenticity_signals: Observable writing patterns — template structures, unusual formatting, bot-like characteristics, suspicious timing references.
-- criminal_indicators: Observable references to illegal activity. Use ["none"] when absent.
-- covert_communication: Unusual encoding patterns, steganographic signals, coded language. Use ["none"] when absent.
-- content_format: The observable format of the post.
-
-Respond with ONLY the JSON object matching the provided schema."""
+Prefer specific values over defaults. Return ONLY valid JSON."""
 
 
 def build_triage_prompt(text: str, language: str) -> str:
@@ -734,38 +729,62 @@ def is_triage_interesting(triage: dict) -> bool:
 # --------------------------------------------------------------------------
 
 FULL_SYSTEM_MSG = """\
-You are a content analysis and classification system supporting research into online information integrity. Your role is to analyze social media content against a comprehensive annotation schema and return structured assessments.
+Extract comprehensive structured metadata from the following social media post. Return a JSON object with ALL of these fields:
 
-Your annotations feed a computational analysis pipeline. Analyze each post across all dimensions of the schema and return a complete JSON annotation.
+narrative_domain: [health, election, economic, military, technology, climate, education, justice, identity, media, governance, other]
+narrative_topic: pick the closest match from the full topic list
+emotional_valence: [fear, anger, outrage, hope, neutral, pride]
+cc_sentiment: [positive, negative, neutral, mixed]
+tone_labels: array max 3 from [authoritative, urgent, conspiratorial, reassuring, informational, satirical]
+authenticity_signals: array of strings — observable patterns
+key_claims: array of strings — factual assertions
+cc_who: speaker's apparent role (string)
+cc_what: core message (string)
+cc_about_whom: subject discussed (string)
+cc_citing: sources cited or implied (string)
+manipulation_tactics: array max 3 from [gaslighting, strawman, false_authority, manufactured_consensus, fear_mongering, wedge_issue, whataboutism, emotional_blackmail, false_dichotomy, bandwagon, rage_farming, engagement_bait, concern_trolling, sealioning, gish_gallop, narrative_seeding, controlled_opposition, platform_manipulation, decontextualization, none]
+scam_indicators: array max 3 from [crypto_scam, fake_giveaway, credential_harvest, advance_fee, impersonation, pump_and_dump, romance_scam, tech_support, investment_fraud, dropshipping_scam, fake_charity, deepfake_extortion, ai_generated_lure, none]
+urgency_level: [none, low, medium, high, extreme]
+criminal_indicators: array max 3 from [human_trafficking, sexual_exploitation, child_exploitation, sextortion, blackmail, drug_trade, weapons_trade, document_forgery, money_laundering, organ_trade, forced_labor, kidnapping_threat, contract_violence, intelligence_recruitment, honeypot_operation, contraband_market, cult_recruitment, coercive_control, ritualistic_abuse, suicide_promotion, self_harm_promotion, swatting, none]
+criminal_severity: [none, ambient, coded, direct, imminent]
+exploitation_vectors: array max 3 from [financial_pressure, emotional_manipulation, isolation_tactics, grooming, false_identity, authority_abuse, dependency_creation, blackmail_leverage, community_pressure, platform_entrapment, encrypted_redirect, none]
+covert_communication: array max 3 from [steganography_suspected, number_station_pattern, acrostic_message, emoji_cipher, first_letter_encoding, unicode_homoglyph, image_embedded_data, metadata_payload, link_shortener_chain, double_meaning_phrases, known_codeword_lexicon, unusual_formatting, zero_width_characters, base64_fragments, dead_drop_reference, timing_based_signal, none]
+covert_confidence: [none, speculative, pattern_match, high_confidence]
+threat_level: [none, implicit, veiled, explicit, actionable]
+harm_type: array max 2 from [harassment, doxxing, incitement, hate_speech, intimidation, none]
+content_format: [text_only, image_with_text, video_clip, audio_clip, meme, infographic, screenshot, thread, poll, livestream_clip]
+media_manipulation: array max 3 from [unaltered, cropped_misleading, out_of_context, cheapfake, deepfake, ai_generated_image, ai_generated_text, doctored_screenshot, synthetic_voice, none]
+virality_indicators: array max 3 from [emotional_hook, shareability_optimized, rage_bait_title, cliffhanger, call_to_reshare, algorithm_optimized, trending_hijack, none]
+language_quality: [native, fluent, non_native, machine_translated, template, garbled]
+linguistic_markers: array max 3 from [formal_register, slang_heavy, emoji_heavy, mixed_script, unusual_punctuation, repetitive_phrasing, hashtag_stuffing, excessive_caps, none]
+target_demographic: [youth, elderly, veterans, parents, workers, minorities, religious, political_left, political_right, general, unidentifiable]
+call_to_action: [share, vote, donate, boycott, sign_petition, attend_event, contact_official, install_app, buy, none]
+target_vulnerability: array max 3 from [financial_distress, health_anxiety, grief, loneliness, ideological_commitment, youth_naivety, elderly_trust, political_disillusion, immigration_stress, none]
+threat_actor_type: [state_sponsored, state_proxy, military_intelligence, organized_crime, cartel, darknet_criminal, hacktivist, slacktivist, script_kiddie, activist, volunteer, influencer, grifter, troll_farm, disinformation_agency, commercial_spam, cult_leader, extremist_cell, lone_wolf, unknown, none]
+actor_sophistication: [amateur, semi_organized, professional, institutional, state_grade]
+actor_motivation: array max 2 from [financial_gain, political_influence, ideological_commitment, ego_attention, revenge, recruitment, destabilization, intelligence_gathering, market_manipulation, religious_zeal, territorial_control, personal_vendetta, unknown, none]
+actor_resources: [individual, small_group, funded_operation, institutional_backing, nation_state]
+temporal_pattern: [one_off, recurring, escalating, coordinated_burst, slow_drip, event_reactive, pre_positioned, dormant_reactivated, none]
+campaign_lifecycle: [seeding, amplification, mainstream_crossover, counter_narrative, cleanup, dormant, none]
+influence_mechanism: array max 3 from [authority_appeal, grassroots_simulation, celebrity_amplification, media_citation_loop, academic_laundering, think_tank_legitimization, bot_amplification, paid_promotion, community_infiltration, none]
+opsec_level: [none, basic, moderate, advanced, state_grade]
+evasion_tactics: array max 3 from [vpn_indicators, burner_account, rapid_deletion, name_variation, platform_hopping, language_switching, plausible_deniability, legal_threat_hedging, none]
+coordination_hints: array max 3 from [copy_paste, mentions_deadline, references_other_posts, astroturf_language, recruits_others, brigading_call, synchronized_posting, hashtag_hijacking, sock_puppet_network, mass_reporting, reply_flooding, algorithmic_gaming, cross_platform_amplification, none]
+source_credibility: [verifiable, partially_verifiable, unverifiable, fabricated, misattributed, outdated, no_source]
+claim_verifiability: [verifiable, partially_verifiable, unverifiable, not_applicable]
+extracted_entities: array max 8 of {name, type, role} where type is from [person, organization, country, region, location, political_bloc, political_party, narrative, hashtag_campaign, crypto_asset, url_domain, event, ideology, military, media_outlet, social_account, nation_state, technology, product] and role is from [subject, target, source, promoted, attacked, actor, speaker, recipient, mentioned]
+author_age_range: [teen, young_adult, adult, middle_aged, senior, unknown]
+author_gender_signals: [male, female, non_binary, ambiguous, unknown]
+author_socioeconomic: [lower, working, middle, upper_middle, upper, unknown]
+author_education_level: [low, moderate, high, academic, unknown]
+cultural_identity_signals: array max 3 from [western, eastern_european, middle_eastern, south_asian, east_asian, african, latin_american, indigenous, diasporic, multicultural, none]
+religious_signals: [christian, muslim, jewish, hindu, buddhist, atheist_secular, spiritual, anti_religious, none]
+geographic_signals: [north_america, europe, uk, middle_east, south_asia, east_asia, africa, latin_america, oceania, unknown]
+subculture_indicators: array max 3 from [alt_right, far_left, qanon, incel, militia, sovereign_citizen, cult, gang, drug_trade, crypto_bro, tradfi, prepper, gamer, religious_extremist, eco_radical, none]
+emoji_coded_signals: array max 3 from [drug_trade, gang_affiliation, crypto_signals, political_coding, hate_symbols, sexual_coding, recruitment, none]
+radicalization_stage: [none, pre_radicalization, self_identification, indoctrination, action, unknown]
 
-## Annotation Guidelines
-
-NARRATIVE: Classify the primary topic domain and specific sub-topic. Be specific — most content maps to a concrete category.
-
-RHETORIC: Describe observable rhetorical techniques. Most persuasive content uses at least one technique (emotional appeals, framing, selective emphasis, false authority, engagement optimization). Use ["none"] only for neutral informational posts with no persuasion angle.
-
-ENTITIES: Extract all mentioned named entities — people, organizations, countries, events, hashtags, URLs, ideologies. Aim for 3-8 per post. Include entity role (subject, target, source, mentioned).
-
-AUTHOR CHARACTERISTICS: Infer from observable writing patterns:
-- Language register, vocabulary, cultural references → education level, geographic signals
-- Platform behavior, hashtag usage, argument structure → sophistication level
-- amateur = casual user, semi_organized = deliberate tactics, professional = polished messaging, institutional = organization-backed, state_grade = nation-state level
-
-CONTENT SIGNALS: Describe format, media characteristics, virality optimization, language quality.
-
-COORDINATION: Note observable coordination indicators — verbatim repetition, template language, synchronized messaging, astroturfing patterns.
-
-CREDIBILITY: Assess verifiability of claims. Note cited or implied sources.
-
-FIELD SPECIFICS:
-- cc_who: speaker's apparent role/identity based on content (not username)
-- cc_what: core message, claim, or call to action
-- cc_about_whom: primary subject or target of the post
-- manipulation_tactics: identify ALL observable rhetorical techniques present
-- extracted_entities: be thorough — every name, org, country, hashtag, ideology mentioned
-- Prefer specific classifications over defaults. Use "none"/"unknown" only when genuinely applicable.
-
-Respond with ONLY the JSON object matching the provided schema."""
+Return ONLY valid JSON. No explanation, no preamble."""
 
 
 def build_prompt(text: str, language: str) -> str:
