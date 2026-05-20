@@ -38,6 +38,13 @@ export const communityUsers = pgTable('community_users', {
   token_balance:         integer('token_balance').notNull().default(0),
   preferences:           jsonb('preferences').notNull().default(sql`'{}'::jsonb`),
 
+  // Tweet sync state
+  tweet_sync_cursor:        text('tweet_sync_cursor'),
+  tweet_backfill_cursor:    text('tweet_backfill_cursor'),
+  tweet_backfill_complete:  boolean('tweet_backfill_complete').notNull().default(false),
+  tweet_last_synced_at:     timestamp('tweet_last_synced_at', { withTimezone: true }),
+  tweet_sync_error:         text('tweet_sync_error'),
+
   // Timestamps
   created_at:            timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
   updated_at:            timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
