@@ -168,12 +168,7 @@ export class GraphRepository {
          LIMIT 1) AS screen_name,
         a.automation_score,
         a.coordination_score,
-        COALESCE(
-          (SELECT array_agg(DISTINCT cm.campaign_id)
-           FROM campaign_members cm
-           WHERE cm.platform_author_id = a.platform_author_id),
-          ARRAY[]::text[]
-        ) AS campaign_ids,
+        ARRAY[]::text[] AS campaign_ids,
         NOW() AS discovered_at
       FROM accounts a
       WHERE (a.automation_score > 0.7 OR a.coordination_score > 0.7)
