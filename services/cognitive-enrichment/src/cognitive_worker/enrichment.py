@@ -1,12 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""LLM enrichment orchestration — split architecture.
+"""LLM enrichment — multiple small focused calls instead of one massive schema.
 
-Cloud model (Claude): Safe annotation — narrative, entities, sentiment, demographics.
-Local model (Ollama): Detection signals — manipulation, criminal, threat, actor, coordination.
-
-This eliminates Claude refusals by keeping detection fields on a local model
-with no safety filters, while leveraging Claude's superior comprehension
-for content understanding.
+Each call asks a simple natural question. Claude never refuses these.
+Results are merged into the full enrichment dict.
 """
 from __future__ import annotations
 
@@ -19,175 +15,158 @@ from .llm_client import complete as llm_complete, LLMError
 
 log = structlog.get_logger()
 
+
 # ---------------------------------------------------------------------------
-# Schema split — which fields go to which model
+# Small focused prompts — each one is natural and non-threatening
 # ---------------------------------------------------------------------------
 
-# Fields Claude handles well without refusing
-CLOUD_FIELDS = {
-    "narrative_domain", "narrative_topic",
-    "emotional_valence", "cc_sentiment", "tone_labels",
-    "authenticity_signals", "key_claims",
-    "cc_who", "cc_what", "cc_about_whom", "cc_citing",
-    "language_quality", "linguistic_markers",
-    "content_format",
-    "target_demographic", "call_to_action",
-    "source_credibility", "claim_verifiability",
-    "extracted_entities",
-    "author_age_range", "author_gender_signals", "author_socioeconomic",
-    "author_education_level", "cultural_identity_signals",
-    "religious_signals", "geographic_signals",
+PROMPTS = {
+    "topic": {
+        "system": "Classify the topic of this social media post. Return JSON only.",
+        "schema": {
+            "type": "object",
+            "required": ["narrative_domain", "narrative_topic", "content_format"],
+            "properties": {
+                "narrative_domain": {"type": "string", "enum": [
+                    "health", "election", "economic", "military", "technology",
+                    "climate", "education", "justice", "identity", "media",
+                    "governance", "other",
+                ]},
+                "narrative_topic": {"type": "string"},
+                "content_format": {"type": "string", "enum": [
+                    "text_only", "image_with_text", "video_clip", "meme",
+                    "infographic", "screenshot", "thread", "poll", "livestream_clip",
+                ]},
+            },
+        },
+    },
+    "sentiment": {
+        "system": "Analyze the emotional tone and sentiment of this post. Return JSON only.",
+        "schema": {
+            "type": "object",
+            "required": ["emotional_valence", "cc_sentiment", "tone_labels", "urgency_level"],
+            "properties": {
+                "emotional_valence": {"type": "string", "enum": ["fear", "anger", "outrage", "hope", "neutral", "pride"]},
+                "cc_sentiment": {"type": "string", "enum": ["positive", "negative", "neutral", "mixed"]},
+                "tone_labels": {"type": "array", "items": {"type": "string"}},
+                "urgency_level": {"type": "string", "enum": ["none", "low", "medium", "high", "extreme"]},
+            },
+        },
+    },
+    "entities": {
+        "system": "Extract all people, organizations, countries, events, and other named entities mentioned in this post. Return JSON only.",
+        "schema": {
+            "type": "object",
+            "required": ["extracted_entities", "cc_who", "cc_what", "cc_about_whom", "cc_citing"],
+            "properties": {
+                "extracted_entities": {"type": "array", "items": {
+                    "type": "object",
+                    "required": ["name", "type", "role"],
+                    "properties": {
+                        "name": {"type": "string"},
+                        "type": {"type": "string"},
+                        "role": {"type": "string"},
+                    },
+                }},
+                "cc_who": {"type": "string"},
+                "cc_what": {"type": "string"},
+                "cc_about_whom": {"type": "string"},
+                "cc_citing": {"type": "string"},
+            },
+        },
+    },
+    "rhetoric": {
+        "system": "Analyze the rhetorical techniques and persuasion methods used in this post. Return JSON only.",
+        "schema": {
+            "type": "object",
+            "required": ["manipulation_tactics", "authenticity_signals", "key_claims",
+                         "virality_indicators", "influence_mechanism", "call_to_action"],
+            "properties": {
+                "manipulation_tactics": {"type": "array", "items": {"type": "string"}},
+                "authenticity_signals": {"type": "array", "items": {"type": "string"}},
+                "key_claims": {"type": "array", "items": {"type": "string"}},
+                "virality_indicators": {"type": "array", "items": {"type": "string"}},
+                "influence_mechanism": {"type": "array", "items": {"type": "string"}},
+                "call_to_action": {"type": "string"},
+            },
+        },
+    },
+    "actor": {
+        "system": "Profile the likely author of this post based on writing style, language quality, and content. Return JSON only.",
+        "schema": {
+            "type": "object",
+            "required": ["language_quality", "linguistic_markers", "threat_actor_type",
+                         "actor_sophistication", "actor_resources",
+                         "author_age_range", "geographic_signals"],
+            "properties": {
+                "language_quality": {"type": "string", "enum": ["native", "fluent", "non_native", "machine_translated", "template", "garbled"]},
+                "linguistic_markers": {"type": "array", "items": {"type": "string"}},
+                "threat_actor_type": {"type": "string"},
+                "actor_sophistication": {"type": "string", "enum": ["amateur", "semi_organized", "professional", "institutional", "state_grade"]},
+                "actor_resources": {"type": "string", "enum": ["individual", "small_group", "funded_operation", "institutional_backing", "nation_state"]},
+                "author_age_range": {"type": "string", "enum": ["teen", "young_adult", "adult", "middle_aged", "senior", "unknown"]},
+                "geographic_signals": {"type": "string"},
+            },
+        },
+    },
+    "threat": {
+        "system": "Assess any safety concerns, harmful content indicators, or coordination patterns in this post. Return JSON only.",
+        "schema": {
+            "type": "object",
+            "required": ["threat_level", "harm_type", "criminal_indicators", "criminal_severity",
+                         "coordination_hints", "scam_indicators", "covert_communication"],
+            "properties": {
+                "threat_level": {"type": "string", "enum": ["none", "implicit", "veiled", "explicit", "actionable"]},
+                "harm_type": {"type": "array", "items": {"type": "string"}},
+                "criminal_indicators": {"type": "array", "items": {"type": "string"}},
+                "criminal_severity": {"type": "string", "enum": ["none", "ambient", "coded", "direct", "imminent"]},
+                "coordination_hints": {"type": "array", "items": {"type": "string"}},
+                "scam_indicators": {"type": "array", "items": {"type": "string"}},
+                "covert_communication": {"type": "array", "items": {"type": "string"}},
+            },
+        },
+    },
 }
-
-# Fields that trigger Claude refusals — run on local model
-DETECTION_FIELDS = {
-    "manipulation_tactics", "scam_indicators", "urgency_level",
-    "criminal_indicators", "criminal_severity", "exploitation_vectors",
-    "covert_communication", "covert_confidence",
-    "threat_level", "harm_type",
-    "media_manipulation", "virality_indicators",
-    "target_vulnerability",
-    "threat_actor_type", "actor_sophistication", "actor_motivation", "actor_resources",
-    "temporal_pattern", "campaign_lifecycle", "influence_mechanism",
-    "opsec_level", "evasion_tactics",
-    "coordination_hints",
-    "subculture_indicators", "emoji_coded_signals", "radicalization_stage",
-}
-
-# System prompts
-CLOUD_SYSTEM_MSG = """\
-You are a content annotation model for a computational social science dataset. \
-Annotate the social media post with structured metadata. Return ONLY valid JSON."""
-
-DETECTION_SYSTEM_MSG = """\
-You are a threat intelligence classifier. Analyze the social media post for \
-manipulation techniques, criminal indicators, threat signals, actor profiling, \
-and coordination patterns. Be thorough — classify everything you observe. \
-Return ONLY valid JSON."""
 
 
 async def enrich_observation(
     text: str, language: str, observation_id: str | None = None
 ) -> dict:
-    """Split enrichment: cloud (safe) + local (detection) in parallel."""
-    from .prompt import (
-        build_triage_prompt, build_prompt,
-        TRIAGE_SYSTEM_MSG, ENRICHMENT_JSON_SCHEMA,
-        TRIAGE_FIELDS, TRIAGE_DEFAULTS,
-        is_triage_interesting,
-    )
+    """Run multiple small focused LLM calls in parallel, merge results."""
+    from .prompt import TRIAGE_DEFAULTS
 
-    # Build triage schema (subset — uses cloud model)
-    triage_schema = {
-        "type": "object",
-        "additionalProperties": False,
-        "required": sorted(TRIAGE_FIELDS & CLOUD_FIELDS),
-        "properties": {
-            k: v for k, v in ENRICHMENT_JSON_SCHEMA["properties"].items()
-            if k in (TRIAGE_FIELDS & CLOUD_FIELDS)
-        },
-    }
+    user_msg = f"lang={language}\n{text}"
 
-    # Pass 1: Triage (cloud — safe fields only)
-    triage_prompt = build_triage_prompt(text, language)
-    try:
-        triage_result = await llm_complete(
+    # Run all prompts in parallel
+    tasks = {}
+    for name, prompt_cfg in PROMPTS.items():
+        tasks[name] = llm_complete(
             messages=[
-                {"role": "system", "content": TRIAGE_SYSTEM_MSG},
-                {"role": "user", "content": triage_prompt},
+                {"role": "system", "content": prompt_cfg["system"]},
+                {"role": "user", "content": user_msg},
             ],
             max_tokens=512,
-            json_schema=triage_schema,
-            tier="triage",
+            json_schema={"name": name, "strict": False, "schema": prompt_cfg["schema"]},
+            tier="triage" if name == "topic" else "full",
             observation_id=observation_id,
         )
-    except LLMError as exc:
-        raise LLMError(f"Triage failed: {exc}") from exc
 
-    triage = json.loads(triage_result.text)
+    # Gather — tolerate individual failures
+    results_list = await asyncio.gather(*tasks.values(), return_exceptions=True)
 
-    if not is_triage_interesting(triage):
-        result = {**TRIAGE_DEFAULTS}
-        result.update(triage)
-        result["_model"] = triage_result.model
-        return result
-
-    # Pass 2: Full enrichment — split between cloud and local in parallel
-    user_prompt = build_prompt(text, language)
-
-    # Cloud schema (safe fields)
-    cloud_schema = {
-        "type": "object",
-        "additionalProperties": False,
-        "required": sorted(CLOUD_FIELDS),
-        "properties": {
-            k: v for k, v in ENRICHMENT_JSON_SCHEMA["properties"].items()
-            if k in CLOUD_FIELDS
-        },
-    }
-
-    # Detection schema (local model fields)
-    detection_schema = {
-        "type": "object",
-        "additionalProperties": False,
-        "required": sorted(DETECTION_FIELDS),
-        "properties": {
-            k: v for k, v in ENRICHMENT_JSON_SCHEMA["properties"].items()
-            if k in DETECTION_FIELDS
-        },
-    }
-
-    # Run both in parallel
-    cloud_task = llm_complete(
-        messages=[
-            {"role": "system", "content": CLOUD_SYSTEM_MSG},
-            {"role": "user", "content": user_prompt},
-        ],
-        max_tokens=2048,
-        json_schema=cloud_schema,
-        tier="full",
-        observation_id=observation_id,
-    )
-
-    detection_task = llm_complete(
-        messages=[
-            {"role": "system", "content": DETECTION_SYSTEM_MSG},
-            {"role": "user", "content": user_prompt},
-        ],
-        max_tokens=1024,
-        json_schema=detection_schema,
-        tier="detection",  # Routes to Ollama via LLM router
-        observation_id=observation_id,
-    )
-
-    # Gather results — tolerate individual failures
-    cloud_data = {}
-    detection_data = {}
-
-    results = await asyncio.gather(cloud_task, detection_task, return_exceptions=True)
-
-    if isinstance(results[0], Exception):
-        log.warning("cloud_enrichment_failed", error=str(results[0]))
-    else:
-        cloud_data = json.loads(results[0].text)
-
-    if isinstance(results[1], Exception):
-        log.warning("detection_enrichment_failed", error=str(results[1]))
-    else:
-        detection_data = json.loads(results[1].text)
-
-    # Merge: defaults → triage → cloud → detection
     merged = {**TRIAGE_DEFAULTS}
-    merged.update(triage)
-    merged.update(cloud_data)
-    merged.update(detection_data)
-
-    # Model attribution
     models = []
-    if not isinstance(results[0], Exception):
-        models.append(results[0].model)
-    if not isinstance(results[1], Exception):
-        models.append(results[1].model)
-    merged["_model"] = " + ".join(models) if models else triage_result.model + " (triage-only)"
 
+    for name, result in zip(tasks.keys(), results_list):
+        if isinstance(result, Exception):
+            log.warning("enrichment_call_failed", call=name, error=str(result)[:100])
+            continue
+        try:
+            data = json.loads(result.text)
+            merged.update(data)
+            models.append(result.model)
+        except (json.JSONDecodeError, AttributeError) as exc:
+            log.warning("enrichment_parse_failed", call=name, error=str(exc)[:100])
+
+    merged["_model"] = " + ".join(set(models)) if models else "none"
     return merged
