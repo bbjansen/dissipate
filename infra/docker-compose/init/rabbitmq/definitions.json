@@ -26,6 +26,14 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {}
+    },
+    {
+      "name": "push.deliver",
+      "vhost": "dissipate",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
     }
   ],
   "queues": [
@@ -208,6 +216,25 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {}
+    },
+    {
+      "name": "q.push.deliver",
+      "vhost": "dissipate",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "dlx",
+        "x-dead-letter-routing-key": "q.push.deliver.dlq",
+        "x-message-ttl": 600000,
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "q.push.deliver.dlq",
+      "vhost": "dissipate",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
     }
   ],
   "bindings": [
@@ -297,6 +324,22 @@
       "destination": "q.alert.push.dlq",
       "destination_type": "queue",
       "routing_key": "q.alert.push.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "push.deliver",
+      "vhost": "dissipate",
+      "destination": "q.push.deliver",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "dlx",
+      "vhost": "dissipate",
+      "destination": "q.push.deliver.dlq",
+      "destination_type": "queue",
+      "routing_key": "q.push.deliver.dlq",
       "arguments": {}
     },
     {
