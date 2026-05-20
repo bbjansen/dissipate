@@ -135,6 +135,20 @@ export class RadarController {
     return this.ingestion.ingest(dto);
   }
 
+  /**
+   * GET /v1/radar/scan/report
+   * Scan history for the authenticated user.
+   * Returns an empty array for now (scan history not yet persisted to DB).
+   */
+  @Get('scan/report')
+  async getScanReport(
+    @Req() req: any,
+  ): Promise<any[]> {
+    // Scan history not yet persisted — return empty for now.
+    // When scan results are ingested, we can store a history row.
+    return [];
+  }
+
   // -- Network & Threats -----------------------------------------------------
 
   /**
