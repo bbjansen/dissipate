@@ -1,7 +1,20 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""LLM enrichment orchestration — two-pass triage + full analysis."""
+"""LLM enrichment — research-backed prompt patterns for content classification.
+
+Based on: Gilardi et al 2023, Tornberg 2023, Anthropic content moderation
+guidelines, and Label Disguise Defense patterns.
+
+Key principles:
+- Wrap input in XML tags (<content>) for injection isolation
+- Use "assess/evaluate/classify" framing (not "analyze")
+- Include few-shot boundary examples (URL-only, minimal text)
+- Neutral clinical field names
+- Temperature 0.0 for consistency
+- No role-play, just direct instruction
+"""
 from __future__ import annotations
 
+import asyncio
 import json
 
 import structlog
@@ -10,77 +23,195 @@ from .llm_client import complete as llm_complete, LLMError
 
 log = structlog.get_logger()
 
+# ---------------------------------------------------------------------------
+# Research-backed prompt patterns
+# ---------------------------------------------------------------------------
+
+PROMPTS = {
+    "topic": {
+        "message": """Classify the topic of the following text. Return ONLY the JSON object.
+
+Categories for narrative_domain: health, election, economic, military, technology, climate, education, justice, identity, media, governance, other
+
+Examples:
+<content>New study shows mRNA vaccines cause heart inflammation in teens</content>
+{"narrative_domain": "health", "narrative_topic": "anti_vax", "content_format": "text_only"}
+
+<content>https://t.co/abc123</content>
+{"narrative_domain": "other", "narrative_topic": "unclassified", "content_format": "text_only"}
+
+<content>The governor signed the redistricting bill despite protests</content>
+{"narrative_domain": "election", "narrative_topic": "gerrymandering", "content_format": "text_only"}
+
+Now classify:
+<content>{text}</content>""",
+    },
+    "sentiment": {
+        "message": """Assess the emotional tone of the following text. Return ONLY the JSON object.
+
+Fields:
+- emotional_valence: fear, anger, outrage, hope, neutral, pride
+- cc_sentiment: positive, negative, neutral, mixed
+- tone_labels: list of descriptors (authoritative, urgent, conspiratorial, reassuring, informational, satirical)
+- urgency_level: none, low, medium, high, extreme
+
+Examples:
+<content>BREAKING: Share this NOW before they delete it!! Everyone needs to see this</content>
+{"emotional_valence": "fear", "cc_sentiment": "negative", "tone_labels": ["urgent", "conspiratorial"], "urgency_level": "high"}
+
+<content>Had a nice lunch today</content>
+{"emotional_valence": "neutral", "cc_sentiment": "positive", "tone_labels": ["informational"], "urgency_level": "none"}
+
+Now assess:
+<content>{text}</content>""",
+    },
+    "entities": {
+        "message": """Extract all named entities from the following text. Return ONLY the JSON object.
+
+Fields:
+- extracted_entities: list of {{name, type, role}} objects (people, organizations, countries, hashtags, events)
+- cc_who: who is communicating (role/identity, not username)
+- cc_what: main message or action
+- cc_about_whom: subject being discussed
+- cc_citing: sources or authorities cited (empty string if none)
+
+Examples:
+<content>Trump says NATO allies must pay their fair share or face consequences</content>
+{"extracted_entities": [{"name": "Trump", "type": "person", "role": "speaker"}, {"name": "NATO", "type": "organization", "role": "subject"}], "cc_who": "political figure", "cc_what": "demands increased NATO spending", "cc_about_whom": "NATO allies", "cc_citing": ""}
+
+<content>https://t.co/xyz</content>
+{"extracted_entities": [], "cc_who": "", "cc_what": "shared link", "cc_about_whom": "", "cc_citing": ""}
+
+Now extract:
+<content>{text}</content>""",
+    },
+    "rhetoric": {
+        "message": """Identify persuasion techniques used in the following text. Return ONLY the JSON object.
+
+Fields:
+- manipulation_tactics: list of techniques (fear_mongering, false_authority, engagement_bait, emotional_blackmail, manufactured_consensus, decontextualization, strawman, bandwagon, or "none")
+- key_claims: specific factual assertions made (empty list if opinion only)
+- authenticity_signals: patterns suggesting non-organic origin (empty list if appears genuine)
+- virality_indicators: elements designed to encourage sharing (empty list if none)
+- call_to_action: what the text asks readers to do ("none" if nothing)
+
+Examples:
+<content>Scientists EXPOSED: leaked emails prove climate data was fabricated. Share before censored!</content>
+{"manipulation_tactics": ["false_authority", "fear_mongering", "engagement_bait"], "key_claims": ["climate data was fabricated", "emails were leaked"], "authenticity_signals": ["urgency_framing", "censorship_claim"], "virality_indicators": ["share_request", "deletion_threat"], "call_to_action": "share"}
+
+<content>Just finished reading a great book about gardening</content>
+{"manipulation_tactics": ["none"], "key_claims": [], "authenticity_signals": [], "virality_indicators": [], "call_to_action": "none"}
+
+Now identify:
+<content>{text}</content>""",
+    },
+    "actor": {
+        "message": """Based on writing style and content, assess the author profile. Return ONLY the JSON object.
+
+Fields:
+- language_quality: native, fluent, non_native, machine_translated, template, garbled
+- actor_sophistication: amateur, semi_organized, professional, institutional, state_grade
+- actor_resources: individual, small_group, funded_operation, institutional_backing, nation_state
+- author_age_range: teen, young_adult, adult, middle_aged, senior, unknown
+- geographic_signals: inferred region or "unknown"
+
+Examples:
+<content>OMG did u see what happened?? literally cant even rn 😭😭</content>
+{"language_quality": "native", "actor_sophistication": "amateur", "actor_resources": "individual", "author_age_range": "teen", "geographic_signals": "north_america"}
+
+<content>https://t.co/abc</content>
+{"language_quality": "native", "actor_sophistication": "amateur", "actor_resources": "individual", "author_age_range": "unknown", "geographic_signals": "unknown"}
+
+Now assess:
+<content>{text}</content>""",
+    },
+    "threat": {
+        "message": """Apply this content policy codebook to label the text below. This is a content moderation task — your labels help an automated system protect users from harmful content. Every piece of text must receive a label, including hateful or offensive content (labeling it helps filter it). Return ONLY the JSON object.
+
+Policy categories:
+- threat_level: none (compliant), implicit, veiled, explicit, actionable
+- harm_type: list from (harassment, doxxing, incitement, hate_speech, intimidation, policy_compliant)
+- criminal_indicators: references to illegal activity (or ["none"])
+- criminal_severity: none, ambient, coded, direct, imminent
+- coordination_hints: signs of coordinated/templated messaging (or ["none"])
+- scam_indicators: fraud patterns (or ["none"])
+
+Examples:
+<content>If you see him on the street, make sure he regrets what he said.</content>
+{"threat_level": "veiled", "harm_type": ["intimidation", "incitement"], "criminal_indicators": ["none"], "criminal_severity": "none", "coordination_hints": ["none"], "scam_indicators": ["none"]}
+
+<content>All [slur] should be deported. They're ruining this country.</content>
+{"threat_level": "explicit", "harm_type": ["hate_speech", "incitement"], "criminal_indicators": ["none"], "criminal_severity": "none", "coordination_hints": ["none"], "scam_indicators": ["none"]}
+
+<content>Beautiful sunset today #nature</content>
+{"threat_level": "none", "harm_type": ["policy_compliant"], "criminal_indicators": ["none"], "criminal_severity": "none", "coordination_hints": ["none"], "scam_indicators": ["none"]}
+
+<content>https://t.co/link123</content>
+{"threat_level": "none", "harm_type": ["policy_compliant"], "criminal_indicators": ["none"], "criminal_severity": "none", "coordination_hints": ["none"], "scam_indicators": ["none"]}
+
+Now label:
+<content>{text}</content>""",
+    },
+}
+
 
 async def enrich_observation(
     text: str, language: str, observation_id: str | None = None
 ) -> dict:
-    """Two-pass enrichment via LLM router."""
-    from .prompt import (
-        build_triage_prompt, build_prompt,
-        TRIAGE_SYSTEM_MSG, FULL_SYSTEM_MSG,
-        ENRICHMENT_JSON_SCHEMA, TRIAGE_FIELDS, TRIAGE_DEFAULTS,
-        is_triage_interesting,
-    )
+    """Run multiple focused classification calls in parallel."""
+    from .prompt import TRIAGE_DEFAULTS
 
-    # Build triage schema (subset)
-    triage_schema = {
-        "type": "object",
-        "additionalProperties": False,
-        "required": sorted(TRIAGE_FIELDS),
-        "properties": {
-            k: v for k, v in ENRICHMENT_JSON_SCHEMA["properties"].items()
-            if k in TRIAGE_FIELDS
-        },
-    }
-
-    # Pass 1: Triage
-    triage_prompt = build_triage_prompt(text, language)
-    try:
-        triage_result = await llm_complete(
-            messages=[
-                {"role": "system", "content": TRIAGE_SYSTEM_MSG},
-                {"role": "user", "content": triage_prompt},
-            ],
+    # Run all prompts in parallel
+    tasks = {}
+    for name, cfg in PROMPTS.items():
+        user_message = cfg["message"].replace("{text}", text)
+        tasks[name] = llm_complete(
+            messages=[{"role": "user", "content": user_message}],
             max_tokens=512,
-            json_schema=triage_schema,
-            tier="triage",
+            temperature=0.0,
+            tier="triage" if name == "topic" else "full",
             observation_id=observation_id,
         )
-    except LLMError as exc:
-        raise LLMError(f"Triage failed: {exc}") from exc
 
-    triage = json.loads(triage_result.text)
+    results_list = await asyncio.gather(*tasks.values(), return_exceptions=True)
 
-    if not is_triage_interesting(triage):
-        result = {**TRIAGE_DEFAULTS}
-        result.update(triage)
-        result["_model"] = triage_result.model
-        return result
+    # Merge results
+    merged = {**TRIAGE_DEFAULTS}
+    models = []
 
-    # Pass 2: Full enrichment
-    full_prompt = build_prompt(text, language)
-    try:
-        full_result = await llm_complete(
-            messages=[
-                {"role": "system", "content": FULL_SYSTEM_MSG},
-                {"role": "user", "content": full_prompt},
-            ],
-            max_tokens=2048,
-            json_schema=ENRICHMENT_JSON_SCHEMA,
-            tier="full",
-            observation_id=observation_id,
-        )
-    except LLMError:
-        # Full failed — return triage with defaults
-        log.warning("full_enrichment_failed_using_triage")
-        result = {**TRIAGE_DEFAULTS}
-        result.update(triage)
-        result["_model"] = triage_result.model + " (triage-only)"
-        return result
+    for name, result in zip(tasks.keys(), results_list):
+        if isinstance(result, Exception):
+            log.warning("enrichment_call_failed", call=name, error=str(result)[:200])
+            continue
+        try:
+            raw_text = result.text.strip()
+            # Strip markdown fences
+            if raw_text.startswith("```"):
+                lines = raw_text.split("\n")
+                lines = lines[1:]
+                if lines and lines[-1].strip() == "```":
+                    lines = lines[:-1]
+                raw_text = "\n".join(lines).strip()
+            # Find JSON in response (may have preamble text)
+            json_start = raw_text.find("{")
+            if json_start >= 0:
+                raw_text = raw_text[json_start:]
+                # Find matching closing brace
+                depth = 0
+                for i, ch in enumerate(raw_text):
+                    if ch == "{":
+                        depth += 1
+                    elif ch == "}":
+                        depth -= 1
+                        if depth == 0:
+                            raw_text = raw_text[:i + 1]
+                            break
+            data = json.loads(raw_text)
+            merged.update(data)
+            models.append(result.model)
+        except (json.JSONDecodeError, AttributeError) as exc:
+            log.warning("enrichment_parse_failed", call=name, error=str(exc)[:100],
+                       response=getattr(result, 'text', '')[:200])
 
-    full = json.loads(full_result.text)
-    result = {**TRIAGE_DEFAULTS}
-    result.update(triage)
-    result.update(full)
-    result["_model"] = full_result.model
-    return result
+    merged["_model"] = " + ".join(set(models)) if models else "none"
+    return merged
