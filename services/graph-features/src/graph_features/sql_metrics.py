@@ -209,6 +209,162 @@ async def compute_entity_campaign_links(pool: asyncpg.Pool) -> int:
         return count
 
 
+async def compute_posting_entropy_sql(pool: asyncpg.Pool) -> int:
+    """Compute posting-hour entropy per account entirely in SQL.
+    Shannon entropy: H(X) = -Sigma p(x) log2 p(x)"""
+    async with pool.acquire() as conn:
+        result = await conn.execute("""
+            WITH hour_counts AS (
+                SELECT platform_author_id,
+                       EXTRACT(HOUR FROM observed_at)::int AS hour,
+                       COUNT(*)::float AS cnt
+                FROM observations
+                WHERE observed_at > NOW() - INTERVAL '7 days'
+                  AND deleted_at IS NULL
+                GROUP BY platform_author_id, EXTRACT(HOUR FROM observed_at)::int
+            ),
+            totals AS (
+                SELECT platform_author_id, SUM(cnt) AS total
+                FROM hour_counts
+                GROUP BY platform_author_id
+                HAVING SUM(cnt) >= 3
+            ),
+            entropy AS (
+                SELECT hc.platform_author_id,
+                       -SUM((hc.cnt / t.total) * LN(hc.cnt / t.total) / LN(2)) AS posting_entropy
+                FROM hour_counts hc
+                JOIN totals t USING (platform_author_id)
+                GROUP BY hc.platform_author_id
+            )
+            UPDATE accounts a SET posting_entropy = ROUND(e.posting_entropy::numeric, 6)
+            FROM entropy e WHERE a.platform_author_id = e.platform_author_id
+        """)
+        count = int(result.split()[-1]) if result else 0
+        log.info("sql_posting_entropy", accounts_updated=count)
+        return count
+
+
+async def compute_hashtag_entropy_sql(pool: asyncpg.Pool) -> int:
+    """Compute hashtag diversity entropy per account entirely in SQL."""
+    async with pool.acquire() as conn:
+        result = await conn.execute("""
+            WITH tag_counts AS (
+                SELECT o.platform_author_id, h AS tag, COUNT(*)::float AS cnt
+                FROM observations o, unnest(o.hashtags) AS h
+                WHERE o.observed_at > NOW() - INTERVAL '7 days'
+                  AND o.deleted_at IS NULL
+                  AND o.hashtags IS NOT NULL
+                GROUP BY o.platform_author_id, h
+            ),
+            totals AS (
+                SELECT platform_author_id, SUM(cnt) AS total
+                FROM tag_counts
+                GROUP BY platform_author_id
+                HAVING SUM(cnt) >= 3
+            ),
+            entropy AS (
+                SELECT tc.platform_author_id,
+                       -SUM((tc.cnt / t.total) * LN(tc.cnt / t.total) / LN(2)) AS hashtag_entropy
+                FROM tag_counts tc
+                JOIN totals t USING (platform_author_id)
+                GROUP BY tc.platform_author_id
+            )
+            UPDATE accounts a SET hashtag_entropy = ROUND(e.hashtag_entropy::numeric, 6)
+            FROM entropy e WHERE a.platform_author_id = e.platform_author_id
+        """)
+        count = int(result.split()[-1]) if result else 0
+        log.info("sql_hashtag_entropy", accounts_updated=count)
+        return count
+
+
+async def compute_behavioral_drift_sql(pool: asyncpg.Pool) -> int:
+    """Detect behavioral drift via KL divergence entirely in SQL.
+    Compares first-half vs second-half posting-hour distributions."""
+    async with pool.acquire() as conn:
+        result = await conn.execute("""
+            WITH ranked AS (
+                SELECT platform_author_id,
+                       EXTRACT(HOUR FROM observed_at)::int AS hour,
+                       ROW_NUMBER() OVER (PARTITION BY platform_author_id ORDER BY observed_at) AS rn,
+                       COUNT(*) OVER (PARTITION BY platform_author_id) AS total_posts
+                FROM observations
+                WHERE observed_at > NOW() - INTERVAL '30 days'
+                  AND deleted_at IS NULL
+            ),
+            baseline AS (
+                SELECT platform_author_id, hour, COUNT(*)::float AS cnt
+                FROM ranked WHERE rn <= total_posts / 2
+                GROUP BY platform_author_id, hour
+            ),
+            current_period AS (
+                SELECT platform_author_id, hour, COUNT(*)::float AS cnt
+                FROM ranked WHERE rn > total_posts / 2
+                GROUP BY platform_author_id, hour
+            ),
+            baseline_totals AS (
+                SELECT platform_author_id, SUM(cnt) AS total FROM baseline GROUP BY platform_author_id HAVING SUM(cnt) >= 5
+            ),
+            current_totals AS (
+                SELECT platform_author_id, SUM(cnt) AS total FROM current_period GROUP BY platform_author_id HAVING SUM(cnt) >= 5
+            ),
+            kl AS (
+                SELECT cp.platform_author_id,
+                       SUM(
+                           ((cp.cnt / ct.total) + 1e-10) *
+                           LN(((cp.cnt / ct.total) + 1e-10) / ((COALESCE(bl.cnt, 0) / bt.total) + 1e-10)) / LN(2)
+                       ) AS kl_divergence
+                FROM current_period cp
+                JOIN current_totals ct USING (platform_author_id)
+                JOIN baseline_totals bt USING (platform_author_id)
+                LEFT JOIN baseline bl ON bl.platform_author_id = cp.platform_author_id AND bl.hour = cp.hour
+                GROUP BY cp.platform_author_id
+            )
+            UPDATE accounts a SET behavioral_drift = ROUND(GREATEST(k.kl_divergence, 0)::numeric, 6)
+            FROM kl k
+            WHERE a.platform_author_id = k.platform_author_id
+              AND k.kl_divergence > 2.0
+        """)
+        count = int(result.split()[-1]) if result else 0
+        log.info("sql_behavioral_drift", drifted_accounts=count)
+        return count
+
+
+async def compute_clustering_coefficient_sql(pool: asyncpg.Pool) -> int:
+    """Compute clustering coefficient via triangle counting in SQL."""
+    async with pool.acquire() as conn:
+        result = await conn.execute("""
+            WITH recent_edges AS (
+                SELECT source_platform_author_id AS src, target_platform_author_id AS tgt
+                FROM edges WHERE created_at > NOW() - INTERVAL '7 days'
+                UNION
+                SELECT target_platform_author_id, source_platform_author_id
+                FROM edges WHERE created_at > NOW() - INTERVAL '7 days'
+            ),
+            triangles AS (
+                SELECT e1.src AS node, COUNT(*) AS tri_count
+                FROM recent_edges e1
+                JOIN recent_edges e2 ON e1.tgt = e2.src AND e2.tgt != e1.src
+                JOIN recent_edges e3 ON e2.tgt = e3.src AND e3.tgt = e1.src
+                GROUP BY e1.src
+            ),
+            degrees AS (
+                SELECT src AS node, COUNT(DISTINCT tgt) AS degree
+                FROM recent_edges
+                GROUP BY src
+            )
+            UPDATE accounts a SET clustering_coefficient =
+                CASE WHEN d.degree < 2 THEN 0
+                     ELSE ROUND((COALESCE(t.tri_count, 0)::float / (d.degree * (d.degree - 1)))::numeric, 6)
+                END
+            FROM degrees d
+            LEFT JOIN triangles t ON t.node = d.node
+            WHERE a.platform_author_id = d.node
+        """)
+        count = int(result.split()[-1]) if result else 0
+        log.info("sql_clustering_coefficient", accounts_updated=count)
+        return count
+
+
 async def ensure_sql_metric_columns(pool: asyncpg.Pool) -> None:
     """Ensure all SQL metric columns exist."""
     async with pool.acquire() as conn:
@@ -216,6 +372,8 @@ async def ensure_sql_metric_columns(pool: asyncpg.Pool) -> None:
             ("accounts", "degree_centrality", "INTEGER DEFAULT 0"),
             ("accounts", "co_timing_degree", "INTEGER DEFAULT 0"),
             ("accounts", "co_content_degree", "INTEGER DEFAULT 0"),
+            ("accounts", "behavioral_drift", "double precision DEFAULT 0"),
+            ("accounts", "clustering_coefficient", "double precision DEFAULT 0"),
         ]
         for table, col, col_type in columns:
             await conn.execute(f"""
