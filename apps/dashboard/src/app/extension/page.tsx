@@ -116,8 +116,6 @@ function ThreatBadge({ label, color }: { label: string; color: string }) {
 // ── Install Page ────────────────────────────────────────────────────────────
 
 function InstallPage() {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-
   return (
     <div className="h-full overflow-y-auto">
       {/* Hero */}
@@ -311,13 +309,6 @@ function InstallPage() {
               Add to Chrome — It's Free
             </a>
 
-            {!isAuthenticated && (
-              <div className="flex items-center gap-3">
-                <span className="text-[10px] text-[var(--text-muted)]">or</span>
-                <ConnectXButton size="sm" />
-                <span className="text-[10px] text-[var(--text-muted)]">for server-side analysis</span>
-              </div>
-            )}
           </div>
 
           <div className="flex justify-center gap-6 pt-4">
