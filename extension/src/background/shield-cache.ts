@@ -1,0 +1,206 @@
+/// <reference types="chrome"/>
+
+import { ConfigManager } from './config.manager';
+import type {
+  FlaggedAccountCache,
+  FlaggedAccountCacheEntry,
+  FlaggedAccount,
+  ShieldCacheResponse,
+  ShieldCacheBulkResponse,
+} from '../shared/types/shield.types';
+
+const LOG_PREFIX = '[Shield Cache]';
+const CACHE_STORAGE_KEY = 'dissipate_flagged_accounts';
+const CACHE_LAST_SYNC_KEY = 'dissipate_shield_cache_last_sync';
+const SYNC_ALARM_NAME = 'dissipate_shield_cache_sync';
+const SYNC_INTERVAL_MINUTES = 5;
+
+/** In-memory cache for fast lookups (avoids async chrome.storage.local.get on every check). */
+let memoryCache: FlaggedAccountCache = {};
+let memoryCacheLoaded = false;
+
+/**
+ * Load the cache from chrome.storage.local into memory.
+ */
+async function loadCacheFromStorage(): Promise<void> {
+  return new Promise((resolve) => {
+    chrome.storage.local.get([CACHE_STORAGE_KEY], (result) => {
+      const stored = result[CACHE_STORAGE_KEY];
+      if (stored && typeof stored === 'object') {
+        memoryCache = stored as FlaggedAccountCache;
+      } else {
+        memoryCache = {};
+      }
+      memoryCacheLoaded = true;
+      resolve();
+    });
+  });
+}
+
+/**
+ * Persist the in-memory cache to chrome.storage.local.
+ */
+async function saveCacheToStorage(): Promise<void> {
+  return new Promise((resolve) => {
+    chrome.storage.local.set({
+      [CACHE_STORAGE_KEY]: memoryCache,
+      [CACHE_LAST_SYNC_KEY]: new Date().toISOString(),
+    }, resolve);
+  });
+}
+
+/**
+ * Convert a full FlaggedAccount from the API into a compact cache entry.
+ */
+function toCompactEntry(account: FlaggedAccount): FlaggedAccountCacheEntry {
+  return {
+    s: account.severity,
+    a: account.automation_score,
+    c: account.coordination_score,
+    r: account.reason_summary,
+    cam: account.campaign_ids,
+  };
+}
+
+/**
+ * Fetch the flagged accounts list from the API and update the cache.
+ * The API returns HMAC-hashed author IDs that match the extension's
+ * own pseudonymized data.
+ */
+async function syncFromApi(): Promise<void> {
+  const configManager = new ConfigManager();
+  const jwtToken = await configManager.getJwtToken();
+  if (!jwtToken) {
+    console.log(LOG_PREFIX, 'No JWT — skipping cache sync');
+    return;
+  }
+
+  const tier = await configManager.getTier();
+  if (tier < 2) {
+    console.log(LOG_PREFIX, 'Tier', tier, '— skipping cache sync');
+    return;
+  }
+
+  const shieldEnabled = await configManager.getShieldEnabled();
+  if (!shieldEnabled) {
+    console.log(LOG_PREFIX, 'Shield disabled — skipping cache sync');
+    return;
+  }
+
+  const apiBaseUrl = await configManager.getApiBaseUrl();
+  const url = `${apiBaseUrl}/v1/shield/flagged-accounts`;
+
+  try {
+    console.log(LOG_PREFIX, 'Syncing flagged accounts from', url);
+    const response = await fetch(url, {
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (response.status === 401) {
+      console.warn(LOG_PREFIX, 'JWT expired or invalid — clearing token');
+      await configManager.clearJwtToken();
+      return;
+    }
+
+    if (!response.ok) {
+      const text = await response.text().catch(() => '');
+      console.error(LOG_PREFIX, 'API error:', response.status, text.slice(0, 200));
+      return;
+    }
+
+    const data = await response.json() as { accounts: FlaggedAccount[] };
+    const accounts = data.accounts ?? [];
+
+    // Rebuild the cache from scratch (full replace, not merge)
+    const newCache: FlaggedAccountCache = {};
+    for (const account of accounts) {
+      newCache[account.author_id_hash] = toCompactEntry(account);
+    }
+
+    memoryCache = newCache;
+    await saveCacheToStorage();
+
+    console.log(LOG_PREFIX, 'Cache synced:', Object.keys(memoryCache).length, 'flagged accounts');
+  } catch (err) {
+    console.error(LOG_PREFIX, 'Sync failed:', err);
+  }
+}
+
+/**
+ * Look up a single author_id_hash in the cache.
+ */
+export function checkAccount(authorIdHash: string): ShieldCacheResponse {
+  const entry = memoryCache[authorIdHash] ?? null;
+  return {
+    flagged: entry !== null,
+    entry,
+  };
+}
+
+/**
+ * Look up multiple author_id_hashes in the cache (batch query).
+ */
+export function checkAccountsBulk(authorIdHashes: string[]): ShieldCacheBulkResponse {
+  const results: Record<string, FlaggedAccountCacheEntry> = {};
+  for (const hash of authorIdHashes) {
+    const entry = memoryCache[hash];
+    if (entry) {
+      results[hash] = entry;
+    }
+  }
+  return { results };
+}
+
+/**
+ * Get cache statistics for UI/debugging.
+ */
+export function getCacheStats(): { count: number; loaded: boolean } {
+  return {
+    count: Object.keys(memoryCache).length,
+    loaded: memoryCacheLoaded,
+  };
+}
+
+/**
+ * Force an immediate cache sync (e.g., after user logs in).
+ */
+export function forceCacheSync(): void {
+  syncFromApi();
+}
+
+/**
+ * Initialize the Shield cache system.
+ * - Loads existing cache from storage
+ * - Sets up a chrome.alarm for periodic sync
+ * - Performs an immediate sync
+ */
+export function initShieldCache(): void {
+  // Load existing cache from storage
+  loadCacheFromStorage().then(() => {
+    console.log(LOG_PREFIX, 'Loaded', Object.keys(memoryCache).length, 'cached flagged accounts');
+  });
+
+  // Set up periodic sync via chrome.alarms (survives service worker restarts)
+  chrome.alarms.create(SYNC_ALARM_NAME, {
+    delayInMinutes: 0.1,  // First sync ~6 seconds after startup
+    periodInMinutes: SYNC_INTERVAL_MINUTES,
+  });
+
+  chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === SYNC_ALARM_NAME) {
+      syncFromApi();
+    }
+  });
+
+  // React to auth changes — sync immediately on login
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    if (changes['dissipate_jwt_token']?.newValue) {
+      // User just logged in — sync immediately
+      syncFromApi();
+    }
+  });
+}
