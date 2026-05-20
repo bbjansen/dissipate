@@ -142,6 +142,8 @@ export class TweetSyncService {
       public_metrics: {
         followers_count: user.x_followers_count ?? 0,
         following_count: user.x_following_count ?? 0,
+        tweet_count: user.x_tweet_count ?? 0,
+        listed_count: user.x_listed_count ?? 0,
       },
     };
 
