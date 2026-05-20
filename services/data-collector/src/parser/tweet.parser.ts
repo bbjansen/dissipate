@@ -4,7 +4,9 @@ export type GraphQLEndpoint =
   | 'UserTweetsAndReplies'
   | 'HomeTimeline'
   | 'HomeLatestTimeline'
-  | 'TweetDetail';
+  | 'TweetDetail'
+  | 'FollowersTimeline'
+  | 'FollowingTimeline';
 
 export type ObsType = 'post' | 'reply' | 'repost' | 'quote';
 

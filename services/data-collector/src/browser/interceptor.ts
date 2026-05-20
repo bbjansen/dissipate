@@ -8,6 +8,8 @@ const ENDPOINT_NAMES: GraphQLEndpoint[] = [
   'HomeTimeline',
   'HomeLatestTimeline',
   'TweetDetail',
+  'FollowersTimeline',
+  'FollowingTimeline',
 ];
 
 const GRAPHQL_PATH_RE =
