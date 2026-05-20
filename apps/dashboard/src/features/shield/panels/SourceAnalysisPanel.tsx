@@ -53,9 +53,9 @@ export function SourceAnalysisPanel() {
         <svg className="h-8 w-8 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
         </svg>
-        <p className="text-xs text-[var(--text-muted)] text-center">No source data yet</p>
-        <p className="text-[10px] text-[var(--text-muted)] text-center max-w-[200px]">
-          Browse X.com with the extension active to start analyzing posting sources
+        <p className="text-xs text-[var(--text-muted)] text-center">No source data available</p>
+        <p className="text-[10px] text-[var(--text-muted)] text-center max-w-[220px]">
+          X removed the posting source field in 2025. This panel activates when data from platforms that still provide source info (Bluesky, Mastodon) is available.
         </p>
       </div>
     );
