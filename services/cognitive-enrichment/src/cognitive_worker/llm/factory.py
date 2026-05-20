@@ -72,14 +72,12 @@ def _try_claude_proxy(pool: ProviderPool) -> None:
         api_key="not-needed",
         model="claude-sonnet-4",
         base_url=url,
-        supports_structured_output=False,  # Claude Max proxy doesn't support json_schema
     )
     opus = OpenAICompatibleProvider(
         name="claude/opus-4",
         api_key="not-needed",
         model="claude-opus-4",
         base_url=url,
-        supports_structured_output=False,
     )
 
     # Triage: Sonnet (fast)

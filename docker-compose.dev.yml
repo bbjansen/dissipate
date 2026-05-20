@@ -329,6 +329,20 @@ services:
     networks:
       - dissipate-dev
 
+  llm-router:
+    build:
+      context: services/llm-router
+    container_name: dissipate-llm-router
+    restart: on-failure
+    environment:
+      UPSTREAM_URL: http://host.docker.internal:3456/v1
+      PORT: "3457"
+      MAX_RETRIES: "1"
+    ports:
+      - "3457:3457"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
   cognitive-worker:
     build:
       context: .
@@ -339,7 +353,7 @@ services:
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
       REDIS_URL: redis://redis-ephemeral:6379
-      CLAUDE_PROXY_URL: http://host.docker.internal:3456/v1
+      CLAUDE_PROXY_URL: http://llm-router:3457/v1
       OPENAI_DIRECT_API_KEY: ${OPENAI_DIRECT_API_KEY:-}
       LLM_MAX_CONCURRENT: ${LLM_MAX_CONCURRENT:-10}
       PREFETCH_COUNT: "20"
@@ -350,6 +364,8 @@ services:
         condition: service_healthy
       redis-ephemeral:
         condition: service_healthy
+      llm-router:
+        condition: service_started
     networks:
       - dissipate-dev
 
