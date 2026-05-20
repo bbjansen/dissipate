@@ -64,13 +64,16 @@ def validate_enrichment(data: dict) -> dict:
     if missing:
         raise SchemaValidationError(f"Missing required keys: {missing}")
 
-    # Auto-correct common LLM confusion: narrative_sub value in narrative_category
-    from .prompt import VALID_NARRATIVE_CATEGORIES, VALID_NARRATIVE_SUBS
-    cat = data.get("narrative_category")
-    if cat not in VALID_NARRATIVE_CATEGORIES and cat in VALID_NARRATIVE_SUBS:
-        if not data.get("narrative_sub") or data.get("narrative_sub") == "none":
-            data["narrative_sub"] = cat
-        data["narrative_category"] = "other"
+    # Auto-correct: if narrative_topic value appears in narrative_domain slot
+    from .prompt import VALID_NARRATIVE_DOMAINS, VALID_NARRATIVE_TOPICS
+    domain = data.get("narrative_domain")
+    if domain not in VALID_NARRATIVE_DOMAINS:
+        # Try to salvage — if it looks like a topic, set domain to "other"
+        if domain in VALID_NARRATIVE_TOPICS:
+            data["narrative_topic"] = domain
+            data["narrative_domain"] = "other"
+        else:
+            data["narrative_domain"] = "other"
 
     # Validate each field
     for name, kind, valid_values, min_items, max_items in _FIELD_RULES:
