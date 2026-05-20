@@ -81,6 +81,7 @@ function parseOneTweet(result: any): RawTweet | null {
   }
 
   if (result.__typename !== 'Tweet') return null;
+  if (!result.rest_id) return null;
 
   const legacy = result.legacy;
   if (!legacy) return null;
@@ -88,7 +89,7 @@ function parseOneTweet(result: any): RawTweet | null {
   const userResult = result.core?.user_results?.result;
   const userLegacy = userResult?.legacy;
   const userCore = userResult?.core;
-  if (!userResult || !userLegacy) return null;
+  if (!userResult || !userLegacy || !userResult.rest_id) return null;
 
   const entities = legacy.entities ?? {};
   const hashtags = (entities.hashtags ?? []).map((h: any) => h.text);
