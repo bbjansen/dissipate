@@ -24,3 +24,4 @@ export { communityUsers } from './community-users.schema';
 export { userSubscriptions } from './user-subscriptions.schema';
 export { pushNotificationLog } from './push-notification-log.schema';
 export { userGraph } from './user-graph.schema';
+export { shieldAuditEvents } from './shield-audit-events.schema';

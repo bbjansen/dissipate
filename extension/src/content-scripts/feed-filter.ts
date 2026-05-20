@@ -201,6 +201,32 @@ function matchesRule(
       return (rule.value.toLowerCase() === 'true') === fields.possiblySensitive;
     }
 
+    case 'coordination_score': {
+      if (fields.coordinationScore == null) return false;
+      const threshold = parseFloat(rule.value);
+      if (Number.isNaN(threshold)) return false;
+      if (rule.operator === '>') return fields.coordinationScore > threshold;
+      if (rule.operator === '<') return fields.coordinationScore < threshold;
+      if (rule.operator === '=') return fields.coordinationScore === threshold;
+      return false;
+    }
+
+    case 'identical_posts': {
+      if (fields.identicalPostCount == null) return false;
+      const threshold = parseInt(rule.value, 10);
+      if (Number.isNaN(threshold)) return false;
+      if (rule.operator === '>') return fields.identicalPostCount > threshold;
+      if (rule.operator === '<') return fields.identicalPostCount < threshold;
+      if (rule.operator === '=') return fields.identicalPostCount === threshold;
+      return false;
+    }
+
+    case 'repost': {
+      if (rule.value.toLowerCase() === 'true') return fields.obsType === 'repost';
+      if (rule.value.toLowerCase() === 'false') return fields.obsType !== 'repost';
+      return false;
+    }
+
     default:
       return false;
   }
@@ -228,6 +254,8 @@ export interface ObservationFields {
   language: string | null;
   possiblySensitive: boolean;
   platform: string | null;
+  coordinationScore: number | null;
+  identicalPostCount: number | null;
 }
 
 /**
@@ -236,7 +264,7 @@ export interface ObservationFields {
  * Precedence: `allow` > `hide` > `flag`.
  * Returns null if no rule matched.
  */
-export function evaluateRules(fields: ObservationFields): FilterAction {
+export async function evaluateRules(fields: ObservationFields): Promise<FilterAction> {
   const enabled = filterRules.filter(r => r.enabled);
   if (enabled.length === 0) return null;
 
@@ -257,4 +285,77 @@ export function evaluateRules(fields: ObservationFields): FilterAction {
   }
 
   return resultAction;
+}
+
+export interface FilterResult {
+  action: FilterAction;
+  matchedRule: FilterRule | null;
+  matchedValue: string;
+}
+
+/**
+ * Evaluate all enabled rules and return which rule matched (if any).
+ * Same precedence as evaluateRules: allow > hide > flag.
+ */
+export async function evaluateRulesDetailed(fields: ObservationFields): Promise<FilterResult> {
+  const enabled = filterRules.filter(r => r.enabled);
+  if (enabled.length === 0) return { action: null, matchedRule: null, matchedValue: '' };
+
+  let resultAction: FilterAction = null;
+  let winningRule: FilterRule | null = null;
+  let winningValue = '';
+
+  for (const rule of enabled) {
+    if (!matchesRule(rule, fields)) continue;
+
+    if (rule.action === 'allow') {
+      return { action: 'allow', matchedRule: rule, matchedValue: resolveMatchedValue(rule, fields) };
+    }
+
+    if (rule.action === 'hide') {
+      resultAction = 'hide';
+      winningRule = rule;
+      winningValue = resolveMatchedValue(rule, fields);
+    } else if (rule.action === 'flag' && resultAction !== 'hide') {
+      resultAction = 'flag';
+      winningRule = rule;
+      winningValue = resolveMatchedValue(rule, fields);
+    }
+  }
+
+  return { action: resultAction, matchedRule: winningRule, matchedValue: winningValue };
+}
+
+/**
+ * Extract the actual field value that caused the rule to match.
+ * Used for audit logging -- tells the user what triggered the filter.
+ */
+function resolveMatchedValue(rule: FilterRule, fields: ObservationFields): string {
+  switch (rule.type) {
+    case 'automation_score': return String(fields.botScore ?? '');
+    case 'coordination_score': return String(fields.coordinationScore ?? '');
+    case 'identical_posts': return String(fields.identicalPostCount ?? '');
+    case 'repost': return String(fields.obsType ?? '');
+    case 'account_age': return fields.accountCreationDate ?? '';
+    case 'text': return (fields.rawText ?? '').slice(0, 100);
+    case 'source': return fields.sourceApp ?? '';
+    case 'location': return fields.location ?? '';
+    case 'followers': return String(fields.followers ?? '');
+    case 'following': return String(fields.following ?? '');
+    case 'follower_ratio': {
+      if (fields.followers != null && fields.following != null && fields.following !== 0) {
+        return String((fields.followers / fields.following).toFixed(2));
+      }
+      return '';
+    }
+    case 'engagement': return String(fields.likes + fields.reposts);
+    case 'views': return String(fields.views);
+    case 'has_links': return String(fields.hasUrl);
+    case 'has_media': return String(fields.hasMedia);
+    case 'hashtag': return fields.hashtags.join(', ');
+    case 'content_type': return fields.obsType ?? '';
+    case 'language': return fields.language ?? '';
+    case 'sensitive': return String(fields.possiblySensitive);
+    default: return '';
+  }
 }
