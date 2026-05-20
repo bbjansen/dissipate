@@ -1,13 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Inject } from '@nestjs/common';
 import { GraphRepository } from './graph.repository';
 import { GraphSyncDispatcher } from './graph-sync.dispatcher';
 import type { GraphSyncResultPayloadDto } from './dto/graph-sync-result.dto';
+import { RabbitmqService } from '../../../../../../libs/common/rabbitmq/rabbitmq.service';
 
 @Injectable()
 export class GraphSyncIngestion {
   constructor(
     private readonly graphRepo: GraphRepository,
     private readonly dispatcher: GraphSyncDispatcher,
+    @Inject(RabbitmqService) private readonly rmq: RabbitmqService,
   ) {}
 
   /**
@@ -59,6 +61,28 @@ export class GraphSyncIngestion {
       console.log(
         `[graph-sync-ingestion] Ingested ${inserted} relationships for user ${user_id}, ${flagged.length} flagged`,
       );
+
+      // Publish alerts for flagged accounts so Shield/Push workers notify the user
+      if (flagged.length > 0) {
+        for (const f of flagged.slice(0, 10)) {
+          const autoScore = f.automation_score ?? 0;
+          const coordScore = f.coordination_score ?? 0;
+          const maxScore = Math.max(autoScore, coordScore);
+          const severity = maxScore >= 0.95 ? 'critical' : maxScore >= 0.8 ? 'high' : 'medium';
+
+          await this.rmq.publishToExchange('alerts.trigger', `alert.score.${severity}`, {
+            alert_type: 'score_update',
+            entity_type: 'account',
+            entity_id: f.target_author_id,
+            severity,
+            title: `Threat detected in your network`,
+            body: `${f.screen_name ?? f.target_author_id.slice(0, 12)} — automation: ${(autoScore * 100).toFixed(0)}%, coordination: ${(coordScore * 100).toFixed(0)}%`,
+            scores: { automation_score: autoScore, coordination_score: coordScore },
+          });
+        }
+
+        console.log(`[graph-sync-ingestion] Published ${Math.min(flagged.length, 10)} threat alerts for user ${user_id}`);
+      }
 
       return { inserted, flagged: flagged.length };
     } catch (err) {
