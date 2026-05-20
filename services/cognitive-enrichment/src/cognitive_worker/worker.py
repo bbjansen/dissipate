@@ -32,6 +32,27 @@ TRUST_SCORE_THRESHOLD = 0.1
 MIN_TEXT_LENGTH = 10
 
 
+def _add_dp_noise(embedding: list[float], epsilon: float = 1.0, sensitivity: float = 1.0) -> list[float]:
+    """Add calibrated Gaussian noise for differential privacy.
+
+    Uses the Gaussian mechanism: noise ~ N(0, sigma^2) where
+    sigma = sensitivity * sqrt(2 * ln(1.25/delta)) / epsilon
+    with delta = 1e-5.
+
+    Reference: Dwork & Roth, "The Algorithmic Foundations of Differential Privacy"
+    """
+    import numpy as np
+    delta = 1e-5
+    sigma = sensitivity * np.sqrt(2 * np.log(1.25 / delta)) / epsilon
+    noise = np.random.normal(0, sigma, len(embedding))
+    noised = np.array(embedding) + noise
+    # Re-normalize to unit sphere (preserves cosine similarity structure)
+    norm = np.linalg.norm(noised)
+    if norm > 0:
+        noised = noised / norm
+    return noised.tolist()
+
+
 def _fuzzy_ratio(a: str, b: str) -> float:
     """Levenshtein similarity ratio between two strings (0.0 - 1.0).
 
@@ -654,18 +675,36 @@ class CognitiveWorker:
     # ------------------------------------------------------------------
 
     async def _compute_embedding(self, observation_id: str, text: str) -> None:
-        """Compute text embedding locally and store in DB. Vector is not reversible to text."""
+        """Compute text embedding locally and store in DB. Vector is not reversible to text.
+
+        Applies differential privacy noise (Gaussian mechanism, epsilon=1.0)
+        before storage to protect individual text content.
+        """
         if not text or len(text) < 10:
             return
         try:
             embedding = await self._get_embedding(text, observation_id=observation_id)
             if embedding:
+                # Apply differential privacy noise before storage
+                embedding = _add_dp_noise(embedding, epsilon=1.0)
+
                 async with self._pool.acquire() as conn:
                     await conn.execute(
                         "UPDATE observations SET embedding = $1 WHERE observation_id = $2",
                         str(embedding),  # pgvector accepts string format '[0.1, 0.2, ...]'
                         observation_id,
                     )
+
+                    # Set DP metadata columns if they exist
+                    try:
+                        await conn.execute(
+                            """UPDATE observations
+                               SET dp_epsilon = $1, dp_mechanism = $2
+                               WHERE observation_id = $3""",
+                            1.0, "gaussian", observation_id,
+                        )
+                    except Exception:
+                        pass  # columns may not exist yet
         except Exception as exc:
             log.warning("embedding_failed", error=str(exc))
 
