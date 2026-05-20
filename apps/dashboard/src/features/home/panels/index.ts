@@ -14,6 +14,7 @@ import { LlmCostTimelinePanel } from './LlmCostTimelinePanel'
 import { LlmModelDistributionPanel } from './LlmModelDistributionPanel'
 import { LlmModelPerformancePanel } from './LlmModelPerformancePanel'
 import { LlmCostByTierPanel } from './LlmCostByTierPanel'
+import { PersonalThreatCard } from './PersonalThreatCard'
 
 export const homePanelComponents: Record<string, React.FC> = {
   'kpi-cards': KpiCardsPanel,
@@ -32,4 +33,5 @@ export const homePanelComponents: Record<string, React.FC> = {
   'llm-model-distribution': LlmModelDistributionPanel,
   'llm-model-performance': LlmModelPerformancePanel,
   'llm-cost-by-tier': LlmCostByTierPanel,
+  'personal-threat': PersonalThreatCard,
 }

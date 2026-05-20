@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import { useState, useEffect, useContext } from 'react'
+import Link from 'next/link'
 import { useQueryClient } from '@tanstack/react-query'
 import { SocketContext } from '@/shared/providers/SocketProvider'
 import { useOverviewStats } from '@/features/home/hooks/useStats'
@@ -83,8 +84,18 @@ export function BottomBar() {
         Last refresh: {lastRefreshLabel}
       </span>
 
-      {/* Right: shortcuts hint + observations + connection dot */}
+      {/* Right: personal link + observations + shortcuts + connection dot */}
       <div className="flex items-center gap-3">
+        <Link
+          href="/personal"
+          className="flex items-center gap-1.5 rounded px-1.5 py-0.5 transition-colors hover:bg-[var(--bg-card-hover)]"
+          title="Personal Threat Monitor"
+        >
+          <svg className="h-3 w-3 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span className="text-cyan-400 font-medium">Personal</span>
+        </Link>
         {stats?.observations != null && (
           <span className="tabular-nums">
             {stats.observations.toLocaleString()} obs
