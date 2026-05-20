@@ -160,13 +160,15 @@ export class GraphRepository {
         user_id: userId,
         platform,
         target_author_id: targetAuthorId,
-        relationship: 'interaction',
+        relationship: interactionType,
+        discovered_at: new Date(observedAt),
         source: 'extension',
       })
       .onConflictDoUpdate({
         target: [userGraph.user_id, userGraph.target_author_id],
         set: {
-          relationship: 'interaction',
+          relationship: interactionType,
+          discovered_at: new Date(observedAt),
           source: 'extension',
           discovered_at: sql`now()`,
         },
