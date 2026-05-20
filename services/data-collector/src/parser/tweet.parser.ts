@@ -34,6 +34,10 @@ export interface RawTweet {
   mediaCount: number;
   sourceApp: string;
   obsType: ObsType;
+  isPromoted: boolean;
+  promotedMetadata: Record<string, unknown> | null;
+  adjacentAboveId: string | null;
+  adjacentBelowId: string | null;
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -49,6 +53,34 @@ const TIMELINE_RESOLVERS: Record<GraphQLEndpoint, (data: any) => any> = {
 
 function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, '').trim();
+}
+
+/** Extract the tweet rest_id from an entry without fully parsing it. */
+function peekRestId(entry: any): string | null {
+  const result =
+    entry?.content?.itemContent?.tweet_results?.result ??
+    entry?.content?.tweetResult?.result;
+  if (!result) return null;
+  // Handle TweetWithVisibilityResults wrapper
+  const tweet = result.__typename === 'TweetWithVisibilityResults' ? result.tweet : result;
+  return tweet?.rest_id ?? null;
+}
+
+/** Check if an entry is a promoted/ad tweet. */
+function isPromotedEntry(entry: any): boolean {
+  const entryId: string = entry?.entryId ?? '';
+  if (entryId.startsWith('promoted-tweet-') || entryId.startsWith('promotedTweet-')) {
+    return true;
+  }
+  const ic = entry?.content?.itemContent;
+  if (ic?.promotedMetadata) return true;
+  return false;
+}
+
+/** Extract promotedMetadata from an entry. */
+function getPromotedMetadata(entry: any): Record<string, unknown> | null {
+  const ic = entry?.content?.itemContent;
+  return ic?.promotedMetadata ?? null;
 }
 
 function extractTweetResults(entry: any): any[] {
@@ -75,7 +107,13 @@ function extractTweetResults(entry: any): any[] {
   return [];
 }
 
-function parseOneTweet(result: any): RawTweet | null {
+function parseOneTweet(
+  result: any,
+  promoted: boolean,
+  promotedMeta: Record<string, unknown> | null,
+  aboveId: string | null,
+  belowId: string | null,
+): RawTweet | null {
   if (result.__typename === 'TweetWithVisibilityResults') {
     result = result.tweet;
   }
@@ -147,6 +185,10 @@ function parseOneTweet(result: any): RawTweet | null {
     mediaCount: media.length,
     sourceApp: legacy.source ? stripHtml(legacy.source) : '',
     obsType,
+    isPromoted: promoted,
+    promotedMetadata: promotedMeta,
+    adjacentAboveId: aboveId,
+    adjacentBelowId: belowId,
   };
 }
 
@@ -163,12 +205,21 @@ export function parseTweetsFromResponse(
   const seenIds = new Set<string>();
 
   for (const instruction of instructions) {
-    const entries = instruction.entries ?? [];
-    for (const entry of entries) {
+    const entries: any[] = instruction.entries ?? [];
+
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      const promoted = isPromotedEntry(entry);
+      const promotedMeta = promoted ? getPromotedMetadata(entry) : null;
+
+      // Look up adjacent tweet IDs for ad context
+      const aboveId = i > 0 ? peekRestId(entries[i - 1]) : null;
+      const belowId = i < entries.length - 1 ? peekRestId(entries[i + 1]) : null;
+
       const results = extractTweetResults(entry);
 
       for (const result of results) {
-        const tweet = parseOneTweet(result);
+        const tweet = parseOneTweet(result, promoted, promotedMeta, aboveId, belowId);
         if (tweet && !seenIds.has(tweet.restId)) {
           seenIds.add(tweet.restId);
           tweets.push(tweet);
@@ -176,7 +227,7 @@ export function parseTweetsFromResponse(
 
         const quotedResult = result.quoted_status_result?.result;
         if (quotedResult) {
-          const quotedTweet = parseOneTweet(quotedResult);
+          const quotedTweet = parseOneTweet(quotedResult, false, null, null, null);
           if (quotedTweet && !seenIds.has(quotedTweet.restId)) {
             seenIds.add(quotedTweet.restId);
             tweets.push(quotedTweet);
@@ -189,7 +240,7 @@ export function parseTweetsFromResponse(
     for (const item of moduleItems) {
       const result = item?.item?.itemContent?.tweet_results?.result;
       if (!result) continue;
-      const tweet = parseOneTweet(result);
+      const tweet = parseOneTweet(result, false, null, null, null);
       if (tweet && !seenIds.has(tweet.restId)) {
         seenIds.add(tweet.restId);
         tweets.push(tweet);

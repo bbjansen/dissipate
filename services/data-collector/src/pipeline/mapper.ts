@@ -35,6 +35,7 @@ export interface ObservationItemDto {
   following: number;
   source_app: string;
   cascade_depth?: number;
+  platform_data?: Record<string, unknown>;
 }
 
 function parseXDate(dateStr: string): string {
@@ -98,6 +99,24 @@ export function mapTweetToObservation(
 
   if (tweet.authorCreatedAt) {
     dto.account_creation_date = parseXDate(tweet.authorCreatedAt);
+  }
+
+  // Ad tracking — store in platform_data
+  if (tweet.isPromoted || tweet.adjacentAboveId || tweet.adjacentBelowId) {
+    const adContext: Record<string, unknown> = {};
+    if (tweet.isPromoted) {
+      adContext.is_promoted = true;
+      if (tweet.promotedMetadata) {
+        adContext.promoted_metadata = tweet.promotedMetadata;
+      }
+    }
+    if (tweet.adjacentAboveId) {
+      adContext.adjacent_above_id = hmacHex(tweet.adjacentAboveId, hmacKey);
+    }
+    if (tweet.adjacentBelowId) {
+      adContext.adjacent_below_id = hmacHex(tweet.adjacentBelowId, hmacKey);
+    }
+    dto.platform_data = { ...dto.platform_data, ...adContext };
   }
 
   return dto;
