@@ -45,11 +45,16 @@ async function getStore(): Promise<LocalSQLiteStore> {
 // Dev-only: seed the test collector hash on first install.
 const DEV_COLLECTOR_HASH = 'test-collector-dev-key-hash-64chars-xxxxxxxxxxxxxxxxxxxxxxxxxx';
 
-chrome.runtime.onInstalled.addListener(() => {
-  ensureHmacKey().catch(console.error);
-  ensureDevCollectorHash().catch(console.error);
-  ensureInterceptorRegistered().catch(console.error);
+chrome.runtime.onInstalled.addListener(async () => {
+  await ensureHmacKey().catch(console.error);
+  await ensureDevCollectorHash().catch(console.error);
+  await ensureInterceptorRegistered().catch(console.error);
+  console.log('[Dissipate] Extension installed/updated — HMAC key, collector hash, interceptor registered');
 });
+
+// Also ensure prerequisites on every SW startup (MV3 restarts frequently)
+ensureHmacKey().catch(console.error);
+ensureInterceptorRegistered().catch(console.error);
 
 // Register the MAIN world fetch interceptor via chrome.scripting.
 // This bypasses the page's CSP — unlike <script> tag injection, Chrome
@@ -339,9 +344,15 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
       const keyBytes = await configManager.getHmacKeyBytes();
       console.log('[DISSIPATE D7] OBSERVATION_BATCH received, items:', (message.payload as RawObservation[]).length, '| hmacKey present:', !!keyBytes);
       if (!keyBytes) {
-        console.warn('[DISSIPATE D7] HMAC key not set — dropping batch. Re-triggering key init.');
+        console.warn('[DISSIPATE D7] HMAC key not set — initializing and retrying...');
         await ensureHmacKey();
-        return { handled: false };
+        const retryKeyBytes = await configManager.getHmacKeyBytes();
+        if (!retryKeyBytes) {
+          console.error('[DISSIPATE D7] HMAC key still not available after init — dropping batch');
+          return { handled: false };
+        }
+        // Fall through with the newly initialized key
+        return routeMessage(message); // Retry with key now available
       }
       const hmacKey = await importHmacKey(keyBytes);
       const stored: StoredObservation[] = await Promise.all(
