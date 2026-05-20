@@ -55,10 +55,18 @@ def validate_enrichment(data: dict) -> dict:
     Returns the validated dict on success.
     Raises ``SchemaValidationError`` on any violation.
     """
-    # Check required keys
+    # Fill missing keys with defaults instead of rejecting.
+    # Split prompts return subsets — merge fills the rest from TRIAGE_DEFAULTS.
     missing = _REQUIRED_KEYS - set(data.keys())
     if missing:
-        raise SchemaValidationError(f"Missing required keys: {missing}")
+        from .prompt import TRIAGE_DEFAULTS
+        for key in missing:
+            if key in TRIAGE_DEFAULTS:
+                data[key] = TRIAGE_DEFAULTS[key]
+            elif key == "extracted_entities":
+                data[key] = []
+            else:
+                data[key] = ""
 
     # Auto-correct: if narrative_topic value appears in narrative_domain slot
     from .prompt import VALID_NARRATIVE_DOMAINS, VALID_NARRATIVE_TOPICS
