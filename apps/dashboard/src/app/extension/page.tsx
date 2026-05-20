@@ -259,39 +259,6 @@ function InstallPage() {
         </div>
       </div>
 
-      {/* Gamification Teaser */}
-      <div className="border-t border-[var(--border-primary)]">
-        <div className="max-w-3xl mx-auto px-6 py-12">
-          <div className="text-center mb-8">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400">Earn While You Protect</span>
-          </div>
-
-          <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-card)] p-6">
-            <div className="flex items-center gap-8 justify-center">
-              {[
-                { rank: 'Watcher', score: '0.0', color: 'text-gray-400 border-gray-500/30' },
-                { rank: 'Scout', score: '0.2', color: 'text-blue-400 border-blue-500/30' },
-                { rank: 'Hunter', score: '0.4', color: 'text-cyan-400 border-cyan-500/30' },
-                { rank: 'Sentinel', score: '0.6', color: 'text-amber-400 border-amber-500/30' },
-                { rank: 'Guardian', score: '0.8', color: 'text-emerald-400 border-emerald-500/30' },
-              ].map((r, i) => (
-                <div key={r.rank} className="flex flex-col items-center gap-2">
-                  <div className={`h-10 w-10 rounded-full border-2 ${r.color.split(' ')[1]} flex items-center justify-center`}>
-                    <span className={`text-xs font-bold ${r.color.split(' ')[0]}`}>{r.score}</span>
-                  </div>
-                  <span className={`text-[10px] font-semibold ${r.color.split(' ')[0]}`}>{r.rank}</span>
-                  {i < 4 && <span className="text-[8px] text-[var(--text-muted)]">→</span>}
-                </div>
-              ))}
-            </div>
-            <p className="text-center text-xs text-[var(--text-secondary)] mt-6">
-              Contribute to collective detection, earn proof-of-contribution tokens, and climb the ranks.
-              Higher ranks unlock advanced analytics, campaign review authority, and premium features.
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Bottom CTA */}
       <div className="border-t border-[var(--border-primary)]">
         <div className="max-w-3xl mx-auto px-6 py-12 text-center space-y-6">
