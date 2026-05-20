@@ -1,0 +1,138 @@
+'use client';
+
+import { useRadarScanStatus, useRequestRadarScan } from '../hooks/useRadarRpc';
+
+type ScanStatus = 'idle' | 'pending' | 'in_progress' | 'complete' | 'failed';
+
+const STATUS_STYLES: Record<ScanStatus, { bg: string; text: string; label: string }> = {
+  idle: { bg: 'bg-gray-500/20', text: 'text-[var(--text-muted)]', label: 'IDLE' },
+  pending: { bg: 'bg-amber-500/20', text: 'text-amber-400', label: 'PENDING' },
+  in_progress: { bg: 'bg-blue-500/20', text: 'text-blue-400', label: 'SCANNING' },
+  complete: { bg: 'bg-emerald-500/20', text: 'text-emerald-400', label: 'COMPLETE' },
+  failed: { bg: 'bg-red-500/20', text: 'text-red-400', label: 'FAILED' },
+};
+
+function formatTimeAgo(dateStr: string | null): string {
+  if (!dateStr) return 'Never';
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60_000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
+
+export function RadarScanStatusPanel() {
+  const { data: status, isLoading, error } = useRadarScanStatus();
+  const scanMutation = useRequestRadarScan();
+
+  if (isLoading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <div className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--accent-primary)] border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
+        <svg className="h-8 w-8 text-[var(--accent-danger)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+        </svg>
+        <p className="text-xs text-[var(--accent-danger)] text-center">Failed to load scan status</p>
+        <p className="text-[10px] text-[var(--text-muted)] text-center">{error.message}</p>
+      </div>
+    );
+  }
+
+  const scanStatus = status?.status ?? 'idle';
+  const style = STATUS_STYLES[scanStatus];
+  const isScanning = scanStatus === 'in_progress' || scanStatus === 'pending';
+
+  return (
+    <div className="h-full flex flex-col p-4 gap-4">
+      {/* Status indicator */}
+      <div className="flex items-center gap-3">
+        <div className="relative">
+          <svg className="h-10 w-10" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="28" stroke={isScanning ? '#3b82f6' : scanStatus === 'complete' ? '#22c55e' : '#6b7280'} strokeWidth="1.5" fill="none" />
+            <circle cx="32" cy="32" r="18" stroke="#3b82f6" strokeWidth="1" strokeOpacity="0.4" fill="none" />
+            <circle cx="32" cy="32" r="8" stroke="#3b82f6" strokeWidth="1" strokeOpacity="0.3" fill="none" />
+            {isScanning && (
+              <line x1="32" y1="32" x2="32" y2="6" stroke="#3b82f6" strokeWidth="1.5" strokeOpacity="0.6">
+                <animateTransform attributeName="transform" type="rotate" from="0 32 32" to="360 32 32" dur="4s" repeatCount="indefinite" />
+              </line>
+            )}
+          </svg>
+          {isScanning && (
+            <div className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-blue-400 animate-[pulse-subtle_2s_ease-in-out_infinite]" />
+          )}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${style.bg} ${style.text}`}>
+              {style.label}
+            </span>
+          </div>
+          <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+            Last scan: {formatTimeAgo(status?.completed_at ?? null)}
+          </p>
+        </div>
+        {isScanning && (
+          <div className="flex items-center gap-1 shrink-0">
+            <div className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-pulse" />
+            <span className="text-[9px] text-[var(--text-muted)] uppercase">live</span>
+          </div>
+        )}
+      </div>
+
+      {/* Stats grid */}
+      <div className="grid grid-cols-2 gap-3 flex-1">
+        <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
+          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Requested</span>
+          <p className="text-sm font-mono font-bold text-[var(--text-primary)] mt-1">
+            {formatTimeAgo(status?.requested_at ?? null)}
+          </p>
+        </div>
+        <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
+          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Completed</span>
+          <p className="text-sm font-mono font-bold text-[var(--text-primary)] mt-1">
+            {formatTimeAgo(status?.completed_at ?? null)}
+          </p>
+        </div>
+        <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
+          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Discovered</span>
+          <p className="text-lg font-mono font-bold text-[var(--accent-primary)] mt-1">
+            {status?.accounts_discovered ?? '-'}
+          </p>
+        </div>
+        <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
+          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Flagged</span>
+          <p className={`text-lg font-mono font-bold mt-1 ${(status?.flagged_accounts ?? 0) > 0 ? 'text-[var(--accent-danger)]' : 'text-[var(--text-muted)]'}`}>
+            {status?.flagged_accounts ?? '-'}
+          </p>
+        </div>
+      </div>
+
+      {/* Scan Now button */}
+      <button
+        onClick={() => scanMutation.mutate(undefined)}
+        disabled={isScanning || scanMutation.isPending}
+        className={`w-full rounded-lg px-4 py-2.5 text-xs font-semibold uppercase tracking-wider transition-all ${
+          isScanning || scanMutation.isPending
+            ? 'bg-[var(--bg-subtle)] text-[var(--text-muted)] cursor-not-allowed'
+            : 'bg-blue-500/20 text-blue-400 border border-blue-500/30 hover:bg-blue-500/30'
+        }`}
+      >
+        {scanMutation.isPending ? 'Requesting...' : isScanning ? 'Scan in Progress...' : 'Scan Now'}
+      </button>
+      {scanMutation.isError && (
+        <p className="text-[10px] text-[var(--accent-danger)] text-center">
+          {scanMutation.error.message}
+        </p>
+      )}
+    </div>
+  );
+}
