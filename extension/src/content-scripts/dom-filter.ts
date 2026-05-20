@@ -17,9 +17,13 @@ const FLAG_OVERLAY_CLASS = '__dissipate_flag_overlay';
  * We find the link, then walk up to the containing article.
  */
 function findTweetArticle(postId: string): HTMLElement | null {
+  // Sanitize postId to prevent CSS selector injection — only digits are valid
+  const safeId = postId.replace(/[^0-9]/g, '');
+  if (!safeId || safeId !== postId) return null;
+
   // Try anchor-based lookup first (most reliable)
   const link = document.querySelector<HTMLAnchorElement>(
-    `a[href*="/status/${postId}"]`,
+    `a[href*="/status/${safeId}"]`,
   );
   if (link) {
     const article = link.closest<HTMLElement>('article[data-testid="tweet"]');
@@ -30,7 +34,7 @@ function findTweetArticle(postId: string): HTMLElement | null {
   const timeEls = document.querySelectorAll<HTMLElement>('article[data-testid="tweet"] time');
   for (const time of timeEls) {
     const anchor = time.closest('a');
-    if (anchor && anchor.href.includes(`/status/${postId}`)) {
+    if (anchor && anchor.href.includes(`/status/${safeId}`)) {
       const article = time.closest<HTMLElement>('article[data-testid="tweet"]');
       if (article) return article;
     }

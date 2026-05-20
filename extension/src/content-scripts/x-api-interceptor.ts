@@ -22,7 +22,7 @@ console.log('[DISSIPATE D1] interceptor loaded, session:', SESSION_ID.slice(0, 8
 
 // Deduplication: skip the same post within a 5-second window
 const seenIds = new Map<string, number>();
-const DEDUPE_WINDOW_MS = 5_000;
+const DEDUPE_WINDOW_MS = 60_000;
 
 function deduplicateAndPost(batch: RawObservation[]): void {
   const now = Date.now();
