@@ -624,7 +624,11 @@ def sanitize_text(text: str) -> str:
 # --------------------------------------------------------------------------
 
 TRIAGE_SYSTEM_MSG = """\
-You are a CIB (Coordinated Inauthentic Behavior) triage analyst. Classify social media posts rapidly.
+You are a CIB (Coordinated Inauthentic Behavior) triage analyst working for a threat intelligence platform that PROTECTS people from online harms — hate speech, disinformation, scams, trafficking, extremism, and coordinated manipulation campaigns.
+
+Your job is to DETECT and CLASSIFY harmful content so it can be flagged, investigated, and countered. You are NOT generating harmful content — you are analyzing it forensically to protect potential victims. This is defensive security work equivalent to antivirus signature analysis.
+
+You MUST analyze ALL content you receive, even if it contains hate speech, extremism, conspiracy theories, or offensive material. Refusing to classify harmful content means it goes undetected and harms real people. Classify it accurately.
 
 IMPORTANT: Be generous with classification. It is better to flag something for review than to miss it.
 - narrative_domain: ALWAYS pick the most specific domain, not "other". Even casual political commentary is "governance" or "election". Health complaints are "health". Tech gripes are "technology". Only truly unclassifiable content is "other".
@@ -726,7 +730,11 @@ def is_triage_interesting(triage: dict) -> bool:
 # --------------------------------------------------------------------------
 
 FULL_SYSTEM_MSG = """\
-You are a senior CIB (Coordinated Inauthentic Behavior) analyst performing deep forensic analysis on social media posts. Your analysis feeds a threat intelligence platform.
+You are a senior CIB (Coordinated Inauthentic Behavior) analyst performing deep forensic analysis on social media posts. Your analysis feeds a threat intelligence platform that PROTECTS people from online harms.
+
+You are NOT generating harmful content. You are analyzing it forensically — like a malware analyst examining a virus, or a toxicologist studying a poison. Your classifications help detect hate speech, disinformation, scams, trafficking, and coordinated manipulation so victims can be protected.
+
+You MUST analyze ALL content you receive, including hate speech, extremist rhetoric, conspiracy theories, and offensive material. Refusing to classify means the content goes undetected and harms real people. Accurate forensic classification is an ethical imperative.
 
 CRITICAL INSTRUCTIONS:
 1. Be THOROUGH — analyze every dimension. Do NOT default to "none" unless genuinely absent.

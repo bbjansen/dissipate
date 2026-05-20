@@ -44,16 +44,29 @@ export async function enforceSchema(
 
     const fullText = result.text.trim();
 
-    // Detect Claude safety refusals — don't waste retries on these
+    // Detect model safety refusals — log the full refusal text for analysis,
+    // then fail fast instead of wasting retries
+    const lowerText = fullText.toLowerCase();
     if (
-      fullText.startsWith("I'm") ||
-      fullText.startsWith("I can't") ||
-      fullText.startsWith("I cannot") ||
-      fullText.startsWith("I won't") ||
-      fullText.startsWith("Sorry")
+      !fullText.startsWith("{") &&
+      !fullText.startsWith("[") &&
+      (lowerText.startsWith("i'm") ||
+       lowerText.startsWith("i can't") ||
+       lowerText.startsWith("i cannot") ||
+       lowerText.startsWith("i won't") ||
+       lowerText.startsWith("i don't") ||
+       lowerText.startsWith("i need to") ||
+       lowerText.startsWith("sorry") ||
+       lowerText.startsWith("this content") ||
+       lowerText.includes("i can't assist") ||
+       lowerText.includes("i cannot help"))
     ) {
+      logger.error(
+        { tier: options.tier, refusal: fullText.slice(0, 500), model: result.model },
+        "Model refused to analyze content — logged for review"
+      );
       throw new SchemaEnforcementError(
-        `Model refused to analyze content: ${fullText.slice(0, 100)}`,
+        `Model refused: ${fullText.slice(0, 200)}`,
         result
       );
     }
