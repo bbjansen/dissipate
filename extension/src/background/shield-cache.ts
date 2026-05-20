@@ -1,7 +1,7 @@
 /// <reference types="chrome"/>
 
 import { ConfigManager } from './config.manager';
-import { resolveHandle, resolveHandlesBulk } from './handle-resolver';
+import { resolveHandlesBulk } from './handle-resolver';
 import type {
   FlaggedAccountCache,
   FlaggedAccountCacheEntry,
