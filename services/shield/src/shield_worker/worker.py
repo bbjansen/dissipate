@@ -314,8 +314,13 @@ class ShieldWorker:
         # Compute the highest score from the alert for display
         top_score = max(alert.scores.values()) if alert.scores else 0.0
 
+        # Use alert-provided title/body when available, otherwise generate from template
+        title = alert.title or template["title"]
+
         # Format body based on alert type
-        if match.shield_alert_type == "shield_campaign_exposure":
+        if alert.body:
+            body = alert.body
+        elif match.shield_alert_type == "shield_campaign_exposure":
             body = template["body"].format(count=match.campaign_member_count)
         else:
             relationship_verb = _RELATIONSHIP_VERBS.get(match.relationship, "follow")
@@ -338,7 +343,7 @@ class ShieldWorker:
             user_id=match.user_id,
             alert_type=match.shield_alert_type,
             severity=alert.severity,
-            title=template["title"],
+            title=title,
             body=body,
             entity_id=alert.entity_id,
             entity_type=alert.entity_type,

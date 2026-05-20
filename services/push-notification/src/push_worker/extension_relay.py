@@ -19,7 +19,7 @@ class ExtensionRelay:
     gateway can relay them to connected extension clients.
     """
 
-    ROUTING_KEY = "push.extension"
+    ROUTING_KEY = "alert.push.extension"
 
     def __init__(self, channel: aio_pika.abc.AbstractChannel) -> None:
         self._channel = channel

@@ -21,9 +21,10 @@ import { BatchShieldAuditDto } from './dto/shield-audit.dto';
 import type { AccountScoresResponse } from './dto/shield-audit.dto';
 import type {
   GraphSummaryResponse,
-  FlaggedAccountResponse,
+  FlaggedAccountsEnvelope,
   GraphSyncStatusResponse,
 } from './dto/graph-summary.dto';
+import { InteractionReportDto } from './dto/interaction-report.dto';
 
 @Controller('v1/shield')
 export class ShieldController {
@@ -94,22 +95,63 @@ export class ShieldController {
   /**
    * GET /v1/shield/flagged-accounts
    * Get flagged accounts in the user's graph (for extension cache sync).
+   * Returns { accounts: FlaggedAccount[] } matching the extension's expected format.
    */
   @Get('flagged-accounts')
   async getFlaggedAccounts(
     @Req() req: any,
-  ): Promise<FlaggedAccountResponse[]> {
+  ): Promise<FlaggedAccountsEnvelope> {
     const userId = req.user.sub ?? req.user.id;
     const flagged = await this.graphRepo.getFlaggedAccounts(userId);
 
-    return flagged.map((f) => ({
-      target_author_id: f.target_author_id,
-      screen_name: f.screen_name,
-      relationship: f.relationship,
-      automation_score: f.automation_score,
-      coordination_score: f.coordination_score,
-      discovered_at: f.discovered_at.toISOString(),
-    }));
+    return {
+      accounts: flagged.map((f) => {
+        const autoScore = f.automation_score ?? 0;
+        const coordScore = f.coordination_score ?? 0;
+        const maxScore = Math.max(autoScore, coordScore);
+        const severity =
+          maxScore >= 0.95 ? 'critical' as const :
+          maxScore >= 0.8  ? 'high' as const :
+          maxScore >= 0.6  ? 'medium' as const :
+                             'low' as const;
+
+        const reasons: string[] = [];
+        if (autoScore > 0.7) reasons.push(`automation ${(autoScore * 100).toFixed(0)}%`);
+        if (coordScore > 0.7) reasons.push(`coordination ${(coordScore * 100).toFixed(0)}%`);
+
+        return {
+          handle: f.screen_name ?? f.target_author_id,
+          severity,
+          automation_score: autoScore,
+          coordination_score: coordScore,
+          campaign_ids: f.campaign_ids,
+          flagged_at: f.discovered_at.toISOString(),
+          reason_summary: reasons.join(', ') || 'Flagged by analysis pipeline',
+        };
+      }),
+    };
+  }
+
+  /**
+   * POST /v1/shield/interactions
+   * Report an interaction the extension user had with a flagged account.
+   * Upserts into user_graph with relationship='interaction' and source='extension'.
+   */
+  @Post('interactions')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async reportInteraction(
+    @Body() dto: InteractionReportDto,
+    @Req() req: any,
+  ): Promise<{ message: string }> {
+    const userId = req.user.sub ?? req.user.id;
+    await this.graphRepo.upsertInteraction(
+      userId,
+      dto.platform,
+      dto.target_author_id_hash,
+      dto.interaction_type,
+      dto.observed_at,
+    );
+    return { message: 'Interaction recorded' };
   }
 
   /**

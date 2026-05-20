@@ -64,8 +64,8 @@ class IncomingAlert(BaseModel):
     entity_type: str
     entity_id: str
     severity: str
-    title: str
-    body: str
+    title: str = ""
+    body: str = ""
     scores: dict[str, float] = Field(default_factory=dict)
     campaign: Optional[dict[str, Any]] = None
 

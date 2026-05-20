@@ -106,6 +106,7 @@ export class GraphRepository {
     relationship: string;
     automation_score: number | null;
     coordination_score: number | null;
+    campaign_ids: string[];
     discovered_at: Date;
   }>> {
     /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -116,6 +117,12 @@ export class GraphRepository {
         ug.relationship,
         a.automation_score,
         a.coordination_score,
+        COALESCE(
+          (SELECT array_agg(DISTINCT cm.campaign_id)
+           FROM campaign_members cm
+           WHERE cm.platform_author_id = ug.target_author_id),
+          ARRAY[]::text[]
+        ) AS campaign_ids,
         ug.discovered_at
       FROM user_graph ug
       INNER JOIN accounts a ON a.platform_author_id = ug.target_author_id
@@ -131,8 +138,39 @@ export class GraphRepository {
       relationship: row.relationship,
       automation_score: row.automation_score ? Number(row.automation_score) : null,
       coordination_score: row.coordination_score ? Number(row.coordination_score) : null,
+      campaign_ids: row.campaign_ids ?? [],
       discovered_at: new Date(row.discovered_at),
     }));
+  }
+
+  /**
+   * Upsert an interaction edge into user_graph.
+   * Called from POST /v1/shield/interactions (extension reports).
+   */
+  async upsertInteraction(
+    userId: string,
+    platform: 'x_twitter',
+    targetAuthorId: string,
+    interactionType: string,
+    observedAt: string,
+  ): Promise<void> {
+    await this.db
+      .insert(userGraph)
+      .values({
+        user_id: userId,
+        platform,
+        target_author_id: targetAuthorId,
+        relationship: 'interaction',
+        source: 'extension',
+      })
+      .onConflictDoUpdate({
+        target: [userGraph.user_id, userGraph.target_author_id],
+        set: {
+          relationship: 'interaction',
+          source: 'extension',
+          discovered_at: sql`now()`,
+        },
+      });
   }
 
   /**

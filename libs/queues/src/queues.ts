@@ -18,6 +18,7 @@ export const Queues = {
   CAMPAIGN:          'q.campaign',
   QUARANTINE:        'q.quarantine',
   RADAR_EVALUATE:      'q.radar.evaluate',
+  GRAPH_SYNC:          'q.graph.sync',
   // Dead-letter queues — .dlq suffix
   DLQ_VALIDATE:      'q.validate.dlq',
   DLQ_DEDUP:         'q.dedup.dlq',
@@ -27,6 +28,7 @@ export const Queues = {
   DLQ_PUSH_DELIVER:  'q.push.deliver.dlq',
   DLQ_CAMPAIGN:      'q.campaign.dlq',
   DLQ_RADAR_EVALUATE:  'q.radar.evaluate.dlq',
+  DLQ_GRAPH_SYNC:      'q.graph.sync.dlq',
 } as const;
 
 export type QueueName = typeof Queues[keyof typeof Queues];
