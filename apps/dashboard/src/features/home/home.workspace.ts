@@ -162,6 +162,8 @@ export const HOME_PRESETS: LayoutPresetDefinition[] = [
 // Preset builders
 // ---------------------------------------------------------------------------
 
+export const guestPanels = ['kpi-cards', 'throughput', 'campaign-heatmap', 'top-suspicious', 'recent-alerts']
+
 export function buildHomePreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'analyst':

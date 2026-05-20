@@ -8,6 +8,7 @@ import {
   ENTITIES_PANELS,
   ENTITIES_PRESETS,
   buildEntitiesPreset,
+  guestPanels,
 } from './entities.workspace'
 
 const DockviewWorkspace = dynamic(
@@ -27,5 +28,5 @@ const config: WorkspaceConfig = {
 }
 
 export function EntitiesPageInner() {
-  return <DockviewWorkspace config={config} />
+  return <DockviewWorkspace config={config} guestPanels={guestPanels} />
 }

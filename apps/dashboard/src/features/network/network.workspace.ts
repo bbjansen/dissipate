@@ -93,6 +93,8 @@ export const NETWORK_PRESETS: LayoutPresetDefinition[] = [
 // Preset builders
 // ---------------------------------------------------------------------------
 
+export const guestPanels = ['network-graph', 'network-stats', 'network-legend', 'network-neighborhood']
+
 export function buildNetworkPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'analysis':

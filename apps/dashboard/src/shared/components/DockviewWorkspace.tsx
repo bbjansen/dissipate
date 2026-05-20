@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   DockviewApi,
   DockviewReadyEvent,
@@ -9,6 +9,8 @@ import type {
   IDockviewHeaderActionsProps,
   IWatermarkPanelProps,
 } from 'dockview-react'
+import { useAuthStore } from '@/shared/stores/auth.store'
+import { AuthGate } from '@/shared/components/AuthGate'
 import { useLayoutProfiles } from '@/shared/hooks/useLayoutProfiles.hook'
 import { LayoutProfileSwitcher } from '@/shared/components/LayoutProfileSwitcher'
 import {
@@ -294,11 +296,59 @@ function DockviewInner({ config, DockviewReact, onApiReady, initialLayoutData, o
 // Public component
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Gated panel wrapper — wraps locked panels in AuthGate for unauthenticated users
+// ---------------------------------------------------------------------------
+
+function createGatedComponent(
+  OriginalComponent: React.FC<IDockviewPanelProps>,
+  panelTitle: string,
+): React.FC<IDockviewPanelProps> {
+  function GatedPanel(props: IDockviewPanelProps) {
+    return (
+      <AuthGate feature={panelTitle} preview="Connect with X to unlock this panel">
+        <OriginalComponent {...props} />
+      </AuthGate>
+    )
+  }
+  GatedPanel.displayName = `GatedPanel(${panelTitle})`
+  return GatedPanel
+}
+
+function useGatedComponents(
+  config: WorkspaceConfig,
+  guestPanels?: string[],
+): Record<string, React.FC<IDockviewPanelProps>> {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+
+  return useMemo(() => {
+    if (!guestPanels || isAuthenticated) return config.components
+
+    const titleMap = new Map(config.panels.map((p) => [p.id, p.title]))
+    const guestSet = new Set(guestPanels)
+
+    const gated: Record<string, React.FC<IDockviewPanelProps>> = {}
+    for (const [id, component] of Object.entries(config.components)) {
+      if (guestSet.has(id)) {
+        gated[id] = component
+      } else {
+        gated[id] = createGatedComponent(component, titleMap.get(id) ?? id)
+      }
+    }
+    return gated
+  }, [config.components, config.panels, guestPanels, isAuthenticated])
+}
+
+// ---------------------------------------------------------------------------
+// Public component
+// ---------------------------------------------------------------------------
+
 export function DockviewWorkspace({
   config,
   stats,
   actions,
   banner,
+  guestPanels,
 }: {
   config: WorkspaceConfig
   /** Stats/badges rendered in center of header (reactive, safe to re-render) */
@@ -307,7 +357,15 @@ export function DockviewWorkspace({
   actions?: React.ReactNode
   /** Static content below header, never a panel (reactive) */
   banner?: React.ReactNode
+  /** Panel IDs that guests (unauthenticated users) can see without gating */
+  guestPanels?: string[]
 }) {
+  const gatedComponents = useGatedComponents(config, guestPanels)
+  const gatedConfig = useMemo(
+    () => ({ ...config, components: gatedComponents }),
+    [config, gatedComponents],
+  )
+
   const apiRef = useRef<DockviewApi | null>(null)
   const [DvReact, setDvReact] = useState<typeof import('dockview-react').DockviewReact | null>(null)
   const [catalogOpen, setCatalogOpen] = useState(false)
@@ -442,7 +500,7 @@ export function DockviewWorkspace({
       <div className="relative flex-1 min-h-0">
         {DvReact ? (
           <DockviewInner
-            config={config}
+            config={gatedConfig}
             DockviewReact={DvReact}
             onApiReady={handleApiReady}
             initialLayoutData={activeProfile?.layout_data ?? undefined}

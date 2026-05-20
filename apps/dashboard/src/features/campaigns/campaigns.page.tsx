@@ -9,6 +9,7 @@ import {
   CAMPAIGNS_PANELS,
   CAMPAIGNS_PRESETS,
   buildCampaignsPreset,
+  guestPanels,
 } from './campaigns.workspace'
 import { useCampaignFilters } from './CampaignFilterContext'
 import { exportToCsv } from '@/shared/utils/export'
@@ -107,6 +108,7 @@ export function CampaignsPageInner() {
       config={config}
       stats={<CampaignStatsBadges />}
       actions={<CampaignActionButtons />}
+      guestPanels={guestPanels}
     />
   )
 }

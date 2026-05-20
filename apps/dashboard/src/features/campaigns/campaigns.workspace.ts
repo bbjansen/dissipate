@@ -78,6 +78,8 @@ export const CAMPAIGNS_PRESETS: LayoutPresetDefinition[] = [
 // Preset builders
 // ---------------------------------------------------------------------------
 
+export const guestPanels = ['campaign-list', 'campaign-filters']
+
 export function buildCampaignsPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'list':

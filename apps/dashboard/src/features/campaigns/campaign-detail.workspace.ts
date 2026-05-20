@@ -142,6 +142,8 @@ export const CAMPAIGN_DETAIL_PRESETS: LayoutPresetDefinition[] = [
 // Preset builders
 // ---------------------------------------------------------------------------
 
+export const guestPanels = ['campaign-summary', 'campaign-network', 'campaign-threat']
+
 export function buildCampaignDetailPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'investigation':

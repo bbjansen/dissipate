@@ -11,6 +11,7 @@ import {
   HOME_PANELS,
   HOME_PRESETS,
   buildHomePreset,
+  guestPanels,
 } from './home.workspace'
 
 const DockviewWorkspace = dynamic(
@@ -47,5 +48,5 @@ export function HomePageInner() {
   useSocketEvent('new_alert', handleNewAlert)
   useSocketEvent('score_update', handleScoreUpdate)
 
-  return <DockviewWorkspace config={config} />
+  return <DockviewWorkspace config={config} guestPanels={guestPanels} />
 }
