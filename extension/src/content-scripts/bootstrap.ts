@@ -9,6 +9,8 @@ import { initFilterRules, evaluateRules } from './feed-filter';
 import type { ObservationFields } from './feed-filter';
 import type { RawObservation } from '../shared/types/observation.types';
 import { hideTweetByPostId, flagTweetByPostId, clearAllFilterDecorations } from './dom-filter';
+import { initShieldOverlay } from './shield-overlay';
+import { initInteractionReporter } from './interaction-reporter';
 
 // ── Status indicator ────────────────────────────────────────────────────────
 // A minimal, auto-fading status dot that appears briefly on state changes
@@ -225,3 +227,10 @@ window.addEventListener('message', (event: MessageEvent) => {
     updateStatus('error', String(err));
   }
 });
+
+// ── Shield overlay + interaction reporter ──────────────────────────────────
+// Separate from observation collection — these modules provide active protection
+// by highlighting flagged accounts and tracking user interactions.
+
+initShieldOverlay();
+initInteractionReporter();
