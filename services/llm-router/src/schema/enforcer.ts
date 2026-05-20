@@ -44,6 +44,20 @@ export async function enforceSchema(
 
     const fullText = result.text.trim();
 
+    // Detect Claude safety refusals — don't waste retries on these
+    if (
+      fullText.startsWith("I'm") ||
+      fullText.startsWith("I can't") ||
+      fullText.startsWith("I cannot") ||
+      fullText.startsWith("I won't") ||
+      fullText.startsWith("Sorry")
+    ) {
+      throw new SchemaEnforcementError(
+        `Model refused to analyze content: ${fullText.slice(0, 100)}`,
+        result
+      );
+    }
+
     const validation = validateResponse(fullText, schema);
     if (validation.data) {
       return { data: validation.data, raw: result, attempts: attempt };

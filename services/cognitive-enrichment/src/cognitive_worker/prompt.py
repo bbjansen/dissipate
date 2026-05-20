@@ -415,8 +415,8 @@ ENRICHMENT_JSON_SCHEMA: dict = {
         "source_credibility": {
             "type": "string",
             "enum": [
-                "verifiable", "unverifiable", "fabricated",
-                "misattributed", "outdated", "no_source",
+                "verifiable", "partially_verifiable", "unverifiable",
+                "fabricated", "misattributed", "outdated", "no_source",
             ],
         },
         "claim_verifiability": {
