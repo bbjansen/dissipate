@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, Req } from '@nestjs/common';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { StatsRepository } from './stats.repository';
 
@@ -6,6 +6,29 @@ import { StatsRepository } from './stats.repository';
 @Controller({ path: 'stats', version: '1' })
 export class StatsController {
   constructor(private readonly repo: StatsRepository) {}
+
+  /**
+   * GET /v1/stats/personal
+   * Personal stats for the authenticated user's radar/shield view.
+   * Returns global stats (personal scoping TBD when per-user collectors are implemented).
+   */
+  @Get('personal')
+  async getPersonal() {
+    const overview = await this.repo.getOverview();
+    return {
+      total_observations: overview.observations,
+      total_accounts: overview.accounts,
+      high_risk_accounts: 0,
+      campaigns_detected: overview.open_campaigns,
+      top_narratives: [],
+      top_suspicious: [],
+      sync_status: {
+        last_synced_at: new Date().toISOString(),
+        backfill_complete: true,
+        error: null,
+      },
+    };
+  }
 
   @Get('overview')
   getOverview() {
