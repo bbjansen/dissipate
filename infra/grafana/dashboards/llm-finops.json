@@ -124,23 +124,38 @@
     },
     {
       "title": "Calls by Model",
-      "type": "piechart",
+      "type": "barchart",
       "gridPos": { "h": 8, "w": 6, "x": 12, "y": 4 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
       "targets": [{
-        "rawSql": "SELECT model, COUNT(*) AS value FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY model ORDER BY value DESC",
+        "rawSql": "SELECT model AS \"Model\", COUNT(*) AS \"Calls\", ROUND(SUM(real_cost_usd)::numeric, 4) AS \"Cost\" FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY model ORDER BY \"Calls\" DESC",
         "format": "table"
-      }]
+      }],
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "groupWidth": 0.7
+      },
+      "fieldConfig": {
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Model" }, "properties": [{ "id": "custom.axisPlacement", "value": "hidden" }] }
+        ]
+      }
     },
     {
       "title": "Calls by Provider",
-      "type": "piechart",
+      "type": "barchart",
       "gridPos": { "h": 8, "w": 6, "x": 18, "y": 4 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
       "targets": [{
-        "rawSql": "SELECT provider, COUNT(*) AS value FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY provider ORDER BY value DESC",
+        "rawSql": "SELECT provider AS \"Provider\", COUNT(*) AS \"Calls\", ROUND(SUM(real_cost_usd)::numeric, 4) AS \"Cost\" FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY provider ORDER BY \"Calls\" DESC",
         "format": "table"
-      }]
+      }],
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "groupWidth": 0.7
+      }
     },
     {
       "title": "Token Usage Over Time",
