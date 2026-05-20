@@ -136,6 +136,37 @@ export class GraphRepository {
   }
 
   /**
+   * Upsert an interaction edge into user_graph.
+   * Called from POST /v1/shield/interactions (extension reports).
+   */
+  async upsertInteraction(
+    userId: string,
+    platform: 'x_twitter',
+    targetAuthorId: string,
+    interactionType: string,
+    observedAt: string,
+  ): Promise<void> {
+    await this.db
+      .insert(userGraph)
+      .values({
+        user_id: userId,
+        platform,
+        target_author_id: targetAuthorId,
+        relationship: interactionType,
+        discovered_at: new Date(observedAt),
+        source: 'extension',
+      })
+      .onConflictDoUpdate({
+        target: [userGraph.user_id, userGraph.target_author_id],
+        set: {
+          relationship: interactionType,
+          discovered_at: new Date(observedAt),
+          source: 'extension',
+        },
+      });
+  }
+
+  /**
    * Reverse lookup: find all users who have a given target in their graph.
    * Used by Shield worker to determine which users to notify when an account is flagged.
    */
