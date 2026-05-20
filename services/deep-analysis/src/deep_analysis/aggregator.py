@@ -11,7 +11,7 @@ async def aggregate_account_data(pool: asyncpg.Pool, platform_author_id: str) ->
         obs_rows = await conn.fetch("""
             SELECT obs_type, text_excerpt, language, hashtags, urls,
                    likes, reposts, replies, views,
-                   narrative_category, emotional_valence, tone_labels,
+                   narrative_domain, narrative_topic, emotional_valence, tone_labels,
                    manipulation_tactics, scam_indicators, threat_level,
                    language_quality, coordination_hints, source_app
             FROM observations
@@ -64,7 +64,7 @@ async def aggregate_campaign_data(pool: asyncpg.Pool, campaign_id: str) -> dict[
         obs_rows = await conn.fetch("""
             SELECT o.obs_type, o.text_excerpt, o.language, o.hashtags, o.urls,
                    o.likes, o.reposts, o.replies, o.views,
-                   o.narrative_category, o.emotional_valence, o.tone_labels,
+                   o.narrative_domain, o.narrative_topic, o.emotional_valence, o.tone_labels,
                    o.manipulation_tactics, o.scam_indicators, o.threat_level,
                    o.language_quality, o.coordination_hints, o.source_app,
                    o.platform_author_id
@@ -123,6 +123,12 @@ def _build_context(
         excerpt = (o.get("text_excerpt") or "")[:120]
         obs_lines.append(f"- [{o['obs_type']}] {excerpt}")
         # Aggregate enrichment signals
+        domain = o.get("narrative_domain")
+        if domain and domain != "none":
+            enrichment_signals[f"domain:{domain}"] = enrichment_signals.get(f"domain:{domain}", 0) + 1
+        topic = o.get("narrative_topic")
+        if topic and topic != "none":
+            enrichment_signals[f"topic:{topic}"] = enrichment_signals.get(f"topic:{topic}", 0) + 1
         for tactic in (o.get("manipulation_tactics") or []):
             if tactic != "none":
                 enrichment_signals[f"manipulation:{tactic}"] = enrichment_signals.get(f"manipulation:{tactic}", 0) + 1
