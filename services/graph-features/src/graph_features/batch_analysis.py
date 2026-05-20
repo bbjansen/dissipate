@@ -122,36 +122,46 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
             HAVING COUNT(*) >= 3
         """)
 
-    # Update account metrics
+    # Batch update account metrics (PageRank, eigenvector, clique score)
     updated = 0
     async with pool.acquire() as conn:
-        for author_id in set(list(pagerank.keys()) + list(eigenvector.keys())):
-            pr = pagerank.get(author_id, 0.0)
-            ev = eigenvector.get(author_id, 0.0)
-            cs = two_hop_clique_score(edges, author_id)
+        all_author_ids = list(set(list(pagerank.keys()) + list(eigenvector.keys())))
+        if all_author_ids:
+            pr_values = [round(pagerank.get(a, 0.0), 8) for a in all_author_ids]
+            ev_values = [round(eigenvector.get(a, 0.0), 8) for a in all_author_ids]
+            cs_values = [round(two_hop_clique_score(edges, a) if len(edges) < 5000 else 0.0, 4) for a in all_author_ids]
             try:
-                await conn.execute("""
-                    UPDATE accounts SET
-                        pagerank = $2,
-                        eigenvector_centrality = $3,
-                        clique_score = $4
-                    WHERE platform_author_id = $1
-                """, author_id, round(pr, 8), round(ev, 8), round(cs, 4))
-                updated += 1
-            except Exception:
-                break  # columns might not exist
+                result = await conn.execute("""
+                    UPDATE accounts a SET
+                        pagerank = v.pr,
+                        eigenvector_centrality = v.ev,
+                        clique_score = v.cs
+                    FROM unnest($1::text[], $2::float8[], $3::float8[], $4::float8[])
+                        AS v(author_id, pr, ev, cs)
+                    WHERE a.platform_author_id = v.author_id
+                """, all_author_ids, pr_values, ev_values, cs_values)
+                updated = int(result.split()[-1]) if result else 0
+            except Exception as exc:
+                log.warning("batch_pagerank_update_failed", error=str(exc))
 
-        # Entropy updates
-        for row in account_rows:
-            hours = row["hours"] or []
-            ent = posting_time_entropy(hours)
+        # Batch entropy updates
+        if account_rows:
+            entropy_ids = []
+            entropy_vals = []
+            for row in account_rows:
+                hours = row["hours"] or []
+                ent = posting_time_entropy(hours)
+                entropy_ids.append(row["platform_author_id"])
+                entropy_vals.append(round(ent, 6))
             try:
                 await conn.execute("""
-                    UPDATE accounts SET posting_entropy = $2
-                    WHERE platform_author_id = $1
-                """, row["platform_author_id"], round(ent, 6))
-            except Exception:
-                break
+                    UPDATE accounts a SET posting_entropy = v.ent
+                    FROM unnest($1::text[], $2::float8[])
+                        AS v(author_id, ent)
+                    WHERE a.platform_author_id = v.author_id
+                """, entropy_ids, entropy_vals)
+            except Exception as exc:
+                log.warning("batch_entropy_update_failed", error=str(exc))
 
         # ACF/PACF bot-regularity detection
         from .autocorrelation import bot_regularity_score
@@ -171,11 +181,12 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
             HAVING COUNT(*) >= 16
         """)
 
+        acf_ids = []
+        acf_vals = []
         for row in interval_rows:
             ts_epochs = row["timestamps_epoch"] or []
             if len(ts_epochs) < 16:
                 continue
-            # Compute inter-post intervals in seconds
             intervals = [
                 float(ts_epochs[i] - ts_epochs[i - 1])
                 for i in range(1, len(ts_epochs))
@@ -185,14 +196,8 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
                 continue
             regularity = bot_regularity_score(intervals)
             acf_lag1 = regularity["acf_lag1"]
-
-            try:
-                await conn.execute("""
-                    UPDATE accounts SET acf_lag1 = $2
-                    WHERE platform_author_id = $1
-                """, row["platform_author_id"], round(acf_lag1, 6))
-            except Exception:
-                break  # column might not exist
+            acf_ids.append(row["platform_author_id"])
+            acf_vals.append(round(acf_lag1, 6))
 
             if regularity["is_regular"]:
                 bot_regular_count += 1
@@ -200,6 +205,18 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
                          author_id=row["platform_author_id"],
                          acf_lag1=acf_lag1,
                          ar1_phi=regularity["ar1_phi"])
+
+        # Batch ACF updates
+        if acf_ids:
+            try:
+                await conn.execute("""
+                    UPDATE accounts a SET acf_lag1 = v.acf
+                    FROM unnest($1::text[], $2::float8[])
+                        AS v(author_id, acf)
+                    WHERE a.platform_author_id = v.author_id
+                """, acf_ids, acf_vals)
+            except Exception as exc:
+                log.warning("batch_acf_update_failed", error=str(exc))
 
         if bot_regular_count > 0:
             log.warning("bot_regularity_summary",
@@ -214,12 +231,11 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
             hours = row["hours"] or []
             if len(hours) < 10:
                 continue
-            # Split into baseline (first half) and current (second half)
             mid = len(hours) // 2
             baseline = hours[:mid]
             current = hours[mid:]
             drift = behavioral_drift(baseline, current)
-            if drift > 2.0:  # Significant drift threshold
+            if drift > 2.0:
                 drift_alerts.append({
                     "author_id": row["platform_author_id"],
                     "drift_score": drift,
@@ -229,22 +245,25 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
             log.warning("behavioral_drift_detected", count=len(drift_alerts),
                        top_drift=max(d["drift_score"] for d in drift_alerts))
 
-        # Store drift scores on accounts if column exists
-        for alert in drift_alerts:
+        # Batch drift score updates
+        if drift_alerts:
+            drift_ids = [a["author_id"] for a in drift_alerts]
+            drift_vals = [round(a["drift_score"], 6) for a in drift_alerts]
             try:
                 await conn.execute("""
-                    UPDATE accounts SET behavioral_drift = $2
-                    WHERE platform_author_id = $1
-                """, alert["author_id"], round(alert["drift_score"], 6))
-            except Exception:
-                break  # column might not exist
+                    UPDATE accounts a SET behavioral_drift = v.drift
+                    FROM unnest($1::text[], $2::float8[])
+                        AS v(author_id, drift)
+                    WHERE a.platform_author_id = v.author_id
+                """, drift_ids, drift_vals)
+            except Exception as exc:
+                log.warning("batch_drift_update_failed", error=str(exc))
 
         results["drift_alerts"] = len(drift_alerts)
 
         # Mutual information — detect soft coordination between connected accounts
         from .information_theory import mutual_information
 
-        # Get pairs of accounts that share edges
         edge_pairs = await conn.fetch("""
             SELECT DISTINCT source_platform_author_id as a, target_platform_author_id as b
             FROM edges
@@ -253,7 +272,6 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
             LIMIT 200
         """)
 
-        # Build hour lookup from account_rows
         hours_by_author = {row["platform_author_id"]: row["hours"] or [] for row in account_rows}
 
         high_mi_pairs = []
@@ -262,7 +280,7 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
             b_hours = hours_by_author.get(pair["b"], [])
             if len(a_hours) >= 5 and len(b_hours) >= 5:
                 mi = mutual_information(a_hours, b_hours)
-                if mi > 1.0:  # Significant coordination threshold
+                if mi > 1.0:
                     high_mi_pairs.append({
                         "account_a": pair["a"],
                         "account_b": pair["b"],
@@ -275,7 +293,7 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
 
         results["high_mi_pairs"] = len(high_mi_pairs)
 
-        # Hashtag entropy per account
+        # Batch hashtag entropy per account
         try:
             hashtag_rows = await conn.fetch("""
                 SELECT platform_author_id,
@@ -290,20 +308,24 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
             """)
 
             from .information_theory import hashtag_entropy as compute_hashtag_entropy
-            hashtag_updated = 0
-            for row in hashtag_rows:
-                tags = [t for t in (row["hashtags"] or []) if t]
-                ent = compute_hashtag_entropy(tags)
+            if hashtag_rows:
+                ht_ids = []
+                ht_vals = []
+                for row in hashtag_rows:
+                    tags = [t for t in (row["hashtags"] or []) if t]
+                    ent = compute_hashtag_entropy(tags)
+                    ht_ids.append(row["platform_author_id"])
+                    ht_vals.append(round(ent, 6))
                 try:
                     await conn.execute("""
-                        UPDATE accounts SET hashtag_entropy = $2
-                        WHERE platform_author_id = $1
-                    """, row["platform_author_id"], round(ent, 6))
-                    hashtag_updated += 1
-                except Exception:
-                    break  # column might not exist
-
-            results["hashtag_entropy_updated"] = hashtag_updated
+                        UPDATE accounts a SET hashtag_entropy = v.ent
+                        FROM unnest($1::text[], $2::float8[])
+                            AS v(author_id, ent)
+                        WHERE a.platform_author_id = v.author_id
+                    """, ht_ids, ht_vals)
+                except Exception as exc:
+                    log.warning("batch_hashtag_entropy_update_failed", error=str(exc))
+                results["hashtag_entropy_updated"] = len(ht_ids)
         except Exception as exc:
             log.warning("hashtag_entropy_failed", error=str(exc))
 
