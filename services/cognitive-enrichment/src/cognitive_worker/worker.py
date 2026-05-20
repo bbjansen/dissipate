@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import time
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -18,8 +17,7 @@ from shared.config import get_database_url, get_rabbitmq_url
 from shared.db import create_pool
 from shared.events import AnalysisReadyMessage, FeatureCompletedEvent
 
-from .llm import ProviderPool, LLMProviderError
-from .llm.factory import create_pool as create_llm_pool
+from .llm_client import complete as llm_complete, LLMError, configure as configure_llm
 from .rate_limiter import LLMRateLimiter
 from .schema import SchemaValidationError, validate_enrichment
 
@@ -141,7 +139,6 @@ class CognitiveWorker:
         self._publish_channel: Optional[aio_pika.abc.AbstractChannel] = None
         self._exchange: Optional[aio_pika.abc.AbstractExchange] = None
         self._redis: Optional[redis.Redis] = None
-        self._llm_pool: Optional[ProviderPool] = None
         self._shutdown_event = asyncio.Event()
         self._rate_limiter: Optional[LLMRateLimiter] = None
 
@@ -177,8 +174,7 @@ class CognitiveWorker:
         await _ensure_enrichment_columns(self._pool)
 
         self._redis = redis.from_url(REDIS_URL, decode_responses=True)
-        self._llm_pool = create_llm_pool()
-        self._llm_pool.set_db(self._pool)
+        configure_llm(os.environ.get("LLM_ROUTER_URL", "http://llm-router:3457"))
         self._rate_limiter = LLMRateLimiter()
 
         self._connection = await aio_pika.connect_robust(get_rabbitmq_url())
@@ -220,8 +216,6 @@ class CognitiveWorker:
             await self._process_batch(list(self._batch))
             self._batch.clear()
 
-        if self._llm_pool:
-            await self._llm_pool.close()
         if self._redis:
             await self._redis.aclose()
         if self._connection and not self._connection.is_closed:
@@ -309,20 +303,6 @@ class CognitiveWorker:
         if cached:
             log.info("cache_hit", text_hash=text_hash)
             enrichment = json.loads(cached)
-            # Log cache hit for FinOps tracking
-            from .llm.pool import _log_llm_call
-            asyncio.ensure_future(_log_llm_call(
-                self._pool,
-                observation_id=msg.observation_id,
-                campaign_id=None,
-                service="cognitive",
-                tier="cache_hit",
-                provider="redis",
-                model="cache",
-                input_tokens=0, output_tokens=0, latency_ms=0,
-                cache_hit=True, success=True, error=None,
-                real_cost=0, imputed_cost=0,
-            ))
             await self._update_observation(msg.observation_id, enrichment)
             await self._publish_completion(msg, success=True)
             return
@@ -330,8 +310,8 @@ class CognitiveWorker:
         # Step 5-6: Call LLM with sanitized input (rate-limited)
         try:
             async with self._rate_limiter:
-                enrichment = await self._llm_pool.enrich(text_excerpt, language, observation_id=msg.observation_id)
-        except LLMProviderError as exc:
+                enrichment = await self._enrich_observation(text_excerpt, language, observation_id=msg.observation_id)
+        except LLMError as exc:
             log.warning("llm_call_failed", error=str(exc))
             await self._publish_completion(msg, success=False, error=str(exc))
             return
@@ -395,6 +375,82 @@ class CognitiveWorker:
                      model=model_used,
                      category=cat,
                      confidence=f"{confidence:.2f}")
+
+    # ------------------------------------------------------------------
+    # Two-pass LLM enrichment
+    # ------------------------------------------------------------------
+
+    async def _enrich_observation(self, text: str, language: str, observation_id: str | None = None) -> dict:
+        """Two-pass enrichment via LLM router."""
+        from .prompt import (
+            build_triage_prompt, build_prompt,
+            TRIAGE_SYSTEM_MSG, FULL_SYSTEM_MSG,
+            ENRICHMENT_JSON_SCHEMA, TRIAGE_FIELDS, TRIAGE_DEFAULTS,
+            is_triage_interesting,
+        )
+
+        # Build triage schema (subset)
+        triage_schema = {
+            "type": "object",
+            "additionalProperties": False,
+            "required": sorted(TRIAGE_FIELDS),
+            "properties": {
+                k: v for k, v in ENRICHMENT_JSON_SCHEMA["properties"].items()
+                if k in TRIAGE_FIELDS
+            },
+        }
+
+        # Pass 1: Triage
+        triage_prompt = build_triage_prompt(text, language)
+        try:
+            triage_result = await llm_complete(
+                messages=[
+                    {"role": "system", "content": TRIAGE_SYSTEM_MSG},
+                    {"role": "user", "content": triage_prompt},
+                ],
+                max_tokens=512,
+                json_schema=triage_schema,
+                tier="triage",
+                observation_id=observation_id,
+            )
+        except LLMError as exc:
+            raise LLMError(f"Triage failed: {exc}") from exc
+
+        triage = json.loads(triage_result.text)
+
+        if not is_triage_interesting(triage):
+            result = {**TRIAGE_DEFAULTS}
+            result.update(triage)
+            result["_model"] = triage_result.model
+            return result
+
+        # Pass 2: Full enrichment
+        full_prompt = build_prompt(text, language)
+        try:
+            full_result = await llm_complete(
+                messages=[
+                    {"role": "system", "content": FULL_SYSTEM_MSG},
+                    {"role": "user", "content": full_prompt},
+                ],
+                max_tokens=2048,
+                json_schema=ENRICHMENT_JSON_SCHEMA,
+                tier="full",
+                observation_id=observation_id,
+            )
+        except LLMError:
+            # Full failed — return triage with defaults
+            log.warning("full_enrichment_failed_using_triage")
+            result = {**TRIAGE_DEFAULTS}
+            result.update(triage)
+            result["_model"] = triage_result.model + " (triage-only)"
+            return result
+
+        full = json.loads(full_result.text)
+        result = {**TRIAGE_DEFAULTS}
+        result.update(triage)
+        result.update(full)
+        result["_model"] = full_result.model
+        return result
 
     # ------------------------------------------------------------------
     # Database operations
@@ -489,7 +545,7 @@ class CognitiveWorker:
                 enrichment.get("authenticity_signals", []),
                 enrichment.get("key_claims", []),
                 datetime.now(timezone.utc),
-                enrichment.pop("_model", self._llm_pool.label if self._llm_pool else "unknown"),
+                enrichment.pop("_model", "unknown"),
                 enrichment.get("manipulation_tactics", ["none"]),
                 enrichment.get("scam_indicators", ["none"]),
                 enrichment.get("urgency_level", "none"),
@@ -559,7 +615,6 @@ class CognitiveWorker:
         if self._openai_embed_client is not None:
             for attempt in range(2):
                 try:
-                    t0 = time.monotonic()
                     resp = await asyncio.wait_for(
                         self._openai_embed_client.embeddings.create(
                             model="text-embedding-3-small",
@@ -567,28 +622,6 @@ class CognitiveWorker:
                         ),
                         timeout=15.0,
                     )
-                    latency_ms = int((time.monotonic() - t0) * 1000)
-                    usage = resp.usage
-                    from .llm.pool import _log_llm_call
-                    from .llm.pricing import calculate_costs
-                    real, imputed = calculate_costs(
-                        "openai/embedding", "text-embedding-3-small",
-                        usage.prompt_tokens if usage else 0, 0,
-                    )
-                    asyncio.ensure_future(_log_llm_call(
-                        self._pool,
-                        observation_id=observation_id,
-                        campaign_id=None,
-                        service="cognitive",
-                        tier="embedding",
-                        provider="openai/embedding",
-                        model="text-embedding-3-small",
-                        input_tokens=usage.prompt_tokens if usage else 0,
-                        output_tokens=0,
-                        latency_ms=latency_ms,
-                        cache_hit=False, success=True, error=None,
-                        real_cost=real, imputed_cost=imputed,
-                    ))
                     return resp.data[0].embedding
                 except asyncio.TimeoutError:
                     if attempt == 0:
