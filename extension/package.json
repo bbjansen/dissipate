@@ -10,7 +10,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "wa-sqlite": "1.0.0",
+    "wa-sqlite": "1.0.0"
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "2.0.0-beta.28",
