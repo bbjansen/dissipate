@@ -1,8 +1,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import { PanelShellBasic } from '@/shared/components/PanelShell'
-import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
+import { PanelShell, PanelShellBasic, type PanelDataState } from '@/shared/components/PanelShell'
 import { useOptionalContext } from '@/shared/hooks/useOptionalContext'
 import { AuditFilterContext } from '../AuditFilterContext'
 import {
@@ -118,82 +117,97 @@ export function AuditLogPanelWrapper() {
   return <AuditLogPanelInner />
 }
 
-function AuditLogPanelInner() {
+// ---------------------------------------------------------------------------
+
+interface AuditLogData {
+  entries: AuditEntry[]
+  page: number
+  totalPages: number
+  hasPreviousPage: boolean
+  hasNextPage: boolean
+}
+
+function useAuditLogData(): { state: PanelDataState<AuditLogData>; setPage: (p: number) => void } {
   const { entries, data, page, totalPages, setPage, isLoading } = useAuditFilters()
+  const state: PanelDataState<AuditLogData> = {
+    data: !isLoading ? {
+      entries,
+      page,
+      totalPages,
+      hasPreviousPage: data?.hasPreviousPage ?? false,
+      hasNextPage: data?.hasNextPage ?? false,
+    } : undefined,
+    isLoading,
+    isEmpty: !isLoading && entries.length === 0,
+    isError: false,
+    error: undefined,
+    retry: undefined,
+  }
+  return { state, setPage }
+}
+
+function AuditLogPanelInner() {
+  const { state, setPage } = useAuditLogData()
   const [expandedRow, setExpandedRow] = useState<string | null>(null)
 
   const toggleRow = useCallback((id: string) => {
     setExpandedRow((prev) => (prev === id ? null : id))
   }, [])
 
-  if (isLoading) {
-    return (
-      <PanelShellBasic>
-        <LoadingSkeleton count={8} className="h-12" />
-      </PanelShellBasic>
-    )
-  }
-
   return (
-    <PanelShellBasic>
-      <div className="flex h-full flex-col">
-        <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border/60">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-border/60 bg-white/[0.02]">
-                <th className="w-6 px-2 py-3"></th>
-                <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Timestamp</th>
-                <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Actor</th>
-                <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Action</th>
-                <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Resource</th>
-                <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Details</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/40">
-              {entries.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-xs text-content-muted">
-                    No audit log entries found for the selected filters.
-                  </td>
+    <PanelShell state={state} emptyMessage="No audit log entries found for the selected filters.">
+      {(data) => (
+        <div className="flex h-full flex-col">
+          <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border/60">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-border/60 bg-white/[0.02]">
+                  <th className="w-6 px-2 py-3"></th>
+                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Timestamp</th>
+                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Actor</th>
+                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Action</th>
+                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Resource</th>
+                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Details</th>
                 </tr>
-              )}
-
-              {entries.map((entry) => (
-                <AuditRow
-                  key={entry.id}
-                  entry={entry}
-                  isExpanded={expandedRow === entry.id}
-                  onToggle={() => toggleRow(entry.id)}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {totalPages > 1 && (
-          <div className="flex shrink-0 items-center justify-between pt-2">
-            <span className="text-xs text-content-muted font-mono tabular-nums">
-              Page {page} of {totalPages}
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                disabled={!data?.hasPreviousPage}
-                onClick={() => setPage(page - 1)}
-                className="rounded-lg border border-border bg-surface-secondary/60 px-3 py-1.5 text-xs font-medium text-content transition-colors hover:border-border hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                Previous
-              </button>
-              <button
-                disabled={!data?.hasNextPage}
-                onClick={() => setPage(page + 1)}
-                className="rounded-lg border border-border bg-surface-secondary/60 px-3 py-1.5 text-xs font-medium text-content transition-colors hover:border-border hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                Next
-              </button>
-            </div>
+              </thead>
+              <tbody className="divide-y divide-border/40">
+                {data.entries.map((entry) => (
+                  <AuditRow
+                    key={entry.id}
+                    entry={entry}
+                    isExpanded={expandedRow === entry.id}
+                    onToggle={() => toggleRow(entry.id)}
+                  />
+                ))}
+              </tbody>
+            </table>
           </div>
-        )}
-      </div>
-    </PanelShellBasic>
+
+          {data.totalPages > 1 && (
+            <div className="flex shrink-0 items-center justify-between pt-2">
+              <span className="text-xs text-content-muted font-mono tabular-nums">
+                Page {data.page} of {data.totalPages}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  disabled={!data.hasPreviousPage}
+                  onClick={() => setPage(data.page - 1)}
+                  className="rounded-lg border border-border bg-surface-secondary/60 px-3 py-1.5 text-xs font-medium text-content transition-colors hover:border-border hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Previous
+                </button>
+                <button
+                  disabled={!data.hasNextPage}
+                  onClick={() => setPage(data.page + 1)}
+                  className="rounded-lg border border-border bg-surface-secondary/60 px-3 py-1.5 text-xs font-medium text-content transition-colors hover:border-border hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </PanelShell>
   )
 }
