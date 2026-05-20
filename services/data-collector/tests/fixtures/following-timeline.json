@@ -1,0 +1,56 @@
+{
+  "data": {
+    "user": {
+      "result": {
+        "timeline": {
+          "timeline": {
+            "instructions": [
+              {
+                "type": "TimelineAddEntries",
+                "entries": [
+                  {
+                    "entryId": "user-111222333",
+                    "sortIndex": "1",
+                    "content": {
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "itemType": "TimelineUser",
+                        "user_results": {
+                          "result": {
+                            "__typename": "User",
+                            "rest_id": "111222333",
+                            "core": {
+                              "screen_name": "followeduser1",
+                              "created_at": "Wed Mar 10 08:00:00 +0000 2019"
+                            },
+                            "legacy": {
+                              "screen_name": "followeduser1",
+                              "followers_count": 25000,
+                              "friends_count": 500,
+                              "created_at": "Wed Mar 10 08:00:00 +0000 2019",
+                              "verified": true,
+                              "description": "Followed user 1"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "entryId": "cursor-bottom-0",
+                    "sortIndex": "2",
+                    "content": {
+                      "entryType": "TimelineTimelineCursor",
+                      "value": "cursor_bottom_value_def456",
+                      "cursorType": "Bottom"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

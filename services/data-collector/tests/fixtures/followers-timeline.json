@@ -1,0 +1,84 @@
+{
+  "data": {
+    "user": {
+      "result": {
+        "timeline": {
+          "timeline": {
+            "instructions": [
+              {
+                "type": "TimelineAddEntries",
+                "entries": [
+                  {
+                    "entryId": "user-123456789",
+                    "sortIndex": "1",
+                    "content": {
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "itemType": "TimelineUser",
+                        "user_results": {
+                          "result": {
+                            "__typename": "User",
+                            "rest_id": "123456789",
+                            "core": {
+                              "screen_name": "testuser1",
+                              "created_at": "Mon Jan 01 00:00:00 +0000 2020"
+                            },
+                            "legacy": {
+                              "screen_name": "testuser1",
+                              "followers_count": 5000,
+                              "friends_count": 200,
+                              "created_at": "Mon Jan 01 00:00:00 +0000 2020",
+                              "verified": false,
+                              "description": "Test user 1"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "entryId": "user-987654321",
+                    "sortIndex": "2",
+                    "content": {
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "itemType": "TimelineUser",
+                        "user_results": {
+                          "result": {
+                            "__typename": "User",
+                            "rest_id": "987654321",
+                            "core": {
+                              "screen_name": "testuser2",
+                              "created_at": "Tue Jun 15 12:00:00 +0000 2021"
+                            },
+                            "legacy": {
+                              "screen_name": "testuser2",
+                              "followers_count": 150,
+                              "friends_count": 3000,
+                              "created_at": "Tue Jun 15 12:00:00 +0000 2021",
+                              "verified": false,
+                              "description": "Test user 2"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "entryId": "cursor-bottom-0",
+                    "sortIndex": "3",
+                    "content": {
+                      "entryType": "TimelineTimelineCursor",
+                      "value": "cursor_bottom_value_abc123",
+                      "cursorType": "Bottom"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
