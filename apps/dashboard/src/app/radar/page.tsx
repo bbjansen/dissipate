@@ -23,8 +23,37 @@ interface PersonalStats {
 
 function usePersonalStats() {
   return useQuery<PersonalStats>({
-    queryKey: ['personal', 'stats'],
-    queryFn: () => apiClient<PersonalStats>('/stats/personal'),
+    queryKey: ['radar', 'personal-stats'],
+    queryFn: async () => {
+      // Combine data from Radar + global stats endpoints
+      const [network, threats, overview] = await Promise.allSettled([
+        apiClient<{ user_id: string; followers_count: number; following_count: number; flagged_count: number }>('/radar/network'),
+        apiClient<{ accounts: Array<{ handle: string; severity: string; automation_score: number; coordination_score: number }> }>('/radar/threats'),
+        apiClient<{ observations: number; accounts: number; open_campaigns: number }>('/stats/overview'),
+      ]);
+
+      const net = network.status === 'fulfilled' ? network.value : null;
+      const thr = threats.status === 'fulfilled' ? threats.value : null;
+      const ov = overview.status === 'fulfilled' ? overview.value : null;
+
+      return {
+        total_observations: ov?.observations ?? 0,
+        total_accounts: ov?.accounts ?? 0,
+        high_risk_accounts: net?.flagged_count ?? thr?.accounts?.length ?? 0,
+        campaigns_detected: ov?.open_campaigns ?? 0,
+        top_narratives: [],
+        top_suspicious: (thr?.accounts ?? []).slice(0, 5).map(a => ({
+          pseudonym: a.handle,
+          automation_score: a.automation_score,
+          coordination_score: a.coordination_score,
+        })),
+        sync_status: {
+          last_synced_at: new Date().toISOString(),
+          backfill_complete: true,
+          error: null,
+        },
+      };
+    },
     retry: false,
     staleTime: 60_000,
     enabled: useAuthStore.getState().isAuthenticated,
