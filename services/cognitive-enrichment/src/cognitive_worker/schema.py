@@ -55,16 +55,23 @@ def validate_enrichment(data: dict) -> dict:
     Returns the validated dict on success.
     Raises ``SchemaValidationError`` on any violation.
     """
-    # Fill missing keys with defaults instead of rejecting.
-    # Split prompts return subsets — merge fills the rest from TRIAGE_DEFAULTS.
+    # Fill missing keys with type-appropriate defaults instead of rejecting.
+    # Split prompts return subsets — merge fills the rest.
     missing = _REQUIRED_KEYS - set(data.keys())
     if missing:
-        from .prompt import TRIAGE_DEFAULTS
+        from .prompt import TRIAGE_DEFAULTS, ENRICHMENT_JSON_SCHEMA as _SCHEMA
         for key in missing:
             if key in TRIAGE_DEFAULTS:
                 data[key] = TRIAGE_DEFAULTS[key]
-            elif key == "extracted_entities":
-                data[key] = []
+            elif key in _SCHEMA.get("properties", {}):
+                prop = _SCHEMA["properties"][key]
+                ptype = prop.get("type", "string")
+                if ptype == "array":
+                    data[key] = ["none"] if prop.get("items", {}).get("enum") else []
+                elif ptype == "string":
+                    data[key] = "none" if prop.get("enum") else ""
+                else:
+                    data[key] = ""
             else:
                 data[key] = ""
 
