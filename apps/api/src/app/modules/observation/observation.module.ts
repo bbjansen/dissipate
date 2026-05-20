@@ -20,5 +20,6 @@ import { CollectorAuthModule } from '../collector-auth/collector-auth.module';
     ObservationPublisher, EventRepository, ObservationRepository,
     OutboxRepository, OutboxPublisherJob,
   ],
+  exports: [ObservationIngestion],
 })
 export class ObservationModule {}
