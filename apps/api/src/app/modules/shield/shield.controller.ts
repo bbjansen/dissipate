@@ -21,9 +21,9 @@ import { BatchShieldAuditDto } from './dto/shield-audit.dto';
 import type { AccountScoresResponse } from './dto/shield-audit.dto';
 import type {
   GraphSummaryResponse,
-  FlaggedAccountResponse,
   GraphSyncStatusResponse,
 } from './dto/graph-summary.dto';
+import { InteractionReportDto } from './dto/interaction-report.dto';
 
 @Controller('v1/shield')
 export class ShieldController {
@@ -94,22 +94,41 @@ export class ShieldController {
   /**
    * GET /v1/shield/flagged-accounts
    * Get flagged accounts in the user's graph (for extension cache sync).
+   * Returns { accounts: FlaggedAccount[] } matching the extension's expected format.
    */
   @Get('flagged-accounts')
   async getFlaggedAccounts(
     @Req() req: any,
-  ): Promise<FlaggedAccountResponse[]> {
+  ) {
     const userId = req.user.sub ?? req.user.id;
     const flagged = await this.graphRepo.getFlaggedAccounts(userId);
 
-    return flagged.map((f) => ({
-      target_author_id: f.target_author_id,
-      screen_name: f.screen_name,
-      relationship: f.relationship,
-      automation_score: f.automation_score,
-      coordination_score: f.coordination_score,
-      discovered_at: f.discovered_at.toISOString(),
-    }));
+    return {
+      accounts: flagged.map((f) => {
+        const autoScore = f.automation_score ?? 0;
+        const coordScore = f.coordination_score ?? 0;
+        const maxScore = Math.max(autoScore, coordScore);
+        const severity =
+          maxScore >= 0.95 ? 'critical' :
+          maxScore >= 0.8  ? 'high' :
+          maxScore >= 0.6  ? 'medium' :
+                             'low';
+
+        const reasons: string[] = [];
+        if (autoScore > 0.7) reasons.push(`automation ${(autoScore * 100).toFixed(0)}%`);
+        if (coordScore > 0.7) reasons.push(`coordination ${(coordScore * 100).toFixed(0)}%`);
+
+        return {
+          handle: f.screen_name ?? f.target_author_id.slice(0, 16),
+          severity,
+          automation_score: autoScore,
+          coordination_score: coordScore,
+          campaign_ids: [],
+          flagged_at: f.discovered_at.toISOString(),
+          reason_summary: reasons.join(', ') || 'flagged',
+        };
+      }),
+    };
   }
 
   /**
@@ -156,5 +175,27 @@ export class ShieldController {
     const userId = req.user.sub ?? req.user.id;
     const inserted = await this.auditRepo.insertAuditEvents(userId, dto.events);
     return { inserted };
+  }
+
+  /**
+   * POST /v1/shield/interactions
+   * Report a user interaction (like, reply, retweet) with an account.
+   * Creates an 'interaction' edge in user_graph for Shield monitoring.
+   */
+  @Post('interactions')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async reportInteraction(
+    @Req() req: any,
+    @Body() dto: InteractionReportDto,
+  ): Promise<{ status: string }> {
+    const userId = req.user.sub ?? req.user.id;
+    await this.graphRepo.upsertInteraction(
+      userId,
+      dto.platform,
+      dto.target_author_id_hash,
+      dto.interaction_type,
+      dto.observed_at,
+    );
+    return { status: 'accepted' };
   }
 }
