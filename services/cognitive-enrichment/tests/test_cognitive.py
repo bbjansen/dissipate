@@ -26,8 +26,10 @@ from cognitive_worker.worker import CognitiveWorker
 def _valid_enrichment() -> dict:
     """Return a valid enrichment dict conforming to the schema."""
     return {
+        # Narrative
+        "narrative_domain": "election",
+        "narrative_topic": "voter_fraud",
         # Core
-        "narrative_category": "election_integrity",
         "emotional_valence": "fear",
         "cc_sentiment": "negative",
         "tone_labels": ["urgent", "conspiratorial"],
@@ -37,26 +39,62 @@ def _valid_enrichment() -> dict:
         "cc_what": "Claims about election fraud",
         "cc_about_whom": "Election officials",
         "cc_citing": "",
-        # Manipulation & Scam
+        # Manipulation
         "manipulation_tactics": ["fear_mongering", "false_authority"],
         "scam_indicators": ["none"],
         "urgency_level": "high",
+        # Criminal
+        "criminal_indicators": ["none"],
+        "criminal_severity": "none",
+        "exploitation_vectors": ["none"],
+        # Covert
+        "covert_communication": ["none"],
+        "covert_confidence": "none",
         # Threat & Harm
         "threat_level": "implicit",
         "harm_type": ["incitement"],
+        # Content
+        "content_format": "text_only",
+        "media_manipulation": ["none"],
+        "virality_indicators": ["none"],
         # Language
         "language_quality": "native",
         "linguistic_markers": ["excessive_caps"],
-        # Narrative & Targeting
-        "narrative_sub": "conspiracy",
+        # Targeting
         "target_demographic": "political_right",
         "call_to_action": "share",
+        "target_vulnerability": ["none"],
         # Actor
         "threat_actor_type": "troll_farm",
+        "actor_sophistication": "semi_organized",
+        "actor_motivation": ["political_influence"],
+        "actor_resources": "funded_operation",
+        # Campaign
+        "temporal_pattern": "none",
+        "campaign_lifecycle": "none",
+        "influence_mechanism": ["none"],
+        # OpSec
+        "opsec_level": "none",
+        "evasion_tactics": ["none"],
+        # Coordination
+        "coordination_hints": ["astroturf_language"],
         # Credibility
         "source_credibility": "unverifiable",
-        "coordination_hints": ["astroturf_language"],
         "claim_verifiability": "unverifiable",
+        # Entities
+        "extracted_entities": [],
+        # Demographics
+        "author_age_range": "unknown",
+        "author_gender_signals": "unknown",
+        "author_socioeconomic": "unknown",
+        "author_education_level": "unknown",
+        "cultural_identity_signals": ["none"],
+        "religious_signals": "none",
+        "geographic_signals": "unknown",
+        # Subculture
+        "subculture_indicators": ["none"],
+        "emoji_coded_signals": ["none"],
+        "radicalization_stage": "none",
     }
 
 
@@ -73,15 +111,15 @@ class TestSchemaValidation:
 
     def test_missing_required_key_raises(self) -> None:
         data = _valid_enrichment()
-        del data["narrative_category"]
+        del data["narrative_domain"]
         with pytest.raises(SchemaValidationError, match="Missing required keys"):
             validate_enrichment(data)
 
-    def test_invalid_narrative_category_raises(self) -> None:
+    def test_invalid_narrative_domain_corrected(self) -> None:
         data = _valid_enrichment()
-        data["narrative_category"] = "aliens"
-        with pytest.raises(SchemaValidationError, match="Invalid narrative_category"):
-            validate_enrichment(data)
+        data["narrative_domain"] = "aliens"
+        result = validate_enrichment(data)
+        assert result["narrative_domain"] == "other"
 
     def test_invalid_emotional_valence_raises(self) -> None:
         data = _valid_enrichment()
@@ -125,16 +163,17 @@ class TestSchemaValidation:
         with pytest.raises(SchemaValidationError, match="cc_who must be a string"):
             validate_enrichment(data)
 
-    def test_all_valid_categories(self) -> None:
-        categories = [
-            "immigration", "election_integrity", "health",
-            "economic", "military", "social_unrest", "other",
+    def test_all_valid_domains(self) -> None:
+        domains = [
+            "health", "election", "economic", "military", "technology",
+            "climate", "education", "justice", "identity", "media",
+            "governance", "other",
         ]
-        for cat in categories:
+        for domain in domains:
             data = _valid_enrichment()
-            data["narrative_category"] = cat
+            data["narrative_domain"] = domain
             result = validate_enrichment(data)
-            assert result["narrative_category"] == cat
+            assert result["narrative_domain"] == domain
 
     def test_all_valid_sentiments(self) -> None:
         for sentiment in ("positive", "negative", "neutral", "mixed"):
@@ -259,13 +298,14 @@ class TestCacheBehavior:
     def test_confidence_high_when_enrichment_complete(self) -> None:
         enrichment = _valid_enrichment()
         confidence = CognitiveWorker._assess_confidence(enrichment)
-        # With narrative_category != "other", key_claims present, cc_who present,
+        # With narrative_domain != "other", key_claims present, cc_who present,
         # cc_what present, authenticity_signals present, and tone beyond informational
         assert confidence >= 0.8
 
     def test_confidence_low_for_sparse_enrichment(self) -> None:
         enrichment = {
-            "narrative_category": "other",
+            "narrative_domain": "other",
+            "narrative_topic": "unclassified",
             "emotional_valence": "neutral",
             "cc_sentiment": "mixed",
             "tone_labels": ["informational"],
@@ -275,17 +315,44 @@ class TestCacheBehavior:
             "manipulation_tactics": ["none"],
             "scam_indicators": ["none"],
             "urgency_level": "none",
+            "criminal_indicators": ["none"],
+            "criminal_severity": "none",
+            "exploitation_vectors": ["none"],
+            "covert_communication": ["none"],
+            "covert_confidence": "none",
             "threat_level": "none",
             "harm_type": ["none"],
+            "content_format": "text_only",
+            "media_manipulation": ["none"],
+            "virality_indicators": ["none"],
             "language_quality": "native",
             "linguistic_markers": ["none"],
-            "narrative_sub": "none",
             "target_demographic": "general",
             "call_to_action": "none",
+            "target_vulnerability": ["none"],
             "threat_actor_type": "none",
-            "source_credibility": "no_source",
+            "actor_sophistication": "amateur",
+            "actor_motivation": ["none"],
+            "actor_resources": "individual",
+            "temporal_pattern": "none",
+            "campaign_lifecycle": "none",
+            "influence_mechanism": ["none"],
+            "opsec_level": "none",
+            "evasion_tactics": ["none"],
             "coordination_hints": ["none"],
+            "source_credibility": "no_source",
             "claim_verifiability": "not_applicable",
+            "extracted_entities": [],
+            "author_age_range": "unknown",
+            "author_gender_signals": "unknown",
+            "author_socioeconomic": "unknown",
+            "author_education_level": "unknown",
+            "cultural_identity_signals": ["none"],
+            "religious_signals": "none",
+            "geographic_signals": "unknown",
+            "subculture_indicators": ["none"],
+            "emoji_coded_signals": ["none"],
+            "radicalization_stage": "none",
         }
         confidence = CognitiveWorker._assess_confidence(enrichment)
         assert confidence < 0.5
@@ -380,32 +447,26 @@ class TestTrustGate:
 
 
 class TestSchemaCompleteness:
-    def test_schema_has_all_required_fields(self) -> None:
+    def test_schema_has_52_required_fields(self) -> None:
         required = set(ENRICHMENT_JSON_SCHEMA["required"])
-        expected = {
-            "narrative_category",
-            "emotional_valence",
-            "cc_sentiment",
-            "tone_labels",
-            "authenticity_signals",
-            "key_claims",
-            "cc_who",
-            "cc_what",
-            "cc_about_whom",
-            "cc_citing",
-        }
-        assert required == expected
+        assert len(required) == 52
+        # Spot-check key new fields
+        assert "narrative_domain" in required
+        assert "narrative_topic" in required
+        assert "criminal_indicators" in required
+        assert "covert_communication" in required
+        assert "content_format" in required
 
     def test_schema_enum_values_match_validator(self) -> None:
         from cognitive_worker.prompt import (
             VALID_EMOTIONAL_VALENCES,
-            VALID_NARRATIVE_CATEGORIES,
+            VALID_NARRATIVE_DOMAINS,
             VALID_SENTIMENTS,
             VALID_TONE_LABELS,
         )
 
-        assert VALID_NARRATIVE_CATEGORIES == set(
-            ENRICHMENT_JSON_SCHEMA["properties"]["narrative_category"]["enum"]
+        assert VALID_NARRATIVE_DOMAINS == set(
+            ENRICHMENT_JSON_SCHEMA["properties"]["narrative_domain"]["enum"]
         )
         assert VALID_EMOTIONAL_VALENCES == set(
             ENRICHMENT_JSON_SCHEMA["properties"]["emotional_valence"]["enum"]

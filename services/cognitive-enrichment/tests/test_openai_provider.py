@@ -13,7 +13,10 @@ from cognitive_worker.llm.pricing import LLMResult, calculate_costs, FLAT_RATE_P
 
 def _valid_enrichment() -> dict:
     return {
-        "narrative_category": "election_integrity",
+        # Narrative
+        "narrative_domain": "election",
+        "narrative_topic": "voter_fraud",
+        # Core
         "emotional_valence": "fear",
         "cc_sentiment": "negative",
         "tone_labels": ["urgent", "conspiratorial"],
@@ -23,20 +26,62 @@ def _valid_enrichment() -> dict:
         "cc_what": "Claims about election fraud",
         "cc_about_whom": "Election officials",
         "cc_citing": "",
+        # Manipulation
         "manipulation_tactics": ["fear_mongering"],
         "scam_indicators": ["none"],
         "urgency_level": "high",
+        # Criminal
+        "criminal_indicators": ["none"],
+        "criminal_severity": "none",
+        "exploitation_vectors": ["none"],
+        # Covert
+        "covert_communication": ["none"],
+        "covert_confidence": "none",
+        # Threat & Harm
         "threat_level": "implicit",
         "harm_type": ["incitement"],
+        # Content
+        "content_format": "text_only",
+        "media_manipulation": ["none"],
+        "virality_indicators": ["none"],
+        # Language
         "language_quality": "native",
         "linguistic_markers": ["excessive_caps"],
-        "narrative_sub": "conspiracy",
+        # Targeting
         "target_demographic": "political_right",
         "call_to_action": "share",
+        "target_vulnerability": ["none"],
+        # Actor
         "threat_actor_type": "troll_farm",
-        "source_credibility": "unverifiable",
+        "actor_sophistication": "semi_organized",
+        "actor_motivation": ["political_influence"],
+        "actor_resources": "funded_operation",
+        # Campaign
+        "temporal_pattern": "none",
+        "campaign_lifecycle": "none",
+        "influence_mechanism": ["none"],
+        # OpSec
+        "opsec_level": "none",
+        "evasion_tactics": ["none"],
+        # Coordination
         "coordination_hints": ["astroturf_language"],
+        # Credibility
+        "source_credibility": "unverifiable",
         "claim_verifiability": "unverifiable",
+        # Entities
+        "extracted_entities": [],
+        # Demographics
+        "author_age_range": "unknown",
+        "author_gender_signals": "unknown",
+        "author_socioeconomic": "unknown",
+        "author_education_level": "unknown",
+        "cultural_identity_signals": ["none"],
+        "religious_signals": "none",
+        "geographic_signals": "unknown",
+        # Subculture
+        "subculture_indicators": ["none"],
+        "emoji_coded_signals": ["none"],
+        "radicalization_stage": "none",
     }
 
 
@@ -62,9 +107,9 @@ class TestResponseParsing:
             _parse_response('{"only_one_key": "value"}', set())
 
     def test_parse_with_required_keys_subset(self) -> None:
-        raw = json.dumps({"narrative_category": "other", "cc_sentiment": "neutral"})
-        result = _parse_response(raw, {"narrative_category", "cc_sentiment"})
-        assert result["narrative_category"] == "other"
+        raw = json.dumps({"narrative_domain": "other", "cc_sentiment": "neutral"})
+        result = _parse_response(raw, {"narrative_domain", "cc_sentiment"})
+        assert result["narrative_domain"] == "other"
 
     def test_parse_empty_string_raises(self) -> None:
         with pytest.raises(LLMProviderError, match="Invalid JSON"):
