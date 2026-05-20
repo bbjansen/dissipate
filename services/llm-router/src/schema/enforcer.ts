@@ -44,10 +44,20 @@ export async function enforceSchema(
 
     const fullText = result.text.trim();
 
-    // Detect non-JSON responses — if it doesn't start with { or [,
-    // the model either refused or produced prose instead of JSON.
-    // Fail fast on first attempt to avoid burning retries on refusals.
-    if (!fullText.startsWith("{") && !fullText.startsWith("[")) {
+    // Strip markdown fences before validation
+    let cleanedText = fullText;
+    if (cleanedText.startsWith("```")) {
+      const lines = cleanedText.split("\n");
+      lines.shift(); // remove opening ```json
+      if (lines.length > 0 && lines[lines.length - 1].trim() === "```") {
+        lines.pop(); // remove closing ```
+      }
+      cleanedText = lines.join("\n").trim();
+    }
+
+    // Detect non-JSON responses — if it doesn't start with { or [
+    // after fence stripping, the model refused or produced prose.
+    if (!cleanedText.startsWith("{") && !cleanedText.startsWith("[")) {
       logger.error(
         { tier: options.tier, response: fullText.slice(0, 500), model: result.model },
         "Model returned non-JSON response (likely refusal or prose)"
@@ -58,7 +68,7 @@ export async function enforceSchema(
       );
     }
 
-    const validation = validateResponse(fullText, schema);
+    const validation = validateResponse(cleanedText, schema);
     if (validation.data) {
       return { data: validation.data, raw: result, attempts: attempt };
     }
