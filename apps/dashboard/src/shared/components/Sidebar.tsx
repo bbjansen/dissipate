@@ -223,6 +223,7 @@ export function Sidebar() {
         </div>
 
         {/* Profile — only when authenticated */}
+        {isAuthenticated && <div className="mt-1 pt-1 border-t border-[var(--border-primary)]" />}
         {isAuthenticated && (
           <Link
             href="/profile"
