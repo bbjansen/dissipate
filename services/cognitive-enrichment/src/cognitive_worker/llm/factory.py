@@ -80,7 +80,8 @@ def _try_claude_proxy(pool: ProviderPool) -> None:
         base_url=url,
     )
 
-    # Triage: Sonnet (fast)
+    # Triage: Sonnet (primary, via llm-router with schema enforcement)
+    pool.add(sonnet, tier="triage", max_tokens=512)
     pool.add(sonnet, tier="triage", max_tokens=512)
     # Full: Sonnet + Opus rotation
     pool.add(sonnet, tier="full", max_tokens=2048)
@@ -91,11 +92,13 @@ def _try_claude_proxy(pool: ProviderPool) -> None:
 
 
 def _try_openai_direct(pool: ProviderPool) -> None:
-    """OpenAI direct API — requires OPENAI_DIRECT_API_KEY."""
+    """OpenAI direct API — used only as fallback. Embeddings handled separately."""
     key = os.environ.get("OPENAI_DIRECT_API_KEY", "")
     if not key:
         return
 
+    # OpenAI is fallback only — Claude via llm-router is primary for both tiers.
+    # Keep one slot per tier as last-resort if Claude circuit-breakers open.
     from .openai_provider import OpenAICompatibleProvider
 
     nano = OpenAICompatibleProvider(
@@ -112,7 +115,7 @@ def _try_openai_direct(pool: ProviderPool) -> None:
     pool.add(nano, tier="triage", max_tokens=512)
     pool.add(mini, tier="full", max_tokens=2048)
 
-    log.info("provider_registered", provider="openai_direct")
+    log.info("provider_registered", provider="openai_direct", role="fallback")
 
 
 def _try_ollama(pool: ProviderPool) -> None:
