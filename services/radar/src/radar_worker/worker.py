@@ -179,7 +179,7 @@ class RadarWorker:
         # Publisher channel
         self._publish_channel = await self._connection.channel()
         self._publish_exchange = await self._publish_channel.declare_exchange(
-            PUBLISH_EXCHANGE, aio_pika.ExchangeType.FANOUT, durable=True,
+            PUBLISH_EXCHANGE, aio_pika.ExchangeType.TOPIC, durable=True,
         )
 
         self._init_components()

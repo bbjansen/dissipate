@@ -413,6 +413,14 @@
     {
       "source": "alerts.trigger",
       "vhost": "dissipate",
+      "destination": "q.alert.push",
+      "destination_type": "queue",
+      "routing_key": "alert.#",
+      "arguments": {}
+    },
+    {
+      "source": "alerts.trigger",
+      "vhost": "dissipate",
       "destination": "q.radar.evaluate",
       "destination_type": "queue",
       "routing_key": "alert.#",

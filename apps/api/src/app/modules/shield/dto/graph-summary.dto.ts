@@ -16,6 +16,22 @@ export interface FlaggedAccountResponse {
   discovered_at: string;
 }
 
+/** Response wrapper matching the extension's FlaggedAccount type. */
+export interface FlaggedAccountsEnvelope {
+  accounts: ExtensionFlaggedAccount[];
+}
+
+/** Shape consumed by the browser extension — see extension/src/shared/types/shield.types.ts */
+export interface ExtensionFlaggedAccount {
+  handle: string;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  automation_score: number;
+  coordination_score: number;
+  campaign_ids: string[];
+  flagged_at: string;
+  reason_summary: string;
+}
+
 export interface GraphSyncStatusResponse {
   status: 'idle' | 'pending' | 'in_progress' | 'complete' | 'failed';
   requested_at: string | null;

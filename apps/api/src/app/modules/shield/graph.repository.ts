@@ -106,6 +106,7 @@ export class GraphRepository {
     relationship: string;
     automation_score: number | null;
     coordination_score: number | null;
+    campaign_ids: string[];
     discovered_at: Date;
   }>> {
     /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -116,6 +117,12 @@ export class GraphRepository {
         ug.relationship,
         a.automation_score,
         a.coordination_score,
+        COALESCE(
+          (SELECT array_agg(DISTINCT cm.campaign_id)
+           FROM campaign_members cm
+           WHERE cm.platform_author_id = ug.target_author_id),
+          ARRAY[]::text[]
+        ) AS campaign_ids,
         ug.discovered_at
       FROM user_graph ug
       INNER JOIN accounts a ON a.platform_author_id = ug.target_author_id
@@ -131,6 +138,7 @@ export class GraphRepository {
       relationship: row.relationship,
       automation_score: row.automation_score ? Number(row.automation_score) : null,
       coordination_score: row.coordination_score ? Number(row.coordination_score) : null,
+      campaign_ids: row.campaign_ids ?? [],
       discovered_at: new Date(row.discovered_at),
     }));
   }
@@ -162,6 +170,7 @@ export class GraphRepository {
           relationship: interactionType,
           discovered_at: new Date(observedAt),
           source: 'extension',
+          discovered_at: sql`now()`,
         },
       });
   }
