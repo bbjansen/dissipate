@@ -7,6 +7,6 @@ export interface CampaignAlertDto {
   account_count: number;
   observation_count: number;
   platforms: string[];
-  narrative_category?: string;
+  narrative_domain?: string;
   timestamp: string;
 }
