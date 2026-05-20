@@ -32,7 +32,8 @@ export class TweetSyncService {
     this.clientSecret = this.config.get<string>('X_CLIENT_SECRET')!;
   }
 
-  @Cron('*/30 * * * *')
+  // Disabled: X API v2 requires paid credits ($0.001/read). Re-enable when budget allows.
+  // @Cron('*/30 * * * *')
   async cronSync(): Promise<void> {
     const acquired = await this.redis.set(LOCK_KEY, '1', 'EX', LOCK_TTL_SECONDS, 'NX');
     if (!acquired) {
