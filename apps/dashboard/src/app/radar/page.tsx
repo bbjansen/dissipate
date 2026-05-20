@@ -5,6 +5,7 @@ import { ConnectXButton } from '@/shared/components/ConnectXButton';
 import { apiClient } from '@/shared/api/api.client';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { Bot, Target, Shuffle, Radio } from 'lucide-react';
 import { RadarPageInner } from '@/features/radar/radar.page';
 
 interface PersonalStats {
@@ -153,13 +154,13 @@ function ConnectLanding() {
           {/* What we detect */}
           <div className="mt-8 grid grid-cols-4 gap-3 max-w-lg mx-auto">
             {[
-              { label: 'Bot Swarms', icon: '🤖', color: 'text-red-400 bg-red-500/10 border-red-500/20' },
-              { label: 'Campaigns', icon: '🎯', color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
-              { label: 'Network Shifts', icon: '🔀', color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
-              { label: 'Narrative Ops', icon: '📡', color: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
+              { label: 'Bot Swarms', icon: <Bot className="h-5 w-5" />, color: 'text-red-400 bg-red-500/10 border-red-500/20' },
+              { label: 'Campaigns', icon: <Target className="h-5 w-5" />, color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
+              { label: 'Network Shifts', icon: <Shuffle className="h-5 w-5" />, color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
+              { label: 'Narrative Ops', icon: <Radio className="h-5 w-5" />, color: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
             ].map((d) => (
-              <div key={d.label} className={`rounded-lg border p-3 text-center ${d.color}`}>
-                <span className="text-lg">{d.icon}</span>
+              <div key={d.label} className={`rounded-lg border p-3 flex flex-col items-center ${d.color}`}>
+                {d.icon}
                 <p className="text-[10px] font-semibold mt-1">{d.label}</p>
               </div>
             ))}
