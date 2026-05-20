@@ -34,6 +34,10 @@ export interface RawTweet {
   mediaCount: number;
   sourceApp: string;
   obsType: ObsType;
+  isPromoted: boolean;
+  promotedMetadata: Record<string, unknown> | null;
+  adjacentAboveId: string | null;
+  adjacentBelowId: string | null;
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -75,12 +79,37 @@ function extractTweetResults(entry: any): any[] {
   return [];
 }
 
-function parseOneTweet(result: any): RawTweet | null {
+/** Check if an entry is a promoted/ad tweet. */
+function isPromotedEntry(entry: any): boolean {
+  const entryId: string = entry?.entryId ?? '';
+  if (entryId.startsWith('promoted-tweet-') || entryId.startsWith('promotedTweet-')) return true;
+  if (entry?.content?.itemContent?.promotedMetadata) return true;
+  return false;
+}
+
+/** Peek at rest_id without full parsing — for adjacency tracking. */
+function peekRestId(entry: any): string | null {
+  const result =
+    entry?.content?.itemContent?.tweet_results?.result ??
+    entry?.content?.tweetResult?.result;
+  if (!result) return null;
+  const tweet = result.__typename === 'TweetWithVisibilityResults' ? result.tweet : result;
+  return tweet?.rest_id ?? null;
+}
+
+function parseOneTweet(
+  result: any,
+  promoted = false,
+  promotedMeta: Record<string, unknown> | null = null,
+  aboveId: string | null = null,
+  belowId: string | null = null,
+): RawTweet | null {
   if (result.__typename === 'TweetWithVisibilityResults') {
     result = result.tweet;
   }
 
   if (result.__typename !== 'Tweet') return null;
+  if (!result.rest_id) return null;
 
   const legacy = result.legacy;
   if (!legacy) return null;
@@ -88,7 +117,7 @@ function parseOneTweet(result: any): RawTweet | null {
   const userResult = result.core?.user_results?.result;
   const userLegacy = userResult?.legacy;
   const userCore = userResult?.core;
-  if (!userResult || !userLegacy) return null;
+  if (!userResult || !userLegacy || !userResult.rest_id) return null;
 
   const entities = legacy.entities ?? {};
   const hashtags = (entities.hashtags ?? []).map((h: any) => h.text);
@@ -146,6 +175,10 @@ function parseOneTweet(result: any): RawTweet | null {
     mediaCount: media.length,
     sourceApp: legacy.source ? stripHtml(legacy.source) : '',
     obsType,
+    isPromoted: promoted,
+    promotedMetadata: promotedMeta,
+    adjacentAboveId: aboveId,
+    adjacentBelowId: belowId,
   };
 }
 
@@ -162,12 +195,18 @@ export function parseTweetsFromResponse(
   const seenIds = new Set<string>();
 
   for (const instruction of instructions) {
-    const entries = instruction.entries ?? [];
-    for (const entry of entries) {
+    const entries: any[] = instruction.entries ?? [];
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      const promoted = isPromotedEntry(entry);
+      const promotedMeta = promoted ? (entry?.content?.itemContent?.promotedMetadata ?? null) : null;
+      const aboveId = i > 0 ? peekRestId(entries[i - 1]) : null;
+      const belowId = i < entries.length - 1 ? peekRestId(entries[i + 1]) : null;
+
       const results = extractTweetResults(entry);
 
       for (const result of results) {
-        const tweet = parseOneTweet(result);
+        const tweet = parseOneTweet(result, promoted, promotedMeta, aboveId, belowId);
         if (tweet && !seenIds.has(tweet.restId)) {
           seenIds.add(tweet.restId);
           tweets.push(tweet);

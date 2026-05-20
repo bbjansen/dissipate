@@ -1,5 +1,5 @@
-import { chromium, type Browser, type Page } from 'playwright';
-import { SessionManager, type SessionProfile } from './browser/session.js';
+import { chromium, type Page } from 'playwright';
+import { SessionManager } from './browser/session.js';
 import { attachInterceptor } from './browser/interceptor.js';
 import { parseTweetsFromResponse, type RawTweet, type GraphQLEndpoint } from './parser/tweet.parser.js';
 import { mapTweetToObservation } from './pipeline/mapper.js';
@@ -10,7 +10,7 @@ import { TimelineStrategy } from './strategies/timeline.strategy.js';
 import { FeedStrategy } from './strategies/feed.strategy.js';
 import { ThreadStrategy } from './strategies/thread.strategy.js';
 import type { Strategy } from './strategies/strategy.js';
-import type { CollectorConfig } from './config/config.js';
+import type { CollectorConfig, ProfileConfig } from './config/config.js';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 
@@ -40,12 +40,26 @@ export interface CollectorStats {
   errors: number;
 }
 
-export class Collector {
+function mergeStats(target: CollectorStats, source: CollectorStats): void {
+  target.tweetsCollected += source.tweetsCollected;
+  target.tweetsUploaded += source.tweetsUploaded;
+  target.duplicatesSkipped += source.duplicatesSkipped;
+  target.batchesSent += source.batchesSent;
+  target.errors += source.errors;
+}
+
+/** Runs collection for a single profile with its own browser instance. */
+class ProfileRunner {
+  private readonly profileConfig: ProfileConfig;
   private readonly config: CollectorConfig;
-  private readonly sessionManager = new SessionManager();
-  private readonly dedup = new Deduplicator();
+  private readonly hmacKey: Buffer;
   private readonly uploader: Uploader;
-  private readonly stats: CollectorStats = {
+  private readonly dedup = new Deduplicator();
+  private readonly collectorHash: string;
+  private pendingTweets: RawTweet[] = [];
+  private threadStrategy: ThreadStrategy | null = null;
+
+  readonly stats: CollectorStats = {
     tweetsCollected: 0,
     tweetsUploaded: 0,
     duplicatesSkipped: 0,
@@ -53,38 +67,17 @@ export class Collector {
     errors: 0,
   };
 
-  private hmacKey!: Buffer;
-  private browser: Browser | null = null;
-  private profiles: SessionProfile[] = [];
-  private currentProfileIndex = -1;
-  private pendingTweets: RawTweet[] = [];
-  private threadStrategy: ThreadStrategy | null = null;
-  private activeCollectorHash: string;
-
-  constructor(config: CollectorConfig) {
+  constructor(profileConfig: ProfileConfig, config: CollectorConfig, hmacKey: Buffer) {
+    this.profileConfig = profileConfig;
     this.config = config;
-    this.activeCollectorHash = config.api.collectorHash;
+    this.hmacKey = hmacKey;
+    this.collectorHash = profileConfig.collectorHash ?? config.api.collectorHash;
     this.uploader = new Uploader({
       baseUrl: config.api.baseUrl,
-      collectorHash: config.api.collectorHash,
+      collectorHash: this.collectorHash,
       tier: config.api.tier,
       batchSize: 10,
     });
-  }
-
-  private initHmacKey(dataDir: string): void {
-    const keyPath = join(dataDir, 'hmac-key.bin');
-
-    if (existsSync(keyPath)) {
-      const bytes = readFileSync(keyPath);
-      this.hmacKey = importHmacKey(Buffer.from(bytes));
-      console.log('[collector] Loaded existing HMAC key');
-    } else {
-      this.hmacKey = generateHmacKey();
-      mkdirSync(dirname(keyPath), { recursive: true });
-      writeFileSync(keyPath, this.hmacKey);
-      console.log('[collector] Generated new HMAC key');
-    }
   }
 
   private buildStrategies(): Strategy[] {
@@ -135,13 +128,12 @@ export class Collector {
     }
 
     if (newCount > 0) {
-      console.log(`[collector] ${endpoint}: +${newCount} tweets (buffer: ${this.pendingTweets.length})`);
+      console.log(`[${this.profileConfig.name}] ${endpoint}: +${newCount} tweets (buffer: ${this.pendingTweets.length})`);
     }
 
-    // Auto-flush when buffer reaches batch size
     if (this.pendingTweets.length >= 10) {
       this.flushPending().catch((err) => {
-        console.error('[collector] Auto-flush failed:', err);
+        console.error(`[${this.profileConfig.name}] Auto-flush failed:`, err);
       });
     }
   }
@@ -156,29 +148,21 @@ export class Collector {
     this.pendingTweets = [];
 
     try {
-      await this.uploader.upload(observations, this.activeCollectorHash);
+      await this.uploader.upload(observations, this.collectorHash);
       this.stats.tweetsUploaded += observations.length;
       this.stats.batchesSent++;
       console.log(
-        `[collector] Uploaded ${observations.length} observations (total: ${this.stats.tweetsUploaded})`,
+        `[${this.profileConfig.name}] Uploaded ${observations.length} observations (total: ${this.stats.tweetsUploaded})`,
       );
     } catch (err) {
       this.stats.errors++;
-      console.error('[collector] Upload failed:', err);
+      console.error(`[${this.profileConfig.name}] Upload failed:`, err);
     }
   }
 
-  async collect(
-    strategyFilter?: string[],
-    dataDir = 'data',
-  ): Promise<CollectorStats> {
-    this.initHmacKey(dataDir);
-
-    this.profiles = this.config.profiles.map((p) => ({
-      name: p.name,
-      cookies: p.cookies,
-      stale: false,
-    }));
+  async run(strategyFilter?: string[]): Promise<void> {
+    const name = this.profileConfig.name;
+    console.log(`[${name}] Starting (collector: ${this.collectorHash.slice(0, 12)}...)`);
 
     const allStrategies = this.buildStrategies();
     const strategies = strategyFilter
@@ -186,34 +170,18 @@ export class Collector {
       : allStrategies;
 
     if (strategies.length === 0) {
-      console.log('[collector] No strategies enabled or matched filter');
-      return this.stats;
+      console.log(`[${name}] No strategies enabled or matched filter`);
+      return;
     }
 
-    this.currentProfileIndex = this.sessionManager.nextProfile(this.profiles, -1);
-    if (this.currentProfileIndex === -1) {
-      console.error('[collector] All profiles are stale');
-      return this.stats;
-    }
+    const sessionManager = new SessionManager();
+    const cookies = sessionManager.loadCookies(this.profileConfig.cookies);
+    const viewport = sessionManager.randomViewport(1280, 1920);
 
-    this.browser = await chromium.launch({
-      headless: true,
-    });
+    const browser = await chromium.launch({ headless: true });
 
     try {
-      const profile = this.profiles[this.currentProfileIndex]!;
-      // Use per-profile collector hash if configured, otherwise fall back to global
-      const profileConfig = this.config.profiles[this.currentProfileIndex]!;
-      this.activeCollectorHash = profileConfig.collectorHash ?? this.config.api.collectorHash;
-      console.log(`[collector] Using profile: ${profile.name} (collector: ${this.activeCollectorHash.slice(0, 12)}...)`);
-      const cookies = this.sessionManager.loadCookies(profile.cookies);
-      const viewport = this.sessionManager.randomViewport(1280, 1920);
-      const context = await this.sessionManager.createContext(
-        this.browser,
-        cookies,
-        viewport,
-      );
-
+      const context = await sessionManager.createContext(browser, cookies, viewport);
       const page: Page = await context.newPage();
 
       const drainInterceptor = attachInterceptor(page, (json, endpoint) =>
@@ -221,7 +189,7 @@ export class Collector {
       );
 
       for (const strategy of strategies) {
-        console.log(`[collector] Running strategy: ${strategy.name}`);
+        console.log(`[${name}] Running strategy: ${strategy.name}`);
 
         const ctx = {
           randomDelay: async (min: number, max: number) => {
@@ -229,53 +197,120 @@ export class Collector {
             await new Promise((r) => setTimeout(r, ms));
           },
           onTweetsCollected: (count: number) => {
-            console.log(`[collector] ${strategy.name}: ${count} tweets in view`);
+            console.log(`[${name}] ${strategy.name}: ${count} tweets in view`);
           },
         };
 
         try {
           await strategy.execute(page, ctx);
         } catch (err) {
-          console.error(`[collector] Strategy ${strategy.name} failed:`, err);
+          console.error(`[${name}] Strategy ${strategy.name} failed:`, err);
           this.stats.errors++;
         }
 
-        // Wait for all pending response handlers to complete before flushing
         await drainInterceptor();
         await this.flushPending();
       }
 
       await context.close();
     } finally {
-      await this.browser.close();
-      this.browser = null;
+      await browser.close();
     }
 
     await this.flushPending();
-
     console.log(
-      `[collector] Done. Collected: ${this.stats.tweetsCollected}, Uploaded: ${this.stats.tweetsUploaded}, Dupes: ${this.stats.duplicatesSkipped}, Errors: ${this.stats.errors}`,
+      `[${name}] Done. Collected: ${this.stats.tweetsCollected}, Uploaded: ${this.stats.tweetsUploaded}, Dupes: ${this.stats.duplicatesSkipped}, Errors: ${this.stats.errors}`,
+    );
+  }
+}
+
+export class Collector {
+  private readonly config: CollectorConfig;
+  private hmacKey!: Buffer;
+
+  constructor(config: CollectorConfig) {
+    this.config = config;
+  }
+
+  private initHmacKey(dataDir: string): void {
+    const keyPath = join(dataDir, 'hmac-key.bin');
+
+    if (existsSync(keyPath)) {
+      const bytes = readFileSync(keyPath);
+      this.hmacKey = importHmacKey(Buffer.from(bytes));
+      console.log('[collector] Loaded existing HMAC key');
+    } else {
+      this.hmacKey = generateHmacKey();
+      mkdirSync(dirname(keyPath), { recursive: true });
+      writeFileSync(keyPath, this.hmacKey);
+      console.log('[collector] Generated new HMAC key');
+    }
+  }
+
+  /** Run all profiles in parallel, each with its own browser. */
+  async collect(
+    strategyFilter?: string[],
+    dataDir = 'data',
+  ): Promise<CollectorStats> {
+    this.initHmacKey(dataDir);
+
+    const profiles = this.config.profiles;
+    console.log(`[collector] Launching ${profiles.length} profiles in parallel`);
+
+    const runners = profiles.map(
+      (p) => new ProfileRunner(p, this.config, this.hmacKey),
     );
 
-    return this.stats;
+    // Run all profiles concurrently
+    const results = await Promise.allSettled(
+      runners.map((runner) => runner.run(strategyFilter)),
+    );
+
+    // Merge stats and report failures
+    const totalStats: CollectorStats = {
+      tweetsCollected: 0,
+      tweetsUploaded: 0,
+      duplicatesSkipped: 0,
+      batchesSent: 0,
+      errors: 0,
+    };
+
+    for (let i = 0; i < results.length; i++) {
+      const result = results[i]!;
+      const name = profiles[i]!.name;
+
+      if (result.status === 'rejected') {
+        console.error(`[collector] Profile ${name} crashed:`, (result as PromiseRejectedResult).reason);
+        totalStats.errors++;
+      } else {
+        mergeStats(totalStats, runners[i]!.stats);
+      }
+    }
+
+    console.log(
+      `[collector] All profiles done. Collected: ${totalStats.tweetsCollected}, Uploaded: ${totalStats.tweetsUploaded}, Dupes: ${totalStats.duplicatesSkipped}, Errors: ${totalStats.errors}`,
+    );
+
+    return totalStats;
   }
 
   async daemon(dataDir = 'data'): Promise<never> {
     console.log('[collector] Starting daemon mode');
 
     while (true) {
+      let stats: CollectorStats;
       try {
-        await this.collect(undefined, dataDir);
+        stats = await this.collect(undefined, dataDir);
       } catch (err) {
         console.error('[collector] Daemon cycle failed:', err);
-        this.stats.errors++;
+        stats = { tweetsCollected: 0, tweetsUploaded: 0, duplicatesSkipped: 0, batchesSent: 0, errors: 1 };
       }
 
       const healthPath = join(dataDir, this.config.daemon.healthFile);
       const health = {
         lastRun: new Date().toISOString(),
-        stats: { ...this.stats },
-        profiles: this.profiles.map((p) => ({ name: p.name, stale: p.stale })),
+        stats,
+        profiles: this.config.profiles.map((p) => p.name),
       };
 
       try {
