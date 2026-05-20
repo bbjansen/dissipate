@@ -39,12 +39,24 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 
 // Lazy-initialized SQLite repos — opened on first use, not at SW startup.
+// MV3 SWs lose all in-memory state on restart, so we check actual
+// variable state, not just the promise, to detect stale initialization.
 let sqliteStore: LocalSQLiteStore | null = null;
 let obsRepo: LocalObservationRepo | null = null;
 let accountRepo: LocalAccountRepo | null = null;
 let storeInitPromise: Promise<void> | null = null;
 
 async function getRepos(): Promise<{ obsRepo: LocalObservationRepo; accountRepo: LocalAccountRepo }> {
+  // Fast path: already initialized and still alive
+  if (sqliteStore && obsRepo && accountRepo) {
+    return { obsRepo, accountRepo };
+  }
+
+  // Reset promise if variables are null (SW restarted after previous init)
+  if (storeInitPromise && (!sqliteStore || !obsRepo || !accountRepo)) {
+    storeInitPromise = null;
+  }
+
   if (!storeInitPromise) {
     storeInitPromise = (async () => {
       sqliteStore = await LocalSQLiteStore.open();
