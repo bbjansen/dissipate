@@ -515,6 +515,26 @@ services:
     networks:
       - dissipate-dev
 
+  radar:
+    build:
+      context: .
+      dockerfile: services/radar/Dockerfile
+    container_name: dissipate-radar
+    environment:
+      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      REDIS_URL: redis://redis-ephemeral:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis-ephemeral:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - dissipate-dev
+
   # ── Observability ───────────────────────────────────────────────────────
   prometheus:
     image: prom/prometheus:v2.53.0
