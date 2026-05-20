@@ -44,29 +44,16 @@ export async function enforceSchema(
 
     const fullText = result.text.trim();
 
-    // Detect model safety refusals — log the full refusal text for analysis,
-    // then fail fast instead of wasting retries
-    const lowerText = fullText.toLowerCase();
-    if (
-      !fullText.startsWith("{") &&
-      !fullText.startsWith("[") &&
-      (lowerText.startsWith("i'm") ||
-       lowerText.startsWith("i can't") ||
-       lowerText.startsWith("i cannot") ||
-       lowerText.startsWith("i won't") ||
-       lowerText.startsWith("i don't") ||
-       lowerText.startsWith("i need to") ||
-       lowerText.startsWith("sorry") ||
-       lowerText.startsWith("this content") ||
-       lowerText.includes("i can't assist") ||
-       lowerText.includes("i cannot help"))
-    ) {
+    // Detect non-JSON responses — if it doesn't start with { or [,
+    // the model either refused or produced prose instead of JSON.
+    // Fail fast on first attempt to avoid burning retries on refusals.
+    if (!fullText.startsWith("{") && !fullText.startsWith("[")) {
       logger.error(
-        { tier: options.tier, refusal: fullText.slice(0, 500), model: result.model },
-        "Model refused to analyze content — logged for review"
+        { tier: options.tier, response: fullText.slice(0, 500), model: result.model },
+        "Model returned non-JSON response (likely refusal or prose)"
       );
       throw new SchemaEnforcementError(
-        `Model refused: ${fullText.slice(0, 200)}`,
+        `Model returned non-JSON: ${fullText.slice(0, 200)}`,
         result
       );
     }
