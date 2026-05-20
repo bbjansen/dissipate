@@ -160,63 +160,106 @@ Now label:
 }
 
 
+# Backoff state — shared across calls to prevent hammering exhausted providers
+_backoff_until: float = 0.0
+_consecutive_exhausted: int = 0
+
+
 async def enrich_observation(
     text: str, language: str, observation_id: str | None = None
 ) -> dict:
-    """Run multiple focused classification calls in parallel."""
+    """Run multiple focused classification calls with backoff on provider exhaustion."""
+    import time
     from .prompt import TRIAGE_DEFAULTS
 
-    # Run all prompts in parallel
-    tasks = {}
-    for name, cfg in PROMPTS.items():
-        user_message = cfg["message"].replace("{text}", text)
-        tasks[name] = llm_complete(
-            messages=[{"role": "user", "content": user_message}],
-            max_tokens=512,
-            temperature=0.0,
-            tier="triage" if name == "topic" else "full",
-            observation_id=observation_id,
-        )
+    global _backoff_until, _consecutive_exhausted
 
-    results_list = await asyncio.gather(*tasks.values(), return_exceptions=True)
+    # Check backoff — if providers were recently exhausted, wait
+    now = time.monotonic()
+    if now < _backoff_until:
+        wait = _backoff_until - now
+        log.info("backoff_waiting", seconds=round(wait, 1))
+        await asyncio.sleep(wait)
 
-    # Merge results
+    # Run prompts in TWO batches to reduce concurrent load:
+    # Batch 1: topic + sentiment + entities (3 calls)
+    # Batch 2: rhetoric + actor + threat (3 calls)
+    # This halves peak concurrency from 6 to 3 per observation
+    prompt_names = list(PROMPTS.keys())
+    batch1_names = prompt_names[:3]
+    batch2_names = prompt_names[3:]
+
     merged = {**TRIAGE_DEFAULTS}
     models = []
+    exhausted = False
 
-    for name, result in zip(tasks.keys(), results_list):
-        if isinstance(result, Exception):
-            log.warning("enrichment_call_failed", call=name, error=str(result)[:200])
-            continue
-        try:
-            raw_text = result.text.strip()
-            # Strip markdown fences
-            if raw_text.startswith("```"):
-                lines = raw_text.split("\n")
-                lines = lines[1:]
-                if lines and lines[-1].strip() == "```":
-                    lines = lines[:-1]
-                raw_text = "\n".join(lines).strip()
-            # Find JSON in response (may have preamble text)
-            json_start = raw_text.find("{")
-            if json_start >= 0:
-                raw_text = raw_text[json_start:]
-                # Find matching closing brace
-                depth = 0
-                for i, ch in enumerate(raw_text):
-                    if ch == "{":
-                        depth += 1
-                    elif ch == "}":
-                        depth -= 1
-                        if depth == 0:
-                            raw_text = raw_text[:i + 1]
-                            break
-            data = json.loads(raw_text)
-            merged.update(data)
+    for batch_names in [batch1_names, batch2_names]:
+        if exhausted:
+            break
+
+        tasks = {}
+        for name in batch_names:
+            cfg = PROMPTS[name]
+            user_message = cfg["message"].replace("{text}", text)
+            tasks[name] = llm_complete(
+                messages=[{"role": "user", "content": user_message}],
+                max_tokens=512,
+                temperature=0.0,
+                tier="triage" if name == "topic" else "full",
+                observation_id=observation_id,
+            )
+
+        results_list = await asyncio.gather(*tasks.values(), return_exceptions=True)
+
+        for name, result in zip(tasks.keys(), results_list):
+            if isinstance(result, Exception):
+                error_str = str(result)
+                if "exhausted" in error_str or "502" in error_str:
+                    exhausted = True
+                log.warning("enrichment_call_failed", call=name, error=error_str[:200])
+                continue
             models.append(result.model)
-        except (json.JSONDecodeError, AttributeError) as exc:
-            log.warning("enrichment_parse_failed", call=name, error=str(exc)[:100],
-                       response=getattr(result, 'text', '')[:200])
+            _parse_and_merge(name, result, merged)
+
+    # Update backoff state
+    if exhausted:
+        _consecutive_exhausted += 1
+        backoff_secs = min(30 * (2 ** _consecutive_exhausted), 300)  # 60s, 120s, 240s, max 300s
+        _backoff_until = time.monotonic() + backoff_secs
+        log.warning("providers_exhausted_backing_off", seconds=backoff_secs, consecutive=_consecutive_exhausted)
+    else:
+        _consecutive_exhausted = 0
 
     merged["_model"] = " + ".join(set(models)) if models else "none"
     return merged
+
+
+def _parse_and_merge(name: str, result, merged: dict) -> None:
+    """Parse LLM result JSON and merge into the enrichment dict."""
+    try:
+        raw_text = result.text.strip()
+        # Strip markdown fences
+        if raw_text.startswith("```"):
+            lines = raw_text.split("\n")
+            lines = lines[1:]
+            if lines and lines[-1].strip() == "```":
+                lines = lines[:-1]
+            raw_text = "\n".join(lines).strip()
+        # Find JSON in response (may have preamble text)
+        json_start = raw_text.find("{")
+        if json_start >= 0:
+            raw_text = raw_text[json_start:]
+            depth = 0
+            for i, ch in enumerate(raw_text):
+                if ch == "{":
+                    depth += 1
+                elif ch == "}":
+                    depth -= 1
+                    if depth == 0:
+                        raw_text = raw_text[:i + 1]
+                        break
+        data = json.loads(raw_text)
+        merged.update(data)
+    except (json.JSONDecodeError, AttributeError) as exc:
+        log.warning("enrichment_parse_failed", call=name, error=str(exc)[:100],
+                   response=getattr(result, 'text', '')[:200])
