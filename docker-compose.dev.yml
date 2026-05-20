@@ -589,6 +589,28 @@ services:
     profiles:
       - collector
 
+  data-collector-graph-sync:
+    build:
+      context: .
+      dockerfile: services/data-collector/Dockerfile
+    container_name: dissipate-data-collector-graph-sync
+    restart: on-failure
+    command: ["node", "dist/main.js", "graph-sync", "--config", "/app/config.yaml"]
+    environment:
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+    volumes:
+      - ./services/data-collector/config.yaml:/app/config.yaml:ro
+      - ./services/data-collector/data:/app/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      api:
+        condition: service_started
+    networks:
+      - dissipate-dev
+    profiles:
+      - collector
+
 volumes:
   pgdata:
   redis_auth_data:
