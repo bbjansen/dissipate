@@ -1158,6 +1158,11 @@ async function handleRpc(
         return { data: { ok: true } };
       }
 
+      case 'getAuditStats': {
+        const auditStats = await getAuditStats(store);
+        return { data: auditStats };
+      }
+
       default:
         return { data: null, error: `Unknown RPC method: ${method}` };
     }

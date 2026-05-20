@@ -11,6 +11,14 @@ interface Stats {
   alerts: number;
 }
 
+interface AuditStats {
+  threats_blocked_today: number;
+  accounts_flagged_today: number;
+  top_rule: { rule_type: string; count: number } | null;
+  total_24h: number;
+  breakdown_by_type: Array<{ rule_type: string; action: string; count: number }>;
+}
+
 function formatCompact(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
@@ -25,6 +33,7 @@ const TIER_STYLES: Record<number, { bg: string; text: string; label: string }> =
 
 export function ShieldStatusPanel() {
   const { data: stats, isLoading, error, dataUpdatedAt } = useShieldRpc<Stats>('getStats');
+  const { data: auditStats } = useShieldRpc<AuditStats>('getAuditStats');
 
   if (isLoading) {
     return (
@@ -114,9 +123,9 @@ export function ShieldStatusPanel() {
           <p className="text-lg font-mono font-bold text-[var(--accent-primary)] mt-1">{formatCompact(stats.today)}</p>
         </div>
         <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Alerts</span>
-          <p className={`text-lg font-mono font-bold mt-1 ${stats.alerts > 0 ? 'text-[var(--accent-danger)]' : 'text-[var(--text-muted)]'}`}>
-            {formatCompact(stats.alerts)}
+          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Threats</span>
+          <p className={`text-lg font-mono font-bold mt-1 ${(auditStats?.threats_blocked_today ?? 0) > 0 ? 'text-[var(--accent-danger)]' : 'text-[var(--text-muted)]'}`}>
+            {formatCompact(auditStats?.threats_blocked_today ?? 0)}
           </p>
         </div>
       </div>

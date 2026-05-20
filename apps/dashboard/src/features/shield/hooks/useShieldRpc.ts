@@ -7,6 +7,7 @@ const STALE_TIMES: Record<string, number> = {
   getAccounts: 30_000,     // 30s
   getNarratives: 30_000,
   getCoActionAlerts: 15_000,
+  getAuditStats: 10_000,   // 10s — Shield Insights real-time
   getSettings: 60_000,     // 1min
   getSourceBreakdown: 30_000,
 };
