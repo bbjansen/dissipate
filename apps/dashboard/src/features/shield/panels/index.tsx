@@ -10,18 +10,39 @@ import { PlatformBreakdownPanel } from './PlatformBreakdownPanel';
 import { ObservationTimelinePanel } from './ObservationTimelinePanel';
 import { NetworkMiniPanel } from './NetworkMiniPanel';
 import { SourceAnalysisPanel } from './SourceAnalysisPanel';
+import { TierGate } from '../components/TierGate';
 
-export const shieldPanelComponents: Record<string, React.FC> = {
+// Tier 1 panels — available to all extension users
+const tier1 = {
   'shield-status': ShieldStatusPanel,
   'shield-health': FeedHealthPanel,
   'shield-insights': ShieldInsightsPanel,
   'shield-threats': ThreatFeedPanel,
   'shield-accounts': WatchlistPanel,
   'shield-narratives': NarrativeExposurePanel,
-  'shield-filters': FilterRulesPanel,
-  'shield-notifications': NotificationsPanel,
   'shield-platforms': PlatformBreakdownPanel,
   'shield-timeline': ObservationTimelinePanel,
-  'shield-network': NetworkMiniPanel,
-  'shield-sources': SourceAnalysisPanel,
+};
+
+// Tier 2 panels — wrapped with TierGate
+function withTierGate(Component: React.FC, feature: string, description: string): React.FC {
+  return function TierGated() {
+    return (
+      <TierGate minTier={2} feature={feature} description={description}>
+        <Component />
+      </TierGate>
+    );
+  };
+}
+
+const tier2 = {
+  'shield-filters': withTierGate(FilterRulesPanel, 'Filter Rules', 'Configure auto-hide rules for spam, bots, and scams'),
+  'shield-notifications': withTierGate(NotificationsPanel, 'Notifications', 'Set alert types and severity thresholds'),
+  'shield-network': withTierGate(NetworkMiniPanel, 'Network Mini', 'Visualize your ego network of tracked accounts'),
+  'shield-sources': withTierGate(SourceAnalysisPanel, 'Source Analysis', 'Detect bot posting clients and unusual sources'),
+};
+
+export const shieldPanelComponents: Record<string, React.FC> = {
+  ...tier1,
+  ...tier2,
 };

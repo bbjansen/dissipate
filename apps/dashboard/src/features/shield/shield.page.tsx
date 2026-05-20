@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
 import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback';
 import { shieldPanelComponents } from './panels';
-import { SHIELD_PANELS, SHIELD_PRESETS, buildShieldPreset, guestPanels } from './shield.workspace';
+import { SHIELD_PANELS, SHIELD_PRESETS, buildShieldPreset } from './shield.workspace';
 
 const DockviewWorkspace = dynamic(
   () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
@@ -23,5 +23,6 @@ const config: WorkspaceConfig = {
 };
 
 export function ShieldPageInner() {
-  return <DockviewWorkspace config={config} guestPanels={guestPanels} />;
+  // No guestPanels — Shield uses TierGate on individual panels instead of AuthGate
+  return <DockviewWorkspace config={config} />;
 }

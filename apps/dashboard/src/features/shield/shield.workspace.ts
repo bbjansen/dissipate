@@ -221,8 +221,10 @@ function buildMinimal(api: DockviewApi) {
   });
 }
 
-export const guestPanels = [
-  'shield-status', 'shield-health', 'shield-insights',
-  'shield-threats', 'shield-accounts', 'shield-narratives',
-  'shield-timeline', 'shield-platforms',
+// Tier 1 (extension installed): all panels visible — Shield is the hook
+export const guestPanels: string[] = [];  // No AuthGate gating — Shield uses TierGate instead
+
+// Panels that require Tier 2+ (gated by TierGate, not AuthGate)
+export const tier2Panels = [
+  'shield-filters', 'shield-notifications', 'shield-network', 'shield-sources',
 ];
