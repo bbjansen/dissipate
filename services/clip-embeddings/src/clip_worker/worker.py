@@ -21,6 +21,53 @@ from shared.events import AnalysisReadyMessage
 
 logger = structlog.get_logger()
 
+# Perceptual hash columns to ensure exist on media_fingerprints
+_PHASH_COLUMNS = [
+    ("phash", "text"),
+    ("dhash", "text"),
+    ("ahash", "text"),
+    ("whash", "text"),
+]
+
+
+def _compute_perceptual_hashes(image) -> dict:
+    """Compute 4 perceptual hash algorithms for near-duplicate detection.
+
+    Uses imagehash library for pHash, dHash, aHash, and wHash.
+    Returns empty dict if imagehash is not available.
+    """
+    try:
+        import imagehash
+    except ImportError:
+        logger.warning("imagehash_not_installed", hint="pip install imagehash")
+        return {}
+
+    return {
+        "phash": str(imagehash.phash(image)),
+        "dhash": str(imagehash.dhash(image)),
+        "ahash": str(imagehash.average_hash(image)),
+        "whash": str(imagehash.whash(image)),
+    }
+
+
+async def _ensure_phash_columns(conn: asyncpg.Connection) -> None:
+    """Add perceptual hash columns to media_fingerprints if they don't exist."""
+    for col_name, col_type in _PHASH_COLUMNS:
+        try:
+            await conn.execute(f"""
+                DO $$ BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM information_schema.columns
+                        WHERE table_name = 'media_fingerprints'
+                          AND column_name = '{col_name}'
+                    ) THEN
+                        ALTER TABLE media_fingerprints ADD COLUMN {col_name} {col_type};
+                    END IF;
+                END $$
+            """)
+        except Exception as exc:
+            logger.debug("phash_column_ensure_failed", column=col_name, error=str(exc))
+
 
 class CLIPWorker(BaseWorker):
     @property
@@ -107,6 +154,29 @@ class CLIPWorker(BaseWorker):
                 media_type,
                 datetime.now(timezone.utc),
             )
+
+            # Perceptual hashing for near-duplicate image detection
+            phashes = _compute_perceptual_hashes(image)
+            if phashes:
+                await _ensure_phash_columns(conn)
+                try:
+                    await conn.execute(
+                        """
+                        UPDATE media_fingerprints
+                        SET phash = $2, dhash = $3, ahash = $4, whash = $5
+                        WHERE observation_id = $1
+                        """,
+                        msg.observation_id,
+                        phashes.get("phash"),
+                        phashes.get("dhash"),
+                        phashes.get("ahash"),
+                        phashes.get("whash"),
+                    )
+                    log.info("clip.perceptual_hashes_stored",
+                             phash=phashes.get("phash"),
+                             dhash=phashes.get("dhash"))
+                except Exception as exc:
+                    log.debug("perceptual_hash_store_failed", error=str(exc))
 
             # Audio fingerprinting for video/audio content
             if is_audio_content(media_url, media_type):
