@@ -145,6 +145,40 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
             except Exception:
                 break
 
+        # KL divergence — detect behavioral drift (account hijack/campaign pivot)
+        from .information_theory import behavioral_drift
+        drift_alerts = []
+        for row in account_rows:
+            hours = row["hours"] or []
+            if len(hours) < 10:
+                continue
+            # Split into baseline (first half) and current (second half)
+            mid = len(hours) // 2
+            baseline = hours[:mid]
+            current = hours[mid:]
+            drift = behavioral_drift(baseline, current)
+            if drift > 2.0:  # Significant drift threshold
+                drift_alerts.append({
+                    "author_id": row["platform_author_id"],
+                    "drift_score": drift,
+                })
+
+        if drift_alerts:
+            log.warning("behavioral_drift_detected", count=len(drift_alerts),
+                       top_drift=max(d["drift_score"] for d in drift_alerts))
+
+        # Store drift scores on accounts if column exists
+        for alert in drift_alerts:
+            try:
+                await conn.execute("""
+                    UPDATE accounts SET behavioral_drift = $2
+                    WHERE platform_author_id = $1
+                """, alert["author_id"], round(alert["drift_score"], 6))
+            except Exception:
+                break  # column might not exist
+
+        results["drift_alerts"] = len(drift_alerts)
+
         # Store snapshot
         snapshot = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
