@@ -14,10 +14,21 @@ import {
   getCacheStats,
   forceCacheSync,
 } from './shield-cache';
+import {
+  initFilterAuditTable,
+  insertAuditEvents,
+  getAuditStats,
+  getUnsentAuditEvents,
+  pruneOldAuditEvents,
+} from './shield-audit';
+import type { AuditEvent } from './shield-audit';
+import { initShieldScoreSync, forceScoreSync } from './shield-score-sync';
 
 // MV3 Service Workers terminate after ~30s of inactivity.
 // chrome.alarms is the only reliable keep-alive mechanism.
 const KEEPALIVE_ALARM = 'dissipate_keepalive';
+const AUDIT_SYNC_ALARM = 'dissipate_shield_audit_sync';
+const AUDIT_LAST_SYNC_KEY = 'dissipate_shield_audit_last_sync';
 
 chrome.alarms.create(KEEPALIVE_ALARM, { periodInMinutes: 0.4 }); // Every ~25s
 
@@ -67,6 +78,26 @@ ensureInterceptorRegistered().catch(console.error);
 // Initialize Shield subsystems (WebSocket + cache)
 initShieldWs();
 initShieldCache();
+
+// Initialize filter audit table (runs migration)
+getStore().then((store) => {
+  initFilterAuditTable(store);
+}).catch(console.error);
+
+// Initialize score sync (Tier 2/3 enrichment)
+initShieldScoreSync(getStore);
+
+// Set up periodic audit event upload to server (Tier 2/3)
+chrome.alarms.create(AUDIT_SYNC_ALARM, {
+  delayInMinutes: 2,
+  periodInMinutes: 15,
+});
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === AUDIT_SYNC_ALARM) {
+    syncAuditEventsToServer();
+  }
+});
 
 // Register the MAIN world fetch interceptor via chrome.scripting.
 // This bypasses the page's CSP — unlike <script> tag injection, Chrome
@@ -159,6 +190,58 @@ async function pseudonymize(raw: RawObservation, hmacKey: CryptoKey): Promise<St
     bot_score: null,
     session_id: raw.collector_session_id,
   };
+}
+
+async function syncAuditEventsToServer(): Promise<void> {
+  try {
+    const configManager = new ConfigManager();
+    const tier = await configManager.getTier();
+    if (tier < 2) return;
+
+    const jwtToken = await configManager.getJwtToken();
+    if (!jwtToken) return;
+
+    const apiBaseUrl = await configManager.getApiBaseUrl();
+    const store = await getStore();
+
+    // Read last sync timestamp
+    const syncData = await new Promise<Record<string, unknown>>((resolve) => {
+      chrome.storage.local.get({ [AUDIT_LAST_SYNC_KEY]: new Date(0).toISOString() }, resolve);
+    });
+    const since = (syncData[AUDIT_LAST_SYNC_KEY] as string) ?? new Date(0).toISOString();
+
+    const events = await getUnsentAuditEvents(store, since, 100);
+    if (events.length === 0) return;
+
+    const response = await fetch(`${apiBaseUrl}/v1/shield/audit`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ events }),
+    });
+
+    if (response.ok) {
+      // Record the timestamp of the last synced event
+      const lastEvent = events[events.length - 1];
+      if (lastEvent) {
+        await new Promise<void>((resolve) => {
+          chrome.storage.local.set({ [AUDIT_LAST_SYNC_KEY]: lastEvent.created_at }, resolve);
+        });
+      }
+      console.log('[Shield Audit Sync] Uploaded', events.length, 'audit events');
+    } else if (response.status === 401) {
+      await configManager.clearJwtToken();
+    } else {
+      console.warn('[Shield Audit Sync] Upload failed:', response.status);
+    }
+
+    // Prune old local events periodically
+    await pruneOldAuditEvents(store);
+  } catch (err) {
+    console.warn('[Shield Audit Sync] Failed:', err);
+  }
 }
 
 chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
@@ -787,6 +870,115 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
         }
       })();
 
+      return { handled: true };
+    }
+
+    case 'SHIELD_LOOKUP_SCORES': {
+      const { authorId } = message.payload as { authorId: string };
+      try {
+        const store = await getStore();
+        const configManager = new ConfigManager();
+        const keyBytes = await configManager.getHmacKeyBytes();
+        if (!keyBytes) return { handled: true, data: null };
+        const hmacKey = await importHmacKey(keyBytes);
+        const authorIdHash = await hmacHex(authorId.toLowerCase(), hmacKey);
+
+        const rows = await store.query<{
+          automation_score: number | null;
+          coordination_score: number | null;
+        }>(
+          'SELECT automation_score, coordination_score FROM accounts WHERE author_id_hash = ?',
+          [authorIdHash],
+        );
+        return { handled: true, data: rows[0] ?? null };
+      } catch (err) {
+        console.warn('[Dissipate SW] SHIELD_LOOKUP_SCORES failed:', err);
+        return { handled: true, data: null };
+      }
+    }
+
+    case 'SHIELD_COUNT_IDENTICAL': {
+      const { authorId, textHash } = message.payload as { authorId: string; textHash: string };
+      try {
+        const store = await getStore();
+        const configManager = new ConfigManager();
+        const keyBytes = await configManager.getHmacKeyBytes();
+        if (!keyBytes) return { handled: true, data: 0 };
+        const hmacKey = await importHmacKey(keyBytes);
+        const authorIdHash = await hmacHex(authorId.toLowerCase(), hmacKey);
+
+        const rows = await store.query<{ cnt: number }>(
+          `SELECT COUNT(*) as cnt FROM observations
+           WHERE author_id_hash = ? AND text_hash = ?`,
+          [authorIdHash, textHash],
+        );
+        return { handled: true, data: rows[0]?.cnt ?? 0 };
+      } catch (err) {
+        console.warn('[Dissipate SW] SHIELD_COUNT_IDENTICAL failed:', err);
+        return { handled: true, data: 0 };
+      }
+    }
+
+    case 'SHIELD_AUDIT_LOG': {
+      const { events } = message.payload as {
+        events: Array<{
+          post_id: string;
+          rule_id: string;
+          rule_type: string;
+          action: string;
+          matched_value: string;
+        }>;
+      };
+
+      // Fire-and-forget: insert into local SQLite
+      (async () => {
+        try {
+          const store = await getStore();
+          const configManager = new ConfigManager();
+          const keyBytes = await configManager.getHmacKeyBytes();
+
+          // Pseudonymize post_id before storing in audit log
+          let localHmacKey: CryptoKey | null = null;
+          if (keyBytes) localHmacKey = await importHmacKey(keyBytes);
+
+          const auditEvents: AuditEvent[] = [];
+          for (const e of events) {
+            const postIdHash = localHmacKey
+              ? await hmacHex(e.post_id.toLowerCase(), localHmacKey)
+              : e.post_id;
+
+            auditEvents.push({
+              post_id_hash: postIdHash,
+              rule_id: e.rule_id,
+              rule_type: e.rule_type,
+              action: e.action,
+              matched_value: e.matched_value,
+              created_at: new Date().toISOString(),
+            });
+          }
+
+          await insertAuditEvents(store, auditEvents);
+        } catch (err) {
+          console.warn('[Dissipate SW] SHIELD_AUDIT_LOG insert failed:', err);
+        }
+      })();
+
+      return { handled: true };
+    }
+
+    case 'SHIELD_AUDIT_STATS': {
+      try {
+        const store = await getStore();
+        const stats = await getAuditStats(store);
+        return { handled: true, data: stats };
+      } catch (err) {
+        console.warn('[Dissipate SW] SHIELD_AUDIT_STATS failed:', err);
+        return { handled: true, data: null };
+      }
+    }
+
+    case 'SHIELD_SYNC_SCORES': {
+      forceScoreSync();
       return { handled: true };
     }
 
