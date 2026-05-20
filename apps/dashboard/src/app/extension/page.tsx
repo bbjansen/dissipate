@@ -259,6 +259,43 @@ function InstallPage() {
         </div>
       </div>
 
+      {/* Two Layers of Protection */}
+      <div className="border-t border-[var(--border-primary)]">
+        <div className="max-w-3xl mx-auto px-6 py-12">
+          <div className="text-center mb-8">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]">Two Layers of Protection</span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.05] p-6 ring-1 ring-emerald-500/10">
+              <div className="flex items-center gap-3 mb-3">
+                <ShieldIcon className="h-5 w-5" />
+                <span className="text-sm font-semibold text-emerald-400">Extension</span>
+                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] font-bold text-emerald-400">YOU ARE HERE</span>
+              </div>
+              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                Real-time firewall. Blocks threats as you browse. Filters your feed. Runs locally.
+              </p>
+              <span className="inline-block mt-3 text-[10px] font-semibold text-emerald-400">Install above ↑</span>
+            </div>
+            <Link href="/personal" className="rounded-xl border border-blue-500/20 bg-blue-500/[0.03] p-6 transition-all hover:bg-blue-500/[0.06] hover:border-blue-500/30">
+              <div className="flex items-center gap-3 mb-3">
+                <svg className="h-5 w-5 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
+                  <circle cx="12" cy="12" r="10" />
+                  <circle cx="12" cy="12" r="6" strokeOpacity="0.4" />
+                  <circle cx="12" cy="12" r="2" strokeOpacity="0.3" />
+                </svg>
+                <span className="text-sm font-semibold text-blue-400">Threat Watcher</span>
+              </div>
+              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                Background monitoring. Scans your network while you're away. Detects patterns and changes.
+              </p>
+              <span className="inline-block mt-3 text-[10px] font-semibold text-blue-400">Learn more →</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+
       {/* Bottom CTA */}
       <div className="border-t border-[var(--border-primary)]">
         <div className="max-w-3xl mx-auto px-6 py-12 text-center space-y-6">
