@@ -31,8 +31,16 @@
       "matches": ["*://x.com/*", "*://twitter.com/*"],
       "resources": ["content-scripts/interceptor.js"],
       "use_dynamic_url": false
+    },
+    {
+      "matches": ["http://localhost:*/*", "https://dissipate.io/*", "https://*.dissipate.io/*"],
+      "resources": ["icons/icon-16.png"],
+      "use_dynamic_url": false
     }
   ],
+  "externally_connectable": {
+    "matches": ["http://localhost:*/*", "https://dissipate.io/*", "https://*.dissipate.io/*"]
+  },
   "permissions": ["storage", "alarms", "scripting"],
   "host_permissions": ["*://x.com/*", "*://twitter.com/*"],
   "content_security_policy": {
