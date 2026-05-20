@@ -198,6 +198,54 @@ export function Sidebar() {
           </Link>
         )}
 
+        {/* Shield & Radar */}
+        <div className="mt-1 pt-1 border-t border-[var(--border-primary)] space-y-0.5">
+          <Link
+            href="/shield"
+            title={collapsed ? 'Shield' : undefined}
+            className={`group relative flex items-center rounded-lg py-2 text-xs transition-all duration-200 ${
+              collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+            } ${
+              pathname === '/shield'
+                ? 'bg-[var(--bg-card)] text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
+            }`}
+          >
+            {pathname === '/shield' && (
+              <div className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-0.5 rounded-r-full bg-emerald-400" />
+            )}
+            <svg className={`h-4 w-4 shrink-0 transition-colors duration-200 ${
+              pathname === '/shield' ? 'text-emerald-400' : 'text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]'
+            }`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+            {!collapsed && <span className="flex-1">Shield</span>}
+          </Link>
+          <Link
+            href="/radar"
+            title={collapsed ? 'Radar' : undefined}
+            className={`group relative flex items-center rounded-lg py-2 text-xs transition-all duration-200 ${
+              collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+            } ${
+              pathname === '/radar'
+                ? 'bg-[var(--bg-card)] text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
+            }`}
+          >
+            {pathname === '/radar' && (
+              <div className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-0.5 rounded-r-full bg-blue-400" />
+            )}
+            <svg className={`h-4 w-4 shrink-0 transition-colors duration-200 ${
+              pathname === '/radar' ? 'text-blue-400' : 'text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]'
+            }`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="12" r="6" strokeOpacity="0.4" />
+              <circle cx="12" cy="12" r="2" strokeOpacity="0.3" />
+            </svg>
+            {!collapsed && <span className="flex-1">Radar</span>}
+          </Link>
+        </div>
+
         {/* Connect with X — only when not authenticated */}
         {!isAuthenticated && !collapsed && (
           <div className="px-2 pt-2">
@@ -205,45 +253,6 @@ export function Sidebar() {
           </div>
         )}
       </nav>
-
-      {/* Products */}
-      {!collapsed && <div className="mx-2 mt-3 border-t border-[var(--border-primary)] pt-3">
-        <div className="px-3 pb-2">
-          <span className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Products</span>
-        </div>
-        <div className="space-y-0.5">
-          <Link
-            href="/shield"
-            className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-xs transition-all duration-200 ${
-              pathname === '/shield'
-                ? 'bg-[var(--bg-card)] text-[var(--text-primary)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
-            }`}
-          >
-            <svg className={`h-4 w-4 shrink-0 ${pathname === '/shield' ? 'text-emerald-400' : 'text-emerald-500/60 group-hover:text-emerald-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-            </svg>
-            <span className="flex-1">Shield</span>
-            <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-400/60">Tier 1</span>
-          </Link>
-          <Link
-            href="/radar"
-            className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-xs transition-all duration-200 ${
-              pathname === '/radar'
-                ? 'bg-[var(--bg-card)] text-[var(--text-primary)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
-            }`}
-          >
-            <svg className={`h-4 w-4 shrink-0 ${pathname === '/radar' ? 'text-blue-400' : 'text-blue-500/60 group-hover:text-blue-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <circle cx="12" cy="12" r="10" />
-              <circle cx="12" cy="12" r="6" strokeOpacity="0.4" />
-              <circle cx="12" cy="12" r="2" strokeOpacity="0.3" />
-            </svg>
-            <span className="flex-1">Radar</span>
-            <span className="text-[9px] font-bold uppercase tracking-wider text-blue-400/60">Tier 2</span>
-          </Link>
-        </div>
-      </div>}
 
       {/* Theme Switcher */}
       <div className={`mt-auto border-t border-[var(--border-primary)] pt-3 pb-1 flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-4'}`}>
