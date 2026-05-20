@@ -5,6 +5,11 @@
 // That API injects directly into V8 and is not subject to the page's CSP.
 // Nothing to do here for injection -- this script is the isolated-world bridge.
 
+import { initFilterRules, evaluateRules } from './feed-filter';
+import type { ObservationFields } from './feed-filter';
+import type { RawObservation } from '../shared/types/observation.types';
+import { hideTweetByPostId, flagTweetByPostId, clearAllFilterDecorations } from './dom-filter';
+
 // ── Status indicator ────────────────────────────────────────────────────────
 // A minimal, auto-fading status dot that appears briefly on state changes
 // (batch received, sync complete, error) then fades out. No persistent UI.
@@ -97,6 +102,83 @@ function updateStatus(status: 'ok' | 'sending' | 'error', detail?: string): void
   // 'sending' stays visible until resolved
 }
 
+// ── Feed filter engine ────────────────────────────────────────────────────
+// Load user-defined filter rules from chrome.storage and subscribe to changes.
+// Rules are evaluated inline when observations arrive from the interceptor.
+
+initFilterRules();
+
+// Re-evaluate visible tweets when filter rules change (clears stale decorations).
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes['dissipate_filter_rules']) {
+    clearAllFilterDecorations();
+    // Re-apply filters to any previously seen observations still in the DOM.
+    // We keep a small window of recent post IDs → fields for re-evaluation.
+    for (const [postId, fields] of recentObservations) {
+      const action = evaluateRules(fields);
+      if (action === 'hide') hideTweetByPostId(postId);
+      else if (action === 'flag') flagTweetByPostId(postId);
+    }
+  }
+});
+
+// Sliding window of recent observations for re-evaluation on rule changes.
+// Keyed by raw platform_post_id → extracted fields.
+const MAX_RECENT = 200;
+const recentObservations = new Map<string, ObservationFields>();
+
+function trackObservation(postId: string, fields: ObservationFields): void {
+  recentObservations.set(postId, fields);
+  // Evict oldest entries when we exceed the cap
+  if (recentObservations.size > MAX_RECENT) {
+    const firstKey = recentObservations.keys().next().value;
+    if (firstKey !== undefined) recentObservations.delete(firstKey);
+  }
+}
+
+/** Extract the fields needed for filter evaluation from a raw observation. */
+function extractFields(obs: RawObservation): ObservationFields {
+  return {
+    rawText: obs.raw_text || null,
+    botScore: null, // Bot score is computed post-pseudonymization; not available at intercept time
+    accountCreationDate: obs.account_creation_date ?? null,
+    sourceApp: obs.source_app ?? null,
+    location: obs.location ?? null,
+  };
+}
+
+/**
+ * Apply filter rules to a batch of raw observations and manipulate the DOM.
+ * Tweets matching a 'hide' rule are removed; 'flag' tweets get a warning badge.
+ * DOM manipulation is deferred slightly to give the page time to render the tweet elements.
+ */
+function applyFilters(batch: RawObservation[]): void {
+  const pending: Array<{ postId: string; action: 'hide' | 'flag' }> = [];
+
+  for (const obs of batch) {
+    const fields = extractFields(obs);
+    trackObservation(obs.platform_post_id, fields);
+    const action = evaluateRules(fields);
+    if (action === 'hide' || action === 'flag') {
+      pending.push({ postId: obs.platform_post_id, action });
+    }
+  }
+
+  if (pending.length === 0) return;
+
+  // The tweet DOM elements may not be rendered yet when the XHR/fetch completes.
+  // Retry with increasing delays to catch late-rendering tweets.
+  const delays = [100, 400, 1200];
+  for (const delay of delays) {
+    setTimeout(() => {
+      for (const { postId, action } of pending) {
+        if (action === 'hide') hideTweetByPostId(postId);
+        else flagTweetByPostId(postId);
+      }
+    }, delay);
+  }
+}
+
 // ── Isolated-world message bridge ─────────────────────────────────────────
 // Receives batches posted by the MAIN world interceptor via window.postMessage,
 // then forwards them to the service worker via chrome.runtime.sendMessage.
@@ -107,11 +189,14 @@ window.addEventListener('message', (event: MessageEvent) => {
   if (event.source !== window) return;
   if (!event.data || event.data.type !== DISSIPATE_MSG_TYPE) return;
 
-  const batch = event.data.payload;
+  const batch: RawObservation[] = event.data.payload;
   if (!Array.isArray(batch) || batch.length === 0) return;
 
   obsTotal += batch.length;
   updateStatus('sending', `+${batch.length}`);
+
+  // Apply filter rules to the DOM (hide/flag matching tweets)
+  applyFilters(batch);
 
   try {
     chrome.runtime.sendMessage(

@@ -816,6 +816,25 @@ async function handleRpc(
         return { data: { items } };
       }
 
+      case 'lookupAuthor': {
+        const authorHash = params.author_id_hash as string;
+        if (!authorHash) return { data: null, error: 'author_id_hash is required' };
+        const authorRows = await store.query<{
+          author_id_hash: string;
+          platform: string;
+          first_seen_at: string;
+          last_seen_at: string;
+          obs_count: number;
+          followers: number | null;
+          following: number | null;
+          location: string | null;
+        }>(
+          'SELECT * FROM accounts WHERE author_id_hash = ? LIMIT 1',
+          [authorHash],
+        );
+        return { data: authorRows[0] ?? null };
+      }
+
       case 'getSettings': {
         const tier = await configManager.getTier();
         const filtersRaw = await new Promise<Record<string, unknown>>((resolve) => {
