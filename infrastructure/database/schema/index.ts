@@ -21,3 +21,5 @@ export { auditLog } from './audit-log.schema';
 export { reportSchedules, generatedReports } from './report-schedules.schema';
 export { layoutProfiles } from './layout-profiles.schema';
 export { communityUsers } from './community-users.schema';
+export { userSubscriptions } from './user-subscriptions.schema';
+export { pushNotificationLog } from './push-notification-log.schema';
