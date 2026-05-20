@@ -31,6 +31,36 @@ CACHE_TTL_HIGH_CONFIDENCE = 72 * 3600  # 72 hours
 TRUST_SCORE_THRESHOLD = 0.1
 MIN_TEXT_LENGTH = 10
 
+
+def _fuzzy_ratio(a: str, b: str) -> float:
+    """Levenshtein similarity ratio between two strings (0.0 - 1.0).
+
+    Uses the standard SequenceMatcher algorithm. Fast enough for
+    comparing against 50 candidates per entity.
+    """
+    if a == b:
+        return 1.0
+    if not a or not b:
+        return 0.0
+    # Inline Levenshtein to avoid external dependency
+    len_a, len_b = len(a), len(b)
+    if len_a == 0 or len_b == 0:
+        return 0.0
+    # Quick check: if lengths differ by more than 50%, can't be > 0.85
+    if abs(len_a - len_b) / max(len_a, len_b) > 0.5:
+        return 0.0
+    # Standard DP Levenshtein distance
+    prev = list(range(len_b + 1))
+    for i in range(1, len_a + 1):
+        curr = [i] + [0] * len_b
+        for j in range(1, len_b + 1):
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            curr[j] = min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost)
+        prev = curr
+    distance = prev[len_b]
+    max_len = max(len_a, len_b)
+    return 1.0 - (distance / max_len)
+
 # --------------------------------------------------------------------------
 # Columns that need to exist in the observations table
 # --------------------------------------------------------------------------
@@ -125,6 +155,23 @@ async def _ensure_enrichment_columns(pool: asyncpg.Pool) -> None:
                 """
             )
     log.info("enrichment_columns_ensured")
+
+    # Ensure entity_edges table for co-occurrence graph materialization
+    async with pool.acquire() as conn:
+        await conn.execute("""
+            CREATE TABLE IF NOT EXISTS entity_edges (
+                source_entity_id UUID NOT NULL REFERENCES entities(entity_id) ON DELETE CASCADE,
+                target_entity_id UUID NOT NULL REFERENCES entities(entity_id) ON DELETE CASCADE,
+                edge_type TEXT NOT NULL DEFAULT 'cooccurrence',
+                weight INTEGER NOT NULL DEFAULT 1,
+                first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                PRIMARY KEY (source_entity_id, target_entity_id, edge_type)
+            );
+            CREATE INDEX IF NOT EXISTS idx_entity_edges_source ON entity_edges(source_entity_id);
+            CREATE INDEX IF NOT EXISTS idx_entity_edges_target ON entity_edges(target_entity_id);
+        """)
+    log.info("entity_edges_table_ensured")
 
 
 class CognitiveWorker:
@@ -309,6 +356,11 @@ class CognitiveWorker:
             log.info("cache_hit", text_hash=text_hash)
             enrichment = json.loads(cached)
             await self._update_observation(msg.observation_id, enrichment)
+            # Persist entities even on cache hit — critical for coordinated
+            # campaign detection where many accounts post identical text.
+            entities = enrichment.get("extracted_entities", [])
+            if entities:
+                await self._persist_entities(msg.observation_id, entities)
             await self._publish_completion(msg, success=True)
             return
 
@@ -671,15 +723,27 @@ class CognitiveWorker:
     async def _persist_entities(
         self, observation_id: str, entities: list[dict]
     ) -> None:
+        """Persist extracted entities with fuzzy resolution.
+
+        1. Normalize name → exact match on (entity_type, normalized)
+        2. If no exact match, try fuzzy match against existing entities
+           of the same type (Levenshtein ratio >= 0.85)
+        3. Create entity_mentions linking observation → entity
+        4. Collect entity_ids for co-occurrence edge materialization
+        """
+        entity_ids: list = []
+
         async with self._pool.acquire() as conn:
             for ent in entities:
                 name = ent.get("name", "").strip()
-                etype = ent.get("type", "")
-                role = ent.get("role", "subject")
-                if not name or not etype:
+                etype = ent.get("type", "unknown").replace("-", "_").replace(" ", "_").lower()
+                role = ent.get("role", "mentioned").replace("-", "_").replace(" ", "_").lower()
+                if not name or len(name) < 2:
                     continue
                 normalized = name.lower().strip()
+
                 try:
+                    # Try exact match first
                     row = await conn.fetchrow("""
                         INSERT INTO entities (entity_type, name, normalized)
                         VALUES ($1, $2, $3)
@@ -688,14 +752,101 @@ class CognitiveWorker:
                                       last_seen_at = NOW()
                         RETURNING entity_id
                     """, etype, name, normalized)
-                    if row:
+
+                    entity_id = row["entity_id"] if row else None
+
+                    # If this was a new insert (mention_count = 1), try fuzzy match
+                    # against existing entities to merge aliases
+                    if row and await conn.fetchval(
+                        "SELECT mention_count FROM entities WHERE entity_id = $1",
+                        entity_id,
+                    ) == 1:
+                        # Find similar entities of same type
+                        candidates = await conn.fetch("""
+                            SELECT entity_id, normalized, mention_count
+                            FROM entities
+                            WHERE entity_type = $1
+                              AND entity_id != $2
+                              AND mention_count >= 2
+                            ORDER BY mention_count DESC
+                            LIMIT 50
+                        """, etype, entity_id)
+
+                        best_match = None
+                        best_ratio = 0.0
+                        for cand in candidates:
+                            ratio = _fuzzy_ratio(normalized, cand["normalized"])
+                            if ratio > best_ratio:
+                                best_ratio = ratio
+                                best_match = cand
+
+                        if best_match and best_ratio >= 0.85:
+                            # Merge: link this mention to the existing entity,
+                            # update aliases, delete the new duplicate
+                            existing_id = best_match["entity_id"]
+                            await conn.execute("""
+                                UPDATE entities
+                                SET mention_count = mention_count + 1,
+                                    last_seen_at = NOW(),
+                                    aliases = array_append(
+                                        CASE WHEN $2 = ANY(aliases) THEN aliases
+                                             ELSE COALESCE(aliases, '{}')
+                                        END, $2)
+                                WHERE entity_id = $1
+                            """, existing_id, normalized)
+                            await conn.execute(
+                                "DELETE FROM entities WHERE entity_id = $1",
+                                entity_id,
+                            )
+                            entity_id = existing_id
+                            log.debug("entity_fuzzy_merged",
+                                      name=name, merged_to=best_match["normalized"],
+                                      ratio=round(best_ratio, 3))
+
+                    if entity_id:
                         await conn.execute("""
                             INSERT INTO entity_mentions (observation_id, entity_id, mention_type)
                             VALUES ($1, $2, $3)
                             ON CONFLICT DO NOTHING
-                        """, observation_id, row["entity_id"], role)
+                        """, observation_id, entity_id, role)
+                        entity_ids.append(entity_id)
+
                 except Exception as exc:
                     log.warning("entity_persist_failed", entity=name, error=str(exc))
+
+            # Materialize entity co-occurrence edges for this observation
+            if len(entity_ids) >= 2:
+                await self._create_entity_cooccurrence_edges(conn, observation_id, entity_ids)
+
+    async def _create_entity_cooccurrence_edges(
+        self, conn, observation_id: str, entity_ids: list
+    ) -> None:
+        """Materialize entity co-occurrence as edges in the graph.
+
+        When entities A, B, C all appear in the same observation,
+        create edges A↔B, A↔C, B↔C with edge_type='entity_cooccurrence'.
+        Increment weight on existing edges (repeated co-occurrence = stronger signal).
+        """
+        from itertools import combinations
+
+        pairs = list(combinations(entity_ids, 2))
+        for e1, e2 in pairs:
+            # Canonical order to prevent duplicate edges
+            src, tgt = (str(e1), str(e2)) if str(e1) < str(e2) else (str(e2), str(e1))
+            try:
+                await conn.execute("""
+                    INSERT INTO entity_edges (source_entity_id, target_entity_id, edge_type, weight, first_seen_at, last_seen_at)
+                    VALUES ($1::uuid, $2::uuid, 'cooccurrence', 1, NOW(), NOW())
+                    ON CONFLICT (source_entity_id, target_entity_id, edge_type)
+                    DO UPDATE SET weight = entity_edges.weight + 1,
+                                  last_seen_at = NOW()
+                """, src, tgt)
+            except Exception as exc:
+                # Table might not exist yet — log and continue
+                if "entity_edges" in str(exc) and "does not exist" in str(exc):
+                    log.debug("entity_edges_table_missing", error=str(exc))
+                    return  # Don't try remaining pairs
+                log.debug("entity_edge_failed", src=src, tgt=tgt, error=str(exc))
 
     # ------------------------------------------------------------------
     # Completion publishing
