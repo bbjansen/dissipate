@@ -33,6 +33,7 @@ class OllamaProvider(LLMProvider):
         max_tokens: int = 1024,
         temperature: float = 0.1,
         json_mode: bool = True,
+        json_schema: dict | None = None,
     ) -> LLMResult:
         # Ollama uses a prompt-based API; flatten messages
         prompt = "\n\n".join(
@@ -48,7 +49,10 @@ class OllamaProvider(LLMProvider):
                 "num_predict": max_tokens,
             },
         }
-        if json_mode:
+        if json_schema:
+            # Ollama 0.5+ supports schema-constrained JSON output
+            payload["format"] = json_schema
+        elif json_mode:
             payload["format"] = "json"
 
         try:

@@ -30,6 +30,17 @@ from ..prompt import (
     is_triage_interesting,
 )
 
+# Build a triage-only schema (subset of full schema, only triage fields)
+_TRIAGE_SCHEMA: dict = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": sorted(TRIAGE_FIELDS),
+    "properties": {
+        k: v for k, v in ENRICHMENT_JSON_SCHEMA["properties"].items()
+        if k in TRIAGE_FIELDS
+    },
+}
+
 log = structlog.get_logger()
 
 CIRCUIT_OPEN_THRESHOLD = 5     # consecutive failures before disabling
@@ -205,6 +216,7 @@ class ProviderPool:
             triage_prompt,
             TRIAGE_SYSTEM_MSG,
             TRIAGE_FIELDS,
+            json_schema=_TRIAGE_SCHEMA,
         )
         if triage is None:
             raise LLMProviderError("Triage failed — all providers exhausted")
@@ -223,6 +235,7 @@ class ProviderPool:
             full_prompt,
             FULL_SYSTEM_MSG,
             set(),
+            json_schema=ENRICHMENT_JSON_SCHEMA,
         )
 
         if full is not None:
@@ -246,6 +259,7 @@ class ProviderPool:
         prompt: str,
         sys_msg: str,
         required_keys: set[str],
+        json_schema: dict | None = None,
     ) -> tuple[dict | None, str]:
         """Try each available slot round-robin, 1 attempt each."""
         if not slots:
@@ -269,6 +283,7 @@ class ProviderPool:
                     ],
                     max_tokens=slot.max_tokens,
                     temperature=0.1,
+                    json_schema=json_schema,
                 )
                 latency_ms = int((time.monotonic() - t0) * 1000)
                 result = _parse_response(llm_result.text, required_keys)
