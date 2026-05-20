@@ -335,9 +335,12 @@ services:
     container_name: dissipate-llm-router
     restart: on-failure
     environment:
-      UPSTREAM_URL: http://host.docker.internal:3456/v1
+      CLAUDE_PROXY_URL: http://host.docker.internal:3456/v1
+      TRIAGE_MODEL: claude-haiku-4
+      FULL_MODEL: claude-sonnet-4
+      FULL_FALLBACK_MODEL: claude-opus-4
       PORT: "3457"
-      MAX_RETRIES: "1"
+      MAX_RETRIES: "2"
     ports:
       - "3457:3457"
     extra_hosts:
