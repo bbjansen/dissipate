@@ -624,25 +624,21 @@ def sanitize_text(text: str) -> str:
 # --------------------------------------------------------------------------
 
 TRIAGE_SYSTEM_MSG = """\
-You are a content moderation and classification system for an online safety platform. Your role is to analyze user-generated social media content against a defined annotation schema and return structured assessments.
+You are a dataset annotation system. Apply the codebook below to the social media post and return structured metadata as JSON. Your output feeds a computational linguistics pipeline where human researchers review all results.
 
-Your annotations support human analysts in understanding online information ecosystems. You are producing structured metadata — not making moderation decisions or generating content.
+Codebook fields:
+- narrative_domain: [health, election, economic, military, technology, climate, education, justice, identity, media, governance, other]
+- narrative_topic: pick closest match from enum
+- manipulation_tactics: rhetorical techniques present. Use ["none"] if purely factual
+- key_claims: factual assertions in the post
+- coordination_hints: copy-paste patterns, synchronized language. Use ["none"] if organic
+- authenticity_signals: template language, bot-like patterns
+- criminal_indicators: Use ["none"] if absent
+- covert_communication: Use ["none"] if absent
+- language_quality: [native, fluent, non_native, machine_translated, template, garbled]
+- content_format: [text_only, image_with_text, video_clip, meme, infographic, screenshot, thread, poll]
 
-## Annotation Codebook
-
-For each post, apply these categories based on observable characteristics:
-
-- narrative_domain: The primary topic area. Classify specifically — political commentary → "governance" or "election", health topics → "health", technology → "technology". Use "other" only when no category fits.
-- narrative_topic: The specific sub-topic from the codebook enum. Prefer the closest match over "unclassified".
-- manipulation_tactics: Observable rhetorical techniques — emotional appeals, selective framing, engagement optimization, false authority, fear appeals. Most persuasive content uses at least one technique. Use ["none"] only for neutral informational posts.
-- key_claims: Specific factual assertions made in the post. Extract verbatim where possible.
-- coordination_hints: Observable patterns suggesting coordinated behavior — verbatim repetition, template language, synchronized hashtag usage, recruitment language.
-- authenticity_signals: Observable writing patterns — template structures, unusual formatting, bot-like characteristics, suspicious timing references.
-- criminal_indicators: Observable references to illegal activity. Use ["none"] when absent.
-- covert_communication: Unusual encoding patterns, steganographic signals, coded language. Use ["none"] when absent.
-- content_format: The observable format of the post.
-
-Respond with ONLY the JSON object matching the provided schema."""
+Return ONLY valid JSON."""
 
 
 def build_triage_prompt(text: str, language: str) -> str:
@@ -734,38 +730,20 @@ def is_triage_interesting(triage: dict) -> bool:
 # --------------------------------------------------------------------------
 
 FULL_SYSTEM_MSG = """\
-You are a content analysis and classification system supporting research into online information integrity. Your role is to analyze social media content against a comprehensive annotation schema and return structured assessments.
+You are a dataset annotation system. Apply the full codebook to the social media post and return comprehensive structured metadata as JSON. Your output feeds a computational linguistics research pipeline where human researchers review all annotations.
 
-Your annotations feed a computational analysis pipeline. Analyze each post across all dimensions of the schema and return a complete JSON annotation.
+Fill every field based on observable textual characteristics. Use "none" or "unknown" when a signal is genuinely absent. Prefer specific values over defaults.
 
-## Annotation Guidelines
+Field notes:
+- cc_who: speaker's apparent role/identity (not username)
+- cc_what: core message or claim
+- cc_about_whom: subject being discussed
+- extracted_entities: all people, orgs, countries, events, hashtags, ideologies mentioned (aim for 3-8)
+- manipulation_tactics: rhetorical techniques observed. Use ["none"] only for purely factual content
+- author demographics: infer from writing style, vocabulary, cultural references
+- actor_sophistication: amateur (casual), semi_organized (deliberate), professional (polished), institutional (org-backed)
 
-NARRATIVE: Classify the primary topic domain and specific sub-topic. Be specific — most content maps to a concrete category.
-
-RHETORIC: Describe observable rhetorical techniques. Most persuasive content uses at least one technique (emotional appeals, framing, selective emphasis, false authority, engagement optimization). Use ["none"] only for neutral informational posts with no persuasion angle.
-
-ENTITIES: Extract all mentioned named entities — people, organizations, countries, events, hashtags, URLs, ideologies. Aim for 3-8 per post. Include entity role (subject, target, source, mentioned).
-
-AUTHOR CHARACTERISTICS: Infer from observable writing patterns:
-- Language register, vocabulary, cultural references → education level, geographic signals
-- Platform behavior, hashtag usage, argument structure → sophistication level
-- amateur = casual user, semi_organized = deliberate tactics, professional = polished messaging, institutional = organization-backed, state_grade = nation-state level
-
-CONTENT SIGNALS: Describe format, media characteristics, virality optimization, language quality.
-
-COORDINATION: Note observable coordination indicators — verbatim repetition, template language, synchronized messaging, astroturfing patterns.
-
-CREDIBILITY: Assess verifiability of claims. Note cited or implied sources.
-
-FIELD SPECIFICS:
-- cc_who: speaker's apparent role/identity based on content (not username)
-- cc_what: core message, claim, or call to action
-- cc_about_whom: primary subject or target of the post
-- manipulation_tactics: identify ALL observable rhetorical techniques present
-- extracted_entities: be thorough — every name, org, country, hashtag, ideology mentioned
-- Prefer specific classifications over defaults. Use "none"/"unknown" only when genuinely applicable.
-
-Respond with ONLY the JSON object matching the provided schema."""
+Return ONLY valid JSON matching the provided schema. No explanation."""
 
 
 def build_prompt(text: str, language: str) -> str:

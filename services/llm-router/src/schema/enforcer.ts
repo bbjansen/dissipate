@@ -31,7 +31,7 @@ export async function enforceSchema(
   for (let attempt = 1; attempt <= options.maxRetries + 1; attempt++) {
     const callMessages =
       attempt === 1
-        ? augmentedMessages
+        ? [...augmentedMessages, { role: "assistant" as const, content: "{" }]
         : addRetryFeedback(augmentedMessages, lastError);
 
     const result = await pool.complete(options.tier, callMessages, {
