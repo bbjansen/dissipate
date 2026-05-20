@@ -18,78 +18,32 @@ interface LocalAnalysis {
   analysisTimestamp: string;
 }
 
-// Extension ID — find at chrome://extensions after loading the extension
-const EXTENSION_ID = process.env.NEXT_PUBLIC_EXTENSION_ID ?? 'fclijlpjnnbkblfdccahiebpmlmklahe';
-
 function useExtensionDetection() {
   const [state, setState] = useState<ExtensionState>('detecting');
   const [data, setData] = useState<LocalAnalysis | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    const timeout = setTimeout(() => {
+      if (state === 'detecting') setState('not-installed');
+    }, 2500);
 
-    async function detect() {
-      // Method 1: Try chrome.runtime.sendMessage if we have an extension ID
-      if (EXTENSION_ID && typeof window !== 'undefined' && (window as any).chrome?.runtime?.sendMessage) {
-        try {
-          const chrome = (window as any).chrome;
-          const response = await new Promise<any>((resolve) => {
-            chrome.runtime.sendMessage(EXTENSION_ID, { type: 'dissipate:ping' }, (r: any) => {
-              resolve(chrome.runtime.lastError ? null : r);
-            });
-          });
-
-          if (!cancelled && response?.type === 'dissipate:pong') {
-            setState('installed');
-
-            // Request data
-            const dataResponse = await new Promise<any>((resolve) => {
-              chrome.runtime.sendMessage(
-                EXTENSION_ID,
-                { type: 'dissipate:request-data', scope: 'personal-dashboard' },
-                (r: any) => resolve(r),
-              );
-            });
-
-            if (!cancelled && dataResponse?.type === 'dissipate:personal-data') {
-              setData(dataResponse.payload as LocalAnalysis);
-            }
-            return;
-          }
-        } catch { /* fall through to method 2 */ }
+    function handleMessage(event: MessageEvent) {
+      if (event.source !== window) return;
+      if (event.data?.type === 'dissipate:pong') {
+        setState('installed');
+        window.postMessage({ type: 'dissipate:request-data', scope: 'personal-dashboard' }, '*');
       }
-
-      // Method 2: Check for web-accessible resource (works without knowing extension ID)
-      if (EXTENSION_ID) {
-        try {
-          const iconUrl = `chrome-extension://${EXTENSION_ID}/icons/icon-16.png`;
-          const img = new Image();
-          const loaded = await new Promise<boolean>((resolve) => {
-            img.onload = () => resolve(true);
-            img.onerror = () => resolve(false);
-            img.src = iconUrl;
-          });
-          if (!cancelled && loaded) {
-            setState('installed');
-            return;
-          }
-        } catch { /* fall through */ }
+      if (event.data?.type === 'dissipate:personal-data') {
+        setData(event.data.payload as LocalAnalysis);
       }
-
-      // Not detected
-      if (!cancelled) setState('not-installed');
     }
 
-    detect();
-
-    // Timeout fallback
-    const timeout = setTimeout(() => {
-      if (!cancelled && state === 'detecting') setState('not-installed');
-    }, 3000);
+    window.addEventListener('message', handleMessage);
+    window.postMessage({ type: 'dissipate:ping', version: '1.0' }, '*');
 
     return () => {
-      cancelled = true;
       clearTimeout(timeout);
+      window.removeEventListener('message', handleMessage);
     };
   }, [state]);
 

@@ -143,45 +143,6 @@ async function pseudonymize(raw: RawObservation, hmacKey: CryptoKey): Promise<St
   };
 }
 
-// External messages from the dashboard (dissipate.io / localhost)
-chrome.runtime.onMessageExternal.addListener(
-  (message: { type: string; scope?: string }, _sender, sendResponse) => {
-    if (message.type === 'dissipate:ping') {
-      sendResponse({ type: 'dissipate:pong', version: '0.2.0', capabilities: ['observations', 'stats'] });
-      return false; // sync response, no need to keep channel open
-    }
-
-    if (message.type === 'dissipate:request-data' && message.scope === 'personal-dashboard') {
-      (async () => {
-        try {
-          const result = await routeMessage({ type: 'GET_STATS', payload: undefined });
-          const cfg = new ConfigManager();
-          const tier = await cfg.getTier();
-          sendResponse({
-            type: 'dissipate:personal-data',
-            payload: {
-              feedHealthScore: 0,
-              botsDetected: 0,
-              suspiciousInteractions: 0,
-              narrativeExposure: [],
-              observationCount: (result.data as any)?.total ?? 0,
-              extensionVersion: '0.2.0',
-              tier,
-              analysisTimestamp: new Date().toISOString(),
-            },
-          });
-        } catch {
-          sendResponse({ type: 'dissipate:error', error: 'Failed to get stats' });
-        }
-      })();
-      return true; // keep channel open for async response
-    }
-
-    sendResponse({ type: 'dissipate:unknown' });
-    return false;
-  },
-);
-
 chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
   routeMessage(message as MessageEnvelope).then(sendResponse).catch(err => {
     sendResponse({ handled: false, error: String(err) });

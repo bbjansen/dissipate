@@ -24,6 +24,11 @@
       "matches": ["*://x.com/*", "*://twitter.com/*"],
       "js": ["src/content-scripts/bootstrap.ts"],
       "run_at": "document_start"
+    },
+    {
+      "matches": ["http://localhost:*/*", "https://dissipate.io/*", "https://*.dissipate.io/*"],
+      "js": ["src/content-scripts/dashboard-bridge.ts"],
+      "run_at": "document_start"
     }
   ],
   "web_accessible_resources": [
@@ -38,9 +43,6 @@
       "use_dynamic_url": false
     }
   ],
-  "externally_connectable": {
-    "matches": ["http://localhost:*/*", "https://dissipate.io/*", "https://*.dissipate.io/*"]
-  },
   "permissions": ["storage", "alarms", "scripting"],
   "host_permissions": ["*://x.com/*", "*://twitter.com/*"],
   "content_security_policy": {
