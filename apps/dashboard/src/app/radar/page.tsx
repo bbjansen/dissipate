@@ -5,6 +5,7 @@ import { ConnectXButton } from '@/shared/components/ConnectXButton';
 import { apiClient } from '@/shared/api/api.client';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { RadarPageInner } from '@/features/radar/radar.page';
 
 interface PersonalStats {
   total_observations: number;
@@ -440,5 +441,5 @@ export default function PersonalPage() {
     return <SyncingState lastSynced={stats.sync_status.last_synced_at} backfillComplete={stats.sync_status.backfill_complete} />;
   }
 
-  return <ThreatDashboard stats={stats} />;
+  return <RadarPageInner />;
 }
