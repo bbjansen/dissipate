@@ -1,6 +1,7 @@
 /// <reference types="chrome"/>
 
 import { ConfigManager } from './config.manager';
+import { resolveHandle, resolveHandlesBulk } from './handle-resolver';
 import type {
   FlaggedAccountCache,
   FlaggedAccountCacheEntry,
@@ -116,17 +117,43 @@ async function syncFromApi(): Promise<void> {
     const data = await response.json() as { accounts: FlaggedAccount[] };
     const accounts = data.accounts ?? [];
 
-    // Rebuild the cache from scratch (full replace, not merge)
-    // Keys are lowercased handles for direct DOM matching
+    // Rebuild the cache from scratch (full replace, not merge).
+    // The API returns HMAC-hashed author IDs in the `handle` field.
+    // Resolve each hash to a raw screen name using the local handle resolver
+    // so the overlay content script can match by DOM-visible handles.
+    const hashes = accounts.map(a => a.handle);
+    const resolved = resolveHandlesBulk(hashes);
+
     const newCache: FlaggedAccountCache = {};
+    let resolvedCount = 0;
+    let unresolvedCount = 0;
+
     for (const account of accounts) {
-      newCache[account.handle.toLowerCase()] = toCompactEntry(account);
+      const screenName = resolved.get(account.handle);
+      if (screenName) {
+        // Resolved: cache under the screen name for direct DOM matching
+        newCache[screenName] = toCompactEntry(account);
+        resolvedCount++;
+      } else {
+        // Unresolved: the extension hasn't seen this account yet.
+        // Store under the raw hash as a fallback -- these entries won't match
+        // in the DOM overlay but will be available if the account is observed later.
+        newCache[account.handle.toLowerCase()] = toCompactEntry(account);
+        unresolvedCount++;
+      }
     }
 
     memoryCache = newCache;
     await saveCacheToStorage();
 
-    console.log(LOG_PREFIX, 'Cache synced:', Object.keys(memoryCache).length, 'flagged accounts');
+    console.log(
+      LOG_PREFIX,
+      'Cache synced:',
+      Object.keys(memoryCache).length,
+      'flagged accounts (',
+      resolvedCount, 'resolved,',
+      unresolvedCount, 'unresolved hashes)',
+    );
   } catch (err) {
     console.error(LOG_PREFIX, 'Sync failed:', err);
   }

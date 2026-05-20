@@ -24,6 +24,12 @@ import {
 } from './shield-audit';
 import type { AuditEvent } from './shield-audit';
 import { initShieldScoreSync, forceScoreSync } from './shield-score-sync';
+import {
+  initHandleResolver,
+  registerMapping,
+  persistMappings,
+  getResolverStats,
+} from './handle-resolver';
 
 // MV3 Service Workers terminate after ~30s of inactivity.
 // chrome.alarms is the only reliable keep-alive mechanism.
@@ -88,9 +94,12 @@ chrome.runtime.onInstalled.addListener(async () => {
 ensureHmacKey().catch(console.error);
 ensureInterceptorRegistered().catch(console.error);
 
-// Initialize Shield subsystems (WebSocket + cache)
+// Initialize Shield subsystems (WebSocket + cache + handle resolver)
 initShieldWs();
-initShieldCache();
+initHandleResolver().then(() => {
+  // Initialize cache after resolver is loaded so hash resolution works on first sync
+  initShieldCache();
+});
 
 // Initialize filter audit table (runs migration)
 getStore().then((store) => {
@@ -620,6 +629,12 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
         for (let i = 0; i < stored.length; i++) {
           const raw = rawBatch[i]!;
           const obs = stored[i]!;
+
+          // Register hash→handle mapping for Shield overlay resolution.
+          // This allows the shield cache to translate server-returned HMAC hashes
+          // back to screen names that the content script can match in the DOM.
+          registerMapping(obs.author_id_hash, raw.platform_author_id);
+
           await store.run(
             `INSERT OR IGNORE INTO debug_identity_map (hash, raw_value, field_type, platform)
              VALUES (?, ?, 'author', ?)`,
@@ -636,6 +651,11 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
       } catch (err) {
         console.warn('[Dissipate SW] Identity map storage failed:', err);
       }
+
+      // Persist handle resolver mappings after batch processing
+      persistMappings().catch((err) => {
+        console.warn('[Dissipate SW] Handle resolver persist failed:', err);
+      });
 
       // Tier 1: store locally in SQLite (direct, no sub-worker)
       try {
@@ -1176,12 +1196,13 @@ async function handleRpc(
         const tier = await configManager.getTier();
         const wsStatus = getShieldWsStatus();
         const cacheStats = getCacheStats();
+        const resolverStats = getResolverStats();
         return {
           data: {
             version: EXTENSION_VERSION,
             tier,
             capabilities: ['rpc', 'observations', 'stats', 'settings', 'shield'],
-            shield: { ws: wsStatus, cache: cacheStats },
+            shield: { ws: wsStatus, cache: cacheStats, resolver: resolverStats },
           },
         };
       }
