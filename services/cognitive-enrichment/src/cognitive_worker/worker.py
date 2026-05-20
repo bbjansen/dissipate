@@ -37,34 +37,72 @@ MIN_TEXT_LENGTH = 10
 # Columns that need to exist in the observations table
 # --------------------------------------------------------------------------
 _ENRICHMENT_COLUMNS = [
-    # Core
-    ("narrative_category", "text"),
+    # Narrative (new hierarchical)
+    ("narrative_domain", "text"),
+    ("narrative_topic", "text"),
+    # Core (existing)
+    ("narrative_category", "text"),  # kept for migration — old data
     ("emotional_valence", "text"),
     ("tone_labels", "text[]"),
     ("authenticity_signals", "text[]"),
     ("key_claims", "text[]"),
     ("llm_enriched_at", "timestamptz"),
     ("llm_provider", "text"),
-    # Manipulation & Scam
+    # Manipulation
     ("manipulation_tactics", "text[]"),
     ("scam_indicators", "text[]"),
     ("urgency_level", "text"),
-    # Threat & Harm
+    # Criminal (new)
+    ("criminal_indicators", "text[]"),
+    ("criminal_severity", "text"),
+    ("exploitation_vectors", "text[]"),
+    # Covert (new)
+    ("covert_communication", "text[]"),
+    ("covert_confidence", "text"),
+    # Threat
     ("threat_level", "text"),
     ("harm_type", "text[]"),
-    # Language Fingerprinting
+    # Content (new)
+    ("content_format", "text"),
+    ("media_manipulation", "text[]"),
+    ("virality_indicators", "text[]"),
+    # Language
     ("language_quality", "text"),
     ("linguistic_markers", "text[]"),
-    # Narrative & Targeting
-    ("narrative_sub", "text"),
+    # Targeting
+    ("narrative_sub", "text"),  # kept for migration — old data
     ("target_demographic", "text"),
     ("call_to_action", "text"),
-    # Actor Profiling
+    ("target_vulnerability", "text[]"),
+    # Actor
     ("threat_actor_type", "text"),
-    # Credibility & Coordination
-    ("source_credibility", "text"),
+    ("actor_sophistication", "text"),
+    ("actor_motivation", "text[]"),
+    ("actor_resources", "text"),
+    # Campaign (new)
+    ("temporal_pattern", "text"),
+    ("campaign_lifecycle", "text"),
+    ("influence_mechanism", "text[]"),
+    # OpSec (new)
+    ("opsec_level", "text"),
+    ("evasion_tactics", "text[]"),
+    # Coordination
     ("coordination_hints", "text[]"),
+    # Credibility
+    ("source_credibility", "text"),
     ("claim_verifiability", "text"),
+    # Demographics
+    ("author_age_range", "text"),
+    ("author_gender_signals", "text"),
+    ("author_socioeconomic", "text"),
+    ("author_education_level", "text"),
+    ("cultural_identity_signals", "text[]"),
+    ("religious_signals", "text"),
+    ("geographic_signals", "text"),
+    # Subculture
+    ("subculture_indicators", "text[]"),
+    ("emoji_coded_signals", "text[]"),
+    ("radicalization_stage", "text"),
 ]
 
 
@@ -384,41 +422,59 @@ class CognitiveWorker:
             await conn.execute(
                 """
                 UPDATE observations
-                SET cc_who               = $2,
-                    cc_whom              = $3,
-                    cc_citing            = $4,
-                    cc_sentiment         = $5,
-                    narrative_category   = $6,
-                    emotional_valence    = $7,
-                    tone_labels          = $8,
-                    authenticity_signals = $9,
-                    key_claims           = $10,
-                    llm_enriched_at      = $11,
-                    llm_provider         = $12,
-                    manipulation_tactics = $13,
-                    scam_indicators      = $14,
-                    urgency_level        = $15,
-                    threat_level         = $16,
-                    harm_type            = $17,
-                    language_quality     = $18,
-                    linguistic_markers   = $19,
-                    narrative_sub        = $20,
-                    target_demographic   = $21,
-                    call_to_action       = $22,
-                    threat_actor_type    = $23,
-                    source_credibility   = $24,
-                    coordination_hints       = $25,
-                    claim_verifiability      = $26,
-                    author_age_range         = $27,
-                    author_gender_signals    = $28,
-                    author_socioeconomic     = $29,
-                    author_education_level   = $30,
-                    cultural_identity_signals= $31,
-                    religious_signals        = $32,
-                    geographic_signals       = $33,
-                    subculture_indicators    = $34,
-                    emoji_coded_signals      = $35,
-                    radicalization_stage     = $36
+                SET cc_who                    = $2,
+                    cc_whom                   = $3,
+                    cc_citing                 = $4,
+                    cc_sentiment              = $5,
+                    narrative_domain          = $6,
+                    narrative_topic           = $7,
+                    narrative_category        = $6,
+                    emotional_valence         = $8,
+                    tone_labels               = $9,
+                    authenticity_signals      = $10,
+                    key_claims                = $11,
+                    llm_enriched_at           = $12,
+                    llm_provider              = $13,
+                    manipulation_tactics      = $14,
+                    scam_indicators           = $15,
+                    urgency_level             = $16,
+                    criminal_indicators       = $17,
+                    criminal_severity         = $18,
+                    exploitation_vectors      = $19,
+                    covert_communication      = $20,
+                    covert_confidence         = $21,
+                    threat_level              = $22,
+                    harm_type                 = $23,
+                    content_format            = $24,
+                    media_manipulation        = $25,
+                    virality_indicators       = $26,
+                    language_quality          = $27,
+                    linguistic_markers        = $28,
+                    target_demographic        = $29,
+                    call_to_action            = $30,
+                    target_vulnerability      = $31,
+                    threat_actor_type         = $32,
+                    actor_sophistication      = $33,
+                    actor_motivation          = $34,
+                    actor_resources           = $35,
+                    temporal_pattern          = $36,
+                    campaign_lifecycle        = $37,
+                    influence_mechanism       = $38,
+                    opsec_level               = $39,
+                    evasion_tactics           = $40,
+                    coordination_hints        = $41,
+                    source_credibility        = $42,
+                    claim_verifiability       = $43,
+                    author_age_range          = $44,
+                    author_gender_signals     = $45,
+                    author_socioeconomic      = $46,
+                    author_education_level    = $47,
+                    cultural_identity_signals = $48,
+                    religious_signals         = $49,
+                    geographic_signals        = $50,
+                    subculture_indicators     = $51,
+                    emoji_coded_signals       = $52,
+                    radicalization_stage      = $53
                 WHERE observation_id = $1
                 """,
                 observation_id,
@@ -426,7 +482,8 @@ class CognitiveWorker:
                 enrichment.get("cc_about_whom", ""),
                 enrichment.get("cc_citing", ""),
                 enrichment.get("cc_sentiment", "neutral"),
-                enrichment.get("narrative_category", "other"),
+                enrichment.get("narrative_domain", "other"),
+                enrichment.get("narrative_topic", "unclassified"),
                 enrichment.get("emotional_valence", "neutral"),
                 enrichment.get("tone_labels", ["informational"]),
                 enrichment.get("authenticity_signals", []),
@@ -436,16 +493,32 @@ class CognitiveWorker:
                 enrichment.get("manipulation_tactics", ["none"]),
                 enrichment.get("scam_indicators", ["none"]),
                 enrichment.get("urgency_level", "none"),
+                enrichment.get("criminal_indicators", ["none"]),
+                enrichment.get("criminal_severity", "none"),
+                enrichment.get("exploitation_vectors", ["none"]),
+                enrichment.get("covert_communication", ["none"]),
+                enrichment.get("covert_confidence", "none"),
                 enrichment.get("threat_level", "none"),
                 enrichment.get("harm_type", ["none"]),
+                enrichment.get("content_format", "text_only"),
+                enrichment.get("media_manipulation", ["none"]),
+                enrichment.get("virality_indicators", ["none"]),
                 enrichment.get("language_quality", "native"),
                 enrichment.get("linguistic_markers", ["none"]),
-                enrichment.get("narrative_sub", "none"),
                 enrichment.get("target_demographic", "general"),
                 enrichment.get("call_to_action", "none"),
+                enrichment.get("target_vulnerability", ["none"]),
                 enrichment.get("threat_actor_type", "none"),
-                enrichment.get("source_credibility", "no_source"),
+                enrichment.get("actor_sophistication", "amateur"),
+                enrichment.get("actor_motivation", ["none"]),
+                enrichment.get("actor_resources", "individual"),
+                enrichment.get("temporal_pattern", "none"),
+                enrichment.get("campaign_lifecycle", "none"),
+                enrichment.get("influence_mechanism", ["none"]),
+                enrichment.get("opsec_level", "none"),
+                enrichment.get("evasion_tactics", ["none"]),
                 enrichment.get("coordination_hints", ["none"]),
+                enrichment.get("source_credibility", "no_source"),
                 enrichment.get("claim_verifiability", "not_applicable"),
                 enrichment.get("author_age_range", "unknown"),
                 enrichment.get("author_gender_signals", "unknown"),
@@ -625,7 +698,7 @@ class CognitiveWorker:
         """
         score = 0.0
         # Core fields
-        if enrichment.get("narrative_category") != "other":
+        if enrichment.get("narrative_domain") != "other":
             score += 0.1
         if enrichment.get("cc_sentiment") != "mixed":
             score += 0.05
