@@ -1,6 +1,15 @@
-FROM python:3.11-slim
+FROM node:22-alpine AS build
 WORKDIR /app
-RUN pip install --no-cache-dir fastapi uvicorn httpx structlog jsonschema
-COPY main.py .
+COPY package.json package-lock.json* ./
+RUN npm install
+COPY tsconfig.json ./
+COPY src/ ./src/
+RUN npx tsc
+
+FROM node:22-alpine
+WORKDIR /app
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/node_modules ./node_modules
+COPY package.json ./
 EXPOSE 3457
-CMD ["python", "main.py"]
+CMD ["node", "dist/index.js"]
