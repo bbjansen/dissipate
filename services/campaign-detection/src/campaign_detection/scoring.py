@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timedelta
 from collections import defaultdict
 from typing import Any
+
+import structlog
+
+log = structlog.get_logger()
 
 WEIGHTS: dict[str, float] = {
     "structural": 0.30,
@@ -94,6 +99,63 @@ def r0_to_delta(r0: float) -> float:
     return 0.0
 
 
+def bonferroni_corrected_flags(
+    flag_pvalues: list[float],
+    alpha: float = 0.05,
+) -> dict:
+    """Apply Bonferroni correction to multiple Layer 1 flags.
+
+    Each flag has an associated p-value (probability of observing by chance).
+    Reject H0 (flag is real) only if p < alpha/m where m is number of tests.
+
+    Returns: {corrected_alpha, significant_flags, total_flags, raw_significant}
+    """
+    m = len(flag_pvalues)
+    if m == 0:
+        return {"corrected_alpha": alpha, "significant_flags": 0, "total_flags": 0}
+
+    corrected_alpha = alpha / m
+    significant = sum(1 for p in flag_pvalues if p < corrected_alpha)
+
+    return {
+        "corrected_alpha": round(corrected_alpha, 6),
+        "significant_flags": significant,
+        "total_flags": m,
+        "raw_significant": sum(1 for p in flag_pvalues if p < alpha),
+    }
+
+
+def holm_bonferroni(
+    flag_pvalues: list[tuple[str, float]],
+    alpha: float = 0.05,
+) -> list[tuple[str, bool]]:
+    """Holm-Bonferroni step-down procedure (less conservative than Bonferroni).
+
+    Args:
+        flag_pvalues: list of (flag_name, p_value) tuples
+        alpha: family-wise error rate target
+
+    Returns: list of (flag_name, is_significant) tuples
+    """
+    m = len(flag_pvalues)
+    if m == 0:
+        return []
+
+    sorted_flags = sorted(flag_pvalues, key=lambda x: x[1])
+    results = []
+
+    for i, (name, p) in enumerate(sorted_flags):
+        threshold = alpha / (m - i)
+        if p < threshold:
+            results.append((name, True))
+        else:
+            # Once we fail to reject, all remaining are not significant
+            results.extend((n, False) for n, _ in sorted_flags[i:])
+            break
+
+    return results
+
+
 def compute_confidence(
     structural: float,
     temporal: float,
@@ -101,6 +163,8 @@ def compute_confidence(
     behavioral: float,
     ccm_delta: float = 0.0,
     cascade_r0: float = 0.0,
+    flag_pvalues: list[tuple[str, float]] | None = None,
+    alpha: float = 0.05,
 ) -> dict[str, Any]:
     """Compute weighted confidence score per spec section 5.
 
@@ -109,6 +173,12 @@ def compute_confidence(
       2. Add CCM delta (may be +0.15, -0.10, or 0.0).
       3. Apply R0 cascade adjustment (boost for growing, penalty for dying).
       4. Clamp result to [0.0, 1.0].
+
+    If *flag_pvalues* is provided (list of (flag_name, p_value) tuples for
+    Layer 1 flags like co-timing, co-URL, text-hash, co-reply), the
+    Holm-Bonferroni procedure is applied and the result is logged alongside
+    the standard scoring.  The existing scoring logic is **not** replaced;
+    the correction info is returned as extra metadata so callers can compare.
 
     Returns the score and whether it crosses the detected threshold (>= 0.5).
     """
@@ -123,7 +193,7 @@ def compute_confidence(
     raw = weighted_sum + ccm_delta + r0_delta
     score = max(0.0, min(1.0, raw))
 
-    return {
+    result: dict[str, Any] = {
         "confidence_score": score,
         "confidence_structural": structural,
         "confidence_temporal": temporal,
@@ -134,3 +204,26 @@ def compute_confidence(
         "r0_delta": r0_delta,
         "triggers_detected": score >= DETECTED_THRESHOLD,
     }
+
+    # Holm-Bonferroni multi-flag correction (additive, non-replacing)
+    if flag_pvalues:
+        hb_results = holm_bonferroni(flag_pvalues, alpha=alpha)
+        bf_results = bonferroni_corrected_flags(
+            [p for _, p in flag_pvalues], alpha=alpha,
+        )
+
+        result["holm_bonferroni"] = hb_results
+        result["bonferroni_summary"] = bf_results
+
+        hb_significant = sum(1 for _, sig in hb_results if sig)
+        raw_significant = bf_results.get("raw_significant", 0)
+        if hb_significant != raw_significant:
+            log.info(
+                "bonferroni_correction_difference",
+                raw_significant=raw_significant,
+                holm_bonferroni_significant=hb_significant,
+                total_flags=len(flag_pvalues),
+                corrected_alpha=bf_results["corrected_alpha"],
+            )
+
+    return result
