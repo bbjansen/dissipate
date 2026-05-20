@@ -1,0 +1,231 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""SQL-based graph metrics — computed directly in PostgreSQL.
+
+For the 90% case: degree centrality, co-occurrence counts, entity stats,
+campaign cohesion, account connectivity. No data leaves the DB.
+"""
+from __future__ import annotations
+
+import asyncpg
+import structlog
+
+log = structlog.get_logger()
+
+
+async def compute_account_degree_metrics(pool: asyncpg.Pool) -> int:
+    """Compute degree centrality for all accounts directly in SQL.
+    Updates accounts table. Returns count of accounts updated."""
+    async with pool.acquire() as conn:
+        result = await conn.execute("""
+            WITH degree AS (
+                SELECT author_id,
+                       COUNT(DISTINCT edge_id) as total_edges,
+                       COUNT(DISTINCT CASE WHEN edge_type = 'co_timing' THEN edge_id END) as co_timing_edges,
+                       COUNT(DISTINCT CASE WHEN edge_type IN ('co_posts_url', 'co_posts_hashtag') THEN edge_id END) as co_content_edges
+                FROM (
+                    SELECT source_platform_author_id as author_id, id as edge_id, edge_type
+                    FROM edges WHERE created_at > NOW() - INTERVAL '7 days'
+                    UNION ALL
+                    SELECT target_platform_author_id as author_id, id as edge_id, edge_type
+                    FROM edges WHERE created_at > NOW() - INTERVAL '7 days'
+                ) e
+                GROUP BY author_id
+            )
+            UPDATE accounts a SET
+                degree_centrality = d.total_edges,
+                co_timing_degree = d.co_timing_edges,
+                co_content_degree = d.co_content_edges
+            FROM degree d
+            WHERE a.platform_author_id = d.author_id
+        """)
+        count = int(result.split()[-1]) if result else 0
+        log.info("sql_degree_metrics", accounts_updated=count)
+        return count
+
+
+async def compute_entity_metrics(pool: asyncpg.Pool) -> int:
+    """Compute entity co-occurrence metrics directly in SQL.
+    For each entity: total mentions, unique accounts mentioning it,
+    co-occurring entities count, and top co-occurrences."""
+    async with pool.acquire() as conn:
+        # Entity mention stats
+        await conn.execute("""
+            WITH stats AS (
+                SELECT em.entity_id,
+                       COUNT(DISTINCT em.observation_id) as mention_count,
+                       COUNT(DISTINCT o.platform_author_id) as unique_accounts,
+                       MIN(o.observed_at) as first_seen,
+                       MAX(o.observed_at) as last_seen
+                FROM entity_mentions em
+                JOIN observations o ON o.observation_id = em.observation_id
+                WHERE o.deleted_at IS NULL
+                GROUP BY em.entity_id
+            )
+            UPDATE entities e SET
+                mention_count = s.mention_count,
+                first_seen_at = s.first_seen,
+                last_seen_at = s.last_seen
+            FROM stats s
+            WHERE e.entity_id = s.entity_id
+        """)
+
+        # Entity co-occurrence strength (top pairs)
+        # This materializes the strongest entity-entity relationships
+        result = await conn.execute("""
+            INSERT INTO entity_edges (source_entity_id, target_entity_id, edge_type, weight, first_seen_at, last_seen_at)
+            SELECT LEAST(em1.entity_id, em2.entity_id),
+                   GREATEST(em1.entity_id, em2.entity_id),
+                   'cooccurrence',
+                   COUNT(DISTINCT em1.observation_id),
+                   MIN(o.observed_at),
+                   MAX(o.observed_at)
+            FROM entity_mentions em1
+            JOIN entity_mentions em2
+                ON em1.observation_id = em2.observation_id
+                AND em1.entity_id < em2.entity_id
+            JOIN observations o ON o.observation_id = em1.observation_id
+            WHERE o.deleted_at IS NULL
+            GROUP BY LEAST(em1.entity_id, em2.entity_id), GREATEST(em1.entity_id, em2.entity_id)
+            HAVING COUNT(DISTINCT em1.observation_id) >= 2
+            ON CONFLICT (source_entity_id, target_entity_id, edge_type)
+            DO UPDATE SET
+                weight = EXCLUDED.weight,
+                last_seen_at = EXCLUDED.last_seen_at
+        """)
+        count = int(result.split()[-1]) if result else 0
+        log.info("sql_entity_metrics", entity_edges_upserted=count)
+        return count
+
+
+async def compute_campaign_metrics(pool: asyncpg.Pool) -> int:
+    """Compute campaign cohesion metrics directly in SQL.
+    For each campaign: internal edge density, member count,
+    average coordination score, temporal span."""
+    async with pool.acquire() as conn:
+        # Check if campaigns table has the columns we need
+        has_columns = await conn.fetchval("""
+            SELECT EXISTS (
+                SELECT 1 FROM information_schema.columns
+                WHERE table_name = 'campaigns' AND column_name = 'internal_edge_density'
+            )
+        """)
+
+        if not has_columns:
+            await conn.execute("""
+                DO $$ BEGIN
+                    ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS internal_edge_density DOUBLE PRECISION DEFAULT 0;
+                    ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS avg_coordination_score DOUBLE PRECISION DEFAULT 0;
+                    ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS member_edge_count INTEGER DEFAULT 0;
+                    ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS entity_count INTEGER DEFAULT 0;
+                    ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS top_entities JSONB DEFAULT '[]';
+                END $$
+            """)
+
+        # Campaign internal edge density
+        result = await conn.execute("""
+            WITH campaign_members AS (
+                SELECT c.campaign_id,
+                       unnest(c.account_ids) as member_id
+                FROM campaigns c
+                WHERE c.status NOT IN ('archived', 'retracted')
+            ),
+            campaign_edges AS (
+                SELECT cm.campaign_id,
+                       COUNT(*) as edge_count,
+                       COUNT(DISTINCT e.source_platform_author_id) + COUNT(DISTINCT e.target_platform_author_id) as node_count
+                FROM campaign_members cm
+                JOIN edges e ON (
+                    e.source_platform_author_id = cm.member_id
+                    OR e.target_platform_author_id = cm.member_id
+                )
+                JOIN campaign_members cm2 ON (
+                    cm2.campaign_id = cm.campaign_id
+                    AND cm2.member_id = CASE
+                        WHEN e.source_platform_author_id = cm.member_id THEN e.target_platform_author_id
+                        ELSE e.source_platform_author_id
+                    END
+                )
+                WHERE e.created_at > NOW() - INTERVAL '30 days'
+                GROUP BY cm.campaign_id
+            ),
+            campaign_scores AS (
+                SELECT cm.campaign_id,
+                       AVG(a.coordination_score) as avg_coord
+                FROM campaign_members cm
+                JOIN accounts a ON a.platform_author_id = cm.member_id
+                GROUP BY cm.campaign_id
+            ),
+            campaign_entity_stats AS (
+                SELECT c.campaign_id,
+                       COUNT(DISTINCT ce.entity_id) as entity_count,
+                       COALESCE(
+                           jsonb_agg(
+                               jsonb_build_object('name', e.name, 'type', e.entity_type, 'mentions', ce.mention_count)
+                               ORDER BY ce.mention_count DESC
+                           ) FILTER (WHERE e.name IS NOT NULL),
+                           '[]'::jsonb
+                       ) as top_entities
+                FROM campaigns c
+                LEFT JOIN campaign_entities ce ON ce.campaign_id = c.campaign_id
+                LEFT JOIN entities e ON e.entity_id = ce.entity_id
+                WHERE c.status NOT IN ('archived', 'retracted')
+                GROUP BY c.campaign_id
+            )
+            UPDATE campaigns c SET
+                internal_edge_density = CASE
+                    WHEN ce.node_count > 1 THEN ce.edge_count::float / (ce.node_count * (ce.node_count - 1) / 2)
+                    ELSE 0
+                END,
+                member_edge_count = COALESCE(ce.edge_count, 0),
+                avg_coordination_score = COALESCE(cs.avg_coord, 0),
+                entity_count = COALESCE(ces.entity_count, 0),
+                top_entities = COALESCE(ces.top_entities, '[]'::jsonb)
+            FROM campaign_edges ce
+            LEFT JOIN campaign_scores cs ON cs.campaign_id = ce.campaign_id
+            LEFT JOIN campaign_entity_stats ces ON ces.campaign_id = ce.campaign_id
+            WHERE c.campaign_id = ce.campaign_id
+        """)
+        count = int(result.split()[-1]) if result else 0
+        log.info("sql_campaign_metrics", campaigns_updated=count)
+        return count
+
+
+async def compute_entity_campaign_links(pool: asyncpg.Pool) -> int:
+    """Link entities to campaigns based on entity mentions in campaign observations.
+    Populates campaign_entities junction table."""
+    async with pool.acquire() as conn:
+        result = await conn.execute("""
+            INSERT INTO campaign_entities (campaign_id, entity_id, mention_count)
+            SELECT co.campaign_id, em.entity_id, COUNT(*) as mentions
+            FROM campaign_observations co
+            JOIN entity_mentions em ON em.observation_id = co.observation_id
+            GROUP BY co.campaign_id, em.entity_id
+            HAVING COUNT(*) >= 2
+            ON CONFLICT (campaign_id, entity_id)
+            DO UPDATE SET mention_count = EXCLUDED.mention_count
+        """)
+        count = int(result.split()[-1]) if result else 0
+        log.info("sql_entity_campaign_links", links_upserted=count)
+        return count
+
+
+async def ensure_sql_metric_columns(pool: asyncpg.Pool) -> None:
+    """Ensure all SQL metric columns exist."""
+    async with pool.acquire() as conn:
+        columns = [
+            ("accounts", "degree_centrality", "INTEGER DEFAULT 0"),
+            ("accounts", "co_timing_degree", "INTEGER DEFAULT 0"),
+            ("accounts", "co_content_degree", "INTEGER DEFAULT 0"),
+        ]
+        for table, col, col_type in columns:
+            await conn.execute(f"""
+                DO $$ BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM information_schema.columns
+                        WHERE table_name = '{table}' AND column_name = '{col}'
+                    ) THEN
+                        ALTER TABLE {table} ADD COLUMN {col} {col_type};
+                    END IF;
+                END $$
+            """)
+    log.info("sql_metric_columns_ensured")
