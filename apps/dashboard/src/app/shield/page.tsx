@@ -1,26 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useAuthStore } from '@/shared/stores/auth.store';
-import { ConnectXButton } from '@/shared/components/ConnectXButton';
+import { ShieldPageInner } from '@/features/shield/shield.page';
 import Link from 'next/link';
 
 type ExtensionState = 'detecting' | 'not-installed' | 'installed';
 
-interface LocalAnalysis {
-  feedHealthScore: number;
-  botsDetected: number;
-  suspiciousInteractions: number;
-  narrativeExposure: { category: string; count: number; trend: 'rising' | 'stable' | 'falling' }[];
-  observationCount: number;
-  extensionVersion: string;
-  tier: 1 | 2 | 3;
-  analysisTimestamp: string;
-}
-
 function useExtensionDetection() {
   const [state, setState] = useState<ExtensionState>('detecting');
-  const [data, setData] = useState<LocalAnalysis | null>(null);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -31,10 +18,6 @@ function useExtensionDetection() {
       if (event.source !== window) return;
       if (event.data?.type === 'dissipate:pong') {
         setState('installed');
-        window.postMessage({ type: 'dissipate:request-data', scope: 'personal-dashboard' }, '*');
-      }
-      if (event.data?.type === 'dissipate:personal-data') {
-        setData(event.data.payload as LocalAnalysis);
       }
     }
 
@@ -47,7 +30,7 @@ function useExtensionDetection() {
     };
   }, [state]);
 
-  return { state, data };
+  return { state };
 }
 
 // ── Shield Animation ────────────────────────────────────────────────────────
@@ -335,112 +318,10 @@ function InstallPage() {
   );
 }
 
-// ── Active Extension Dashboard ──────────────────────────────────────────────
-
-function ActiveDashboard({ data }: { data: LocalAnalysis }) {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-
-  return (
-    <div className="h-full overflow-y-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <ShieldIcon className="h-8 w-8" />
-          <div>
-            <h1 className="text-lg font-bold text-[var(--text-primary)]">Extension Dashboard</h1>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              {data.observationCount} observations | v{data.extensionVersion} | Last: {new Date(data.analysisTimestamp).toLocaleTimeString()}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5">
-          <div className="h-2 w-2 rounded-full bg-emerald-400 animate-[pulse-subtle_2s_ease-in-out_infinite]" />
-          <span className="text-[10px] font-semibold text-emerald-400">ACTIVE — Tier {data.tier}</span>
-        </div>
-      </div>
-
-      {/* Health Cards */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-card)] p-5">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Feed Health</span>
-          <p className={`mt-3 text-4xl font-mono font-bold ${
-            data.feedHealthScore >= 70 ? 'text-emerald-400' : data.feedHealthScore >= 40 ? 'text-amber-400' : 'text-red-400'
-          }`}>{data.feedHealthScore}<span className="text-lg text-[var(--text-muted)]">/100</span></p>
-          <div className="mt-3 h-1.5 w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all ${
-                data.feedHealthScore >= 70 ? 'bg-emerald-400' : data.feedHealthScore >= 40 ? 'bg-amber-400' : 'bg-red-400'
-              }`}
-              style={{ width: `${data.feedHealthScore}%` }}
-            />
-          </div>
-        </div>
-        <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-card)] p-5">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Threats Blocked</span>
-          <p className="mt-3 text-4xl font-mono font-bold text-red-400">{data.botsDetected}</p>
-          <p className="text-[10px] text-[var(--text-muted)] mt-2">bots + scams in your feed</p>
-        </div>
-        <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-card)] p-5">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Flagged Interactions</span>
-          <p className="mt-3 text-4xl font-mono font-bold text-amber-400">{data.suspiciousInteractions}</p>
-          <p className="text-[10px] text-[var(--text-muted)] mt-2">risky accounts contacted</p>
-        </div>
-      </div>
-
-      {/* Narratives */}
-      {data.narrativeExposure.length > 0 && (
-        <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-card)] p-5">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] mb-4">Narrative Exposure</h3>
-          <div className="space-y-3">
-            {data.narrativeExposure.map((n) => (
-              <div key={n.category} className="flex items-center gap-3">
-                <span className="text-xs text-[var(--text-secondary)] flex-1">{n.category}</span>
-                <div className="h-1.5 w-24 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
-                  <div className="h-full rounded-full bg-purple-400" style={{ width: `${Math.min(n.count * 5, 100)}%` }} />
-                </div>
-                <span className="text-xs font-mono text-[var(--text-primary)] w-8 text-right">{n.count}</span>
-                <span className={`text-xs ${
-                  n.trend === 'rising' ? 'text-red-400' : n.trend === 'falling' ? 'text-emerald-400' : 'text-[var(--text-muted)]'
-                }`}>
-                  {n.trend === 'rising' ? '↑' : n.trend === 'falling' ? '↓' : '→'}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Cross-links */}
-      {!isAuthenticated && (
-        <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/[0.03] p-6 text-center space-y-3">
-          <p className="text-sm text-[var(--text-secondary)]">
-            Connect with X to compare your local data with collective intelligence.
-          </p>
-          <ConnectXButton size="md" />
-        </div>
-      )}
-
-      {isAuthenticated && (
-        <Link
-          href="/radar"
-          className="flex items-center justify-between rounded-xl border border-blue-500/20 bg-blue-500/[0.03] p-5 transition-colors hover:bg-blue-500/[0.06]"
-        >
-          <div>
-            <p className="text-sm font-semibold text-[var(--text-primary)]">Server-Enhanced Analysis</p>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">Compare your local data with collective intelligence</p>
-          </div>
-          <svg className="h-4 w-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-          </svg>
-        </Link>
-      )}
-    </div>
-  );
-}
-
 // ── Page Root ───────────────────────────────────────────────────────────────
 
 export default function ExtensionPage() {
-  const { state, data } = useExtensionDetection();
+  const { state } = useExtensionDetection();
 
   if (state === 'detecting') {
     return (
@@ -454,14 +335,7 @@ export default function ExtensionPage() {
   }
 
   if (state === 'not-installed') return <InstallPage />;
-  if (data) return <ActiveDashboard data={data} />;
+  if (state === 'installed') return <ShieldPageInner />;
 
-  return (
-    <div className="flex h-full items-center justify-center">
-      <div className="flex flex-col items-center gap-4">
-        <ShieldIcon className="h-12 w-12 animate-[pulse-subtle_2s_ease-in-out_infinite]" />
-        <p className="text-sm text-[var(--text-secondary)]">Loading local analysis...</p>
-      </div>
-    </div>
-  );
+  return null;
 }
