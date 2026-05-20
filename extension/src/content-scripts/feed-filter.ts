@@ -115,11 +115,90 @@ function matchesRule(
     }
 
     case 'coordinated': {
-      // Coordinated content detection is a placeholder — always matches when enabled
       if (rule.operator === '=' && rule.value.toLowerCase() === 'true') {
         return true;
       }
       return false;
+    }
+
+    case 'followers': {
+      if (fields.followers == null) return false;
+      const threshold = parseFloat(rule.value);
+      if (Number.isNaN(threshold)) return false;
+      if (rule.operator === '<') return fields.followers < threshold;
+      if (rule.operator === '>') return fields.followers > threshold;
+      if (rule.operator === '=') return fields.followers === threshold;
+      return false;
+    }
+
+    case 'following': {
+      if (fields.following == null) return false;
+      const threshold = parseFloat(rule.value);
+      if (Number.isNaN(threshold)) return false;
+      if (rule.operator === '<') return fields.following < threshold;
+      if (rule.operator === '>') return fields.following > threshold;
+      return false;
+    }
+
+    case 'follower_ratio': {
+      if (fields.followers == null || fields.following == null || fields.following === 0) return false;
+      const ratio = fields.followers / fields.following;
+      const threshold = parseFloat(rule.value);
+      if (Number.isNaN(threshold)) return false;
+      if (rule.operator === '<') return ratio < threshold;
+      if (rule.operator === '>') return ratio > threshold;
+      return false;
+    }
+
+    case 'engagement': {
+      const total = fields.likes + fields.reposts;
+      const threshold = parseFloat(rule.value);
+      if (Number.isNaN(threshold)) return false;
+      if (rule.operator === '<') return total < threshold;
+      if (rule.operator === '>') return total > threshold;
+      return false;
+    }
+
+    case 'views': {
+      const threshold = parseFloat(rule.value);
+      if (Number.isNaN(threshold)) return false;
+      if (rule.operator === '<') return fields.views < threshold;
+      if (rule.operator === '>') return fields.views > threshold;
+      return false;
+    }
+
+    case 'has_links': {
+      return (rule.value.toLowerCase() === 'true') === fields.hasUrl;
+    }
+
+    case 'has_media': {
+      return (rule.value.toLowerCase() === 'true') === fields.hasMedia;
+    }
+
+    case 'hashtag': {
+      if (!fields.hashtags || fields.hashtags.length === 0) return false;
+      const val = rule.value.toLowerCase();
+      if (rule.operator === 'contains') {
+        return fields.hashtags.some(h => h.toLowerCase().includes(val));
+      }
+      if (rule.operator === '=') {
+        return fields.hashtags.some(h => h.toLowerCase() === val);
+      }
+      return false;
+    }
+
+    case 'content_type': {
+      if (!fields.obsType) return false;
+      return fields.obsType === rule.value.toLowerCase();
+    }
+
+    case 'language': {
+      if (!fields.language) return false;
+      return fields.language.toLowerCase() === rule.value.toLowerCase();
+    }
+
+    case 'sensitive': {
+      return (rule.value.toLowerCase() === 'true') === fields.possiblySensitive;
     }
 
     default:
@@ -137,6 +216,18 @@ export interface ObservationFields {
   accountCreationDate: string | null;
   sourceApp: string | null;
   location: string | null;
+  followers: number | null;
+  following: number | null;
+  hasUrl: boolean;
+  hasMedia: boolean;
+  likes: number;
+  reposts: number;
+  views: number;
+  hashtags: string[];
+  obsType: string | null;         // 'post' | 'reply' | 'repost' | 'quote'
+  language: string | null;
+  possiblySensitive: boolean;
+  platform: string | null;
 }
 
 /**

@@ -140,10 +140,22 @@ function trackObservation(postId: string, fields: ObservationFields): void {
 function extractFields(obs: RawObservation): ObservationFields {
   return {
     rawText: obs.raw_text || null,
-    botScore: null, // Bot score is computed post-pseudonymization; not available at intercept time
+    botScore: null,
     accountCreationDate: obs.account_creation_date ?? null,
     sourceApp: obs.source_app ?? null,
     location: obs.location ?? null,
+    followers: obs.followers ?? null,
+    following: obs.following ?? null,
+    hasUrl: obs.has_url ?? false,
+    hasMedia: obs.has_media ?? false,
+    likes: obs.likes ?? 0,
+    reposts: obs.reposts ?? 0,
+    views: obs.views ?? 0,
+    hashtags: obs.hashtags ?? [],
+    obsType: obs.obs_type ?? null,
+    language: obs.language ?? null,
+    possiblySensitive: obs.possibly_sensitive ?? false,
+    platform: obs.platform ?? null,
   };
 }
 

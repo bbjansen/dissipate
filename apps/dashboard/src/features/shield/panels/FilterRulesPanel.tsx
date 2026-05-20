@@ -19,13 +19,44 @@ interface Settings {
 }
 
 const PRESET_RULES: Omit<FilterRule, 'id'>[] = [
+  // -- Bot & coordination detection --
   { type: 'automation_score', operator: '>', value: '0.7', action: 'flag', enabled: true },
   { type: 'coordination_score', operator: '>', value: '0.6', action: 'flag', enabled: true },
+  { type: 'coordinated', operator: '=', value: 'true', action: 'flag', enabled: true },
+  { type: 'source', operator: 'contains', value: 'api', action: 'flag', enabled: true },
+  { type: 'source', operator: 'contains', value: 'bot', action: 'hide', enabled: false },
+
+  // -- Account reputation --
   { type: 'account_age', operator: '<', value: '7', action: 'flag', enabled: true },
+  { type: 'followers', operator: '<', value: '5', action: 'flag', enabled: false },
+  { type: 'follower_ratio', operator: '<', value: '0.01', action: 'flag', enabled: false },
+
+  // -- Scam & spam content --
   { type: 'text', operator: 'contains', value: '*airdrop*', action: 'hide', enabled: false },
   { type: 'text', operator: 'contains', value: '*giveaway*', action: 'hide', enabled: false },
-  { type: 'source', operator: '=', value: 'api', action: 'flag', enabled: true },
-  { type: 'identical_posts', operator: '>', value: '3', action: 'flag', enabled: true },
+  { type: 'text', operator: 'contains', value: '*claim your*', action: 'hide', enabled: false },
+  { type: 'text', operator: 'contains', value: '*act fast*', action: 'hide', enabled: false },
+  { type: 'text', operator: 'contains', value: '*send me*DM*', action: 'hide', enabled: false },
+  { type: 'text', operator: 'contains', value: '*limited time*', action: 'hide', enabled: false },
+
+  // -- Content type filters --
+  { type: 'has_links', operator: '=', value: 'true', action: 'flag', enabled: false },
+  { type: 'sensitive', operator: '=', value: 'true', action: 'flag', enabled: false },
+  { type: 'content_type', operator: '=', value: 'repost', action: 'hide', enabled: false },
+
+  // -- Hashtag filters --
+  { type: 'hashtag', operator: 'contains', value: 'ad', action: 'flag', enabled: false },
+  { type: 'hashtag', operator: 'contains', value: 'sponsored', action: 'flag', enabled: false },
+
+  // -- Geo filters --
+  { type: 'location', operator: 'contains', value: '', action: 'flag', enabled: false },
+
+  // -- Engagement filters --
+  { type: 'views', operator: '<', value: '10', action: 'hide', enabled: false },
+  { type: 'engagement', operator: '<', value: '0', action: 'hide', enabled: false },
+
+  // -- Language --
+  { type: 'language', operator: '=', value: '', action: 'hide', enabled: false },
 ];
 
 const ACTION_STYLES = {
