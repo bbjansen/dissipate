@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Hybrid batch graph analysis — SQL for 90%, Python for complex algorithms.
 
-SQL handles: degree metrics, entity co-occurrence, campaign density, entity-campaign links
-Python handles: PageRank, eigenvector centrality, spectral properties, clique detection, entropy
+SQL handles: degree metrics, entity co-occurrence, campaign density, entity-campaign links,
+             posting entropy, hashtag entropy, behavioral drift, clustering coefficient
+Python handles: PageRank, eigenvector centrality, spectral properties, clique detection, ACF
 """
 from __future__ import annotations
 
@@ -16,6 +17,10 @@ from .sql_metrics import (
     compute_entity_metrics,
     compute_campaign_metrics,
     compute_entity_campaign_links,
+    compute_posting_entropy_sql,
+    compute_hashtag_entropy_sql,
+    compute_behavioral_drift_sql,
+    compute_clustering_coefficient_sql,
     ensure_sql_metric_columns,
 )
 from .metrics import (
@@ -24,7 +29,6 @@ from .metrics import (
     compute_spectral_properties,
 )
 from .identity_resolution import update_identity_clusters
-from .information_theory import posting_time_entropy, hashtag_entropy
 from .walk_analysis import detect_cliques, two_hop_clique_score
 
 log = structlog.get_logger()
@@ -64,6 +68,26 @@ async def run_batch_analysis(pool: asyncpg.Pool) -> dict:
     except Exception as exc:
         log.warning("identity_resolution_failed", error=str(exc))
 
+    try:
+        results["posting_entropy_sql"] = await compute_posting_entropy_sql(pool)
+    except Exception as exc:
+        log.warning("sql_posting_entropy_failed", error=str(exc))
+
+    try:
+        results["hashtag_entropy_sql"] = await compute_hashtag_entropy_sql(pool)
+    except Exception as exc:
+        log.warning("sql_hashtag_entropy_failed", error=str(exc))
+
+    try:
+        results["behavioral_drift_sql"] = await compute_behavioral_drift_sql(pool)
+    except Exception as exc:
+        log.warning("sql_behavioral_drift_failed", error=str(exc))
+
+    try:
+        results["clustering_coefficient_sql"] = await compute_clustering_coefficient_sql(pool)
+    except Exception as exc:
+        log.warning("sql_clustering_failed", error=str(exc))
+
     # ── Phase 2: Python algorithms (only if enough data) ──
     async with pool.acquire() as conn:
         edge_count = await conn.fetchval(
@@ -85,7 +109,12 @@ async def run_batch_analysis(pool: asyncpg.Pool) -> dict:
 
 async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
     """Run expensive graph algorithms that require NetworkX.
-    Only called when there are enough edges to warrant it."""
+    Only called when there are enough edges to warrant it.
+
+    Note: entropy, hashtag entropy, behavioral drift, and clustering
+    coefficient are now computed in SQL (Phase 1) via sql_metrics.py.
+    This function handles only PageRank, eigenvector, spectral, cliques, and ACF.
+    """
     import json
     from datetime import datetime, timezone
 
@@ -104,23 +133,11 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
 
     results: dict = {}
 
-    # PageRank + eigenvector (these need full graph)
+    # PageRank + eigenvector (these need full graph in Python/NetworkX)
     pagerank = compute_pagerank(edges)
     eigenvector = compute_eigenvector_centrality(edges)
     spectral = compute_spectral_properties(edges)
     cliques = detect_cliques(edges, min_clique_size=3)
-
-    # Entropy per account
-    async with pool.acquire() as conn:
-        account_rows = await conn.fetch("""
-            SELECT platform_author_id,
-                   ARRAY_AGG(EXTRACT(HOUR FROM observed_at)::int) as hours
-            FROM observations
-            WHERE observed_at > NOW() - INTERVAL '7 days'
-              AND deleted_at IS NULL
-            GROUP BY platform_author_id
-            HAVING COUNT(*) >= 3
-        """)
 
     # Batch update account metrics (PageRank, eigenvector, clique score)
     updated = 0
@@ -144,30 +161,10 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
             except Exception as exc:
                 log.warning("batch_pagerank_update_failed", error=str(exc))
 
-        # Batch entropy updates
-        if account_rows:
-            entropy_ids = []
-            entropy_vals = []
-            for row in account_rows:
-                hours = row["hours"] or []
-                ent = posting_time_entropy(hours)
-                entropy_ids.append(row["platform_author_id"])
-                entropy_vals.append(round(ent, 6))
-            try:
-                await conn.execute("""
-                    UPDATE accounts a SET posting_entropy = v.ent
-                    FROM unnest($1::text[], $2::float8[])
-                        AS v(author_id, ent)
-                    WHERE a.platform_author_id = v.author_id
-                """, entropy_ids, entropy_vals)
-            except Exception as exc:
-                log.warning("batch_entropy_update_failed", error=str(exc))
-
-        # ACF/PACF bot-regularity detection
+        # ACF/PACF bot-regularity detection (must stay in Python — statsmodels)
         from .autocorrelation import bot_regularity_score
         bot_regular_count = 0
 
-        # Fetch posting intervals per account (consecutive observed_at differences)
         interval_rows = await conn.fetch("""
             SELECT platform_author_id,
                    ARRAY_AGG(
@@ -223,111 +220,6 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
                         regular_accounts=bot_regular_count,
                         total_evaluated=len(interval_rows))
         results["bot_regular_accounts"] = bot_regular_count
-
-        # KL divergence — detect behavioral drift (account hijack/campaign pivot)
-        from .information_theory import behavioral_drift
-        drift_alerts = []
-        for row in account_rows:
-            hours = row["hours"] or []
-            if len(hours) < 10:
-                continue
-            mid = len(hours) // 2
-            baseline = hours[:mid]
-            current = hours[mid:]
-            drift = behavioral_drift(baseline, current)
-            if drift > 2.0:
-                drift_alerts.append({
-                    "author_id": row["platform_author_id"],
-                    "drift_score": drift,
-                })
-
-        if drift_alerts:
-            log.warning("behavioral_drift_detected", count=len(drift_alerts),
-                       top_drift=max(d["drift_score"] for d in drift_alerts))
-
-        # Batch drift score updates
-        if drift_alerts:
-            drift_ids = [a["author_id"] for a in drift_alerts]
-            drift_vals = [round(a["drift_score"], 6) for a in drift_alerts]
-            try:
-                await conn.execute("""
-                    UPDATE accounts a SET behavioral_drift = v.drift
-                    FROM unnest($1::text[], $2::float8[])
-                        AS v(author_id, drift)
-                    WHERE a.platform_author_id = v.author_id
-                """, drift_ids, drift_vals)
-            except Exception as exc:
-                log.warning("batch_drift_update_failed", error=str(exc))
-
-        results["drift_alerts"] = len(drift_alerts)
-
-        # Mutual information — detect soft coordination between connected accounts
-        from .information_theory import mutual_information
-
-        edge_pairs = await conn.fetch("""
-            SELECT DISTINCT source_platform_author_id as a, target_platform_author_id as b
-            FROM edges
-            WHERE edge_type = 'co_timing'
-              AND created_at > NOW() - INTERVAL '7 days'
-            LIMIT 200
-        """)
-
-        hours_by_author = {row["platform_author_id"]: row["hours"] or [] for row in account_rows}
-
-        high_mi_pairs = []
-        for pair in edge_pairs:
-            a_hours = hours_by_author.get(pair["a"], [])
-            b_hours = hours_by_author.get(pair["b"], [])
-            if len(a_hours) >= 5 and len(b_hours) >= 5:
-                mi = mutual_information(a_hours, b_hours)
-                if mi > 1.0:
-                    high_mi_pairs.append({
-                        "account_a": pair["a"],
-                        "account_b": pair["b"],
-                        "mutual_info": mi,
-                    })
-
-        if high_mi_pairs:
-            log.info("soft_coordination_detected", pairs=len(high_mi_pairs),
-                    max_mi=max(p["mutual_info"] for p in high_mi_pairs))
-
-        results["high_mi_pairs"] = len(high_mi_pairs)
-
-        # Batch hashtag entropy per account
-        try:
-            hashtag_rows = await conn.fetch("""
-                SELECT platform_author_id,
-                       ARRAY_AGG(h) as hashtags
-                FROM observations,
-                     LATERAL unnest(hashtags) AS h
-                WHERE observed_at > NOW() - INTERVAL '7 days'
-                  AND deleted_at IS NULL
-                  AND hashtags IS NOT NULL
-                GROUP BY platform_author_id
-                HAVING COUNT(*) >= 3
-            """)
-
-            from .information_theory import hashtag_entropy as compute_hashtag_entropy
-            if hashtag_rows:
-                ht_ids = []
-                ht_vals = []
-                for row in hashtag_rows:
-                    tags = [t for t in (row["hashtags"] or []) if t]
-                    ent = compute_hashtag_entropy(tags)
-                    ht_ids.append(row["platform_author_id"])
-                    ht_vals.append(round(ent, 6))
-                try:
-                    await conn.execute("""
-                        UPDATE accounts a SET hashtag_entropy = v.ent
-                        FROM unnest($1::text[], $2::float8[])
-                            AS v(author_id, ent)
-                        WHERE a.platform_author_id = v.author_id
-                    """, ht_ids, ht_vals)
-                except Exception as exc:
-                    log.warning("batch_hashtag_entropy_update_failed", error=str(exc))
-                results["hashtag_entropy_updated"] = len(ht_ids)
-        except Exception as exc:
-            log.warning("hashtag_entropy_failed", error=str(exc))
 
         # Store snapshot
         snapshot = {
