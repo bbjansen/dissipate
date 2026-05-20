@@ -12,14 +12,16 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "playwright": "1.52.0",
+    "amqplib": "0.10.8",
     "commander": "13.1.0",
+    "playwright": "1.52.0",
     "yaml": "2.7.1"
   },
   "devDependencies": {
-    "typescript": "5.8.3",
+    "@types/amqplib": "0.10.7",
+    "@types/node": "22.15.19",
     "tsx": "4.19.4",
-    "vitest": "1.6.0",
-    "@types/node": "22.15.19"
+    "typescript": "5.8.3",
+    "vitest": "1.6.0"
   }
 }
