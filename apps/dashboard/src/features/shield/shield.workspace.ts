@@ -1,3 +1,4 @@
+import type { DockviewApi } from 'dockview-react';
 import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace';
 
 export const SHIELD_PANELS: PanelDefinition[] = [
@@ -108,10 +109,116 @@ export const SHIELD_PRESETS: LayoutPresetDefinition[] = [
   },
 ];
 
-// Build preset layouts — implement per DockviewWorkspace pattern
-export function buildShieldPreset(api: any, key: string): void {
-  // Preset layout construction delegated to DockviewWorkspace
-  // Each preset key maps to a panel arrangement
+export function buildShieldPreset(api: DockviewApi, key: string): void {
+  switch (key) {
+    case 'control-panel': return buildControlPanel(api);
+    case 'analyst': return buildAnalyst(api);
+    case 'minimal': return buildMinimal(api);
+    default: return buildControlPanel(api);
+  }
+}
+
+function buildControlPanel(api: DockviewApi) {
+  // Top row: Status + Health + Insights
+  const status = api.addPanel({
+    id: 'shield-status', component: 'shield-status', title: 'Shield Status',
+  });
+  const health = api.addPanel({
+    id: 'shield-health', component: 'shield-health', title: 'Feed Health',
+    position: { referencePanel: status, direction: 'right' },
+  });
+  api.addPanel({
+    id: 'shield-insights', component: 'shield-insights', title: 'Shield Insights',
+    position: { referencePanel: health, direction: 'right' },
+  });
+
+  // Middle row: Threat Feed (60%) + Watchlist (40%)
+  const threats = api.addPanel({
+    id: 'shield-threats', component: 'shield-threats', title: 'Threat Feed',
+    position: { referencePanel: status, direction: 'below' },
+  });
+  api.addPanel({
+    id: 'shield-accounts', component: 'shield-accounts', title: 'Watchlist',
+    position: { referencePanel: threats, direction: 'right' },
+  });
+
+  // Bottom row: Filter Rules (60%) + Notifications (40%)
+  const filters = api.addPanel({
+    id: 'shield-filters', component: 'shield-filters', title: 'Filter Rules',
+    position: { referencePanel: threats, direction: 'below' },
+  });
+  api.addPanel({
+    id: 'shield-notifications', component: 'shield-notifications', title: 'Notifications',
+    position: { referencePanel: filters, direction: 'right' },
+  });
+}
+
+function buildAnalyst(api: DockviewApi) {
+  // Top row: Status + Health + Insights + Sources
+  const status = api.addPanel({
+    id: 'shield-status', component: 'shield-status', title: 'Shield Status',
+  });
+  const health = api.addPanel({
+    id: 'shield-health', component: 'shield-health', title: 'Feed Health',
+    position: { referencePanel: status, direction: 'right' },
+  });
+  const insights = api.addPanel({
+    id: 'shield-insights', component: 'shield-insights', title: 'Shield Insights',
+    position: { referencePanel: health, direction: 'right' },
+  });
+  api.addPanel({
+    id: 'shield-sources', component: 'shield-sources', title: 'Source Analysis',
+    position: { referencePanel: insights, direction: 'right' },
+  });
+
+  // Middle row: Threats (50%) + Watchlist (50%)
+  const threats = api.addPanel({
+    id: 'shield-threats', component: 'shield-threats', title: 'Threat Feed',
+    position: { referencePanel: status, direction: 'below' },
+  });
+  api.addPanel({
+    id: 'shield-accounts', component: 'shield-accounts', title: 'Watchlist',
+    position: { referencePanel: threats, direction: 'right' },
+  });
+
+  // Bottom left: Narratives + Network (tabbed)
+  const narratives = api.addPanel({
+    id: 'shield-narratives', component: 'shield-narratives', title: 'Narrative Exposure',
+    position: { referencePanel: threats, direction: 'below' },
+  });
+  api.addPanel({
+    id: 'shield-network', component: 'shield-network', title: 'Network Mini',
+    position: { referencePanel: narratives, direction: 'within' },
+    inactive: true,
+  });
+
+  // Bottom right: Timeline + Platforms (tabbed)
+  const timeline = api.addPanel({
+    id: 'shield-timeline', component: 'shield-timeline', title: 'Observation Timeline',
+    position: { referencePanel: narratives, direction: 'right' },
+  });
+  api.addPanel({
+    id: 'shield-platforms', component: 'shield-platforms', title: 'Platform Breakdown',
+    position: { referencePanel: timeline, direction: 'within' },
+    inactive: true,
+  });
+}
+
+function buildMinimal(api: DockviewApi) {
+  // Top: Status + Health side by side
+  const status = api.addPanel({
+    id: 'shield-status', component: 'shield-status', title: 'Shield Status',
+  });
+  api.addPanel({
+    id: 'shield-health', component: 'shield-health', title: 'Feed Health',
+    position: { referencePanel: status, direction: 'right' },
+  });
+
+  // Bottom: Threat Feed full width
+  api.addPanel({
+    id: 'shield-threats', component: 'shield-threats', title: 'Threat Feed',
+    position: { referencePanel: status, direction: 'below' },
+  });
 }
 
 export const guestPanels = ['shield-status', 'shield-health', 'shield-threats'];
