@@ -5,12 +5,32 @@
 // That API injects directly into V8 and is not subject to the page's CSP.
 // Nothing to do here for injection -- this script is the isolated-world bridge.
 
-import { initFilterRules, evaluateRules } from './feed-filter';
+import { initFilterRules, evaluateRules, evaluateRulesDetailed } from './feed-filter';
 import type { ObservationFields } from './feed-filter';
 import type { RawObservation } from '../shared/types/observation.types';
 import { hideTweetByPostId, flagTweetByPostId, clearAllFilterDecorations } from './dom-filter';
 import { initShieldOverlay } from './shield-overlay';
 import { initInteractionReporter } from './interaction-reporter';
+import { sha256Hex } from '../shared/crypto/hmac';
+
+/**
+ * Send a typed message to the service worker and return the response data.
+ */
+function sendToSW<T>(type: string, payload: unknown): Promise<T | null> {
+  return new Promise((resolve) => {
+    try {
+      chrome.runtime.sendMessage({ type, payload }, (response) => {
+        if (chrome.runtime.lastError) {
+          resolve(null);
+          return;
+        }
+        resolve((response?.data ?? response) as T);
+      });
+    } catch {
+      resolve(null);
+    }
+  });
+}
 
 // ── Status indicator ────────────────────────────────────────────────────────
 // A minimal, auto-fading status dot that appears briefly on state changes
@@ -117,9 +137,10 @@ chrome.storage.onChanged.addListener((changes) => {
     // Re-apply filters to any previously seen observations still in the DOM.
     // We keep a small window of recent post IDs → fields for re-evaluation.
     for (const [postId, fields] of recentObservations) {
-      const action = evaluateRules(fields);
-      if (action === 'hide') hideTweetByPostId(postId);
-      else if (action === 'flag') flagTweetByPostId(postId);
+      evaluateRules(fields).then((action) => {
+        if (action === 'hide') hideTweetByPostId(postId);
+        else if (action === 'flag') flagTweetByPostId(postId);
+      });
     }
   }
 });
@@ -138,11 +159,32 @@ function trackObservation(postId: string, fields: ObservationFields): void {
   }
 }
 
+interface AccountScores {
+  automation_score: number | null;
+  coordination_score: number | null;
+}
+
 /** Extract the fields needed for filter evaluation from a raw observation. */
-function extractFields(obs: RawObservation): ObservationFields {
+async function extractFields(obs: RawObservation): Promise<ObservationFields> {
+  // Lookup account scores from local SQLite (enriched by server for Tier 2/3)
+  const scores = await sendToSW<AccountScores>('SHIELD_LOOKUP_SCORES', {
+    authorId: obs.platform_author_id,
+  });
+
+  // Count identical posts by same author with same text hash
+  const textHash = obs.raw_text ? await sha256Hex(obs.raw_text) : null;
+  const identicalCount = textHash
+    ? await sendToSW<number>('SHIELD_COUNT_IDENTICAL', {
+        authorId: obs.platform_author_id,
+        textHash,
+      })
+    : null;
+
   return {
     rawText: obs.raw_text || null,
-    botScore: null,
+    botScore: scores?.automation_score ?? null,
+    coordinationScore: scores?.coordination_score ?? null,
+    identicalPostCount: identicalCount ?? null,
     accountCreationDate: obs.account_creation_date ?? null,
     sourceApp: obs.source_app ?? null,
     location: obs.location ?? null,
@@ -166,22 +208,34 @@ function extractFields(obs: RawObservation): ObservationFields {
  * Tweets matching a 'hide' rule are removed; 'flag' tweets get a warning badge.
  * DOM manipulation is deferred slightly to give the page time to render the tweet elements.
  */
-function applyFilters(batch: RawObservation[]): void {
-  const pending: Array<{ postId: string; action: 'hide' | 'flag' }> = [];
+async function applyFilters(batch: RawObservation[]): Promise<void> {
+  const pending: Array<{
+    postId: string;
+    action: 'hide' | 'flag';
+    ruleId: string;
+    ruleType: string;
+    matchedValue: string;
+  }> = [];
 
   for (const obs of batch) {
-    const fields = extractFields(obs);
+    const fields = await extractFields(obs);
     trackObservation(obs.platform_post_id, fields);
-    const action = evaluateRules(fields);
-    if (action === 'hide' || action === 'flag') {
-      pending.push({ postId: obs.platform_post_id, action });
+    const result = await evaluateRulesDetailed(fields);
+
+    if (result.action === 'hide' || result.action === 'flag') {
+      pending.push({
+        postId: obs.platform_post_id,
+        action: result.action,
+        ruleId: result.matchedRule?.id ?? 'unknown',
+        ruleType: result.matchedRule?.type ?? 'unknown',
+        matchedValue: result.matchedValue,
+      });
     }
   }
 
   if (pending.length === 0) return;
 
-  // The tweet DOM elements may not be rendered yet when the XHR/fetch completes.
-  // Retry with increasing delays to catch late-rendering tweets.
+  // Apply DOM changes with retry delays (tweet DOM may not be rendered yet)
   const delays = [100, 400, 1200];
   for (const delay of delays) {
     setTimeout(() => {
@@ -191,6 +245,17 @@ function applyFilters(batch: RawObservation[]): void {
       }
     }, delay);
   }
+
+  // Log audit events (fire-and-forget to service worker)
+  sendToSW('SHIELD_AUDIT_LOG', {
+    events: pending.map((p) => ({
+      post_id: p.postId,
+      rule_id: p.ruleId,
+      rule_type: p.ruleType,
+      action: p.action,
+      matched_value: p.matchedValue,
+    })),
+  });
 }
 
 // ── Isolated-world message bridge ─────────────────────────────────────────
