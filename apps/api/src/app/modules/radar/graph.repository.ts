@@ -170,7 +170,6 @@ export class GraphRepository {
           relationship: interactionType,
           discovered_at: new Date(observedAt),
           source: 'extension',
-          discovered_at: sql`now()`,
         },
       });
   }
