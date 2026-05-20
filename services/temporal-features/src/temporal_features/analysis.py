@@ -133,7 +133,10 @@ def detect_bursts(
         return 0.0
 
     arr = np.array(intervals)
-    median = float(np.median(arr))
+    # Use exponential smoothing for an adaptive baseline instead of raw median.
+    # This adapts to genuine activity trends without over-reacting to short spikes.
+    smoothed = exponential_smooth(intervals, alpha=0.3)
+    baseline = float(smoothed[-1]) if smoothed else float(np.median(arr))
     iqr = float(np.percentile(arr, 75) - np.percentile(arr, 25))
     if iqr < 1e-9:
         iqr = 1.0
@@ -156,10 +159,25 @@ def detect_bursts(
                     burst_intervals.append(delta)
             if burst_intervals:
                 avg_burst_interval = sum(burst_intervals) / len(burst_intervals)
-                z = abs((avg_burst_interval - median) / iqr)
+                z = abs((avg_burst_interval - baseline) / iqr)
                 max_burst_z = max(max_burst_z, z)
 
     return round(max_burst_z, 6)
+
+
+def exponential_smooth(values: list[float], alpha: float = 0.3) -> list[float]:
+    """Simple Exponential Smoothing (SES).
+
+    y_hat(t+1) = alpha * y(t) + (1-alpha) * y_hat(t)
+    Returns smoothed series. The smoothed baseline adapts to genuine
+    activity trends without over-reacting to short spikes.
+    """
+    if not values:
+        return []
+    smoothed = [values[0]]
+    for v in values[1:]:
+        smoothed.append(alpha * v + (1 - alpha) * smoothed[-1])
+    return smoothed
 
 
 def compute_posting_regularity(intervals: list[float]) -> float:
