@@ -97,24 +97,25 @@ export function BottomBar() {
       {/* Right: extension + personal links + observations + shortcuts + connection dot */}
       <div className="flex items-center gap-3">
         <Link
-          href="/extension"
+          href="/shield"
           className="flex items-center gap-1.5 rounded px-1.5 py-0.5 transition-colors hover:bg-[var(--bg-card-hover)]"
           title="Local Extension Analysis (Tier 1)"
         >
           <svg className="h-3 w-3 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
           </svg>
-          <span className="text-emerald-400 font-medium">Extension</span>
+          <span className="text-emerald-400 font-medium">Shield</span>
         </Link>
         <Link
-          href="/personal"
+          href="/radar"
           className="flex items-center gap-1.5 rounded px-1.5 py-0.5 transition-colors hover:bg-[var(--bg-card-hover)]"
-          title="X Account Analysis (Tier 2)"
+          title="Threat Watcher (Tier 2)"
         >
-          <svg className="h-3 w-3 text-blue-400" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+          <svg className="h-3 w-3 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <circle cx="12" cy="12" r="10" />
+            <circle cx="12" cy="12" r="6" strokeOpacity="0.4" />
           </svg>
-          <span className="text-blue-400 font-medium">Personal</span>
+          <span className="text-blue-400 font-medium">Radar</span>
         </Link>
         {stats?.observations != null && (
           <span className="tabular-nums">

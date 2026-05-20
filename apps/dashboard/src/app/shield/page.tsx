@@ -278,7 +278,7 @@ function InstallPage() {
               </p>
               <span className="inline-block mt-3 text-[10px] font-semibold text-emerald-400">Install above ↑</span>
             </div>
-            <Link href="/personal" className="rounded-xl border border-blue-500/20 bg-blue-500/[0.03] p-6 transition-all hover:bg-blue-500/[0.06] hover:border-blue-500/30">
+            <Link href="/radar" className="rounded-xl border border-blue-500/20 bg-blue-500/[0.03] p-6 transition-all hover:bg-blue-500/[0.06] hover:border-blue-500/30">
               <div className="flex items-center gap-3 mb-3">
                 <svg className="h-5 w-5 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
                   <circle cx="12" cy="12" r="10" />
@@ -421,7 +421,7 @@ function ActiveDashboard({ data }: { data: LocalAnalysis }) {
 
       {isAuthenticated && (
         <Link
-          href="/personal"
+          href="/radar"
           className="flex items-center justify-between rounded-xl border border-blue-500/20 bg-blue-500/[0.03] p-5 transition-colors hover:bg-blue-500/[0.06]"
         >
           <div>
