@@ -4,6 +4,18 @@
  * so it's reachable from other Docker containers and the host.
  */
 
+// Prevent crash on undefined model name in claude-max-api-proxy
+// The package crashes with "Cannot read properties of undefined (reading 'includes')"
+// when the CLI subprocess exits without returning a model name.
+process.on('uncaughtException', (err) => {
+  if (err.message?.includes("Cannot read properties of undefined (reading 'includes')")) {
+    console.error('[Proxy] Caught model-name crash (CLI subprocess exited without model), continuing...');
+    return; // Don't crash the process
+  }
+  console.error('[Proxy] Uncaught exception:', err.message);
+  process.exit(1);
+});
+
 // Suppress noisy subprocess logs from claude-max-api-proxy internals
 const _suppress = (msg) =>
   typeof msg === 'string' && (
