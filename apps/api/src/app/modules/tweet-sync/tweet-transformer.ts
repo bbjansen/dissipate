@@ -39,7 +39,7 @@ export interface XApiMedia {
 export interface XApiUser {
   id: string;
   username: string;
-  created_at?: string;
+  created_at?: string | undefined;
   public_metrics?: {
     followers_count: number;
     following_count: number;

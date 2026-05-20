@@ -6,7 +6,7 @@ import { REDIS_AUTH_CONNECTION } from '../../../../../../infrastructure/database
 import { XAuthRepository, CommunityUser } from '../x-auth/x-auth.repository';
 import { XAuthService } from '../x-auth/x-auth.service';
 import { TweetFetcher, FetchResult } from './tweet-fetcher';
-import { TweetTransformer } from './tweet-transformer';
+import { TweetTransformer, type XApiUser } from './tweet-transformer';
 import { ObservationIngestion } from '../observation/ingestion/observation.ingestion';
 
 const LOCK_KEY = 'tweet-sync:running';
@@ -135,15 +135,13 @@ export class TweetSyncService {
   }
 
   private async processObservations(result: FetchResult, user: CommunityUser): Promise<void> {
-    const defaultAuthor = {
+    const defaultAuthor: XApiUser = {
       id: user.x_user_id,
       username: user.x_handle,
-      created_at: user.x_account_created_at?.toISOString(),
+      created_at: user.x_account_created_at?.toISOString() ?? undefined,
       public_metrics: {
         followers_count: user.x_followers_count ?? 0,
         following_count: user.x_following_count ?? 0,
-        tweet_count: user.x_tweet_count ?? 0,
-        listed_count: user.x_listed_count ?? 0,
       },
     };
 
@@ -173,7 +171,11 @@ export class TweetSyncService {
       return null;
     }
 
-    const encrypted = this.xAuthService.encryptTokens(newTokens);
+    const encrypted = this.xAuthService.encryptTokens({
+      access_token: newTokens.access_token,
+      refresh_token: newTokens.refresh_token,
+      expires_at: newTokens.expires_at,
+    });
     await this.repo.updateSyncState(user.id, { x_tokens_encrypted: encrypted });
     return newTokens.access_token;
   }

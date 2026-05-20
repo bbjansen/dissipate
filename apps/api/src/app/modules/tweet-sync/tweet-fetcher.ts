@@ -8,10 +8,10 @@ const USER_FIELDS = 'id,username,created_at,public_metrics';
 const MEDIA_FIELDS = 'media_key,url,preview_image_url,type';
 
 export interface FetchOptions {
-  startTime?: string;
-  sinceId?: string;
-  untilId?: string;
-  paginationToken?: string;
+  startTime?: string | undefined;
+  sinceId?: string | undefined;
+  untilId?: string | undefined;
+  paginationToken?: string | undefined;
 }
 
 export type FetchStatus = 'ok' | 'rate_limited' | 'token_expired' | 'error' | 'no_data';
@@ -19,11 +19,11 @@ export type FetchStatus = 'ok' | 'rate_limited' | 'token_expired' | 'error' | 'n
 export interface FetchResult {
   status: FetchStatus;
   tweets: XApiTweet[];
-  includes?: XApiIncludes;
+  includes?: XApiIncludes | undefined;
   authors: Map<string, XApiUser>;
-  nextToken?: string;
-  newestId?: string;
-  oldestId?: string;
+  nextToken?: string | undefined;
+  newestId?: string | undefined;
+  oldestId?: string | undefined;
 }
 
 @Injectable()
