@@ -8,6 +8,7 @@ import {
   NETWORK_PANELS,
   NETWORK_PRESETS,
   buildNetworkPreset,
+  guestPanels,
 } from './network.workspace'
 import { useNetworkContext } from './NetworkContext'
 import { NetworkFilters } from './NetworkFilters'
@@ -98,6 +99,7 @@ export function NetworkPageInner() {
     <DockviewWorkspace
       config={config}
       actions={<NetworkHeaderRight />}
+      guestPanels={guestPanels}
     />
   )
 }

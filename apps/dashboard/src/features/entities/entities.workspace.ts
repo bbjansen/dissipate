@@ -51,6 +51,8 @@ export const ENTITIES_PRESETS: LayoutPresetDefinition[] = [
 // Preset builders
 // ---------------------------------------------------------------------------
 
+export const guestPanels = ['entity-graph', 'entity-table']
+
 export function buildEntitiesPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'explorer':

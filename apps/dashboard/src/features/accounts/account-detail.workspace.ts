@@ -170,6 +170,8 @@ export const ACCOUNT_DETAIL_PRESETS: LayoutPresetDefinition[] = [
 // Preset builders
 // ---------------------------------------------------------------------------
 
+export const guestPanels = ['score-card', 'activity-calendar', 'network-mini']
+
 export function buildAccountDetailPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'full-profile':

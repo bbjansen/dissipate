@@ -65,6 +65,8 @@ export const ACCOUNTS_PRESETS: LayoutPresetDefinition[] = [
 // Preset builders
 // ---------------------------------------------------------------------------
 
+export const guestPanels = ['account-table', 'account-filters']
+
 export function buildAccountsPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'explorer':

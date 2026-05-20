@@ -12,6 +12,7 @@ import {
   ENTITY_DETAIL_PANELS,
   ENTITY_DETAIL_PRESETS,
   buildEntityDetailPreset,
+  guestPanels,
 } from '@/features/entities/entity-detail.workspace'
 import { panelComponents } from './panels/detail'
 
@@ -161,5 +162,5 @@ export function EntityDetailPageInner({ entityId }: { entityId: string }) {
     )
   }
 
-  return <DockviewWorkspace config={config} stats={<EntityHeaderStats />} />
+  return <DockviewWorkspace config={config} stats={<EntityHeaderStats />} guestPanels={guestPanels} />
 }

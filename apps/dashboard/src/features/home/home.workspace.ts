@@ -119,6 +119,13 @@ export const HOME_PANELS: PanelDefinition[] = [
     category: 'FinOps',
     icon: 'M3 4.5h14.25M3 9h9.75M3 13.5h5.25m5.25-.75L17.25 9m0 0L21 12.75M17.25 9v12',
   },
+  {
+    id: 'personal-threat',
+    title: 'Personal Threat Monitor',
+    description: 'Your personal feed health and extension status',
+    category: 'Personal',
+    icon: 'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+  },
 ]
 
 // ---------------------------------------------------------------------------
@@ -161,6 +168,8 @@ export const HOME_PRESETS: LayoutPresetDefinition[] = [
 // ---------------------------------------------------------------------------
 // Preset builders
 // ---------------------------------------------------------------------------
+
+export const guestPanels = ['kpi-cards', 'throughput', 'campaign-heatmap', 'top-suspicious', 'recent-alerts', 'personal-threat']
 
 export function buildHomePreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {

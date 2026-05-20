@@ -364,15 +364,12 @@ def sanitize_text(text: str) -> str:
 # --------------------------------------------------------------------------
 
 TRIAGE_SYSTEM_MSG = """\
-You are a CIB triage analyst. Classify social media posts to decide if full analysis is needed. Respond ONLY with JSON. Be precise — false positives waste resources.
+You are a CIB triage analyst. Classify social media posts to decide if full analysis is needed. Be precise — false positives waste resources.
 
-Output schema (all fields required):
-- narrative_category: immigration|election_integrity|health|economic|military|social_unrest|other
-- manipulation_tactics[]: gaslighting|strawman|false_authority|manufactured_consensus|fear_mongering|wedge_issue|whataboutism|emotional_blackmail|false_dichotomy|bandwagon|none
-- coordination_hints[]: copy_paste|mentions_deadline|references_other_posts|astroturf_language|recruits_others|brigading_call|none
-- language_quality: native|fluent|non_native|machine_translated|template|garbled
-- key_claims[]: specific fact-checkable assertions (empty if opinion only)
-- authenticity_signals[]: specific inauthenticity patterns (empty if organic)"""
+Guidelines:
+- key_claims: only fact-checkable assertions, empty array if opinion only
+- authenticity_signals: specific inauthenticity patterns, empty if organic
+- coordination_hints: only if clear evidence of coordination"""
 
 
 def build_triage_prompt(text: str, language: str) -> str:
@@ -441,66 +438,20 @@ def is_triage_interesting(triage: dict) -> bool:
 # --------------------------------------------------------------------------
 
 FULL_SYSTEM_MSG = """\
-You are a senior CIB analyst. Perform deep analysis on flagged social media posts. Respond ONLY with JSON.
+You are a senior CIB analyst. Perform deep analysis on flagged social media posts.
 
 Analysis axes: narrative, manipulation, actor profiling, entities, threats, coordination signals.
 
-Output schema — all fields required, use "none"/[]/\"\" for absent values:
-
-Core:
-- narrative_category: immigration|election_integrity|health|economic|military|social_unrest|other
-- emotional_valence: fear|anger|outrage|hope|neutral|pride
-- cc_sentiment: positive|negative|neutral|mixed
-- tone_labels[1-3]: authoritative|urgent|conspiratorial|reassuring|informational|satirical
-- authenticity_signals[0-5]: free text, specific patterns
-- key_claims[0-5]: free text, fact-checkable assertions
-- cc_who: who is speaking (role/identity, not username, "" if unclear)
-- cc_what: core message/action ("" if unclear)
-- cc_about_whom: target of discussion ("" if unclear)
-- cc_citing: sources/authority cited ("" if none)
-
-Manipulation:
-- manipulation_tactics[1-3]: gaslighting|strawman|false_authority|manufactured_consensus|fear_mongering|wedge_issue|whataboutism|emotional_blackmail|false_dichotomy|bandwagon|none
-- scam_indicators[1-3]: crypto_scam|fake_giveaway|credential_harvest|advance_fee|impersonation|pump_and_dump|romance_scam|tech_support|none
-- urgency_level: none|low|medium|high|extreme
-
-Threat:
-- threat_level: none|implicit|veiled|explicit|actionable
-- harm_type[1-2]: harassment|doxxing|incitement|hate_speech|intimidation|none
-
-Language:
-- language_quality: native|fluent|non_native|machine_translated|template|garbled
-- linguistic_markers[1-3]: formal_register|slang_heavy|emoji_heavy|mixed_script|unusual_punctuation|repetitive_phrasing|hashtag_stuffing|excessive_caps|none
-
-Narrative:
-- narrative_sub: technology|environment|religion|conspiracy|culture_war|crypto_finance|geopolitics|public_safety|media_distrust|identity_politics|none
-- target_demographic: youth|elderly|veterans|parents|workers|minorities|religious|political_left|political_right|general|unidentifiable
-- call_to_action: share|vote|donate|boycott|sign_petition|attend_event|contact_official|install_app|buy|none
-
-Actor:
-- threat_actor_type: state_sponsored|organized_crime|darknet_criminal|hacktivist|slacktivist|script_kiddie|activist|volunteer|influencer|troll_farm|commercial_spam|unknown|none
-
-Entities:
-- extracted_entities[0-8]: {name, type: person|organization|country|region|political_bloc|political_party|narrative|hashtag_campaign|crypto_asset|url_domain|event|ideology|military|media_outlet, role: subject|target|source|promoted|attacked}
-
-Credibility:
-- source_credibility: verifiable|unverifiable|fabricated|misattributed|outdated|no_source
-- coordination_hints[1-3]: copy_paste|mentions_deadline|references_other_posts|astroturf_language|recruits_others|brigading_call|none
-- claim_verifiability: verifiable|partially_verifiable|unverifiable|not_applicable
-
-Demographics (inferred from text):
-- author_age_range: teen|young_adult|adult|middle_aged|senior|unknown
-- author_gender_signals: male|female|non_binary|ambiguous|unknown
-- author_socioeconomic: lower|working|middle|upper_middle|upper|unknown
-- author_education_level: low|moderate|high|academic|unknown
-- cultural_identity_signals[0-3]: western|eastern_european|middle_eastern|south_asian|east_asian|african|latin_american|indigenous|diasporic|multicultural|none
-- religious_signals: christian|muslim|jewish|hindu|buddhist|atheist_secular|spiritual|anti_religious|none
-- geographic_signals: north_america|europe|uk|middle_east|south_asia|east_asia|africa|latin_america|oceania|unknown
-
-Subculture:
-- subculture_indicators[0-3]: alt_right|far_left|qanon|incel|militia|sovereign_citizen|cult|gang|drug_trade|crypto_bro|tradfi|prepper|gamer|religious_extremist|eco_radical|none
-- emoji_coded_signals[0-3]: drug_trade|gang_affiliation|crypto_signals|political_coding|hate_symbols|sexual_coding|recruitment|none
-- radicalization_stage: none|pre_radicalization|self_identification|indoctrination|action|unknown"""
+Field guidance (schema is enforced automatically):
+- cc_who: role/identity of speaker, not username. "" if unclear
+- cc_what: core message/action. "" if unclear
+- cc_about_whom: target of discussion. "" if unclear
+- cc_citing: sources/authority cited. "" if none
+- key_claims: only fact-checkable assertions, empty if opinion only
+- authenticity_signals: specific inauthenticity patterns, empty if organic
+- extracted_entities: up to 8, each with name/type/role
+- coordination_hints: only with clear evidence
+- Use "none" for absent enum values, empty string for absent text, empty array for absent lists"""
 
 
 def build_prompt(text: str, language: str) -> str:

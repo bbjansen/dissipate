@@ -99,6 +99,8 @@ export const ENTITY_DETAIL_PRESETS: LayoutPresetDefinition[] = [
 // Preset builders
 // ---------------------------------------------------------------------------
 
+export const guestPanels = ['entity-cooccurrences', 'entity-mentions']
+
 export function buildEntityDetailPreset(
   api: DockviewApi,
   presetKey: string,

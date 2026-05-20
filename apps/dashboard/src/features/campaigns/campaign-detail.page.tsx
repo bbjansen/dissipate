@@ -20,6 +20,7 @@ import {
   CAMPAIGN_DETAIL_PANELS,
   CAMPAIGN_DETAIL_PRESETS,
   buildCampaignDetailPreset,
+  guestPanels,
 } from '@/features/campaigns/campaign-detail.workspace'
 import { panelComponents } from './panels/detail'
 
@@ -103,6 +104,7 @@ export function CampaignDetailPageInner({ campaignId }: { campaignId: string }) 
       config={config}
       stats={<CampaignHeaderStats />}
       actions={<CampaignHeaderActions />}
+      guestPanels={guestPanels}
     />
   )
 }

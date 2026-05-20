@@ -29,8 +29,14 @@ class LLMProvider(abc.ABC):
         max_tokens: int = 1024,
         temperature: float = 0.1,
         json_mode: bool = True,
+        json_schema: dict | None = None,
     ) -> "LLMResult":
         """Send messages and return structured result with token usage.
+
+        When ``json_schema`` is provided, the provider MUST use strict
+        structured output (constrained decoding) to guarantee schema
+        compliance. Falls back to ``json_mode=True`` if the endpoint
+        doesn't support schema enforcement.
 
         Raises ``LLMProviderError`` on failure.
         """
