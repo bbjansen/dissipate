@@ -97,7 +97,7 @@
       },
       "targets": [
         {
-          "expr": "(redis_memory_used_bytes / redis_config_maxmemory) * 100",
+          "expr": "(redis_memory_used_bytes / redis_config_maxmemory) * 100 and redis_config_maxmemory > 0",
           "legendFormat": "utilization",
           "refId": "A"
         }
@@ -268,7 +268,7 @@
       },
       "targets": [
         {
-          "expr": "redis_keyspace_hits_total / (redis_keyspace_hits_total + redis_keyspace_misses_total) * 100",
+          "expr": "rate(redis_keyspace_hits_total[5m]) / (rate(redis_keyspace_hits_total[5m]) + rate(redis_keyspace_misses_total[5m])) * 100",
           "legendFormat": "hit rate",
           "refId": "A"
         }
