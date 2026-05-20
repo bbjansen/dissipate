@@ -46,6 +46,6 @@
   "permissions": ["storage", "alarms", "scripting", "notifications"],
   "host_permissions": ["*://x.com/*", "*://twitter.com/*"],
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' ws://localhost:* wss://*.dissipate.io"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' http://localhost:* ws://localhost:* https://*.dissipate.io wss://*.dissipate.io"
   }
 }
