@@ -42,7 +42,7 @@ logger = logging.getLogger("campaign_detection")
 AMQP_URL = os.environ.get("AMQP_URL", "amqp://guest:guest@localhost:5672")
 DATABASE_URL = os.environ.get(
     "DATABASE_URL",
-    "postgresql://dissipate:dissipate_dev@localhost:5432/dissipate",
+    "postgresql://dissipate:dissipate_dev@localhost:5432/dissipate_dev",
 )
 QUEUE_NAME = "q.dedup"
 LAYER2_INTERVAL_S = int(os.environ.get("LAYER2_INTERVAL_S", "900"))
