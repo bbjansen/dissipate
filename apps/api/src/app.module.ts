@@ -24,6 +24,7 @@ import { InvestigationsModule } from './app/modules/investigations/investigation
 import { XAuthModule } from './app/modules/x-auth/x-auth.module';
 import { TweetSyncModule } from './app/modules/tweet-sync/tweet-sync.module';
 import { NotificationsModule } from './app/modules/notifications/notifications.module';
+import { ShieldModule } from './app/modules/shield/shield.module';
 import { JwtAuthGuard } from '../../../libs/common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../libs/common/guards/roles.guard';
 
@@ -56,6 +57,7 @@ import { RolesGuard } from '../../../libs/common/guards/roles.guard';
     ConfigStoreModule,
     InvestigationsModule,
     NotificationsModule,
+    ShieldModule,
   ],
   providers: [
     {
