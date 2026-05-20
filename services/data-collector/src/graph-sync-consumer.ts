@@ -58,7 +58,7 @@ export interface GraphSyncConsumerOptions {
 }
 
 export class GraphSyncConsumer {
-  private connection: amqp.Connection | null = null;
+  private connection: amqp.ChannelModel | null = null;
   private channel: amqp.Channel | null = null;
   private readonly opts: GraphSyncConsumerOptions;
 
@@ -69,18 +69,20 @@ export class GraphSyncConsumer {
   async start(): Promise<void> {
     const { amqpUrl, prefetch = 1 } = this.opts;
 
-    this.connection = await amqp.connect(amqpUrl);
-    this.channel = await this.connection.createChannel();
-    await this.channel.prefetch(prefetch);
+    const connection = await amqp.connect(amqpUrl);
+    this.connection = connection;
+    const channel = await connection.createChannel();
+    this.channel = channel;
+    await channel.prefetch(prefetch);
 
-    await this.channel.assertQueue(QUEUE_NAME, {
+    await channel.assertQueue(QUEUE_NAME, {
       durable: true,
       arguments: { 'x-max-priority': 3 },
     });
 
     console.log(`[graph-sync] Consuming from ${QUEUE_NAME}`);
 
-    this.channel.consume(QUEUE_NAME, async (msg) => {
+    channel.consume(QUEUE_NAME, async (msg) => {
       if (!msg) return;
 
       let job: unknown;

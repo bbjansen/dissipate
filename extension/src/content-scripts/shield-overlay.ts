@@ -3,7 +3,6 @@
 import type {
   FlaggedAccountCacheEntry,
   ShieldCacheResponse,
-  ShieldCacheBulkResponse,
   ShieldSeverity,
 } from '../shared/types/shield.types';
 
