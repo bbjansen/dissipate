@@ -32,12 +32,17 @@ interface TimelinePoint {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  social_unrest: '#ef4444',
-  election_integrity: '#f97316',
-  health: '#3b82f6',
-  economic: '#eab308',
-  military: '#10b981',
-  immigration: '#8b5cf6',
+  health: '#22c55e',
+  election: '#3b82f6',
+  economic: '#f59e0b',
+  military: '#ef4444',
+  technology: '#a855f7',
+  climate: '#14b8a6',
+  education: '#6366f1',
+  justice: '#f97316',
+  identity: '#ec4899',
+  media: '#0ea5e9',
+  governance: '#8b5cf6',
   other: '#6b7280',
 }
 
@@ -159,7 +164,7 @@ export function AccountRiskTimeline({ accountId }: Props) {
         date: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
         timestamp: d.getTime(),
         observation: 0.5,
-        obsCategory: obs.narrative_category ?? 'other',
+        obsCategory: obs.narrative_domain ?? 'other',
         obsType: obs.obs_type,
       }
     }).sort((a, b) => a.timestamp - b.timestamp)

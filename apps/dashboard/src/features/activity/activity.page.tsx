@@ -32,7 +32,7 @@ function StatCard({ label, value, color }: { label: string; value: string | numb
 function ActivityStats() {
   const { data } = useActivityFeed()
   const items = data ?? []
-  const interesting = items.filter(i => i.narrative_category !== 'other')
+  const interesting = items.filter(i => i.narrative_domain !== 'other')
   const withTactics = items.filter(i => (i.manipulation_tactics ?? []).some(t => t !== 'none'))
   const withThreats = items.filter(i => i.threat_level && i.threat_level !== 'none')
   const actors = new Set(items.map(i => i.threat_actor_type).filter(a => a && a !== 'none'))

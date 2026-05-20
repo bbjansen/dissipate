@@ -81,7 +81,8 @@ export interface CollectorHealthBucket {
 
 export interface ActivityFeedItem {
   observation_id: string
-  narrative_category: string
+  narrative_domain: string
+  narrative_topic?: string | null
   emotional_valence: string | null
   manipulation_tactics: string[] | null
   threat_actor_type: string | null

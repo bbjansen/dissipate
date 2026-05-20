@@ -17,12 +17,17 @@ import type { ActivityFeedItem } from '@/features/home/hooks/useStats'
 /* ── colour maps ─────────────────────────────────────────── */
 
 const CATEGORY_COLORS: Record<string, string> = {
-  social_unrest: '#ef4444',
-  election_integrity: '#f97316',
-  health: '#3b82f6',
-  economic: '#eab308',
-  military: '#10b981',
-  immigration: '#8b5cf6',
+  health: '#22c55e',
+  election: '#3b82f6',
+  economic: '#f59e0b',
+  military: '#ef4444',
+  technology: '#a855f7',
+  climate: '#14b8a6',
+  education: '#6366f1',
+  justice: '#f97316',
+  identity: '#ec4899',
+  media: '#0ea5e9',
+  governance: '#8b5cf6',
   other: '#6b7280',
 }
 
@@ -60,7 +65,7 @@ function NarrativeTimeline({ items }: { items: ActivityFeedItem[] }) {
     for (const item of items) {
       const key = bucketTime(item.llm_enriched_at)
       if (!buckets[key]) buckets[key] = {}
-      const cat = item.narrative_category ?? 'other'
+      const cat = item.narrative_domain ?? 'other'
       cats.add(cat)
       buckets[key][cat] = (buckets[key][cat] ?? 0) + 1
     }

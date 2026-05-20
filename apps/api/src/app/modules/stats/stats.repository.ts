@@ -81,14 +81,14 @@ export class StatsRepository extends BaseRepository {
                observed_at, obs_type, language, cc_who, cc_whom, cc_sentiment,
                likes, reposts, replies, quotes, views,
                stego_flag, stego_score,
-               narrative_category, manipulation_tactics,
+               narrative_domain, manipulation_tactics,
                threat_level, threat_actor_type, emotional_valence,
                geographic_signals, subculture_indicators, key_claims,
                llm_provider, llm_enriched_at,
                created_at
         FROM observations
         WHERE deleted_at IS NULL
-          AND narrative_category IS NOT NULL
+          AND narrative_domain IS NOT NULL
         ORDER BY created_at DESC
         LIMIT 50
       `);

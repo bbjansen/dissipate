@@ -30,7 +30,8 @@ export interface Observation {
   quotes?: number
   views?: number
   hashtags?: string[]
-  narrative_category?: string | null
+  narrative_domain?: string | null
+  narrative_topic?: string | null
   manipulation_tactics?: string[] | null
   author_age_range?: string | null
   author_gender_signals?: string | null

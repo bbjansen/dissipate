@@ -5,13 +5,18 @@ import clsx from 'clsx'
 import type { ActivityFeedItem } from '@/features/home/hooks/useStats'
 
 const CATEGORY_CONFIG: Record<string, { border: string; badge: string; icon: string }> = {
-  social_unrest:      { border: 'border-l-red-500',    badge: 'bg-red-500/15 text-red-400 ring-red-500/20',       icon: 'fire' },
-  election_integrity: { border: 'border-l-orange-500',  badge: 'bg-orange-500/15 text-orange-400 ring-orange-500/20', icon: 'ballot' },
-  health:             { border: 'border-l-blue-500',    badge: 'bg-blue-500/15 text-blue-400 ring-blue-500/20',     icon: 'health' },
-  economic:           { border: 'border-l-yellow-500',  badge: 'bg-yellow-500/15 text-yellow-400 ring-yellow-500/20', icon: 'chart' },
-  military:           { border: 'border-l-emerald-500', badge: 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/20', icon: 'shield' },
-  immigration:        { border: 'border-l-violet-500',  badge: 'bg-violet-500/15 text-violet-400 ring-violet-500/20', icon: 'globe' },
-  other:              { border: 'border-l-gray-600',    badge: 'bg-gray-700/40 text-content-secondary ring-gray-600/20',     icon: 'dot' },
+  health:      { border: 'border-l-green-500',   badge: 'bg-green-500/15 text-green-400 ring-green-500/20',     icon: 'health' },
+  election:    { border: 'border-l-blue-500',    badge: 'bg-blue-500/15 text-blue-400 ring-blue-500/20',       icon: 'ballot' },
+  economic:    { border: 'border-l-amber-500',   badge: 'bg-amber-500/15 text-amber-400 ring-amber-500/20',     icon: 'chart' },
+  military:    { border: 'border-l-red-500',     badge: 'bg-red-500/15 text-red-400 ring-red-500/20',           icon: 'shield' },
+  technology:  { border: 'border-l-purple-500',  badge: 'bg-purple-500/15 text-purple-400 ring-purple-500/20',   icon: 'tech' },
+  climate:     { border: 'border-l-teal-500',    badge: 'bg-teal-500/15 text-teal-400 ring-teal-500/20',         icon: 'leaf' },
+  education:   { border: 'border-l-indigo-500',  badge: 'bg-indigo-500/15 text-indigo-400 ring-indigo-500/20',   icon: 'book' },
+  justice:     { border: 'border-l-orange-500',  badge: 'bg-orange-500/15 text-orange-400 ring-orange-500/20',   icon: 'scale' },
+  identity:    { border: 'border-l-pink-500',    badge: 'bg-pink-500/15 text-pink-400 ring-pink-500/20',         icon: 'people' },
+  media:       { border: 'border-l-sky-500',     badge: 'bg-sky-500/15 text-sky-400 ring-sky-500/20',             icon: 'media' },
+  governance:  { border: 'border-l-violet-500',  badge: 'bg-violet-500/15 text-violet-400 ring-violet-500/20',   icon: 'gov' },
+  other:       { border: 'border-l-gray-600',    badge: 'bg-gray-700/40 text-content-secondary ring-gray-600/20', icon: 'dot' },
 }
 
 const DEFAULT_CATEGORY = { border: 'border-l-gray-600', badge: 'bg-gray-700/40 text-content-secondary ring-gray-600/20', icon: 'dot' }
@@ -45,7 +50,7 @@ function label(s: string | undefined | null): string {
 }
 
 function FeedCard({ item }: { item: ActivityFeedItem }) {
-  const cat = CATEGORY_CONFIG[item.narrative_category] ?? DEFAULT_CATEGORY
+  const cat = CATEGORY_CONFIG[item.narrative_domain] ?? DEFAULT_CATEGORY
   const tactics = (item.manipulation_tactics ?? []).filter(t => t !== 'none')
   const claims = item.key_claims ?? []
   const subcult = (item.subculture_indicators ?? []).filter(s => s !== 'none')
@@ -59,7 +64,7 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
   const age = item.author_age_range && item.author_age_range !== 'unknown' ? item.author_age_range : null
   const gender = item.author_gender_signals && item.author_gender_signals !== 'unknown' ? item.author_gender_signals : null
 
-  const isInteresting = item.narrative_category !== 'other' || tactics.length > 0
+  const isInteresting = item.narrative_domain !== 'other' || tactics.length > 0
 
   return (
     <div className={clsx(
@@ -70,7 +75,7 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
       {/* Row 1: Category + Threat + Actor + Emotion + Time */}
       <div className="flex items-center gap-1.5 flex-wrap">
         <span className={clsx('inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold ring-1 uppercase tracking-wide', cat.badge)}>
-          {label(item.narrative_category)}
+          {label(item.narrative_domain)}
         </span>
 
         {item.threat_level && threatCls && (

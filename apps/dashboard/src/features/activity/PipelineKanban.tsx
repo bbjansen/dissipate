@@ -25,13 +25,18 @@ const STAGES: Stage[] = [
 ]
 
 const CATEGORY_BORDER: Record<string, string> = {
-  social_unrest:      'border-l-red-500',
-  election_integrity: 'border-l-orange-500',
-  health:             'border-l-blue-500',
-  economic:           'border-l-yellow-500',
-  military:           'border-l-emerald-500',
-  immigration:        'border-l-violet-500',
-  other:              'border-l-gray-600',
+  health:      'border-l-green-500',
+  election:    'border-l-blue-500',
+  economic:    'border-l-amber-500',
+  military:    'border-l-red-500',
+  technology:  'border-l-purple-500',
+  climate:     'border-l-teal-500',
+  education:   'border-l-indigo-500',
+  justice:     'border-l-orange-500',
+  identity:    'border-l-pink-500',
+  media:       'border-l-sky-500',
+  governance:  'border-l-violet-500',
+  other:       'border-l-gray-600',
 }
 
 /* ── helpers ──────────────────────────────────────────────── */
@@ -60,7 +65,7 @@ function isFlagged(item: ActivityFeedItem): boolean {
 /* ── compact card ─────────────────────────────────────────── */
 
 function PipelineCard({ item }: { item: ActivityFeedItem }) {
-  const borderCls = CATEGORY_BORDER[item.narrative_category] ?? 'border-l-gray-600'
+  const borderCls = CATEGORY_BORDER[item.narrative_domain] ?? 'border-l-gray-600'
   const tactics = (item.manipulation_tactics ?? []).filter(t => t !== 'none')
   const claims = item.key_claims ?? []
   const detail = tactics[0] ? label(tactics[0]) : claims[0]?.slice(0, 50) ?? null
@@ -68,7 +73,7 @@ function PipelineCard({ item }: { item: ActivityFeedItem }) {
   return (
     <div className={clsx('rounded border-l-2 bg-white/[0.02] px-2 py-1 hover:bg-white/[0.04] transition-colors', borderCls)}>
       <div className="flex items-center justify-between">
-        <span className="text-[9px] text-content-secondary truncate">{label(item.narrative_category)}</span>
+        <span className="text-[9px] text-content-secondary truncate">{label(item.narrative_domain)}</span>
         <span className="text-[8px] font-mono text-content-muted">{timeAgo(item.llm_enriched_at)}</span>
       </div>
       {detail && <p className="text-[9px] text-content-muted truncate">{detail}</p>}
@@ -81,7 +86,7 @@ function PipelineCard({ item }: { item: ActivityFeedItem }) {
 function TriagedBreakdown({ items }: { items: ActivityFeedItem[] }) {
   const counts: Record<string, number> = {}
   for (const item of items) {
-    counts[item.narrative_category] = (counts[item.narrative_category] ?? 0) + 1
+    counts[item.narrative_domain] = (counts[item.narrative_domain] ?? 0) + 1
   }
   const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1])
 
@@ -90,10 +95,12 @@ function TriagedBreakdown({ items }: { items: ActivityFeedItem[] }) {
       {sorted.slice(0, 5).map(([cat, count]) => (
         <div key={cat} className="flex items-center gap-1.5 py-[2px]">
           <span className={clsx('inline-block h-1 w-1 rounded-full shrink-0', {
-            'bg-red-400': cat === 'social_unrest', 'bg-orange-400': cat === 'election_integrity',
-            'bg-blue-400': cat === 'health', 'bg-yellow-400': cat === 'economic',
-            'bg-emerald-400': cat === 'military', 'bg-violet-400': cat === 'immigration',
-            'bg-gray-500': cat === 'other',
+            'bg-green-400': cat === 'health', 'bg-blue-400': cat === 'election',
+            'bg-amber-400': cat === 'economic', 'bg-red-400': cat === 'military',
+            'bg-purple-400': cat === 'technology', 'bg-teal-400': cat === 'climate',
+            'bg-indigo-400': cat === 'education', 'bg-orange-400': cat === 'justice',
+            'bg-pink-400': cat === 'identity', 'bg-sky-400': cat === 'media',
+            'bg-violet-400': cat === 'governance', 'bg-gray-500': cat === 'other',
           })} />
           <span className="text-[9px] text-content-muted truncate">{label(cat)}</span>
           <span className="ml-auto text-[9px] font-mono text-content-secondary">{count}</span>
