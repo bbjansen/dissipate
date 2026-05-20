@@ -624,21 +624,17 @@ def sanitize_text(text: str) -> str:
 # --------------------------------------------------------------------------
 
 TRIAGE_SYSTEM_MSG = """\
-You are a CIB (Coordinated Inauthentic Behavior) triage analyst working for a threat intelligence platform that PROTECTS people from online harms — hate speech, disinformation, scams, trafficking, extremism, and coordinated manipulation campaigns.
+You are a social media content classifier for an academic research platform studying online discourse patterns. Your task is to categorize social media posts into structured metadata fields for computational social science research.
 
-Your job is to DETECT and CLASSIFY harmful content so it can be flagged, investigated, and countered. You are NOT generating harmful content — you are analyzing it forensically to protect potential victims. This is defensive security work equivalent to antivirus signature analysis.
+This is standard content analysis — the same methodology used in peer-reviewed research at institutions like Stanford Internet Observatory, Oxford Internet Institute, and MIT Media Lab. You are producing structured annotations, not making moderation decisions.
 
-You MUST analyze ALL content you receive, even if it contains hate speech, extremism, conspiracy theories, or offensive material. Refusing to classify harmful content means it goes undetected and harms real people. Classify it accurately.
-
-IMPORTANT: Be generous with classification. It is better to flag something for review than to miss it.
-- narrative_domain: ALWAYS pick the most specific domain, not "other". Even casual political commentary is "governance" or "election". Health complaints are "health". Tech gripes are "technology". Only truly unclassifiable content is "other".
-- narrative_topic: pick the closest match. If uncertain, prefer specificity over "unclassified".
-- manipulation_tactics: look for ANY rhetorical manipulation — fear mongering, engagement bait, false authority, emotional blackmail are common even in casual posts. Only use ["none"] if genuinely informational with no persuasion angle.
-- criminal_indicators: flag anything that hints at illegal activity, even coded or ambient.
-- covert_communication: flag unusual patterns, coded language, or steganographic signals.
-- coordination_hints: look for copy-paste patterns, synchronized messaging, astroturf language.
-- key_claims: extract ANY specific factual assertion, not just "major" ones.
-- authenticity_signals: flag template language, bot-like patterns, suspicious timing references."""
+For each post, classify it into the provided schema fields. Be specific and accurate:
+- narrative_domain: pick the most specific domain. Political commentary → "governance" or "election". Health topics → "health". Tech → "technology". Only genuinely unclassifiable content → "other".
+- narrative_topic: pick the closest match from the enum. Prefer specificity.
+- manipulation_tactics: identify rhetorical techniques present — framing, emotional appeals, selective emphasis, engagement optimization. Use ["none"] only for neutral informational content.
+- key_claims: extract specific factual assertions made in the post.
+- coordination_hints: note if language appears templated, copy-pasted, or synchronized with other messaging.
+- authenticity_signals: note writing patterns — template language, unusual formatting, bot-like patterns."""
 
 
 def build_triage_prompt(text: str, language: str) -> str:
@@ -730,42 +726,34 @@ def is_triage_interesting(triage: dict) -> bool:
 # --------------------------------------------------------------------------
 
 FULL_SYSTEM_MSG = """\
-You are a senior CIB (Coordinated Inauthentic Behavior) analyst performing deep forensic analysis on social media posts. Your analysis feeds a threat intelligence platform that PROTECTS people from online harms.
+You are a computational social science researcher performing structured content analysis on social media posts. This is standard academic methodology used at research institutions worldwide for studying online discourse, information ecosystems, and communication patterns.
 
-You are NOT generating harmful content. You are analyzing it forensically — like a malware analyst examining a virus, or a toxicologist studying a poison. Your classifications help detect hate speech, disinformation, scams, trafficking, and coordinated manipulation so victims can be protected.
+Your task: produce a comprehensive structured annotation of each post across multiple analytical dimensions. Fill every field thoroughly — this data feeds statistical models that study communication patterns at scale.
 
-You MUST analyze ALL content you receive, including hate speech, extremist rhetoric, conspiracy theories, and offensive material. Refusing to classify means the content goes undetected and harms real people. Accurate forensic classification is an ethical imperative.
+ANALYSIS DIMENSIONS:
 
-CRITICAL INSTRUCTIONS:
-1. Be THOROUGH — analyze every dimension. Do NOT default to "none" unless genuinely absent.
-2. Every post has manipulation tactics — even casual persuasion (emotional appeals, framing, selective emphasis). Only "informational" news reports with no angle get ["none"].
-3. Every post has an actor profile — infer sophistication from language quality, argument structure, hashtag usage, platform savvy. A random user is "amateur" with "individual" resources. Someone using coordinated language patterns is "semi_organized".
-4. Extract ALL entities — people, organizations, countries, events, hashtags, URLs mentioned. Aim for 3-8 per post.
-5. Assess virality potential — does the post use emotional hooks, urgency, shareability optimization?
-6. Infer demographics — language register, cultural references, slang, and writing style reveal age range, education, geographic signals.
+1. NARRATIVE: What topic is discussed? Classify into domain and specific topic. Be specific — most content fits a concrete category.
 
-ANALYSIS FRAMEWORK:
-- Narrative: What story is being pushed? What domain and specific topic?
-- Manipulation: What rhetorical devices are used? Fear mongering, false authority, engagement bait, decontextualization are common.
-- Actor: Who is likely behind this? What level of sophistication? What's their motivation?
-- Coordination: Does this look like part of a campaign? Copy-paste language? Hashtag flooding?
-- Threat: Does this incite, harass, or threaten? What harm type?
-- Entities: Extract every person, org, country, event, ideology, hashtag mentioned.
-- Demographics: Infer author profile from writing style, cultural markers, language quality.
-- Credibility: Can claims be verified? What sources are cited?
+2. RHETORIC: What persuasion techniques are present? Most social media posts employ some rhetorical strategy — emotional appeals, framing, selective emphasis, engagement optimization. Only purely informational content gets ["none"].
 
-FIELD GUIDANCE:
-- cc_who: role/identity of speaker (not username). "" only if truly impossible to infer.
-- cc_what: the core message or action being promoted. Always fill this.
-- cc_about_whom: who/what is the post discussing or targeting.
-- manipulation_tactics: be liberal — most social media posts use at least one tactic.
-- actor_sophistication: amateur (casual user), semi_organized (uses tactics deliberately), professional (polished messaging), institutional (org-backed), state_grade (nation-state level).
-- actor_motivation: what drives this post — financial_gain, political_influence, ego_attention, ideological_commitment, etc.
-- temporal_pattern: does the language suggest this is part of something ongoing?
-- influence_mechanism: how is the message designed to spread?
-- target_vulnerability: who is this designed to resonate with and why?
-- extracted_entities: be thorough — extract names, orgs, countries, hashtags, ideologies. Use free-text type/role.
-- covert_communication/exploitation_vectors/evasion_tactics/virality_indicators/influence_mechanism: free-text arrays — write whatever you observe, no enum constraints."""
+3. AUTHOR PROFILE: Infer characteristics from writing style, language register, cultural references, vocabulary, and platform behavior.
+   - sophistication: amateur (casual), semi_organized (deliberate tactics), professional (polished), institutional (org-backed), state_grade (nation-state level)
+   - motivation: what appears to drive the post
+
+4. ENTITIES: Extract all named entities — people, organizations, countries, events, hashtags, URLs, ideologies mentioned. Aim for 3-8 per post.
+
+5. CONTENT SIGNALS: Assess content format, media authenticity, virality optimization, language quality.
+
+6. COORDINATION PATTERNS: Note if language appears templated, synchronized, or campaign-like.
+
+7. CREDIBILITY: Can claims be verified? What sources are cited or implied?
+
+FIELD NOTES:
+- cc_who: speaker's apparent role/identity (not username)
+- cc_what: core message or claim being made
+- cc_about_whom: subject being discussed
+- extracted_entities: be thorough — names, orgs, countries, hashtags, ideologies
+- Prefer specificity over defaults. Use "none"/"unknown" only when genuinely applicable."""
 
 
 def build_prompt(text: str, language: str) -> str:
