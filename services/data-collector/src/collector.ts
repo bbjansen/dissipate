@@ -59,9 +59,11 @@ export class Collector {
   private currentProfileIndex = -1;
   private pendingTweets: RawTweet[] = [];
   private threadStrategy: ThreadStrategy | null = null;
+  private activeCollectorHash: string;
 
   constructor(config: CollectorConfig) {
     this.config = config;
+    this.activeCollectorHash = config.api.collectorHash;
     this.uploader = new Uploader({
       baseUrl: config.api.baseUrl,
       collectorHash: config.api.collectorHash,
@@ -154,7 +156,7 @@ export class Collector {
     this.pendingTweets = [];
 
     try {
-      await this.uploader.upload(observations);
+      await this.uploader.upload(observations, this.activeCollectorHash);
       this.stats.tweetsUploaded += observations.length;
       this.stats.batchesSent++;
       console.log(
@@ -200,6 +202,10 @@ export class Collector {
 
     try {
       const profile = this.profiles[this.currentProfileIndex]!;
+      // Use per-profile collector hash if configured, otherwise fall back to global
+      const profileConfig = this.config.profiles[this.currentProfileIndex]!;
+      this.activeCollectorHash = profileConfig.collectorHash ?? this.config.api.collectorHash;
+      console.log(`[collector] Using profile: ${profile.name} (collector: ${this.activeCollectorHash.slice(0, 12)}...)`);
       const cookies = this.sessionManager.loadCookies(profile.cookies);
       const viewport = this.sessionManager.randomViewport(1280, 1920);
       const context = await this.sessionManager.createContext(

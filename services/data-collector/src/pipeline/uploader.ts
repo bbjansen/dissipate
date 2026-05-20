@@ -31,14 +31,14 @@ export class Uploader {
     this.baseRetryDelayMs = opts.baseRetryDelayMs ?? 1000;
   }
 
-  async upload(observations: ObservationItemDto[]): Promise<void> {
+  async upload(observations: ObservationItemDto[], collectorHashOverride?: string): Promise<void> {
     for (let i = 0; i < observations.length; i += this.batchSize) {
       const batch = observations.slice(i, i + this.batchSize);
-      await this.sendBatch(batch);
+      await this.sendBatch(batch, collectorHashOverride);
     }
   }
 
-  private async sendBatch(batch: ObservationItemDto[]): Promise<void> {
+  private async sendBatch(batch: ObservationItemDto[], collectorHashOverride?: string): Promise<void> {
     const url = `${this.baseUrl}/v1/observations/batch`;
     const body = JSON.stringify({
       observations: batch,
@@ -58,7 +58,7 @@ export class Uploader {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-API-Key': this.collectorHash,
+          'X-API-Key': collectorHashOverride ?? this.collectorHash,
         },
         body,
       });

@@ -4,6 +4,7 @@ import { parse } from 'yaml';
 export interface ProfileConfig {
   name: string;
   cookies: string;
+  collectorHash?: string;
 }
 
 export interface SearchStrategyConfig {
