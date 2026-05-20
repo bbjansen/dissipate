@@ -287,15 +287,18 @@ class CognitiveWorker:
             await self._publish_completion(msg, success=False, error="observation_not_found")
             return
 
-        # Prefer text from message (in-flight, not persisted in DB)
+        # Prefer text from message (in-flight, not persisted in DB for privacy)
         text_excerpt = msg.text_excerpt or row.get("text_excerpt")
-        text_length = msg.text_length or row.get("text_length") or 0
         text_hash = row["text_hash"]
         language = msg.language or row.get("language") or "und"
 
-        # Step 4: Trust gate
-        if text_excerpt is None or text_length < MIN_TEXT_LENGTH:
-            log.info("trust_gate_skipped", reason="text_too_short_or_none")
+        # Step 4: Trust gate — derive length from actual text, not metadata
+        actual_length = len(text_excerpt) if text_excerpt else 0
+        if text_excerpt is None or actual_length < MIN_TEXT_LENGTH:
+            log.info("trust_gate_skipped", reason="text_too_short_or_none",
+                     has_msg_text=bool(msg.text_excerpt),
+                     has_db_text=bool(row.get("text_excerpt")),
+                     actual_length=actual_length)
             await self._publish_completion(msg, success=True)
             return
 
