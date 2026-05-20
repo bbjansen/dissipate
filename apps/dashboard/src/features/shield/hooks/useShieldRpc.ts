@@ -1,10 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef } from 'react';
-
-type RpcResponse<T> = {
-  data: T | null;
-  error: string | null;
-};
+import { useEffect } from 'react';
 
 const STALE_TIMES: Record<string, number> = {
   getStats: 10_000,       // 10s
@@ -77,6 +72,27 @@ export function useShieldMutation<T = unknown>(method: string) {
       queryClient.invalidateQueries({ queryKey: ['shield', 'getSettings'] });
     },
   });
+}
+
+/**
+ * Hook that listens for extension broadcast events (e.g., tier changes)
+ * and invalidates all Shield queries so panels re-render immediately.
+ */
+export function useShieldBroadcastListener() {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    function handler(event: MessageEvent) {
+      if (event.source !== window) return;
+      if (event.data?.type === 'dissipate:tier-changed') {
+        // Invalidate all shield queries — panels will re-fetch and TierGate will re-evaluate
+        queryClient.invalidateQueries({ queryKey: ['shield'] });
+      }
+    }
+
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, [queryClient]);
 }
 
 export { rpc as shieldRpc };

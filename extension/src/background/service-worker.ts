@@ -150,6 +150,17 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
   return true; // Keep message channel open for async handlers
 });
 
+// Broadcast a message to all dashboard tabs via their content script bridge
+function broadcastToDashboard(message: Record<string, unknown>): void {
+  chrome.tabs.query({}, (tabs) => {
+    for (const tab of tabs) {
+      if (tab.id && tab.url && (tab.url.includes('localhost') || tab.url.includes('dissipate.io'))) {
+        chrome.tabs.sendMessage(tab.id, { type: 'BROADCAST', payload: message }).catch(() => {});
+      }
+    }
+  });
+}
+
 const EXTENSION_VERSION = '0.1.0';
 const DEFAULT_DP_EPSILON = 0.5;
 
@@ -651,7 +662,10 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
 
     case 'SET_TIER': {
       const configManager = new ConfigManager();
-      await configManager.setTier(message.payload as 1 | 2 | 3);
+      const newTier = message.payload as 1 | 2 | 3;
+      await configManager.setTier(newTier);
+      // Notify all dashboard tabs about the tier change
+      broadcastToDashboard({ type: 'dissipate:tier-changed', tier: newTier });
       return { handled: true };
     }
 

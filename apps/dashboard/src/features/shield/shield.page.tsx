@@ -5,6 +5,7 @@ import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
 import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback';
 import { shieldPanelComponents } from './panels';
 import { SHIELD_PANELS, SHIELD_PRESETS, buildShieldPreset } from './shield.workspace';
+import { useShieldBroadcastListener } from './hooks/useShieldRpc';
 
 const DockviewWorkspace = dynamic(
   () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
@@ -23,6 +24,8 @@ const config: WorkspaceConfig = {
 };
 
 export function ShieldPageInner() {
-  // No guestPanels — Shield uses TierGate on individual panels instead of AuthGate
+  // Listen for tier changes from extension — invalidates all shield queries instantly
+  useShieldBroadcastListener();
+
   return <DockviewWorkspace config={config} />;
 }
