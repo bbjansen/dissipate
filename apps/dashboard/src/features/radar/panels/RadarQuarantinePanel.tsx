@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useRadarThreats } from '../hooks/useRadarRpc';
+import { useRadarGlobalThreats, useRadarThreats } from '../hooks/useRadarRpc';
+import { useAuthStore } from '@/shared/stores/auth.store';
 import type { FlaggedAccount } from '../hooks/useRadarRpc';
 
 const SEVERITY_ORDER: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -72,14 +73,25 @@ function ThreatRow({ account }: { account: FlaggedAccount }) {
 }
 
 export function RadarQuarantinePanel() {
-  const { data: threats, isLoading, error } = useRadarThreats();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const { data: globalThreats, isLoading: globalLoading, error: globalError } = useRadarGlobalThreats();
+  const { data: personalThreats, isLoading: personalLoading } = useRadarThreats();
+
+  const isLoading = globalLoading || (isAuthenticated && personalLoading);
 
   const sorted = useMemo(() => {
-    if (!threats?.accounts) return [];
-    return [...threats.accounts].sort(
+    const globalAccounts = globalThreats?.accounts ?? [];
+    const personalAccounts = (isAuthenticated && personalThreats?.accounts) ? personalThreats.accounts : [];
+
+    // Merge: deduplicate by handle, personal entries take precedence
+    const byHandle = new Map<string, FlaggedAccount>();
+    for (const a of globalAccounts) byHandle.set(a.handle, a);
+    for (const a of personalAccounts) byHandle.set(a.handle, a);
+
+    return [...byHandle.values()].sort(
       (a, b) => (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9),
     );
-  }, [threats]);
+  }, [globalThreats, personalThreats, isAuthenticated]);
 
   if (isLoading) {
     return (
@@ -89,14 +101,14 @@ export function RadarQuarantinePanel() {
     );
   }
 
-  if (error) {
+  if (globalError) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
         <svg className="h-8 w-8 text-[var(--accent-danger)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
         </svg>
         <p className="text-xs text-[var(--accent-danger)] text-center">Failed to load threat data</p>
-        <p className="text-[10px] text-[var(--text-muted)] text-center">{error.message}</p>
+        <p className="text-[10px] text-[var(--text-muted)] text-center">{globalError.message}</p>
       </div>
     );
   }

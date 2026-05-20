@@ -1,6 +1,8 @@
 'use client';
 
-import { useRadarNetwork } from '../hooks/useRadarRpc';
+import { useRadarNetwork, useRadarGlobalThreats } from '../hooks/useRadarRpc';
+import { useAuthStore } from '@/shared/stores/auth.store';
+import { ConnectXButton } from '@/shared/components/ConnectXButton';
 
 function formatCompact(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -55,8 +57,59 @@ function HealthGauge({ score }: { score: number }) {
   );
 }
 
+function EmptyNetworkState({ isAuthenticated }: { isAuthenticated: boolean }) {
+  return (
+    <div className="h-full flex flex-col items-center justify-center p-6 gap-4">
+      <svg className="h-16 w-16 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+      </svg>
+      {isAuthenticated ? (
+        <>
+          <p className="text-sm text-[var(--text-secondary)] text-center font-medium">
+            Run your first scan
+          </p>
+          <p className="text-xs text-[var(--text-muted)] text-center max-w-[220px]">
+            Scan your X network to map followers and following, then detect threats in your graph
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-[var(--text-secondary)] text-center font-medium">
+            Connect your X account
+          </p>
+          <p className="text-xs text-[var(--text-muted)] text-center max-w-[220px]">
+            Connect your X account and run a scan to map your network
+          </p>
+          <ConnectXButton size="sm" />
+        </>
+      )}
+    </div>
+  );
+}
+
+function GlobalThreatFallback({ globalFlagged }: { globalFlagged: number }) {
+  return (
+    <div className="h-full flex flex-col items-center justify-center p-4 gap-4">
+      <div className="rounded-lg bg-[var(--bg-subtle)] p-4 text-center w-full max-w-xs">
+        <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Global Threats Detected</span>
+        <p className={`text-2xl font-mono font-bold mt-2 ${globalFlagged > 0 ? 'text-[var(--accent-danger)]' : 'text-emerald-400'}`}>
+          {formatCompact(globalFlagged)}
+        </p>
+      </div>
+      <p className="text-[10px] text-[var(--text-muted)] text-center max-w-[220px]">
+        Connect your X account to see personalized network health
+      </p>
+      <ConnectXButton size="sm" />
+    </div>
+  );
+}
+
 export function RadarNetworkHealthPanel() {
-  const { data: network, isLoading, error } = useRadarNetwork();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const { data: network, isLoading: networkLoading, error: networkError } = useRadarNetwork();
+  const { data: globalThreats, isLoading: globalLoading } = useRadarGlobalThreats();
+
+  const isLoading = isAuthenticated ? networkLoading : globalLoading;
 
   if (isLoading) {
     return (
@@ -66,14 +119,21 @@ export function RadarNetworkHealthPanel() {
     );
   }
 
-  if (error) {
+  // Not authenticated: show global threat count as fallback
+  if (!isAuthenticated) {
+    const globalFlagged = globalThreats?.accounts?.length ?? 0;
+    return <GlobalThreatFallback globalFlagged={globalFlagged} />;
+  }
+
+  // Authenticated but network fetch failed
+  if (networkError) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
         <svg className="h-8 w-8 text-[var(--accent-danger)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
         </svg>
         <p className="text-xs text-[var(--accent-danger)] text-center">Failed to load network data</p>
-        <p className="text-[10px] text-[var(--text-muted)] text-center">{error.message}</p>
+        <p className="text-[10px] text-[var(--text-muted)] text-center">{networkError.message}</p>
       </div>
     );
   }
@@ -82,6 +142,12 @@ export function RadarNetworkHealthPanel() {
   const following = network?.following_count ?? 0;
   const flagged = network?.flagged_count ?? 0;
   const total = followers + following;
+
+  // Authenticated but graph is empty (no scan has been run)
+  if (total === 0 && flagged === 0) {
+    return <EmptyNetworkState isAuthenticated />;
+  }
+
   const score = healthScore(flagged, total);
 
   return (

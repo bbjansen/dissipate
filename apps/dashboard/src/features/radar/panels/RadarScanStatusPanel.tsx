@@ -1,6 +1,9 @@
 'use client';
 
 import { useRadarScanStatus, useRequestRadarScan } from '../hooks/useRadarRpc';
+import { useAuthStore } from '@/shared/stores/auth.store';
+import { ConnectXButton } from '@/shared/components/ConnectXButton';
+import { ApiError } from '@/shared/api/api.client';
 
 type ScanStatus = 'idle' | 'pending' | 'in_progress' | 'complete' | 'failed';
 
@@ -23,9 +26,84 @@ function formatTimeAgo(dateStr: string | null): string {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
+function isAuthError(error: Error | null): boolean {
+  return error instanceof ApiError && error.status === 401;
+}
+
+function UnauthenticatedState() {
+  return (
+    <div className="h-full flex flex-col items-center justify-center p-6 gap-4">
+      <svg className="h-12 w-12 text-[var(--text-muted)]" fill="none" viewBox="0 0 64 64" stroke="currentColor" strokeWidth={1.5}>
+        <circle cx="32" cy="32" r="28" />
+        <circle cx="32" cy="32" r="18" strokeOpacity="0.4" />
+        <circle cx="32" cy="32" r="8" strokeOpacity="0.3" />
+      </svg>
+      <p className="text-sm text-[var(--text-secondary)] text-center font-medium">
+        Connect with X to enable network scanning
+      </p>
+      <p className="text-xs text-[var(--text-muted)] text-center max-w-[220px]">
+        Link your X account to scan your followers and following for threats
+      </p>
+      <ConnectXButton size="sm" />
+    </div>
+  );
+}
+
+function ReadyToScanState({ onScan, isPending }: { onScan: () => void; isPending: boolean }) {
+  return (
+    <div className="h-full flex flex-col p-4 gap-4">
+      {/* Status indicator */}
+      <div className="flex items-center gap-3">
+        <svg className="h-10 w-10" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="28" stroke="#22c55e" strokeWidth="1.5" fill="none" />
+          <circle cx="32" cy="32" r="18" stroke="#22c55e" strokeWidth="1" strokeOpacity="0.4" fill="none" />
+          <circle cx="32" cy="32" r="8" stroke="#22c55e" strokeWidth="1" strokeOpacity="0.3" fill="none" />
+        </svg>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold uppercase bg-emerald-500/20 text-emerald-400">
+              READY
+            </span>
+          </div>
+          <p className="text-[10px] text-[var(--text-muted)] mt-0.5">No previous scans</p>
+        </div>
+      </div>
+
+      {/* Explanation */}
+      <div className="flex-1 flex flex-col items-center justify-center gap-3 px-2">
+        <p className="text-xs text-[var(--text-secondary)] text-center">
+          Your account is connected and ready to scan
+        </p>
+        <p className="text-[10px] text-[var(--text-muted)] text-center max-w-[220px]">
+          Start your first scan to analyze your network for suspicious accounts, bots, and coordinated campaigns
+        </p>
+      </div>
+
+      {/* Scan Now button */}
+      <button
+        onClick={onScan}
+        disabled={isPending}
+        className={`w-full rounded-lg px-4 py-2.5 text-xs font-semibold uppercase tracking-wider transition-all ${
+          isPending
+            ? 'bg-[var(--bg-subtle)] text-[var(--text-muted)] cursor-not-allowed'
+            : 'bg-blue-500/20 text-blue-400 border border-blue-500/30 hover:bg-blue-500/30'
+        }`}
+      >
+        {isPending ? 'Requesting...' : 'Scan Now'}
+      </button>
+    </div>
+  );
+}
+
 export function RadarScanStatusPanel() {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { data: status, isLoading, error } = useRadarScanStatus();
   const scanMutation = useRequestRadarScan();
+
+  // Not authenticated: show connect prompt
+  if (!isAuthenticated) {
+    return <UnauthenticatedState />;
+  }
 
   if (isLoading) {
     return (
@@ -35,6 +113,12 @@ export function RadarScanStatusPanel() {
     );
   }
 
+  // Handle 401 specifically (token expired mid-session)
+  if (error && isAuthError(error)) {
+    return <UnauthenticatedState />;
+  }
+
+  // Non-auth error
   if (error) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
@@ -47,7 +131,19 @@ export function RadarScanStatusPanel() {
     );
   }
 
+  // Authenticated but no scan has ever run
   const scanStatus = status?.status ?? 'idle';
+  const neverScanned = scanStatus === 'idle' && !status?.requested_at && !status?.completed_at;
+
+  if (neverScanned) {
+    return (
+      <ReadyToScanState
+        onScan={() => scanMutation.mutate(undefined)}
+        isPending={scanMutation.isPending}
+      />
+    );
+  }
+
   const style = STATUS_STYLES[scanStatus];
   const isScanning = scanStatus === 'in_progress' || scanStatus === 'pending';
 

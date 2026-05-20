@@ -211,6 +211,14 @@ export function useRadarThreats() {
   });
 }
 
+export function useRadarGlobalThreats() {
+  return useQuery<ThreatsEnvelope>({
+    queryKey: ['radar', 'threats-global'],
+    queryFn: () => apiClient<ThreatsEnvelope>(`${RADAR_BASE}/threats/global`),
+    staleTime: 30_000,
+  });
+}
+
 export function useRadarScanReport() {
   return useQuery<ScanReportEntry[]>({
     queryKey: ['radar', 'scan-report'],
