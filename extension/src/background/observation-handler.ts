@@ -171,6 +171,8 @@ async function enqueueFailedBatch(observations: StoredObservation[]): Promise<vo
     });
     const queue = (data[UPLOAD_QUEUE_KEY] as StoredObservation[][]) ?? [];
     queue.push(observations);
+    // Cap queue at 50 batches (~5000 observations) to prevent unbounded storage growth
+    while (queue.length > 50) queue.shift();
     await new Promise<void>((resolve) => {
       chrome.storage.local.set({ [UPLOAD_QUEUE_KEY]: queue }, resolve);
     });
@@ -279,6 +281,7 @@ export async function handleObservationBatch(
         following: obs.following ?? null,
         location: obs.location ?? null,
       });
+      await repos.accountRepo.incrementObsCount(obs.author_id_hash);
       await repos.obsRepo.upsert(obs);
     }
   } catch (err) {

@@ -20,7 +20,7 @@ WIN.__dissipateActive = true;
 // ── DEBUG ─────────────────────────────────────────────────────────────────────
 console.log('[DISSIPATE D1] interceptor loaded, session:', SESSION_ID.slice(0, 8));
 
-// Deduplication: skip the same post within a 5-second window
+// Deduplication: skip the same post within a 60-second window
 const seenIds = new Map<string, number>();
 const DEDUPE_WINDOW_MS = 60_000;
 
@@ -43,7 +43,7 @@ function deduplicateAndPost(batch: RawObservation[]): void {
 
 // Keep the seen-ids map from growing unbounded during long sessions
 setInterval(() => {
-  const cutoff = Date.now() - DEDUPE_WINDOW_MS * 12; // 1-minute TTL
+  const cutoff = Date.now() - DEDUPE_WINDOW_MS * 12; // 12-minute TTL
   for (const [key, ts] of seenIds) {
     if (ts < cutoff) seenIds.delete(key);
   }
