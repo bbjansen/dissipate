@@ -48,22 +48,16 @@ export class ProviderPool {
       this.fullSlots.push(new Slot(provider, "gpt-4o", failureThreshold, probeIntervalMs));
     }
 
-    // Detection slots: Ollama (local), fallback to OpenAI
-    const detectionModel = this.config.tiers.detection?.model ?? "llama3.1:8b";
+    // Ollama slots (if available, for local inference tasks)
     for (const provider of ollamaProviders) {
-      this.detectionSlots.push(new Slot(provider, detectionModel, failureThreshold, probeIntervalMs));
-    }
-    if (ollamaProviders.length === 0) {
-      for (const provider of openaiProviders) {
-        this.detectionSlots.push(new Slot(provider, "gpt-4o-mini", failureThreshold, probeIntervalMs));
-      }
+      this.fullSlots.push(new Slot(provider, "llama3.1:8b", failureThreshold, probeIntervalMs));
     }
 
     logger.info(
       {
         triageSlots: this.triageSlots.length,
         fullSlots: this.fullSlots.length,
-        detectionSlots: this.detectionSlots.length,
+        ollamaSlots: ollamaProviders.length,
         providers: providers.map(p => p.name),
       },
       "Provider pool initialized"
