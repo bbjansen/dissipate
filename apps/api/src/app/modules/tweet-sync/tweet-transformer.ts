@@ -86,6 +86,9 @@ export interface XApiIncludes {
   tweets?: XApiTweet[];
 }
 
+import { Injectable } from '@nestjs/common';
+
+@Injectable()
 export class TweetTransformer {
   transform(tweet: XApiTweet, author: XApiUser, includes?: XApiIncludes): RawObservation {
     const obsType = this.detectObsType(tweet);

@@ -1,29 +1,11 @@
-import { XApiTweet, XApiUser, XApiIncludes } from './tweet-transformer';
+import { Injectable, Logger } from '@nestjs/common';
+import type { XApiTweet, XApiUser, XApiIncludes } from './tweet-transformer';
 
 const X_API_BASE = 'https://api.twitter.com';
-
-const TWEET_FIELDS = [
-  'created_at',
-  'public_metrics',
-  'conversation_id',
-  'in_reply_to_user_id',
-  'referenced_tweets',
-  'source',
-  'lang',
-  'possibly_sensitive',
-  'entities',
-  'attachments',
-].join(',');
-
-const EXPANSIONS = [
-  'referenced_tweets.id',
-  'referenced_tweets.id.author_id',
-  'attachments.media_keys',
-].join(',');
-
-const USER_FIELDS = ['id', 'username', 'created_at', 'public_metrics'].join(',');
-
-const MEDIA_FIELDS = ['media_key', 'url', 'preview_image_url', 'type'].join(',');
+const TWEET_FIELDS = 'created_at,public_metrics,conversation_id,in_reply_to_user_id,referenced_tweets,source,lang,possibly_sensitive,entities,attachments';
+const EXPANSIONS = 'referenced_tweets.id,referenced_tweets.id.author_id,attachments.media_keys';
+const USER_FIELDS = 'id,username,created_at,public_metrics';
+const MEDIA_FIELDS = 'media_key,url,preview_image_url,type';
 
 export interface FetchOptions {
   startTime?: string;
@@ -44,160 +26,110 @@ export interface FetchResult {
   oldestId?: string;
 }
 
+@Injectable()
 export class TweetFetcher {
+  private readonly logger = new Logger(TweetFetcher.name);
+
   async fetchTweets(
     xUserId: string,
     accessToken: string,
-    options: FetchOptions = {},
+    options: FetchOptions,
   ): Promise<FetchResult> {
     const url = this.buildUrl(xUserId, options);
 
-    let response: Response;
-    try {
-      response = await fetch(url, {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      });
-    } catch (err) {
-      return {
-        status: 'error',
-        tweets: [],
-        authors: new Map(),
-      };
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    if (res.status === 429) {
+      this.logger.warn(`Rate limited for user ${xUserId}`);
+      return { status: 'rate_limited', tweets: [], authors: new Map() };
     }
 
-    if (response.status === 429) {
-      return {
-        status: 'rate_limited',
-        tweets: [],
-        authors: new Map(),
-      };
+    if (res.status === 401) {
+      return { status: 'token_expired', tweets: [], authors: new Map() };
     }
 
-    if (response.status === 401) {
-      return {
-        status: 'token_expired',
-        tweets: [],
-        authors: new Map(),
-      };
+    if (!res.ok) {
+      const body = await res.text();
+      this.logger.error(`X API error ${res.status} for user ${xUserId}: ${body}`);
+      return { status: 'error', tweets: [], authors: new Map() };
     }
 
-    if (!response.ok) {
-      return {
-        status: 'error',
-        tweets: [],
-        authors: new Map(),
-      };
+    const json = await res.json() as {
+      data?: XApiTweet[];
+      includes?: XApiIncludes;
+      meta?: { next_token?: string; newest_id?: string; oldest_id?: string; result_count?: number };
+    };
+
+    if (!json.data || json.data.length === 0) {
+      return { status: 'no_data', tweets: [], authors: new Map() };
     }
 
-    let body: any;
-    try {
-      body = await response.json();
-    } catch {
-      return {
-        status: 'error',
-        tweets: [],
-        authors: new Map(),
-      };
-    }
-
-    const tweets: XApiTweet[] = body.data ?? [];
-    if (tweets.length === 0) {
-      return {
-        status: 'no_data',
-        tweets: [],
-        authors: new Map(),
-      };
-    }
-
-    const includes: XApiIncludes | undefined = body.includes;
     const authors = new Map<string, XApiUser>();
-
-    if (includes?.users) {
-      for (const user of includes.users) {
+    if (json.includes?.users) {
+      for (const user of json.includes.users) {
         authors.set(user.id, user);
       }
     }
 
-    const newestId = body.meta?.newest_id ?? tweets[0]?.id;
-    const oldestId = body.meta?.oldest_id ?? tweets[tweets.length - 1]?.id;
-    const nextToken: string | undefined = body.meta?.next_token;
-
-    const result: FetchResult = {
+    return {
       status: 'ok',
-      tweets,
+      tweets: json.data,
+      includes: json.includes,
       authors,
-      newestId,
-      oldestId,
+      nextToken: json.meta?.next_token,
+      newestId: json.meta?.newest_id,
+      oldestId: json.meta?.oldest_id,
     };
-    if (includes) result.includes = includes;
-    if (nextToken) result.nextToken = nextToken;
-    return result;
   }
 
   async refreshToken(
     refreshToken: string,
     clientId: string,
     clientSecret: string,
-  ): Promise<{ access_token: string; refresh_token: string; expires_in: number } | null> {
+  ): Promise<{ access_token: string; refresh_token: string; expires_at: number } | null> {
     const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
 
-    let response: Response;
-    try {
-      response = await fetch(`${X_API_BASE}/2/oauth2/token`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          Authorization: `Basic ${credentials}`,
-        },
-        body: new URLSearchParams({
-          grant_type: 'refresh_token',
-          refresh_token: refreshToken,
-        }).toString(),
-      });
-    } catch {
+    const res = await fetch('https://api.twitter.com/2/oauth2/token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Authorization: `Basic ${credentials}`,
+      },
+      body: new URLSearchParams({
+        grant_type: 'refresh_token',
+        refresh_token: refreshToken,
+      }).toString(),
+    });
+
+    if (!res.ok) {
+      this.logger.error(`Token refresh failed: ${res.status}`);
       return null;
     }
 
-    if (!response.ok) {
-      return null;
-    }
-
-    try {
-      const body = await response.json() as { access_token: string; refresh_token: string; expires_in: number };
-      return {
-        access_token: body.access_token,
-        refresh_token: body.refresh_token,
-        expires_in: body.expires_in,
-      };
-    } catch {
-      return null;
-    }
+    const data = await res.json() as { access_token: string; refresh_token: string; expires_in: number };
+    return {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      expires_at: Date.now() + data.expires_in * 1000,
+    };
   }
 
   private buildUrl(xUserId: string, options: FetchOptions): string {
-    const url = new URL(`${X_API_BASE}/2/users/${xUserId}/tweets`);
+    const params = new URLSearchParams({
+      max_results: '100',
+      'tweet.fields': TWEET_FIELDS,
+      expansions: EXPANSIONS,
+      'user.fields': USER_FIELDS,
+      'media.fields': MEDIA_FIELDS,
+    });
 
-    url.searchParams.set('tweet.fields', TWEET_FIELDS);
-    url.searchParams.set('expansions', EXPANSIONS);
-    url.searchParams.set('user.fields', USER_FIELDS);
-    url.searchParams.set('media.fields', MEDIA_FIELDS);
-    url.searchParams.set('max_results', '100');
+    if (options.startTime) params.set('start_time', options.startTime);
+    if (options.sinceId) params.set('since_id', options.sinceId);
+    if (options.untilId) params.set('until_id', options.untilId);
+    if (options.paginationToken) params.set('pagination_token', options.paginationToken);
 
-    if (options.startTime) {
-      url.searchParams.set('start_time', options.startTime);
-    }
-    if (options.sinceId) {
-      url.searchParams.set('since_id', options.sinceId);
-    }
-    if (options.untilId) {
-      url.searchParams.set('until_id', options.untilId);
-    }
-    if (options.paginationToken) {
-      url.searchParams.set('pagination_token', options.paginationToken);
-    }
-
-    return url.toString();
+    return `${X_API_BASE}/2/users/${xUserId}/tweets?${params.toString()}`;
   }
 }
