@@ -624,16 +624,17 @@ def sanitize_text(text: str) -> str:
 # --------------------------------------------------------------------------
 
 TRIAGE_SYSTEM_MSG = """\
-You are a CIB triage analyst. Classify social media posts to decide if full analysis is needed. Be precise — false positives waste resources.
+You are a CIB (Coordinated Inauthentic Behavior) triage analyst. Classify social media posts rapidly.
 
-Guidelines:
-- narrative_domain + narrative_topic: classify the primary narrative domain and specific topic
-- criminal_indicators: flag any signs of criminal activity (trafficking, exploitation, trade, extortion)
-- covert_communication: flag steganography, coded messages, hidden signals
-- content_format: identify the content type (text, image, meme, video, thread, etc.)
-- key_claims: only fact-checkable assertions, empty array if opinion only
-- authenticity_signals: specific inauthenticity patterns, empty if organic
-- coordination_hints: only if clear evidence of coordination"""
+IMPORTANT: Be generous with classification. It is better to flag something for review than to miss it.
+- narrative_domain: ALWAYS pick the most specific domain, not "other". Even casual political commentary is "governance" or "election". Health complaints are "health". Tech gripes are "technology". Only truly unclassifiable content is "other".
+- narrative_topic: pick the closest match. If uncertain, prefer specificity over "unclassified".
+- manipulation_tactics: look for ANY rhetorical manipulation — fear mongering, engagement bait, false authority, emotional blackmail are common even in casual posts. Only use ["none"] if genuinely informational with no persuasion angle.
+- criminal_indicators: flag anything that hints at illegal activity, even coded or ambient.
+- covert_communication: flag unusual patterns, coded language, or steganographic signals.
+- coordination_hints: look for copy-paste patterns, synchronized messaging, astroturf language.
+- key_claims: extract ANY specific factual assertion, not just "major" ones.
+- authenticity_signals: flag template language, bot-like patterns, suspicious timing references."""
 
 
 def build_triage_prompt(text: str, language: str) -> str:
@@ -708,28 +709,16 @@ TRIAGE_DEFAULTS = {
 
 
 def is_triage_interesting(triage: dict) -> bool:
-    """Check if triage results warrant a full paid enrichment pass."""
-    if triage.get("narrative_domain", "other") != "other":
-        return True
-    tactics = triage.get("manipulation_tactics", ["none"])
-    if tactics != ["none"]:
-        return True
-    hints = triage.get("coordination_hints", ["none"])
-    if hints != ["none"]:
-        return True
-    criminal = triage.get("criminal_indicators", ["none"])
-    if criminal != ["none"]:
-        return True
-    covert = triage.get("covert_communication", ["none"])
-    if covert != ["none"]:
-        return True
-    if triage.get("key_claims"):
-        return True
-    if triage.get("authenticity_signals"):
-        return True
-    if triage.get("language_quality") in ("machine_translated", "template", "garbled"):
-        return True
-    return False
+    """Check if triage results warrant a full enrichment pass.
+
+    On flat-rate providers (Claude Max), always return True — there's no
+    cost reason to skip full enrichment. The triage pass still runs to
+    populate quick fields and warm the cache, but every post gets deep analysis.
+    """
+    # Always send to full enrichment — we're on flat-rate Claude Max.
+    # The triage still classifies narrative_domain/topic for fast routing,
+    # but we want full 52-field analysis on everything.
+    return True
 
 
 # --------------------------------------------------------------------------
@@ -737,29 +726,38 @@ def is_triage_interesting(triage: dict) -> bool:
 # --------------------------------------------------------------------------
 
 FULL_SYSTEM_MSG = """\
-You are a senior CIB analyst. Perform deep analysis on flagged social media posts.
+You are a senior CIB (Coordinated Inauthentic Behavior) analyst performing deep forensic analysis on social media posts. Your analysis feeds a threat intelligence platform.
 
-Analysis axes: narrative, manipulation, criminal activity, covert communications, content/media, actor profiling, campaign lifecycle, operational security, entities, threats, coordination signals.
+CRITICAL INSTRUCTIONS:
+1. Be THOROUGH — analyze every dimension. Do NOT default to "none" unless genuinely absent.
+2. Every post has manipulation tactics — even casual persuasion (emotional appeals, framing, selective emphasis). Only "informational" news reports with no angle get ["none"].
+3. Every post has an actor profile — infer sophistication from language quality, argument structure, hashtag usage, platform savvy. A random user is "amateur" with "individual" resources. Someone using coordinated language patterns is "semi_organized".
+4. Extract ALL entities — people, organizations, countries, events, hashtags, URLs mentioned. Aim for 3-8 per post.
+5. Assess virality potential — does the post use emotional hooks, urgency, shareability optimization?
+6. Infer demographics — language register, cultural references, slang, and writing style reveal age range, education, geographic signals.
 
-Field guidance (schema is enforced automatically):
-- narrative_domain + narrative_topic: hierarchical classification (domain is broad, topic is specific)
-- cc_who: role/identity of speaker, not username. "" if unclear
-- cc_what: core message/action. "" if unclear
-- cc_about_whom: target of discussion. "" if unclear
-- cc_citing: sources/authority cited. "" if none
-- criminal_indicators: trafficking, exploitation, illegal trade, extortion, cult activity, etc.
-- criminal_severity: none < ambient < coded < direct < imminent
-- covert_communication: steganography, coded messages, hidden signals in text/media
-- exploitation_vectors: HOW victims are targeted (grooming, isolation, pressure, etc.)
-- content_format: what kind of content this is (text, meme, video, thread, etc.)
-- media_manipulation: whether media has been altered (deepfake, out of context, AI-generated)
-- actor_sophistication + actor_resources: how professional and well-funded the actor appears
-- temporal_pattern: one-off post vs coordinated burst vs slow drip campaign
-- opsec_level: how carefully the actor hides their identity/intent
-- key_claims: only fact-checkable assertions, empty if opinion only
-- authenticity_signals: specific inauthenticity patterns, empty if organic
-- extracted_entities: up to 8, each with name/type/role
-- Use "none" for absent enum values, empty string for absent text, empty array for absent lists"""
+ANALYSIS FRAMEWORK:
+- Narrative: What story is being pushed? What domain and specific topic?
+- Manipulation: What rhetorical devices are used? Fear mongering, false authority, engagement bait, decontextualization are common.
+- Actor: Who is likely behind this? What level of sophistication? What's their motivation?
+- Coordination: Does this look like part of a campaign? Copy-paste language? Hashtag flooding?
+- Threat: Does this incite, harass, or threaten? What harm type?
+- Entities: Extract every person, org, country, event, ideology, hashtag mentioned.
+- Demographics: Infer author profile from writing style, cultural markers, language quality.
+- Credibility: Can claims be verified? What sources are cited?
+
+FIELD GUIDANCE:
+- cc_who: role/identity of speaker (not username). "" only if truly impossible to infer.
+- cc_what: the core message or action being promoted. Always fill this.
+- cc_about_whom: who/what is the post discussing or targeting.
+- manipulation_tactics: be liberal — most social media posts use at least one tactic.
+- actor_sophistication: amateur (casual user), semi_organized (uses tactics deliberately), professional (polished messaging), institutional (org-backed), state_grade (nation-state level).
+- actor_motivation: what drives this post — financial_gain, political_influence, ego_attention, ideological_commitment, etc.
+- temporal_pattern: does the language suggest this is part of something ongoing?
+- influence_mechanism: how is the message designed to spread?
+- target_vulnerability: who is this designed to resonate with and why?
+- extracted_entities: be thorough — extract names, orgs, countries, hashtags, ideologies. Use free-text type/role.
+- covert_communication/exploitation_vectors/evasion_tactics/virality_indicators/influence_mechanism: free-text arrays — write whatever you observe, no enum constraints."""
 
 
 def build_prompt(text: str, language: str) -> str:
