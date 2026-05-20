@@ -1,4 +1,4 @@
-export interface GraphSummaryResponse {
+export interface NetworkSummaryResponse {
   user_id: string;
   followers_count: number;
   following_count: number;
@@ -7,7 +7,7 @@ export interface GraphSummaryResponse {
   sync_status: 'idle' | 'pending' | 'in_progress' | 'complete' | 'failed';
 }
 
-export interface FlaggedAccountResponse {
+export interface ThreatResponse {
   target_author_id: string;
   screen_name: string | null;
   relationship: string;
@@ -17,7 +17,7 @@ export interface FlaggedAccountResponse {
 }
 
 /** Response wrapper matching the extension's FlaggedAccount type. */
-export interface FlaggedAccountsEnvelope {
+export interface ThreatsEnvelope {
   accounts: ExtensionFlaggedAccount[];
 }
 
@@ -32,7 +32,7 @@ export interface ExtensionFlaggedAccount {
   reason_summary: string;
 }
 
-export interface GraphSyncStatusResponse {
+export interface ScanStatusResponse {
   status: 'idle' | 'pending' | 'in_progress' | 'complete' | 'failed';
   requested_at: string | null;
   completed_at: string | null;

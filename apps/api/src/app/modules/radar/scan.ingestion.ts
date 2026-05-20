@@ -1,32 +1,32 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { GraphRepository } from './graph.repository';
-import { GraphSyncDispatcher } from './graph-sync.dispatcher';
-import type { GraphSyncResultPayloadDto } from './dto/graph-sync-result.dto';
+import { ScanDispatcher } from './scan.dispatcher';
+import type { ScanResultPayloadDto } from './dto/scan-result.dto';
 import { RabbitmqService } from '../../../../../../libs/common/rabbitmq/rabbitmq.service';
 
 @Injectable()
-export class GraphSyncIngestion {
+export class ScanIngestion {
   constructor(
     private readonly graphRepo: GraphRepository,
-    private readonly dispatcher: GraphSyncDispatcher,
+    private readonly dispatcher: ScanDispatcher,
     @Inject(RabbitmqService) private readonly rmq: RabbitmqService,
   ) {}
 
   /**
-   * Process graph sync results received from the data collector.
-   * - Updates sync state to in_progress
+   * Process scan results received from the data collector.
+   * - Updates scan state to in_progress
    * - Upserts all relationships into user_graph
    * - Cross-references against accounts table for flagged accounts
-   * - Updates sync state to complete with counts
+   * - Updates scan state to complete with counts
    */
-  async ingest(payload: GraphSyncResultPayloadDto): Promise<{
+  async ingest(payload: ScanResultPayloadDto): Promise<{
     inserted: number;
     flagged: number;
   }> {
     const { user_id, platform, accounts } = payload;
 
     // Update state to in_progress
-    await this.dispatcher.updateSyncState(user_id, 'in_progress');
+    await this.dispatcher.updateScanState(user_id, 'in_progress');
 
     try {
       // Map accounts to repository format
@@ -51,7 +51,7 @@ export class GraphSyncIngestion {
       const flagged = await this.graphRepo.getFlaggedAccounts(user_id);
 
       // Update state to complete
-      await this.dispatcher.updateSyncState(
+      await this.dispatcher.updateScanState(
         user_id,
         'complete',
         inserted,
@@ -59,7 +59,7 @@ export class GraphSyncIngestion {
       );
 
       console.log(
-        `[graph-sync-ingestion] Ingested ${inserted} relationships for user ${user_id}, ${flagged.length} flagged`,
+        `[scan-ingestion] Ingested ${inserted} relationships for user ${user_id}, ${flagged.length} flagged`,
       );
 
       // Publish alerts for flagged accounts so Shield/Push workers notify the user
@@ -81,12 +81,12 @@ export class GraphSyncIngestion {
           });
         }
 
-        console.log(`[graph-sync-ingestion] Published ${Math.min(flagged.length, 10)} threat alerts for user ${user_id}`);
+        console.log(`[scan-ingestion] Published ${Math.min(flagged.length, 10)} threat alerts for user ${user_id}`);
       }
 
       return { inserted, flagged: flagged.length };
     } catch (err) {
-      await this.dispatcher.updateSyncState(user_id, 'failed');
+      await this.dispatcher.updateScanState(user_id, 'failed');
       throw err;
     }
   }

@@ -38,7 +38,7 @@ export class GraphUploader {
   }
 
   async upload(result: GraphSyncResultDto): Promise<void> {
-    const url = `${this.baseUrl}/v1/shield/graph-sync/results`;
+    const url = `${this.baseUrl}/v1/radar/scan/results`;
     const body = JSON.stringify(result);
 
     let lastError: Error | null = null;

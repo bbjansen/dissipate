@@ -1,15 +1,11 @@
 import { Module } from '@nestjs/common';
-import { CollectorAuthModule } from '../collector-auth/collector-auth.module';
+import { RadarModule } from '../radar/radar.module';
 import { ShieldController } from './shield.controller';
-import { GraphSyncDispatcher } from './graph-sync.dispatcher';
-import { GraphSyncIngestion } from './graph-sync.ingestion';
-import { GraphRepository } from './graph.repository';
 import { ShieldAuditRepository } from './shield-audit.repository';
 
 @Module({
-  imports: [CollectorAuthModule],
+  imports: [RadarModule],
   controllers: [ShieldController],
-  providers: [GraphSyncDispatcher, GraphSyncIngestion, GraphRepository, ShieldAuditRepository],
-  exports: [GraphRepository],
+  providers: [ShieldAuditRepository],
 })
 export class ShieldModule {}

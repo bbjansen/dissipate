@@ -9,7 +9,7 @@ const SYNC_STATE_PREFIX = 'graph_sync:state:';
 const SYNC_RATE_LIMIT_PREFIX = 'graph_sync:rate:';
 const RATE_LIMIT_SECONDS = 86400; // 24 hours
 
-export interface GraphSyncJobPayload {
+export interface ScanJobPayload {
   user_id: string;
   platform: 'x_twitter';
   handle: string;
@@ -17,10 +17,10 @@ export interface GraphSyncJobPayload {
   priority: number;
 }
 
-export type SyncStatus = 'idle' | 'pending' | 'in_progress' | 'complete' | 'failed';
+export type ScanStatus = 'idle' | 'pending' | 'in_progress' | 'complete' | 'failed';
 
-export interface SyncState {
-  status: SyncStatus;
+export interface ScanState {
+  status: ScanStatus;
   requested_at: string | null;
   completed_at: string | null;
   accounts_discovered: number | null;
@@ -28,7 +28,7 @@ export interface SyncState {
 }
 
 @Injectable()
-export class GraphSyncDispatcher {
+export class ScanDispatcher {
   constructor(
     private readonly rabbitmq: RabbitmqService,
     @Inject(REDIS_EPHEMERAL) private readonly redis: Redis,
@@ -41,8 +41,8 @@ export class GraphSyncDispatcher {
     return 1;
   }
 
-  /** Request a graph sync for a user. Enforces tier gate and rate limit. */
-  async requestSync(
+  /** Request a network scan for a user. Enforces tier gate and rate limit. */
+  async requestScan(
     userId: string,
     handle: string,
     tier: number,
@@ -64,14 +64,14 @@ export class GraphSyncDispatcher {
     const stateKey = `${SYNC_STATE_PREFIX}${userId}`;
     const currentState = await this.redis.get(stateKey);
     if (currentState) {
-      const state: SyncState = JSON.parse(currentState);
+      const state: ScanState = JSON.parse(currentState);
       if (state.status === 'pending' || state.status === 'in_progress') {
         throw new ConflictException(`Graph sync already ${state.status}`);
       }
     }
 
     // Set state to pending
-    const newState: SyncState = {
+    const newState: ScanState = {
       status: 'pending',
       requested_at: new Date().toISOString(),
       completed_at: null,
@@ -85,7 +85,7 @@ export class GraphSyncDispatcher {
 
     // Publish to priority queue via RabbitmqService
     const priority = this.priorityForTier(tier, isTokenPurchase);
-    const payload: GraphSyncJobPayload = {
+    const payload: ScanJobPayload = {
       user_id: userId,
       platform: 'x_twitter',
       handle,
@@ -103,12 +103,12 @@ export class GraphSyncDispatcher {
     await this.rabbitmq.publishToExchange('', QUEUE_NAME, payload);
 
     console.log(
-      `[graph-sync-dispatcher] Queued sync for ${handle} (user: ${userId}, priority: ${priority})`,
+      `[scan-dispatcher] Queued scan for ${handle} (user: ${userId}, priority: ${priority})`,
     );
   }
 
-  /** Get current sync status for a user. */
-  async getSyncStatus(userId: string): Promise<SyncState> {
+  /** Get current scan status for a user. */
+  async getScanStatus(userId: string): Promise<ScanState> {
     const stateKey = `${SYNC_STATE_PREFIX}${userId}`;
     const raw = await this.redis.get(stateKey);
     if (!raw) {
@@ -123,16 +123,16 @@ export class GraphSyncDispatcher {
     return JSON.parse(raw);
   }
 
-  /** Update sync state (called by ingestion when results arrive or on failure). */
-  async updateSyncState(
+  /** Update scan state (called by ingestion when results arrive or on failure). */
+  async updateScanState(
     userId: string,
-    status: SyncStatus,
+    status: ScanStatus,
     accountsDiscovered?: number,
     flaggedAccounts?: number,
   ): Promise<void> {
     const stateKey = `${SYNC_STATE_PREFIX}${userId}`;
     const raw = await this.redis.get(stateKey);
-    const current: SyncState = raw
+    const current: ScanState = raw
       ? JSON.parse(raw)
       : {
           status: 'idle',

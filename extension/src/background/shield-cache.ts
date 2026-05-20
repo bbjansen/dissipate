@@ -67,7 +67,7 @@ function toCompactEntry(account: FlaggedAccount): FlaggedAccountCacheEntry {
  * The API returns lowercased screen names (handles) so the extension
  * can match directly against handles visible in the DOM.
  *
- * Dependency: GET /v1/shield/flagged-accounts must join user_graph
+ * Dependency: GET /v1/radar/threats must join user_graph
  * with accounts to return handles instead of rest_id hashes.
  */
 async function syncFromApi(): Promise<void> {
@@ -91,7 +91,7 @@ async function syncFromApi(): Promise<void> {
   }
 
   const apiBaseUrl = await configManager.getApiBaseUrl();
-  const url = `${apiBaseUrl}/v1/shield/flagged-accounts`;
+  const url = `${apiBaseUrl}/v1/radar/threats`;
 
   try {
     console.log(LOG_PREFIX, 'Syncing flagged accounts from', url);

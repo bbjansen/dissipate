@@ -35,7 +35,7 @@ export interface ShieldAlertMessage {
 }
 
 /**
- * Flagged account entry returned by GET /v1/shield/flagged-accounts.
+ * Flagged account entry returned by GET /v1/radar/threats.
  * The API returns HMAC-hashed author IDs so the extension can match
  * against its own HMAC'd observation data.
  */

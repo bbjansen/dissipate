@@ -139,7 +139,7 @@ describe('Graph Sync Integration', () => {
     await uploader.upload(result);
 
     const [url, opts] = fetchFn.mock.calls[0];
-    expect(url).toContain('/v1/shield/graph-sync/results');
+    expect(url).toContain('/v1/radar/scan/results');
     expect(opts.method).toBe('POST');
 
     const body = JSON.parse(opts.body);

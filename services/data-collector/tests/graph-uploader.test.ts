@@ -38,7 +38,7 @@ describe('GraphUploader', () => {
 
     expect(fetchFn).toHaveBeenCalledOnce();
     const [url, opts] = fetchFn.mock.calls[0];
-    expect(url).toBe('http://localhost:3000/v1/shield/graph-sync/results');
+    expect(url).toBe('http://localhost:3000/v1/radar/scan/results');
     expect(opts.method).toBe('POST');
     expect(opts.headers['Content-Type']).toBe('application/json');
     expect(opts.headers['X-API-Key']).toBe('a'.repeat(64));

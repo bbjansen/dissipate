@@ -1,7 +1,7 @@
 import { IsString, IsArray, ValidateNested, IsNumber, IsIn } from 'class-validator';
 import { Type } from 'class-transformer';
 
-export class GraphAccountItemDto {
+export class ScanAccountItemDto {
   @IsString()
   rest_id!: string;
 
@@ -21,7 +21,7 @@ export class GraphAccountItemDto {
   relationship!: 'follows' | 'followed_by';
 }
 
-export class GraphSyncResultPayloadDto {
+export class ScanResultPayloadDto {
   @IsString()
   user_id!: string;
 
@@ -33,6 +33,6 @@ export class GraphSyncResultPayloadDto {
 
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => GraphAccountItemDto)
-  accounts!: GraphAccountItemDto[];
+  @Type(() => ScanAccountItemDto)
+  accounts!: ScanAccountItemDto[];
 }
