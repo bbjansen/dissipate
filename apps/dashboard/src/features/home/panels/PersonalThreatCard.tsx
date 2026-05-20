@@ -69,7 +69,7 @@ export function PersonalThreatCard() {
               <span className="text-[10px] text-emerald-400 font-medium">Privacy-first — nothing leaves your browser</span>
             </div>
             <Link
-              href="/personal"
+              href="/extension"
               className="flex items-center justify-center gap-2 rounded-lg bg-[var(--accent-primary)] px-3 py-2 text-xs font-semibold text-white transition-all hover:opacity-90 active:scale-[0.98] w-full"
             >
               Get the Extension
