@@ -142,7 +142,7 @@ class ShieldWorker:
         # Publisher channel
         self._publish_channel = await self._connection.channel()
         self._publish_exchange = await self._publish_channel.declare_exchange(
-            PUBLISH_EXCHANGE, aio_pika.ExchangeType.FANOUT, durable=True,
+            PUBLISH_EXCHANGE, aio_pika.ExchangeType.TOPIC, durable=True,
         )
 
         self._init_components()
@@ -166,21 +166,29 @@ class ShieldWorker:
     # ── Message handling ─────────────────────────────────────────────────────
 
     async def _on_message(self, message: aio_pika.IncomingMessage) -> None:
-        async with message.process(requeue=True):
-            try:
-                alert = IncomingAlert.model_validate_json(message.body)
-            except Exception:
-                log.warning("shield.invalid_message", body=message.body[:200])
-                return
+        try:
+            alert = IncomingAlert.model_validate_json(message.body)
+        except Exception:
+            log.warning("shield.invalid_message", body=message.body[:200])
+            await message.ack()
+            return
 
-            try:
-                await self._process_alert(alert)
-            except Exception:
-                log.exception(
-                    "shield.processing_failed",
-                    alert_type=alert.alert_type,
-                    entity_id=alert.entity_id,
-                )
+        try:
+            await self._process_alert(alert)
+            await message.ack()
+        except Exception:
+            log.exception(
+                "shield.processing_failed",
+                alert_type=alert.alert_type,
+                entity_id=alert.entity_id,
+                redelivered=message.redelivered,
+            )
+            if message.redelivered:
+                # Already retried once — send to DLQ
+                await message.nack(requeue=False)
+            else:
+                # First failure — allow one requeue
+                await message.nack(requeue=True)
 
     async def _process_alert(self, alert: IncomingAlert) -> None:
         """Core processing pipeline: match → dedup → preference check → publish."""

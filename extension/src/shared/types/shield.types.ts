@@ -40,7 +40,7 @@ export interface ShieldAlertMessage {
  * against its own HMAC'd observation data.
  */
 export interface FlaggedAccount {
-  author_id_hash: string;
+  handle: string;
   severity: ShieldSeverity;
   automation_score: number;
   coordination_score: number;
@@ -63,7 +63,7 @@ export interface FlaggedAccountCacheEntry {
 
 /**
  * The full cache structure stored under `dissipate_flagged_accounts`.
- * Keys are HMAC-hashed author IDs.
+ * Keys are lowercased screen names (handles).
  */
 export type FlaggedAccountCache = Record<string, FlaggedAccountCacheEntry>;
 
@@ -92,7 +92,7 @@ export interface WsMessage {
  */
 export interface ShieldCacheQuery {
   type: 'SHIELD_CHECK_ACCOUNT';
-  payload: { author_id_hash: string };
+  payload: { handle: string };
 }
 
 export interface ShieldCacheResponse {
@@ -102,7 +102,7 @@ export interface ShieldCacheResponse {
 
 export interface ShieldCacheBulkQuery {
   type: 'SHIELD_CHECK_ACCOUNTS_BULK';
-  payload: { author_id_hashes: string[] };
+  payload: { handles: string[] };
 }
 
 export interface ShieldCacheBulkResponse {

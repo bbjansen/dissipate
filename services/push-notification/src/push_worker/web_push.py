@@ -1,6 +1,7 @@
 """Web Push delivery via the pywebpush library."""
 from __future__ import annotations
 
+import asyncio
 import json
 
 import structlog
@@ -46,7 +47,8 @@ class WebPushDelivery:
         }
 
         try:
-            webpush(
+            await asyncio.to_thread(
+                webpush,
                 subscription_info=subscription_info,
                 data=payload,
                 vapid_private_key=self._vapid_private_key,

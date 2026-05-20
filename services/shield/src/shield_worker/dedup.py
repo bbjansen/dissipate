@@ -38,10 +38,11 @@ class ShieldDedup:
         """
         key = self._build_key(user_id, alert_type, entity_id)
 
-        existing = await self._redis.get(key)
-        if existing is not None:
+        # Atomic SET NX EX — returns True if the key was set (not a duplicate),
+        # or None if the key already existed (duplicate).
+        result = await self._redis.set(key, "1", ex=self._window, nx=True)
+        if result is None:
             log.debug("dedup.suppressed", user_id=user_id, alert_type=alert_type, entity_id=entity_id)
             return True
 
-        await self._redis.setex(key, self._window, "1")
         return False

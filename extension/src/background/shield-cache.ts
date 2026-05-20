@@ -64,8 +64,11 @@ function toCompactEntry(account: FlaggedAccount): FlaggedAccountCacheEntry {
 
 /**
  * Fetch the flagged accounts list from the API and update the cache.
- * The API returns HMAC-hashed author IDs that match the extension's
- * own pseudonymized data.
+ * The API returns lowercased screen names (handles) so the extension
+ * can match directly against handles visible in the DOM.
+ *
+ * Dependency: GET /v1/shield/flagged-accounts must join user_graph
+ * with accounts to return handles instead of rest_id hashes.
  */
 async function syncFromApi(): Promise<void> {
   const configManager = new ConfigManager();
@@ -115,9 +118,10 @@ async function syncFromApi(): Promise<void> {
     const accounts = data.accounts ?? [];
 
     // Rebuild the cache from scratch (full replace, not merge)
+    // Keys are lowercased handles for direct DOM matching
     const newCache: FlaggedAccountCache = {};
     for (const account of accounts) {
-      newCache[account.author_id_hash] = toCompactEntry(account);
+      newCache[account.handle.toLowerCase()] = toCompactEntry(account);
     }
 
     memoryCache = newCache;
@@ -130,10 +134,10 @@ async function syncFromApi(): Promise<void> {
 }
 
 /**
- * Look up a single author_id_hash in the cache.
+ * Look up a single handle (lowercased) in the cache.
  */
-export function checkAccount(authorIdHash: string): ShieldCacheResponse {
-  const entry = memoryCache[authorIdHash] ?? null;
+export function checkAccount(handle: string): ShieldCacheResponse {
+  const entry = memoryCache[handle.toLowerCase()] ?? null;
   return {
     flagged: entry !== null,
     entry,
@@ -141,14 +145,15 @@ export function checkAccount(authorIdHash: string): ShieldCacheResponse {
 }
 
 /**
- * Look up multiple author_id_hashes in the cache (batch query).
+ * Look up multiple handles (lowercased) in the cache (batch query).
  */
-export function checkAccountsBulk(authorIdHashes: string[]): ShieldCacheBulkResponse {
+export function checkAccountsBulk(handles: string[]): ShieldCacheBulkResponse {
   const results: Record<string, FlaggedAccountCacheEntry> = {};
-  for (const hash of authorIdHashes) {
-    const entry = memoryCache[hash];
+  for (const handle of handles) {
+    const key = handle.toLowerCase();
+    const entry = memoryCache[key];
     if (entry) {
-      results[hash] = entry;
+      results[key] = entry;
     }
   }
   return { results };

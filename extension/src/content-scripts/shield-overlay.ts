@@ -6,8 +6,6 @@ import type {
   ShieldCacheBulkResponse,
   ShieldSeverity,
 } from '../shared/types/shield.types';
-import { importHmacKey, hmacHex } from '../shared/crypto/hmac';
-import { ConfigManager } from '../background/config.manager';
 
 const LOG_PREFIX = '[Shield Overlay]';
 const SHIELD_ATTR = 'data-dissipate-shield';
@@ -22,30 +20,6 @@ let pendingLookupTimer: ReturnType<typeof setTimeout> | null = null;
 // Maps raw handle -> { flagged, entry } or null (checked but not flagged).
 const localCheckCache = new Map<string, FlaggedAccountCacheEntry | null>();
 const LOCAL_CHECK_CACHE_MAX = 500;
-
-// HMAC key loaded once — needed to hash raw handles before sending to SW
-let hmacKey: CryptoKey | null = null;
-let hmacKeyPromise: Promise<CryptoKey | null> | null = null;
-
-async function getHmacKey(): Promise<CryptoKey | null> {
-  if (hmacKey) return hmacKey;
-  if (hmacKeyPromise) return hmacKeyPromise;
-
-  hmacKeyPromise = (async () => {
-    try {
-      const configManager = new ConfigManager();
-      const keyBytes = await configManager.getHmacKeyBytes();
-      if (!keyBytes) return null;
-      hmacKey = await importHmacKey(keyBytes);
-      return hmacKey;
-    } catch (err) {
-      console.error(LOG_PREFIX, 'Failed to load HMAC key:', err);
-      return null;
-    }
-  })();
-
-  return hmacKeyPromise;
-}
 
 /**
  * Send a message to the service worker and get the response.
@@ -68,24 +42,23 @@ function sendToSW<T>(type: string, payload: unknown): Promise<T | null> {
 
 /**
  * Check a single handle against the flagged accounts cache.
- * Hashes the handle with HMAC before querying.
+ * Uses lowercased handle for direct lookup — no HMAC needed since
+ * the cache now stores handles rather than rest_id hashes.
  */
 async function checkHandle(rawHandle: string): Promise<FlaggedAccountCacheEntry | null> {
+  const normalised = rawHandle.toLowerCase();
+
   // Check local cache first
-  if (localCheckCache.has(rawHandle)) {
-    return localCheckCache.get(rawHandle) ?? null;
+  if (localCheckCache.has(normalised)) {
+    return localCheckCache.get(normalised) ?? null;
   }
 
-  const key = await getHmacKey();
-  if (!key) return null;
-
-  const hash = await hmacHex(rawHandle.toLowerCase(), key);
-  const result = await sendToSW<ShieldCacheResponse>('SHIELD_CHECK_ACCOUNT', { author_id_hash: hash });
+  const result = await sendToSW<ShieldCacheResponse>('SHIELD_CHECK_ACCOUNT', { handle: normalised });
 
   const entry = result?.flagged ? result.entry : null;
 
   // Store in local cache
-  localCheckCache.set(rawHandle, entry);
+  localCheckCache.set(normalised, entry);
   if (localCheckCache.size > LOCAL_CHECK_CACHE_MAX) {
     const firstKey = localCheckCache.keys().next().value;
     if (firstKey !== undefined) localCheckCache.delete(firstKey);

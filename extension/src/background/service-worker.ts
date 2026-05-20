@@ -705,14 +705,14 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
     }
 
     case 'SHIELD_CHECK_ACCOUNT': {
-      const { author_id_hash } = message.payload as { author_id_hash: string };
-      const result = checkAccount(author_id_hash);
+      const { handle } = message.payload as { handle: string };
+      const result = checkAccount(handle);
       return { handled: true, data: result };
     }
 
     case 'SHIELD_CHECK_ACCOUNTS_BULK': {
-      const { author_id_hashes } = message.payload as { author_id_hashes: string[] };
-      const result = checkAccountsBulk(author_id_hashes);
+      const { handles } = message.payload as { handles: string[] };
+      const result = checkAccountsBulk(handles);
       return { handled: true, data: result };
     }
 
