@@ -124,15 +124,16 @@ export class TweetFetcher {
     const oldestId = body.meta?.oldest_id ?? tweets[tweets.length - 1]?.id;
     const nextToken: string | undefined = body.meta?.next_token;
 
-    return {
+    const result: FetchResult = {
       status: 'ok',
       tweets,
-      includes,
       authors,
-      nextToken,
       newestId,
       oldestId,
     };
+    if (includes) result.includes = includes;
+    if (nextToken) result.nextToken = nextToken;
+    return result;
   }
 
   async refreshToken(
@@ -164,7 +165,7 @@ export class TweetFetcher {
     }
 
     try {
-      const body = await response.json();
+      const body = await response.json() as { access_token: string; refresh_token: string; expires_in: number };
       return {
         access_token: body.access_token,
         refresh_token: body.refresh_token,
