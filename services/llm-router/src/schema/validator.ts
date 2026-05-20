@@ -86,20 +86,29 @@ function validateObject(
         errors.push(...nested);
       }
 
-      // Array check
+      // Array check — for object arrays, strip invalid items rather than failing
       if (prop.type === "array" && prop.items && Array.isArray(value)) {
-        if (prop.items.type === "object" && prop.items.properties) {
-          for (let i = 0; i < value.length; i++) {
-            const item = value[i];
+        if (prop.items.enum) {
+          // Enum array — strip invalid values silently
+          const validSet = new Set(prop.items.enum);
+          obj[key] = (value as string[]).filter(v => validSet.has(v));
+        } else if (prop.items.type === "object" && prop.items.properties) {
+          // Object array — strip items with invalid enum values
+          const cleaned: unknown[] = [];
+          for (const item of value) {
             if (typeof item === "object" && item !== null && !Array.isArray(item)) {
               const nested = validateObject(
                 item as Record<string, unknown>,
                 prop.items as JsonSchema["schema"],
-                `${path}${key}[${i}].`
+                `${path}${key}[].`
               );
-              errors.push(...nested);
+              if (nested.length === 0) {
+                cleaned.push(item);
+              }
+              // Skip invalid items silently — don't fail the whole response
             }
           }
+          obj[key] = cleaned;
         }
       }
     }

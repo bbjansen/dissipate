@@ -438,15 +438,16 @@ ENRICHMENT_JSON_SCHEMA: dict = {
                     "type": {
                         "type": "string",
                         "enum": [
-                            "person", "organization", "country", "region",
+                            "person", "organization", "country", "region", "location",
                             "political_bloc", "political_party", "narrative",
                             "hashtag_campaign", "crypto_asset", "url_domain",
                             "event", "ideology", "military", "media_outlet",
+                            "social_account", "nation_state", "technology", "product",
                         ],
                     },
                     "role": {
                         "type": "string",
-                        "enum": ["subject", "target", "source", "promoted", "attacked"],
+                        "enum": ["subject", "target", "source", "promoted", "attacked", "actor", "speaker", "recipient", "mentioned"],
                     },
                 },
             },
