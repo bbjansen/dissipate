@@ -33,7 +33,7 @@ from campaign_detection.layer1.co_signals import detect_co_signals
 from campaign_detection.layer1.similarity import detect_co_text_paraphrase, detect_co_hashtag_variant
 from campaign_detection.candidate import upsert_campaign_candidate
 from campaign_detection.config import load_similarity_config, SimilarityConfig
-from campaign_detection.scoring import compute_confidence
+from campaign_detection.scoring import compute_confidence, compute_ccm_delta
 from campaign_detection.state_machine import transition, CampaignState
 from campaign_detection.layer2.leiden import build_graph, run_leiden, filter_communities
 
@@ -222,12 +222,23 @@ class DetectionEngine:
         content_signals = [f for f in all_flags if f["type"] in ("co_text_paraphrase", "co_hashtag_variant", "co_tweet")]
         content_score = sum(f["confidence"] for f in content_signals) / len(content_signals) if content_signals else 0.0
 
-        # Compute confidence with content dimension
+        # Compute CCM delta for causal coordination detection
+        try:
+            ccm_delta = await compute_ccm_delta(
+                self.pool,
+                member_account_ids=list(member_ids),
+            )
+        except Exception:
+            logger.debug("CCM delta computation failed for L1, defaulting to 0.0")
+            ccm_delta = 0.0
+
+        # Compute confidence with content dimension + CCM
         result = compute_confidence(
             structural=0.0,
             temporal=layer1_score,
             content=content_score,
             behavioral=0.0,
+            ccm_delta=ccm_delta,
         )
 
         # Auto-promote to detected if confidence >= 0.5
@@ -343,12 +354,23 @@ class DetectionEngine:
                 detection_model_version=MODEL_VERSION,
             )
 
-            # Re-score with structural dimension
+            # Compute CCM delta for causal coordination detection
+            try:
+                ccm_delta = await compute_ccm_delta(
+                    self.pool,
+                    member_account_ids=cluster["platform_author_ids"],
+                )
+            except Exception:
+                logger.debug("CCM delta computation failed for cluster, defaulting to 0.0")
+                ccm_delta = 0.0
+
+            # Re-score with structural dimension + CCM
             result = compute_confidence(
                 structural=cluster["layer2_score"],
                 temporal=0.0,
                 content=0.0,
                 behavioral=0.0,
+                ccm_delta=ccm_delta,
             )
 
             async with self.pool.acquire() as conn:

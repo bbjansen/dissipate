@@ -227,3 +227,116 @@ def compute_confidence(
             )
 
     return result
+
+
+async def compute_ccm_delta(
+    pool: "asyncpg.Pool",
+    member_account_ids: list[str],
+    lookback_hours: int = 48,
+    max_pairs: int = 5,
+) -> float:
+    """Compute CCM convergence score for a campaign's member accounts.
+
+    Fetches posting-hour time series for pairs of member accounts, runs
+    CCM convergence analysis on the top most-active pairs, and returns
+    the average score as a delta for the confidence formula.
+
+    Positive = causal coupling (coordination boost).
+    Negative = organic correlation (penalty).
+    Near zero = no detectable coupling.
+
+    Parameters
+    ----------
+    pool:
+        asyncpg connection pool.
+    member_account_ids:
+        List of platform_author_id strings for the campaign members.
+    lookback_hours:
+        Hours of posting history to consider.
+    max_pairs:
+        Maximum number of account pairs to evaluate (top by activity).
+
+    Returns
+    -------
+    CCM delta value, clamped to [-0.10, 0.15].
+    """
+    try:
+        from graph_features.ccm import ccm_convergence_score
+    except ImportError:
+        log.warning("ccm_import_failed", reason="graph_features.ccm not available")
+        return 0.0
+
+    if len(member_account_ids) < 2:
+        return 0.0
+
+    # Fetch hourly posting counts per member account
+    async with pool.acquire() as conn:
+        rows = await conn.fetch("""
+            SELECT platform_author_id,
+                   EXTRACT(EPOCH FROM DATE_TRUNC('hour', observed_at))::bigint AS hour_bucket,
+                   COUNT(*) AS cnt
+            FROM cd_observations
+            WHERE platform_author_id = ANY($1::text[])
+              AND observed_at > NOW() - make_interval(hours => $2)
+              AND deleted_at IS NULL
+            GROUP BY platform_author_id, hour_bucket
+            ORDER BY platform_author_id, hour_bucket
+        """, member_account_ids, lookback_hours)
+
+    if not rows:
+        return 0.0
+
+    # Build time series per account: {author_id -> {hour_bucket -> count}}
+    series_by_author: dict[str, dict[int, int]] = defaultdict(dict)
+    for row in rows:
+        series_by_author[row["platform_author_id"]][row["hour_bucket"]] = int(row["cnt"])
+
+    # Only consider accounts with enough data points
+    active_authors = [
+        aid for aid, buckets in series_by_author.items()
+        if len(buckets) >= 15
+    ]
+    if len(active_authors) < 2:
+        return 0.0
+
+    # Sort by activity (most posts first), take top for pairing
+    active_authors.sort(key=lambda a: sum(series_by_author[a].values()), reverse=True)
+    active_authors = active_authors[:max_pairs + 1]
+
+    # Build aligned time series for each pair
+    from itertools import combinations
+
+    all_buckets = sorted(
+        set(b for aid in active_authors for b in series_by_author[aid])
+    )
+
+    if len(all_buckets) < 15:
+        return 0.0
+
+    def _make_series(author_id: str) -> list[float]:
+        return [float(series_by_author[author_id].get(b, 0)) for b in all_buckets]
+
+    pairs = list(combinations(active_authors, 2))[:max_pairs]
+    scores = []
+
+    for a, b in pairs:
+        try:
+            score = ccm_convergence_score(_make_series(a), _make_series(b))
+            scores.append(score)
+        except Exception as exc:
+            log.debug("ccm_pair_failed", account_a=a, account_b=b, error=str(exc))
+
+    if not scores:
+        return 0.0
+
+    avg_score = sum(scores) / len(scores)
+
+    # Clamp to CCM delta bounds: positive boost up to +0.15, negative penalty down to -0.10
+    clamped = max(-0.10, min(0.15, avg_score))
+
+    log.info("ccm_delta_computed",
+             pairs_evaluated=len(scores),
+             avg_convergence=round(avg_score, 4),
+             ccm_delta=round(clamped, 4))
+
+    return round(clamped, 4)
