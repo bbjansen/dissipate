@@ -26,6 +26,23 @@ import asyncpg
 import numpy as np
 
 
+class _JSONEncoder(json.JSONEncoder):
+    """Handle asyncpg UUID and other non-serializable types."""
+    def default(self, o):
+        if hasattr(o, '__str__') and 'UUID' in type(o).__name__:
+            return str(o)
+        return super().default(o)
+
+
+def _to_plain_dict(val) -> dict:
+    """Convert asyncpg JSONB result to plain Python dict."""
+    if isinstance(val, str):
+        return json.loads(val)
+    if isinstance(val, dict):
+        return json.loads(json.dumps(val, cls=_JSONEncoder))
+    return {}
+
+
 # ---------------------------------------------------------------------------
 # Config
 # ---------------------------------------------------------------------------
@@ -37,7 +54,7 @@ DATABASE_URL = os.environ.get(
 
 # Cosine similarity threshold for propagation
 # 0.85 = very similar (near-duplicate), 0.70 = topically related
-PROPAGATION_THRESHOLD = 0.78
+PROPAGATION_THRESHOLD = 0.65
 CLUSTER_MIN_SIZE = 3
 BATCH_SIZE = 100
 
@@ -85,10 +102,10 @@ async def main():
     observations: list[EmbeddedObs] = []
     for row in rows:
         obs = EmbeddedObs(
-            observation_id=row["observation_id"],
+            observation_id=str(row["observation_id"]),
             embedding=parse_pgvector(row["embedding"]),
             narrative_domain=row["narrative_domain"],
-            enrichment_raw=json.loads(row["enrichment_raw"]) if row["enrichment_raw"] else None,
+            enrichment_raw=_to_plain_dict(row["enrichment_raw"]) if row["enrichment_raw"] else None,
         )
         observations.append(obs)
 
@@ -168,7 +185,7 @@ async def main():
             for obs_id, enrichment, similarity, anchor_id in batch:
                 # Mark as propagated (not original LLM enrichment)
                 enrichment_copy = {**enrichment}
-                enrichment_copy["_propagated_from"] = anchor_id
+                enrichment_copy["_propagated_from"] = str(anchor_id)
                 enrichment_copy["_propagation_similarity"] = round(similarity, 4)
                 enrichment_copy["_model"] = f"propagated:{enrichment_copy.get('_model', 'unknown')}"
 
@@ -200,7 +217,7 @@ async def main():
                         enrichment_copy.get("threat_actor_type", "none"),
                         enrichment_copy.get("actor_sophistication", "amateur"),
                         enrichment_copy.get("content_format", "text_only"),
-                        json.dumps(enrichment_copy),
+                        json.dumps(enrichment_copy, cls=_JSONEncoder),
                         f"propagated (sim={similarity:.3f} from {anchor_id[:8]})",
                     )
                     written += 1
