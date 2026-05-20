@@ -35,7 +35,7 @@ log = structlog.get_logger()
 BATCH_SIZE = int(os.environ.get("COGNITIVE_BATCH_SIZE", "20"))
 BATCH_TIMEOUT_S = float(os.environ.get("COGNITIVE_BATCH_TIMEOUT_S", "5.0"))
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379")
-MIN_TEXT_LENGTH = 10
+MIN_TEXT_LENGTH = 5
 
 
 class CognitiveWorker:
