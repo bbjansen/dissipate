@@ -9,6 +9,7 @@ COPY services/campaign-detection/pyproject.toml /app/worker/pyproject.toml
 COPY services/campaign-detection/src /app/worker/src
 RUN pip install --no-cache-dir /app/worker
 
+COPY services/graph-features/src/graph_features /app/lib/graph_features
 COPY services/shared/dissipate_shared /app/lib/dissipate_shared
 COPY services/worker-shared /app/lib/shared
 
