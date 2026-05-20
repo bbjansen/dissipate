@@ -242,34 +242,6 @@ export function Sidebar() {
         </div>
       </div>}
 
-      {/* Personal Stats — only when authenticated */}
-      {!collapsed && isAuthenticated && user && (
-        <div className="border-t border-[var(--border-primary)] px-4 py-3">
-          <div className="flex items-center gap-2 mb-2">
-            {user.x_avatar_url ? (
-              <img src={user.x_avatar_url} alt="" className="h-4 w-4 rounded-full" />
-            ) : (
-              <div className="h-4 w-4 rounded-full bg-blue-500/20" />
-            )}
-            <span className="text-[10px] font-semibold tracking-widest text-blue-400 uppercase">@{user.x_handle}</span>
-          </div>
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] text-[var(--text-muted)]">Tier</span>
-              <span className={`text-[10px] font-mono font-semibold ${
-                user.collector_tier >= 2 ? 'text-blue-400' : user.collector_tier === 1 ? 'text-emerald-400' : 'text-[var(--text-muted)]'
-              }`}>
-                {user.collector_tier === 0 ? 'None' : `Tier ${user.collector_tier}`}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] text-[var(--text-muted)]">Tokens</span>
-              <span className="text-[10px] font-mono text-[var(--accent-primary)]">{formatCompact(user.token_balance)}</span>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Collapse toggle */}
       <button
         type="button"
