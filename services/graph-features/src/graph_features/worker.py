@@ -22,11 +22,17 @@ from shared.events import AnalysisReadyMessage
 from .edges import extract_edges
 from .metrics import compute_local_metrics
 from .queries import FETCH_OBSERVATION, UPSERT_EDGE
+from .batch_analysis import run_batch_analysis, ensure_graph_metric_columns, BATCH_INTERVAL
 
 logger = structlog.get_logger()
 
 
 class GraphFeatureWorker(BaseWorker):
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._processed_since_batch = 0
+        self._batch_columns_ensured = False
 
     @property
     def worker_name(self) -> str:
@@ -100,4 +106,17 @@ class GraphFeatureWorker(BaseWorker):
                     )
 
         log.info("edges_upserted", count=len(edges))
+
+        # Periodic batch analysis — run graph-wide metrics every N observations
+        self._processed_since_batch += 1
+        if self._processed_since_batch >= BATCH_INTERVAL:
+            self._processed_since_batch = 0
+            try:
+                if not self._batch_columns_ensured:
+                    await ensure_graph_metric_columns(pool)
+                    self._batch_columns_ensured = True
+                await run_batch_analysis(pool)
+            except Exception as exc:
+                log.warning("batch_analysis_failed", error=str(exc))
+
         return True
