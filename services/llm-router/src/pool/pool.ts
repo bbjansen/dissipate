@@ -21,36 +21,42 @@ export class ProviderPool {
     const providers = this.buildProviders();
     const { failureThreshold, probeIntervalMs } = this.config.circuitBreaker;
 
-    // Build triage slots
+    // Separate cloud vs local providers
+    const cloudProviders = providers.filter(p => !p.name.includes("ollama"));
+    const localProviders = providers.filter(p => p.name.includes("ollama"));
+
+    // Triage + full → cloud providers only (Claude/OpenAI)
     const triageModel = this.config.tiers.triage.model;
-    for (const provider of providers) {
+    for (const provider of cloudProviders) {
       this.triageSlots.push(new Slot(provider, triageModel, failureThreshold, probeIntervalMs));
     }
 
-    // Build full slots (primary model)
     const fullModel = this.config.tiers.full.model;
-    for (const provider of providers) {
+    for (const provider of cloudProviders) {
       this.fullSlots.push(new Slot(provider, fullModel, failureThreshold, probeIntervalMs));
     }
 
-    // Add fallback model slots for full tier
     const fallbackModel = this.config.tiers.full.fallbackModel;
     if (fallbackModel) {
-      for (const provider of providers) {
+      for (const provider of cloudProviders) {
         this.fullSlots.push(new Slot(provider, fallbackModel, failureThreshold, probeIntervalMs));
       }
     }
 
-    // Build detection slots (prefer Ollama for local inference)
+    // Detection → local providers (Ollama), fall back to cloud if no local available
     const detectionModel = this.config.tiers.detection.model;
-    const ollamaProviders = providers.filter(p => p.name.includes("ollama"));
-    const detectionProviderList = ollamaProviders.length > 0 ? ollamaProviders : providers;
-    for (const provider of detectionProviderList) {
+    const detectionProviders = localProviders.length > 0 ? localProviders : cloudProviders;
+    for (const provider of detectionProviders) {
       this.detectionSlots.push(new Slot(provider, detectionModel, failureThreshold, probeIntervalMs));
     }
 
     logger.info(
-      { triageSlots: this.triageSlots.length, fullSlots: this.fullSlots.length, detectionSlots: this.detectionSlots.length },
+      {
+        triageSlots: this.triageSlots.length,
+        fullSlots: this.fullSlots.length,
+        detectionSlots: this.detectionSlots.length,
+        localProviders: localProviders.length,
+      },
       "Provider pool initialized"
     );
   }
