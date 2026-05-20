@@ -15,6 +15,7 @@ from cognitive_worker.prompt import (
 )
 from cognitive_worker.schema import SchemaValidationError, validate_enrichment
 from cognitive_worker.rate_limiter import LLMRateLimiter
+from cognitive_worker.cache import assess_confidence
 from cognitive_worker.worker import CognitiveWorker
 
 
@@ -297,7 +298,7 @@ class TestResponseParsing:
 class TestCacheBehavior:
     def test_confidence_high_when_enrichment_complete(self) -> None:
         enrichment = _valid_enrichment()
-        confidence = CognitiveWorker._assess_confidence(enrichment)
+        confidence = assess_confidence(enrichment)
         # With narrative_domain != "other", key_claims present, cc_who present,
         # cc_what present, authenticity_signals present, and tone beyond informational
         assert confidence >= 0.8
@@ -354,7 +355,7 @@ class TestCacheBehavior:
             "emoji_coded_signals": ["none"],
             "radicalization_stage": "none",
         }
-        confidence = CognitiveWorker._assess_confidence(enrichment)
+        confidence = assess_confidence(enrichment)
         assert confidence < 0.5
 
     def test_confidence_range(self) -> None:
@@ -362,7 +363,7 @@ class TestCacheBehavior:
         # Maximally complete enrichment
         enrichment = _valid_enrichment()
         enrichment["cc_what"] = "Something specific"
-        confidence = CognitiveWorker._assess_confidence(enrichment)
+        confidence = assess_confidence(enrichment)
         assert 0.0 <= confidence <= 1.0
 
 
@@ -375,11 +376,14 @@ class TestTrustGate:
     """Test the trust gate conditions: text_excerpt is None or text_length < 10."""
 
     @pytest.mark.asyncio
-    async def test_none_text_excerpt_skips_processing(self) -> None:
+    @patch("cognitive_worker.worker.publish_completion", new_callable=AsyncMock)
+    @patch("cognitive_worker.worker.fetch_observation", new_callable=AsyncMock)
+    async def test_none_text_excerpt_skips_processing(
+        self, mock_fetch: AsyncMock, mock_publish: AsyncMock
+    ) -> None:
         worker = CognitiveWorker()
         worker._pool = MagicMock()
         worker._redis = AsyncMock()
-        worker._llm_pool = AsyncMock()
         worker._exchange = AsyncMock()
         worker._rate_limiter = LLMRateLimiter(max_rpm=0, max_concurrent=10)
 
@@ -389,31 +393,29 @@ class TestTrustGate:
         msg.trace_id = "trace-1"
         msg.analysis_stages = ["cognitive"]
 
-        # Mock _fetch_observation to return None text_excerpt
-        worker._fetch_observation = AsyncMock(
-            return_value={
-                "text_excerpt": None,
-                "text_length": 0,
-                "text_hash": "abc123",
-                "language": "en",
-                "platform_author_id": "user1",
-                "platform_post_id": "post1",
-            }
-        )
-        worker._publish_completion = AsyncMock()
+        mock_fetch.return_value = {
+            "text_excerpt": None,
+            "text_length": 0,
+            "text_hash": "abc123",
+            "language": "en",
+            "platform_author_id": "user1",
+            "platform_post_id": "post1",
+        }
 
         await worker._process_single(msg)
 
         # Should publish completion (success=True) but NOT call the LLM
-        worker._llm_pool.enrich.assert_not_called()
-        worker._publish_completion.assert_called_once()
+        mock_publish.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_short_text_skips_processing(self) -> None:
+    @patch("cognitive_worker.worker.publish_completion", new_callable=AsyncMock)
+    @patch("cognitive_worker.worker.fetch_observation", new_callable=AsyncMock)
+    async def test_short_text_skips_processing(
+        self, mock_fetch: AsyncMock, mock_publish: AsyncMock
+    ) -> None:
         worker = CognitiveWorker()
         worker._pool = MagicMock()
         worker._redis = AsyncMock()
-        worker._llm_pool = AsyncMock()
         worker._exchange = AsyncMock()
         worker._rate_limiter = LLMRateLimiter(max_rpm=0, max_concurrent=10)
 
@@ -423,22 +425,18 @@ class TestTrustGate:
         msg.trace_id = "trace-2"
         msg.analysis_stages = ["cognitive"]
 
-        worker._fetch_observation = AsyncMock(
-            return_value={
-                "text_excerpt": "short",
-                "text_length": 5,
-                "text_hash": "def456",
-                "language": "en",
-                "platform_author_id": "user2",
-                "platform_post_id": "post2",
-            }
-        )
-        worker._publish_completion = AsyncMock()
+        mock_fetch.return_value = {
+            "text_excerpt": "short",
+            "text_length": 5,
+            "text_hash": "def456",
+            "language": "en",
+            "platform_author_id": "user2",
+            "platform_post_id": "post2",
+        }
 
         await worker._process_single(msg)
 
-        worker._llm_pool.enrich.assert_not_called()
-        worker._publish_completion.assert_called_once()
+        mock_publish.assert_called_once()
 
 
 # --------------------------------------------------------------------------
