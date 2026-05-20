@@ -202,7 +202,9 @@ export class ObservationIngestion {
           received_at: receivedAt,
           is_first_seen: true,
           dp_epsilon: item.dp_epsilon,
-          analysis_stages: ['graph_edges', 'url_resolution', 'temporal', 'cognitive', 'ml_score'],
+          analysis_stages: tier >= 3
+            ? ['graph_edges', 'url_resolution', 'temporal', 'cognitive', 'ml_score']
+            : ['graph_edges', 'url_resolution', 'temporal', 'ml_score'],
 
           platform_post_id:    item.platform_post_id,
           platform_author_id:  item.platform_author_id,

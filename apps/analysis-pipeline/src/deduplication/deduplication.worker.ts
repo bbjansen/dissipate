@@ -96,7 +96,7 @@ export class DeduplicationWorker extends BaseWorker implements OnModuleInit, OnM
       const analysisReady = {
         observation_id:  payload.observation_id,
         platform:        payload.platform,
-        analysis_stages: ['graph_edges', 'temporal', 'cognitive', 'clip', 'stego', 'ml_score'],
+        analysis_stages: payload.analysis_stages ?? ['graph_edges', 'temporal', 'cognitive', 'clip', 'stego', 'ml_score'],
         priority:        5,
         trace_id:        null,
         // Transient text — carried in-flight for LLM enrichment, never persisted

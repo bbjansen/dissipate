@@ -38,4 +38,5 @@ export interface ObservationPayload {
   followers: number;
   following: number;
   posting_regularity: number | null;
+  analysis_stages?: string[];
 }
