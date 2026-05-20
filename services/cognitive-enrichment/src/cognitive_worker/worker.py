@@ -101,6 +101,8 @@ _ENRICHMENT_COLUMNS = [
     ("subculture_indicators", "text[]"),
     ("emoji_coded_signals", "text[]"),
     ("radicalization_stage", "text"),
+    # Raw LLM response — preserves all signal including non-enum values
+    ("enrichment_raw", "jsonb"),
 ]
 
 
@@ -530,7 +532,8 @@ class CognitiveWorker:
                     geographic_signals        = $50,
                     subculture_indicators     = $51,
                     emoji_coded_signals       = $52,
-                    radicalization_stage      = $53
+                    radicalization_stage      = $53,
+                    enrichment_raw            = $54
                 WHERE observation_id = $1
                 """,
                 observation_id,
@@ -586,6 +589,7 @@ class CognitiveWorker:
                 enrichment.get("subculture_indicators", ["none"]),
                 enrichment.get("emoji_coded_signals", ["none"]),
                 enrichment.get("radicalization_stage", "none"),
+                json.dumps(enrichment),  # enrichment_raw — full LLM response for search/ETL
             )
 
     # ------------------------------------------------------------------

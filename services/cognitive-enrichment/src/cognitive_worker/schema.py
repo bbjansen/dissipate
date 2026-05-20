@@ -41,12 +41,8 @@ for _name, _prop in ENRICHMENT_JSON_SCHEMA["properties"].items():
     else:
         _FIELD_RULES.append((_name, "string", None, 0, 0))
 
-_VALID_ENTITY_TYPES = {
-    "person", "organization", "country", "region", "political_bloc",
-    "political_party", "narrative", "hashtag_campaign", "crypto_asset",
-    "url_domain", "event", "ideology", "military", "media_outlet",
-}
-_VALID_ENTITY_ROLES = {"subject", "target", "source", "promoted", "attacked"}
+# Entity type/role are free-text — accept any string value from Claude.
+# The full raw LLM response is stored in enrichment_raw JSONB for search/ETL.
 
 
 # --------------------------------------------------------------------------
@@ -126,7 +122,7 @@ def validate_enrichment(data: dict) -> dict:
             elif not isinstance(val, str):
                 data[name] = str(val)
 
-    # Validate extracted_entities (array of objects)
+    # Validate extracted_entities (array of objects) — type/role are free-text
     entities = data.get("extracted_entities", [])
     if not isinstance(entities, list):
         data["extracted_entities"] = []
@@ -136,14 +132,10 @@ def validate_enrichment(data: dict) -> dict:
             if not isinstance(ent, dict):
                 continue
             name = ent.get("name")
-            etype = ent.get("type", "").replace("-", "_")
-            role = ent.get("role", "subject").replace("-", "_")
+            etype = ent.get("type", "unknown").replace("-", "_").replace(" ", "_").lower()
+            role = ent.get("role", "mentioned").replace("-", "_").replace(" ", "_").lower()
             if not name or not isinstance(name, str):
                 continue
-            if etype not in _VALID_ENTITY_TYPES:
-                continue
-            if role not in _VALID_ENTITY_ROLES:
-                role = "subject"
             valid.append({"name": name, "type": etype, "role": role})
         data["extracted_entities"] = valid
 
