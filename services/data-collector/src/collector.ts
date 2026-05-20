@@ -108,6 +108,7 @@ export class Collector {
 
   private handleResponse(responseJson: unknown, endpoint: GraphQLEndpoint): void {
     const tweets = parseTweetsFromResponse(responseJson, endpoint);
+    let newCount = 0;
 
     for (const tweet of tweets) {
       this.stats.tweetsCollected++;
@@ -118,6 +119,7 @@ export class Collector {
       }
 
       this.pendingTweets.push(tweet);
+      newCount++;
 
       if (
         this.threadStrategy &&
@@ -128,6 +130,17 @@ export class Collector {
           `https://x.com/i/status/${tweet.conversationId}`,
         );
       }
+    }
+
+    if (newCount > 0) {
+      console.log(`[collector] ${endpoint}: +${newCount} tweets (buffer: ${this.pendingTweets.length})`);
+    }
+
+    // Auto-flush when buffer reaches batch size
+    if (this.pendingTweets.length >= 10) {
+      this.flushPending().catch((err) => {
+        console.error('[collector] Auto-flush failed:', err);
+      });
     }
   }
 
