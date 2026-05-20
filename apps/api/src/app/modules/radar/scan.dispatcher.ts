@@ -1,10 +1,8 @@
-import { Injectable, ConflictException, ForbiddenException } from '@nestjs/common';
-import { RabbitmqService } from '../../../../../../libs/common/rabbitmq/rabbitmq.service';
+import { Injectable, ConflictException, ForbiddenException, Inject, forwardRef } from '@nestjs/common';
 import { REDIS_EPHEMERAL } from '../../../../../../libs/common/redis/redis.module';
-import { Inject } from '@nestjs/common';
 import Redis from 'ioredis';
+import type { GraphScanner } from './graph-scanner';
 
-const QUEUE_NAME = 'q.graph.sync';
 const SYNC_STATE_PREFIX = 'graph_sync:state:';
 const SYNC_RATE_LIMIT_PREFIX = 'graph_sync:rate:';
 const RATE_LIMIT_SECONDS = 86400; // 24 hours
@@ -27,14 +25,21 @@ export interface ScanState {
   flagged_accounts: number | null;
 }
 
+/**
+ * Token used for lazy injection of GraphScanner to break circular dependency.
+ * GraphScanner depends on ScanDispatcher, and ScanDispatcher triggers GraphScanner.
+ */
+export const GRAPH_SCANNER_TOKEN = Symbol('GRAPH_SCANNER');
+
 @Injectable()
 export class ScanDispatcher {
   constructor(
-    private readonly rabbitmq: RabbitmqService,
     @Inject(REDIS_EPHEMERAL) private readonly redis: Redis,
+    @Inject(forwardRef(() => GRAPH_SCANNER_TOKEN))
+    private readonly graphScanner: GraphScanner,
   ) {}
 
-  /** Map tier to RabbitMQ priority (higher number = higher priority). */
+  /** Map tier to priority (higher number = higher priority). */
   private priorityForTier(tier: number, isTokenPurchase: boolean): number {
     if (isTokenPurchase) return 3;
     if (tier >= 3) return 2;
@@ -48,7 +53,7 @@ export class ScanDispatcher {
     tier: number,
     isTokenPurchase = false,
   ): Promise<void> {
-    // Check tier gate -- tier 2+ required
+    // Check tier gate — tier 2+ required
     if (tier < 2 && !isTokenPurchase) {
       throw new ForbiddenException('Graph sync requires tier 2 or higher');
     }
@@ -83,27 +88,14 @@ export class ScanDispatcher {
     // Set rate limit
     await this.redis.set(rateLimitKey, '1', 'EX', RATE_LIMIT_SECONDS);
 
-    // Publish to priority queue via RabbitmqService
-    const priority = this.priorityForTier(tier, isTokenPurchase);
-    const payload: ScanJobPayload = {
-      user_id: userId,
-      platform: 'x_twitter',
-      handle,
-      tier,
-      priority,
-    };
-
-    // Assert and send directly to the queue (no exchange needed for direct queue publish)
-    await this.rabbitmq.assertQueue(QUEUE_NAME, {
-      durable: true,
-      arguments: { 'x-max-priority': 3 },
+    // Execute scan directly using the user's X OAuth tokens
+    // Fire-and-forget: the scan runs in the background and updates state via updateScanState()
+    this.graphScanner.scanUser(userId).catch((err) => {
+      console.error(`[scan-dispatcher] Scan failed for user ${userId}: ${err}`);
     });
 
-    // Use publishToExchange with default exchange '' and routing key = queue name
-    await this.rabbitmq.publishToExchange('', QUEUE_NAME, payload);
-
     console.log(
-      `[scan-dispatcher] Queued scan for ${handle} (user: ${userId}, priority: ${priority})`,
+      `[scan-dispatcher] Scan started for ${handle} (user: ${userId}, priority: ${this.priorityForTier(tier, isTokenPurchase)})`,
     );
   }
 
@@ -123,7 +115,7 @@ export class ScanDispatcher {
     return JSON.parse(raw);
   }
 
-  /** Update scan state (called by ingestion when results arrive or on failure). */
+  /** Update scan state (called by GraphScanner when results arrive or on failure). */
   async updateScanState(
     userId: string,
     status: ScanStatus,

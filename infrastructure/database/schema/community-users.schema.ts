@@ -45,6 +45,10 @@ export const communityUsers = pgTable('community_users', {
   tweet_last_synced_at:     timestamp('tweet_last_synced_at', { withTimezone: true }),
   tweet_sync_error:         text('tweet_sync_error'),
 
+  // Graph sync state
+  graph_last_synced_at:     timestamp('graph_last_synced_at', { withTimezone: true }),
+  graph_sync_error:         text('graph_sync_error'),
+
   // Timestamps
   created_at:            timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
   updated_at:            timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),

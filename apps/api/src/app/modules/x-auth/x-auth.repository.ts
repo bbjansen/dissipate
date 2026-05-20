@@ -157,6 +157,8 @@ export class XAuthRepository extends BaseRepository {
       tweet_backfill_complete?: boolean;
       tweet_last_synced_at?: Date;
       tweet_sync_error?: string | null;
+      graph_last_synced_at?: Date;
+      graph_sync_error?: string | null;
       x_tokens_encrypted?: string;
     },
   ): Promise<void> {

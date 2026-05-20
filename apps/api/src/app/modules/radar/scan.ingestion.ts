@@ -4,6 +4,15 @@ import { ScanDispatcher } from './scan.dispatcher';
 import type { ScanResultPayloadDto } from './dto/scan-result.dto';
 import { RabbitmqService } from '../../../../../../libs/common/rabbitmq/rabbitmq.service';
 
+/**
+ * Processes scan results received from external sources (legacy data-collector endpoint).
+ *
+ * The primary graph scan flow now runs through GraphScanner, which fetches, upserts,
+ * cross-references, and alerts all internally using user X OAuth tokens.
+ *
+ * This service is retained for backward compatibility with the POST /v1/radar/scan/results
+ * endpoint, allowing any external system to push results if needed.
+ */
 @Injectable()
 export class ScanIngestion {
   constructor(
@@ -13,7 +22,7 @@ export class ScanIngestion {
   ) {}
 
   /**
-   * Process scan results received from the data collector.
+   * Process scan results received from an external source.
    * - Updates scan state to in_progress
    * - Upserts all relationships into user_graph
    * - Cross-references against accounts table for flagged accounts
