@@ -343,6 +343,7 @@ services:
     restart: on-failure
     environment:
       CLAUDE_PROXY_URL: http://host.docker.internal:3456/v1
+      OPENAI_API_KEY: ${OPENAI_DIRECT_API_KEY:-}
       TRIAGE_MODEL: claude-haiku-4
       FULL_MODEL: claude-sonnet-4
       FULL_FALLBACK_MODEL: claude-opus-4

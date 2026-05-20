@@ -19,28 +19,53 @@ export class ProviderPool {
     const providers = this.buildProviders();
     const { failureThreshold, probeIntervalMs } = this.config.circuitBreaker;
 
-    // Build triage slots
+    // Separate providers by type for model assignment
+    const claudeProviders = providers.filter(p => p.name.includes("claude"));
+    const openaiProviders = providers.filter(p => p.name.includes("openai"));
+    const ollamaProviders = providers.filter(p => p.name.includes("ollama"));
+
+    // Triage slots: Claude first (primary), OpenAI fallback
     const triageModel = this.config.tiers.triage.model;
-    for (const provider of providers) {
+    for (const provider of claudeProviders) {
       this.triageSlots.push(new Slot(provider, triageModel, failureThreshold, probeIntervalMs));
     }
-
-    // Build full slots (primary model)
-    const fullModel = this.config.tiers.full.model;
-    for (const provider of providers) {
-      this.fullSlots.push(new Slot(provider, fullModel, failureThreshold, probeIntervalMs));
+    for (const provider of openaiProviders) {
+      this.triageSlots.push(new Slot(provider, "gpt-4o-mini", failureThreshold, probeIntervalMs));
     }
 
-    // Add fallback model slots for full tier
+    // Full slots: Claude primary + fallback, then OpenAI fallback
+    const fullModel = this.config.tiers.full.model;
     const fallbackModel = this.config.tiers.full.fallbackModel;
+    for (const provider of claudeProviders) {
+      this.fullSlots.push(new Slot(provider, fullModel, failureThreshold, probeIntervalMs));
+    }
     if (fallbackModel) {
-      for (const provider of providers) {
+      for (const provider of claudeProviders) {
         this.fullSlots.push(new Slot(provider, fallbackModel, failureThreshold, probeIntervalMs));
+      }
+    }
+    for (const provider of openaiProviders) {
+      this.fullSlots.push(new Slot(provider, "gpt-4o", failureThreshold, probeIntervalMs));
+    }
+
+    // Detection slots: Ollama (local), fallback to OpenAI
+    const detectionModel = this.config.tiers.detection?.model ?? "llama3.1:8b";
+    for (const provider of ollamaProviders) {
+      this.detectionSlots.push(new Slot(provider, detectionModel, failureThreshold, probeIntervalMs));
+    }
+    if (ollamaProviders.length === 0) {
+      for (const provider of openaiProviders) {
+        this.detectionSlots.push(new Slot(provider, "gpt-4o-mini", failureThreshold, probeIntervalMs));
       }
     }
 
     logger.info(
-      { triageSlots: this.triageSlots.length, fullSlots: this.fullSlots.length },
+      {
+        triageSlots: this.triageSlots.length,
+        fullSlots: this.fullSlots.length,
+        detectionSlots: this.detectionSlots.length,
+        providers: providers.map(p => p.name),
+      },
       "Provider pool initialized"
     );
   }
