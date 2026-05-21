@@ -62,10 +62,11 @@ class IncomingAlert(BaseModel):
     entity_type: str
     entity_id: str
     severity: str
-    title: str
-    body: str
+    title: str = ""
+    body: str = ""
     scores: dict[str, float] = Field(default_factory=dict)
     campaign: Optional[dict[str, Any]] = None
+    trace_id: Optional[str] = None
 
 
 # ── Watchlist item (loaded from radar_watchlists table) ──────────────────────

@@ -17,7 +17,7 @@ interface CompletionRequestBody {
     json_schema?: JsonSchema;
   };
   metadata?: {
-    tier?: "triage" | "full";
+    tier?: "triage" | "full" | "detection";
     observation_id?: string;
   };
 }

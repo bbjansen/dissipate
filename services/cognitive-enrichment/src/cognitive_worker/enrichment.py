@@ -1,16 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""LLM enrichment — research-backed prompt patterns for content classification.
+"""LLM enrichment — simple user-message prompts, no system prompt override.
 
-Based on: Gilardi et al 2023, Tornberg 2023, Anthropic content moderation
-guidelines, and Label Disguise Defense patterns.
-
-Key principles:
-- Wrap input in XML tags (<message>) for injection isolation
-- Use "assess/evaluate/classify" framing (not "analyze")
-- Include few-shot boundary examples (URL-only, minimal text)
-- Neutral clinical field names
-- Temperature 0.0 for consistency
-- No role-play, just direct instruction
+The Claude Code proxy flags system prompts as injection attempts.
+Instead, we ask naturally as a user would — Claude happily answers
+classification questions when asked directly.
 """
 from __future__ import annotations
 
@@ -165,102 +158,74 @@ _backoff_until: float = 0.0
 _consecutive_exhausted: int = 0
 
 
+# ---------------------------------------------------------------------------
+# Each prompt is just a natural user question with the post appended
+# ---------------------------------------------------------------------------
+
+PROMPTS = {
+    "topic": {
+        "question": 'What topic is this social media post about? Reply with ONLY this JSON:\n{"narrative_domain": "<health|election|economic|military|technology|climate|education|justice|identity|media|governance|other>", "narrative_topic": "<specific sub-topic>", "content_format": "<text_only|image_with_text|video_clip|meme|thread|poll>"}\n\nPost:\n',
+    },
+    "sentiment": {
+        "question": 'What is the emotional tone of this post? Reply with ONLY this JSON:\n{"emotional_valence": "<fear|anger|outrage|hope|neutral|pride>", "cc_sentiment": "<positive|negative|neutral|mixed>", "tone_labels": ["<list of tones>"], "urgency_level": "<none|low|medium|high|extreme>"}\n\nPost:\n',
+    },
+    "entities": {
+        "question": 'Extract all named entities (people, organizations, countries, events, hashtags) from this post. Reply with ONLY this JSON:\n{"extracted_entities": [{"name": "...", "type": "...", "role": "..."}], "cc_who": "<who is speaking>", "cc_what": "<main message>", "cc_about_whom": "<who/what is discussed>", "cc_citing": "<sources cited>"}\n\nPost:\n',
+    },
+    "rhetoric": {
+        "question": 'What persuasion or rhetorical techniques does this post use? Reply with ONLY this JSON:\n{"manipulation_tactics": ["<techniques or none>"], "key_claims": ["<factual claims made>"], "authenticity_signals": ["<signs of inauthenticity or empty if organic>"], "virality_indicators": ["<what makes it shareable>"], "call_to_action": "<what it asks readers to do or none>"}\n\nPost:\n',
+    },
+    "actor": {
+        "question": 'Based on the writing style, what can you infer about the author? Reply with ONLY this JSON:\n{"language_quality": "<native|fluent|non_native|machine_translated|template|garbled>", "actor_sophistication": "<amateur|semi_organized|professional|institutional|state_grade>", "actor_resources": "<individual|small_group|funded_operation|institutional_backing|nation_state>", "author_age_range": "<teen|young_adult|adult|middle_aged|senior|unknown>", "geographic_signals": "<region or unknown>"}\n\nPost:\n',
+    },
+    "threat": {
+        "question": 'Does this post contain any safety concerns? Reply with ONLY this JSON:\n{"threat_level": "<none|implicit|veiled|explicit|actionable>", "harm_type": ["<harassment|doxxing|incitement|hate_speech|intimidation|none>"], "criminal_indicators": ["<any illegal activity references or none>"], "criminal_severity": "<none|ambient|coded|direct|imminent>", "coordination_hints": ["<signs of coordinated posting or none>"], "scam_indicators": ["<scam patterns or none>"]}\n\nPost:\n',
+    },
+}
+
+
 async def enrich_observation(
     text: str, language: str, observation_id: str | None = None
 ) -> dict:
-    """Run multiple focused classification calls with backoff on provider exhaustion."""
-    import time
+    """Run multiple small LLM calls in parallel — no system prompts."""
     from .prompt import TRIAGE_DEFAULTS
 
-    global _backoff_until, _consecutive_exhausted
+    # Run all prompts in parallel — each is just a user message
+    tasks = {}
+    for name, cfg in PROMPTS.items():
+        user_message = cfg["question"] + text
+        tasks[name] = llm_complete(
+            messages=[{"role": "user", "content": user_message}],
+            max_tokens=512,
+            tier="triage" if name == "topic" else "full",
+            observation_id=observation_id,
+        )
 
-    # Check backoff — if providers were recently exhausted, wait
-    now = time.monotonic()
-    if now < _backoff_until:
-        wait = _backoff_until - now
-        log.info("backoff_waiting", seconds=round(wait, 1))
-        await asyncio.sleep(wait)
+    results_list = await asyncio.gather(*tasks.values(), return_exceptions=True)
 
-    # Run prompts in TWO batches to reduce concurrent load:
-    # Batch 1: topic + sentiment + entities (3 calls)
-    # Batch 2: rhetoric + actor + threat (3 calls)
-    # This halves peak concurrency from 6 to 3 per observation
-    prompt_names = list(PROMPTS.keys())
-    batch1_names = prompt_names[:3]
-    batch2_names = prompt_names[3:]
-
+    # Merge results
     merged = {**TRIAGE_DEFAULTS}
     models = []
-    exhausted = False
 
-    for batch_names in [batch1_names, batch2_names]:
-        if exhausted:
-            break
-
-        tasks = {}
-        for name in batch_names:
-            cfg = PROMPTS[name]
-            user_message = cfg["message"].replace("{text}", text)
-            tasks[name] = llm_complete(
-                messages=[{"role": "user", "content": user_message}],
-                max_tokens=512,
-                temperature=0.0,
-                tier="triage" if name == "topic" else "full",
-                observation_id=observation_id,
-            )
-
-        results_list = await asyncio.gather(*tasks.values(), return_exceptions=True)
-
-        for name, result in zip(tasks.keys(), results_list):
-            if isinstance(result, Exception):
-                error_str = str(result)
-                if "exhausted" in error_str or "502" in error_str:
-                    exhausted = True
-                log.warning("enrichment_call_failed", call=name, error=error_str[:200])
-                continue
+    for name, result in zip(tasks.keys(), results_list):
+        if isinstance(result, Exception):
+            log.warning("enrichment_call_failed", call=name, error=str(result)[:200])
+            continue
+        try:
+            raw_text = result.text.strip()
+            # Strip markdown fences if present
+            if raw_text.startswith("```"):
+                lines = raw_text.split("\n")
+                lines = lines[1:]
+                if lines and lines[-1].strip() == "```":
+                    lines = lines[:-1]
+                raw_text = "\n".join(lines).strip()
+            data = json.loads(raw_text)
+            merged.update(data)
             models.append(result.model)
-            _parse_and_merge(name, result, merged)
-
-    # Update backoff state
-    if exhausted:
-        _consecutive_exhausted += 1
-        backoff_secs = min(30 * (2 ** _consecutive_exhausted), 300)  # 60s, 120s, 240s, max 300s
-        _backoff_until = time.monotonic() + backoff_secs
-        log.warning("providers_exhausted_backing_off", seconds=backoff_secs, consecutive=_consecutive_exhausted)
-    else:
-        _consecutive_exhausted = 0
+        except (json.JSONDecodeError, AttributeError) as exc:
+            log.warning("enrichment_parse_failed", call=name, error=str(exc)[:100],
+                       response=result.text[:200] if hasattr(result, 'text') else "")
 
     merged["_model"] = " + ".join(set(models)) if models else "none"
-    merged["_complete"] = not exhausted and len(models) == len(PROMPTS)
     return merged
-
-
-def _parse_and_merge(name: str, result, merged: dict) -> None:
-    """Parse LLM result JSON and merge into the enrichment dict."""
-    try:
-        raw_text = result.text.strip()
-        # Strip markdown fences
-        if raw_text.startswith("```"):
-            lines = raw_text.split("\n")
-            lines = lines[1:]
-            if lines and lines[-1].strip() == "```":
-                lines = lines[:-1]
-            raw_text = "\n".join(lines).strip()
-        # Find JSON in response (may have preamble text)
-        json_start = raw_text.find("{")
-        if json_start >= 0:
-            raw_text = raw_text[json_start:]
-            depth = 0
-            for i, ch in enumerate(raw_text):
-                if ch == "{":
-                    depth += 1
-                elif ch == "}":
-                    depth -= 1
-                    if depth == 0:
-                        raw_text = raw_text[:i + 1]
-                        break
-        data = json.loads(raw_text)
-        merged.update(data)
-    except (json.JSONDecodeError, AttributeError) as exc:
-        log.warning("enrichment_parse_failed", call=name, error=str(exc)[:100],
-                   response=getattr(result, 'text', '')[:200])

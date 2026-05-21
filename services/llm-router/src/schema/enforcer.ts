@@ -5,7 +5,7 @@ import type { ProviderPool } from "../pool/pool.js";
 import { logger } from "../index.js";
 
 interface EnforceOptions {
-  tier: "triage" | "full";
+  tier: "triage" | "full" | "detection";
   maxTokens: number;
   temperature: number;
   maxRetries: number;
@@ -44,34 +44,31 @@ export async function enforceSchema(
 
     const fullText = result.text.trim();
 
-    // Detect model safety refusals — log the full refusal text for analysis,
-    // then fail fast instead of wasting retries
-    const lowerText = fullText.toLowerCase();
-    if (
-      !fullText.startsWith("{") &&
-      !fullText.startsWith("[") &&
-      (lowerText.startsWith("i'm") ||
-       lowerText.startsWith("i can't") ||
-       lowerText.startsWith("i cannot") ||
-       lowerText.startsWith("i won't") ||
-       lowerText.startsWith("i don't") ||
-       lowerText.startsWith("i need to") ||
-       lowerText.startsWith("sorry") ||
-       lowerText.startsWith("this content") ||
-       lowerText.includes("i can't assist") ||
-       lowerText.includes("i cannot help"))
-    ) {
+    // Strip markdown fences before validation
+    let cleanedText = fullText;
+    if (cleanedText.startsWith("```")) {
+      const lines = cleanedText.split("\n");
+      lines.shift(); // remove opening ```json
+      if (lines.length > 0 && lines[lines.length - 1].trim() === "```") {
+        lines.pop(); // remove closing ```
+      }
+      cleanedText = lines.join("\n").trim();
+    }
+
+    // Detect non-JSON responses — if it doesn't start with { or [
+    // after fence stripping, the model refused or produced prose.
+    if (!cleanedText.startsWith("{") && !cleanedText.startsWith("[")) {
       logger.error(
-        { tier: options.tier, refusal: fullText.slice(0, 500), model: result.model },
-        "Model refused to analyze content — logged for review"
+        { tier: options.tier, response: fullText.slice(0, 500), model: result.model },
+        "Model returned non-JSON response (likely refusal or prose)"
       );
       throw new SchemaEnforcementError(
-        `Model refused: ${fullText.slice(0, 200)}`,
+        `Model returned non-JSON: ${fullText.slice(0, 200)}`,
         result
       );
     }
 
-    const validation = validateResponse(fullText, schema);
+    const validation = validateResponse(cleanedText, schema);
     if (validation.data) {
       return { data: validation.data, raw: result, attempts: attempt };
     }

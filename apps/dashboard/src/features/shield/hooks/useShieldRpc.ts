@@ -34,11 +34,11 @@ function rpc<T>(method: string, params?: Record<string, unknown>): Promise<T> {
 
     window.addEventListener('message', handler);
 
-    // Timeout after 5 seconds
+    // Timeout after 10 seconds — extension service worker can take longer when waking from idle
     setTimeout(() => {
       window.removeEventListener('message', handler);
       reject(new Error(`RPC timeout: ${method}`));
-    }, 5000);
+    }, 10_000);
 
     window.postMessage({
       type: 'dissipate:rpc',

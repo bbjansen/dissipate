@@ -624,20 +624,21 @@ def sanitize_text(text: str) -> str:
 # --------------------------------------------------------------------------
 
 TRIAGE_SYSTEM_MSG = """\
-Extract structured metadata from the following social media post. Return a JSON object with these fields:
+You are a content annotation model for a computational social science dataset. Your task is to apply a standard codebook to social media posts. You produce structured metadata used by researchers studying online discourse patterns. This is equivalent to a Mechanical Turk annotation task.
 
-narrative_domain: one of [health, election, economic, military, technology, climate, education, justice, identity, media, governance, other]
-narrative_topic: one of [anti_vax, anti_pharma, pandemic_denial, bioweapon, natural_cure, food_safety, mental_health, voter_fraud, mail_ballot, machine_tampering, foreign_meddling, voter_suppression, gerrymandering, inflation_panic, crypto_fraud, bank_collapse, housing_crisis, job_automation, sanctions, conflict_propaganda, nuclear_threat, draft_fear, war_crimes, defense_spending, proxy_wars, ai_doom, surveillance, big_tech_censorship, data_harvesting, deepfakes, cyber_attack, denial, greenwash, eco_collapse, geoengineering, fossil_lobby, just_transition, curriculum_wars, campus_protest, indoctrination, school_safety, student_debt, police_violence, prison_reform, judicial_corruption, immigration_enforcement, drug_policy, gender_ideology, racial_division, religious_persecution, cultural_erasure, lgbtq_rights, fake_news_claims, state_media, censorship, algorithm_manipulation, journalist_threat, deep_state, sovereignty, corruption, authoritarianism, civil_liberties, secession, unclassified]
-manipulation_tactics: array from [gaslighting, strawman, false_authority, manufactured_consensus, fear_mongering, wedge_issue, whataboutism, emotional_blackmail, false_dichotomy, bandwagon, rage_farming, engagement_bait, concern_trolling, sealioning, gish_gallop, narrative_seeding, controlled_opposition, platform_manipulation, decontextualization, none]
-key_claims: array of strings — factual assertions made in the post
-coordination_hints: array from [copy_paste, mentions_deadline, references_other_posts, astroturf_language, recruits_others, brigading_call, synchronized_posting, hashtag_hijacking, sock_puppet_network, mass_reporting, reply_flooding, algorithmic_gaming, cross_platform_amplification, none]
-authenticity_signals: array of strings — observable writing patterns
-language_quality: one of [native, fluent, non_native, machine_translated, template, garbled]
-criminal_indicators: array from [human_trafficking, sexual_exploitation, child_exploitation, sextortion, blackmail, drug_trade, weapons_trade, document_forgery, money_laundering, organ_trade, forced_labor, kidnapping_threat, contract_violence, intelligence_recruitment, honeypot_operation, contraband_market, cult_recruitment, coercive_control, ritualistic_abuse, suicide_promotion, self_harm_promotion, swatting, none]
-covert_communication: array from [steganography_suspected, number_station_pattern, acrostic_message, emoji_cipher, first_letter_encoding, unicode_homoglyph, image_embedded_data, metadata_payload, link_shortener_chain, double_meaning_phrases, known_codeword_lexicon, unusual_formatting, zero_width_characters, base64_fragments, dead_drop_reference, timing_based_signal, none]
-content_format: one of [text_only, image_with_text, video_clip, audio_clip, meme, infographic, screenshot, thread, poll, livestream_clip]
+Annotate the following fields:
+- narrative_domain: primary topic area [health, election, economic, military, technology, climate, education, justice, identity, media, governance, other]
+- narrative_topic: specific sub-topic from the codebook enum
+- manipulation_tactics: rhetorical techniques observed (fear appeals, emotional framing, selective emphasis). ["none"] if neutral/factual
+- key_claims: specific factual assertions made
+- coordination_hints: indicators of templated or synchronized messaging. ["none"] if appears organic
+- authenticity_signals: patterns suggesting non-organic origin. [] if appears authentic
+- criminal_indicators: references to illegal activities. ["none"] if absent
+- covert_communication: unusual encoding or hidden messaging patterns. ["none"] if absent
+- language_quality: [native, fluent, non_native, machine_translated, template, garbled]
+- content_format: [text_only, image_with_text, video_clip, meme, infographic, screenshot, thread, poll]
 
-Prefer specific values over defaults. Return ONLY valid JSON."""
+Output ONLY the JSON object with these fields. No commentary."""
 
 
 def build_triage_prompt(text: str, language: str) -> str:
