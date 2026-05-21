@@ -53,3 +53,17 @@ Do not use k-anonymity, l-diversity, or t-closeness as primary pseudonymization 
 
 - k-anonymity remains useful as a supplementary floor on published aggregate statistics (minimum group size k ≥ 50 before publishing any aggregate) but is not the primary privacy mechanism. Its application as an aggregation threshold is appropriate and uncontroversial; the rejection here is specifically of k-anonymity as a pseudonymization technique for individual behavioral records.
 - The on-device processing architecture (pseudonymization and DP noise applied in the browser extension before transmission) is independently motivated by the tiered consent model: Tier 1 users who do not sync to the server still benefit from pseudonymization for their local storage. The privacy architecture does not require a separate implementation path for Tier 1 and Tier 2 users.
+
+## Implementation Status
+
+**As of 2026-05-19:**
+
+**Implemented:**
+- HMAC-SHA256 pseudonymization of account identifiers is implemented on-device in the extension's Web Worker. Keys are generated locally per installation and stored in `chrome.storage.local`. Keys are never transmitted.
+- The `dp_epsilon` field is present on all observation records and enforced as NOT NULL in the database schema. CI validates this invariant.
+- Server-side Gaussian noise is applied to text embedding vectors before storage, defeating Vec2Text reconstruction.
+
+**Not implemented:**
+- **DP noise on behavioral features is not implemented on-device.** ADR specifies Laplace noise on engagement metrics (likes, reposts, replies, views) applied in the extension before transmission. The extension passes raw engagement values with `dp_epsilon: 0.5` as metadata only — no actual Laplace noise is injected. The `dp_epsilon` field is a label, not a mechanism. The privacy guarantee for behavioral features exists in documentation but not in code.
+- **Embedding noise uses Gaussian distribution, not Laplace as specified.** The ADR specifies Laplace mechanism differential privacy. The server-side implementation applies Gaussian noise to embeddings. While both provide DP guarantees, the formal epsilon interpretation differs between mechanisms.
+- **Noise is applied server-side, not on-device.** The ADR specifies that DP noise is applied in the extension before transmission, so the server never receives unnoised data. The current implementation applies noise on the server after receiving raw embeddings. This means the server holds unnoised embedding vectors transiently during processing.

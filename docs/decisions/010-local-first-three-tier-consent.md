@@ -61,3 +61,18 @@ The data cooperative framing is explicit in user-facing communication: contribut
 - The extension prompts for tier upgrade when Tier 1 limitations are encountered in context (e.g., "No global campaign data available — sync to see active campaigns") rather than via generic marketing prompts
 - SQLite WASM + OPFS is the Tier 1 storage engine; IndexedDB serves as a fallback for browsers without OPFS support, with reduced query performance
 - The data cooperative governance model (voting rights, transparency reports, community oversight) is a product and legal layer on top of the technical tier model; its specific implementation is deferred to a separate decision
+
+## Implementation Status
+
+**As of 2026-05-19:**
+
+**Implemented:**
+- Three-tier consent model is implemented in the extension UI and popup. Users select their tier at install and can change it at any time.
+- Tier 1 local storage via wa-sqlite + OPFS is implemented and functional.
+- Tier 2 server sync with HMAC pseudonymization is implemented end-to-end.
+- Tier upgrade prompts in context (when Tier 1 limitations are encountered) are implemented.
+
+**Not implemented:**
+- **Tier 3 cryptographic thresholding (Nebula) is not implemented.** ADR-010 specifies Tier 3 as "Anonymous Contribution" where only aggregated signals leave the device via Nebula-style cryptographic thresholding — individual observations are never transmitted. The current Tier 3 implementation sends full individual observations to the server, including `text_excerpt`. This is the opposite of the ADR's privacy guarantee. The `Tier3IngestionService` exists server-side to receive these observations, but no client-side aggregation or thresholding logic exists. Tier 3 currently behaves identically to Tier 2 from a data flow perspective.
+- **Local ML (Transformers.js + ONNX Runtime Web) is completely absent.** ADR-010 specifies Transformers.js v3 for sentence-embedding similarity and ONNX Runtime Web for bot scoring as Tier 1 capabilities. Neither library is installed. No model files, no inference code, no Web Workers for ML exist in the extension. The `bot_score` field exists in the observation schema but is always null.
+- **IndexedDB fallback for browsers without OPFS** is referenced in the ADR but not implemented. The extension falls back to in-memory SQLite, not IndexedDB.

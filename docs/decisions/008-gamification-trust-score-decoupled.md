@@ -77,3 +77,21 @@ FLTrust-style validation against a curated ground truth dataset of known CIB cam
 - Trust score is surfaced to contributors as a separate metric from rank, with per-factor transparency (acceptance rate, consistency, freshness, uniqueness, cross-validation) so contributors understand what drives it and how to improve it
 - The weight coefficients (w1–w5) and the decay factor are system parameters subject to revision as the contributor population grows and adversarial patterns become observable
 - Gamification seasonal resets (leaderboards, challenges) do not affect trust score; trust score resets only via the decay term on individual contribution history
+
+## Implementation Status
+
+**As of 2026-05-19:**
+
+**Implemented:**
+- Trust score and gamification rank are computed independently. The detection pipeline uses only trust score for data weighting, not rank.
+- FLTrust cosine similarity validation against a curated ground truth dataset is implemented.
+- FLDetector 3-sigma anomaly detection on 30-day rolling history is implemented.
+- Temporal decay on trust score is implemented.
+- Quarantine logic for low-trust contributors is implemented.
+- Rank labels (Watcher through Guardian) are derived from trust score ranges.
+
+**Deviations from ADR:**
+- **`cross_validation_bonus` (w5) was removed** from the trust score formula. Its weight has been redistributed across the remaining terms. The ADR formula includes `w5 * cross_validation_bonus` but the implementation does not compute or use this term.
+- **Rank threshold values in code differ from ADR values.** The ADR specifies exact trust score ranges per rank (0.0-0.2, 0.2-0.4, etc.). The implemented thresholds have drifted from these values. The rank assignment logic functions correctly but the boundaries do not match the ADR table.
+- **Capability gating is display-only.** The ADR specifies that rank unlocks human review actions (flagging, verification queue participation, mentoring). In practice, these capabilities are shown or hidden in the UI based on rank but are not enforced server-side. A user at Watcher rank could invoke Guardian-level API endpoints directly; the API does not validate rank before allowing the action.
+- **Freshness score is never recomputed.** The `freshness_score` component is set at initial calculation but is not updated on subsequent trust score recalculations, reducing the temporal decay property's effectiveness.

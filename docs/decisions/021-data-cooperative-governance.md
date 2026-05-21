@@ -116,3 +116,18 @@ Data cooperative membership — the status of being a participant in the collect
 - The community oversight committee holds advisory power over product decisions and authoritative power over a defined set of mission-scope matters. It does not hold veto power over product features, technical architecture, pricing, or commercial strategy. This distinction is essential and must be communicated clearly and repeatedly to contributors: the committee governs how the data is used, not how the product is built or sold. Failure to communicate this distinction will produce expectation mismatch — contributors who believe the committee governs all Dissipate decisions will experience the committee's actual scope as a betrayal of the governance promise, even if the committee is operating exactly as specified in this ADR.
 - Data cooperative membership is free for all Tier 2 and Tier 3 contributors. The governance structure does not create a premium governance tier, a paying-member class, or any stratification of voting rights by subscription level. This is intentional — the data cooperative's legitimacy depends on governance rights being equally distributed across contributors, regardless of commercial relationship. It also means Dissipate cannot generate revenue from governance participation, and should not attempt to do so.
 - The minimum participation threshold for governance eligibility (three months of active contribution) excludes new contributors from voting in their first quarter. This is a deliberate anti-manipulation measure: it prevents an adversarially coordinated group from creating a large number of accounts immediately before a vote to capture the outcome. The tradeoff is that contributors who join near election time cannot participate until the following election cycle. This is an acceptable friction given the manipulation risk.
+
+## Implementation Status
+
+**As of 2026-05-19:**
+
+**The entire cooperative governance layer described in this ADR is aspirational.** None of the governance mechanisms specified here are implemented:
+
+- **No community oversight committee exists.** No election mechanism, no committee data model, no committee powers enforcement.
+- **No community voting system exists.** No vote infrastructure, no eligibility checks, no vote tallying.
+- **No mission scope document exists.** The fiduciary obligations described in this ADR are not formalized in a user-facing document.
+- **No transparency reports are generated or published.** The quarterly reporting cadence and minimum content requirements exist only in this ADR.
+- **No fiduciary obligation enforcement exists.** The prohibited uses (advertising targeting, political campaign assistance, commercial surveillance, law enforcement cooperation) are policy statements without technical or legal enforcement mechanisms.
+- **No data use agreement versioning exists** beyond the enterprise API key scope mechanism in the STIX/TAXII module (ADR-040).
+
+The data cooperative framing is used in internal documentation and design discussions. It has not been operationalized into governance infrastructure. This ADR describes the intended governance model for when the contributor base reaches sufficient scale to justify the operational overhead of elections, committees, and transparency reporting.

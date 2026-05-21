@@ -92,3 +92,20 @@ Audit records are never modified or deleted. Staff arbitration events use the sa
 - Staff arbitration decisions are immutable and create a legal record. Dissipate must ensure that staff who exercise arbitration authority are aware of the legal implications of their decisions, particularly in jurisdictions where campaign retraction or confirmation may have defamation or evidence-tampering implications. The audit trail's immutability means that a wrong staff decision cannot be quietly corrected — it must be superseded by a new staff event, and both the original decision and the correction are permanently visible in the log.
 - The `diversity_threshold` parameter is system-configurable and subject to revision as the Guardian population grows and observed panel diversity distributions become available from production data.
 - Guardians who are recused from a campaign receive no information about the campaign's content beyond the recusal notice. This is correct from a conflict-of-interest standpoint but may feel opaque to Guardians who are curious about campaigns they helped detect. UX design should explain recusal clearly so that it is understood as a feature of integrity, not a penalty.
+
+## Implementation Status
+
+**As of 2026-05-19:**
+
+**Implemented:**
+- Guardian voting and quorum mechanism is implemented. Campaign state transitions require minimum reviewer counts.
+- Audit trail records Guardian review actions as append-only events.
+- Staff arbitration path exists for escalated campaigns.
+- Basic quorum thresholds (3 for standard, 5 for high-confidence) are enforced.
+
+**Not implemented:**
+- **Conflict-of-interest recusal is not enforced.** The ADR specifies automatic recusal when a Guardian's `collector_id` matches contributing observations for a campaign, enforced at query time via a SQL JOIN. This check does not exist in the implementation. A Guardian can review a campaign to which they contributed observations.
+- **Variable quorum based on confidence is not implemented.** The ADR specifies different quorum sizes depending on the campaign's confidence score and the type of transition (confirmation vs. retraction vs. reversal). The implementation uses a fixed quorum for all transitions.
+- **Cross-partisan bridging score weighting is not implemented.** The ADR specifies that Guardian votes are weighted by bridging score and that panel diversity must exceed a configurable threshold. The implementation counts votes equally without diversity weighting.
+- **Several audit trail fields are missing.** The ADR specifies `confidence_annotation`, `bridging_score_at_review`, `recusal_status`, and `panel_diversity_score` fields in the audit schema. The implemented audit records contain a subset of these fields.
+- **Homogeneity-flagged staff review queue is not implemented.** The ADR specifies that decisions from low-diversity panels are routed to staff review rather than being automatically applied. No diversity check occurs on panel composition.

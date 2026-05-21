@@ -167,3 +167,20 @@ Distributed traces span TypeScript NestJS producers and Python ML worker consume
 - Distributed tracing across TypeScript and Python workers requires that all message-producing code propagates trace context into RabbitMQ message headers, and that all consuming code extracts it. If a new worker is added that does not implement context propagation (e.g., a new Python worker using `pika` rather than `aio-pika`), that worker's spans will appear as unlinked orphan traces rather than as part of the pipeline trace. All new workers must include OTEL instrumentation as part of the definition-of-done for the implementation.
 - The distinction between Jaeger (MVP) and Grafana Tempo (scale) is a backend configuration change, not an application change. The decision point is when trace volume exceeds Jaeger's single-node storage capacity. Both backends accept OTLP natively, so the migration is a Collector pipeline update with no service restarts required.
 - Evaluation F1 score is emitted as a metric by the evaluation framework (design spec §12) on each evaluation run. The alerting threshold (> 0.05 drop from 7-day baseline) requires a Prometheus recording rule to compute the rolling baseline and a Grafana alerting rule to compare the current value. This is a configuration item, not a code change, but it must be implemented before the evaluation framework is operational in production.
+
+## Implementation Status
+
+**As of 2026-05-19:**
+
+**Implemented:**
+- 8 Grafana dashboards are provisioned covering database, Redis, queues, workers, LLM costs, and other infrastructure metrics.
+- Prometheus scrapes 4 targets: RabbitMQ exporter, Postgres exporter, Redis exporter, and the NestJS API.
+- All Python workers use `structlog` for structured JSON logging.
+- Dashboard-as-code provisioning via Grafana JSON models in the repository.
+
+**Not implemented:**
+- **Python workers have no Prometheus metrics endpoint.** The ADR specifies that all components emit metrics through the OTEL pipeline. Python workers (campaign detection, cognitive enrichment, CLIP embeddings, graph features, temporal features, shield, radar) do not expose metrics to Prometheus. They are invisible to the monitoring stack from a metrics perspective — only their RabbitMQ queue depths are observable.
+- **No alerting rules are configured.** The ADR specifies specific alerting thresholds for both page-on-call (PagerDuty) and create-ticket severity levels. No alerting rules exist in the Prometheus or Grafana configuration. All the thresholds documented in this ADR (queue depth > 10K, DLQ > 0, error rate > 5%, etc.) are not enforced.
+- **No error tracking service is deployed.** The ADR assumes structured logging with trace correlation provides sufficient error visibility. In practice, errors in Python workers are logged to stdout but not aggregated, searched, or alerted on. No Sentry, Bugsnag, or equivalent error tracking service is configured.
+- **OTEL trace context propagation across RabbitMQ is not verified.** The ADR specifies W3C TraceContext propagation in AMQP message headers linking TypeScript producers to Python consumers. While the OTEL SDK is configured in TypeScript services, the end-to-end trace correlation across the language boundary has not been validated.
+- **Most services lack health check endpoints.** The ADR assumes readiness probes absorb OTEL initialization overhead. Many services do not expose health check endpoints for Kubernetes probes.
