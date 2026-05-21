@@ -7,6 +7,8 @@ import { initShieldWs } from './shield-ws';
 import { initShieldCache } from './shield-cache';
 import { initFilterAuditTable, getUnsentAuditEvents, pruneOldAuditEvents } from './shield-audit';
 import { initShieldScoreSync } from './shield-score-sync';
+import { initHandleResolver } from './handle-resolver';
+import { initRadarScrape, handleRadarScrapeAlarm } from './radar-scrape';
 import type { MessageEnvelope, RoutingResult, ExtensionStats } from './types';
 
 // Re-export types for consumers (popup, tests)

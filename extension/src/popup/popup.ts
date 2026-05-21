@@ -1,6 +1,6 @@
 /// <reference types="chrome"/>
 
-import type { DebugStats, ExtensionStats } from '../background/service-worker';
+import type { DebugStats, ExtensionStats } from '../background/types';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 

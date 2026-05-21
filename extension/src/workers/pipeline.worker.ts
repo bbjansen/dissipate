@@ -45,6 +45,7 @@ self.onmessage = async (event: MessageEvent) => {
         obs_count: 0,
         followers: null,
         following: null,
+        location: obs.location ?? null,
       });
       await obsRepo.upsert(obs);
     }

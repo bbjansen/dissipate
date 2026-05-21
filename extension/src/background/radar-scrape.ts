@@ -22,7 +22,7 @@ export async function handleRadarScrapeAlarm(): Promise<void> {
   }
 
   const tab = tabs[0];
-  if (!tab.id) return;
+  if (!tab || !tab.id) return;
 
   try {
     await chrome.tabs.sendMessage(tab.id, { type: 'RADAR_TRIGGER_COLLECT' });
