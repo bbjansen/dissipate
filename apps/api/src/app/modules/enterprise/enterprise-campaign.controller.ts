@@ -6,6 +6,7 @@ import { Roles } from '../../../../../../libs/common/decorators/roles.decorator'
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { StixExporterService } from './stix/stix-exporter.service';
 import { parseCursorPagination } from '../../../../../../libs/common/database/pagination.dto';
+import { EnterpriseCampaignsQueryDto } from './dto/enterprise-campaigns-query.dto';
 
 @Public()
 @ApiTags('Enterprise')
@@ -21,10 +22,10 @@ export class EnterpriseCampaignController {
 
   @Get('campaigns')
   @ApiOperation({ summary: 'List campaigns for enterprise consumers' })
-  async listCampaigns(@Query() query: Record<string, string>) {
+  async listCampaigns(@Query() query: EnterpriseCampaignsQueryDto) {
     const params: { cursor?: string; limit?: number } = {};
     if (query.cursor) params.cursor = query.cursor;
-    if (query.limit) params.limit = parseInt(query.limit, 10);
+    if (query.limit != null) params.limit = query.limit;
     return this.campaignRepository.findAll(parseCursorPagination(params));
   }
 

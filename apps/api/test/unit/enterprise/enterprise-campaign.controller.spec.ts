@@ -24,10 +24,10 @@ describe('EnterpriseCampaignController', () => {
       data: [{ campaign_id: 'c1', name: 'Test', status: 'confirmed' }],
       meta: { cursor: 'c1', has_more: false },
     });
-    const result = await controller.listCampaigns({ limit: '20' });
+    const result = await controller.listCampaigns({ limit: 20 });
     expect(result.data).toHaveLength(1);
     expect(result.data[0].campaign_id).toBe('c1');
-    expect(mockCampaignRepo.findAll).toHaveBeenCalledWith({ cursor: undefined, limit: 20 });
+    expect(mockCampaignRepo.findAll).toHaveBeenCalledWith({ limit: 20 });
   });
 
   it('getCampaignStix calls stixExporter.buildBundle and returns the bundle', async () => {

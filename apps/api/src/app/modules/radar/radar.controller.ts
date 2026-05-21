@@ -15,6 +15,8 @@ import { RadarWatchlistRepository } from './radar-watchlist.repository';
 import { RadarEventRepository } from './radar-event.repository';
 import { CreateWatchlistItemDto } from './dto/create-watchlist-item.dto';
 import { UpdateWatchlistItemDto } from './dto/update-watchlist-item.dto';
+import { RadarEventsQueryDto } from './dto/radar-events-query.dto';
+import { RadarTrendsQueryDto } from './dto/radar-trends-query.dto';
 import type { WatchlistItemResponse } from './dto/watchlist-item.dto';
 import type {
   RadarEventResponse,
@@ -73,14 +75,13 @@ export class RadarController {
   @Get('events')
   async listEvents(
     @Req() req: any,
-    @Query('limit') limit?: string,
-    @Query('cursor') cursor?: string,
+    @Query() query: RadarEventsQueryDto,
   ): Promise<CursorPaginatedResponse<RadarEventResponse>> {
     const userId = req.user.sub ?? req.user.id;
     return this.eventRepo.findRecentForUser(
       userId,
-      limit ? parseInt(limit, 10) : 50,
-      cursor,
+      query.limit ?? 50,
+      query.cursor,
     );
   }
 
@@ -95,14 +96,14 @@ export class RadarController {
   @Get('trends/:itemId')
   async getTrends(
     @Param('itemId') itemId: string,
-    @Query('hours') hours: string | undefined,
+    @Query() query: RadarTrendsQueryDto,
     @Req() req: any,
   ): Promise<RadarTrendDataPoint[]> {
     const userId = req.user.sub ?? req.user.id;
     return this.eventRepo.getTrends(
       userId,
       itemId,
-      hours ? parseInt(hours, 10) : 24,
+      query.hours ?? 24,
     );
   }
 }
