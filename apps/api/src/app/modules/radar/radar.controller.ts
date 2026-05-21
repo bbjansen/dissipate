@@ -142,7 +142,7 @@ export class RadarController {
    */
   @Get('scan/report')
   async getScanReport(
-    @Req() req: any,
+    @Req() _req: any,
   ): Promise<any[]> {
     // Scan history not yet persisted — return empty for now.
     // When scan results are ingested, we can store a history row.
