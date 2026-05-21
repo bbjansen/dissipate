@@ -1,7 +1,7 @@
 // Barrel export for all Drizzle ORM schema definitions.
 export { accounts } from './accounts.schema';
 export { campaignObservations } from './campaign-observations.schema';
-export { campaigns, campaignStateEnum, coordinationTypeEnum } from './campaigns.schema';
+export { campaigns } from './campaigns.schema';
 export { collectors } from './collectors.schema';
 export { deletionAudits } from './deletion-audits.schema';
 export { edges } from './edges.schema';

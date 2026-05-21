@@ -13,19 +13,25 @@ describe('CampaignService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    service = new CampaignService(mockDb as any);
+    service = new CampaignService(mockDb as any, {} as any, {} as any);
   });
 
   it('returns paginated campaign list', async () => {
+    const campaign = { campaign_id: 'abc', name: 'Test', status: 'confirmed', confidence: 0.9 };
     mockDb.findCampaigns.mockResolvedValue({
-      rows: [{ campaign_id: 'abc', name: 'Test', status: 'confirmed', confidence: 0.9 }],
+      items: [campaign],
       total: 1,
+      page: 1,
+      limit: 20,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPreviousPage: false,
     });
-    const result = await service.listCampaigns({ page: 1, page_size: 20 });
-    expect(result.data).toHaveLength(1);
-    expect(result.meta.total).toBe(1);
-    expect(result.meta.page).toBe(1);
-    expect(result.meta.page_size).toBe(20);
+    const result = await service.listCampaigns({ page: 1, limit: 20 } as any);
+    expect(result.items).toHaveLength(1);
+    expect(result.total).toBe(1);
+    expect(result.page).toBe(1);
+    expect(result.limit).toBe(20);
   });
 
   it('throws NotFoundException when campaign not found', async () => {

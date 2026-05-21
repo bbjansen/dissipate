@@ -118,10 +118,12 @@ export class CursorPaginatedResponse<T> {
 export function parseCursorPagination(
   params: { cursor?: string; limit?: number },
   defaults: { limit?: number; maxLimit?: number } = {},
-): { cursor: string | undefined; limit: number } {
+): { cursor?: string; limit: number } {
   const maxLimit = defaults.maxLimit ?? CURSOR_MAX_LIMIT;
   const limit = Math.min(params.limit ?? defaults.limit ?? CURSOR_DEFAULT_LIMIT, maxLimit);
-  return { cursor: params.cursor ?? undefined, limit };
+  const result: { cursor?: string; limit: number } = { limit };
+  if (params.cursor) result.cursor = params.cursor;
+  return result;
 }
 
 /**
