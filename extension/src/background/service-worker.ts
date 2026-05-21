@@ -30,6 +30,7 @@ import {
   persistMappings,
   getResolverStats,
 } from './handle-resolver';
+import { initRadarScrape, handleRadarScrapeAlarm } from './radar-scrape';
 
 // MV3 Service Workers terminate after ~30s of inactivity.
 // chrome.alarms is the only reliable keep-alive mechanism.
@@ -114,6 +115,9 @@ getStore().then((store) => {
 // Initialize score sync (Tier 2/3 enrichment)
 initShieldScoreSync(getStore);
 
+// Initialize Radar periodic timeline scrape (30-min interval)
+initRadarScrape();
+
 // Set up periodic audit event upload to server (Tier 2/3)
 chrome.alarms.get(AUDIT_SYNC_ALARM, (existing) => {
   if (!existing) {
@@ -127,6 +131,9 @@ chrome.alarms.get(AUDIT_SYNC_ALARM, (existing) => {
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === AUDIT_SYNC_ALARM) {
     syncAuditEventsToServer();
+  }
+  if (alarm.name === 'radar-scrape') {
+    handleRadarScrapeAlarm();
   }
 });
 
@@ -1311,7 +1318,7 @@ async function handleRpc(
           await configManager.setOverlayEnabled(params.overlayEnabled as boolean);
         }
         if (params.overlayMinSeverity !== undefined) {
-          await configManager.setOverlayMinSeverity(params.overlayMinSeverity as string);
+          await configManager.setOverlayMinSeverity(params.overlayMinSeverity as Severity);
         }
         if (Object.keys(updates).length > 0) {
           await new Promise<void>((resolve) => chrome.storage.local.set(updates, resolve));
