@@ -1,11 +1,12 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { eq, desc, isNull, sql } from 'drizzle-orm';
+import { eq, desc, ne, isNull, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DRIZZLE_CONNECTION } from '../../../../infrastructure/database/tokens';
 import { collectors } from '../../../../infrastructure/database/schema/collectors.schema';
 import { trustScoreHistory } from '../../../../infrastructure/database/schema/trust-score-history.schema';
 import { featureCentroids } from '../../../../infrastructure/database/schema/feature-centroids.schema';
-import type { TrustScoringRepository, CollectorState } from './trust-scoring.worker';
+import { events } from '../../../../infrastructure/database/schema/events.schema';
+import type { TrustScoringRepository, CollectorState, CrossValidationData } from './trust-scoring.worker';
 import type { FeatureVector } from './fltrust.service';
 
 @Injectable()
@@ -20,6 +21,7 @@ export class TrustScoringRepoDrizzle implements TrustScoringRepository {
         acceptance_rate:           collectors.acceptance_rate,
         consistency_score:         collectors.consistency_score,
         freshness_score:           collectors.freshness_score,
+        overlap_score:             collectors.overlap_score,
         unique_observations:       collectors.unique_observations,
         total_submissions:         collectors.total_submissions,
         last_active_at:            collectors.last_active_at,
@@ -36,9 +38,11 @@ export class TrustScoringRepoDrizzle implements TrustScoringRepository {
         consistency_score: 0.5,
         freshness_score: 0.5,
         unique_observation_ratio: 0.5,
+        cross_validation_bonus: 0.5,
         days_since_last_contribution: 0,
         consecutive_anomalies: 0,
         days_below_threshold: 0,
+        last_active_at: null,
       };
     }
 
@@ -49,8 +53,9 @@ export class TrustScoringRepoDrizzle implements TrustScoringRepository {
       ? uniqueObservations / totalSubmissions
       : 0.5;
 
-    const daysSinceLastContribution = row.last_active_at
-      ? Math.floor((Date.now() - new Date(row.last_active_at).getTime()) / 86_400_000)
+    const lastActiveAt = row.last_active_at ? new Date(row.last_active_at) : null;
+    const daysSinceLastContribution = lastActiveAt
+      ? Math.floor((Date.now() - lastActiveAt.getTime()) / 86_400_000)
       : 0;
 
     return {
@@ -58,9 +63,11 @@ export class TrustScoringRepoDrizzle implements TrustScoringRepository {
       consistency_score:         row.consistency_score ?? 0.5,
       freshness_score:           row.freshness_score ?? 0.5,
       unique_observation_ratio:  uniqueObservationRatio,
+      cross_validation_bonus:    row.overlap_score ?? 0.5,
       days_since_last_contribution: daysSinceLastContribution,
       consecutive_anomalies:     row.consecutive_anomalies ?? 0,
       days_below_threshold:      row.days_below_threshold ?? 0,
+      last_active_at:            lastActiveAt,
     };
   }
 
@@ -93,12 +100,57 @@ export class TrustScoringRepoDrizzle implements TrustScoringRepository {
     return rows.map((r) => r.trust_signal);
   }
 
+  /**
+   * Cross-validation proxy: compares the collector's average trust signals
+   * against the global mean for posts that this collector shares with others.
+   *
+   * Uses events_log to find overlapping platform_post_ids between this
+   * collector and all other collectors, then compares average trust signals
+   * from trust_score_history.
+   */
+  async getCrossValidationData(collectorId: string): Promise<CrossValidationData> {
+    // Find platform_post_ids this collector has submitted
+    const collectorPosts = this.db
+      .select({ platform_post_id: events.platform_post_id })
+      .from(events)
+      .where(eq(events.collector_id, collectorId))
+      .as('collector_posts');
+
+    // Find other collectors who submitted the same posts
+    const overlapping = await this.db
+      .select({
+        overlapCount: sql<number>`count(distinct ${events.platform_post_id})`.as('overlap_count'),
+        globalAvg: sql<number>`coalesce(avg(${trustScoreHistory.trust_signal}), 0.5)`.as('global_avg'),
+      })
+      .from(events)
+      .innerJoin(collectorPosts, eq(events.platform_post_id, collectorPosts.platform_post_id))
+      .innerJoin(trustScoreHistory, eq(events.collector_id, trustScoreHistory.collector_id))
+      .where(ne(events.collector_id, collectorId))
+      .limit(1);
+
+    const collectorAvgRows = await this.db
+      .select({
+        avg: sql<number>`coalesce(avg(${trustScoreHistory.trust_signal}), 0.5)`.as('collector_avg'),
+      })
+      .from(trustScoreHistory)
+      .where(eq(trustScoreHistory.collector_id, collectorId))
+      .limit(1);
+
+    const overlapCount = overlapping[0]?.overlapCount ?? 0;
+    const globalAvgScore = overlapping[0]?.globalAvg ?? 0.5;
+    const collectorAvgScore = collectorAvgRows[0]?.avg ?? 0.5;
+
+    return { collectorAvgScore, globalAvgScore, overlapCount };
+  }
+
   async updateCollector(update: {
     collector_id: string;
     trust_score: number;
     trust_signal: number;
     acceptance_rate: number;
     consistency_score: number;
+    freshness_score: number;
+    cross_validation_bonus: number;
     consecutive_anomalies: number;
   }): Promise<void> {
     await this.db
@@ -107,7 +159,10 @@ export class TrustScoringRepoDrizzle implements TrustScoringRepository {
         trust_score:           update.trust_score,
         acceptance_rate:       update.acceptance_rate,
         consistency_score:     update.consistency_score,
+        freshness_score:       update.freshness_score,
+        overlap_score:         update.cross_validation_bonus,
         consecutive_anomalies: update.consecutive_anomalies,
+        last_active_at:        sql`now()`,
         trust_updated_at:      sql`now()`,
         updated_at:            sql`now()`,
       })

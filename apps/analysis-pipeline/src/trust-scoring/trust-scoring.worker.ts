@@ -11,18 +11,28 @@ import { TRUST_SCORING_REPO } from './trust-scoring-repo.token';
 export interface CollectorState extends TrustComponents {
   consecutive_anomalies: number;
   days_below_threshold: number;
+  last_active_at: Date | null;
+}
+
+export interface CrossValidationData {
+  collectorAvgScore: number;
+  globalAvgScore: number;
+  overlapCount: number;
 }
 
 export interface TrustScoringRepository {
   getCollector(collectorId: string): Promise<CollectorState>;
   getCentroid(narrativeCluster: string | null): Promise<FeatureVector>;
   getHistory(collectorId: string): Promise<number[]>;
+  getCrossValidationData(collectorId: string): Promise<CrossValidationData>;
   updateCollector(update: {
     collector_id: string;
     trust_score: number;
     trust_signal: number;
     acceptance_rate: number;
     consistency_score: number;
+    freshness_score: number;
+    cross_validation_bonus: number;
     consecutive_anomalies: number;
   }): Promise<void>;
   quarantineCollector(collectorId: string, reason: string): Promise<void>;
@@ -101,12 +111,24 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
       newConsistencyScore = this.flDetector.decrementConsistencyScore(newConsistencyScore);
     }
 
+    // Recompute freshness: new observation resets to 1.0 (days_since = 0)
+    const newFreshness = this.flTrust.computeFreshness(0);
+
+    // Cross-validation bonus: compare collector's scores against global mean
+    const cvData = await this.repo.getCrossValidationData(payload.collector_id);
+    const newCrossValidationBonus = this.flTrust.computeCrossValidationBonus(
+      cvData.collectorAvgScore,
+      cvData.globalAvgScore,
+      cvData.overlapCount,
+    );
+
     // Current submission resets days_since_last_contribution to 0
     const newTrustScore = this.flTrust.computeTrustScore({
       acceptance_rate:           newAcceptanceRate,
       consistency_score:         newConsistencyScore,
-      freshness_score:           state.freshness_score,
+      freshness_score:           newFreshness,
       unique_observation_ratio:  state.unique_observation_ratio,
+      cross_validation_bonus:    newCrossValidationBonus,
       days_since_last_contribution: 0,
     });
 
@@ -116,6 +138,8 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
       trust_signal:          trustSignal,
       acceptance_rate:       newAcceptanceRate,
       consistency_score:     newConsistencyScore,
+      freshness_score:       newFreshness,
+      cross_validation_bonus: newCrossValidationBonus,
       consecutive_anomalies: newConsecutiveAnomalies,
     });
 

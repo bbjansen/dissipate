@@ -35,7 +35,28 @@ UPDATE accounts
 SET posting_regularity  = $2,
     avg_post_interval_s = $3,
     burst_score         = $4,
-    last_seen_at        = $5,
+    entropy             = $5,
+    cascade_depth_avg   = $6,
+    cascade_speed_avg   = $7,
+    last_seen_at        = $8,
     updated_at          = NOW()
 WHERE platform_author_id = $1
+"""
+
+FETCH_CASCADE_OBSERVATIONS = """
+SELECT observation_id, platform_author_id, repost_of_id,
+       platform_post_id, observed_at
+FROM observations
+WHERE platform_author_id = $1
+  AND platform = $2
+  AND deleted_at IS NULL
+ORDER BY observed_at DESC
+LIMIT $3
+"""
+
+FETCH_REPOST_ORIGINS = """
+SELECT platform_post_id, platform_author_id, observed_at
+FROM observations
+WHERE platform_post_id = ANY($1)
+  AND deleted_at IS NULL
 """
