@@ -18,6 +18,14 @@ WEIGHTS: dict[str, float] = {
 
 DETECTED_THRESHOLD = 0.5
 
+# Per-dimension solo thresholds: strong evidence in a single dimension
+# is sufficient to trigger detection, even without data from other dimensions.
+# This prevents structural-only (Layer 2) or temporal-only (Layer 1) signals
+# from being mathematically unable to cross the weighted DETECTED_THRESHOLD.
+STRUCTURAL_SOLO_THRESHOLD = 0.75
+TEMPORAL_SOLO_THRESHOLD = 0.80
+CONTENT_SOLO_THRESHOLD = 0.85
+
 # R0 confidence adjustment bounds
 R0_BOOST_MAX = 0.15    # Max boost for strongly growing cascades
 R0_PENALTY_MAX = -0.10  # Max penalty for dying cascades
@@ -193,6 +201,29 @@ def compute_confidence(
     raw = weighted_sum + ccm_delta + r0_delta
     score = max(0.0, min(1.0, raw))
 
+    # Per-dimension detection: strong evidence in a single dimension can
+    # trigger detection even when other dimensions have no data.  This
+    # handles the case where Layer 2 provides only a structural score and
+    # the weighted sum alone cannot reach DETECTED_THRESHOLD.
+    solo_trigger = (
+        structural >= STRUCTURAL_SOLO_THRESHOLD
+        or temporal >= TEMPORAL_SOLO_THRESHOLD
+        or content >= CONTENT_SOLO_THRESHOLD
+    )
+
+    if solo_trigger and score < DETECTED_THRESHOLD:
+        log.info(
+            "solo_trigger_fired",
+            structural=structural,
+            temporal=temporal,
+            content=content,
+            behavioral=behavioral,
+            weighted_sum=round(weighted_sum, 4),
+            boosted_from=round(score, 4),
+            boosted_to=round(DETECTED_THRESHOLD, 4),
+        )
+        score = DETECTED_THRESHOLD
+
     result: dict[str, Any] = {
         "confidence_score": score,
         "confidence_structural": structural,
@@ -202,6 +233,7 @@ def compute_confidence(
         "ccm_delta": ccm_delta,
         "cascade_r0": cascade_r0,
         "r0_delta": r0_delta,
+        "solo_trigger": solo_trigger,
         "triggers_detected": score >= DETECTED_THRESHOLD,
     }
 
