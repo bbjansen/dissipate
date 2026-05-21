@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from io import BytesIO
-from typing import Optional
+from typing import NamedTuple, Optional
 
 import httpx
 import structlog
@@ -15,8 +15,19 @@ _TIMEOUT = httpx.Timeout(30.0, connect=10.0)
 _MAX_RETRIES = 1
 
 
-async def download_image(url: str) -> Optional[Image.Image]:
-    """Download an image from *url*, returning a PIL Image or None on failure.
+class DownloadedImage(NamedTuple):
+    """An image together with its raw bytes (needed for JPEG DCT analysis)."""
+
+    image: Image.Image
+    raw_bytes: bytes
+    is_jpeg: bool
+
+
+async def download_image(url: str) -> Optional[DownloadedImage]:
+    """Download an image from *url*, returning image data or None on failure.
+
+    Returns a ``DownloadedImage`` containing the PIL Image, the raw response
+    bytes, and a flag indicating whether the source is JPEG.
 
     Retries once on transient errors.  Returns None on 404 or permanent
     failures so the caller can publish a failure event.
@@ -32,7 +43,17 @@ async def download_image(url: str) -> Optional[Image.Image]:
                     logger.warning("media.not_found", url=url)
                     return None
                 resp.raise_for_status()
-                return Image.open(BytesIO(resp.content)).convert("RGB")
+
+                raw = resp.content
+                pil_image = Image.open(BytesIO(raw))
+                is_jpeg = pil_image.format in ("JPEG", "MPO")
+                pil_image = pil_image.convert("RGB")
+
+                return DownloadedImage(
+                    image=pil_image,
+                    raw_bytes=raw,
+                    is_jpeg=is_jpeg,
+                )
             except (httpx.HTTPStatusError, httpx.TransportError) as exc:
                 last_error = exc
                 attempt += 1

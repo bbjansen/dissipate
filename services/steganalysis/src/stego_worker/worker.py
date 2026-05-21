@@ -2,6 +2,11 @@
 """SteganalysisWorker — detects steganographic payloads in media.
 
 Queue: q.feature.stego  |  Exchange: analysis.ready  |  Prefetch: 2
+
+Combines neural-network (EfficientNet) inference with classical
+statistical methods (chi-squared, DCT coefficient analysis, SPA).
+The final score is the maximum across all methods; metadata records
+which method(s) triggered the detection threshold.
 """
 from __future__ import annotations
 
@@ -14,6 +19,7 @@ import structlog
 
 from shared.base_worker import BaseWorker
 from shared.events import AnalysisReadyMessage
+from stego_worker.classical import run_classical_analysis
 from stego_worker.media import download_image
 from stego_worker.model import predict
 
@@ -82,21 +88,70 @@ class SteganalysisWorker(BaseWorker):
                 return False
 
             # Download media
-            image = await download_image(media_url)
-            if image is None:
+            downloaded = await download_image(media_url)
+            if downloaded is None:
                 log.warning("media.download_failed", url=media_url)
                 return False
 
-            # Run steganalysis inference
-            score = predict(image)
-            is_confirmed = score >= _CONFIRMATION_THRESHOLD
+            # --- Neural network inference ---
+            nn_score = predict(downloaded.image)
+
+            # --- Classical steganalysis methods ---
+            classical = run_classical_analysis(
+                downloaded.image,
+                jpeg_bytes=downloaded.raw_bytes if downloaded.is_jpeg else None,
+            )
+
+            # --- Combine scores: final = max across all methods ---
+            method_scores = {
+                "efficientnet": nn_score,
+                "chi_squared": classical.chi_squared.score,
+                "dct_coefficient": classical.dct.anomaly_score,
+                "sample_pair_analysis": classical.spa.score,
+            }
+            final_score = max(method_scores.values())
+            triggered_methods = [
+                name for name, s in method_scores.items()
+                if s >= _CONFIRMATION_THRESHOLD
+            ]
+
+            is_confirmed = final_score >= _CONFIRMATION_THRESHOLD
             new_flag = "confirmed_payload" if is_confirmed else "clean"
 
             log.info(
                 "stego.result",
-                score=score,
+                nn_score=nn_score,
+                chi_squared_score=classical.chi_squared.score,
+                chi_squared_p_value=classical.chi_squared.p_value,
+                dct_score=classical.dct.anomaly_score,
+                spa_score=classical.spa.score,
+                spa_embedding_rate=classical.spa.embedding_rate,
+                final_score=final_score,
+                triggered_methods=triggered_methods,
                 flag=new_flag,
             )
+
+            # Build detection metadata
+            detection_metadata = {
+                "methods": {
+                    "efficientnet": {"score": nn_score},
+                    "chi_squared": {
+                        "score": classical.chi_squared.score,
+                        "p_value": classical.chi_squared.p_value,
+                    },
+                    "dct_coefficient": {
+                        "score": classical.dct.anomaly_score,
+                        "benford_divergence": classical.dct.benford_divergence,
+                        "histogram_symmetry": classical.dct.histogram_symmetry,
+                    },
+                    "sample_pair_analysis": {
+                        "score": classical.spa.score,
+                        "embedding_rate": classical.spa.embedding_rate,
+                    },
+                },
+                "triggered_methods": triggered_methods,
+                "final_score": final_score,
+            }
 
             # Update observations table
             await conn.execute(
@@ -109,7 +164,7 @@ class SteganalysisWorker(BaseWorker):
                 WHERE observation_id = $5
                 """,
                 new_flag,
-                score,
+                final_score,
                 datetime.now(timezone.utc),
                 datetime.now(timezone.utc),
                 msg.observation_id,
@@ -120,23 +175,31 @@ class SteganalysisWorker(BaseWorker):
                 await self._ensure_stego_columns(conn)
                 self._schema_checked = True
 
+            # Determine which model to credit
+            if triggered_methods:
+                model_name = "+".join(sorted(triggered_methods))
+            else:
+                model_name = "ensemble"
+
             await conn.execute(
                 """
                 UPDATE media_fingerprints
                 SET stego_model = $1,
                     stego_confidence = $2,
-                    stego_detected_at = $3
-                WHERE observation_id = $4
+                    stego_detected_at = $3,
+                    stego_metadata = $4
+                WHERE observation_id = $5
                 """,
-                "efficientnet-b0",
-                score,
+                model_name,
+                final_score,
                 datetime.now(timezone.utc) if is_confirmed else None,
+                json.dumps(detection_metadata),
                 msg.observation_id,
             )
 
             return True
 
-    _VALID_COL_TYPES = frozenset({"text", "real", "timestamptz"})
+    _VALID_COL_TYPES = frozenset({"text", "real", "timestamptz", "jsonb"})
 
     @staticmethod
     async def _ensure_stego_columns(conn: asyncpg.Connection) -> None:
@@ -145,6 +208,7 @@ class SteganalysisWorker(BaseWorker):
             ("stego_model", "text"),
             ("stego_confidence", "real"),
             ("stego_detected_at", "timestamptz"),
+            ("stego_metadata", "jsonb"),
         ):
             if col_type not in SteganalysisWorker._VALID_COL_TYPES:
                 raise ValueError(f"Invalid column type: {col_type}")
