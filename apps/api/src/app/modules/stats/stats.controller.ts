@@ -1,7 +1,8 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { StatsRepository } from './stats.repository';
+import { LlmStatsQueryDto } from './dto/llm-stats-query.dto';
 
 @Public()
 @ApiTags('Stats')
@@ -64,22 +65,22 @@ export class StatsController {
   // ---------------------------------------------------------------------------
 
   @Get('llm/summary')
-  getLlmSummary(@Query('period') period = '24h') {
-    return this.repo.getLlmSummary(period);
+  getLlmSummary(@Query() query: LlmStatsQueryDto) {
+    return this.repo.getLlmSummary(query.period ?? '24h');
   }
 
   @Get('llm/timeseries')
-  getLlmTimeseries(@Query('period') period = '24h') {
-    return this.repo.getLlmTimeseries(period);
+  getLlmTimeseries(@Query() query: LlmStatsQueryDto) {
+    return this.repo.getLlmTimeseries(query.period ?? '24h');
   }
 
   @Get('llm/by-model')
-  getLlmByModel(@Query('period') period = '24h') {
-    return this.repo.getLlmByModel(period);
+  getLlmByModel(@Query() query: LlmStatsQueryDto) {
+    return this.repo.getLlmByModel(query.period ?? '24h');
   }
 
   @Get('llm/by-tier')
-  getLlmByTier(@Query('period') period = '24h') {
-    return this.repo.getLlmByTier(period);
+  getLlmByTier(@Query() query: LlmStatsQueryDto) {
+    return this.repo.getLlmByTier(query.period ?? '24h');
   }
 }

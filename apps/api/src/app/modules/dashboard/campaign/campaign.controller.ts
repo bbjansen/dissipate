@@ -1,6 +1,6 @@
 // apps/api/src/app/modules/dashboard/campaign/campaign.controller.ts
 import { Body, Controller, Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Post, Query, Request } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
 import { Roles } from '../../../../../../../libs/common/decorators/roles.decorator';
 import { CampaignService } from './campaign.service';

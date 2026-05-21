@@ -11,11 +11,11 @@ import {
   Query,
   Request,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { CommunityAuth } from '../../../../../../libs/common/decorators/community-auth.decorator';
 import { PaginatedQuery } from '../../../../../../libs/common/database/pagination.dto';
-import { ReportsRepository, CreateScheduleData, UpdateScheduleData, SaveGeneratedReportData } from './reports.repository';
+import { ReportsRepository, CreateScheduleData, UpdateScheduleData } from './reports.repository';
 
 @ApiTags('Reports')
 @Controller({ path: 'reports', version: '1' })

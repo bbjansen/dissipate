@@ -12,7 +12,7 @@ import json
 
 import structlog
 
-from .llm_client import complete as llm_complete, LLMError
+from .llm_client import LLMResult, complete as llm_complete, LLMError
 
 log = structlog.get_logger()
 
@@ -89,15 +89,18 @@ async def enrich_observation(
     models = []
 
     for name, result in zip(tasks.keys(), results_list):
-        if isinstance(result, Exception):
+        if isinstance(result, BaseException):
             log.warning("enrichment_call_failed", call=name, error=str(result)[:200])
             continue
+
+        # result is now narrowed to LLMResult (exceptions handled above)
+        llm_result = result  # type: LLMResult  # explicit binding for clarity
         log.info("llm_tokens", call=name,
-                 input_tokens=result.input_tokens,
-                 output_tokens=result.output_tokens,
-                 model=result.model)
+                 input_tokens=llm_result.input_tokens,
+                 output_tokens=llm_result.output_tokens,
+                 model=llm_result.model)
         try:
-            raw_text = result.text.strip()
+            raw_text = llm_result.text.strip()
             # Strip markdown fences if present
             if raw_text.startswith("```"):
                 lines = raw_text.split("\n")
@@ -107,10 +110,10 @@ async def enrich_observation(
                 raw_text = "\n".join(lines).strip()
             data = json.loads(raw_text)
             merged.update(data)
-            models.append(result.model)
+            models.append(llm_result.model)
         except (json.JSONDecodeError, AttributeError) as exc:
             log.warning("enrichment_parse_failed", call=name, error=str(exc)[:100],
-                       response=result.text[:200] if hasattr(result, 'text') else "")
+                       response=llm_result.text[:200] if hasattr(llm_result, 'text') else "")
 
     # Detect over-reliance on defaults — if too many fields still hold
     # TRIAGE_DEFAULTS values after merging LLM responses, the enrichment

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { sql, eq, desc, lt } from 'drizzle-orm';
+import { eq, desc, lt } from 'drizzle-orm';
 import { BaseRepository } from '../../../../../../../libs/common/database/base.repository';
 import { campaignAnalysis } from '../../../../../../../infrastructure/database/schema/campaign-analysis.schema';
 

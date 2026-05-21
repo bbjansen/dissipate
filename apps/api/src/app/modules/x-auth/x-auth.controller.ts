@@ -10,7 +10,7 @@ import {
   Response,
   UnauthorizedException,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { Roles } from '../../../../../../libs/common/decorators/roles.decorator';
 import { AuditService } from '../audit/audit.service';

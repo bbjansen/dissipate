@@ -2,7 +2,7 @@ import {
   Controller, Get, Post, Param, Query, Request,
   NotFoundException, ParseIntPipe, DefaultValuePipe, UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { AlertsRepository } from './alerts.repository';
 import { Roles } from '../auth/decorators/roles.decorator';

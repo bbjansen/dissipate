@@ -3,15 +3,16 @@ import {
   Post,
   Get,
   Body,
+  Query,
   Req,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { RequiredTier } from '../../../../../../libs/common/decorators/required-tier.decorator';
 import { GraphRepository } from '../radar/graph.repository';
 import { ShieldAuditRepository } from './shield-audit.repository';
-import { BatchShieldAuditDto } from './dto/shield-audit.dto';
+import { BatchShieldAuditDto, AccountScoreQueryDto } from './dto/shield-audit.dto';
 import type { AccountScoreItem } from './dto/shield-audit.dto';
 import type { CursorPaginatedResponse } from '../../../../../../libs/common/database/pagination.dto';
 import { InteractionReportDto } from './dto/interaction-report.dto';
@@ -55,10 +56,10 @@ export class ShieldController {
   @Get('account-scores')
   @RequiredTier('hunter')
   async getAccountScores(
-    @Req() req: any,
+    @Query() query: AccountScoreQueryDto,
   ): Promise<CursorPaginatedResponse<AccountScoreItem>> {
-    const since = (req.query.since as string) ?? new Date(0).toISOString();
-    const cursor = (req.query.cursor as string) ?? null;
+    const since = query.since ?? new Date(0).toISOString();
+    const cursor = query.cursor ?? null;
     return this.auditRepo.getScoresSince(since, cursor);
   }
 

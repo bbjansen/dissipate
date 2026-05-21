@@ -1,12 +1,10 @@
 import {
   Controller, Get, Param, Query, NotFoundException,
-  ParseIntPipe, DefaultValuePipe, UseGuards,
+  ParseIntPipe, DefaultValuePipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { AccountsRepository } from './accounts.repository';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { RoleGuard } from '../auth/guards/role.guard';
 
 @Public()
 @ApiTags('Accounts')

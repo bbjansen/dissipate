@@ -1,6 +1,6 @@
 // apps/api/src/app/modules/auth/auth.controller.ts
 import { Body, Controller, Get, HttpCode, Post, Request } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { AuthService } from './auth.service';
 import { AuthAccountRepository } from './auth-account.repository';
