@@ -8,9 +8,10 @@
 import { initFilterRules, evaluateRules, evaluateRulesDetailed } from './feed-filter';
 import type { ObservationFields } from './feed-filter';
 import type { RawObservation } from '../shared/types/observation.types';
-import { hideTweetByPostId, flagTweetByPostId, clearAllFilterDecorations } from './dom-filter';
+import { hideTweetByPostId, flagTweetByPostId, clearAllFilterDecorations, findTweetArticle } from './dom-filter';
 import { initShieldOverlay } from './shield-overlay';
 import { initInteractionReporter } from './interaction-reporter';
+import { FeedOverlayUI } from './ui/feed-overlay';
 import { sha256Hex } from '../shared/crypto/hmac';
 
 /**
@@ -130,6 +131,12 @@ function updateStatus(status: 'ok' | 'sending' | 'error', detail?: string): void
 
 initFilterRules();
 
+// ── Bot score overlay ────────────────────────────────────────────────────
+// FeedOverlayUI renders bot-score badges on individual tweet articles.
+// The bot score is sourced from the server's ML ensemble (automation_score)
+// which is synced into the local accounts table by shield-score-sync.ts.
+const feedOverlay = new FeedOverlayUI();
+
 // Re-evaluate visible tweets when filter rules change (clears stale decorations).
 chrome.storage.onChanged.addListener((changes) => {
   if (changes['dissipate_filter_rules']) {
@@ -137,10 +144,23 @@ chrome.storage.onChanged.addListener((changes) => {
     // Re-apply filters to any previously seen observations still in the DOM.
     // We keep a small window of recent post IDs → fields for re-evaluation.
     for (const [postId, fields] of recentObservations) {
-      evaluateRules(fields).then((action) => {
-        if (action === 'hide') hideTweetByPostId(postId);
-        else if (action === 'flag') flagTweetByPostId(postId);
-      }).catch(console.debug);
+      const action = evaluateRules(fields);
+      if (action === 'hide') {
+        hideTweetByPostId(postId);
+      } else if (action === 'flag') {
+        flagTweetByPostId(postId);
+      }
+      // Re-render bot score badge (hidden tweets skip rendering)
+      if (action !== 'hide' && fields.botScore != null && fields.botScore >= 0.4) {
+        const article = findTweetArticle(postId);
+        if (article) {
+          feedOverlay.render(article, {
+            botScore: fields.botScore,
+            coordinationAlert: null,
+            showTierUpgradePrompt: false,
+          });
+        }
+      }
     }
   }
 });
@@ -217,6 +237,10 @@ async function applyFilters(batch: RawObservation[]): Promise<void> {
     matchedValue: string;
   }> = [];
 
+  // Collect bot scores for overlay rendering (separate from filter actions).
+  // Scores below 0.4 are hidden by FeedOverlayUI so we skip them here too.
+  const botScorePending: Array<{ postId: string; botScore: number; coordinationScore: number | null }> = [];
+
   for (const obs of batch) {
     const fields = await extractFields(obs);
     trackObservation(obs.platform_post_id, fields);
@@ -231,35 +255,60 @@ async function applyFilters(batch: RawObservation[]): Promise<void> {
         matchedValue: result.matchedValue,
       });
     }
-  }
 
-  if (pending.length === 0) return;
+    // Queue bot score badge if score is significant (>= 0.4 threshold).
+    // Hidden tweets don't need badges -- they're not visible.
+    if (fields.botScore != null && fields.botScore >= 0.4 && result.action !== 'hide') {
+      botScorePending.push({
+        postId: obs.platform_post_id,
+        botScore: fields.botScore,
+        coordinationScore: fields.coordinationScore,
+      });
+    }
+  }
 
   // Apply DOM changes with retry delays (tweet DOM may not be rendered yet).
   // Track which postIds have already been applied to avoid redundant DOM mutations.
-  const applied = new Set<string>();
+  const appliedFilters = new Set<string>();
+  const appliedBadges = new Set<string>();
   const delays = [100, 400, 1200];
   for (const delay of delays) {
     setTimeout(() => {
+      // Apply filter hide/flag actions
       for (const { postId, action } of pending) {
-        if (applied.has(postId)) continue;
+        if (appliedFilters.has(postId)) continue;
         const ok =
           action === 'hide' ? hideTweetByPostId(postId) : flagTweetByPostId(postId);
-        if (ok) applied.add(postId);
+        if (ok) appliedFilters.add(postId);
+      }
+
+      // Render bot score badges on tweet articles
+      for (const { postId, botScore } of botScorePending) {
+        if (appliedBadges.has(postId)) continue;
+        const article = findTweetArticle(postId);
+        if (!article) continue;
+        feedOverlay.render(article, {
+          botScore,
+          coordinationAlert: null,
+          showTierUpgradePrompt: false,
+        });
+        appliedBadges.add(postId);
       }
     }, delay);
   }
 
   // Log audit events (fire-and-forget to service worker)
-  sendToSW('SHIELD_AUDIT_LOG', {
-    events: pending.map((p) => ({
-      post_id: p.postId,
-      rule_id: p.ruleId,
-      rule_type: p.ruleType,
-      action: p.action,
-      matched_value: p.matchedValue,
-    })),
-  }).catch(console.debug);
+  if (pending.length > 0) {
+    sendToSW('SHIELD_AUDIT_LOG', {
+      events: pending.map((p) => ({
+        post_id: p.postId,
+        rule_id: p.ruleId,
+        rule_type: p.ruleType,
+        action: p.action,
+        matched_value: p.matchedValue,
+      })),
+    }).catch(console.debug);
+  }
 }
 
 // ── Isolated-world message bridge ─────────────────────────────────────────

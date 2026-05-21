@@ -90,7 +90,10 @@ export const TIER_CONFIG: Record<ScoreTier, { label: string; cls: string }> = {
   guardian: { label: 'Guardian', cls: 'bg-purple-700 text-purple-200' },
 }
 
-export const PLATFORMS = ['x_twitter', 'reddit', 'facebook', 'instagram', 'telegram', 'youtube']
+export const PLATFORMS = [
+  'x_twitter', 'reddit', 'facebook', 'instagram', 'telegram',
+  'youtube', 'tiktok', 'bluesky', 'mastodon', 'threads',
+]
 
 export type ThreatLevel = 'low' | 'moderate' | 'elevated' | 'critical'
 
@@ -116,6 +119,10 @@ export const PLATFORM_BADGES: Record<string, { bg: string; text: string; dot: st
   instagram: { bg: 'bg-pink-900/60',    text: 'text-pink-300',   dot: 'bg-pink-400' },
   telegram:  { bg: 'bg-cyan-900/60',    text: 'text-cyan-300',   dot: 'bg-cyan-400' },
   youtube:   { bg: 'bg-red-900/60',     text: 'text-red-300',    dot: 'bg-red-400' },
+  tiktok:    { bg: 'bg-fuchsia-900/60', text: 'text-fuchsia-300', dot: 'bg-fuchsia-400' },
+  bluesky:   { bg: 'bg-blue-900/60',    text: 'text-blue-300',   dot: 'bg-blue-400' },
+  mastodon:  { bg: 'bg-indigo-900/60',  text: 'text-indigo-300', dot: 'bg-indigo-400' },
+  threads:   { bg: 'bg-gray-800/60',    text: 'text-gray-300',   dot: 'bg-gray-400' },
 }
 
 export function truncateHash(hash: string | null | undefined): string {

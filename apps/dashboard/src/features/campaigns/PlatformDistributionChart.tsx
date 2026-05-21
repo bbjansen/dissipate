@@ -4,13 +4,17 @@ import { useState, useCallback } from 'react'
 import { PieChart, Pie, Cell, ResponsiveContainer, Sector } from 'recharts'
 
 const PLATFORM_COLORS: Record<string, string> = {
+  x_twitter: '#38bdf8',
   twitter: '#38bdf8',
-  reddit: '#fb923c',
   facebook: '#3b82f6',
   instagram: '#f472b6',
-  telegram: '#60a5fa',
   youtube: '#ef4444',
-  tiktok: '#d1d5db',
+  tiktok: '#d946ef',
+  reddit: '#fb923c',
+  telegram: '#22d3ee',
+  bluesky: '#0085ff',
+  mastodon: '#818cf8',
+  threads: '#9ca3af',
 }
 
 const DEFAULT_COLOR = '#6b7280'

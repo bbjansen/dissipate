@@ -34,8 +34,21 @@ function sliderThumbColor(value: number): string {
   return 'accent-emerald-500'
 }
 
+const PLATFORM_LABELS: Record<string, string> = {
+  x_twitter: 'X (Twitter)',
+  facebook:  'Facebook',
+  instagram: 'Instagram',
+  youtube:   'YouTube',
+  tiktok:    'TikTok',
+  reddit:    'Reddit',
+  telegram:  'Telegram',
+  mastodon:  'Mastodon',
+  bluesky:   'Bluesky',
+  threads:   'Threads',
+}
+
 function formatPlatformLabel(p: string): string {
-  return p.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  return PLATFORM_LABELS[p] ?? p.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
 export function AccountFilters({

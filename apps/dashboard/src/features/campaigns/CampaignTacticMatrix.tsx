@@ -25,28 +25,28 @@ const COORD_LABELS: Record<string, string> = {
 }
 
 const PLATFORMS = [
-  'twitter',
+  'x_twitter',
   'telegram',
   'reddit',
   'facebook',
   'instagram',
   'youtube',
   'tiktok',
-  'linkedin',
-  'vk',
+  'bluesky',
+  'mastodon',
   'threads',
 ] as const
 
 const PLATFORM_LABELS: Record<string, string> = {
-  twitter: 'X / Twitter',
+  x_twitter: 'X (Twitter)',
   telegram: 'Telegram',
   reddit: 'Reddit',
   facebook: 'Facebook',
   instagram: 'Instagram',
   youtube: 'YouTube',
   tiktok: 'TikTok',
-  linkedin: 'LinkedIn',
-  vk: 'VK',
+  bluesky: 'Bluesky',
+  mastodon: 'Mastodon',
   threads: 'Threads',
 }
 
