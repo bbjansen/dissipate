@@ -8,6 +8,7 @@ import { outbox } from '../../../../../../../infrastructure/database/schema/outb
 
 const MAX_ATTEMPTS = 5;
 const BATCH_SIZE = 50;
+const PRUNE_RETENTION_HOURS = 72;
 
 @Injectable()
 export class OutboxPublisherJob {
@@ -48,5 +49,19 @@ export class OutboxPublisherJob {
         }
       }
     } while (rows.length === BATCH_SIZE);
+  }
+
+  @Cron('0 */15 * * * *')
+  async prune(): Promise<void> {
+    const result = await this.db
+      .delete(outbox)
+      .where(
+        sql`${outbox.published_at} IS NOT NULL AND ${outbox.published_at} < now() - interval '${sql.raw(String(PRUNE_RETENTION_HOURS))} hours'`,
+      );
+
+    const count = (result as unknown as { rowCount: number }).rowCount ?? 0;
+    if (count > 0) {
+      this.logger.log(`Pruned ${count} published outbox entries older than ${PRUNE_RETENTION_HOURS}h`);
+    }
   }
 }

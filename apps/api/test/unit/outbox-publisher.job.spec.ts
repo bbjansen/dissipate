@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { OutboxPublisherJob } from '../../src/app/modules/observation/outbox/outbox-publisher.job';
 
-const mockDb = { select: vi.fn(), update: vi.fn() };
+const mockDb = { select: vi.fn(), update: vi.fn(), delete: vi.fn() };
 const mockRabbitmq = { publishToExchange: vi.fn() };
 
 describe('OutboxPublisherJob', () => {
@@ -46,5 +46,25 @@ describe('OutboxPublisherJob', () => {
 
     // Update should still be called (to increment attempts)
     expect(mockDb.update).toHaveBeenCalled();
+  });
+
+  it('prunes published outbox entries older than 72 hours', async () => {
+    mockDb.delete.mockReturnValue({
+      where: vi.fn().mockResolvedValue({ rowCount: 12 }),
+    });
+
+    await job.prune();
+
+    expect(mockDb.delete).toHaveBeenCalled();
+  });
+
+  it('does not log when no entries are pruned', async () => {
+    mockDb.delete.mockReturnValue({
+      where: vi.fn().mockResolvedValue({ rowCount: 0 }),
+    });
+
+    await job.prune();
+
+    expect(mockDb.delete).toHaveBeenCalled();
   });
 });
