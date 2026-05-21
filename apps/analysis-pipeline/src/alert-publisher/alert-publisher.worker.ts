@@ -50,7 +50,7 @@ export class AlertPublisherWorker extends BaseWorker implements OnModuleInit, On
         this.channel!.ack(msg);
       } catch (err) {
         this.logger.error(`AlertPublisherWorker error: ${(err as Error).message}`);
-        this.channel!.nack(msg, false, false);
+        this.channel!.nack(msg, false, !msg.fields.redelivered);
       }
     });
     this.logger.log('AlertPublisherWorker consuming from ' + this.queueName);

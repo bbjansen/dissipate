@@ -115,12 +115,6 @@ export class DeduplicationWorker extends BaseWorker implements OnModuleInit, OnM
         routing_key: `${payload.platform}.${payload.tier}`,
         payload:     analysisReady,
       });
-
-      await this.rabbitmq.publishToExchange(
-        EXCHANGE_NAMES.ANALYSIS_READY,
-        `${payload.platform}.${payload.tier}`,
-        analysisReady,
-      );
     }
   }
 }

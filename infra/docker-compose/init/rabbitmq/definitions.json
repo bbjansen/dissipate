@@ -20,6 +20,14 @@
       "arguments": {}
     },
     {
+      "name": "analysis.ready",
+      "vhost": "dissipate",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
       "name": "dlx",
       "vhost": "dissipate",
       "type": "direct",
@@ -118,6 +126,24 @@
       "arguments": {}
     },
     {
+      "name": "q.feature.temporal",
+      "vhost": "dissipate",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "dlx",
+        "x-dead-letter-routing-key": "q.feature.temporal.dlq",
+        "x-message-ttl": 7200000
+      }
+    },
+    {
+      "name": "q.feature.temporal.dlq",
+      "vhost": "dissipate",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
       "name": "q.feature.cognitive",
       "vhost": "dissipate",
       "durable": true,
@@ -189,25 +215,7 @@
       "auto_delete": false,
       "arguments": {}
     },
-    {
-      "name": "q.consolidate",
-      "vhost": "dissipate",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {
-        "x-dead-letter-exchange": "dlx",
-        "x-dead-letter-routing-key": "q.consolidate.dlq",
-        "x-message-ttl": 14400000
-      }
-    },
-    {
-      "name": "q.consolidate.dlq",
-      "vhost": "dissipate",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {}
-    },
-    {
+{
       "name": "q.alert.push",
       "vhost": "dissipate",
       "durable": true,
@@ -270,7 +278,8 @@
       "auto_delete": false,
       "arguments": {
         "x-dead-letter-exchange": "dlx",
-        "x-dead-letter-routing-key": "q.radar.evaluate.dlq"
+        "x-dead-letter-routing-key": "q.radar.evaluate.dlq",
+        "x-message-ttl": 7200000
       }
     },
     {
@@ -354,15 +363,7 @@
       "routing_key": "q.feature.ml_score.dlq",
       "arguments": {}
     },
-    {
-      "source": "dlx",
-      "vhost": "dissipate",
-      "destination": "q.consolidate.dlq",
-      "destination_type": "queue",
-      "routing_key": "q.consolidate.dlq",
-      "arguments": {}
-    },
-    {
+{
       "source": "dlx",
       "vhost": "dissipate",
       "destination": "q.alert.push.dlq",
@@ -400,6 +401,62 @@
       "destination": "q.trust_score",
       "destination_type": "queue",
       "routing_key": "",
+      "arguments": {}
+    },
+    {
+      "source": "analysis.ready",
+      "vhost": "dissipate",
+      "destination": "q.feature.graph",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "analysis.ready",
+      "vhost": "dissipate",
+      "destination": "q.feature.temporal",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "analysis.ready",
+      "vhost": "dissipate",
+      "destination": "q.feature.cognitive",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "analysis.ready",
+      "vhost": "dissipate",
+      "destination": "q.feature.clip",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "analysis.ready",
+      "vhost": "dissipate",
+      "destination": "q.feature.stego",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "analysis.ready",
+      "vhost": "dissipate",
+      "destination": "q.feature.ml_score",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "dlx",
+      "vhost": "dissipate",
+      "destination": "q.feature.temporal.dlq",
+      "destination_type": "queue",
+      "routing_key": "q.feature.temporal.dlq",
       "arguments": {}
     },
     {

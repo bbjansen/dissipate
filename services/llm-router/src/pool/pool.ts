@@ -21,9 +21,11 @@ export class ProviderPool {
     const providers = this.buildProviders();
     const { failureThreshold, probeIntervalMs } = this.config.circuitBreaker;
 
-    // Separate cloud vs local providers
+    // Separate cloud vs local providers by type
     const cloudProviders = providers.filter(p => !p.name.includes("ollama"));
     const localProviders = providers.filter(p => p.name.includes("ollama"));
+    const claudeProviders = cloudProviders.filter(p => p.name.includes("claude"));
+    const openaiProviders = cloudProviders.filter(p => p.name.includes("openai"));
 
     // Triage + full → cloud providers only (Claude/OpenAI)
     const triageModel = this.config.tiers.triage.model;
@@ -32,14 +34,11 @@ export class ProviderPool {
     }
 
     const fullModel = this.config.tiers.full.model;
-    for (const provider of cloudProviders) {
+    for (const provider of claudeProviders) {
       this.fullSlots.push(new Slot(provider, fullModel, failureThreshold, probeIntervalMs));
     }
 
     const fallbackModel = this.config.tiers.full.fallbackModel;
-    for (const provider of claudeProviders) {
-      this.fullSlots.push(new Slot(provider, fullModel, failureThreshold, probeIntervalMs));
-    }
     if (fallbackModel) {
       for (const provider of cloudProviders) {
         this.fullSlots.push(new Slot(provider, fallbackModel, failureThreshold, probeIntervalMs));
@@ -50,7 +49,7 @@ export class ProviderPool {
     }
 
     // Ollama slots (if available, for local inference tasks)
-    for (const provider of ollamaProviders) {
+    for (const provider of localProviders) {
       this.fullSlots.push(new Slot(provider, "llama3.1:8b", failureThreshold, probeIntervalMs));
     }
 
@@ -131,7 +130,19 @@ export class ProviderPool {
       }
     }
 
-    throw lastError ?? new Error(`All providers exhausted for tier: ${tier}`);
+    const errorMessage = lastError?.message ?? "unknown error";
+    logger.error(
+      { tier, slotsAttempted: slots.length, lastError: errorMessage },
+      "All provider slots exhausted — returning error response"
+    );
+
+    return {
+      text: `[error] All providers exhausted for tier "${tier}": ${errorMessage}`,
+      inputTokens: 0,
+      outputTokens: 0,
+      model: "none",
+      latencyMs: 0,
+    };
   }
 
   getStatus(): Array<{ provider: string; model: string; state: string; failures: number }> {

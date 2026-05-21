@@ -28,18 +28,13 @@ FROM user_graph
 WHERE target_author_id = $1
 """
 
-# Fetch campaign member IDs from the cd_campaigns table
-CAMPAIGN_MEMBERS_SQL = """
-SELECT member_account_ids
-FROM cd_campaigns
-WHERE id = $1::uuid
-"""
-
-# Cross-reference: which users have any of these members in their graph?
-USERS_BY_TARGETS_SQL = """
-SELECT user_id, target_author_id, relationship
-FROM user_graph
-WHERE target_author_id = ANY($1)
+# Fetch campaign members and cross-reference user graphs in a single query
+CAMPAIGN_GRAPH_MATCHES_SQL = """
+SELECT ug.user_id, ug.target_author_id, ug.relationship
+FROM cd_campaigns c
+JOIN LATERAL unnest(c.member_account_ids) AS mid(account_id) ON TRUE
+JOIN user_graph ug ON ug.target_author_id = mid.account_id
+WHERE c.id = $1::uuid
 """
 
 
@@ -112,17 +107,10 @@ class ShieldMatcher:
             campaign_id = alert.campaign["campaign_id"]
 
         async with self._pool.acquire() as conn:
-            member_ids = await conn.fetchval(CAMPAIGN_MEMBERS_SQL, campaign_id)
-
-        if not member_ids:
-            log.info("matcher.campaign_no_members", campaign_id=campaign_id)
-            return []
-
-        async with self._pool.acquire() as conn:
-            rows = await conn.fetch(USERS_BY_TARGETS_SQL, member_ids)
+            rows = await conn.fetch(CAMPAIGN_GRAPH_MATCHES_SQL, campaign_id)
 
         if not rows:
-            log.info("matcher.campaign_no_graph_matches", campaign_id=campaign_id)
+            log.info("matcher.campaign_no_matches", campaign_id=campaign_id)
             return []
 
         # Aggregate: group by user_id — count how many campaign members are in each user's graph
@@ -145,10 +133,11 @@ class ShieldMatcher:
                 matched_entity_ids=[e["target_author_id"] for e in entries],
             ))
 
+        total_unique_members = len({row["target_author_id"] for row in rows})
         log.info(
             "matcher.campaign",
             campaign_id=campaign_id,
-            total_members=len(member_ids),
+            total_members=total_unique_members,
             matched_users=len(results),
         )
         return results

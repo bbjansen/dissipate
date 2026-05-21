@@ -17,7 +17,10 @@ from scipy import sparse
 
 
 def detect_cliques(
-    edges: list[dict], min_clique_size: int = 3
+    edges: list[dict],
+    min_clique_size: int = 3,
+    max_nodes: int = 1000,
+    timeout_seconds: int = 30,
 ) -> list[list[str]]:
     """Find cliques (fully connected subgraphs) in the coordination graph.
 
@@ -30,21 +33,51 @@ def detect_cliques(
         List of edge dicts with 'source', 'target', and optional 'weight'.
     min_clique_size:
         Minimum number of nodes for a clique to be reported.
+    max_nodes:
+        Skip clique detection if the graph exceeds this node count (O(2^n) worst-case).
+    timeout_seconds:
+        Abort clique detection if it exceeds this duration.
 
     Returns
     -------
     List of cliques (each a sorted list of node IDs), ordered largest first.
     """
+    import concurrent.futures
+    import structlog
+
+    log = structlog.get_logger()
+
     G = nx.Graph()
     for e in edges:
         G.add_edge(e["source"], e["target"], weight=e.get("weight", 1))
 
-    cliques = []
-    for c in nx.find_cliques(G):
-        if len(c) >= min_clique_size:
-            cliques.append(sorted(c))
+    if G.number_of_nodes() > max_nodes:
+        log.warning(
+            "clique_detection_skipped_too_large",
+            node_count=G.number_of_nodes(),
+            max_nodes=max_nodes,
+        )
+        return []
 
-    return sorted(cliques, key=len, reverse=True)
+    def _find():
+        results = []
+        for c in nx.find_cliques(G):
+            if len(c) >= min_clique_size:
+                results.append(sorted(c))
+        return sorted(results, key=len, reverse=True)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(_find)
+        try:
+            return future.result(timeout=timeout_seconds)
+        except concurrent.futures.TimeoutError:
+            log.warning(
+                "clique_detection_timed_out",
+                timeout_seconds=timeout_seconds,
+                node_count=G.number_of_nodes(),
+            )
+            future.cancel()
+            return []
 
 
 def two_hop_clique_score(edges: list[dict], node_id: str) -> float:
@@ -72,13 +105,11 @@ def two_hop_clique_score(edges: list[dict], node_id: str) -> float:
     if node_id not in G:
         return 0.0
 
-    nodes = list(G.nodes())
-    A = nx.adjacency_matrix(G, nodelist=nodes)
-    A2 = A @ A
-    idx = nodes.index(node_id)
-    if sparse.issparse(A2):
-        return float(A2[idx, idx])
-    return float(A2[idx, idx])
+    # (A^2)_ii equals the number of 2-walks through node_id, which is the
+    # number of neighbors (degree).  Use BFS instead of O(n^3) matrix multiply.
+    reachable = set(nx.single_source_shortest_path_length(G, node_id, cutoff=2))
+    reachable.discard(node_id)
+    return float(len(reachable))
 
 
 def k_hop_reachability(

@@ -136,6 +136,7 @@ export class GraphSyncConsumer {
       const page: Page = await context.newPage();
 
       // Attach response listener that captures graph responses
+      const MAX_PENDING = 50;
       const pending: Promise<void>[] = [];
       const graphEndpointRe =
         /^https:\/\/(?:x|twitter)\.com\/i\/api\/graphql\/[^/]+\/(Followers|Following)/;
@@ -163,7 +164,16 @@ export class GraphSyncConsumer {
               `[graph-sync] ${endpoint}: +${accounts.length} accounts (total: ${collectedAccounts.length})`,
             );
           })
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => {
+            const idx = pending.indexOf(p);
+            if (idx !== -1) pending.splice(idx, 1);
+          });
+
+        if (pending.length >= MAX_PENDING) {
+          const oldest = pending.shift()!;
+          oldest.then(() => {}).catch(() => {});
+        }
 
         pending.push(p);
       });

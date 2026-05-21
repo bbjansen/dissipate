@@ -214,16 +214,22 @@ class ShieldWorker:
                 sub_by_user[uid] = []
             sub_by_user[uid].append(sub)
 
-        for match in matches:
-            if match.user_id not in sub_by_user:
-                continue
+        # Filter to matches that have subscriptions before dedup
+        subscribed_matches = [m for m in matches if m.user_id in sub_by_user]
+        if not subscribed_matches:
+            return
 
-            # Dedup check
-            is_dup = await self._dedup.is_duplicate(
+        # Parallelize dedup checks across all subscribed matches
+        dedup_results = await asyncio.gather(*[
+            self._dedup.is_duplicate(
                 user_id=match.user_id,
                 alert_type=match.shield_alert_type,
                 entity_id=alert.entity_id,
             )
+            for match in subscribed_matches
+        ])
+
+        for match, is_dup in zip(subscribed_matches, dedup_results):
             if is_dup:
                 continue
 

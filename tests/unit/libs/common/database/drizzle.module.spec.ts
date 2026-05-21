@@ -4,7 +4,7 @@ import { DrizzleModule } from '../../../../../libs/common/database/drizzle.modul
 import { DRIZZLE_CONNECTION } from '../../../../../infrastructure/database/tokens';
 
 describe('DrizzleModule', () => {
-  it('should provide DRIZZLE_CONNECTION when forRoot is called', async () => {
+  it('should provide DRIZZLE_CONNECTION when forRoot is called with custom factory', async () => {
     const module = await Test.createTestingModule({
       imports: [
         DrizzleModule.forRoot({

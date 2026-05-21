@@ -24,6 +24,10 @@ _CONFIRMATION_THRESHOLD = 0.5
 
 
 class SteganalysisWorker(BaseWorker):
+    def __init__(self) -> None:
+        super().__init__()
+        self._schema_checked = False
+
     @property
     def worker_name(self) -> str:
         return "stego"
@@ -111,8 +115,10 @@ class SteganalysisWorker(BaseWorker):
                 msg.observation_id,
             )
 
-            # Ensure stego columns exist on media_fingerprints, then update
-            await self._ensure_stego_columns(conn)
+            # Ensure stego columns exist on media_fingerprints (once per lifetime)
+            if not self._schema_checked:
+                await self._ensure_stego_columns(conn)
+                self._schema_checked = True
 
             await conn.execute(
                 """
@@ -130,6 +136,8 @@ class SteganalysisWorker(BaseWorker):
 
             return True
 
+    _VALID_COL_TYPES = frozenset({"text", "real", "timestamptz"})
+
     @staticmethod
     async def _ensure_stego_columns(conn: asyncpg.Connection) -> None:
         """Add stego columns to media_fingerprints if they do not exist."""
@@ -138,6 +146,8 @@ class SteganalysisWorker(BaseWorker):
             ("stego_confidence", "real"),
             ("stego_detected_at", "timestamptz"),
         ):
+            if col_type not in SteganalysisWorker._VALID_COL_TYPES:
+                raise ValueError(f"Invalid column type: {col_type}")
             exists = await conn.fetchval(
                 """
                 SELECT EXISTS (

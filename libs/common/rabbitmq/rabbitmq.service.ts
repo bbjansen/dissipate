@@ -16,6 +16,10 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy, BeforeApp
   private isShuttingDown = false;
   private readonly drainTimeoutMs = 30_000;
 
+  isConnected(): boolean {
+    return this.connectionState === 'connected' && this.publishChannel !== null;
+  }
+
   async onModuleInit(): Promise<void> {
     await this.connectWithRetry();
   }

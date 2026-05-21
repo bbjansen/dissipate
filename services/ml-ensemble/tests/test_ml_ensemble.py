@@ -77,7 +77,7 @@ class TestFeatureVectorAssembly:
 
     @pytest.mark.asyncio
     async def test_returns_correct_length_vector(self) -> None:
-        """Test that all 13 features are assembled in order."""
+        """Test that all 18 features are assembled in order."""
         pool = MagicMock()
         conn = AsyncMock()
 
@@ -275,5 +275,5 @@ class TestEnsembleScoring:
 
 
 class TestFeatureVectorSpec:
-    def test_feature_vector_length_is_13(self) -> None:
-        assert FEATURE_VECTOR_LENGTH == 13
+    def test_feature_vector_length_is_18(self) -> None:
+        assert FEATURE_VECTOR_LENGTH == 18

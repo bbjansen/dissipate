@@ -161,14 +161,14 @@ describe('WebSocket Gateway Integration', () => {
 
     // B should NOT receive collector A's event
     let bReceived = false;
-    clientB.on('score_update', () => { bReceived = true; });
+    clientB.on('scores:batch', () => { bReceived = true; });
 
     const [received] = await Promise.all([
-      waitForEvent<Record<string, unknown>>(clientA, 'score_update', 3000),
+      waitForEvent<Record<string, unknown>>(clientA, 'scores:batch', 3000),
       publishAlert(amqpChannel, scoreEnvelope),
     ]);
 
-    // score_update uses canonical ScoreUpdatePayload shape
+    // scores:batch uses canonical ScoreUpdatePayload shape (batched)
     expect((received['scores'] as Array<Record<string, unknown>>)[0]?.['account_pseudonym']).toBe('eeeeeeee-0000-0000-0000-000000000010');
     // Give B a moment to receive if it was going to
     await new Promise((r) => setTimeout(r, 500));

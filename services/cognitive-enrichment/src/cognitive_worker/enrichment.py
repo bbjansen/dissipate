@@ -211,6 +211,10 @@ async def enrich_observation(
         if isinstance(result, Exception):
             log.warning("enrichment_call_failed", call=name, error=str(result)[:200])
             continue
+        log.info("llm_tokens", call=name,
+                 input_tokens=result.input_tokens,
+                 output_tokens=result.output_tokens,
+                 model=result.model)
         try:
             raw_text = result.text.strip()
             # Strip markdown fences if present
@@ -226,6 +230,23 @@ async def enrich_observation(
         except (json.JSONDecodeError, AttributeError) as exc:
             log.warning("enrichment_parse_failed", call=name, error=str(exc)[:100],
                        response=result.text[:200] if hasattr(result, 'text') else "")
+
+    # Detect over-reliance on defaults — if too many fields still hold
+    # TRIAGE_DEFAULTS values after merging LLM responses, the enrichment
+    # is unreliable and should be flagged rather than silently accepted.
+    default_field_count = 0
+    for key, default_val in TRIAGE_DEFAULTS.items():
+        if key in merged and merged[key] == default_val:
+            default_field_count += 1
+
+    if default_field_count > 3:
+        merged["_low_confidence"] = True
+        log.warning(
+            "enrichment_low_confidence",
+            observation_id=observation_id,
+            default_fields=default_field_count,
+            total_defaults=len(TRIAGE_DEFAULTS),
+        )
 
     merged["_model"] = " + ".join(set(models)) if models else "none"
     return merged

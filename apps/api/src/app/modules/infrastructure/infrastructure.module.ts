@@ -1,7 +1,4 @@
 import { Global, Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { Pool } from 'pg';
 import { DrizzleModule } from '../../../../../../libs/common/database/drizzle.module';
 import { CacheModule } from '../../../../../../libs/common/cache/cache.module';
 import { RedisModule } from '../../../../../../libs/common/redis/redis.module';
@@ -11,13 +8,7 @@ import { RabbitmqModule } from '../../../../../../libs/common/rabbitmq/rabbitmq.
 @Global()
 @Module({
   imports: [
-    DrizzleModule.forRoot({
-      useFactory: (cfg: ConfigService) => {
-        const pool = new Pool({ connectionString: cfg.get<string>('DATABASE_URL') });
-        return drizzle(pool);
-      },
-      inject: [ConfigService],
-    }),
+    DrizzleModule.forRoot(),
     CacheModule.forRoot(),
     RedisModule,
     HealthModule,

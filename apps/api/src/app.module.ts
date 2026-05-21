@@ -1,6 +1,7 @@
 import { Logger, Module, OnModuleInit } from '@nestjs/common';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule } from '@nestjs/throttler';
 import Redis from 'ioredis';
 import { ingestionConfigSchema } from './config/ingestion-config.schema';
 import { REDIS_AUTH_CONNECTION } from '../../../infrastructure/database/tokens';
@@ -28,6 +29,7 @@ import { ShieldModule } from './app/modules/shield/shield.module';
 import { RadarModule } from './app/modules/radar/radar.module';
 import { JwtAuthGuard } from '../../../libs/common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../libs/common/guards/roles.guard';
+import { TierAwareThrottlerGuard } from '../../../libs/common/guards/tier-aware-throttler.guard';
 
 @Module({
   imports: [
@@ -39,6 +41,7 @@ import { RolesGuard } from '../../../libs/common/guards/roles.guard';
         return parsed.data;
       },
     }),
+    ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 100 }] }),
     InfrastructureModule,
     CollectorAuthModule,
     ObservationModule,
@@ -71,6 +74,10 @@ import { RolesGuard } from '../../../libs/common/guards/roles.guard';
       provide: APP_GUARD,
       useFactory: (reflector: Reflector) => new RolesGuard(reflector),
       inject: [Reflector],
+    },
+    {
+      provide: APP_GUARD,
+      useClass: TierAwareThrottlerGuard,
     },
   ],
 })

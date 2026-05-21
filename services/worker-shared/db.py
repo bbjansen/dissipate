@@ -4,10 +4,17 @@ from __future__ import annotations
 
 import asyncpg
 
+from shared.config import get_db_pool_max, get_db_pool_min
+
 
 async def create_pool(
     dsn: str,
-    min_size: int = 2,
-    max_size: int = 10,
+    *,
+    min_size: int | None = None,
+    max_size: int | None = None,
 ) -> asyncpg.Pool:
-    return await asyncpg.create_pool(dsn, min_size=min_size, max_size=max_size)
+    return await asyncpg.create_pool(
+        dsn,
+        min_size=min_size or get_db_pool_min(),
+        max_size=max_size or get_db_pool_max(),
+    )

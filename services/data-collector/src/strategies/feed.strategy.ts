@@ -28,26 +28,31 @@ export class FeedStrategy implements Strategy {
     }
 
     let scrollCount = 0;
-    let lastTweetCount = 0;
+    let lastScrollHeight = 0;
     let idleScrolls = 0;
+    const COUNT_CHECK_INTERVAL = 3;
 
     while (scrollCount < this.config.maxScrolls) {
       await page.evaluate(() => window.scrollBy(0, window.innerHeight));
       await randomDelay(this.timing.scrollDelayMs[0], this.timing.scrollDelayMs[1]);
 
       scrollCount++;
-      const currentCount = await page
-        .locator('article[data-testid="tweet"]')
-        .count()
-        .catch(() => 0);
+      const currentScrollHeight = await page.evaluate(() => document.body.scrollHeight);
 
-      if (currentCount === lastTweetCount) {
+      if (currentScrollHeight === lastScrollHeight) {
+        if (idleScrolls > 0 && idleScrolls % COUNT_CHECK_INTERVAL === 0) {
+          const count = await page
+            .locator('article[data-testid="tweet"]')
+            .count()
+            .catch(() => 0);
+          if (count > 0) break;
+        }
         idleScrolls++;
-        if (idleScrolls >= 3) break;
+        if (idleScrolls >= 5) break;
       } else {
         idleScrolls = 0;
       }
-      lastTweetCount = currentCount;
+      lastScrollHeight = currentScrollHeight;
     }
   }
 }

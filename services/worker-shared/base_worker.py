@@ -7,7 +7,6 @@ graceful shutdown, and FeatureCompletedEvent publishing.
 from __future__ import annotations
 
 import asyncio
-import json
 import signal
 from abc import ABC, abstractmethod
 from datetime import datetime, timezone
@@ -107,10 +106,9 @@ class BaseWorker(ABC):
     # ── message handling ──────────────────────────────────────────────────
     async def _on_message(self, message: aio_pika.IncomingMessage) -> None:
         log = logger.bind(worker=self.worker_name)
-        async with message.process(requeue=False):
+        async with message.process(requeue=not message.redelivered):
             try:
-                body = json.loads(message.body.decode())
-                msg = AnalysisReadyMessage(**body)
+                msg = AnalysisReadyMessage.model_validate_json(message.body)
             except Exception:
                 log.warning("message.parse_failed", body=message.body[:200])
                 return

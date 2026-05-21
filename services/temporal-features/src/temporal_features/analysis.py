@@ -8,7 +8,7 @@ making them straightforward to test.
 from __future__ import annotations
 
 import math
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import numpy as np
 from scipy.stats import entropy as scipy_entropy
@@ -142,21 +142,18 @@ def detect_bursts(
         iqr = 1.0
 
     max_burst_z = 0.0
-    window = timedelta(seconds=burst_window_s)
 
-    for i in range(len(timestamps)):
-        count = 0
-        for j in range(i, len(timestamps)):
-            if (timestamps[j] - timestamps[i]) <= window:
-                count += 1
-            else:
-                break
+    # Sliding window with two pointers — O(n) instead of O(n^2).
+    left = 0
+    for right in range(len(timestamps)):
+        while (timestamps[right] - timestamps[left]).total_seconds() > burst_window_s:
+            left += 1
+        count = right - left + 1
         if count >= burst_count:
             burst_intervals = []
-            for k in range(i, min(i + count, len(timestamps))):
-                if k > i:
-                    delta = (timestamps[k] - timestamps[k - 1]).total_seconds()
-                    burst_intervals.append(delta)
+            for k in range(left + 1, right + 1):
+                delta = (timestamps[k] - timestamps[k - 1]).total_seconds()
+                burst_intervals.append(delta)
             if burst_intervals:
                 avg_burst_interval = sum(burst_intervals) / len(burst_intervals)
                 z = abs((avg_burst_interval - baseline) / iqr)

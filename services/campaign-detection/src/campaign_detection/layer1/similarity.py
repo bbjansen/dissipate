@@ -34,6 +34,7 @@ SELECT
     ARRAY(SELECT DISTINCT unnest(combined_authors)) AS peer_ids
 FROM pairs
 WHERE array_length(ARRAY(SELECT DISTINCT unnest(combined_authors)), 1) >= $6
+LIMIT 10000
 """
 
 CO_HASHTAG_VARIANT_SQL = """
@@ -69,6 +70,7 @@ SELECT tag_a, tag_b, sim,
        ARRAY(SELECT DISTINCT unnest(combined_authors)) AS peer_ids
 FROM variant_pairs
 WHERE array_length(ARRAY(SELECT DISTINCT unnest(combined_authors)), 1) >= $5
+LIMIT 10000
 """
 
 

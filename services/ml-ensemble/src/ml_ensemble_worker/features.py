@@ -40,31 +40,67 @@ async def assemble_feature_vector(
     """
     async with pool.acquire() as conn:
         row = await conn.fetchrow("""
+            WITH edge_stats AS (
+                SELECT
+                    COUNT(*) FILTER (WHERE edge_type = 'replies_to'
+                                     AND source_platform_author_id = $1)
+                        AS reply_edges,
+                    COUNT(*) FILTER (WHERE edge_type = 'reposts'
+                                     AND source_platform_author_id = $1)
+                        AS repost_edges,
+                    COUNT(*) FILTER (WHERE edge_type = 'co_timing'
+                                     AND (source_platform_author_id = $1
+                                          OR target_platform_author_id = $1))
+                        AS co_timing_edges
+                FROM edges
+                WHERE (source_platform_author_id = $1
+                       OR target_platform_author_id = $1)
+                  AND created_at > NOW() - INTERVAL '30 days'
+            ),
+            obs_stats AS (
+                SELECT
+                    AVG(cascade_depth)                              AS avg_cascade_depth,
+                    AVG(likes)                                      AS avg_likes,
+                    AVG(reposts)                                    AS avg_reposts,
+                    AVG(text_length)                                AS text_length_avg,
+                    AVG(CASE WHEN has_media THEN 1.0 ELSE 0.0 END) AS has_media_ratio
+                FROM observations
+                WHERE platform_author_id = $1
+                  AND platform = $2
+                  AND observed_at > NOW() - INTERVAL '30 days'
+                  AND deleted_at IS NULL
+            ),
+            ff_ratio AS (
+                SELECT cu.x_followers_count::float
+                       / GREATEST(cu.x_following_count::float, 1.0)
+                       AS follower_following_ratio
+                FROM community_users cu
+                WHERE cu.x_user_id = $1
+                LIMIT 1
+            )
             SELECT
-                COALESCE(a.posting_regularity, 0) AS posting_regularity,
-                COALESCE(a.avg_post_interval_s, 0) AS avg_interval,
-                COALESCE(a.burst_score, 0) AS burst_score,
+                COALESCE(a.posting_regularity, 0)                              AS posting_regularity,
+                COALESCE(a.avg_post_interval_s, 0)                             AS avg_interval,
+                COALESCE(a.burst_score, 0)                                     AS burst_score,
                 COALESCE(EXTRACT(EPOCH FROM NOW() - a.first_seen_at) / 86400.0, 0) AS account_age_days,
-                COALESCE(a.pagerank, 0) AS pagerank,
-                COALESCE(a.eigenvector_centrality, 0) AS eigenvector_centrality,
-                COALESCE(a.posting_entropy, 0) AS posting_entropy,
-                COALESCE(a.clique_score, 0) AS clique_score,
-                COALESCE(a.degree_centrality, 0) AS degree_centrality,
-                COALESCE((SELECT COUNT(*) FROM edges WHERE source_platform_author_id = $1 AND edge_type = 'replies_to' AND created_at > NOW() - INTERVAL '30 days'), 0) AS reply_edges,
-                COALESCE((SELECT COUNT(*) FROM edges WHERE source_platform_author_id = $1 AND edge_type = 'reposts' AND created_at > NOW() - INTERVAL '30 days'), 0) AS repost_edges,
-                COALESCE((SELECT COUNT(*) FROM edges WHERE (source_platform_author_id = $1 OR target_platform_author_id = $1) AND edge_type = 'co_timing' AND created_at > NOW() - INTERVAL '30 days'), 0) AS co_timing_edges,
-                COALESCE((SELECT AVG(cascade_depth) FROM observations WHERE platform_author_id = $1 AND platform = $2 AND observed_at > NOW() - INTERVAL '30 days' AND deleted_at IS NULL), 0) AS avg_cascade_depth,
-                COALESCE((SELECT AVG(likes) FROM observations WHERE platform_author_id = $1 AND platform = $2 AND observed_at > NOW() - INTERVAL '30 days' AND deleted_at IS NULL), 0) AS avg_likes,
-                COALESCE((SELECT AVG(reposts) FROM observations WHERE platform_author_id = $1 AND platform = $2 AND observed_at > NOW() - INTERVAL '30 days' AND deleted_at IS NULL), 0) AS avg_reposts,
-                COALESCE((SELECT AVG(text_length) FROM observations WHERE platform_author_id = $1 AND platform = $2 AND observed_at > NOW() - INTERVAL '30 days' AND deleted_at IS NULL), 0) AS text_length_avg,
-                COALESCE((SELECT AVG(CASE WHEN has_media THEN 1.0 ELSE 0.0 END) FROM observations WHERE platform_author_id = $1 AND platform = $2 AND observed_at > NOW() - INTERVAL '30 days' AND deleted_at IS NULL), 0) AS has_media_ratio,
-                COALESCE(
-                    (SELECT cu.x_followers_count::float / GREATEST(cu.x_following_count::float, 1.0)
-                     FROM community_users cu
-                     WHERE cu.x_user_id = $1),
-                    0
-                ) AS follower_following_ratio
+                COALESCE(a.pagerank, 0)                                        AS pagerank,
+                COALESCE(a.eigenvector_centrality, 0)                          AS eigenvector_centrality,
+                COALESCE(a.posting_entropy, 0)                                 AS posting_entropy,
+                COALESCE(a.clique_score, 0)                                    AS clique_score,
+                COALESCE(a.degree_centrality, 0)                               AS degree_centrality,
+                COALESCE(e.reply_edges, 0)                                     AS reply_edges,
+                COALESCE(e.repost_edges, 0)                                    AS repost_edges,
+                COALESCE(e.co_timing_edges, 0)                                 AS co_timing_edges,
+                COALESCE(o.avg_cascade_depth, 0)                               AS avg_cascade_depth,
+                COALESCE(o.avg_likes, 0)                                       AS avg_likes,
+                COALESCE(o.avg_reposts, 0)                                     AS avg_reposts,
+                COALESCE(o.text_length_avg, 0)                                 AS text_length_avg,
+                COALESCE(o.has_media_ratio, 0)                                 AS has_media_ratio,
+                COALESCE(ff.follower_following_ratio, 0)                       AS follower_following_ratio
             FROM accounts a
+            CROSS JOIN edge_stats e
+            CROSS JOIN obs_stats o
+            LEFT JOIN ff_ratio ff ON TRUE
             WHERE a.platform_author_id = $1 AND a.platform = $2
         """, platform_author_id, platform)
 

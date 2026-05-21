@@ -121,8 +121,10 @@ class MLEnsembleWorker(BaseWorker):
 
         # Coordination score: weighted by edge density signals in the features
         # reply_edge_count is feature [5], repost_edge_count is [6], co_timing_edge_count is [7]
+        # Numerator = coordination-relevant edges (repost + co_timing);
+        # Denominator = total edges (reply + repost + co_timing).
         edge_signal = min(
-            (features[5] + features[6] + features[7]) / max(features[5] + features[6] + features[7], 1.0),
+            (features[6] + features[7]) / max(features[5] + features[6] + features[7], 1.0),
             1.0,
         )
         coordination_score = float(automation_score * 0.6 + edge_signal * 0.4)

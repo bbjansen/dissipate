@@ -226,7 +226,7 @@ class CognitiveWorker:
             return
 
         # Step 3: Content-hash dedup cache
-        cached = await get_cached_enrichment(self._redis, text_hash)
+        cached = await get_cached_enrichment(self._redis, text_hash, language)
         if cached:
             enrichment = cached
             await update_observation(self._pool, msg.observation_id, enrichment)
@@ -276,7 +276,7 @@ class CognitiveWorker:
         # persisting partial results when some LLM providers failed.
         confidence = assess_confidence(enrichment)
         if enrichment.get("_complete", False):
-            await set_cached_enrichment(self._redis, text_hash, enrichment, confidence)
+            await set_cached_enrichment(self._redis, text_hash, enrichment, confidence, language)
         else:
             log.info("skip_cache_partial_enrichment", observation_id=msg.observation_id)
 

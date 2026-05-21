@@ -1,5 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
 import type { WatchlistItemResponse } from './dto/watchlist-item.dto';
@@ -61,36 +61,18 @@ export class RadarWatchlistRepository {
       min_severity?: string;
     },
   ): Promise<WatchlistItemResponse | null> {
-    const sets: string[] = [];
-    const values: Record<string, unknown> = {};
+    const updates: SQL[] = [];
 
-    if (dto.label !== undefined) { sets.push('label'); values['label'] = dto.label; }
-    if (dto.enabled !== undefined) { sets.push('enabled'); values['enabled'] = dto.enabled; }
-    if (dto.track_sentiment !== undefined) { sets.push('track_sentiment'); values['track_sentiment'] = dto.track_sentiment; }
-    if (dto.volume_threshold !== undefined) { sets.push('volume_threshold'); values['volume_threshold'] = dto.volume_threshold; }
-    if (dto.min_severity !== undefined) { sets.push('min_severity'); values['min_severity'] = dto.min_severity; }
+    if (dto.label !== undefined) updates.push(sql`label = ${dto.label}`);
+    if (dto.enabled !== undefined) updates.push(sql`enabled = ${dto.enabled}`);
+    if (dto.track_sentiment !== undefined) updates.push(sql`track_sentiment = ${dto.track_sentiment}`);
+    if (dto.volume_threshold !== undefined) updates.push(sql`volume_threshold = ${dto.volume_threshold}`);
+    if (dto.min_severity !== undefined) updates.push(sql`min_severity = ${dto.min_severity}`);
 
-    if (sets.length === 0) return this.findById(userId, itemId);
+    if (updates.length === 0) return this.findById(userId, itemId);
 
-    // Build dynamic SET clause using sql template
-    const setClauses = sets.map((field) => {
-      const value = values[field];
-      switch (field) {
-        case 'label': return sql`label = ${value as string}`;
-        case 'enabled': return sql`enabled = ${value as boolean}`;
-        case 'track_sentiment': return sql`track_sentiment = ${value as boolean}`;
-        case 'volume_threshold': return sql`volume_threshold = ${value as number}`;
-        case 'min_severity': return sql`min_severity = ${value as string}`;
-        default: return sql``;
-      }
-    });
-
-    // Join SET clauses with commas
-    let setFragment = setClauses[0]!;
-    for (let i = 1; i < setClauses.length; i++) {
-      setFragment = sql`${setFragment}, ${setClauses[i]!}`;
-    }
-    setFragment = sql`${setFragment}, updated_at = NOW()`;
+    updates.push(sql`updated_at = NOW()`);
+    const setFragment = sql.join(updates, sql`, `);
 
     const result = await this.db.execute(sql`
       UPDATE radar_watchlists

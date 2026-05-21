@@ -56,6 +56,7 @@ class ProfileRunner {
   private readonly uploader: Uploader;
   private readonly dedup = new Deduplicator();
   private readonly collectorHash: string;
+  private static readonly MAX_BUFFER = 1000;
   private pendingTweets: RawTweet[] = [];
   private threadStrategy: ThreadStrategy | null = null;
 
@@ -115,6 +116,12 @@ class ProfileRunner {
 
       this.pendingTweets.push(tweet);
       newCount++;
+
+      if (this.pendingTweets.length >= ProfileRunner.MAX_BUFFER) {
+        const dropped = this.pendingTweets.length - ProfileRunner.MAX_BUFFER + 10;
+        this.pendingTweets.splice(0, dropped);
+        console.warn(`[${this.profileConfig.name}] Buffer overflow: dropped ${dropped} oldest tweets`);
+      }
 
       if (
         this.threadStrategy &&

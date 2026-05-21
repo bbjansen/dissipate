@@ -9,7 +9,7 @@ async def aggregate_account_data(pool: asyncpg.Pool, platform_author_id: str) ->
     async with pool.acquire() as conn:
         # Recent observations by this author
         obs_rows = await conn.fetch("""
-            SELECT obs_type, text_excerpt, language, hashtags, urls,
+            SELECT observation_id, obs_type, text_excerpt, language, hashtags, urls,
                    likes, reposts, replies, views,
                    narrative_domain, narrative_topic, emotional_valence, tone_labels,
                    manipulation_tactics, scam_indicators, threat_level,
@@ -62,7 +62,7 @@ async def aggregate_campaign_data(pool: asyncpg.Pool, campaign_id: str) -> dict[
 
         # Member observations via campaign_observations junction
         obs_rows = await conn.fetch("""
-            SELECT o.obs_type, o.text_excerpt, o.language, o.hashtags, o.urls,
+            SELECT o.observation_id, o.obs_type, o.text_excerpt, o.language, o.hashtags, o.urls,
                    o.likes, o.reposts, o.replies, o.views,
                    o.narrative_domain, o.narrative_topic, o.emotional_valence, o.tone_labels,
                    o.manipulation_tactics, o.scam_indicators, o.threat_level,
@@ -166,9 +166,13 @@ def _build_context(
     # Enrichment signal summary
     enrichment_lines = [f"- {k}: {v} occurrences" for k, v in sorted(enrichment_signals.items(), key=lambda x: -x[1])[:15]]
 
+    # Collect observation IDs for cache keying
+    observation_ids = sorted(str(o.get("observation_id", "")) for o in obs_rows if o.get("observation_id"))
+
     return {
         "trigger_info": trigger_info,
         "observation_count": len(obs_rows),
+        "observation_ids": observation_ids,
         "observations_summary": "\n".join(obs_lines[:30]) or "No observations",
         "edge_count": len(edge_rows),
         "edge_summary": edge_summary or "No edges",

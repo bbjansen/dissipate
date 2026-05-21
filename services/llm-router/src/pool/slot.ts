@@ -1,4 +1,5 @@
 import type { LLMProvider } from "../providers/types.js";
+import { logger } from "../index.js";
 
 export enum CircuitState {
   Closed = "closed",
@@ -41,6 +42,10 @@ export class Slot {
       const elapsed = Date.now() - this.lastFailureTime;
       if (elapsed >= this.probeIntervalMs) {
         this.state = CircuitState.HalfOpen;
+        logger.info(
+          { provider: this.provider.name, model: this.model, from: CircuitState.Open, to: CircuitState.HalfOpen },
+          "Circuit breaker state transition"
+        );
         return true;
       }
       return false;
@@ -51,8 +56,16 @@ export class Slot {
   }
 
   recordSuccess(): void {
+    const previousState = this.state;
     this.failureCount = 0;
     this.state = CircuitState.Closed;
+
+    if (previousState !== CircuitState.Closed) {
+      logger.info(
+        { provider: this.provider.name, model: this.model, from: previousState, to: this.state },
+        "Circuit breaker state transition"
+      );
+    }
   }
 
   recordFailure(): void {
@@ -60,7 +73,21 @@ export class Slot {
     this.lastFailureTime = Date.now();
 
     if (this.failureCount >= this.failureThreshold) {
+      const previousState = this.state;
       this.state = CircuitState.Open;
+
+      if (previousState !== CircuitState.Open) {
+        logger.warn(
+          {
+            provider: this.provider.name,
+            model: this.model,
+            from: previousState,
+            to: this.state,
+            failures: this.failureCount,
+          },
+          "Circuit breaker state transition"
+        );
+      }
     }
   }
 

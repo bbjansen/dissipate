@@ -60,6 +60,8 @@ class PushWorker:
                 log.debug("no_subscriptions", user_id=msg.user_id)
                 return
 
+            delivery_logs: list[dict] = []
+
             for sub in subs:
                 sub_channel = sub["channel"]
                 if sub_channel not in msg.channels:
@@ -88,21 +90,24 @@ class PushWorker:
                         delivered = await self._web_push.deliver(ws, msg)
                         if not delivered:
                             await self._db.remove_subscription(sub["endpoint"])
-                            await self._db.log_delivery(
-                                msg.user_id, msg.alert_type, msg.entity_id,
-                                msg.severity.value, "web_push", "failed",
-                            )
+                            delivery_logs.append({
+                                "user_id": msg.user_id, "alert_type": msg.alert_type,
+                                "entity_id": msg.entity_id, "severity": msg.severity.value,
+                                "channel": "web_push", "status": "failed",
+                            })
                         else:
-                            await self._db.log_delivery(
-                                msg.user_id, msg.alert_type, msg.entity_id,
-                                msg.severity.value, "web_push", "delivered",
-                            )
+                            delivery_logs.append({
+                                "user_id": msg.user_id, "alert_type": msg.alert_type,
+                                "entity_id": msg.entity_id, "severity": msg.severity.value,
+                                "channel": "web_push", "status": "delivered",
+                            })
                     elif sub_channel == "extension":
                         await self._extension_relay.relay(msg)
-                        await self._db.log_delivery(
-                            msg.user_id, msg.alert_type, msg.entity_id,
-                            msg.severity.value, "extension", "delivered",
-                        )
+                        delivery_logs.append({
+                            "user_id": msg.user_id, "alert_type": msg.alert_type,
+                            "entity_id": msg.entity_id, "severity": msg.severity.value,
+                            "channel": "extension", "status": "delivered",
+                        })
                 except Exception as exc:
                     log.warning(
                         "push_delivery_failed",
@@ -110,10 +115,14 @@ class PushWorker:
                         channel=sub_channel,
                         error=str(exc),
                     )
-                    await self._db.log_delivery(
-                        msg.user_id, msg.alert_type, msg.entity_id,
-                        msg.severity.value, sub_channel, "failed",
-                    )
+                    delivery_logs.append({
+                        "user_id": msg.user_id, "alert_type": msg.alert_type,
+                        "entity_id": msg.entity_id, "severity": msg.severity.value,
+                        "channel": sub_channel, "status": "failed",
+                    })
+
+            if delivery_logs:
+                await self._db.log_deliveries_batch(delivery_logs)
 
 
 async def main() -> None:

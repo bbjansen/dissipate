@@ -55,59 +55,83 @@ FROM user_subscriptions
 WHERE user_id = ANY($1)
 """
 
-# Volume: count observations matching a hashtag/keyword in the current window
-VOLUME_CURRENT_SQL = """
-SELECT COUNT(*) FROM observations
-WHERE observed_at > NOW() - make_interval(mins => $1)
-  AND (
-    (hashtags @> ARRAY[$2]::text[])
-    OR (text_content ILIKE '%' || $2 || '%')
-  )
-  AND deleted_at IS NULL
-"""
+# Helper: maps the cc_sentiment enum to a float for averaging.
+_SENTIMENT_SCORE_EXPR = """
+CASE cc_sentiment
+  WHEN 'positive' THEN  1.0
+  WHEN 'negative' THEN -1.0
+  WHEN 'neutral'  THEN  0.0
+  WHEN 'mixed'    THEN  0.0
+END
+""".strip()
 
-# Volume: baseline buckets (5-min windows over last 24h, excluding current window)
-VOLUME_BASELINE_SQL = """
-SELECT COUNT(*) AS cnt
-FROM observations
-WHERE observed_at > NOW() - INTERVAL '24 hours'
-  AND observed_at <= NOW() - make_interval(mins => $1)
-  AND (
-    (hashtags @> ARRAY[$2]::text[])
-    OR (text_content ILIKE '%' || $2 || '%')
-  )
-  AND deleted_at IS NULL
-GROUP BY DATE_TRUNC('minute', observed_at) - (
-    (EXTRACT(MINUTE FROM observed_at)::int % 5) * INTERVAL '1 minute'
+# Volume: batched current counts for multiple keywords
+VOLUME_CURRENT_BATCH_SQL = """
+SELECT kw, COUNT(*) AS cnt
+FROM UNNEST($2::text[]) AS kw
+JOIN observations ON (
+    observed_at > NOW() - make_interval(mins => $1)
+    AND (
+      (hashtags @> ARRAY[kw]::text[])
+      OR (text_excerpt ILIKE '%' || kw || '%')
+    )
+    AND deleted_at IS NULL
 )
-ORDER BY 1
+GROUP BY kw
 """
 
-# Sentiment: current average in the recent window
-SENTIMENT_CURRENT_SQL = """
-SELECT AVG((cognitive_enrichment->>'sentiment')::float) AS avg_sentiment
-FROM observations
-WHERE observed_at > NOW() - make_interval(mins => $1)
-  AND (
-    (hashtags @> ARRAY[$2]::text[])
-    OR (text_content ILIKE '%' || $2 || '%')
-  )
-  AND cognitive_enrichment->>'sentiment' IS NOT NULL
-  AND deleted_at IS NULL
+# Volume: batched baseline buckets for multiple keywords
+VOLUME_BASELINE_BATCH_SQL = """
+SELECT kw, COUNT(*) AS cnt,
+       DATE_TRUNC('minute', observed_at)
+         - ((EXTRACT(MINUTE FROM observed_at)::int % 5) * INTERVAL '1 minute') AS bucket
+FROM UNNEST($2::text[]) AS kw
+JOIN observations ON (
+    observed_at > NOW() - INTERVAL '24 hours'
+    AND observed_at <= NOW() - make_interval(mins => $1)
+    AND (
+      (hashtags @> ARRAY[kw]::text[])
+      OR (text_excerpt ILIKE '%' || kw || '%')
+    )
+    AND deleted_at IS NULL
+)
+GROUP BY kw, bucket
+ORDER BY kw, bucket
 """
 
-# Sentiment: 24h rolling baseline
-SENTIMENT_BASELINE_SQL = """
-SELECT AVG((cognitive_enrichment->>'sentiment')::float) AS avg_sentiment
-FROM observations
-WHERE observed_at > NOW() - INTERVAL '24 hours'
-  AND observed_at <= NOW() - make_interval(mins => $1)
-  AND (
-    (hashtags @> ARRAY[$2]::text[])
-    OR (text_content ILIKE '%' || $2 || '%')
-  )
-  AND cognitive_enrichment->>'sentiment' IS NOT NULL
-  AND deleted_at IS NULL
+# Sentiment: batched current averages for multiple keywords
+SENTIMENT_CURRENT_BATCH_SQL = f"""
+SELECT kw, AVG({_SENTIMENT_SCORE_EXPR}) AS avg_sentiment
+FROM UNNEST($2::text[]) AS kw
+JOIN observations ON (
+    observed_at > NOW() - make_interval(mins => $1)
+    AND (
+      (hashtags @> ARRAY[kw]::text[])
+      OR (text_excerpt ILIKE '%' || kw || '%')
+    )
+    AND cc_sentiment IS NOT NULL
+    AND cc_sentiment != 'unknown'
+    AND deleted_at IS NULL
+)
+GROUP BY kw
+"""
+
+# Sentiment: batched baseline averages for multiple keywords
+SENTIMENT_BASELINE_BATCH_SQL = f"""
+SELECT kw, AVG({_SENTIMENT_SCORE_EXPR}) AS avg_sentiment
+FROM UNNEST($2::text[]) AS kw
+JOIN observations ON (
+    observed_at > NOW() - INTERVAL '24 hours'
+    AND observed_at <= NOW() - make_interval(mins => $1)
+    AND (
+      (hashtags @> ARRAY[kw]::text[])
+      OR (text_excerpt ILIKE '%' || kw || '%')
+    )
+    AND cc_sentiment IS NOT NULL
+    AND cc_sentiment != 'unknown'
+    AND deleted_at IS NULL
+)
+GROUP BY kw
 """
 
 # Audit log insert
@@ -295,7 +319,7 @@ class RadarWorker:
                 pass
 
     async def _poll_volume_spikes(self) -> None:
-        """Check all active hashtag/keyword watchlist items for volume spikes."""
+        """Check all active hashtag/keyword watchlist items for volume spikes (batched)."""
         window_min = get_volume_window_minutes()
 
         for item_type in ("hashtag", "keyword"):
@@ -303,26 +327,44 @@ class RadarWorker:
             if not items:
                 continue
 
+            # Build keyword list and index by search value
+            items_by_kw: dict[str, list[WatchlistItem]] = {}
             for item in items:
-                try:
-                    await self._check_volume_for_item(item, window_min)
-                except Exception:
-                    log.exception("radar.volume_check_failed", item_id=item.id, item_value=item.item_value)
+                kw = item.item_value.lstrip("#") if item.item_type == "hashtag" else item.item_value
+                items_by_kw.setdefault(kw, []).append(item)
 
-    async def _check_volume_for_item(self, item: WatchlistItem, window_min: int) -> None:
-        """Check volume for a single watchlist item."""
-        search_value = item.item_value.lstrip("#") if item.item_type == "hashtag" else item.item_value
+            keywords = list(items_by_kw.keys())
 
-        async with self._pool.acquire() as conn:
-            current_count = await conn.fetchval(VOLUME_CURRENT_SQL, window_min, search_value)
-            baseline_rows = await conn.fetch(VOLUME_BASELINE_SQL, window_min, search_value)
+            # Batch queries: one for current counts, one for baseline buckets
+            async with self._pool.acquire() as conn:
+                current_rows = await conn.fetch(VOLUME_CURRENT_BATCH_SQL, window_min, keywords)
+                baseline_rows = await conn.fetch(VOLUME_BASELINE_BATCH_SQL, window_min, keywords)
 
-        if not baseline_rows or current_count is None:
-            return
+            current_by_kw: dict[str, int] = {r["kw"]: int(r["cnt"]) for r in current_rows}
+            baseline_by_kw: dict[str, list[float]] = {}
+            for r in baseline_rows:
+                baseline_by_kw.setdefault(r["kw"], []).append(float(r["cnt"]))
 
-        baseline = [float(r["cnt"]) for r in baseline_rows]
+            # Evaluate each item against the batched results
+            for kw, kw_items in items_by_kw.items():
+                current_count = current_by_kw.get(kw, 0)
+                baseline = baseline_by_kw.get(kw, [])
+
+                if not baseline or current_count == 0:
+                    continue
+
+                for item in kw_items:
+                    try:
+                        await self._evaluate_volume_spike(item, window_min, current_count, baseline)
+                    except Exception:
+                        log.exception("radar.volume_check_failed", item_id=item.id, item_value=item.item_value)
+
+    async def _evaluate_volume_spike(
+        self, item: WatchlistItem, window_min: int, current_count: int, baseline: list[float],
+    ) -> None:
+        """Evaluate a single watchlist item for a volume spike using pre-fetched data."""
         spike = detect_volume_spike(
-            current_count=int(current_count),
+            current_count=current_count,
             baseline_samples=baseline,
             sigma_threshold=item.volume_threshold,
         )
@@ -372,7 +414,7 @@ class RadarWorker:
         await self._log_radar_event(push_msg, item, push_msg.channels[0] if push_msg.channels else None)
 
     async def _poll_sentiment_shifts(self) -> None:
-        """Check all active watchlist items with track_sentiment=True for sentiment shifts."""
+        """Check all active watchlist items with track_sentiment=True for sentiment shifts (batched)."""
         window_min = get_volume_window_minutes()
         delta_threshold = get_sentiment_delta_threshold()
 
@@ -381,24 +423,52 @@ class RadarWorker:
             if not items:
                 continue
 
+            # Filter to sentiment-tracked items and build keyword index
+            items_by_kw: dict[str, list[WatchlistItem]] = {}
             for item in items:
                 if not item.track_sentiment:
                     continue
-                try:
-                    await self._check_sentiment_for_item(item, window_min, delta_threshold)
-                except Exception:
-                    log.exception("radar.sentiment_check_failed", item_id=item.id, item_value=item.item_value)
+                kw = item.item_value.lstrip("#") if item.item_type == "hashtag" else item.item_value
+                items_by_kw.setdefault(kw, []).append(item)
 
-    async def _check_sentiment_for_item(
-        self, item: WatchlistItem, window_min: int, delta_threshold: float,
+            if not items_by_kw:
+                continue
+
+            keywords = list(items_by_kw.keys())
+
+            # Batch queries: one for current sentiment, one for baseline
+            async with self._pool.acquire() as conn:
+                current_rows = await conn.fetch(SENTIMENT_CURRENT_BATCH_SQL, window_min, keywords)
+                baseline_rows = await conn.fetch(SENTIMENT_BASELINE_BATCH_SQL, window_min, keywords)
+
+            current_by_kw: dict[str, float] = {
+                r["kw"]: float(r["avg_sentiment"]) for r in current_rows if r["avg_sentiment"] is not None
+            }
+            baseline_by_kw: dict[str, float] = {
+                r["kw"]: float(r["avg_sentiment"]) for r in baseline_rows if r["avg_sentiment"] is not None
+            }
+
+            # Evaluate each item against the batched results
+            for kw, kw_items in items_by_kw.items():
+                current_sentiment = current_by_kw.get(kw)
+                baseline_sentiment = baseline_by_kw.get(kw)
+
+                for item in kw_items:
+                    try:
+                        await self._evaluate_sentiment_shift(
+                            item, current_sentiment, baseline_sentiment, delta_threshold,
+                        )
+                    except Exception:
+                        log.exception("radar.sentiment_check_failed", item_id=item.id, item_value=item.item_value)
+
+    async def _evaluate_sentiment_shift(
+        self,
+        item: WatchlistItem,
+        current_sentiment: float | None,
+        baseline_sentiment: float | None,
+        delta_threshold: float,
     ) -> None:
-        """Check sentiment shift for a single watchlist item."""
-        search_value = item.item_value.lstrip("#") if item.item_type == "hashtag" else item.item_value
-
-        async with self._pool.acquire() as conn:
-            current_sentiment = await conn.fetchval(SENTIMENT_CURRENT_SQL, window_min, search_value)
-            baseline_sentiment = await conn.fetchval(SENTIMENT_BASELINE_SQL, window_min, search_value)
-
+        """Evaluate a single watchlist item for a sentiment shift using pre-fetched data."""
         shift = detect_sentiment_shift(
             current_sentiment=current_sentiment,
             baseline_sentiment=baseline_sentiment,

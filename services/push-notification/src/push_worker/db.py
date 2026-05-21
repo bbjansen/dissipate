@@ -61,6 +61,24 @@ class PushDB:
                 status,
             )
 
+    async def log_deliveries_batch(self, deliveries: list[dict]) -> None:
+        """Insert multiple delivery log rows in a single round-trip."""
+        if not deliveries:
+            return
+        async with self._pool.acquire() as conn:
+            await conn.executemany(
+                """
+                INSERT INTO push_notification_log
+                    (user_id, alert_type, entity_id, severity, channel, status)
+                VALUES ($1, $2, $3, $4, $5, $6)
+                """,
+                [
+                    (d["user_id"], d["alert_type"], d["entity_id"],
+                     d["severity"], d["channel"], d["status"])
+                    for d in deliveries
+                ],
+            )
+
     async def update_delivery_status(self, log_id: str, status: str) -> None:
         """Update the status (and optional timestamp column) of a delivery log entry."""
         async with self._pool.acquire() as conn:

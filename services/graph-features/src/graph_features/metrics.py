@@ -56,8 +56,8 @@ def compute_local_metrics(
             "local_density": 0.0,
         }
 
-    centrality = nx.degree_centrality(ego)
-    degree_centrality = centrality.get(author_id, 0.0)
+    # Compute all metrics from the single ego graph — avoid rebuilding it.
+    degree_centrality = ego.degree(author_id) / max(n - 1, 1)
 
     clustering = nx.clustering(ego, author_id)
 

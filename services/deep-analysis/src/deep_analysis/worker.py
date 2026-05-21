@@ -7,12 +7,14 @@ using a stronger LLM model.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
 import signal
-from datetime import datetime, timezone
-from typing import Optional
+import time as _time
+from collections import OrderedDict
+from threading import Lock
 
 import aio_pika
 import asyncpg
@@ -30,8 +32,51 @@ PREFETCH = int(os.environ.get("PREFETCH_COUNT", "2"))
 
 # LLM config — Tier 2: deep campaign analysis via LLM router
 LLM_ROUTER_URL = os.environ.get("LLM_ROUTER_URL", "http://llm-router:3457")
-DEEP_MODEL = "claude-sonnet-4"
+DEEP_MODEL = os.environ.get("DEEP_ANALYSIS_MODEL", "claude-sonnet-4")
 MAX_TOKENS = 2048
+
+# Cache config
+CACHE_TTL_SECONDS = int(os.environ.get("DEEP_ANALYSIS_CACHE_TTL", str(6 * 3600)))  # 6 hours
+CACHE_MAX_SIZE = int(os.environ.get("DEEP_ANALYSIS_CACHE_MAX_SIZE", "256"))
+
+
+class TTLCache:
+    """Thread-safe in-memory LRU cache with TTL expiry."""
+
+    def __init__(self, maxsize: int = 256, ttl: int = 21600) -> None:
+        self._maxsize = maxsize
+        self._ttl = ttl
+        self._cache: OrderedDict[str, tuple[float, object]] = OrderedDict()
+        self._lock = Lock()
+
+    def get(self, key: str) -> object | None:
+        with self._lock:
+            entry = self._cache.get(key)
+            if entry is None:
+                return None
+            ts, value = entry
+            if _time.monotonic() - ts > self._ttl:
+                del self._cache[key]
+                return None
+            self._cache.move_to_end(key)
+            return value
+
+    def set(self, key: str, value: object) -> None:
+        with self._lock:
+            if key in self._cache:
+                del self._cache[key]
+            elif len(self._cache) >= self._maxsize:
+                self._cache.popitem(last=False)
+            self._cache[key] = (_time.monotonic(), value)
+
+
+_analysis_cache = TTLCache(maxsize=CACHE_MAX_SIZE, ttl=CACHE_TTL_SECONDS)
+
+
+def _build_cache_key(campaign_id: str | None, observation_ids: list[str]) -> str:
+    """Build a cache key from campaign_id and sorted observation IDs."""
+    obs_hash = hashlib.sha256("|".join(sorted(observation_ids)).encode()).hexdigest()[:16]
+    return f"deep_analysis:{campaign_id or 'none'}:{obs_hash}"
 
 
 async def call_llm(prompt: str, db_pool=None, campaign_id: str | None = None) -> dict:
@@ -77,7 +122,7 @@ async def call_llm(prompt: str, db_pool=None, campaign_id: str | None = None) ->
             try:
                 input_t = usage.get("prompt_tokens", 0)
                 output_t = usage.get("completion_tokens", 0)
-                imputed = input_t * 3.00 / 1_000_000 + output_t * 15.00 / 1_000_000  # sonnet-4 rates
+                # Let the LLM router handle cost tracking; log zeros here
                 await db_pool.execute(
                     """INSERT INTO llm_calls
                        (campaign_id, service, tier, provider, model,
@@ -85,9 +130,9 @@ async def call_llm(prompt: str, db_pool=None, campaign_id: str | None = None) ->
                         cache_hit, success, real_cost_usd, imputed_cost_usd)
                        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)""",
                     campaign_id, "deep_analysis", "campaign_analysis",
-                    "claude/sonnet-4", data.get("model", DEEP_MODEL),
+                    data.get("model", DEEP_MODEL), data.get("model", DEEP_MODEL),
                     input_t, output_t, latency_ms,
-                    False, True, 0.0, imputed,
+                    False, True, 0.0, 0.0,
                 )
             except Exception as exc:
                 logger.debug("llm_call_log_failed", error=str(exc))
@@ -104,7 +149,7 @@ async def call_llm(prompt: str, db_pool=None, campaign_id: str | None = None) ->
                         cache_hit, success, error, real_cost_usd, imputed_cost_usd)
                        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)""",
                     campaign_id, "deep_analysis", "campaign_analysis",
-                    "claude/sonnet-4", DEEP_MODEL,
+                    DEEP_MODEL, DEEP_MODEL,
                     0, 0, latency_ms,
                     False, False, str(exc)[:500], 0.0, 0.0,
                 )
@@ -119,12 +164,13 @@ class DeepAnalysisWorker:
         self._shutdown = asyncio.Event()
 
     async def handle_message(self, message: aio_pika.IncomingMessage) -> None:
-        async with message.process():
-            try:
-                body = json.loads(message.body.decode())
-                await self._process(body)
-            except Exception:
-                logger.exception("deep_analysis_failed")
+        try:
+            body = json.loads(message.body.decode())
+            await self._process(body)
+            await message.ack()
+        except Exception as e:
+            logger.error("deep_analysis_failed", error=str(e), redelivered=message.redelivered)
+            await message.nack(requeue=not message.redelivered)
 
     async def _process(self, body: dict) -> None:
         trigger_type = body.get("trigger_type", "unknown")
@@ -152,13 +198,18 @@ class DeepAnalysisWorker:
             log.info("no_data_to_analyze")
             return
 
-        # Build prompt and call LLM
-        prompt = build_deep_analysis_prompt(context)
-        try:
+        # Check cache before calling LLM
+        observation_ids = context.get("observation_ids", [])
+        cache_key = _build_cache_key(campaign_id, observation_ids)
+        cached_result = _analysis_cache.get(cache_key)
+        if cached_result is not None:
+            log.info("deep_analysis_cache_hit", cache_key=cache_key)
+            result = cached_result
+        else:
+            # Build prompt and call LLM
+            prompt = build_deep_analysis_prompt(context)
             result = await call_llm(prompt, db_pool=self.pool, campaign_id=campaign_id)
-        except Exception as exc:
-            log.warning("llm_call_failed", error=str(exc))
-            return
+            _analysis_cache.set(cache_key, result)
 
         # Store result
         async with self.pool.acquire() as conn:

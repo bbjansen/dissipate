@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import random
 import time
 
 import structlog
@@ -54,17 +55,21 @@ class LLMRateLimiter:
 
     async def acquire(self) -> None:
         """Wait until both rate limit and concurrency allow a request."""
-        # RPM gate
+        # RPM gate with exponential backoff + jitter
         if self._max_rpm > 0:
+            base_wait = 60.0 / self._max_rpm
+            max_wait = 30.0
+            attempt = 0
             while True:
                 async with self._lock:
                     self._refill()
                     if self._tokens >= 1.0:
                         self._tokens -= 1.0
                         break
-                # Sleep proportional to how long until next token
-                sleep_time = 60.0 / self._max_rpm
-                await asyncio.sleep(sleep_time)
+                wait_time = min(base_wait * (2 ** attempt), max_wait)
+                jitter = random.uniform(0, wait_time * 0.1)
+                await asyncio.sleep(wait_time + jitter)
+                attempt += 1
 
         # Concurrency gate
         await self._semaphore.acquire()

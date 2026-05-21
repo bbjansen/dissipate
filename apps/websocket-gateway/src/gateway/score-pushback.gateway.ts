@@ -18,6 +18,8 @@ import { GatewayConfig } from '../config/gateway.config';
 
 @WebSocketGateway({
   transports: ['websocket'],
+  pingTimeout: Number(process.env['SOCKET_PING_TIMEOUT_MS']) || 20_000,
+  pingInterval: Number(process.env['SOCKET_PING_INTERVAL_MS']) || 25_000,
 })
 export class ScorePushbackGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect

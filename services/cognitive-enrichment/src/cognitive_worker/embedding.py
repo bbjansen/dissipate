@@ -67,7 +67,7 @@ async def get_embedding(
 ) -> list[float] | None:
     """Get embedding -- OpenAI with retry (dev) -> local (prod) -> skip."""
     if openai_client is not None:
-        for attempt in range(2):
+        for attempt in range(3):
             try:
                 resp = await asyncio.wait_for(
                     openai_client.embeddings.create(
@@ -78,9 +78,14 @@ async def get_embedding(
                 )
                 return resp.data[0].embedding
             except asyncio.TimeoutError:
-                if attempt == 0:
-                    continue  # retry once on timeout
-                log.debug("openai_embedding_timeout")
+                if attempt == 2:
+                    log.warning(
+                        "embedding_timeout_after_retries",
+                        attempts=3,
+                        obs_id=observation_id,
+                    )
+                    break
+                await asyncio.sleep(2 ** attempt)
             except Exception as exc:
                 log.debug("openai_embedding_failed", error=str(exc))
                 break  # don't retry non-timeout errors

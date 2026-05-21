@@ -54,7 +54,7 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
         this.channel!.ack(msg);
       } catch (err) {
         this.logger.error(`TrustScoringWorker error: ${(err as Error).message}`);
-        this.channel!.nack(msg, false, false);
+        this.channel!.nack(msg, false, !msg.fields.redelivered);
       }
     });
     this.logger.log('TrustScoringWorker consuming from ' + this.queueName);

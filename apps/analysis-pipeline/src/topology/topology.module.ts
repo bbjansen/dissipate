@@ -22,6 +22,8 @@ export const QUEUE_NAMES = {
   FEATURE_CLIP:      'q.feature.clip',
   FEATURE_STEGO:     'q.feature.stego',
   FEATURE_ML_SCORE:  'q.feature.ml_score',
+  FEATURE_URL:       'q.feature.url',
+  FEATURE_LLM:       'q.feature.llm',
   ALERT_PUSH:        'q.alert.push',
   QUARANTINE:        'q.quarantine',
   DEEP_ANALYSIS:     'q.deep_analysis',
@@ -76,6 +78,8 @@ export class TopologyModule implements OnModuleInit {
     await this.rabbitmq.assertQueue(QUEUE_NAMES.FEATURE_CLIP,      { durable: true, arguments: dlqArgs(QUEUE_NAMES.FEATURE_CLIP) });
     await this.rabbitmq.assertQueue(QUEUE_NAMES.FEATURE_STEGO,     { durable: true, arguments: dlqArgs(QUEUE_NAMES.FEATURE_STEGO) });
     await this.rabbitmq.assertQueue(QUEUE_NAMES.FEATURE_ML_SCORE,  { durable: true, arguments: dlqArgs(QUEUE_NAMES.FEATURE_ML_SCORE) });
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.FEATURE_URL,      { durable: true, arguments: dlqArgs(QUEUE_NAMES.FEATURE_URL) });
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.FEATURE_LLM,      { durable: true, arguments: dlqArgs(QUEUE_NAMES.FEATURE_LLM) });
 
     // Tier 2 deep analysis queue
     await this.rabbitmq.assertQueue(QUEUE_NAMES.DEEP_ANALYSIS,    { durable: true, arguments: dlqArgs(QUEUE_NAMES.DEEP_ANALYSIS) });
@@ -97,5 +101,7 @@ export class TopologyModule implements OnModuleInit {
     await this.rabbitmq.bindQueue(QUEUE_NAMES.FEATURE_CLIP,      EXCHANGE_NAMES.ANALYSIS_READY, '#');
     await this.rabbitmq.bindQueue(QUEUE_NAMES.FEATURE_STEGO,     EXCHANGE_NAMES.ANALYSIS_READY, '#');
     await this.rabbitmq.bindQueue(QUEUE_NAMES.FEATURE_ML_SCORE,  EXCHANGE_NAMES.ANALYSIS_READY, '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.FEATURE_URL,      EXCHANGE_NAMES.ANALYSIS_READY, '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.FEATURE_LLM,      EXCHANGE_NAMES.ANALYSIS_READY, '#');
   }
 }

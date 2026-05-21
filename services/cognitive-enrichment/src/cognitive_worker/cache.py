@@ -14,19 +14,19 @@ CACHE_TTL_DEFAULT = 24 * 3600          # 24 hours
 CACHE_TTL_HIGH_CONFIDENCE = 72 * 3600  # 72 hours
 
 
-def make_cache_key(text_hash: str) -> str:
-    """Build the cache key for a given text hash."""
-    return f"{CACHE_KEY_PREFIX}:{text_hash}"
+def make_cache_key(text_hash: str, language: str = "und") -> str:
+    """Build the cache key for a given text hash and language."""
+    return f"{CACHE_KEY_PREFIX}:{text_hash}:{language}"
 
 
 async def get_cached_enrichment(
-    redis_client: redis.Redis, text_hash: str
+    redis_client: redis.Redis, text_hash: str, language: str = "und",
 ) -> dict | None:
     """Return cached enrichment dict or None on miss."""
-    cache_key = make_cache_key(text_hash)
+    cache_key = make_cache_key(text_hash, language)
     cached = await redis_client.get(cache_key)
     if cached:
-        log.info("cache_hit", text_hash=text_hash)
+        log.info("cache_hit", text_hash=text_hash, language=language)
         return json.loads(cached)
     return None
 
@@ -36,9 +36,10 @@ async def set_cached_enrichment(
     text_hash: str,
     enrichment: dict,
     confidence: float,
+    language: str = "und",
 ) -> None:
     """Store enrichment in cache with confidence-based TTL."""
-    cache_key = make_cache_key(text_hash)
+    cache_key = make_cache_key(text_hash, language)
     ttl = CACHE_TTL_HIGH_CONFIDENCE if confidence >= 0.8 else CACHE_TTL_DEFAULT
     await redis_client.setex(cache_key, ttl, json.dumps(enrichment))
 
