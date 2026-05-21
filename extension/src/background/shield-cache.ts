@@ -20,12 +20,27 @@ const SYNC_INTERVAL_MINUTES = 5;
 let memoryCache: FlaggedAccountCache = {};
 let memoryCacheLoaded = false;
 
+/** Guards against concurrent sync calls. */
+let syncInProgress = false;
+
+/** Epoch ms of last successful sync — used for staleness checks. */
+let lastSyncedAt = 0;
+
+/** Staleness threshold: trigger a background sync if cache is older than 30 min. */
+const STALENESS_THRESHOLD_MS = 30 * 60 * 1000;
+
 /**
  * Load the cache from chrome.storage.local into memory.
  */
 async function loadCacheFromStorage(): Promise<void> {
   return new Promise((resolve) => {
     chrome.storage.local.get([CACHE_STORAGE_KEY], (result) => {
+      if (chrome.runtime.lastError) {
+        console.error(LOG_PREFIX, 'Failed to load cache from storage:', chrome.runtime.lastError.message);
+        memoryCacheLoaded = true;
+        resolve();
+        return;
+      }
       const stored = result[CACHE_STORAGE_KEY];
       if (stored && typeof stored === 'object') {
         memoryCache = stored as FlaggedAccountCache;
@@ -46,7 +61,12 @@ async function saveCacheToStorage(): Promise<void> {
     chrome.storage.local.set({
       [CACHE_STORAGE_KEY]: memoryCache,
       [CACHE_LAST_SYNC_KEY]: new Date().toISOString(),
-    }, resolve);
+    }, () => {
+      if (chrome.runtime.lastError) {
+        console.error(LOG_PREFIX, 'Failed to save cache to storage:', chrome.runtime.lastError.message);
+      }
+      resolve();
+    });
   });
 }
 
@@ -73,39 +93,50 @@ function toCompactEntry(account: FlaggedAccount): FlaggedAccountCacheEntry {
  * so Tier 1 users get basic protection without a graph sync.
  */
 async function syncFromApi(): Promise<void> {
-  const configManager = new ConfigManager();
-
-  const shieldEnabled = await configManager.getShieldEnabled();
-  if (!shieldEnabled) {
-    console.log(LOG_PREFIX, 'Shield disabled — skipping cache sync');
+  if (syncInProgress) {
+    console.log(LOG_PREFIX, 'Sync already in progress — skipping');
     return;
   }
 
-  const apiBaseUrl = await configManager.getApiBaseUrl();
-  const jwtToken = await configManager.getJwtToken();
-
-  // Choose endpoint based on auth state
-  const url = jwtToken
-    ? `${apiBaseUrl}/v1/radar/threats`
-    : `${apiBaseUrl}/v1/radar/threats/global`;
-
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (jwtToken) {
-    headers['Authorization'] = `Bearer ${jwtToken}`;
-  }
-
+  syncInProgress = true;
   try {
-    console.log(LOG_PREFIX, 'Syncing flagged accounts from', url);
-    const response = await fetch(url, { headers });
+    const configManager = new ConfigManager();
 
+    const shieldEnabled = await configManager.getShieldEnabled();
+    if (!shieldEnabled) {
+      console.log(LOG_PREFIX, 'Shield disabled — skipping cache sync');
+      return;
+    }
+
+    const apiBaseUrl = await configManager.getApiBaseUrl();
+    const jwtToken = await configManager.getJwtToken();
+
+    // Choose endpoint based on auth state
+    let url = jwtToken
+      ? `${apiBaseUrl}/v1/radar/threats`
+      : `${apiBaseUrl}/v1/radar/threats/global`;
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (jwtToken) {
+      headers['Authorization'] = `Bearer ${jwtToken}`;
+    }
+
+    console.log(LOG_PREFIX, 'Syncing flagged accounts from', url);
+    let response = await fetch(url, { headers });
+
+    // On 401, clear the token and retry once with the global endpoint.
+    // No recursion — a single direct retry with the public endpoint.
     if (response.status === 401) {
       console.warn(LOG_PREFIX, 'JWT expired or invalid — clearing token, falling back to global');
       await configManager.clearJwtToken();
-      // Retry immediately with the global (public) endpoint
-      await syncFromApi();
-      return;
+
+      url = `${apiBaseUrl}/v1/radar/threats/global`;
+      delete headers['Authorization'];
+
+      console.log(LOG_PREFIX, 'Retrying with global endpoint:', url);
+      response = await fetch(url, { headers });
     }
 
     if (!response.ok) {
@@ -144,6 +175,7 @@ async function syncFromApi(): Promise<void> {
     }
 
     memoryCache = newCache;
+    lastSyncedAt = Date.now();
     await saveCacheToStorage();
 
     console.log(
@@ -156,6 +188,8 @@ async function syncFromApi(): Promise<void> {
     );
   } catch (err) {
     console.error(LOG_PREFIX, 'Sync failed:', err);
+  } finally {
+    syncInProgress = false;
   }
 }
 
@@ -163,6 +197,11 @@ async function syncFromApi(): Promise<void> {
  * Look up a single handle (lowercased) in the cache.
  */
 export function checkAccount(handle: string): ShieldCacheResponse {
+  // If the cache is stale (>30 min since last sync), trigger a background sync.
+  if (lastSyncedAt > 0 && Date.now() - lastSyncedAt > STALENESS_THRESHOLD_MS) {
+    syncFromApi();
+  }
+
   const entry = memoryCache[handle.toLowerCase()] ?? null;
   return {
     flagged: entry !== null,
@@ -208,11 +247,10 @@ export function forceCacheSync(): void {
  * - Sets up a chrome.alarm for periodic sync
  * - Performs an immediate sync
  */
-export function initShieldCache(): void {
-  // Load existing cache from storage
-  loadCacheFromStorage().then(() => {
-    console.log(LOG_PREFIX, 'Loaded', Object.keys(memoryCache).length, 'cached flagged accounts');
-  });
+export async function initShieldCache(): Promise<void> {
+  // Load existing cache from storage before setting up sync
+  await loadCacheFromStorage();
+  console.log(LOG_PREFIX, 'Loaded', Object.keys(memoryCache).length, 'cached flagged accounts');
 
   // Set up periodic sync via chrome.alarms (survives service worker restarts)
   chrome.alarms.create(SYNC_ALARM_NAME, {
