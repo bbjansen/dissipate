@@ -21,7 +21,7 @@ from shared.events import AnalysisReadyMessage
 
 from .edges import extract_edges
 from .metrics import compute_local_metrics
-from .queries import FETCH_OBSERVATION, UPSERT_EDGE
+from .queries import FETCH_OBSERVATION, UPSERT_EDGE, upsert_edges_batch
 from .batch_analysis import run_batch_analysis, ensure_graph_metric_columns, BATCH_INTERVAL
 
 logger = structlog.get_logger()
@@ -93,17 +93,7 @@ class GraphFeatureWorker(BaseWorker):
 
         async with pool.acquire() as conn:
             async with conn.transaction():
-                for edge in edges:
-                    await conn.execute(
-                        UPSERT_EDGE,
-                        edge["source"],
-                        edge["target"],
-                        edge["platform"],
-                        edge["edge_type"],
-                        edge["weight"],
-                        edge["window_start"],
-                        edge["window_end"],
-                    )
+                await upsert_edges_batch(conn, edges)
 
         log.info("edges_upserted", count=len(edges))
 

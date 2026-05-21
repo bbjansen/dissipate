@@ -26,12 +26,21 @@ export class ObservationController {
   @HttpCode(202)
   async batch(@Body() dto: BatchObservationDto, @Req() req: any): Promise<BatchIngestResultResponseDto> {
     const collector = req.collector;
-    const tier = (dto.tier === 2 || dto.tier === 3) ? dto.tier : 3;
-    const results = await Promise.all(
-      dto.observations.map((item, index) =>
-        this.ingestion.processItem(item, collector, dto.extension_version, index, tier as 2 | 3),
-      ),
-    );
+    // Tier 1 is local-only; if it reaches the server, preserve the tier rather than silently escalating
+    const tier = (dto.tier === 1 || dto.tier === 2 || dto.tier === 3) ? dto.tier : 3;
+
+    // Process in chunks of 10 to bound concurrency (avoid unbounded Promise.all with large batches)
+    const chunkSize = 10;
+    const results: Awaited<ReturnType<typeof this.ingestion.processItem>>[] = [];
+    for (let i = 0; i < dto.observations.length; i += chunkSize) {
+      const chunk = dto.observations.slice(i, i + chunkSize);
+      const chunkResults = await Promise.all(
+        chunk.map((item, idx) =>
+          this.ingestion.processItem(item, collector, dto.extension_version, i + idx, tier as 1 | 2 | 3),
+        ),
+      );
+      results.push(...chunkResults);
+    }
 
     const accepted = results.filter(r => r.status === 'accepted').length;
     const rejected = results.filter(r => r.status === 'rejected').length;

@@ -91,5 +91,25 @@ INSERT INTO edges (
     window_start,
     window_end
 ) VALUES ($1, $2, $3, $4, $5, $6, $7)
-ON CONFLICT DO NOTHING
+ON CONFLICT (source_platform_author_id, target_platform_author_id, platform, edge_type)
+DO UPDATE SET weight = edges.weight + EXCLUDED.weight
 """
+
+
+async def upsert_edges_batch(conn, edges: list[dict]) -> None:
+    """Batch-upsert edges using executemany instead of row-at-a-time."""
+    if not edges:
+        return
+    args = [
+        (
+            e["source"],
+            e["target"],
+            e["platform"],
+            e["edge_type"],
+            e["weight"],
+            e["window_start"],
+            e["window_end"],
+        )
+        for e in edges
+    ]
+    await conn.executemany(UPSERT_EDGE, args)

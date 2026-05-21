@@ -13,7 +13,9 @@ PlatformType = Literal[
 ObsType = Literal[
     "post", "reply", "repost", "quote", "comment", "media", "thread", "poll"
 ]
-CollectorTier = Literal["tier2", "tier3"]
+# The API auth layer uses different vocabulary (free/pro/analyst/enterprise)
+# which maps to these tiers. Tier 1 is local-only but included for completeness.
+CollectorTier = Literal["tier1", "tier2", "tier3"]
 SeverityType  = Literal["low", "medium", "high", "critical"]
 AlertType     = Literal["score_update", "campaign_alert", "model_update"]
 EntityType    = Literal["account", "observation", "campaign"]
