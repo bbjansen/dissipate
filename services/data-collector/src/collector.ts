@@ -121,7 +121,7 @@ class ProfileRunner {
       if (this.pendingTweets.length >= ProfileRunner.MAX_BUFFER) {
         const dropped = this.pendingTweets.length - ProfileRunner.MAX_BUFFER + 10;
         this.pendingTweets.splice(0, dropped);
-        console.warn(`[${this.profileConfig.name}] Buffer overflow: dropped ${dropped} oldest tweets`);
+        logger.warn({ profile: this.profileConfig.name, dropped }, 'buffer overflow, dropped oldest tweets');
       }
 
       if (
@@ -136,12 +136,12 @@ class ProfileRunner {
     }
 
     if (newCount > 0) {
-      console.log(`[${this.profileConfig.name}] ${endpoint}: +${newCount} tweets (buffer: ${this.pendingTweets.length})`);
+      logger.info({ profile: this.profileConfig.name, endpoint, newCount, bufferSize: this.pendingTweets.length }, 'tweets intercepted');
     }
 
     if (this.pendingTweets.length >= 10) {
       this.flushPending().catch((err) => {
-        console.error(`[${this.profileConfig.name}] Auto-flush failed:`, err);
+        logger.error({ profile: this.profileConfig.name, err }, 'auto-flush failed');
       });
     }
   }
@@ -159,18 +159,19 @@ class ProfileRunner {
       await this.uploader.upload(observations, this.collectorHash);
       this.stats.tweetsUploaded += observations.length;
       this.stats.batchesSent++;
-      console.log(
-        `[${this.profileConfig.name}] Uploaded ${observations.length} observations (total: ${this.stats.tweetsUploaded})`,
+      logger.info(
+        { profile: this.profileConfig.name, uploaded: observations.length, totalUploaded: this.stats.tweetsUploaded },
+        'observations uploaded',
       );
     } catch (err) {
       this.stats.errors++;
-      console.error(`[${this.profileConfig.name}] Upload failed:`, err);
+      logger.error({ profile: this.profileConfig.name, err }, 'upload failed');
     }
   }
 
   async run(strategyFilter?: string[]): Promise<void> {
     const name = this.profileConfig.name;
-    console.log(`[${name}] Starting (collector: ${this.collectorHash.slice(0, 12)}...)`);
+    logger.info({ profile: name, collectorHash: this.collectorHash.slice(0, 12) }, 'starting collection');
 
     const allStrategies = this.buildStrategies();
     const strategies = strategyFilter
@@ -178,7 +179,7 @@ class ProfileRunner {
       : allStrategies;
 
     if (strategies.length === 0) {
-      console.log(`[${name}] No strategies enabled or matched filter`);
+      logger.info({ profile: name }, 'no strategies enabled or matched filter');
       return;
     }
 
@@ -197,7 +198,7 @@ class ProfileRunner {
       );
 
       for (const strategy of strategies) {
-        console.log(`[${name}] Running strategy: ${strategy.name}`);
+        logger.info({ profile: name, strategy: strategy.name }, 'running strategy');
 
         const ctx = {
           randomDelay: async (min: number, max: number) => {
@@ -205,14 +206,14 @@ class ProfileRunner {
             await new Promise((r) => setTimeout(r, ms));
           },
           onTweetsCollected: (count: number) => {
-            console.log(`[${name}] ${strategy.name}: ${count} tweets in view`);
+            logger.debug({ profile: name, strategy: strategy.name, tweetsInView: count }, 'tweets in view');
           },
         };
 
         try {
           await strategy.execute(page, ctx);
         } catch (err) {
-          console.error(`[${name}] Strategy ${strategy.name} failed:`, err);
+          logger.error({ profile: name, strategy: strategy.name, err }, 'strategy failed');
           this.stats.errors++;
         }
 
@@ -226,8 +227,9 @@ class ProfileRunner {
     }
 
     await this.flushPending();
-    console.log(
-      `[${name}] Done. Collected: ${this.stats.tweetsCollected}, Uploaded: ${this.stats.tweetsUploaded}, Dupes: ${this.stats.duplicatesSkipped}, Errors: ${this.stats.errors}`,
+    logger.info(
+      { profile: name, collected: this.stats.tweetsCollected, uploaded: this.stats.tweetsUploaded, duplicates: this.stats.duplicatesSkipped, errors: this.stats.errors },
+      'profile collection complete',
     );
   }
 }
@@ -246,12 +248,12 @@ export class Collector {
     if (existsSync(keyPath)) {
       const bytes = readFileSync(keyPath);
       this.hmacKey = importHmacKey(Buffer.from(bytes));
-      console.log('[collector] Loaded existing HMAC key');
+      logger.info('loaded existing HMAC key');
     } else {
       this.hmacKey = generateHmacKey();
       mkdirSync(dirname(keyPath), { recursive: true });
       writeFileSync(keyPath, this.hmacKey);
-      console.log('[collector] Generated new HMAC key');
+      logger.info('generated new HMAC key');
     }
   }
 
@@ -263,7 +265,7 @@ export class Collector {
     this.initHmacKey(dataDir);
 
     const profiles = this.config.profiles;
-    console.log(`[collector] Launching ${profiles.length} profiles in parallel`);
+    logger.info({ profileCount: profiles.length }, 'launching profiles in parallel');
 
     const runners = profiles.map(
       (p) => new ProfileRunner(p, this.config, this.hmacKey),
@@ -288,29 +290,30 @@ export class Collector {
       const name = profiles[i]!.name;
 
       if (result.status === 'rejected') {
-        console.error(`[collector] Profile ${name} crashed:`, (result as PromiseRejectedResult).reason);
+        logger.error({ profile: name, err: (result as PromiseRejectedResult).reason }, 'profile crashed');
         totalStats.errors++;
       } else {
         mergeStats(totalStats, runners[i]!.stats);
       }
     }
 
-    console.log(
-      `[collector] All profiles done. Collected: ${totalStats.tweetsCollected}, Uploaded: ${totalStats.tweetsUploaded}, Dupes: ${totalStats.duplicatesSkipped}, Errors: ${totalStats.errors}`,
+    logger.info(
+      { collected: totalStats.tweetsCollected, uploaded: totalStats.tweetsUploaded, duplicates: totalStats.duplicatesSkipped, errors: totalStats.errors },
+      'all profiles complete',
     );
 
     return totalStats;
   }
 
   async daemon(dataDir = 'data'): Promise<never> {
-    console.log('[collector] Starting daemon mode');
+    logger.info('starting daemon mode');
 
     while (true) {
       let stats: CollectorStats;
       try {
         stats = await this.collect(undefined, dataDir);
       } catch (err) {
-        console.error('[collector] Daemon cycle failed:', err);
+        logger.error({ err }, 'daemon cycle failed');
         stats = { tweetsCollected: 0, tweetsUploaded: 0, duplicatesSkipped: 0, batchesSent: 0, errors: 1 };
       }
 
@@ -329,7 +332,7 @@ export class Collector {
       }
 
       const cooldownMs = this.config.timing.cooldownMin * 60_000;
-      console.log(`[collector] Cooldown: ${this.config.timing.cooldownMin} minutes`);
+      logger.info({ cooldownMinutes: this.config.timing.cooldownMin }, 'entering cooldown');
       await new Promise((r) => setTimeout(r, cooldownMs));
     }
   }

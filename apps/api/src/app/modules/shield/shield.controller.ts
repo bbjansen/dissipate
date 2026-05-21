@@ -7,12 +7,16 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { RequiredTier } from '../../../../../../libs/common/decorators/required-tier.decorator';
 import { GraphRepository } from '../radar/graph.repository';
 import { ShieldAuditRepository } from './shield-audit.repository';
 import { BatchShieldAuditDto } from './dto/shield-audit.dto';
 import type { AccountScoresResponse } from './dto/shield-audit.dto';
 import { InteractionReportDto } from './dto/interaction-report.dto';
 
+@ApiTags('Shield')
+@ApiBearerAuth()
 @Controller('v1/shield')
 export class ShieldController {
   constructor(
@@ -45,9 +49,10 @@ export class ShieldController {
   /**
    * GET /v1/shield/account-scores?since=ISO8601&cursor=xxx
    * Pull enriched account scores since the given timestamp.
-   * Requires JWT auth and tier 2+.
+   * Requires JWT auth and hunter rank (trust_score >= 0.6).
    */
   @Get('account-scores')
+  @RequiredTier('hunter')
   async getAccountScores(
     @Req() req: any,
   ): Promise<AccountScoresResponse> {
@@ -59,9 +64,10 @@ export class ShieldController {
   /**
    * POST /v1/shield/audit
    * Batch upload pseudonymized audit events from the extension.
-   * Requires JWT auth and tier 2+.
+   * Requires JWT auth and hunter rank (trust_score >= 0.6).
    */
   @Post('audit')
+  @RequiredTier('hunter')
   @HttpCode(HttpStatus.CREATED)
   async submitAuditEvents(
     @Body() dto: BatchShieldAuditDto,

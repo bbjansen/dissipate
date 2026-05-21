@@ -81,7 +81,7 @@ export class GraphSyncConsumer {
       arguments: { 'x-max-priority': 3 },
     });
 
-    console.log(`[graph-sync] Consuming from ${QUEUE_NAME}`);
+    logger.info({ queue: QUEUE_NAME }, 'consuming from queue');
 
     channel.consume(QUEUE_NAME, async (msg) => {
       if (!msg) return;
@@ -90,13 +90,13 @@ export class GraphSyncConsumer {
       try {
         job = JSON.parse(msg.content.toString());
       } catch {
-        console.error('[graph-sync] Invalid JSON in message, nacking');
+        logger.error('invalid JSON in message, nacking');
         this.channel!.nack(msg, false, false);
         return;
       }
 
       if (!GraphSyncJobHandler.validateJob(job)) {
-        console.error('[graph-sync] Invalid job payload, nacking:', job);
+        logger.error({ payload: job }, 'invalid job payload, nacking');
         this.channel!.nack(msg, false, false);
         return;
       }
@@ -104,9 +104,9 @@ export class GraphSyncConsumer {
       try {
         await this.processJob(job);
         this.channel!.ack(msg);
-        console.log(`[graph-sync] Job complete for ${job.handle}`);
+        logger.info({ handle: job.handle }, 'job complete');
       } catch (err) {
-        console.error(`[graph-sync] Job failed for ${job.handle}:`, err);
+        logger.error({ handle: job.handle, err }, 'job failed');
         // Requeue once, then dead-letter on second failure
         const redelivered = msg.fields.redelivered;
         this.channel!.nack(msg, false, !redelivered);
@@ -118,8 +118,9 @@ export class GraphSyncConsumer {
     const { profile, timing, hmacKey, apiBaseUrl, collectorHash } = this.opts;
     const maxScrolls = GraphSyncJobHandler.maxScrollsForTier(job.tier);
 
-    console.log(
-      `[graph-sync] Processing: user=${job.user_id} handle=${job.handle} tier=${job.tier} maxScrolls=${maxScrolls}`,
+    logger.info(
+      { userId: job.user_id, handle: job.handle, tier: job.tier, maxScrolls },
+      'processing graph-sync job',
     );
 
     const sessionManager = new SessionManager();
@@ -161,8 +162,9 @@ export class GraphSyncConsumer {
               collectedAccounts.push({ account, relationship });
             }
 
-            console.log(
-              `[graph-sync] ${endpoint}: +${accounts.length} accounts (total: ${collectedAccounts.length})`,
+            logger.info(
+              { endpoint, newAccounts: accounts.length, totalAccounts: collectedAccounts.length },
+              'graph accounts intercepted',
             );
           })
           .catch(() => {})
@@ -192,7 +194,7 @@ export class GraphSyncConsumer {
       try {
         await strategy.execute(page, ctx);
       } catch (strategyErr) {
-        console.warn(`[graph-sync] Strategy error (partial data may exist): ${strategyErr}`);
+        logger.warn({ err: strategyErr }, 'strategy error, partial data may exist');
       }
 
       // Drain pending response handlers
@@ -203,7 +205,7 @@ export class GraphSyncConsumer {
     }
 
     if (collectedAccounts.length === 0) {
-      console.log(`[graph-sync] No accounts discovered for ${job.handle}`);
+      logger.info({ handle: job.handle }, 'no accounts discovered');
       return;
     }
 
@@ -242,7 +244,7 @@ export class GraphSyncConsumer {
     });
 
     await uploader.upload(result);
-    console.log(`[graph-sync] Uploaded ${accountDtos.length} accounts for ${job.handle}`);
+    logger.info({ handle: job.handle, accountCount: accountDtos.length }, 'graph accounts uploaded');
   }
 
   async stop(): Promise<void> {

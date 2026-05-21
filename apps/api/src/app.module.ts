@@ -29,6 +29,7 @@ import { ShieldModule } from './app/modules/shield/shield.module';
 import { RadarModule } from './app/modules/radar/radar.module';
 import { JwtAuthGuard } from '../../../libs/common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../libs/common/guards/roles.guard';
+import { TierGuard } from '../../../libs/common/guards/tier.guard';
 import { TierAwareThrottlerGuard } from '../../../libs/common/guards/tier-aware-throttler.guard';
 
 @Module({
@@ -74,6 +75,10 @@ import { TierAwareThrottlerGuard } from '../../../libs/common/guards/tier-aware-
       provide: APP_GUARD,
       useFactory: (reflector: Reflector) => new RolesGuard(reflector),
       inject: [Reflector],
+    },
+    {
+      provide: APP_GUARD,
+      useClass: TierGuard,
     },
     {
       provide: APP_GUARD,

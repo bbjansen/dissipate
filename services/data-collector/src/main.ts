@@ -31,7 +31,7 @@ program
       : undefined;
 
     const stats = await collector.collect(filter, opts.dataDir);
-    console.log('[main] Collection complete:', stats);
+    logger.info({ stats }, 'collection complete');
     process.exit(0);
   });
 
@@ -59,7 +59,7 @@ program
     const profileName = opts.profile ?? config.profiles[0]?.name;
     const profile = config.profiles.find((p) => p.name === profileName);
     if (!profile) {
-      console.error(`[graph-sync] Profile not found: ${profileName}`);
+      logger.error({ profileName }, 'profile not found');
       process.exit(1);
     }
 
@@ -68,12 +68,12 @@ program
     let hmacKey: Buffer;
     if (existsSync(keyPath)) {
       hmacKey = importHmacKey(Buffer.from(readFileSync(keyPath)));
-      console.log('[graph-sync] Loaded existing HMAC key');
+      logger.info('loaded existing HMAC key');
     } else {
       hmacKey = generateHmacKey();
       mkdirSync(dirname(keyPath), { recursive: true });
       writeFileSync(keyPath, hmacKey);
-      console.log('[graph-sync] Generated new HMAC key');
+      logger.info('generated new HMAC key');
     }
 
     const amqpUrl =
@@ -93,7 +93,7 @@ program
 
     // Graceful shutdown
     const shutdown = async () => {
-      console.log('[graph-sync] Shutting down...');
+      logger.info('shutting down');
       await consumer.stop();
       process.exit(0);
     };
@@ -101,7 +101,7 @@ program
     process.on('SIGTERM', shutdown);
 
     await consumer.start();
-    console.log(`[graph-sync] Consumer started with profile: ${profile.name}`);
+    logger.info({ profile: profile.name }, 'graph-sync consumer started');
   });
 
 program.parse();
