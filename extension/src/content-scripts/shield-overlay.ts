@@ -30,9 +30,26 @@ let overlayEnabled = true;
 let overlayMinSeverity: ShieldSeverity = 'low';
 
 // Cache of already-checked handles to avoid repeated message passing.
-// Maps raw handle -> { flagged, entry } or null (checked but not flagged).
-const localCheckCache = new Map<string, FlaggedAccountCacheEntry | null>();
-const LOCAL_CHECK_CACHE_MAX = 500;
+// Maps raw handle -> { entry, ts } or null-entry with TTL-based expiry.
+interface CacheValue { entry: FlaggedAccountCacheEntry | null; ts: number }
+const localCheckCache = new Map<string, CacheValue>();
+const LOCAL_CHECK_CACHE_TTL_MS = 60_000; // 60 seconds
+
+// AbortControllers keyed by element for clean event-listener removal.
+const elementAbortControllers = new WeakMap<Element, AbortController>();
+
+// Title MutationObserver reference for disconnection on disable.
+let titleObserver: MutationObserver | null = null;
+
+// Popstate handler reference for removal on disable.
+function popstateHandler(): void {
+  const currentPath = window.location.pathname;
+  if (currentPath !== lastNavigatedPath) {
+    lastNavigatedPath = currentPath;
+    onNavigate();
+  }
+}
+let lastNavigatedPath = window.location.pathname;
 
 /**
  * Send a message to the service worker and get the response.
@@ -61,23 +78,36 @@ function sendToSW<T>(type: string, payload: unknown): Promise<T | null> {
 async function checkHandle(rawHandle: string): Promise<FlaggedAccountCacheEntry | null> {
   const normalised = rawHandle.toLowerCase();
 
-  // Check local cache first
-  if (localCheckCache.has(normalised)) {
-    return localCheckCache.get(normalised) ?? null;
+  // Check local cache first (with TTL expiry)
+  const cached = localCheckCache.get(normalised);
+  if (cached && Date.now() - cached.ts < LOCAL_CHECK_CACHE_TTL_MS) {
+    return cached.entry;
   }
+
+  // Evict stale entries on each miss to keep the map bounded
+  if (cached) localCheckCache.delete(normalised);
+  evictStaleCacheEntries();
 
   const result = await sendToSW<ShieldCacheResponse>('SHIELD_CHECK_ACCOUNT', { handle: normalised });
 
   const entry = result?.flagged ? result.entry : null;
 
-  // Store in local cache
-  localCheckCache.set(normalised, entry);
-  if (localCheckCache.size > LOCAL_CHECK_CACHE_MAX) {
-    const firstKey = localCheckCache.keys().next().value;
-    if (firstKey !== undefined) localCheckCache.delete(firstKey);
-  }
+  // Store in local cache with timestamp
+  localCheckCache.set(normalised, { entry, ts: Date.now() });
 
   return entry;
+}
+
+/**
+ * Remove cache entries older than LOCAL_CHECK_CACHE_TTL_MS.
+ */
+function evictStaleCacheEntries(): void {
+  const now = Date.now();
+  for (const [key, value] of localCheckCache) {
+    if (now - value.ts >= LOCAL_CHECK_CACHE_TTL_MS) {
+      localCheckCache.delete(key);
+    }
+  }
 }
 
 // ── Visual indicators ──────────────────────────────────────────────────────
@@ -113,6 +143,10 @@ function applyAvatarRing(avatarEl: HTMLElement, entry: FlaggedAccountCacheEntry)
     ?? avatarEl.parentElement;
   if (!container) return;
 
+  // Create an AbortController for this container's listeners
+  const ac = new AbortController();
+  elementAbortControllers.set(container, ac);
+
   container.style.outline = `3px solid ${color}`;
   container.style.outlineOffset = '2px';
   container.style.borderRadius = '50%';
@@ -122,14 +156,14 @@ function applyAvatarRing(avatarEl: HTMLElement, entry: FlaggedAccountCacheEntry)
     container.style.outline = 'none';
     container.addEventListener('mouseenter', () => {
       container.style.outline = `3px solid ${color}`;
-    });
+    }, { signal: ac.signal });
     container.addEventListener('mouseleave', () => {
       container.style.outline = 'none';
-    });
+    }, { signal: ac.signal });
   }
 
-  // Add small warning badge next to the avatar
-  if (alwaysShow) {
+  // Add small warning badge next to the avatar (guard against duplicates)
+  if (alwaysShow && !container.querySelector(`.${SHIELD_BADGE_CLASS}`)) {
     const badge = document.createElement('div');
     badge.className = SHIELD_BADGE_CLASS;
     Object.assign(badge.style, {
@@ -160,13 +194,13 @@ function applyAvatarRing(avatarEl: HTMLElement, entry: FlaggedAccountCacheEntry)
   }
 
   // Add tooltip on hover
-  addTooltip(container, entry);
+  addTooltip(container, entry, ac.signal);
 }
 
 /**
  * Add a hover tooltip showing why the account is flagged.
  */
-function addTooltip(targetEl: HTMLElement, entry: FlaggedAccountCacheEntry): void {
+function addTooltip(targetEl: HTMLElement, entry: FlaggedAccountCacheEntry, signal: AbortSignal): void {
   let tooltipEl: HTMLElement | null = null;
 
   targetEl.addEventListener('mouseenter', () => {
@@ -215,14 +249,14 @@ function addTooltip(targetEl: HTMLElement, entry: FlaggedAccountCacheEntry): voi
       targetEl.style.position = 'relative';
     }
     targetEl.appendChild(tooltipEl);
-  });
+  }, { signal });
 
   targetEl.addEventListener('mouseleave', () => {
     if (tooltipEl) {
       tooltipEl.remove();
       tooltipEl = null;
     }
-  });
+  }, { signal });
 }
 
 /**
@@ -376,10 +410,19 @@ function removeAllOverlays(): void {
   // Remove shield attributes so articles can be re-processed later
   document.querySelectorAll(`[${SHIELD_ATTR}]`).forEach((el) => {
     el.removeAttribute(SHIELD_ATTR);
+
+    // Abort all event listeners registered via AbortController on decorated containers
+    el.querySelectorAll('[data-testid="Tweet-User-Avatar"]').forEach((container) => {
+      const ac = elementAbortControllers.get(container);
+      if (ac) {
+        ac.abort();
+        elementAbortControllers.delete(container);
+      }
+    });
+
     // Remove badges
     el.querySelectorAll(`.${SHIELD_BADGE_CLASS}`).forEach((b) => b.remove());
-    // Remove tooltip listeners are bound to elements, so we
-    // remove the tooltips themselves (listeners will no-op after removal)
+    // Remove tooltips
     el.querySelectorAll(`.${SHIELD_TOOLTIP_CLASS}`).forEach((t) => t.remove());
   });
   // Remove profile banner
@@ -448,6 +491,12 @@ function stopObserver(): void {
     shieldObserver = null;
     console.log(LOG_PREFIX, 'MutationObserver stopped');
   }
+  if (titleObserver) {
+    titleObserver.disconnect();
+    titleObserver = null;
+    console.log(LOG_PREFIX, 'Title observer disconnected');
+  }
+  window.removeEventListener('popstate', popstateHandler);
   if (pendingLookupTimer) {
     clearTimeout(pendingLookupTimer);
     pendingLookupTimer = null;
@@ -460,15 +509,15 @@ function stopObserver(): void {
  * MutationObserver on the title element.
  */
 function watchNavigation(): void {
-  let lastPath = window.location.pathname;
+  lastNavigatedPath = window.location.pathname;
 
   // Use a MutationObserver on the <title> as a reliable SPA navigation detector
   const titleEl = document.querySelector('title');
   if (titleEl) {
-    const titleObserver = new MutationObserver(() => {
+    titleObserver = new MutationObserver(() => {
       const currentPath = window.location.pathname;
-      if (currentPath !== lastPath) {
-        lastPath = currentPath;
+      if (currentPath !== lastNavigatedPath) {
+        lastNavigatedPath = currentPath;
         onNavigate();
       }
     });
@@ -476,13 +525,7 @@ function watchNavigation(): void {
   }
 
   // Also listen for popstate (back/forward)
-  window.addEventListener('popstate', () => {
-    const currentPath = window.location.pathname;
-    if (currentPath !== lastPath) {
-      lastPath = currentPath;
-      onNavigate();
-    }
-  });
+  window.addEventListener('popstate', popstateHandler);
 }
 
 function onNavigate(): void {

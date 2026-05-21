@@ -1,6 +1,6 @@
 /// <reference types="chrome"/>
 
-import { ConfigManager } from './config.manager';
+import { ConfigManager, type Severity } from './config.manager';
 import { importHmacKey, hmacHex, sha256Hex } from '../shared/crypto/hmac';
 import type { RawObservation, StoredObservation } from '../shared/types/observation.types';
 import type { FlaggedAccountCacheEntry, ShieldSeverity } from '../shared/types/shield.types';
@@ -37,7 +37,11 @@ const KEEPALIVE_ALARM = 'dissipate_keepalive';
 const AUDIT_SYNC_ALARM = 'dissipate_shield_audit_sync';
 const AUDIT_LAST_SYNC_KEY = 'dissipate_shield_audit_last_sync';
 
-chrome.alarms.create(KEEPALIVE_ALARM, { periodInMinutes: 0.4 }); // Every ~25s
+// Ensure alarms exist without duplicating on every SW restart.
+// chrome.alarms.get returns undefined if the alarm doesn't exist yet.
+chrome.alarms.get(KEEPALIVE_ALARM, (existing) => {
+  if (!existing) chrome.alarms.create(KEEPALIVE_ALARM, { periodInMinutes: 0.4 }); // Every ~25s
+});
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === KEEPALIVE_ALARM) {
@@ -59,12 +63,11 @@ async function getRepos(): Promise<{ obsRepo: LocalObservationRepo; accountRepo:
     return { obsRepo, accountRepo };
   }
 
-  // Reset promise if variables are null (SW restarted after previous init)
-  if (storeInitPromise && (!sqliteStore || !obsRepo || !accountRepo)) {
-    storeInitPromise = null;
-  }
-
-  if (!storeInitPromise) {
+  // If a previous init completed but the SW restarted (variables are null),
+  // discard the stale resolved promise and create a fresh one. Two concurrent
+  // callers hitting this branch will both see the same new promise because the
+  // assignment is synchronous — no await between the null-check and the write.
+  if (!storeInitPromise || !sqliteStore || !obsRepo || !accountRepo) {
     storeInitPromise = (async () => {
       sqliteStore = await LocalSQLiteStore.open();
       obsRepo = new LocalObservationRepo(sqliteStore);
@@ -80,7 +83,9 @@ async function getStore(): Promise<LocalSQLiteStore> {
   return sqliteStore!;
 }
 
-// Dev-only: seed the test collector hash on first install.
+// DEV-ONLY: seed the test collector hash on first install.
+// This value is a non-secret placeholder for local development — it is NOT a
+// valid API key and must never be used in production builds.
 const DEV_COLLECTOR_HASH = 'test-collector-dev-key-hash-64chars-xxxxxxxxxxxxxxxxxxxxxxxxxx';
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -110,9 +115,13 @@ getStore().then((store) => {
 initShieldScoreSync(getStore);
 
 // Set up periodic audit event upload to server (Tier 2/3)
-chrome.alarms.create(AUDIT_SYNC_ALARM, {
-  delayInMinutes: 2,
-  periodInMinutes: 15,
+chrome.alarms.get(AUDIT_SYNC_ALARM, (existing) => {
+  if (!existing) {
+    chrome.alarms.create(AUDIT_SYNC_ALARM, {
+      delayInMinutes: 2,
+      periodInMinutes: 15,
+    });
+  }
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
@@ -597,22 +606,20 @@ async function checkAccountLocal(handle: string): Promise<FlaggedAccountCacheEnt
   };
 }
 
-export async function routeMessage(message: MessageEnvelope): Promise<RoutingResult> {
+export async function routeMessage(message: MessageEnvelope, _isRetry = false): Promise<RoutingResult> {
   switch (message.type) {
     case 'OBSERVATION_BATCH': {
       const configManager = new ConfigManager();
       const keyBytes = await configManager.getHmacKeyBytes();
       console.log('[DISSIPATE D7] OBSERVATION_BATCH received, items:', (message.payload as RawObservation[]).length, '| hmacKey present:', !!keyBytes);
       if (!keyBytes) {
-        console.warn('[DISSIPATE D7] HMAC key not set — initializing and retrying...');
-        await ensureHmacKey();
-        const retryKeyBytes = await configManager.getHmacKeyBytes();
-        if (!retryKeyBytes) {
-          console.error('[DISSIPATE D7] HMAC key still not available after init — dropping batch');
+        if (_isRetry) {
+          console.error('[DISSIPATE D7] HMAC key still not available after retry — dropping batch');
           return { handled: false };
         }
-        // Fall through with the newly initialized key
-        return routeMessage(message); // Retry with key now available
+        console.warn('[DISSIPATE D7] HMAC key not set — initializing and retrying...');
+        await ensureHmacKey();
+        return routeMessage(message, true); // Single retry with guard
       }
       const hmacKey = await importHmacKey(keyBytes);
       const stored: StoredObservation[] = await Promise.all(
@@ -756,73 +763,23 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
     }
 
     case 'GET_STATS': {
+      // Delegate to RPC handler to avoid duplicated query logic
+      const rpcResult = await handleRpc('getStats');
+      const rpcData = rpcResult.data as Record<string, unknown> | null;
+
       const configManager = new ConfigManager();
       const tier = await configManager.getTier();
       const collectorHash = await configManager.getCollectorHash();
       const apiBaseUrl = await configManager.getApiBaseUrl();
 
-      let totalObservations = 0;
-      let todayObservations = 0;
-      let weekObservations = 0;
-      let coordinationAlerts = 0;
-      let topPlatforms: Array<{ platform: string; count: number }> = [];
-      let lastSyncTime: string | null = null;
-      let pendingSync = 0;
-
-      try {
-        const store = await getStore();
-
-        const totalRows = await store.query<{ cnt: number }>(
-          'SELECT COUNT(*) as cnt FROM observations'
-        );
-        totalObservations = totalRows[0]?.cnt ?? 0;
-
-        const todayStart = new Date();
-        todayStart.setHours(0, 0, 0, 0);
-        const todayRows = await store.query<{ cnt: number }>(
-          'SELECT COUNT(*) as cnt FROM observations WHERE observed_at >= ?',
-          [todayStart.toISOString()]
-        );
-        todayObservations = todayRows[0]?.cnt ?? 0;
-
-        const weekStart = new Date();
-        weekStart.setDate(weekStart.getDate() - 7);
-        weekStart.setHours(0, 0, 0, 0);
-        const weekRows = await store.query<{ cnt: number }>(
-          'SELECT COUNT(*) as cnt FROM observations WHERE observed_at >= ?',
-          [weekStart.toISOString()]
-        );
-        weekObservations = weekRows[0]?.cnt ?? 0;
-
-        const platformRows = await store.query<{ platform: string; cnt: number }>(
-          'SELECT platform, COUNT(*) as cnt FROM observations GROUP BY platform ORDER BY cnt DESC LIMIT 5'
-        );
-        topPlatforms = platformRows.map(r => ({ platform: r.platform, count: r.cnt }));
-
-        // Coordination alerts: same text_hash by different authors within 24h
-        const alertCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-        const alertRows = await store.query<{ cnt: number }>(
-          `SELECT COUNT(*) as cnt FROM (
-            SELECT text_hash FROM observations
-            WHERE observed_at >= ?
-            GROUP BY text_hash
-            HAVING COUNT(DISTINCT author_id_hash) > 1
-          )`,
-          [alertCutoff]
-        );
-        coordinationAlerts = alertRows[0]?.cnt ?? 0;
-
-      } catch (err) {
-        console.warn('[Dissipate SW] GET_STATS SQLite query failed:', err);
-      }
-
-      // Fetch backend alerts
+      // Fetch backend alerts and update badge
       const backendAlerts = await fetchBackendAlertCount();
-
-      // Update extension icon badge with combined count
+      const coordinationAlerts = (rpcData?.alerts as number) ?? 0;
       updateBadge(coordinationAlerts + backendAlerts);
 
       // Read last sync time from chrome.storage.local
+      let lastSyncTime: string | null = null;
+      let pendingSync = 0;
       try {
         const syncData = await new Promise<Record<string, unknown>>((resolve) => {
           chrome.storage.local.get(
@@ -864,7 +821,6 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
           );
           const dbSizeRows = (dbRows[0]?.obs ?? 0) + (dbRows[0]?.acc ?? 0);
 
-          // Estimate storage usage from chrome.storage.local
           let storageBytes = 0;
           try {
             const usage = await new Promise<number>((resolve) => {
@@ -875,7 +831,6 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
             // getBytesInUse may not be available in all contexts
           }
 
-          // Read last upload error
           let lastUploadError: string | null = null;
           try {
             const errData = await new Promise<Record<string, unknown>>((resolve) => {
@@ -902,10 +857,10 @@ export async function routeMessage(message: MessageEnvelope): Promise<RoutingRes
       }
 
       const stats: ExtensionStats = {
-        totalObservations,
-        todayObservations,
-        weekObservations,
-        topPlatforms,
+        totalObservations: (rpcData?.total as number) ?? 0,
+        todayObservations: (rpcData?.today as number) ?? 0,
+        weekObservations: (rpcData?.week as number) ?? 0,
+        topPlatforms: (rpcData?.platforms as Array<{ platform: string; count: number }>) ?? [],
         coordinationAlerts,
         backendAlerts,
         lastSyncTime,
