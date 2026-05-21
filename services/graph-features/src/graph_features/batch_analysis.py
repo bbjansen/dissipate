@@ -3,7 +3,8 @@
 
 SQL handles: degree metrics, entity co-occurrence, campaign density, entity-campaign links,
              posting entropy, hashtag entropy, behavioral drift, clustering coefficient
-Python handles: PageRank, eigenvector centrality, spectral properties, clique detection, ACF
+Python handles: PageRank, eigenvector centrality, spectral properties, clique detection, ACF,
+                CCM causal coupling analysis (edge-level)
 """
 from __future__ import annotations
 
@@ -30,6 +31,7 @@ from .metrics import (
 )
 from .identity_resolution import update_identity_clusters
 from .walk_analysis import detect_cliques, two_hop_clique_score
+from .ccm import ccm_convergence_score
 
 log = structlog.get_logger()
 
@@ -101,6 +103,15 @@ async def run_batch_analysis(pool: asyncpg.Pool) -> dict:
             log.warning("python_algos_failed", error=str(exc))
     else:
         log.info("python_algos_skipped", edge_count=edge_count, min_required=PYTHON_MIN_EDGES)
+
+    # ── Phase 3: CCM causal coupling (edge-level, computationally intensive) ──
+    if edge_count >= PYTHON_MIN_EDGES:
+        try:
+            results.update(await _run_ccm_analysis(pool))
+        except Exception as exc:
+            log.warning("ccm_analysis_failed", error=str(exc))
+    else:
+        log.info("ccm_analysis_skipped", edge_count=edge_count, min_required=PYTHON_MIN_EDGES)
 
     elapsed = time.monotonic() - t0
     log.info("batch_analysis_complete", elapsed_ms=int(elapsed * 1000), **results)
@@ -250,6 +261,145 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
     return results
 
 
+CCM_MIN_EDGE_WEIGHT = 3       # Only compute CCM for edges with significant interaction
+CCM_MAX_PAIRS = 100            # Cap pairs to avoid O(n^2) explosion
+CCM_HOURLY_BIN_SECONDS = 3600  # 1-hour bins for time-series discretization
+
+
+async def _run_ccm_analysis(pool: asyncpg.Pool) -> dict:
+    """Phase 3: Convergent Cross-Mapping causal coupling on high-weight edge pairs.
+
+    For each connected account pair with weight >= CCM_MIN_EDGE_WEIGHT:
+      1. Fetch posting timestamps for both accounts within the analysis window
+      2. Bin into hourly counts to produce regular-interval time series
+      3. Run ccm_convergence_score() to detect causal coupling
+      4. Store the score on the edge row
+
+    Positive CCM scores indicate coordinated behavior (shared controller);
+    negative/zero scores suggest organic correlation.
+    """
+    import numpy as np
+
+    async with pool.acquire() as conn:
+        # Fetch top edge pairs by weight, limited to CCM_MAX_PAIRS
+        edge_pairs = await conn.fetch("""
+            SELECT id, source_platform_author_id AS source,
+                   target_platform_author_id AS target, weight
+            FROM edges
+            WHERE created_at > NOW() - INTERVAL '7 days'
+              AND weight >= $1
+            ORDER BY weight DESC
+            LIMIT $2
+        """, CCM_MIN_EDGE_WEIGHT, CCM_MAX_PAIRS)
+
+    if not edge_pairs:
+        log.info("ccm_no_qualifying_edges", min_weight=CCM_MIN_EDGE_WEIGHT)
+        return {"ccm_pairs_evaluated": 0}
+
+    # Collect all unique author IDs needed
+    author_ids = list(set(
+        [r["source"] for r in edge_pairs] + [r["target"] for r in edge_pairs]
+    ))
+
+    # Fetch posting timestamps for all relevant authors in one query
+    async with pool.acquire() as conn:
+        ts_rows = await conn.fetch("""
+            SELECT platform_author_id,
+                   ARRAY_AGG(
+                       EXTRACT(EPOCH FROM observed_at)
+                       ORDER BY observed_at
+                   ) AS timestamps_epoch
+            FROM observations
+            WHERE observed_at > NOW() - INTERVAL '7 days'
+              AND deleted_at IS NULL
+              AND platform_author_id = ANY($1)
+            GROUP BY platform_author_id
+        """, author_ids)
+
+    # Build lookup: author_id -> sorted epoch timestamps
+    author_timestamps: dict[str, list[float]] = {}
+    for row in ts_rows:
+        author_timestamps[row["platform_author_id"]] = [
+            float(t) for t in (row["timestamps_epoch"] or [])
+        ]
+
+    if not author_timestamps:
+        return {"ccm_pairs_evaluated": 0}
+
+    # Determine global time window for consistent binning
+    all_epochs = [t for ts in author_timestamps.values() for t in ts]
+    window_start = min(all_epochs)
+    window_end = max(all_epochs)
+    n_bins = max(1, int((window_end - window_start) / CCM_HOURLY_BIN_SECONDS) + 1)
+
+    # Compute CCM for each edge pair
+    ccm_edge_ids: list = []
+    ccm_scores: list[float] = []
+    pairs_evaluated = 0
+    pairs_scored = 0
+
+    for row in edge_pairs:
+        source_ts = author_timestamps.get(row["source"])
+        target_ts = author_timestamps.get(row["target"])
+
+        if not source_ts or not target_ts:
+            continue
+
+        # Bin timestamps into hourly counts
+        source_counts = np.zeros(n_bins, dtype=float)
+        target_counts = np.zeros(n_bins, dtype=float)
+
+        for t in source_ts:
+            idx = min(int((t - window_start) / CCM_HOURLY_BIN_SECONDS), n_bins - 1)
+            source_counts[idx] += 1.0
+
+        for t in target_ts:
+            idx = min(int((t - window_start) / CCM_HOURLY_BIN_SECONDS), n_bins - 1)
+            target_counts[idx] += 1.0
+
+        pairs_evaluated += 1
+
+        # ccm_convergence_score requires enough data points; it returns 0.0 if too few
+        score = ccm_convergence_score(
+            source_counts.tolist(), target_counts.tolist()
+        )
+
+        ccm_edge_ids.append(row["id"])
+        ccm_scores.append(round(score, 6))
+
+        if score > 0:
+            pairs_scored += 1
+            log.info("ccm_causal_coupling_detected",
+                     source=row["source"], target=row["target"],
+                     weight=row["weight"], ccm_score=score)
+
+    # Batch update edges with CCM scores
+    updated = 0
+    if ccm_edge_ids:
+        async with pool.acquire() as conn:
+            try:
+                result = await conn.execute("""
+                    UPDATE edges e SET ccm_score = v.score
+                    FROM unnest($1::uuid[], $2::float8[])
+                        AS v(edge_id, score)
+                    WHERE e.id = v.edge_id
+                """, ccm_edge_ids, ccm_scores)
+                updated = int(result.split()[-1]) if result else 0
+            except Exception as exc:
+                log.warning("ccm_batch_update_failed", error=str(exc))
+
+    log.info("ccm_analysis_complete",
+             pairs_evaluated=pairs_evaluated,
+             pairs_with_coupling=pairs_scored,
+             edges_updated=updated)
+
+    return {
+        "ccm_pairs_evaluated": pairs_evaluated,
+        "ccm_pairs_with_coupling": pairs_scored,
+        "ccm_edges_updated": updated,
+    }
+
+
 async def ensure_graph_tables(pool: asyncpg.Pool) -> None:
     """Ensure graph_snapshots table exists. Called once on startup, not in the hot path."""
     async with pool.acquire() as conn:
@@ -264,10 +414,10 @@ async def ensure_graph_tables(pool: asyncpg.Pool) -> None:
 
 
 async def ensure_graph_metric_columns(pool: asyncpg.Pool) -> None:
-    """Ensure all graph metric columns exist on accounts table."""
+    """Ensure all graph metric columns exist on accounts and edges tables."""
     await ensure_sql_metric_columns(pool)
     await ensure_graph_tables(pool)
-    columns = [
+    account_columns = [
         ("pagerank", "double precision DEFAULT 0"),
         ("eigenvector_centrality", "double precision DEFAULT 0"),
         ("posting_entropy", "double precision DEFAULT 0"),
@@ -276,8 +426,11 @@ async def ensure_graph_metric_columns(pool: asyncpg.Pool) -> None:
         ("identity_cluster_id", "text DEFAULT NULL"),
         ("acf_lag1", "double precision DEFAULT 0"),
     ]
+    edge_columns = [
+        ("ccm_score", "double precision DEFAULT NULL"),
+    ]
     async with pool.acquire() as conn:
-        for col_name, col_type in columns:
+        for col_name, col_type in account_columns:
             await conn.execute(f"""
                 DO $$ BEGIN
                     IF NOT EXISTS (
@@ -285,6 +438,17 @@ async def ensure_graph_metric_columns(pool: asyncpg.Pool) -> None:
                         WHERE table_name = 'accounts' AND column_name = '{col_name}'
                     ) THEN
                         ALTER TABLE accounts ADD COLUMN {col_name} {col_type};
+                    END IF;
+                END $$
+            """)
+        for col_name, col_type in edge_columns:
+            await conn.execute(f"""
+                DO $$ BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM information_schema.columns
+                        WHERE table_name = 'edges' AND column_name = '{col_name}'
+                    ) THEN
+                        ALTER TABLE edges ADD COLUMN {col_name} {col_type};
                     END IF;
                 END $$
             """)
