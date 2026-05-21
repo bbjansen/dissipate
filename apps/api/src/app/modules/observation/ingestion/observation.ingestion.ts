@@ -12,6 +12,7 @@ import { events } from '../../../../../../../infrastructure/database/schema/even
 import { observations } from '../../../../../../../infrastructure/database/schema/observations.schema';
 import { outbox } from '../../../../../../../infrastructure/database/schema/outbox.schema';
 import { StegoTriage } from '../../../../../../../libs/domain/src/enums/stego-triage.enum';
+import type { IngestRawMessage } from '../../../../../../../libs/queues/src/schemas/ingest-raw.message';
 
 interface CollectorMeta {
   collector_id: string;
@@ -168,6 +169,7 @@ export class ObservationIngestion {
           content_hash: contentHash,
           is_duplicate: isDuplicate,
           collector_trust_score: collector.trust_score,
+          trace_id: null,
         } as Record<string, unknown>,
       });
 
@@ -175,11 +177,11 @@ export class ObservationIngestion {
     });
 
     // 4. Publish to RabbitMQ AFTER transaction commits (outside tx)
-    const rawMessage = {
+    const rawMessage: IngestRawMessage = {
       event_id: eventId,
       collector_id: collector.collector_id,
       tier: `tier${tier}` as 'tier2' | 'tier3',
-      platform: item.platform as any,
+      platform: item.platform as unknown as IngestRawMessage['platform'],
       observation: {
         platform_post_id: item.platform_post_id,
         platform_author_id: item.platform_author_id,
@@ -193,6 +195,7 @@ export class ObservationIngestion {
       content_hash: contentHash,
       is_duplicate: isDuplicate,
       collector_trust_score: collector.trust_score,
+      trace_id: null,
     };
 
     try {

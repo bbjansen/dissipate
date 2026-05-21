@@ -13,4 +13,5 @@ export interface IngestRawMessage {
   content_hash:         string;
   is_duplicate:         boolean;
   collector_trust_score: number;
+  trace_id?:            string | null;
 }
