@@ -3,6 +3,7 @@ import { CampaignFiltersPanel } from './CampaignFiltersPanel'
 import { CampaignBubblesPanel } from './CampaignBubblesPanel'
 import { CampaignTacticMatrixPanel } from './CampaignTacticMatrixPanel'
 import { CampaignCoordinationRadarPanel } from './CampaignCoordinationRadarPanel'
+import { DeepAnalysisPanelWrapper } from './DeepAnalysisPanel'
 
 export const campaignPanelComponents: Record<string, React.FC> = {
   'campaign-filters': CampaignFiltersPanel,
@@ -10,4 +11,5 @@ export const campaignPanelComponents: Record<string, React.FC> = {
   'campaign-bubbles': CampaignBubblesPanel,
   'campaign-tactic-matrix': CampaignTacticMatrixPanel,
   'campaign-coordination-radar': CampaignCoordinationRadarPanel,
+  'campaign-deep-analysis': DeepAnalysisPanelWrapper,
 }
