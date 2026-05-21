@@ -262,6 +262,14 @@ async def main() -> None:
     queue = await channel.declare_queue(QUEUE_NAME, durable=True, passive=True)
     await queue.consume(worker.handle_message)
 
+    # Start health check server
+    from shared.health import start_health_server
+    health_server, _health_task = start_health_server(
+        "deep_analysis",
+        amqp_check=lambda: connection is not None and not connection.is_closed,
+        db_check=lambda: pool is not None and pool.get_size() > 0,
+    )
+
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, worker.request_shutdown)
@@ -269,6 +277,7 @@ async def main() -> None:
     logger.info("deep_analysis_worker_ready")
     await worker._shutdown.wait()
 
+    await health_server.stop()
     await connection.close()
     await pool.close()
     logger.info("deep_analysis_worker_shutdown")
