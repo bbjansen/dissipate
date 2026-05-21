@@ -4,6 +4,7 @@ import { EnterpriseApiKeyGuard } from '../../../../../../libs/common/guards/ente
 import { Roles } from '../../../../../../libs/common/decorators/roles.decorator';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { StixExporterService } from './stix/stix-exporter.service';
+import { parseCursorPagination } from '../../../../../../libs/common/database/pagination.dto';
 
 @Public()
 @Controller({ path: 'enterprise', version: '1' })
@@ -17,8 +18,10 @@ export class EnterpriseCampaignController {
 
   @Get('campaigns')
   async listCampaigns(@Query() query: Record<string, string>) {
-    const limit = query.limit ? parseInt(query.limit, 10) : 20;
-    const cursor = query.cursor ?? undefined;
+    const { cursor, limit } = parseCursorPagination({
+      cursor: query.cursor,
+      limit: query.limit ? parseInt(query.limit, 10) : undefined,
+    });
     return this.campaignRepository.findAll({ cursor, limit });
   }
 

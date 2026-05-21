@@ -21,6 +21,7 @@ import type {
   RadarEventStatsResponse,
   RadarTrendDataPoint,
 } from './dto/radar-event.dto';
+import type { CursorPaginatedResponse } from '../../../../../../libs/common/database/pagination.dto';
 
 @Controller('v1/radar')
 export class RadarController {
@@ -74,7 +75,7 @@ export class RadarController {
     @Req() req: any,
     @Query('limit') limit?: string,
     @Query('cursor') cursor?: string,
-  ): Promise<RadarEventResponse[]> {
+  ): Promise<CursorPaginatedResponse<RadarEventResponse>> {
     const userId = req.user.sub ?? req.user.id;
     return this.eventRepo.findRecentForUser(
       userId,

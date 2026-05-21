@@ -15,9 +15,17 @@ export interface GraphParams {
   to_date?: string;
 }
 
+export interface GraphPaginationMeta {
+  edgeCount: number;
+  nodeCount: number;
+  limit: number;
+  hasMore: boolean;
+}
+
 export interface GraphResult {
   nodes: Account[];
   edges: Edge[];
+  meta: GraphPaginationMeta;
 }
 
 const CACHE_TTL_MS = 20_000; // 20 seconds
@@ -59,7 +67,11 @@ export class NetworkRepository extends BaseRepository {
           .limit(limit);
 
         if (edgeRows.length === 0) {
-          return { nodes: [], edges: [] };
+          return {
+            nodes: [],
+            edges: [],
+            meta: { edgeCount: 0, nodeCount: 0, limit, hasMore: false },
+          };
         }
 
         const authorIds = new Set<string>();
@@ -73,7 +85,16 @@ export class NetworkRepository extends BaseRepository {
           .from(accounts)
           .where(inArray(accounts.platform_author_id, [...authorIds]));
 
-        return { nodes: nodeRows, edges: edgeRows };
+        return {
+          nodes: nodeRows,
+          edges: edgeRows,
+          meta: {
+            edgeCount: edgeRows.length,
+            nodeCount: nodeRows.length,
+            limit,
+            hasMore: edgeRows.length === limit,
+          },
+        };
       },
     );
   }

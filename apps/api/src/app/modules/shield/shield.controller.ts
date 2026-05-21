@@ -12,7 +12,8 @@ import { RequiredTier } from '../../../../../../libs/common/decorators/required-
 import { GraphRepository } from '../radar/graph.repository';
 import { ShieldAuditRepository } from './shield-audit.repository';
 import { BatchShieldAuditDto } from './dto/shield-audit.dto';
-import type { AccountScoresResponse } from './dto/shield-audit.dto';
+import type { AccountScoreItem } from './dto/shield-audit.dto';
+import type { CursorPaginatedResponse } from '../../../../../../libs/common/database/pagination.dto';
 import { InteractionReportDto } from './dto/interaction-report.dto';
 
 @ApiTags('Shield')
@@ -55,7 +56,7 @@ export class ShieldController {
   @RequiredTier('hunter')
   async getAccountScores(
     @Req() req: any,
-  ): Promise<AccountScoresResponse> {
+  ): Promise<CursorPaginatedResponse<AccountScoreItem>> {
     const since = (req.query.since as string) ?? new Date(0).toISOString();
     const cursor = (req.query.cursor as string) ?? null;
     return this.auditRepo.getScoresSince(since, cursor);

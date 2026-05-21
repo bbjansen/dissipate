@@ -47,6 +47,7 @@ export interface AccountScoreItem {
   updated_at: string;
 }
 
+/** @deprecated Use CursorPaginatedResponse<AccountScoreItem> from shared pagination */
 export interface AccountScoresResponse {
   accounts: AccountScoreItem[];
   cursor: string | null;
