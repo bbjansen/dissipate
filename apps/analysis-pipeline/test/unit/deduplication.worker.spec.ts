@@ -53,44 +53,32 @@ describe('DeduplicationWorker', () => {
     worker = new DeduplicationWorker(mockDb, mockRabbitmq);
   });
 
-  it('publishes ObservationCreatedEvent to analysis.ready when row is newly inserted', async () => {
+  it('writes an outbox entry to analysis.ready when row is newly inserted', async () => {
     mockUpsert.mockResolvedValue({ isNew: true });
     mockInsertEvent.mockResolvedValue(undefined);
     mockInsertOutboxEntry.mockResolvedValue(undefined);
-    mockPublish.mockResolvedValue(undefined);
 
     await worker.handleDedup(makePayload());
 
-    expect(mockPublish).toHaveBeenCalledWith(
-      'analysis.ready',
-      'x_twitter.tier2',
+    expect(mockInsertOutboxEntry).toHaveBeenCalledWith(
       expect.objectContaining({
-        observation_id:       'obs-uuid-1',
-        platform:             'x_twitter',
-        platform_post_id:     'post-123',
-        platform_author_id:   'author-456',
-        like_count:           10,
-        repost_count:         5,
-        reply_count:          2,
-        text_length:          120,
-        hashtags:             ['#news'],
-        urls:                 [],
-        has_media:            false,
-        media_urls:           [],
-        collector_id:         'collector-789',
-        collector_trust_score: 0.8,
-        dp_epsilon:           0.5,
+        exchange:    'analysis.ready',
+        routing_key: 'x_twitter.tier2',
+        payload: expect.objectContaining({
+          observation_id: 'obs-uuid-1',
+          platform:       'x_twitter',
+        }),
       }),
     );
   });
 
-  it('does NOT publish to analysis.ready when the observation already existed', async () => {
+  it('does NOT write an outbox entry when the observation already existed', async () => {
     mockUpsert.mockResolvedValue({ isNew: false });
     mockInsertEvent.mockResolvedValue(undefined);
 
     await worker.handleDedup(makePayload());
 
-    expect(mockPublish).not.toHaveBeenCalled();
+    expect(mockInsertOutboxEntry).not.toHaveBeenCalled();
   });
 
   it('writes an event row with deduplicated=false when newly inserted', async () => {

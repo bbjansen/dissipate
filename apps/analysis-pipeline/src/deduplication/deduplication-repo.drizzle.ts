@@ -28,7 +28,7 @@ export class DeduplicationRepoDrizzle implements DeduplicationRepository {
       })
       .where(
         and(
-          eq(observations.platform, payload.platform),
+          eq(observations.platform, payload.platform as typeof observations.platform.enumValues[number]),
           eq(observations.platform_post_id, payload.platform_post_id),
         ),
       )
