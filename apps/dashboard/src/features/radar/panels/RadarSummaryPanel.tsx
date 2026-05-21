@@ -42,10 +42,10 @@ export function RadarSummaryPanel() {
       <div className="flex items-center gap-3">
         <div className="relative">
           <svg className="h-10 w-10" viewBox="0 0 64 64" fill="none">
-            <circle cx="32" cy="32" r="28" stroke={activeCount > 0 ? '#3b82f6' : '#6b7280'} strokeWidth="1.5" fill="none" />
-            <circle cx="32" cy="32" r="18" stroke="#3b82f6" strokeWidth="1" strokeOpacity="0.4" fill="none" />
-            <circle cx="32" cy="32" r="8" stroke="#3b82f6" strokeWidth="1" strokeOpacity="0.3" fill="none" />
-            <line x1="32" y1="32" x2="32" y2="6" stroke="#3b82f6" strokeWidth="1.5" strokeOpacity="0.6">
+            <circle cx="32" cy="32" r="28" stroke={activeCount > 0 ? 'var(--accent-primary)' : 'var(--text-muted)'} strokeWidth="1.5" fill="none" />
+            <circle cx="32" cy="32" r="18" stroke="var(--accent-primary)" strokeWidth="1" strokeOpacity="0.4" fill="none" />
+            <circle cx="32" cy="32" r="8" stroke="var(--accent-primary)" strokeWidth="1" strokeOpacity="0.3" fill="none" />
+            <line x1="32" y1="32" x2="32" y2="6" stroke="var(--accent-primary)" strokeWidth="1.5" strokeOpacity="0.6">
               <animateTransform attributeName="transform" type="rotate" from="0 32 32" to="360 32 32" dur="4s" repeatCount="indefinite" />
             </line>
           </svg>

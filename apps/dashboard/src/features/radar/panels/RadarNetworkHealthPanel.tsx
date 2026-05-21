@@ -16,9 +16,9 @@ function healthScore(flagged: number, total: number): number {
 }
 
 function scoreColor(score: number): { stroke: string; text: string; label: string } {
-  if (score >= 80) return { stroke: '#22c55e', text: 'text-emerald-400', label: 'Healthy' };
-  if (score >= 50) return { stroke: '#f59e0b', text: 'text-amber-400', label: 'Elevated' };
-  return { stroke: '#ef4444', text: 'text-red-400', label: 'Critical' };
+  if (score >= 80) return { stroke: 'var(--accent-success)', text: 'text-emerald-400', label: 'Healthy' };
+  if (score >= 50) return { stroke: 'var(--accent-warning)', text: 'text-amber-400', label: 'Elevated' };
+  return { stroke: 'var(--accent-danger)', text: 'text-red-400', label: 'Critical' };
 }
 
 function HealthGauge({ score }: { score: number }) {

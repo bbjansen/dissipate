@@ -55,9 +55,9 @@ function ReadyToScanState({ onScan, isPending }: { onScan: () => void; isPending
       {/* Status indicator */}
       <div className="flex items-center gap-3">
         <svg className="h-10 w-10" viewBox="0 0 64 64" fill="none">
-          <circle cx="32" cy="32" r="28" stroke="#22c55e" strokeWidth="1.5" fill="none" />
-          <circle cx="32" cy="32" r="18" stroke="#22c55e" strokeWidth="1" strokeOpacity="0.4" fill="none" />
-          <circle cx="32" cy="32" r="8" stroke="#22c55e" strokeWidth="1" strokeOpacity="0.3" fill="none" />
+          <circle cx="32" cy="32" r="28" stroke="var(--accent-success)" strokeWidth="1.5" fill="none" />
+          <circle cx="32" cy="32" r="18" stroke="var(--accent-success)" strokeWidth="1" strokeOpacity="0.4" fill="none" />
+          <circle cx="32" cy="32" r="8" stroke="var(--accent-success)" strokeWidth="1" strokeOpacity="0.3" fill="none" />
         </svg>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
@@ -165,11 +165,11 @@ export function RadarScanStatusPanel() {
       <div className="flex items-center gap-3">
         <div className="relative">
           <svg className="h-10 w-10" viewBox="0 0 64 64" fill="none">
-            <circle cx="32" cy="32" r="28" stroke={isScanning ? '#3b82f6' : scanStatus === 'complete' ? '#22c55e' : '#6b7280'} strokeWidth="1.5" fill="none" />
-            <circle cx="32" cy="32" r="18" stroke="#3b82f6" strokeWidth="1" strokeOpacity="0.4" fill="none" />
-            <circle cx="32" cy="32" r="8" stroke="#3b82f6" strokeWidth="1" strokeOpacity="0.3" fill="none" />
+            <circle cx="32" cy="32" r="28" stroke={isScanning ? 'var(--accent-primary)' : scanStatus === 'complete' ? 'var(--accent-success)' : 'var(--text-muted)'} strokeWidth="1.5" fill="none" />
+            <circle cx="32" cy="32" r="18" stroke="var(--accent-primary)" strokeWidth="1" strokeOpacity="0.4" fill="none" />
+            <circle cx="32" cy="32" r="8" stroke="var(--accent-primary)" strokeWidth="1" strokeOpacity="0.3" fill="none" />
             {isScanning && (
-              <line x1="32" y1="32" x2="32" y2="6" stroke="#3b82f6" strokeWidth="1.5" strokeOpacity="0.6">
+              <line x1="32" y1="32" x2="32" y2="6" stroke="var(--accent-primary)" strokeWidth="1.5" strokeOpacity="0.6">
                 <animateTransform attributeName="transform" type="rotate" from="0 32 32" to="360 32 32" dur="4s" repeatCount="indefinite" />
               </line>
             )}

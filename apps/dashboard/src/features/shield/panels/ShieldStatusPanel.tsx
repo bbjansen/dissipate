@@ -82,11 +82,11 @@ export function ShieldStatusPanel() {
           <svg className="h-10 w-10" viewBox="0 0 64 64" fill="none">
             <path
               d="M32 4L8 16v16c0 14.4 10.24 27.84 24 32 13.76-4.16 24-17.6 24-32V16L32 4z"
-              stroke={isActive ? '#22c55e' : '#6b7280'}
+              stroke={isActive ? 'var(--accent-success)' : 'var(--text-muted)'}
               strokeWidth="2"
               fill="none"
             />
-            <path d="M24 32l5.5 5.5L40 26" stroke={isActive ? '#22c55e' : '#6b7280'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M24 32l5.5 5.5L40 26" stroke={isActive ? 'var(--accent-success)' : 'var(--text-muted)'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           {isActive && (
             <div className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 animate-[pulse-subtle_2s_ease-in-out_infinite]" />
