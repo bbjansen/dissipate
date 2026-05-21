@@ -41,9 +41,9 @@ export class GraphSyncJobHandler {
   }
 
   static maxScrollsForTier(tier: number): number {
-    if (tier <= 2) return 50;
-    if (tier === 3) return 100;
-    return 200; // token purchase -- full crawl
+    if (tier <= 2) return 15;
+    if (tier === 3) return 30;
+    return 50; // token purchase -- full crawl
   }
 }
 
@@ -178,7 +178,11 @@ export class GraphSyncConsumer {
         onTweetsCollected: () => {},
       };
 
-      await strategy.execute(page, ctx);
+      try {
+        await strategy.execute(page, ctx);
+      } catch (strategyErr) {
+        console.warn(`[graph-sync] Strategy error (partial data may exist): ${strategyErr}`);
+      }
 
       // Drain pending response handlers
       await Promise.all(pending);
