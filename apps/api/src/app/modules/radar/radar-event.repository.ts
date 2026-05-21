@@ -103,10 +103,7 @@ export class RadarEventRepository {
           FILTER (WHERE cognitive_enrichment->>'sentiment' IS NOT NULL) AS sentiment
       FROM observations
       WHERE observed_at > NOW() - make_interval(hours => ${hours})
-        AND (
-          (hashtags @> ARRAY[${searchValue}]::text[])
-          OR (text_content ILIKE '%' || ${searchValue} || '%')
-        )
+        AND (hashtags @> ARRAY[${searchValue}]::text[])
         AND deleted_at IS NULL
       GROUP BY DATE_TRUNC('hour', observed_at)
       ORDER BY ts

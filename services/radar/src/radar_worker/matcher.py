@@ -18,20 +18,39 @@ log = structlog.get_logger()
 
 # ── SQL Queries ──────────────────────────────────────────────────────────────
 
-# Reverse lookup: which users are watching this account?
+# Reverse lookup: which users are watching an account identified by its accounts.id UUID?
+# Joins through user_graph (screen_name -> platform_author_id) and accounts (platform_author_id -> id)
+# so that watchlist item_value (e.g. "@AFpost") resolves to the correct accounts row.
 WATCHERS_BY_ACCOUNT_SQL = """
-SELECT id, user_id, item_type, item_value, label, enabled,
-       min_severity, track_sentiment, volume_threshold
-FROM radar_watchlists
-WHERE item_type = 'account' AND item_value = $1
+SELECT rw.id, rw.user_id, rw.item_type, rw.item_value, rw.label, rw.enabled,
+       rw.min_severity, rw.track_sentiment, rw.volume_threshold
+FROM radar_watchlists rw
+JOIN user_graph ug
+  ON ug.user_id = rw.user_id::uuid
+  AND LOWER(ug.target_screen_name) = LOWER(REPLACE(rw.item_value, '@', ''))
+JOIN accounts a
+  ON a.platform_author_id = ug.target_author_id
+WHERE rw.item_type = 'account'
+  AND rw.enabled = true
+  AND a.id = $1::uuid
 """
 
-# Match campaign members against account watchlists
+# Match campaign members against account watchlists via user_graph + accounts join.
+# $1 is an array of accounts.id UUIDs (campaign member IDs).
 WATCHERS_BY_ACCOUNTS_SQL = """
-SELECT id, user_id, item_type, item_value, label, enabled,
-       min_severity, track_sentiment, volume_threshold
-FROM radar_watchlists
-WHERE item_type = 'account' AND item_value = ANY($1)
+SELECT DISTINCT ON (rw.user_id)
+       rw.id, rw.user_id, rw.item_type, rw.item_value, rw.label, rw.enabled,
+       rw.min_severity, rw.track_sentiment, rw.volume_threshold
+FROM radar_watchlists rw
+JOIN user_graph ug
+  ON ug.user_id = rw.user_id::uuid
+  AND LOWER(ug.target_screen_name) = LOWER(REPLACE(rw.item_value, '@', ''))
+JOIN accounts a
+  ON a.platform_author_id = ug.target_author_id
+WHERE rw.item_type = 'account'
+  AND rw.enabled = true
+  AND a.id = ANY($1::uuid[])
+ORDER BY rw.user_id, rw.id
 """
 
 # Fetch campaign member IDs
@@ -47,6 +66,24 @@ SELECT id, user_id, item_type, item_value, label, enabled,
        min_severity, track_sentiment, volume_threshold
 FROM radar_watchlists
 WHERE item_type = $1 AND enabled = true
+"""
+
+# Periodic scan: find watched accounts that have been flagged with high scores.
+# Returns watchlist items joined with the matching account scores.
+FLAGGED_WATCHED_ACCOUNTS_SQL = """
+SELECT rw.id, rw.user_id, rw.item_type, rw.item_value, rw.label, rw.enabled,
+       rw.min_severity, rw.track_sentiment, rw.volume_threshold,
+       a.automation_score, a.coordination_score, a.id AS account_id
+FROM radar_watchlists rw
+JOIN user_graph ug
+  ON ug.user_id = rw.user_id::uuid
+  AND LOWER(ug.target_screen_name) = LOWER(REPLACE(rw.item_value, '@', ''))
+JOIN accounts a
+  ON a.platform_author_id = ug.target_author_id
+WHERE rw.item_type = 'account'
+  AND rw.enabled = true
+  AND a.deleted_at IS NULL
+  AND (a.automation_score > 0.7 OR a.coordination_score > 0.7)
 """
 
 
@@ -161,3 +198,25 @@ class RadarMatcher:
         async with self._pool.acquire() as conn:
             rows = await conn.fetch(ACTIVE_ITEMS_BY_TYPE_SQL, item_type)
         return [_row_to_item(row) for row in rows]
+
+    async def get_flagged_watched_accounts(self) -> list[dict]:
+        """Periodic scan: find watched account items where the account has high scores.
+
+        Returns dicts with 'watchlist_item', 'automation_score', 'coordination_score',
+        and 'account_id' for each flagged watched account.
+        """
+        async with self._pool.acquire() as conn:
+            rows = await conn.fetch(FLAGGED_WATCHED_ACCOUNTS_SQL)
+
+        results = []
+        for row in rows:
+            item = _row_to_item(row)
+            results.append({
+                "watchlist_item": item,
+                "automation_score": float(row["automation_score"] or 0),
+                "coordination_score": float(row["coordination_score"] or 0),
+                "account_id": str(row["account_id"]),
+            })
+
+        log.info("radar_matcher.flagged_watched_accounts", count=len(results))
+        return results

@@ -59,10 +59,7 @@ WHERE user_id = ANY($1)
 VOLUME_CURRENT_SQL = """
 SELECT COUNT(*) FROM observations
 WHERE observed_at > NOW() - make_interval(mins => $1)
-  AND (
-    (hashtags @> ARRAY[$2]::text[])
-    OR (text_content ILIKE '%' || $2 || '%')
-  )
+  AND (hashtags @> ARRAY[$2]::text[])
   AND deleted_at IS NULL
 """
 
@@ -72,10 +69,7 @@ SELECT COUNT(*) AS cnt
 FROM observations
 WHERE observed_at > NOW() - INTERVAL '24 hours'
   AND observed_at <= NOW() - make_interval(mins => $1)
-  AND (
-    (hashtags @> ARRAY[$2]::text[])
-    OR (text_content ILIKE '%' || $2 || '%')
-  )
+  AND (hashtags @> ARRAY[$2]::text[])
   AND deleted_at IS NULL
 GROUP BY DATE_TRUNC('minute', observed_at) - (
     (EXTRACT(MINUTE FROM observed_at)::int % 5) * INTERVAL '1 minute'
@@ -88,10 +82,7 @@ SENTIMENT_CURRENT_SQL = """
 SELECT AVG((cognitive_enrichment->>'sentiment')::float) AS avg_sentiment
 FROM observations
 WHERE observed_at > NOW() - make_interval(mins => $1)
-  AND (
-    (hashtags @> ARRAY[$2]::text[])
-    OR (text_content ILIKE '%' || $2 || '%')
-  )
+  AND (hashtags @> ARRAY[$2]::text[])
   AND cognitive_enrichment->>'sentiment' IS NOT NULL
   AND deleted_at IS NULL
 """
@@ -102,10 +93,7 @@ SELECT AVG((cognitive_enrichment->>'sentiment')::float) AS avg_sentiment
 FROM observations
 WHERE observed_at > NOW() - INTERVAL '24 hours'
   AND observed_at <= NOW() - make_interval(mins => $1)
-  AND (
-    (hashtags @> ARRAY[$2]::text[])
-    OR (text_content ILIKE '%' || $2 || '%')
-  )
+  AND (hashtags @> ARRAY[$2]::text[])
   AND cognitive_enrichment->>'sentiment' IS NOT NULL
   AND deleted_at IS NULL
 """
@@ -285,6 +273,7 @@ class RadarWorker:
             try:
                 await self._poll_volume_spikes()
                 await self._poll_sentiment_shifts()
+                await self._poll_account_watchlists()
             except Exception:
                 log.exception("radar.poll_cycle_failed")
 
@@ -443,6 +432,83 @@ class RadarWorker:
 
         await self._publish(push_msg)
         await self._log_radar_event(push_msg, item, push_msg.channels[0] if push_msg.channels else None)
+
+    async def _poll_account_watchlists(self) -> None:
+        """Periodic scan: find watched accounts flagged with high automation/coordination scores.
+
+        Resolves the screen-name-to-account gap by joining user_graph + accounts,
+        so watchlist items like '@AFpost' match against scored accounts.
+        """
+        flagged = await self._matcher.get_flagged_watched_accounts()
+        if not flagged:
+            return
+
+        for entry in flagged:
+            item: WatchlistItem = entry["watchlist_item"]
+            auto_score: float = entry["automation_score"]
+            coord_score: float = entry["coordination_score"]
+            account_id: str = entry["account_id"]
+
+            try:
+                # Dedup — keyed on account_id to avoid repeat alerts for the same account
+                is_dup = await self._dedup.is_duplicate(
+                    user_id=item.user_id,
+                    alert_type="radar_account_flagged",
+                    item_id=account_id,
+                )
+                if is_dup:
+                    continue
+
+                top_score = max(auto_score, coord_score)
+                severity = "critical" if top_score >= 0.9 else "high"
+
+                try:
+                    sev = Severity(severity)
+                    threshold = Severity(item.min_severity)
+                    if not sev.meets_threshold(threshold):
+                        continue
+                except ValueError:
+                    pass  # Allow through if severity is unrecognized
+
+                score_label = "automation" if auto_score >= coord_score else "coordination"
+                push_msg = RadarPushMessage(
+                    user_id=item.user_id,
+                    alert_type="radar_account_flagged",
+                    severity=severity,
+                    title=f"Watched account flagged — {item.label or item.item_value}",
+                    body=(
+                        f"Account {item.item_value} flagged with {score_label} "
+                        f"score {top_score:.2f}."
+                    ),
+                    entity_id=item.id,
+                    entity_type="watchlist_item",
+                    action_url=f"/radar?item={item.id}",
+                    channels=["web_push", "extension"],
+                    metadata={
+                        "watchlist_id": item.id,
+                        "item_value": item.item_value,
+                        "item_type": item.item_type,
+                        "account_id": account_id,
+                        "automation_score": auto_score,
+                        "coordination_score": coord_score,
+                    },
+                )
+
+                # Fetch subscriptions for this user to determine channels
+                subs = await self._fetch_subscriptions([item.user_id])
+                if subs:
+                    channels = self._filter_channels(subs, "radar_account_flagged", severity)
+                    if channels:
+                        push_msg.channels = channels
+
+                await self._publish(push_msg)
+                await self._log_radar_event(push_msg, item, push_msg.channels[0] if push_msg.channels else None)
+            except Exception:
+                log.exception(
+                    "radar.account_watchlist_check_failed",
+                    item_id=item.id,
+                    item_value=item.item_value,
+                )
 
     # ── Subscription + preference checking ───────────────────────────────────
 
