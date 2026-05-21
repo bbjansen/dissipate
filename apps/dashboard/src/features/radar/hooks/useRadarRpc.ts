@@ -159,6 +159,13 @@ export interface NetworkSummaryResponse {
   flagged_count: number;
   last_synced_at: string | null;
   sync_status: 'idle' | 'pending' | 'in_progress' | 'complete' | 'failed';
+  total_network_size: number | null;
+  total_followers: number | null;
+  total_following: number | null;
+  scanned_count: number;
+  scanned_followers: number;
+  scanned_following: number;
+  scan_coverage_pct: number | null;
 }
 
 export interface FlaggedAccount {

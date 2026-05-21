@@ -149,10 +149,48 @@ export function RadarNetworkHealthPanel() {
   }
 
   const score = healthScore(flagged, total);
+  const totalNetwork = network?.total_network_size ?? null;
+  const totalFollowers = network?.total_followers ?? null;
+  const totalFollowing = network?.total_following ?? null;
+  const scannedCount = network?.scanned_count ?? 0;
+  const coveragePct = network?.scan_coverage_pct ?? null;
 
   return (
     <div className="h-full flex flex-col items-center justify-center p-4 gap-4">
       <HealthGauge score={score} />
+
+      {/* Network size & coverage */}
+      {totalNetwork !== null && totalNetwork > 0 && (
+        <div className="w-full max-w-xs space-y-1.5">
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] text-[var(--text-secondary)]">
+              Network: {totalNetwork.toLocaleString()} accounts
+              {totalFollowers !== null && totalFollowing !== null && (
+                <span className="text-[var(--text-muted)]">
+                  {' '}({totalFollowers.toLocaleString()} followers, {totalFollowing.toLocaleString()} following)
+                </span>
+              )}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex-1 h-1 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-blue-400 transition-all duration-500"
+                style={{ width: `${Math.min(100, coveragePct ?? 0)}%` }}
+              />
+            </div>
+            {coveragePct !== null && (
+              <span className="text-[10px] font-mono font-bold text-blue-400 shrink-0">
+                {coveragePct}%
+              </span>
+            )}
+          </div>
+          <p className="text-[10px] text-[var(--text-muted)]">
+            Scanned: {scannedCount.toLocaleString()}{coveragePct !== null ? ` (${coveragePct}%)` : ''}
+            {' '}&mdash; health score based on scanned portion
+          </p>
+        </div>
+      )}
 
       {/* Stats row */}
       <div className="grid grid-cols-3 gap-3 w-full max-w-xs">

@@ -154,14 +154,18 @@ export class RadarController {
   /**
    * GET /v1/radar/network
    * Get the authenticated user's social graph summary + health score.
+   * Includes scan coverage: scanned counts vs total network size from X profile.
    */
   @Get('network')
   async getNetworkSummary(
     @Req() req: any,
   ): Promise<NetworkSummaryResponse> {
     const userId = req.user.sub ?? req.user.id;
-    const summary = await this.graphRepo.getGraphSummary(userId);
-    const status = await this.dispatcher.getScanStatus(userId);
+    const [summary, status, coverage] = await Promise.all([
+      this.graphRepo.getGraphSummary(userId),
+      this.dispatcher.getScanStatus(userId),
+      this.graphRepo.getScanCoverage(userId),
+    ]);
 
     return {
       user_id: userId,
@@ -170,6 +174,13 @@ export class RadarController {
       flagged_count: summary.flagged_count,
       last_synced_at: status.completed_at,
       sync_status: status.status,
+      total_network_size: coverage.total_network_size,
+      total_followers: coverage.total_followers,
+      total_following: coverage.total_following,
+      scanned_count: coverage.scanned_count,
+      scanned_followers: coverage.scanned_followers,
+      scanned_following: coverage.scanned_following,
+      scan_coverage_pct: coverage.scan_coverage_pct,
     };
   }
 

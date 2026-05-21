@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
-import { useRadarGlobalThreats, useRadarThreats } from '../hooks/useRadarRpc';
+import { useMemo, useState } from 'react';
+import { useRadarGlobalThreats, useRadarThreats, useRadarNetwork } from '../hooks/useRadarRpc';
 import { useAuthStore } from '@/shared/stores/auth.store';
 import type { FlaggedAccount } from '../hooks/useRadarRpc';
 
@@ -72,10 +72,34 @@ function ThreatRow({ account }: { account: FlaggedAccount }) {
   );
 }
 
+function InfoTooltip({ text }: { text: string }) {
+  const [show, setShow] = useState(false);
+  return (
+    <span className="relative inline-flex">
+      <button
+        onMouseEnter={() => setShow(true)}
+        onMouseLeave={() => setShow(false)}
+        onFocus={() => setShow(true)}
+        onBlur={() => setShow(false)}
+        className="inline-flex items-center justify-center h-3.5 w-3.5 rounded-full bg-[var(--bg-subtle)] text-[var(--text-muted)] text-[8px] font-bold hover:text-[var(--text-secondary)] transition-colors"
+        aria-label="More info"
+      >
+        ?
+      </button>
+      {show && (
+        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 px-2 py-1 rounded bg-[var(--bg-card)] border border-[var(--border-primary)] text-[9px] text-[var(--text-secondary)] whitespace-nowrap shadow-lg z-10">
+          {text}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function RadarQuarantinePanel() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { data: globalThreats, isLoading: globalLoading, error: globalError } = useRadarGlobalThreats();
   const { data: personalThreats, isLoading: personalLoading } = useRadarThreats();
+  const { data: network } = useRadarNetwork();
 
   const isLoading = globalLoading || (isAuthenticated && personalLoading);
 
@@ -133,18 +157,33 @@ export function RadarQuarantinePanel() {
   }
 
   const criticalCount = sorted.filter(a => a.severity === 'critical' || a.severity === 'high').length;
+  const scannedCount = network?.scanned_count ?? 0;
+  const totalNetworkSize = network?.total_network_size ?? null;
 
   return (
     <div className="h-full flex flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[var(--border-primary)] px-3 py-2 shrink-0">
-        <div className="flex items-center gap-2">
-          {criticalCount > 0 && <div className="h-1.5 w-1.5 rounded-full bg-red-400 animate-pulse" />}
-          <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Quarantine</span>
+      <div className="border-b border-[var(--border-primary)] px-3 py-2 shrink-0 space-y-1">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            {criticalCount > 0 && <div className="h-1.5 w-1.5 rounded-full bg-red-400 animate-pulse" />}
+            <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Quarantine</span>
+          </div>
+          <span className="inline-flex items-center rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-mono font-bold text-[var(--text-secondary)]">
+            {formatCompact(sorted.length)}
+          </span>
         </div>
-        <span className="inline-flex items-center rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-mono font-bold text-[var(--text-secondary)]">
-          {formatCompact(sorted.length)}
-        </span>
+        {isAuthenticated && scannedCount > 0 && (
+          <div className="flex items-center gap-1.5">
+            <p className="text-[9px] text-[var(--text-muted)]">
+              Threats found in {scannedCount.toLocaleString()} scanned accounts
+              {totalNetworkSize !== null && (
+                <span> ({totalNetworkSize.toLocaleString()} total in network)</span>
+              )}
+            </p>
+            <InfoTooltip text="Run more scans to increase coverage" />
+          </div>
+        )}
       </div>
 
       {/* List */}

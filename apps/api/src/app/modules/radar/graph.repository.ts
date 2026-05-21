@@ -3,6 +3,7 @@ import { eq, and, sql, count } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
 import { userGraph } from '../../../../../../infrastructure/database/schema/user-graph.schema';
+import { communityUsers } from '../../../../../../infrastructure/database/schema/community-users.schema';
 
 @Injectable()
 export class GraphRepository {
@@ -215,6 +216,80 @@ export class GraphRepository {
           source: 'extension',
         },
       });
+  }
+
+  /**
+   * Get scan coverage stats: scanned counts from user_graph vs total network
+   * size from community_users (x_followers_count + x_following_count).
+   */
+  async getScanCoverage(userId: string): Promise<{
+    total_network_size: number | null;
+    total_followers: number | null;
+    total_following: number | null;
+    scanned_count: number;
+    scanned_followers: number;
+    scanned_following: number;
+    scan_coverage_pct: number | null;
+  }> {
+    // Get the user's X profile follower/following counts from community_users
+    const profileResult = await this.db
+      .select({
+        x_followers_count: communityUsers.x_followers_count,
+        x_following_count: communityUsers.x_following_count,
+      })
+      .from(communityUsers)
+      .where(eq(communityUsers.id, userId))
+      .limit(1);
+
+    const profile = profileResult[0] ?? null;
+    const totalFollowers = profile?.x_followers_count ?? null;
+    const totalFollowing = profile?.x_following_count ?? null;
+    const totalNetworkSize =
+      totalFollowers !== null && totalFollowing !== null
+        ? totalFollowers + totalFollowing
+        : null;
+
+    // Count scanned entries by relationship type (from graph_sync source)
+    const scannedFollowersResult = await this.db
+      .select({ count: count() })
+      .from(userGraph)
+      .where(
+        and(
+          eq(userGraph.user_id, userId),
+          eq(userGraph.relationship, 'followed_by'),
+          eq(userGraph.source, 'graph_sync'),
+        ),
+      );
+
+    const scannedFollowingResult = await this.db
+      .select({ count: count() })
+      .from(userGraph)
+      .where(
+        and(
+          eq(userGraph.user_id, userId),
+          eq(userGraph.relationship, 'follows'),
+          eq(userGraph.source, 'graph_sync'),
+        ),
+      );
+
+    const scannedFollowers = Number(scannedFollowersResult[0]?.count ?? 0);
+    const scannedFollowing = Number(scannedFollowingResult[0]?.count ?? 0);
+    const scannedCount = scannedFollowers + scannedFollowing;
+
+    const scanCoveragePct =
+      totalNetworkSize !== null && totalNetworkSize > 0
+        ? Math.round((scannedCount / totalNetworkSize) * 1000) / 10
+        : null;
+
+    return {
+      total_network_size: totalNetworkSize,
+      total_followers: totalFollowers,
+      total_following: totalFollowing,
+      scanned_count: scannedCount,
+      scanned_followers: scannedFollowers,
+      scanned_following: scannedFollowing,
+      scan_coverage_pct: scanCoveragePct,
+    };
   }
 
   /**

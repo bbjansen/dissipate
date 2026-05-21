@@ -1,6 +1,6 @@
 'use client';
 
-import { useRadarScanStatus, useRequestRadarScan } from '../hooks/useRadarRpc';
+import { useRadarScanStatus, useRequestRadarScan, useRadarNetwork } from '../hooks/useRadarRpc';
 import { useAuthStore } from '@/shared/stores/auth.store';
 import { ConnectXButton } from '@/shared/components/ConnectXButton';
 import { ApiError } from '@/shared/api/api.client';
@@ -95,9 +95,21 @@ function ReadyToScanState({ onScan, isPending }: { onScan: () => void; isPending
   );
 }
 
+function CoverageBar({ pct }: { pct: number }) {
+  return (
+    <div className="h-1.5 w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+      <div
+        className="h-full rounded-full bg-blue-400 transition-all duration-500"
+        style={{ width: `${Math.min(100, pct)}%` }}
+      />
+    </div>
+  );
+}
+
 export function RadarScanStatusPanel() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { data: status, isLoading, error } = useRadarScanStatus();
+  const { data: network } = useRadarNetwork();
   const scanMutation = useRequestRadarScan();
 
   // Not authenticated: show connect prompt
@@ -185,7 +197,7 @@ export function RadarScanStatusPanel() {
       </div>
 
       {/* Stats grid */}
-      <div className="grid grid-cols-2 gap-3 flex-1">
+      <div className="grid grid-cols-2 gap-3">
         <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
           <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Requested</span>
           <p className="text-sm font-mono font-bold text-[var(--text-primary)] mt-1">
@@ -211,6 +223,33 @@ export function RadarScanStatusPanel() {
           </p>
         </div>
       </div>
+
+      {/* Scan coverage */}
+      {scanStatus === 'complete' && network && network.scanned_count > 0 && (
+        <div className="rounded-lg bg-[var(--bg-subtle)] p-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Coverage</span>
+            {network.scan_coverage_pct !== null && (
+              <span className="text-[10px] font-mono font-bold text-blue-400">
+                {network.scan_coverage_pct}%
+              </span>
+            )}
+          </div>
+          <CoverageBar pct={network.scan_coverage_pct ?? 0} />
+          <p className="text-[10px] text-[var(--text-secondary)]">
+            Scanned {network.scanned_count.toLocaleString()}
+            {network.total_network_size !== null
+              ? ` of ${network.total_network_size.toLocaleString()} accounts`
+              : ' accounts'}
+          </p>
+          <p className="text-[10px] text-[var(--text-muted)]">
+            {network.scanned_followers.toLocaleString()} followers, {network.scanned_following.toLocaleString()} following scanned
+          </p>
+          <p className="text-[10px] text-[var(--text-muted)] italic">
+            Next scan will continue from where it left off
+          </p>
+        </div>
+      )}
 
       {/* Scan Now button */}
       <button
