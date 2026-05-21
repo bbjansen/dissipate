@@ -474,7 +474,7 @@ services:
     environment:
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
-      CLAUDE_PROXY_URL: http://host.docker.internal:3456/v1
+      LLM_ROUTER_URL: http://llm-router:3457
       PREFETCH_COUNT: "2"
     depends_on:
       postgres:

@@ -89,7 +89,7 @@ export class AlertMessageParser {
           account_count: typeof p['account_count'] === 'number' ? p['account_count'] : 0,
           observation_count: typeof p['observation_count'] === 'number' ? p['observation_count'] : 0,
           platforms: Array.isArray(p['platforms']) ? (p['platforms'] as string[]) : [],
-          narrative_category: typeof p['narrative_category'] === 'string' ? p['narrative_category'] : undefined,
+          narrative_domain: typeof p['narrative_domain'] === 'string' ? p['narrative_domain'] : undefined,
           timestamp: p['timestamp'] as string,
         };
       }

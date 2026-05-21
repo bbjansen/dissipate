@@ -42,14 +42,6 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {}
-    },
-    {
-      "name": "analysis.ready",
-      "vhost": "dissipate",
-      "type": "topic",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {}
     }
   ],
   "queues": [
@@ -198,60 +190,6 @@
       "arguments": {}
     },
     {
-      "name": "q.feature.url",
-      "vhost": "dissipate",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {
-        "x-dead-letter-exchange": "dlx",
-        "x-dead-letter-routing-key": "q.feature.url.dlq",
-        "x-message-ttl": 7200000
-      }
-    },
-    {
-      "name": "q.feature.url.dlq",
-      "vhost": "dissipate",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {}
-    },
-    {
-      "name": "q.feature.temporal",
-      "vhost": "dissipate",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {
-        "x-dead-letter-exchange": "dlx",
-        "x-dead-letter-routing-key": "q.feature.temporal.dlq",
-        "x-message-ttl": 7200000
-      }
-    },
-    {
-      "name": "q.feature.temporal.dlq",
-      "vhost": "dissipate",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {}
-    },
-    {
-      "name": "q.feature.llm",
-      "vhost": "dissipate",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {
-        "x-dead-letter-exchange": "dlx",
-        "x-dead-letter-routing-key": "q.feature.llm.dlq",
-        "x-message-ttl": 7200000
-      }
-    },
-    {
-      "name": "q.feature.llm.dlq",
-      "vhost": "dissipate",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {}
-    },
-    {
       "name": "q.consolidate",
       "vhost": "dissipate",
       "durable": true,
@@ -332,55 +270,11 @@
       "auto_delete": false,
       "arguments": {
         "x-dead-letter-exchange": "dlx",
-        "x-dead-letter-routing-key": "q.radar.evaluate.dlq",
-        "x-message-ttl": 600000
+        "x-dead-letter-routing-key": "q.radar.evaluate.dlq"
       }
     },
     {
       "name": "q.radar.evaluate.dlq",
-      "vhost": "dissipate",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {}
-    },
-    {
-      "name": "q.campaign",
-      "vhost": "dissipate",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {
-        "x-dead-letter-exchange": "dlx",
-        "x-dead-letter-routing-key": "q.campaign.dlq",
-        "x-message-ttl": 7200000
-      }
-    },
-    {
-      "name": "q.campaign.dlq",
-      "vhost": "dissipate",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {}
-    },
-    {
-      "name": "q.quarantine",
-      "vhost": "dissipate",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {
-        "x-dead-letter-exchange": "dlx",
-        "x-dead-letter-routing-key": "q.quarantine.dlq",
-        "x-message-ttl": 14400000
-      }
-    },
-    {
-      "name": "q.quarantine.dlq",
-      "vhost": "dissipate",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {}
-    },
-    {
-      "name": "q.feature.dlq",
       "vhost": "dissipate",
       "durable": true,
       "auto_delete": false,
@@ -519,14 +413,6 @@
     {
       "source": "alerts.trigger",
       "vhost": "dissipate",
-      "destination": "q.alert.push",
-      "destination_type": "queue",
-      "routing_key": "alert.#",
-      "arguments": {}
-    },
-    {
-      "source": "alerts.trigger",
-      "vhost": "dissipate",
       "destination": "q.radar.evaluate",
       "destination_type": "queue",
       "routing_key": "alert.#",
@@ -538,110 +424,6 @@
       "destination": "q.radar.evaluate.dlq",
       "destination_type": "queue",
       "routing_key": "q.radar.evaluate.dlq",
-      "arguments": {}
-    },
-    {
-      "source": "analysis.ready",
-      "vhost": "dissipate",
-      "destination": "q.feature.cognitive",
-      "destination_type": "queue",
-      "routing_key": "#",
-      "arguments": {}
-    },
-    {
-      "source": "analysis.ready",
-      "vhost": "dissipate",
-      "destination": "q.feature.clip",
-      "destination_type": "queue",
-      "routing_key": "#",
-      "arguments": {}
-    },
-    {
-      "source": "analysis.ready",
-      "vhost": "dissipate",
-      "destination": "q.feature.stego",
-      "destination_type": "queue",
-      "routing_key": "#",
-      "arguments": {}
-    },
-    {
-      "source": "analysis.ready",
-      "vhost": "dissipate",
-      "destination": "q.feature.ml_score",
-      "destination_type": "queue",
-      "routing_key": "#",
-      "arguments": {}
-    },
-    {
-      "source": "analysis.ready",
-      "vhost": "dissipate",
-      "destination": "q.feature.temporal",
-      "destination_type": "queue",
-      "routing_key": "#",
-      "arguments": {}
-    },
-    {
-      "source": "analysis.ready",
-      "vhost": "dissipate",
-      "destination": "q.feature.graph",
-      "destination_type": "queue",
-      "routing_key": "#",
-      "arguments": {}
-    },
-    {
-      "source": "analysis.ready",
-      "vhost": "dissipate",
-      "destination": "q.feature.url",
-      "destination_type": "queue",
-      "routing_key": "#",
-      "arguments": {}
-    },
-    {
-      "source": "analysis.ready",
-      "vhost": "dissipate",
-      "destination": "q.feature.llm",
-      "destination_type": "queue",
-      "routing_key": "#",
-      "arguments": {}
-    },
-    {
-      "source": "dlx",
-      "vhost": "dissipate",
-      "destination": "q.feature.url.dlq",
-      "destination_type": "queue",
-      "routing_key": "q.feature.url.dlq",
-      "arguments": {}
-    },
-    {
-      "source": "dlx",
-      "vhost": "dissipate",
-      "destination": "q.feature.temporal.dlq",
-      "destination_type": "queue",
-      "routing_key": "q.feature.temporal.dlq",
-      "arguments": {}
-    },
-    {
-      "source": "dlx",
-      "vhost": "dissipate",
-      "destination": "q.feature.llm.dlq",
-      "destination_type": "queue",
-      "routing_key": "q.feature.llm.dlq",
-      "arguments": {}
-    },
-    {
-      "source": "dlx",
-      "vhost": "dissipate",
-      "destination": "q.campaign.dlq",
-      "destination_type": "queue",
-      "routing_key": "q.campaign.dlq",
-      "arguments": {}
-    },
-    {
-      "source": "dlx",
-      "vhost": "dissipate",
-      "destination": "q.quarantine.dlq",
-      "destination_type": "queue",
-      "routing_key": "q.quarantine.dlq",
       "arguments": {}
     }
   ],

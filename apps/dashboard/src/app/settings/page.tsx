@@ -19,7 +19,6 @@ interface ProviderConfig {
 interface ProvidersMap {
   claude: ProviderConfig
   openai: ProviderConfig
-  openrouter: ProviderConfig
 }
 
 interface RateLimits {
@@ -288,7 +287,6 @@ function LlmProvidersSection({
   const defaultProviders: ProvidersMap = {
     claude: { ...defaultProvider },
     openai: { ...defaultProvider },
-    openrouter: { ...defaultProvider },
   }
 
   const defaultRateLimits: RateLimits = {
@@ -588,7 +586,6 @@ function SystemStatusSection({
   const defaultProviders: ProvidersMap = {
     claude: { enabled: false, priority: 1, triage_model: '', full_model: '' },
     openai: { enabled: false, priority: 1, triage_model: '', full_model: '' },
-    openrouter: { enabled: false, priority: 1, triage_model: '', full_model: '' },
   }
 
   const providers = parseJsonValue(configMap.get('llm.providers'), defaultProviders)
@@ -674,7 +671,6 @@ function ApiKeysSection({
   const keyConfigs = [
     { key: 'api_keys.anthropic', label: 'Anthropic (Claude)' },
     { key: 'api_keys.openai', label: 'OpenAI' },
-    { key: 'api_keys.openrouter', label: 'OpenRouter' },
   ]
 
   function maskKey(raw: unknown): string | null {

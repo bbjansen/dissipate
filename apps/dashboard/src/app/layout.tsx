@@ -8,6 +8,7 @@ import { CommandPalette } from '@/shared/components/CommandPalette'
 import { KeyboardShortcutsProvider } from '@/shared/components/KeyboardShortcutsProvider'
 import { BottomBar } from '@/shared/components/BottomBar'
 import { NudgeProvider } from '@/shared/components/NudgeProvider'
+import { ErrorBoundary } from '@/shared/components/ErrorBoundary'
 import { useAuthStore } from '@/shared/stores/auth.store'
 import '../globals.css'
 
@@ -32,11 +33,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <KeyboardShortcutsProvider />
               <Sidebar />
               <main className="flex-1 min-w-0 overflow-hidden pb-7 flex flex-col">
-                <NudgeProvider>
-                  <AuthHydrator>
-                    {children}
-                  </AuthHydrator>
-                </NudgeProvider>
+                <ErrorBoundary>
+                  <NudgeProvider>
+                    <AuthHydrator>
+                      {children}
+                    </AuthHydrator>
+                  </NudgeProvider>
+                </ErrorBoundary>
               </main>
               <BottomBar />
             </SocketProvider>

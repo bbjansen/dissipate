@@ -72,7 +72,7 @@ export class RadarEventRepository {
     }
 
     return {
-      total: parseInt(String((totalResult.rows ?? [] as any[])[0]?.total ?? '0'), 10),
+      total: parseInt((totalResult.rows ?? [])[0]?.total ?? '0', 10),
       by_type,
       by_watchlist_item,
     };
@@ -93,18 +93,7 @@ export class RadarEventRepository {
     const item = (itemResult.rows ?? [])[0] as any;
     if (!item) return [];
 
-    let whereClause: ReturnType<typeof sql>;
-    if (item.item_type === 'account') {
-      const cleanName = (item.item_value as string).replace('@', '');
-      whereClause = sql`platform_author_id IN (
-        SELECT target_author_id FROM user_graph
-        WHERE LOWER(target_screen_name) = LOWER(${cleanName})
-      )`;
-    } else {
-      // hashtag or keyword — search in hashtags array
-      const searchValue = (item.item_value as string).replace('#', '');
-      whereClause = sql`hashtags @> ARRAY[${searchValue}]::text[]`;
-    }
+    const searchValue = (item.item_value as string).replace('#', '');
 
     const result = await this.db.execute(sql`
       SELECT
@@ -114,7 +103,10 @@ export class RadarEventRepository {
           FILTER (WHERE cognitive_enrichment->>'sentiment' IS NOT NULL) AS sentiment
       FROM observations
       WHERE observed_at > NOW() - make_interval(hours => ${hours})
-        AND (${whereClause})
+        AND (
+          (hashtags @> ARRAY[${searchValue}]::text[])
+          OR (text_content ILIKE '%' || ${searchValue} || '%')
+        )
         AND deleted_at IS NULL
       GROUP BY DATE_TRUNC('hour', observed_at)
       ORDER BY ts

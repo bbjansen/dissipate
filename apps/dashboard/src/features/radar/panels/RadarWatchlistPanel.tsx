@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import {
   useRadarWatchlists,
-  useRadarEventStats,
   useCreateWatchlistItem,
   useUpdateWatchlistItem,
   useDeleteWatchlistItem,
@@ -25,13 +24,10 @@ const SEVERITY_STYLES: Record<string, { bg: string; text: string }> = {
 
 export function RadarWatchlistPanel() {
   const { data: watchlists, isLoading, error } = useRadarWatchlists();
-  const { data: stats } = useRadarEventStats();
   const createMutation = useCreateWatchlistItem();
   const updateMutation = useUpdateWatchlistItem();
   const deleteMutation = useDeleteWatchlistItem();
   const [showForm, setShowForm] = useState(false);
-
-  const hitCounts = stats?.by_watchlist_item ?? {};
 
   if (isLoading) {
     return (
@@ -118,13 +114,6 @@ export function RadarWatchlistPanel() {
                   <span className="text-xs font-mono text-[var(--text-primary)] flex-1 truncate">
                     {item.item_value}
                   </span>
-
-                  {/* Detection count badge */}
-                  {(hitCounts[item.id] ?? 0) > 0 && (
-                    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full bg-blue-500/15 px-1.5 text-[9px] font-bold tabular-nums text-blue-400" title={`${hitCounts[item.id]} detections in last 24h`}>
-                      {hitCounts[item.id]}
-                    </span>
-                  )}
 
                   {/* Severity badge */}
                   <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${severity.bg} ${severity.text}`}>

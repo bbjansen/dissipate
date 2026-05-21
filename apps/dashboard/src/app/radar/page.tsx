@@ -5,7 +5,6 @@ import { ConnectXButton } from '@/shared/components/ConnectXButton';
 import { apiClient } from '@/shared/api/api.client';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Bot, Target, Shuffle, Radio } from 'lucide-react';
 import { RadarPageInner } from '@/features/radar/radar.page';
 
 interface PersonalStats {
@@ -24,37 +23,8 @@ interface PersonalStats {
 
 function usePersonalStats() {
   return useQuery<PersonalStats>({
-    queryKey: ['radar', 'personal-stats'],
-    queryFn: async () => {
-      // Combine data from Radar + global stats endpoints
-      const [network, threats, overview] = await Promise.allSettled([
-        apiClient<{ user_id: string; followers_count: number; following_count: number; flagged_count: number }>('/radar/network'),
-        apiClient<{ accounts: Array<{ handle: string; severity: string; automation_score: number; coordination_score: number }> }>('/radar/threats'),
-        apiClient<{ observations: number; accounts: number; open_campaigns: number }>('/stats/overview'),
-      ]);
-
-      const net = network.status === 'fulfilled' ? network.value : null;
-      const thr = threats.status === 'fulfilled' ? threats.value : null;
-      const ov = overview.status === 'fulfilled' ? overview.value : null;
-
-      return {
-        total_observations: ov?.observations ?? 0,
-        total_accounts: ov?.accounts ?? 0,
-        high_risk_accounts: net?.flagged_count ?? thr?.accounts?.length ?? 0,
-        campaigns_detected: ov?.open_campaigns ?? 0,
-        top_narratives: [],
-        top_suspicious: (thr?.accounts ?? []).slice(0, 5).map(a => ({
-          pseudonym: a.handle,
-          automation_score: a.automation_score,
-          coordination_score: a.coordination_score,
-        })),
-        sync_status: {
-          last_synced_at: new Date().toISOString(),
-          backfill_complete: true,
-          error: null,
-        },
-      };
-    },
+    queryKey: ['personal', 'stats'],
+    queryFn: () => apiClient<PersonalStats>('/stats/personal'),
     retry: false,
     staleTime: 60_000,
     enabled: useAuthStore.getState().isAuthenticated,
@@ -154,13 +124,13 @@ function ConnectLanding() {
           {/* What we detect */}
           <div className="mt-8 grid grid-cols-4 gap-3 max-w-lg mx-auto">
             {[
-              { label: 'Bot Swarms', icon: <Bot className="h-5 w-5" />, color: 'text-red-400 bg-red-500/10 border-red-500/20' },
-              { label: 'Campaigns', icon: <Target className="h-5 w-5" />, color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
-              { label: 'Network Shifts', icon: <Shuffle className="h-5 w-5" />, color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
-              { label: 'Narrative Ops', icon: <Radio className="h-5 w-5" />, color: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
+              { label: 'Bot Swarms', icon: '🤖', color: 'text-red-400 bg-red-500/10 border-red-500/20' },
+              { label: 'Campaigns', icon: '🎯', color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
+              { label: 'Network Shifts', icon: '🔀', color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
+              { label: 'Narrative Ops', icon: '📡', color: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
             ].map((d) => (
-              <div key={d.label} className={`rounded-lg border p-3 flex flex-col items-center ${d.color}`}>
-                {d.icon}
+              <div key={d.label} className={`rounded-lg border p-3 text-center ${d.color}`}>
+                <span className="text-lg">{d.icon}</span>
                 <p className="text-[10px] font-semibold mt-1">{d.label}</p>
               </div>
             ))}
@@ -321,6 +291,128 @@ function SyncingState({ lastSynced, backfillComplete }: { lastSynced: string | n
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function ThreatDashboard({ stats }: { stats: PersonalStats }) {
+  return (
+    <div className="h-full overflow-y-auto p-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <RadarIcon className="h-8 w-8" />
+          <div>
+            <h1 className="text-lg font-bold text-[var(--text-primary)]">Threat Watcher</h1>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              {stats.sync_status.last_synced_at
+                ? `Last scan: ${new Date(stats.sync_status.last_synced_at).toLocaleString()}`
+                : 'Scanning...'}
+              {!stats.sync_status.backfill_complete && ' | Building profile...'}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 rounded-full bg-blue-500/10 border border-blue-500/20 px-3 py-1.5">
+          <div className="h-2 w-2 rounded-full bg-blue-400 animate-[pulse-subtle_2s_ease-in-out_infinite]" />
+          <span className="text-[10px] font-semibold text-blue-400">MONITORING</span>
+        </div>
+      </div>
+
+      {/* KPIs */}
+      <div className="grid grid-cols-4 gap-4">
+        <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-card)] p-5">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Scanned</span>
+          <p className="mt-2 text-2xl font-mono font-bold text-[var(--accent-primary)]">
+            {stats.total_observations >= 1000 ? `${(stats.total_observations / 1000).toFixed(1)}K` : stats.total_observations}
+          </p>
+          <p className="text-[10px] text-[var(--text-muted)] mt-1">tweets analyzed</p>
+        </div>
+        <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-card)] p-5">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">In Network</span>
+          <p className="mt-2 text-2xl font-mono font-bold text-[var(--text-primary)]">{stats.total_accounts}</p>
+          <p className="text-[10px] text-[var(--text-muted)] mt-1">accounts tracked</p>
+        </div>
+        <div className="rounded-xl border border-red-500/20 bg-red-500/[0.03] p-5">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-red-400">High Risk</span>
+          <p className="mt-2 text-2xl font-mono font-bold text-red-400">{stats.high_risk_accounts}</p>
+          <p className="text-[10px] text-[var(--text-muted)] mt-1">flagged accounts</p>
+        </div>
+        <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.03] p-5">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-amber-400">Campaigns</span>
+          <p className="mt-2 text-2xl font-mono font-bold text-amber-400">{stats.campaigns_detected}</p>
+          <p className="text-[10px] text-[var(--text-muted)] mt-1">detected near you</p>
+        </div>
+      </div>
+
+      {/* Suspicious Accounts */}
+      {stats.top_suspicious.length > 0 && (
+        <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-card)] p-5">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] mb-4">Flagged Accounts in Your Network</h3>
+          <div className="space-y-3">
+            {stats.top_suspicious.map((a) => (
+              <div key={a.pseudonym} className="flex items-center gap-3">
+                <div className="h-2 w-2 rounded-full bg-red-400 shrink-0" />
+                <span className="text-xs font-mono text-[var(--text-secondary)] flex-1">{a.pseudonym.slice(0, 16)}...</span>
+                <div className="flex items-center gap-4">
+                  <div className="text-right">
+                    <span className="text-[10px] text-[var(--text-muted)]">Auto</span>
+                    <div className="h-1 w-12 rounded-full bg-[var(--bg-subtle)] mt-0.5 overflow-hidden">
+                      <div className="h-full rounded-full bg-red-400" style={{ width: `${a.automation_score * 100}%` }} />
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-[var(--text-muted)]">Coord</span>
+                    <div className="h-1 w-12 rounded-full bg-[var(--bg-subtle)] mt-0.5 overflow-hidden">
+                      <div className="h-full rounded-full bg-amber-400" style={{ width: `${a.coordination_score * 100}%` }} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Narratives */}
+      {stats.top_narratives.length > 0 && (
+        <div className="rounded-xl border border-[var(--border-primary)] bg-[var(--bg-card)] p-5">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] mb-4">Active Narratives</h3>
+          <div className="space-y-3">
+            {stats.top_narratives.map((n) => (
+              <div key={n.category} className="flex items-center gap-3">
+                <span className="text-xs text-[var(--text-secondary)] flex-1">{n.category}</span>
+                <div className="h-1.5 w-24 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+                  <div className="h-full rounded-full bg-purple-400" style={{ width: `${Math.min(n.count * 5, 100)}%` }} />
+                </div>
+                <span className="text-xs font-mono text-[var(--text-primary)] w-8 text-right">{n.count}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Extension cross-link */}
+      <Link
+        href="/shield"
+        className="flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/[0.03] p-5 transition-colors hover:bg-emerald-500/[0.06]"
+      >
+        <div>
+          <p className="text-sm font-semibold text-[var(--text-primary)]">Want real-time protection?</p>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">Install the extension for a live firewall that blocks threats as you browse</p>
+        </div>
+        <svg className="h-4 w-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+        </svg>
+      </Link>
+
+      {/* Sync error */}
+      {stats.sync_status.error && (
+        <div className="rounded-xl border border-red-500/20 bg-red-500/[0.03] p-4">
+          <p className="text-xs text-red-400">
+            Scan error: {stats.sync_status.error}. <button className="underline">Reconnect with X</button>
+          </p>
+        </div>
+      )}
     </div>
   );
 }
