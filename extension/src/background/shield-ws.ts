@@ -12,12 +12,18 @@ const NOTIFICATION_ICON = 'icons/icon-128.png';
 // Notification ID prefix — used to track which notification maps to which alert
 const NOTIF_PREFIX = 'shield_';
 
+// Alarm name for periodic cleanup of orphaned notif_action_* storage keys
+const NOTIF_CLEANUP_ALARM = 'shield_notif_cleanup';
+// How long (ms) a notif_action_* key is considered valid before cleanup
+const NOTIF_ACTION_TTL_MS = 5 * 60 * 1000;
+
 let ws: WebSocket | null = null;
 let reconnectAttempts = 0;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let pingTimer: ReturnType<typeof setInterval> | null = null;
 let isConnecting = false;
 let isShutdown = false;
+let listenerRegistered = false;
 
 /**
  * Compute reconnect delay with exponential backoff + jitter.
@@ -70,14 +76,12 @@ function showNotification(alert: ShieldAlertMessage): void {
     requireInteraction: alert.severity === 'critical',
   });
 
-  // Store the action_url so we can open it when the notification is clicked.
+  // Store the action_url + creation timestamp so we can open it when the
+  // notification is clicked and clean up stale keys via the alarm.
   const actionUrlKey = `notif_action_${notifId}`;
-  chrome.storage.local.set({ [actionUrlKey]: alert.action_url });
-
-  // Clean up the stored action URL after 5 minutes (notification likely expired)
-  setTimeout(() => {
-    chrome.storage.local.remove(actionUrlKey);
-  }, 5 * 60 * 1000);
+  chrome.storage.local.set({
+    [actionUrlKey]: { url: alert.action_url, created: Date.now() },
+  });
 }
 
 /**
@@ -88,7 +92,9 @@ function handleNotificationClick(notifId: string): void {
 
   const actionUrlKey = `notif_action_${notifId}`;
   chrome.storage.local.get(actionUrlKey, async (data) => {
-    const actionPath = data[actionUrlKey] as string | undefined;
+    const entry = data[actionUrlKey] as { url?: string; created?: number } | string | undefined;
+    // Support both new shape ({ url, created }) and bare string (legacy)
+    const actionPath = typeof entry === 'string' ? entry : entry?.url;
     chrome.notifications.clear(notifId);
     chrome.storage.local.remove(actionUrlKey);
 
@@ -240,13 +246,19 @@ async function connect(): Promise<void> {
     console.log(LOG_PREFIX, 'Connecting to', gatewayUrl);
     ws = new WebSocket(gatewayUrl);
 
-    ws.onopen = () => {
+    ws.onopen = async () => {
       isConnecting = false;
       console.log(LOG_PREFIX, 'Connected — sending auth');
-      // Authenticate immediately after connection
+      // Re-read the JWT at connect-time so reconnects never send a stale token
+      const freshToken = await new ConfigManager().getJwtToken();
+      if (!freshToken) {
+        console.warn(LOG_PREFIX, 'JWT disappeared before auth could be sent — closing');
+        ws?.close(1000, 'no token');
+        return;
+      }
       ws!.send(JSON.stringify({
         type: 'auth',
-        token: jwtToken,
+        token: freshToken,
       }));
       startPingInterval();
     };
@@ -318,13 +330,58 @@ export function getShieldWsStatus(): 'connected' | 'connecting' | 'disconnected'
 }
 
 /**
+ * Scan chrome.storage.local for orphaned `notif_action_*` keys older than
+ * NOTIF_ACTION_TTL_MS and remove them. Called from the periodic alarm.
+ */
+function cleanupOrphanedNotifActions(): void {
+  chrome.storage.local.get(null, (items) => {
+    const now = Date.now();
+    const keysToRemove: string[] = [];
+
+    for (const key of Object.keys(items)) {
+      if (!key.startsWith('notif_action_')) continue;
+
+      const entry = items[key] as { url?: string; created?: number } | string | undefined;
+      // Legacy bare-string entries have no timestamp — always clean them up
+      if (typeof entry === 'string') {
+        keysToRemove.push(key);
+        continue;
+      }
+
+      const created = (entry as { created?: number })?.created ?? 0;
+      if (now - created > NOTIF_ACTION_TTL_MS) {
+        keysToRemove.push(key);
+      }
+    }
+
+    if (keysToRemove.length > 0) {
+      console.log(LOG_PREFIX, `Cleaning up ${keysToRemove.length} orphaned notif_action_* keys`);
+      chrome.storage.local.remove(keysToRemove);
+    }
+  });
+}
+
+/**
  * Initialize the Shield WebSocket system.
  * Call once from the service worker's top-level scope.
  * Sets up the notification click handler and begins connection.
  */
 export function initShieldWs(): void {
-  // Handle notification clicks
-  chrome.notifications.onClicked.addListener(handleNotificationClick);
+  // Guard against duplicate listener registration (MV3 service worker can re-run)
+  if (!listenerRegistered) {
+    listenerRegistered = true;
+
+    // Handle notification clicks
+    chrome.notifications.onClicked.addListener(handleNotificationClick);
+
+    // Periodic alarm to clean up orphaned notif_action_* storage keys
+    chrome.alarms.create(NOTIF_CLEANUP_ALARM, { periodInMinutes: 5 });
+    chrome.alarms.onAlarm.addListener((alarm) => {
+      if (alarm.name === NOTIF_CLEANUP_ALARM) {
+        cleanupOrphanedNotifActions();
+      }
+    });
+  }
 
   // React to config changes — reconnect when JWT or shield settings change
   chrome.storage.onChanged.addListener((changes, area) => {
