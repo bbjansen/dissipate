@@ -1,6 +1,6 @@
 import {
-  IsEnum, IsString, IsNumber, IsBoolean, IsArray, IsOptional,
-  IsInt, Min, Max, Length, Matches, IsISO8601, ArrayMaxSize,
+  IsEnum, IsString, IsNumber, IsBoolean, IsArray, IsOptional, IsObject,
+  IsInt, Min, Max, Length, Matches, IsISO8601, ArrayMaxSize, ValidateIf,
 } from 'class-validator';
 import { PlatformType } from '../../../../../../../../libs/domain/src/enums/platform-type.enum';
 import { ObservationTypeEnum } from '../../../../../../../../libs/domain/src/enums/observation-type.enum';
@@ -59,10 +59,12 @@ export class ObservationItemDto {
   @IsOptional() @IsString() @Length(64, 64) @Matches(HEX64)
   cascade_root_id?: string;
 
-  @IsOptional() @IsString() @Length(64, 64) @Matches(HEX64)
+  @ValidateIf((o) => o.reply_to_id !== null)
+  @IsString() @Length(64, 64) @Matches(HEX64)
   reply_to_id?: string | null;
 
-  @IsOptional() @IsString() @Length(64, 64) @Matches(HEX64)
+  @ValidateIf((o) => o.repost_of_id !== null)
+  @IsString() @Length(64, 64) @Matches(HEX64)
   repost_of_id?: string | null;
 
   @IsOptional() @IsInt() @Min(0) likes?: number;
@@ -102,6 +104,6 @@ export class ObservationItemDto {
   @IsOptional() @IsArray() @IsString({ each: true }) @ArrayMaxSize(10)
   media_keys?: string[];
 
-  @IsOptional()
+  @IsOptional() @IsObject()
   platform_data?: Record<string, unknown>;
 }

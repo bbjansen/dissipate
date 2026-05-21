@@ -21,9 +21,9 @@ export class GraphRepository {
     entries: Array<{
       target_author_id: string;
       target_screen_name?: string;
-      target_followers?: string;
-      target_following?: string;
-      target_created_at?: string;
+      target_followers?: number;
+      target_following?: number;
+      target_created_at?: Date;
       relationship: 'follows' | 'followed_by';
       source?: string;
     }>,

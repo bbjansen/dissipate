@@ -42,9 +42,9 @@ export class ScanIngestion {
       const entries = accounts.map((a) => ({
         target_author_id: a.rest_id,
         target_screen_name: a.screen_name,
-        target_followers: String(a.followers_count),
-        target_following: String(a.friends_count),
-        target_created_at: a.created_at,
+        target_followers: a.followers_count,
+        target_following: a.friends_count,
+        target_created_at: new Date(a.created_at),
         relationship: a.relationship as 'follows' | 'followed_by',
         source: 'graph_sync' as const,
       }));
