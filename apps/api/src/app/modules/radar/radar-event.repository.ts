@@ -72,7 +72,7 @@ export class RadarEventRepository {
     }
 
     return {
-      total: parseInt((totalResult.rows ?? [])[0]?.total ?? '0', 10),
+      total: parseInt(String((totalResult.rows ?? [] as any[])[0]?.total ?? '0'), 10),
       by_type,
       by_watchlist_item,
     };
