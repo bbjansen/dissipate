@@ -62,10 +62,11 @@ export class InvestigationsRepository {
     };
   }
 
-  async create(data: { name: string; description?: string; severity?: string }, userId: string) {
+  async create(data: { name: string; description?: string; severity?: string; tags?: string[] }, userId: string) {
+    const tagArray = data.tags && data.tags.length > 0 ? data.tags : null;
     const result = await this.db.execute(sql`
-      INSERT INTO investigations (name, description, severity, user_id)
-      VALUES (${data.name}, ${data.description ?? null}, ${data.severity ?? 'medium'}, ${userId})
+      INSERT INTO investigations (name, description, severity, tags, user_id)
+      VALUES (${data.name}, ${data.description ?? null}, ${data.severity ?? 'medium'}, ${tagArray}, ${userId})
       RETURNING *
     `);
     return result.rows[0];

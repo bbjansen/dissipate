@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ShieldPageInner } from '@/features/shield/shield.page';
 import Link from 'next/link';
 
@@ -8,15 +8,17 @@ type ExtensionState = 'detecting' | 'not-installed' | 'installed';
 
 function useExtensionDetection() {
   const [state, setState] = useState<ExtensionState>('detecting');
+  const stateRef = useRef<ExtensionState>('detecting');
 
   useEffect(() => {
     const timeout = setTimeout(() => {
-      if (state === 'detecting') setState('not-installed');
+      if (stateRef.current === 'detecting') setState('not-installed');
     }, 2500);
 
     function handleMessage(event: MessageEvent) {
       if (event.source !== window) return;
       if (event.data?.type === 'dissipate:pong') {
+        stateRef.current = 'installed';
         setState('installed');
       }
     }
@@ -28,7 +30,8 @@ function useExtensionDetection() {
       clearTimeout(timeout);
       window.removeEventListener('message', handleMessage);
     };
-  }, [state]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return { state };
 }

@@ -18,7 +18,7 @@ export class InvestigationsController {
 
   @CommunityAuth()
   @Post()
-  create(@Body() body: { name: string; description?: string; severity?: string }, @Request() req: any) {
+  create(@Body() body: { name: string; description?: string; severity?: string; tags?: string[] }, @Request() req: any) {
     return this.repo.create(body, req.user.sub);
   }
 

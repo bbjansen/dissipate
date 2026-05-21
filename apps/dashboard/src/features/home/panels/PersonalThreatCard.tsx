@@ -7,15 +7,18 @@ type ExtensionState = 'detecting' | 'not-installed' | 'installed';
 
 function useExtensionDetected() {
   const [state, setState] = useState<ExtensionState>('detecting');
+  const stateRef = useRef<ExtensionState>('detecting');
   const [healthScore, setHealthScore] = useState<number | null>(null);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
-      if (state === 'detecting') setState('not-installed');
+      if (stateRef.current === 'detecting') setState('not-installed');
     }, 2000);
 
     function handleMessage(event: MessageEvent) {
+      if (event.source !== window) return;
       if (event.data?.type === 'dissipate:pong') {
+        stateRef.current = 'installed';
         setState('installed');
         window.postMessage({ type: 'dissipate:request-data', scope: 'personal-dashboard' }, '*');
       }
@@ -31,7 +34,8 @@ function useExtensionDetected() {
       clearTimeout(timeout);
       window.removeEventListener('message', handleMessage);
     };
-  }, [state]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return { state, healthScore };
 }

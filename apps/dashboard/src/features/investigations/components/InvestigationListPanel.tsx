@@ -62,6 +62,11 @@ export function InvestigationListPanel() {
 
   return (
     <PanelShell>
+      {deleteMutation.isError && (
+        <div className="mb-3 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+          Failed to delete investigation. Please try again.
+        </div>
+      )}
       <div className="space-y-3">
         {investigations.map((inv) => (
           <InvestigationCard

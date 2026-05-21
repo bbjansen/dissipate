@@ -96,13 +96,14 @@ export function InvestigationsPageInner() {
       <DockviewWorkspace
         config={config}
         stats={<InvestigationStatsBadges />}
-        actions={<InvestigationActionButtons onNewClick={() => setShowModal(true)} />}
+        actions={<InvestigationActionButtons onNewClick={() => { createMutation.reset(); setShowModal(true) }} />}
       />
       {showModal && (
         <NewInvestigationModal
           onClose={() => setShowModal(false)}
           onCreate={handleCreate}
           isPending={createMutation.isPending}
+          error={createMutation.error?.message ?? null}
         />
       )}
     </>

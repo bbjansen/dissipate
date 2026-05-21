@@ -4,10 +4,12 @@ export function NewInvestigationModal({
   onClose,
   onCreate,
   isPending,
+  error,
 }: {
   onClose: () => void
   onCreate: (data: { name: string; description?: string; severity?: string; tags?: string[] }) => void
   isPending: boolean
+  error?: string | null
 }) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -56,6 +58,12 @@ export function NewInvestigationModal({
       >
         <h2 className="text-xs font-semibold text-content">New Investigation</h2>
         <p className="mt-1 text-xs text-content-muted">Create a new case to collect evidence and track findings.</p>
+
+        {error && (
+          <div className="mt-3 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+            {error}
+          </div>
+        )}
 
         <div className="mt-5 space-y-4">
           <div>

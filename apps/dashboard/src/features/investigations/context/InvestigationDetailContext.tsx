@@ -22,6 +22,7 @@ export interface InvestigationDetailContextValue {
   investigation: InvestigationDetail | undefined
   isLoading: boolean
   isError: boolean
+  updateError: boolean
   updateStatus: (status: string) => void
   updateSeverity: (severity: string) => void
   updateName: (name: string) => void
@@ -42,20 +43,22 @@ interface Props {
 export function InvestigationDetailProvider({ investigationId, children }: Props) {
   const { data: investigation, isLoading, isError } = useInvestigation(investigationId)
   const updateMutation = useUpdateInvestigation()
+  const mutate = updateMutation.mutate
+  const updateError = updateMutation.isError
 
   const updateStatus = useCallback(
-    (status: string) => updateMutation.mutate({ id: investigationId, status }),
-    [investigationId, updateMutation],
+    (status: string) => mutate({ id: investigationId, status }),
+    [investigationId, mutate],
   )
 
   const updateSeverity = useCallback(
-    (severity: string) => updateMutation.mutate({ id: investigationId, severity }),
-    [investigationId, updateMutation],
+    (severity: string) => mutate({ id: investigationId, severity }),
+    [investigationId, mutate],
   )
 
   const updateName = useCallback(
-    (name: string) => updateMutation.mutate({ id: investigationId, name }),
-    [investigationId, updateMutation],
+    (name: string) => mutate({ id: investigationId, name }),
+    [investigationId, mutate],
   )
 
   const value = useMemo<InvestigationDetailContextValue>(
@@ -64,11 +67,12 @@ export function InvestigationDetailProvider({ investigationId, children }: Props
       investigation,
       isLoading,
       isError,
+      updateError,
       updateStatus,
       updateSeverity,
       updateName,
     }),
-    [investigationId, investigation, isLoading, isError, updateStatus, updateSeverity, updateName],
+    [investigationId, investigation, isLoading, isError, updateError, updateStatus, updateSeverity, updateName],
   )
 
   return (
