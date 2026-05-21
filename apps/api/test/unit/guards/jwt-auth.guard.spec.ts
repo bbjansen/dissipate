@@ -3,7 +3,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ExecutionContext } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../../libs/common/guards/jwt-auth.guard';
 
-const mockRevocation = { isRevoked: vi.fn() };
+const mockReflector = {
+  getAllAndOverride: vi.fn().mockReturnValue(false),
+};
+const mockRedis = {
+  get: vi.fn(),
+};
 
 function makeContext(user: Record<string, unknown> | null) {
   return {
@@ -19,7 +24,7 @@ describe('JwtAuthGuard', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    guard = new JwtAuthGuard(mockRevocation as any);
+    guard = new JwtAuthGuard(mockReflector as any, mockRedis as any);
     vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(guard)), 'canActivate')
       .mockImplementation(async (...args: unknown[]) => {
         const ctx = args[0] as ExecutionContext;
@@ -28,22 +33,22 @@ describe('JwtAuthGuard', () => {
   });
 
   it('returns true when token is valid and not revoked', async () => {
-    mockRevocation.isRevoked.mockResolvedValue(false);
+    mockRedis.get.mockResolvedValue(null);
     const ctx = makeContext({ sub: 'user-1', role: 'analyst', jti: 'jti-abc' });
     expect(await guard.canActivate(ctx)).toBe(true);
-    expect(mockRevocation.isRevoked).toHaveBeenCalledWith('jti-abc');
+    expect(mockRedis.get).toHaveBeenCalledWith('revoked:jti-abc');
   });
 
   it('throws 401 when JTI is revoked', async () => {
-    mockRevocation.isRevoked.mockResolvedValue(true);
+    mockRedis.get.mockResolvedValue('1');
     const ctx = makeContext({ sub: 'user-2', role: 'analyst', jti: 'jti-revoked' });
     await expect(guard.canActivate(ctx)).rejects.toMatchObject({ status: 401 });
-    expect(mockRevocation.isRevoked).toHaveBeenCalledWith('jti-revoked');
+    expect(mockRedis.get).toHaveBeenCalledWith('revoked:jti-revoked');
   });
 
   it('throws 401 when no user is set (invalid token)', async () => {
     const ctx = makeContext(null);
     await expect(guard.canActivate(ctx)).rejects.toMatchObject({ status: 401 });
-    expect(mockRevocation.isRevoked).not.toHaveBeenCalled();
+    expect(mockRedis.get).not.toHaveBeenCalled();
   });
 });
