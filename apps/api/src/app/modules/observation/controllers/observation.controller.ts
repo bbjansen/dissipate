@@ -30,8 +30,8 @@ export class ObservationController {
   @ApiOperation({ summary: 'Ingest a batch of observations from a collector' })
   async batch(@Body() dto: BatchObservationDto, @Req() req: any): Promise<BatchIngestResultResponseDto> {
     const collector = req.collector;
-    // Tier 1 is local-only; if it reaches the server, preserve the tier rather than silently escalating
-    const tier = (dto.tier === 1 || dto.tier === 2 || dto.tier === 3) ? dto.tier : 3;
+    // Tier 1 is local-only and should never reach the server; default to 3 if invalid
+    const tier: 2 | 3 = dto.tier === 2 ? 2 : 3;
 
     // Process in chunks of 10 to bound concurrency (avoid unbounded Promise.all with large batches)
     const chunkSize = 10;
@@ -40,7 +40,7 @@ export class ObservationController {
       const chunk = dto.observations.slice(i, i + chunkSize);
       const chunkResults = await Promise.all(
         chunk.map((item, idx) =>
-          this.ingestion.processItem(item, collector, dto.extension_version, i + idx, tier as 1 | 2 | 3),
+          this.ingestion.processItem(item, collector, dto.extension_version, i + idx, tier),
         ),
       );
       results.push(...chunkResults);

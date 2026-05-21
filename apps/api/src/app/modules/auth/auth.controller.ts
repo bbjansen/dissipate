@@ -24,7 +24,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Authenticate with email and password' })
   async login(@Body() dto: LoginDto) {
     const result = await this.authService.login(dto.email, dto.password);
-    this.auditService.log({ actor_email: dto.email, action: 'login', resource_type: 'session', details: { email: dto.email } });
+    this.auditService.log({ actor_id: 'system:pre-auth', actor_email: dto.email, action: 'login', resource_type: 'session', details: { email: dto.email } });
     return result;
   }
 

@@ -22,12 +22,14 @@ export interface CoOccurrence {
   normalized: string | null;
   mention_count: number;
   co_occurrence_count: number;
+  [key: string]: unknown;
 }
 
 export interface MentioningAccount {
   platform_author_id: string;
   platform: string;
   mention_count: number;
+  [key: string]: unknown;
 }
 
 export interface GraphNode {
@@ -35,12 +37,14 @@ export interface GraphNode {
   entity_type: string;
   name: string;
   mention_count: number;
+  [key: string]: unknown;
 }
 
 export interface GraphEdge {
   source: string;
   target: string;
   weight: number;
+  [key: string]: unknown;
 }
 
 export interface EntityGraph {

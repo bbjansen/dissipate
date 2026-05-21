@@ -28,6 +28,6 @@ export class ObservationRepository extends BaseRepository {
         last_seen_at: sql`now()`,
         updated_at: sql`now()`,
       })
-      .where(and(eq(observations.platform, platform), eq(observations.platform_post_id, platformPostId)));
+      .where(and(eq(observations.platform, platform as any), eq(observations.platform_post_id, platformPostId)));
   }
 }

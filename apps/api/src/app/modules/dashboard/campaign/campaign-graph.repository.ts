@@ -66,8 +66,8 @@ export class CampaignGraphRepository extends BaseRepository {
       `);
 
       return {
-        nodes: nodesResult.rows as GraphNode[],
-        edges: edgesResult.rows as GraphEdge[],
+        nodes: nodesResult.rows as unknown as GraphNode[],
+        edges: edgesResult.rows as unknown as GraphEdge[],
       };
     });
   }

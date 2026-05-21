@@ -28,7 +28,7 @@ export class CampaignTimelineRepository extends BaseRepository {
         GROUP BY 1
         ORDER BY 1
       `);
-      return result.rows as TimelinePoint[];
+      return result.rows as unknown as TimelinePoint[];
     });
   }
 }
