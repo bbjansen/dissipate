@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ScatterChart,
@@ -92,7 +93,7 @@ function HeatmapTooltip({ active, payload }: CustomTooltipProps) {
 export function ScoreHeatmap({ accounts }: Props) {
   const router = useRouter()
 
-  const data: HeatmapDot[] = accounts.map((a) => ({
+  const data: HeatmapDot[] = useMemo(() => accounts.map((a) => ({
     id: a.platform_author_id,
     pseudonym: truncateHash(a.pseudonym ?? a.platform_author_id),
     platform: a.platform,
@@ -100,7 +101,7 @@ export function ScoreHeatmap({ accounts }: Props) {
     y: a.coordination_score ?? 0,
     z: dotSize(a.observation_count),
     fill: dotFill(a.automation_score ?? 0, a.coordination_score ?? 0),
-  }))
+  })), [accounts])
 
   return (
     <div className="h-full w-full">

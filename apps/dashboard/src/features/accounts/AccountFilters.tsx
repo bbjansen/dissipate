@@ -59,6 +59,12 @@ export function AccountFilters({
     setLocalSearch(search)
   }, [search])
 
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current)
+    }
+  }, [])
+
   function handleSearchInput(value: string) {
     setLocalSearch(value)
     if (debounceRef.current) clearTimeout(debounceRef.current)

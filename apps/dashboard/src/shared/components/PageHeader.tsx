@@ -1,5 +1,7 @@
 'use client'
 
+import Link from 'next/link'
+
 /**
  * Unified page header for non-dockview pages (reports, audit, settings, workspace, activity).
  * Matches the DockviewWorkspace header bar visually so all pages look consistent.
@@ -19,14 +21,14 @@ export function PageHeader({ title, subtitle, backHref, stats, actions }: Props)
       {/* Left: back + title */}
       <div className="flex items-center gap-2 min-w-0">
         {backHref && (
-          <a
+          <Link
             href={backHref}
             className="rounded p-0.5 text-content-muted transition-colors hover:bg-surface-card-hover hover:text-content"
           >
             <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
             </svg>
-          </a>
+          </Link>
         )}
         <span className="text-xs font-semibold text-content uppercase tracking-wide truncate">
           {title}

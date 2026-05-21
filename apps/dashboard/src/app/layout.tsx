@@ -20,7 +20,14 @@ function AuthHydrator({ children }: { children: React.ReactNode }) {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient({
-    defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
+    defaultOptions: {
+      queries: { staleTime: 30_000, retry: 1 },
+      mutations: {
+        onError: (error: Error) => {
+          globalToast(error.message || 'Something went wrong', 'error')
+        },
+      },
+    },
   }))
 
   return (

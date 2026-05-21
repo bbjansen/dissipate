@@ -93,6 +93,8 @@ export function AccountScoreCard({ account }: Props) {
     navigator.clipboard.writeText(fullPseudonym).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
+    }).catch(() => {
+      // Clipboard write failed (e.g. permissions denied)
     })
   }
 

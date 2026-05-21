@@ -70,6 +70,11 @@ function AddNoteForm({ investigationId }: { investigationId: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="mt-3 border-t border-white/[0.04] pt-3">
+      {addNote.isError && (
+        <div className="mb-2 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+          Failed to add note. Please try again.
+        </div>
+      )}
       <textarea
         value={content}
         onChange={(e) => setContent(e.target.value)}

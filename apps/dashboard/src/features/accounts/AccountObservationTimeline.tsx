@@ -65,7 +65,7 @@ export function AccountObservationTimeline({ accountId }: Props) {
                 <div className={clsx('absolute left-[11px] top-3 h-2.5 w-2.5 rounded-full ring-2 ring-gray-900', config.dot)} />
 
                 <button
-                  onClick={() => hasContent ? setExpandedId(isExpanded ? null : obs.id) : undefined}
+                  onClick={() => { if (hasContent) setExpandedId(isExpanded ? null : obs.id) }}
                   className={clsx(
                     'w-full rounded-lg p-3 text-left transition-all',
                     isExpanded

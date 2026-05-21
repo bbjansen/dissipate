@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useEffect, useState, type ReactNode } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import type { ConnectionStatus } from '@/shared/types/socket.types'
 
@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function SocketProvider({ children }: Props) {
-  const socketRef = useRef<Socket | null>(null)
+  const [socket, setSocket] = useState<Socket | null>(null)
   const [status, setStatus] = useState<ConnectionStatus>('disconnected')
 
   useEffect(() => {
@@ -31,29 +31,29 @@ export function SocketProvider({ children }: Props) {
       return
     }
 
-    const socket = io(WS_URL, {
+    const newSocket = io(WS_URL, {
       withCredentials: true,
       transports: ['websocket'],
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
       auth: { token: WS_KEY },
     })
-    socketRef.current = socket
 
-    socket.on('connect', () => setStatus('connected'))
-    socket.on('disconnect', () => setStatus('disconnected'))
-    socket.on('reconnect_attempt', () => setStatus('connecting'))
+    newSocket.on('connect', () => setStatus('connected'))
+    newSocket.on('disconnect', () => setStatus('disconnected'))
+    newSocket.on('reconnect_attempt', () => setStatus('connecting'))
 
+    setSocket(newSocket)
     setStatus('connecting')
 
     return () => {
-      socket.disconnect()
-      socketRef.current = null
+      newSocket.disconnect()
+      setSocket(null)
     }
   }, [])
 
   return (
-    <SocketContext.Provider value={{ socket: socketRef.current, status }}>
+    <SocketContext.Provider value={{ socket, status }}>
       {children}
     </SocketContext.Provider>
   )

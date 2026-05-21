@@ -82,8 +82,10 @@ export function AlertFilterProvider({ children }: { children: ReactNode }) {
   }), [filters])
 
   const { data, isLoading, dataUpdatedAt } = useAlerts(queryParams)
-  const acknowledge = useAcknowledgeAlert()
-  const dismiss = useDismissAlert()
+  const acknowledgeResult = useAcknowledgeAlert()
+  const dismissResult = useDismissAlert()
+  const acknowledge = acknowledgeResult
+  const dismiss = dismissResult
 
   // Socket subscription
   const queryClient = useQueryClient()
@@ -120,7 +122,9 @@ export function AlertFilterProvider({ children }: { children: ReactNode }) {
     setFilters(DEFAULT_FILTERS)
   }, [])
 
-  const total = data?.meta.total ?? 0
+  const total = (filters.severities.length > 1 || filters.search.trim())
+    ? displayedAlerts.length
+    : (data?.meta.total ?? 0)
 
   const value = useMemo<AlertFilterContextValue>(
     () => ({

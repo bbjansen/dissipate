@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import clsx from 'clsx'
 import { useAccountEdges } from './hooks/useAccounts'
@@ -40,6 +40,10 @@ export function AccountEdgeList({ accountId }: Props) {
   const router = useRouter()
   const { data: edges, isLoading, isError, refetch } = useAccountEdges(accountId)
   const [page, setPage] = useState(1)
+
+  useEffect(() => {
+    setPage(1)
+  }, [accountId])
 
   const rawEdgeList = edges ?? []
   const edgeList = useMemo(() => {

@@ -263,6 +263,11 @@ function AddItemForm({ investigationId }: { investigationId: string }) {
         rows={2}
         className="w-full rounded border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs text-content placeholder-content-muted outline-none focus:border-cyan-500/50 resize-none"
       />
+      {addItem.isError && (
+        <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+          Failed to add evidence. Please try again.
+        </div>
+      )}
       <div className="flex justify-end gap-2">
         <button
           type="button"

@@ -46,6 +46,7 @@ export function InvestigationBanner() {
     updateStatus,
     updateSeverity,
     updateName,
+    updateError,
   } = useInvestigationDetailContext()
 
   const [editing, setEditing] = useState(false)
@@ -73,6 +74,11 @@ export function InvestigationBanner() {
 
   return (
     <div className="bg-white/[0.01] px-4 py-3">
+      {updateError && (
+        <div className="mb-3 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+          Failed to update investigation. Please try again.
+        </div>
+      )}
       {/* Name + Controls row */}
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">

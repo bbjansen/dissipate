@@ -65,7 +65,7 @@ export async function apiClient<T>(path: string, options: RequestOptions = {}): 
     throw new ApiError(res.status, data.message ?? res.statusText)
   }
   const text = await res.text()
-  if (!text) return {} as T
+  if (!text) return undefined as unknown as T
   return JSON.parse(text) as T
 }
 

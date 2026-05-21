@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -48,6 +48,19 @@ export function PanelCatalogDrawer({
 }: Props) {
   const [search, setSearch] = useState('')
   const [activeTab, setActiveTab] = useState<'panels' | 'presets'>('panels')
+
+  useEffect(() => {
+    if (open) setSearch('')
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [open, onClose])
 
   const categories = useMemo(() => {
     const map = new Map<string, PanelDefinition[]>()

@@ -79,6 +79,12 @@ export function AlertFilters({ filters, onChange, total, limit }: AlertFiltersPr
     setLocalSearch(filters.search)
   }, [filters.search])
 
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current)
+    }
+  }, [])
+
   function handleSearchInput(value: string) {
     setLocalSearch(value)
     if (debounceRef.current) clearTimeout(debounceRef.current)

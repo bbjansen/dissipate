@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from 'react'
 import type { ShortcutDefinition } from '@/shared/hooks/useKeyboardShortcuts.hook'
 
 interface Props {
@@ -9,12 +10,23 @@ interface Props {
 }
 
 export function ShortcutsHelpModal({ open, onClose, shortcuts }: Props) {
+  useEffect(() => {
+    if (!open) return
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [open, onClose])
+
   if (!open) return null
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center animate-in fade-in duration-150"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
     >
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />

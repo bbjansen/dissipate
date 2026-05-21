@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+
 export interface ConfirmDialogProps {
   title: string
   message: string
@@ -16,10 +18,21 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const isDanger = confirmStyle === 'danger'
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') onCancel()
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [onCancel])
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
       onClick={(e) => { if (e.target === e.currentTarget) onCancel() }}
+      role="dialog"
+      aria-modal="true"
     >
       <div className="w-full max-w-sm rounded-xl border border-white/[0.08] bg-surface-secondary p-6 shadow-2xl">
         <div className="mb-3 flex items-center gap-2">
