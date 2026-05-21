@@ -50,6 +50,7 @@ export async function initFilterAuditTable(store: LocalSQLiteStore): Promise<voi
     console.log(LOG_PREFIX, 'filter_audit table initialized');
   } catch (err) {
     console.error(LOG_PREFIX, 'Failed to initialize filter_audit table:', err);
+    throw err;
   }
 }
 
@@ -60,19 +61,26 @@ export async function insertAuditEvents(
   store: LocalSQLiteStore,
   events: AuditEvent[],
 ): Promise<void> {
-  for (const event of events) {
-    await store.run(
-      `INSERT INTO filter_audit (post_id_hash, rule_id, rule_type, action, matched_value, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [
-        event.post_id_hash,
-        event.rule_id,
-        event.rule_type,
-        event.action,
-        event.matched_value,
-        event.created_at,
-      ],
-    );
+  await store.run('BEGIN');
+  try {
+    for (const event of events) {
+      await store.run(
+        `INSERT INTO filter_audit (post_id_hash, rule_id, rule_type, action, matched_value, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          event.post_id_hash,
+          event.rule_id,
+          event.rule_type,
+          event.action,
+          event.matched_value,
+          event.created_at,
+        ],
+      );
+    }
+    await store.run('COMMIT');
+  } catch (err) {
+    await store.run('ROLLBACK');
+    throw err;
   }
 }
 
@@ -80,56 +88,67 @@ export async function insertAuditEvents(
  * Query audit statistics for Shield Insights.
  */
 export async function getAuditStats(store: LocalSQLiteStore): Promise<AuditStats> {
-  // Threats blocked today
-  const blockedRows = await store.query<{ cnt: number }>(
-    `SELECT COUNT(*) as cnt FROM filter_audit
-     WHERE action = 'hide' AND date(created_at) = date('now')`,
-  );
-  const threats_blocked_today = blockedRows[0]?.cnt ?? 0;
+  try {
+    // Threats blocked today
+    const blockedRows = await store.query<{ cnt: number }>(
+      `SELECT COUNT(*) as cnt FROM filter_audit
+       WHERE action = 'hide' AND date(created_at) = date('now')`,
+    );
+    const threats_blocked_today = blockedRows[0]?.cnt ?? 0;
 
-  // Accounts flagged today (distinct post_id_hash with action='flag')
-  const flaggedRows = await store.query<{ cnt: number }>(
-    `SELECT COUNT(DISTINCT post_id_hash) as cnt FROM filter_audit
-     WHERE action = 'flag' AND date(created_at) = date('now')`,
-  );
-  const accounts_flagged_today = flaggedRows[0]?.cnt ?? 0;
+    // Accounts flagged today (distinct post_id_hash with action='flag')
+    const flaggedRows = await store.query<{ cnt: number }>(
+      `SELECT COUNT(DISTINCT post_id_hash) as cnt FROM filter_audit
+       WHERE action = 'flag' AND date(created_at) = date('now')`,
+    );
+    const accounts_flagged_today = flaggedRows[0]?.cnt ?? 0;
 
-  // Top rule (last 7 days)
-  const topRuleRows = await store.query<{ rule_type: string; cnt: number }>(
-    `SELECT rule_type, COUNT(*) as cnt FROM filter_audit
-     WHERE created_at > datetime('now', '-7 days')
-     GROUP BY rule_type ORDER BY cnt DESC LIMIT 1`,
-  );
-  const top_rule = topRuleRows[0]
-    ? { rule_type: topRuleRows[0].rule_type, count: topRuleRows[0].cnt }
-    : null;
+    // Top rule (last 7 days)
+    const topRuleRows = await store.query<{ rule_type: string; cnt: number }>(
+      `SELECT rule_type, COUNT(*) as cnt FROM filter_audit
+       WHERE created_at > datetime('now', '-7 days')
+       GROUP BY rule_type ORDER BY cnt DESC LIMIT 1`,
+    );
+    const top_rule = topRuleRows[0]
+      ? { rule_type: topRuleRows[0].rule_type, count: topRuleRows[0].cnt }
+      : null;
 
-  // Total in last 24h
-  const totalRows = await store.query<{ cnt: number }>(
-    `SELECT COUNT(*) as cnt FROM filter_audit
-     WHERE created_at > datetime('now', '-1 day')`,
-  );
-  const total_24h = totalRows[0]?.cnt ?? 0;
+    // Total in last 24h
+    const totalRows = await store.query<{ cnt: number }>(
+      `SELECT COUNT(*) as cnt FROM filter_audit
+       WHERE created_at > datetime('now', '-1 day')`,
+    );
+    const total_24h = totalRows[0]?.cnt ?? 0;
 
-  // Breakdown by type (last 24h)
-  const breakdownRows = await store.query<{ rule_type: string; action: string; cnt: number }>(
-    `SELECT rule_type, action, COUNT(*) as cnt FROM filter_audit
-     WHERE created_at > datetime('now', '-1 day')
-     GROUP BY rule_type, action ORDER BY cnt DESC`,
-  );
-  const breakdown_by_type = breakdownRows.map((r) => ({
-    rule_type: r.rule_type,
-    action: r.action,
-    count: r.cnt,
-  }));
+    // Breakdown by type (last 24h)
+    const breakdownRows = await store.query<{ rule_type: string; action: string; cnt: number }>(
+      `SELECT rule_type, action, COUNT(*) as cnt FROM filter_audit
+       WHERE created_at > datetime('now', '-1 day')
+       GROUP BY rule_type, action ORDER BY cnt DESC`,
+    );
+    const breakdown_by_type = breakdownRows.map((r) => ({
+      rule_type: r.rule_type,
+      action: r.action,
+      count: r.cnt,
+    }));
 
-  return {
-    threats_blocked_today,
-    accounts_flagged_today,
-    top_rule,
-    total_24h,
-    breakdown_by_type,
-  };
+    return {
+      threats_blocked_today,
+      accounts_flagged_today,
+      top_rule,
+      total_24h,
+      breakdown_by_type,
+    };
+  } catch (err) {
+    console.error(LOG_PREFIX, 'Failed to query audit stats:', err);
+    return {
+      threats_blocked_today: 0,
+      accounts_flagged_today: 0,
+      top_rule: null,
+      total_24h: 0,
+      breakdown_by_type: [],
+    };
+  }
 }
 
 /**
@@ -158,7 +177,11 @@ export async function getUnsentAuditEvents(
  * Keeps the last 30 days of data.
  */
 export async function pruneOldAuditEvents(store: LocalSQLiteStore): Promise<void> {
-  await store.run(
-    `DELETE FROM filter_audit WHERE created_at < datetime('now', '-30 days')`,
-  );
+  try {
+    await store.run(
+      `DELETE FROM filter_audit WHERE created_at < datetime('now', '-30 days')`,
+    );
+  } catch (err) {
+    console.error(LOG_PREFIX, 'Failed to prune old audit events:', err);
+  }
 }
