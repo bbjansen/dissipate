@@ -92,7 +92,7 @@ export class ObservationIngestion {
           text_length: item.text_length,
           cc_who: item.cc_who,
           cc_whom: item.cc_whom,
-          cc_citing: item.cc_citing,
+          cc_citing: null, // Privacy: cc_citing is stripped from raw_payload (line 48), never persisted
           cc_sentiment: item.cc_sentiment,
           cascade_depth: item.cascade_depth ?? 0,
           cascade_root_id: item.cascade_root_id,
@@ -116,8 +116,14 @@ export class ObservationIngestion {
           possibly_sensitive: item.possibly_sensitive ?? null,
           media_keys: item.media_keys ?? null,
           platform_data: item.platform_data != null ? JSON.stringify(item.platform_data) : null,
-        }).onConflictDoNothing()
-          .returning();
+        }).onConflictDoUpdate({
+          target: [observations.platform, observations.platform_post_id],
+          set: {
+            collector_count: sql`${observations.collector_count} + 1`,
+            last_seen_at: sql`now()`,
+            updated_at: sql`now()`,
+          },
+        }).returning();
         obsId = obsRow?.observation_id ?? null;
       } else {
         await tx.update(observations)

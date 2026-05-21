@@ -2,6 +2,9 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException, HttpE
 import { ApiKeyResolver } from '../resolvers/api-key.resolver';
 import { CollectorRateLimiter } from '../rate-limiter/collector-rate-limiter';
 
+/** HMAC-SHA256 hex digest = 64 chars; 128 allows comfortable headroom. */
+const MAX_API_KEY_LENGTH = 128;
+
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
   constructor(
@@ -12,7 +15,8 @@ export class ApiKeyGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
     const rawKey = request.headers['x-api-key'];
-    if (!rawKey) throw new UnauthorizedException('X-API-Key header required');
+    if (!rawKey || typeof rawKey !== 'string') throw new UnauthorizedException('X-API-Key header required');
+    if (rawKey.length > MAX_API_KEY_LENGTH) throw new UnauthorizedException('Invalid API key');
 
     const meta = await this.resolver.resolve(rawKey);
     if (!meta) throw new UnauthorizedException('Invalid or revoked API key');

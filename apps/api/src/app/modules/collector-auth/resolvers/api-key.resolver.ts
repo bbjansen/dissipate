@@ -1,4 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DRIZZLE_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
 import { CacheService } from '../../../../../../../libs/common/cache/cache.service';
@@ -6,6 +7,11 @@ import { CollectorMetaDto, CollectorTier } from '../dto/collector-meta.dto';
 import { sql } from 'drizzle-orm';
 
 const API_KEY_CACHE_TTL_MS = 60_000; // 60 seconds
+
+/** Hash the raw API key so it never appears verbatim in Redis key-space. */
+function hashCacheKey(rawKey: string): string {
+  return `apikey:${createHash('sha256').update(rawKey).digest('hex').slice(0, 16)}`;
+}
 
 // Maps DB trust_tier enum → product rate-limit tier
 const TRUST_TIER_MAP: Record<string, CollectorTier> = {
@@ -24,11 +30,13 @@ export class ApiKeyResolver {
   ) {}
 
   async resolve(rawKey: string): Promise<CollectorMetaDto | null> {
-    const cacheKey = `apikey:${rawKey}`;
+    const cacheKey = hashCacheKey(rawKey);
 
     return this.cache.getOrSet<CollectorMetaDto | null>(cacheKey, API_KEY_CACHE_TTL_MS, async () => {
-      // collector_hash is the HMAC-SHA256 of device identity — used directly as the API key.
-      // The extension sends this value in the X-API-Key header without any additional hashing.
+      // Security note: collector_hash is the HMAC-SHA256 of device identity — the DB
+      // comparison is on 64-char hex hashes, not raw secrets.  An attacker cannot
+      // exploit SQL-level timing because they would need to guess the full hash.
+      // The cache key is separately SHA-256-hashed so the raw key never appears in Redis.
       const rows = await this.db.execute<{
         collector_id: string; trust_tier: string; trust_score: number; active: boolean;
       }>(
