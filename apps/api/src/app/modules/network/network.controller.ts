@@ -1,13 +1,16 @@
 import { Controller, Get, Query, DefaultValuePipe, ParseIntPipe, ParseFloatPipe } from '@nestjs/common';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { NetworkRepository } from './network.repository';
 
 @Public()
+@ApiTags('Network')
 @Controller({ path: 'network', version: '1' })
 export class NetworkController {
   constructor(private readonly repo: NetworkRepository) {}
 
   @Get('graph')
+  @ApiOperation({ summary: 'Get coordination network graph data' })
   getGraph(
     @Query('min_weight', new DefaultValuePipe(0.5), ParseFloatPipe) minWeight: number,
     @Query('hours', new DefaultValuePipe(24), ParseIntPipe) hours: number,

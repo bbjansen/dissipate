@@ -21,11 +21,13 @@ export class GuardianController {
   ) {}
 
   @Get('queue')
+  @ApiOperation({ summary: 'Get campaigns pending guardian review' })
   getQueue(@Request() req: any) {
     return this.campaignService.getGuardianQueue(req.user.sub);
   }
 
   @Post('vote')
+  @ApiOperation({ summary: 'Cast a guardian vote on a campaign' })
   castVote(@Body() dto: GuardianVoteDto, @Request() req: any) {
     return this.voteService.castVote(dto, req.user.sub);
   }

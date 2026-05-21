@@ -14,12 +14,18 @@ function formatCompact(n: number): string {
 }
 
 const PLATFORM_COLORS: Record<string, string> = {
-  x_twitter: 'bg-blue-400',
-  x: 'bg-blue-400',
-  twitter: 'bg-blue-400',
+  x_twitter: 'bg-sky-400',
+  x: 'bg-sky-400',
+  twitter: 'bg-sky-400',
+  facebook: 'bg-blue-400',
+  instagram: 'bg-pink-400',
+  youtube: 'bg-red-400',
+  tiktok: 'bg-fuchsia-400',
   reddit: 'bg-orange-400',
-  mastodon: 'bg-purple-400',
-  bluesky: 'bg-sky-400',
+  telegram: 'bg-cyan-400',
+  mastodon: 'bg-indigo-400',
+  bluesky: 'bg-blue-400',
+  threads: 'bg-gray-400',
   default: 'bg-gray-400',
 };
 

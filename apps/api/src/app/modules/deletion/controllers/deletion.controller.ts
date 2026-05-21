@@ -1,4 +1,5 @@
 import { Controller, Delete, Body, UseGuards, Req, HttpCode, UnauthorizedException } from '@nestjs/common';
+import { ApiTags, ApiSecurity, ApiOperation } from '@nestjs/swagger';
 import { ApiKeyGuard } from '../../collector-auth/guards/api-key.guard';
 import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
 import { DeletionRequestDto } from '../dto/request/deletion-request.dto';
@@ -8,6 +9,8 @@ import { DeletionAuditRepository } from '../repositories/deletion-audit.reposito
 import { DeletionPublisher } from '../publishers/deletion.publisher';
 
 @Public()
+@ApiTags('Collector Data')
+@ApiSecurity('api-key')
 @Controller('v1/collector')
 @UseGuards(ApiKeyGuard)
 export class DeletionController {
@@ -19,6 +22,7 @@ export class DeletionController {
 
   @Delete('data')
   @HttpCode(202)
+  @ApiOperation({ summary: 'Request deletion of collector data (GDPR)' })
   async delete(@Body() dto: DeletionRequestDto, @Req() req: any): Promise<DeletionResultResponseDto> {
     const collector = req.collector;
 

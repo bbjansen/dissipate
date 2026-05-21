@@ -27,3 +27,4 @@ export { userGraph } from './user-graph.schema';
 export { shieldAuditEvents } from './shield-audit-events.schema';
 export { radarWatchlists } from './radar-watchlists.schema';
 export { radarEvents } from './radar-events.schema';
+export { campaignAnalysis } from './campaign-analysis.schema';

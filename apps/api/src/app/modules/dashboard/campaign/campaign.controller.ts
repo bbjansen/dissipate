@@ -1,5 +1,6 @@
 // apps/api/src/app/modules/dashboard/campaign/campaign.controller.ts
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Request } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Post, Query, Request } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
 import { Roles } from '../../../../../../../libs/common/decorators/roles.decorator';
 import { CampaignService } from './campaign.service';
@@ -7,10 +8,13 @@ import { CampaignListQueryDto } from './dto/campaign-list-query.dto';
 import { CampaignConfirmDto } from './dto/campaign-confirm.dto';
 import { CampaignDisputeDto } from './dto/campaign-dispute.dto';
 import { CampaignRetractDto } from './dto/campaign-retract.dto';
+import { AnalysisRecentQueryDto } from './dto/analysis-query.dto';
 import { PermalinkService } from './permalink.service';
 import { CampaignTimelineRepository } from './campaign-timeline.repository';
 import { CampaignGraphRepository } from './campaign-graph.repository';
+import { CampaignAnalysisRepository } from './campaign-analysis.repository';
 
+@ApiTags('Campaigns')
 @Controller({ path: 'campaigns', version: '1' })
 export class CampaignController {
   constructor(
@@ -18,15 +22,39 @@ export class CampaignController {
     private readonly permalinkService: PermalinkService,
     private readonly timelineRepo: CampaignTimelineRepository,
     private readonly graphRepo: CampaignGraphRepository,
+    private readonly analysisRepo: CampaignAnalysisRepository,
   ) {}
 
   @Public()
   @Get()
+  @ApiOperation({ summary: 'List campaigns with pagination and filtering' })
   listCampaigns(@Query() query: CampaignListQueryDto) {
     return this.campaignService.listCampaigns(query);
   }
 
+  // ── Analysis endpoints (before :id catch-all) ──────────────────────
+
+  @Public()
+  @Get('analysis/recent')
+  getRecentAnalyses(@Query() query: AnalysisRecentQueryDto) {
+    return this.analysisRepo.findRecent(query.cursor, query.limit);
+  }
+
+  @Public()
+  @Get('analysis/:analysisId')
+  async getAnalysisById(@Param('analysisId', ParseUUIDPipe) analysisId: string) {
+    const analysis = await this.analysisRepo.findById(analysisId);
+    if (!analysis) throw new NotFoundException(`Analysis ${analysisId} not found`);
+    return analysis;
+  }
+
   // Sub-path GETs before the catch-all :id param
+  @Public()
+  @Get(':id/analysis')
+  getCampaignAnalyses(@Param('id') id: string) {
+    return this.analysisRepo.findByCampaignId(id);
+  }
+
   @Public()
   @Get(':id/audit')
   getAuditLog(@Param('id') id: string) {
@@ -82,6 +110,7 @@ export class CampaignController {
 
   @Post(':id/confirm')
   @Roles('analyst', 'guardian', 'staff')
+  @ApiOperation({ summary: 'Confirm a campaign as coordinated inauthentic behavior' })
   confirmCampaign(@Param('id') id: string, @Body() dto: CampaignConfirmDto, @Request() req: any) {
     return this.campaignService.confirmCampaign(id, dto, req.user.sub);
   }

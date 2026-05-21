@@ -2,15 +2,18 @@ import {
   Controller, Get, Param, Query, NotFoundException,
   ParseIntPipe, ParseUUIDPipe, DefaultValuePipe,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { EntitiesRepository } from './entities.repository';
 
 @Public()
+@ApiTags('Entities')
 @Controller({ path: 'entities', version: '1' })
 export class EntitiesController {
   constructor(private readonly repo: EntitiesRepository) {}
 
   @Get()
+  @ApiOperation({ summary: 'List extracted entities with pagination' })
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(25), ParseIntPipe) limit: number,

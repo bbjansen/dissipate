@@ -28,6 +28,7 @@ interface Props {
 }
 
 const PLATFORM_COLORS: Record<string, string> = {
+  x_twitter: '#1d9bf0',
   twitter: '#1d9bf0',
   x: '#1d9bf0',
   facebook: '#1877f2',
@@ -36,6 +37,7 @@ const PLATFORM_COLORS: Record<string, string> = {
   telegram: '#26a5e4',
   tiktok: '#ff0050',
   youtube: '#ff0000',
+  bluesky: '#0085ff',
   mastodon: '#6364ff',
   threads: '#9ca3af',
   unknown: '#6b7280',

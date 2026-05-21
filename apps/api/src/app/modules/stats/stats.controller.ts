@@ -1,8 +1,10 @@
 import { Controller, Get, Query, Req } from '@nestjs/common';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { StatsRepository } from './stats.repository';
 
 @Public()
+@ApiTags('Stats')
 @Controller({ path: 'stats', version: '1' })
 export class StatsController {
   constructor(private readonly repo: StatsRepository) {}
@@ -13,6 +15,7 @@ export class StatsController {
    * Returns global stats (personal scoping TBD when per-user collectors are implemented).
    */
   @Get('personal')
+  @ApiOperation({ summary: 'Get personal stats for the authenticated user' })
   async getPersonal() {
     const overview = await this.repo.getOverview();
     return {
@@ -31,6 +34,7 @@ export class StatsController {
   }
 
   @Get('overview')
+  @ApiOperation({ summary: 'Get platform overview statistics' })
   getOverview() {
     return this.repo.getOverview();
   }

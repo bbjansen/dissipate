@@ -1,11 +1,37 @@
 import { Module } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
+import { XAuthModule } from '../x-auth/x-auth.module';
+import { NetworkModule } from '../network/network.module';
 import { RadarController } from './radar.controller';
 import { RadarWatchlistRepository } from './radar-watchlist.repository';
 import { RadarEventRepository } from './radar-event.repository';
+import { GraphRepository } from './graph.repository';
+import { GraphFetcher } from './graph-fetcher';
+import { GraphScanner } from './graph-scanner';
+import { ScanDispatcher, GRAPH_SCANNER_TOKEN } from './scan.dispatcher';
+import { ScanIngestion } from './scan.ingestion';
 
 @Module({
+  imports: [ScheduleModule.forRoot(), XAuthModule, NetworkModule],
   controllers: [RadarController],
-  providers: [RadarWatchlistRepository, RadarEventRepository],
-  exports: [RadarWatchlistRepository],
+  providers: [
+    RadarWatchlistRepository,
+    RadarEventRepository,
+    GraphRepository,
+    GraphFetcher,
+    GraphScanner,
+    ScanIngestion,
+    ScanDispatcher,
+    {
+      provide: GRAPH_SCANNER_TOKEN,
+      useExisting: GraphScanner,
+    },
+  ],
+  exports: [
+    RadarWatchlistRepository,
+    GraphRepository,
+    ScanDispatcher,
+    ScanIngestion,
+  ],
 })
 export class RadarModule {}

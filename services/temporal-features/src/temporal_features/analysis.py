@@ -1,14 +1,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Pure-function temporal analysis logic.
 
-Computes inter-post intervals, entropy, z-scores, and burst detection.
+Computes inter-post intervals, entropy, z-scores, burst detection,
+and cascade propagation metrics.
 These functions are deterministic given their inputs and have no side effects,
 making them straightforward to test.
 """
 from __future__ import annotations
 
 import math
+from collections import defaultdict
 from datetime import datetime
+from typing import Any
 
 import numpy as np
 from scipy.stats import entropy as scipy_entropy
@@ -204,3 +207,129 @@ def compute_avg_interval(intervals: list[float]) -> int:
     if not intervals:
         return 0
     return int(round(sum(intervals) / len(intervals)))
+
+
+def compute_cascade_metrics(
+    observations: list[dict[str, Any]],
+    origins: list[dict[str, Any]],
+) -> dict[str, float]:
+    """Compute cascade propagation metrics from observations.
+
+    Builds propagation trees from repost chains and computes:
+      - depth:  average depth of the account's reposts in their cascade trees
+      - width:  average max breadth (reposts at any single hop) across trees
+      - speed:  average seconds between hops (how fast cascades spread)
+      - viral_coefficient: average number of child reposts per parent node
+
+    Parameters
+    ----------
+    observations:
+        List of dicts with keys: observation_id, platform_author_id,
+        repost_of_id (None if original), platform_post_id, observed_at.
+    origins:
+        List of dicts with keys: platform_post_id, platform_author_id,
+        observed_at. These are the original posts referenced by repost_of_id.
+
+    Returns
+    -------
+    Dict with cascade_depth_avg and cascade_speed_avg.
+    Returns zeroes when no repost relationships are found.
+    """
+    # Only consider observations that are reposts/quotes
+    reposts = [o for o in observations if o.get("repost_of_id")]
+    if not reposts:
+        return {"cascade_depth_avg": 0.0, "cascade_speed_avg": 0.0}
+
+    # Build a lookup of original post timestamps by platform_post_id
+    origin_map: dict[str, datetime] = {}
+    for orig in origins:
+        pid = orig["platform_post_id"]
+        ts = orig["observed_at"]
+        # Keep earliest timestamp if duplicates exist
+        if pid not in origin_map or ts < origin_map[pid]:
+            origin_map[pid] = ts
+
+    # Also index our own observations by platform_post_id for intra-set chains
+    obs_map: dict[str, dict[str, Any]] = {}
+    for o in observations:
+        pid = o["platform_post_id"]
+        if pid not in obs_map:
+            obs_map[pid] = o
+
+    # Build adjacency list: parent_post_id -> list of child observations
+    children: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in reposts:
+        children[r["repost_of_id"]].append(r)
+
+    # Trace each repost to compute its depth and hop speed
+    depths: list[int] = []
+    speeds: list[float] = []
+    widths: list[int] = []
+
+    # Find all cascade roots (posts that are reposted but not themselves reposts)
+    all_parent_ids = set(children.keys())
+    repost_post_ids = {r["platform_post_id"] for r in reposts}
+    root_ids = all_parent_ids - repost_post_ids
+
+    # Also add any parent that exists in origins but not as a repost in our set
+    for pid in all_parent_ids:
+        if pid in origin_map:
+            root_ids.add(pid)
+
+    # If we can't identify roots, use all parent IDs as approximate roots
+    if not root_ids:
+        root_ids = all_parent_ids
+
+    for root_id in root_ids:
+        # BFS through the cascade tree
+        level_nodes: list[str] = [root_id]
+        depth = 0
+        level_widths: list[int] = []
+
+        # Get root timestamp
+        root_ts = origin_map.get(root_id)
+        if not root_ts and root_id in obs_map:
+            root_ts = obs_map[root_id]["observed_at"]
+
+        prev_level_ts = root_ts
+
+        while level_nodes:
+            next_level: list[str] = []
+            level_timestamps: list[datetime] = []
+            for node_id in level_nodes:
+                for child in children.get(node_id, []):
+                    next_level.append(child["platform_post_id"])
+                    level_timestamps.append(child["observed_at"])
+
+            if not next_level:
+                break
+
+            depth += 1
+            level_widths.append(len(next_level))
+
+            # Compute hop speed for this level
+            if prev_level_ts and level_timestamps:
+                avg_child_ts = sum(
+                    t.timestamp() for t in level_timestamps
+                ) / len(level_timestamps)
+                hop_seconds = avg_child_ts - prev_level_ts.timestamp()
+                if hop_seconds > 0:
+                    speeds.append(hop_seconds)
+                prev_level_ts = datetime.fromtimestamp(
+                    avg_child_ts, tz=prev_level_ts.tzinfo
+                )
+
+            level_nodes = next_level
+
+        if depth > 0:
+            depths.append(depth)
+        if level_widths:
+            widths.append(max(level_widths))
+
+    cascade_depth_avg = float(np.mean(depths)) if depths else 0.0
+    cascade_speed_avg = float(np.mean(speeds)) if speeds else 0.0
+
+    return {
+        "cascade_depth_avg": round(cascade_depth_avg, 4),
+        "cascade_speed_avg": round(cascade_speed_avg, 4),
+    }

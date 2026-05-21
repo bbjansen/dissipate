@@ -24,6 +24,7 @@ from shared.events import AnalysisReadyMessage
 
 from .analysis import (
     compute_avg_interval,
+    compute_cascade_metrics,
     compute_interval_entropy,
     compute_interval_zscore,
     compute_intervals,
@@ -31,8 +32,10 @@ from .analysis import (
     detect_bursts,
 )
 from .queries import (
+    FETCH_CASCADE_OBSERVATIONS,
     FETCH_OBSERVATION_AUTHOR,
     FETCH_POSTING_TIMESTAMPS,
+    FETCH_REPOST_ORIGINS,
     UPDATE_ACCOUNT_TEMPORAL,
 )
 
@@ -118,6 +121,35 @@ class TemporalFeatureWorker(BaseWorker):
             burst_window_s=get_burst_window_seconds(),
         )
 
+        # --- Cascade analysis ---
+        cascade_depth_avg = 0.0
+        cascade_speed_avg = 0.0
+
+        async with pool.acquire() as conn:
+            cascade_rows = await conn.fetch(
+                FETCH_CASCADE_OBSERVATIONS,
+                author_id,
+                platform,
+                history_limit,
+            )
+
+        cascade_obs = [dict(r) for r in cascade_rows] if cascade_rows else []
+        repost_parent_ids = [
+            o["repost_of_id"] for o in cascade_obs if o.get("repost_of_id")
+        ]
+
+        if repost_parent_ids:
+            async with pool.acquire() as conn:
+                origin_rows = await conn.fetch(
+                    FETCH_REPOST_ORIGINS,
+                    repost_parent_ids,
+                )
+            origins = [dict(r) for r in origin_rows] if origin_rows else []
+
+            cascade = compute_cascade_metrics(cascade_obs, origins)
+            cascade_depth_avg = cascade["cascade_depth_avg"]
+            cascade_speed_avg = cascade["cascade_speed_avg"]
+
         log.info(
             "temporal_features_computed",
             author_id=author_id,
@@ -126,6 +158,8 @@ class TemporalFeatureWorker(BaseWorker):
             avg_interval_s=avg_interval,
             zscore=round(zscore, 4),
             burst_score=burst_score,
+            cascade_depth_avg=cascade_depth_avg,
+            cascade_speed_avg=cascade_speed_avg,
             history_count=len(timestamps),
         )
 
@@ -136,6 +170,9 @@ class TemporalFeatureWorker(BaseWorker):
                 regularity,
                 avg_interval,
                 burst_score,
+                ent,
+                cascade_depth_avg,
+                cascade_speed_avg,
                 current_observed_at,
             )
 

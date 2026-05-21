@@ -19,6 +19,7 @@ import structlog
 from shared.config import get_database_url, get_rabbitmq_url
 from shared.db import create_pool
 from shared.events import AnalysisReadyMessage, FeatureCompletedEvent
+from shared.health import HealthServer, start_health_server
 
 logger = structlog.get_logger()
 
@@ -66,6 +67,13 @@ class BaseWorker(ABC):
         self._channel: Optional[aio_pika.abc.AbstractChannel] = None
         self._complete_exchange: Optional[aio_pika.abc.AbstractExchange] = None
         self._shutdown_event = asyncio.Event()
+        self._health_server: Optional[HealthServer] = None
+
+    def _check_amqp(self) -> bool:
+        return self._connection is not None and not self._connection.is_closed
+
+    def _check_db(self) -> bool:
+        return self._pool is not None and self._pool.get_size() > 0
 
     async def start(self) -> None:
         log = logger.bind(worker=self.worker_name)
@@ -89,12 +97,21 @@ class BaseWorker(ABC):
         )
         await queue.consume(self._on_message)
 
+        # Start health check server
+        self._health_server, _health_task = start_health_server(
+            self.worker_name,
+            amqp_check=self._check_amqp,
+            db_check=self._check_db,
+        )
+
         log.info("worker.ready", queue=self.queue_name)
 
         # Block until shutdown signal
         await self._shutdown_event.wait()
 
         log.info("worker.stopping")
+        if self._health_server:
+            await self._health_server.stop()
         if self._channel and not self._channel.is_closed:
             await self._channel.close()
         if self._connection and not self._connection.is_closed:

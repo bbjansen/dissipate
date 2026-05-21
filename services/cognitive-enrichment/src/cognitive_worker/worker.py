@@ -113,12 +113,24 @@ class CognitiveWorker:
         # Embedding providers
         self._openai_embed_client, self._embedding_model = init_embedding_providers()
 
+        # Start health check server
+        from shared.health import start_health_server
+        self._health_server, _health_task = start_health_server(
+            "cognitive",
+            amqp_check=lambda: self._connection is not None and not self._connection.is_closed,
+            db_check=lambda: self._pool is not None and self._pool.get_size() > 0,
+            extra_checks={"redis": lambda: self._redis is not None},
+        )
+
         log.info("cognitive_worker_ready")
         await self._shutdown_event.wait()
         await self._shutdown()
 
     async def _shutdown(self) -> None:
         log.info("cognitive_worker_shutting_down")
+
+        if hasattr(self, "_health_server") and self._health_server:
+            await self._health_server.stop()
 
         if self._flush_task and not self._flush_task.done():
             self._flush_task.cancel()
@@ -165,6 +177,7 @@ class CognitiveWorker:
                 self._batch.clear()
 
         if batch_to_process is not None:
+            # Batch is full — process now, ack AFTER success.
             try:
                 await self._process_batch(batch_to_process)
                 await message.ack()
@@ -173,6 +186,15 @@ class CognitiveWorker:
                 await message.nack(requeue=not message.redelivered)
                 return
         else:
+            # Message added to batch, will be processed on next flush.
+            # NOTE: ack is sent here before processing completes. This is
+            # a deliberate trade-off — keeping raw IncomingMessage objects
+            # in the batch would prevent RabbitMQ from timing out the
+            # delivery, but means messages batched-but-not-yet-flushed are
+            # lost if the worker crashes. At current batch sizes (20) and
+            # flush intervals (5s), the window is small. If at-least-once
+            # delivery is critical, refactor to store (msg, raw_message)
+            # pairs and ack after the batch flush completes.
             await message.ack()
 
     async def _batch_flush_loop(self) -> None:

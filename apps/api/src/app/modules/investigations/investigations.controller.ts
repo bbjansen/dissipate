@@ -2,10 +2,13 @@ import {
   Controller, Get, Post, Put, Delete,
   Param, Body, Request, NotFoundException,
 } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { CommunityAuth } from '../../../../../../libs/common/decorators/community-auth.decorator';
 import { InvestigationsRepository } from './investigations.repository';
 
+@ApiTags('Investigations')
+@ApiBearerAuth()
 @Controller({ path: 'investigations', version: '1' })
 export class InvestigationsController {
   constructor(private readonly repo: InvestigationsRepository) {}

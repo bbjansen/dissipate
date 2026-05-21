@@ -173,6 +173,7 @@ def compute_confidence(
     cascade_r0: float = 0.0,
     flag_pvalues: list[tuple[str, float]] | None = None,
     alpha: float = 0.05,
+    window_breadth_bonus: float = 0.0,
 ) -> dict[str, Any]:
     """Compute weighted confidence score per spec section 5.
 
@@ -180,13 +181,20 @@ def compute_confidence(
       1. Compute 4-dimensional weighted sum.
       2. Add CCM delta (may be +0.15, -0.10, or 0.0).
       3. Apply R0 cascade adjustment (boost for growing, penalty for dying).
-      4. Clamp result to [0.0, 1.0].
+      4. Add window breadth bonus (signals detected across multiple time windows).
+      5. Clamp result to [0.0, 1.0].
 
     If *flag_pvalues* is provided (list of (flag_name, p_value) tuples for
     Layer 1 flags like co-timing, co-URL, text-hash, co-reply), the
     Holm-Bonferroni procedure is applied and the result is logged alongside
     the standard scoring.  The existing scoring logic is **not** replaced;
     the correction info is returned as extra metadata so callers can compare.
+
+    Args:
+        window_breadth_bonus: Additional confidence boost when signals are
+            detected across multiple analysis windows (e.g. both 1h and 7d).
+            Clamped to [0.0, 0.10]. Signals detected in multiple windows
+            indicate more robust coordination evidence.
 
     Returns the score and whether it crosses the detected threshold (>= 0.5).
     """
@@ -198,7 +206,8 @@ def compute_confidence(
     )
     # CCM delta applied BEFORE clamp
     r0_delta = r0_to_delta(cascade_r0)
-    raw = weighted_sum + ccm_delta + r0_delta
+    clamped_breadth = max(0.0, min(0.10, window_breadth_bonus))
+    raw = weighted_sum + ccm_delta + r0_delta + clamped_breadth
     score = max(0.0, min(1.0, raw))
 
     # Per-dimension detection: strong evidence in a single dimension can
@@ -233,6 +242,7 @@ def compute_confidence(
         "ccm_delta": ccm_delta,
         "cascade_r0": cascade_r0,
         "r0_delta": r0_delta,
+        "window_breadth_bonus": clamped_breadth,
         "solo_trigger": solo_trigger,
         "triggers_detected": score >= DETECTED_THRESHOLD,
     }

@@ -2,17 +2,20 @@ import {
   Controller, Get, Param, Query, NotFoundException,
   ParseIntPipe, DefaultValuePipe, UseGuards,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { AccountsRepository } from './accounts.repository';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RoleGuard } from '../auth/guards/role.guard';
 
 @Public()
+@ApiTags('Accounts')
 @Controller({ path: 'accounts', version: '1' })
 export class AccountsController {
   constructor(private readonly repo: AccountsRepository) {}
 
   @Get()
+  @ApiOperation({ summary: 'List accounts with pagination and filtering' })
   findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(25), ParseIntPipe) limit: number,
@@ -36,6 +39,7 @@ export class AccountsController {
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Get account by ID' })
   async findById(@Param('id') id: string) {
     const account = await this.repo.findById(id);
     if (!account) throw new NotFoundException(`Account ${id} not found`);

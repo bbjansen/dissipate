@@ -7,6 +7,7 @@ import { PermalinkService } from './campaign/permalink.service';
 import { CampaignTimelineRepository } from './campaign/campaign-timeline.repository';
 import { CampaignGraphRepository } from './campaign/campaign-graph.repository';
 import { CampaignAuditRepository } from './campaign/campaign-audit.repository';
+import { CampaignAnalysisRepository } from './campaign/campaign-analysis.repository';
 import { AnnotationRepository } from './campaign/annotation.repository';
 import { AnnotationController } from './campaign/annotation.controller';
 import { EvidenceController } from './campaign/evidence.controller';
@@ -19,6 +20,7 @@ import { GuardianVoteService } from './guardian/guardian-vote.service';
   providers: [
     CampaignRepository,
     CampaignAuditRepository,
+    CampaignAnalysisRepository,
     AnnotationRepository,
     CampaignService,
     PermalinkService,
