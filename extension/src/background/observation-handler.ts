@@ -6,6 +6,7 @@ import type { RawObservation, StoredObservation } from '../shared/types/observat
 import { getRepos, getStore } from './store';
 import type { RoutingResult } from './types';
 import { EXTENSION_VERSION, DEFAULT_DP_EPSILON } from './types';
+import { laplaceNoise } from './dp-noise';
 
 export async function pseudonymize(raw: RawObservation, hmacKey: CryptoKey): Promise<StoredObservation> {
   const [post_id_hash, author_id_hash, text_hash, ...urlHashes] = await Promise.all([
@@ -81,13 +82,13 @@ export async function uploadToApi(
       item.text_excerpt = obs.text_excerpt;
     }
 
-    // Engagement metrics
-    item.likes = obs.likes;
-    item.reposts = obs.reposts;
-    item.replies = obs.replies;
-    item.quotes = obs.quotes;
-    item.views = obs.views;
-    item.bookmarks = obs.bookmarks;
+    // Engagement metrics -- Laplace DP noise per ADR-006
+    item.likes = laplaceNoise(obs.likes, DEFAULT_DP_EPSILON);
+    item.reposts = laplaceNoise(obs.reposts, DEFAULT_DP_EPSILON);
+    item.replies = laplaceNoise(obs.replies, DEFAULT_DP_EPSILON);
+    item.quotes = laplaceNoise(obs.quotes, DEFAULT_DP_EPSILON);
+    item.views = laplaceNoise(obs.views, DEFAULT_DP_EPSILON);
+    item.bookmarks = laplaceNoise(obs.bookmarks, DEFAULT_DP_EPSILON);
 
     // Content signals
     item.has_url = obs.has_url;
