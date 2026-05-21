@@ -1,7 +1,37 @@
 from __future__ import annotations
 import asyncpg
 from typing import Any
+
+from scipy.stats import poisson
+
 from campaign_detection.config import SimilarityConfig
+
+# Expected rate of paraphrase-level text similarity across independent authors.
+# pg_trgm similarity > 0.6 is rare between unrelated posts; we use a generous
+# null rate so that only highly unlikely clustering is flagged as significant.
+_PARAPHRASE_COLLISION_RATE = 5e-4
+
+# Expected rate of hashtag variant matches (e.g. #StopTheSteal vs #StopTheStea1).
+# Typos and intentional variants are uncommon across unrelated authors.
+_HASHTAG_VARIANT_RATE = 1e-3
+
+
+def _paraphrase_pvalue(n_peers: int, similarity: float) -> float:
+    """P-value for co_text_paraphrase.
+
+    Higher similarity scores reduce the expected collision rate (exact
+    copies are rarer than loose paraphrases).  The Poisson survival function
+    gives the probability of seeing n_peers or more matches by chance.
+    """
+    # Scale collision rate inversely with similarity (similarity 1.0 = rarest)
+    adjusted_rate = _PARAPHRASE_COLLISION_RATE * (1.0 - similarity + 0.1)
+    return float(poisson.sf(n_peers - 1, max(adjusted_rate, 1e-12)))
+
+
+def _hashtag_variant_pvalue(n_peers: int) -> float:
+    """P-value for co_hashtag_variant using Poisson survival function."""
+    return float(poisson.sf(n_peers - 1, _HASHTAG_VARIANT_RATE))
+
 
 CO_TEXT_PARAPHRASE_SQL = """
 WITH candidates AS (
@@ -80,7 +110,11 @@ async def detect_co_text_paraphrase(
     platform: str,
     window_start,
 ) -> list[dict[str, Any]]:
-    """Detect coordinated posting of paraphrased text using pg_trgm similarity."""
+    """Detect coordinated posting of paraphrased text using pg_trgm similarity.
+
+    Each flag includes a ``p_value`` from a Poisson test measuring the
+    probability of this level of text similarity across authors by chance.
+    """
     flags: list[dict[str, Any]] = []
 
     async with pool.acquire() as conn:
@@ -105,6 +139,7 @@ async def detect_co_text_paraphrase(
             "confidence": round(confidence, 4),
             "peer_ids": peer_ids,
             "signal_key": row["text_a"][:60],
+            "p_value": _paraphrase_pvalue(len(peer_ids), avg_sim),
         })
 
     return flags
@@ -116,7 +151,11 @@ async def detect_co_hashtag_variant(
     platform: str,
     window_start,
 ) -> list[dict[str, Any]]:
-    """Detect coordinated use of hashtag variants using pg_trgm similarity."""
+    """Detect coordinated use of hashtag variants using pg_trgm similarity.
+
+    Each flag includes a ``p_value`` from a Poisson test measuring the
+    probability of this many accounts using similar hashtag variants by chance.
+    """
     flags: list[dict[str, Any]] = []
 
     async with pool.acquire() as conn:
@@ -136,6 +175,7 @@ async def detect_co_hashtag_variant(
             "confidence": 0.5,
             "peer_ids": peer_ids,
             "signal_key": f"{row['tag_a']}~{row['tag_b']}",
+            "p_value": _hashtag_variant_pvalue(len(peer_ids)),
         })
 
     return flags

@@ -44,7 +44,7 @@ def test_ccm_boost_applied_before_clamp():
 def test_ccm_penalty_can_suppress_detection():
     # Scores that would just cross threshold without CCM penalty
     # 0.30*0.6 + 0.25*0.5 + 0.25*0.5 + 0.20*0.5 = 0.18+0.125+0.125+0.10 = 0.53
-    # - 0.10 (CCM penalty) = 0.43 → below 0.5
+    # - 0.10 (CCM penalty) = 0.43 -> below 0.5
     result = compute_confidence(
         structural=0.6, temporal=0.5, content=0.5, behavioral=0.5,
         ccm_delta=-0.10,
@@ -60,7 +60,7 @@ def test_exact_weight_formula():
     assert result["confidence_score"] == pytest.approx(expected, abs=1e-6)
 
 
-# ── Solo threshold tests ──────────────────────────────────────────────────
+# ---- Solo threshold tests ------------------------------------------------
 
 def test_structural_solo_trigger_promotes():
     """Layer 2 high structural score alone should trigger detection."""
@@ -137,10 +137,76 @@ def test_solo_trigger_boosted_score_equals_threshold():
 
 
 def test_behavioral_alone_does_not_solo_trigger():
-    """Behavioral has no solo threshold — it requires corroborating evidence."""
+    """Behavioral has no solo threshold -- it requires corroborating evidence."""
     result = compute_confidence(
         structural=0.0, temporal=0.0, content=0.0, behavioral=1.0,
         ccm_delta=0.0,
     )
     assert result["solo_trigger"] is False
     assert result["triggers_detected"] is False
+
+
+# ---- Holm-Bonferroni p-value correction tests ----------------------------
+
+def test_flag_pvalues_triggers_holm_bonferroni():
+    """When flag_pvalues is provided, result includes correction metadata."""
+    pvalues = [
+        ("co_tweet", 0.001),
+        ("co_link", 0.02),
+        ("burst", 0.0001),
+        ("temporal_co_action", 0.04),
+    ]
+    result = compute_confidence(
+        structural=0.0, temporal=0.5, content=0.3, behavioral=0.0,
+        ccm_delta=0.0, flag_pvalues=pvalues,
+    )
+    assert "holm_bonferroni" in result
+    assert "bonferroni_summary" in result
+
+    hb = result["holm_bonferroni"]
+    assert len(hb) == 4
+    # Each entry is (name, is_significant)
+    assert all(isinstance(name, str) and isinstance(sig, bool) for name, sig in hb)
+
+    bf = result["bonferroni_summary"]
+    assert bf["total_flags"] == 4
+    assert bf["corrected_alpha"] < 0.05
+
+
+def test_flag_pvalues_all_significant():
+    """All flags with very small p-values should be significant after correction."""
+    pvalues = [
+        ("co_tweet", 1e-10),
+        ("burst", 1e-12),
+        ("co_link", 1e-8),
+    ]
+    result = compute_confidence(
+        structural=0.0, temporal=0.5, content=0.3, behavioral=0.0,
+        ccm_delta=0.0, flag_pvalues=pvalues,
+    )
+    hb = result["holm_bonferroni"]
+    assert all(sig for _, sig in hb)
+
+
+def test_flag_pvalues_none_significant():
+    """Flags with large p-values should all be non-significant."""
+    pvalues = [
+        ("co_tweet", 0.5),
+        ("burst", 0.8),
+    ]
+    result = compute_confidence(
+        structural=0.0, temporal=0.5, content=0.3, behavioral=0.0,
+        ccm_delta=0.0, flag_pvalues=pvalues,
+    )
+    hb = result["holm_bonferroni"]
+    assert not any(sig for _, sig in hb)
+
+
+def test_no_flag_pvalues_omits_correction():
+    """When flag_pvalues is None, result should not contain correction metadata."""
+    result = compute_confidence(
+        structural=0.0, temporal=0.5, content=0.3, behavioral=0.0,
+        ccm_delta=0.0,
+    )
+    assert "holm_bonferroni" not in result
+    assert "bonferroni_summary" not in result
