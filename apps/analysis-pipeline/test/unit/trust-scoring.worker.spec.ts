@@ -13,6 +13,7 @@ const mockRabbitmq = {
 const mockGetCollector = vi.fn();
 const mockGetCentroid = vi.fn();
 const mockGetHistory = vi.fn();
+const mockGetCrossValidationData = vi.fn();
 const mockUpdateCollector = vi.fn();
 const mockQuarantineCollector = vi.fn();
 
@@ -20,6 +21,7 @@ const mockRepo = {
   getCollector: mockGetCollector,
   getCentroid: mockGetCentroid,
   getHistory: mockGetHistory,
+  getCrossValidationData: mockGetCrossValidationData,
   updateCollector: mockUpdateCollector,
   quarantineCollector: mockQuarantineCollector,
 } as never;
@@ -69,17 +71,23 @@ describe('TrustScoringWorker', () => {
       days_since_last_contribution: 1,
       consecutive_anomalies: 0,
       days_below_threshold: 0,
+      last_active_at: null,
     });
     mockGetCentroid.mockResolvedValue(makeCentroid());
     mockGetHistory.mockResolvedValue([0.7, 0.75, 0.8, 0.72]);
+    mockGetCrossValidationData.mockResolvedValue({ collectorAvgScore: 0.7, globalAvgScore: 0.72, overlapCount: 5 });
     mockUpdateCollector.mockResolvedValue(undefined);
 
     await worker.handleTrustScore(makePayload());
 
     expect(mockUpdateCollector).toHaveBeenCalledOnce();
-    const call = mockUpdateCollector.mock.calls[0][0] as { trust_score: number };
+    const call = mockUpdateCollector.mock.calls[0][0] as { trust_score: number; freshness_score: number; cross_validation_bonus: number };
     expect(call.trust_score).toBeGreaterThanOrEqual(0);
     expect(call.trust_score).toBeLessThanOrEqual(1);
+    // freshness should be 1.0 (new observation just arrived)
+    expect(call.freshness_score).toBeCloseTo(1.0);
+    // cross_validation_bonus should be computed (deviation 0.02 → bonus ~0.98)
+    expect(call.cross_validation_bonus).toBeCloseTo(0.98);
   });
 
   it('calls quarantineCollector when trust_score < 0.05 sustained > 7 days', async () => {
@@ -92,9 +100,11 @@ describe('TrustScoringWorker', () => {
       days_since_last_contribution: 10,
       consecutive_anomalies: 0,
       days_below_threshold: 8,      // > 7 days
+      last_active_at: null,
     });
     mockGetCentroid.mockResolvedValue(makeCentroid());
     mockGetHistory.mockResolvedValue([0.8, 0.8, 0.8]); // no anomaly from FLDetector
+    mockGetCrossValidationData.mockResolvedValue({ collectorAvgScore: 0.01, globalAvgScore: 0.7, overlapCount: 10 });
     mockUpdateCollector.mockResolvedValue(undefined);
     mockQuarantineCollector.mockResolvedValue(undefined);
 
@@ -116,9 +126,11 @@ describe('TrustScoringWorker', () => {
       days_since_last_contribution: 0,
       consecutive_anomalies: 0,
       days_below_threshold: 0,
+      last_active_at: null,
     });
     mockGetCentroid.mockResolvedValue(makeCentroid());
     mockGetHistory.mockResolvedValue([]);
+    mockGetCrossValidationData.mockResolvedValue({ collectorAvgScore: 0.5, globalAvgScore: 0.5, overlapCount: 0 });
     mockUpdateCollector.mockResolvedValue(undefined);
 
     await worker.handleTrustScore(makePayload());
@@ -138,9 +150,11 @@ describe('TrustScoringWorker', () => {
       days_since_last_contribution: 0,
       consecutive_anomalies: 0,
       days_below_threshold: 0,
+      last_active_at: null,
     });
     mockGetCentroid.mockResolvedValue(makeCentroid());
     mockGetHistory.mockResolvedValue([0.8, 0.82, 0.79]);
+    mockGetCrossValidationData.mockResolvedValue({ collectorAvgScore: 0.8, globalAvgScore: 0.78, overlapCount: 8 });
     mockUpdateCollector.mockResolvedValue(undefined);
 
     await worker.handleTrustScore(makePayload());

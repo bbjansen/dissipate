@@ -111,12 +111,24 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
       newConsistencyScore = this.flDetector.decrementConsistencyScore(newConsistencyScore);
     }
 
+    // Recompute freshness: new observation resets to 1.0 (days_since = 0)
+    const newFreshness = this.flTrust.computeFreshness(0);
+
+    // Cross-validation bonus: compare collector's scores against global mean
+    const cvData = await this.repo.getCrossValidationData(payload.collector_id);
+    const newCrossValidationBonus = this.flTrust.computeCrossValidationBonus(
+      cvData.collectorAvgScore,
+      cvData.globalAvgScore,
+      cvData.overlapCount,
+    );
+
     // Current submission resets days_since_last_contribution to 0
     const newTrustScore = this.flTrust.computeTrustScore({
       acceptance_rate:           newAcceptanceRate,
       consistency_score:         newConsistencyScore,
-      freshness_score:           state.freshness_score,
+      freshness_score:           newFreshness,
       unique_observation_ratio:  state.unique_observation_ratio,
+      cross_validation_bonus:    newCrossValidationBonus,
       days_since_last_contribution: 0,
     });
 
@@ -126,6 +138,8 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
       trust_signal:          trustSignal,
       acceptance_rate:       newAcceptanceRate,
       consistency_score:     newConsistencyScore,
+      freshness_score:       newFreshness,
+      cross_validation_bonus: newCrossValidationBonus,
       consecutive_anomalies: newConsecutiveAnomalies,
     });
 

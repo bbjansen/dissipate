@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FLTrustService, FeatureVector, TrustComponents } from '../../src/trust-scoring/fltrust.service';
+import { FLTrustService, FeatureVector, TrustComponents, FRESHNESS_LAMBDA } from '../../src/trust-scoring/fltrust.service';
 
 function vec(components: number[]): FeatureVector {
   return components as FeatureVector;
@@ -56,7 +56,7 @@ describe('FLTrustService', () => {
   });
 
   describe('computeTrustScore', () => {
-    it('returns weighted sum of all components', () => {
+    it('returns weighted sum of all components (W1-W5 per ADR-008)', () => {
       const components: TrustComponents = {
         acceptance_rate: 0.8,
         consistency_score: 0.7,
@@ -68,13 +68,13 @@ describe('FLTrustService', () => {
 
       const score = service.computeTrustScore(components);
 
-      // w1=0.35, w2=0.25, w3=0.15, w4=0.15, w5=0.10, decay=0.01
+      // W1=0.30, W2=0.22, W3=0.15, W4=0.13, W5=0.20, decay=0.01
       const expected =
-        0.35 * 0.8
-        + 0.25 * 0.7
+        0.30 * 0.8
+        + 0.22 * 0.7
         + 0.15 * 0.9
-        + 0.15 * 0.6
-        + 0.10 * 0.5
+        + 0.13 * 0.6
+        + 0.20 * 0.5
         - 0.01 * 0;
 
       expect(score).toBeCloseTo(expected);
@@ -102,6 +102,50 @@ describe('FLTrustService', () => {
         days_since_last_contribution: 1000,
       };
       expect(service.computeTrustScore(components)).toBeGreaterThanOrEqual(0.0);
+    });
+  });
+
+  describe('computeFreshness', () => {
+    it('returns 1.0 when days_since is 0 (just contributed)', () => {
+      expect(service.computeFreshness(0)).toBeCloseTo(1.0);
+    });
+
+    it('decays to ~0.5 after ~7 days (lambda=0.1)', () => {
+      const days7 = service.computeFreshness(7);
+      // exp(-0.1 * 7) ≈ 0.4966
+      expect(days7).toBeCloseTo(Math.exp(-FRESHNESS_LAMBDA * 7));
+      expect(days7).toBeLessThan(0.55);
+      expect(days7).toBeGreaterThan(0.45);
+    });
+
+    it('decays to near-zero after 30 days', () => {
+      const days30 = service.computeFreshness(30);
+      expect(days30).toBeLessThan(0.1);
+    });
+
+    it('treats negative days as 0', () => {
+      expect(service.computeFreshness(-5)).toBeCloseTo(1.0);
+    });
+  });
+
+  describe('computeCrossValidationBonus', () => {
+    it('returns 0.5 (neutral) when overlap < 2', () => {
+      expect(service.computeCrossValidationBonus(0.8, 0.5, 0)).toBe(0.5);
+      expect(service.computeCrossValidationBonus(0.8, 0.5, 1)).toBe(0.5);
+    });
+
+    it('returns 1.0 when collector matches global exactly', () => {
+      expect(service.computeCrossValidationBonus(0.7, 0.7, 10)).toBeCloseTo(1.0);
+    });
+
+    it('returns 0.0 when deviation is 1.0 (maximum disagreement)', () => {
+      expect(service.computeCrossValidationBonus(1.0, 0.0, 5)).toBeCloseTo(0.0);
+    });
+
+    it('returns intermediate value for moderate deviation', () => {
+      const bonus = service.computeCrossValidationBonus(0.6, 0.8, 10);
+      // deviation = 0.2, bonus = 1 - 0.2 = 0.8
+      expect(bonus).toBeCloseTo(0.8);
     });
   });
 });
