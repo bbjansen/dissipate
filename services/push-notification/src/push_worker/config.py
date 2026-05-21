@@ -9,6 +9,8 @@ class Config:
 
     def __init__(self) -> None:
         self.AMQP_URL: str = os.environ.get(
+            "RABBITMQ_URL",
+        ) or os.environ.get(
             "AMQP_URL",
             "amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate",
         )
