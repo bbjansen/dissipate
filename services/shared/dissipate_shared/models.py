@@ -8,7 +8,8 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 PlatformType = Literal[
-    "x_twitter", "reddit", "facebook", "bluesky", "mastodon", "telegram"
+    "x_twitter", "reddit", "facebook", "bluesky", "mastodon", "telegram",
+    "threads", "instagram", "youtube", "tiktok",
 ]
 ObsType = Literal[
     "post", "reply", "repost", "quote", "comment", "media", "thread", "poll"
