@@ -39,7 +39,7 @@ from campaign_detection.layer2.leiden import build_graph, run_leiden, filter_com
 
 logger = logging.getLogger("campaign_detection")
 
-AMQP_URL = os.environ.get("RABBITMQ_URL", "amqp://guest:guest@localhost:5672")
+AMQP_URL = os.environ.get("RABBITMQ_URL") or os.environ.get("AMQP_URL", "amqp://guest:guest@localhost:5672")
 DATABASE_URL = os.environ.get(
     "DATABASE_URL",
     "postgresql://dissipate:dissipate_dev@localhost:5432/dissipate_dev",

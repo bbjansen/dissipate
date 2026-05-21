@@ -459,7 +459,7 @@ services:
     container_name: dissipate-campaign-detection
     restart: on-failure
     environment:
-      AMQP_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       LAYER2_INTERVAL_S: "300"
     depends_on:
@@ -496,7 +496,7 @@ services:
     container_name: dissipate-push-notification
     restart: on-failure
     environment:
-      AMQP_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-generate-me}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-generate-me}

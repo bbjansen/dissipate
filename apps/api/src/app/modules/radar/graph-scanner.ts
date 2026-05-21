@@ -249,9 +249,9 @@ export class GraphScanner {
         const entry: {
           target_author_id: string;
           target_screen_name: string;
-          target_followers?: string;
-          target_following?: string;
-          target_created_at?: string;
+          target_followers?: number;
+          target_following?: number;
+          target_created_at?: Date;
           relationship: 'follows' | 'followed_by';
           source: string;
         } = {
@@ -262,11 +262,11 @@ export class GraphScanner {
         };
 
         if (u.public_metrics) {
-          entry.target_followers = String(u.public_metrics.followers_count);
-          entry.target_following = String(u.public_metrics.following_count);
+          entry.target_followers = u.public_metrics.followers_count;
+          entry.target_following = u.public_metrics.following_count;
         }
         if (u.created_at) {
-          entry.target_created_at = u.created_at;
+          entry.target_created_at = new Date(u.created_at);
         }
 
         entries.push(entry);

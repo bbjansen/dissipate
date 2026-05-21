@@ -221,7 +221,7 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
                         total_evaluated=len(interval_rows))
         results["bot_regular_accounts"] = bot_regular_count
 
-        # Store snapshot
+        # Store snapshot — table created at startup via ensure_graph_tables()
         snapshot = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "edge_count": len(edges),
