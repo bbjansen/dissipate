@@ -120,9 +120,9 @@ class MLEnsembleWorker(BaseWorker):
         automation_score = float((mlp_proba[1] + xgb_proba[1]) / 2.0)
 
         # Coordination score: weighted by edge density signals in the features
-        # co_timing_edge_count is feature [7], repost_edge_count is [6]
+        # reply_edge_count is feature [5], repost_edge_count is [6], co_timing_edge_count is [7]
         edge_signal = min(
-            (features[6] + features[7]) / max(features[5] + features[6] + features[7], 1.0),
+            (features[5] + features[6] + features[7]) / max(features[5] + features[6] + features[7], 1.0),
             1.0,
         )
         coordination_score = float(automation_score * 0.6 + edge_signal * 0.4)
@@ -133,14 +133,9 @@ class MLEnsembleWorker(BaseWorker):
             coordination_score=round(coordination_score, 4),
         )
 
-        # Step 6: Update accounts table
+        # Step 6: Update accounts table + append score snapshot (single transaction)
         await self._update_account_scores(
             pool, platform_author_id, platform, automation_score, coordination_score
-        )
-
-        # Step 6b: Append score snapshot for historical tracking
-        await self._insert_score_snapshot(
-            pool, platform_author_id, automation_score, coordination_score
         )
 
         # Step 7: Alert if thresholds exceeded
@@ -212,39 +207,31 @@ class MLEnsembleWorker(BaseWorker):
         coordination_score: float,
     ) -> None:
         async with pool.acquire() as conn:
-            await conn.execute(
-                """
-                UPDATE accounts
-                SET automation_score   = $3,
-                    coordination_score = $4,
-                    last_scored_at     = $5
-                WHERE platform_author_id = $1 AND platform = $2
-                """,
-                platform_author_id,
-                platform,
-                automation_score,
-                coordination_score,
-                datetime.now(timezone.utc),
-            )
-
-    @staticmethod
-    async def _insert_score_snapshot(
-        pool: asyncpg.Pool,
-        platform_author_id: str,
-        automation_score: float,
-        coordination_score: float,
-    ) -> None:
-        async with pool.acquire() as conn:
-            await conn.execute(
-                """
-                INSERT INTO account_score_snapshots
-                    (platform_author_id, automation_score, coordination_score)
-                VALUES ($1, $2, $3)
-                """,
-                platform_author_id,
-                automation_score,
-                coordination_score,
-            )
+            async with conn.transaction():
+                await conn.execute(
+                    """
+                    UPDATE accounts
+                    SET automation_score   = $3,
+                        coordination_score = $4,
+                        last_scored_at     = $5
+                    WHERE platform_author_id = $1 AND platform = $2
+                    """,
+                    platform_author_id,
+                    platform,
+                    automation_score,
+                    coordination_score,
+                    datetime.now(timezone.utc),
+                )
+                await conn.execute(
+                    """
+                    INSERT INTO account_score_snapshots
+                        (platform_author_id, automation_score, coordination_score)
+                    VALUES ($1, $2, $3)
+                    """,
+                    platform_author_id,
+                    automation_score,
+                    coordination_score,
+                )
 
     # ------------------------------------------------------------------
     # Alert publishing

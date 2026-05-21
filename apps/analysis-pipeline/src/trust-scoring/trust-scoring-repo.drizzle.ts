@@ -36,7 +36,6 @@ export class TrustScoringRepoDrizzle implements TrustScoringRepository {
         consistency_score: 0.5,
         freshness_score: 0.5,
         unique_observation_ratio: 0.5,
-        cross_validation_bonus: 0,
         days_since_last_contribution: 0,
         consecutive_anomalies: 0,
         days_below_threshold: 0,
@@ -59,7 +58,6 @@ export class TrustScoringRepoDrizzle implements TrustScoringRepository {
       consistency_score:         row.consistency_score ?? 0.5,
       freshness_score:           row.freshness_score ?? 0.5,
       unique_observation_ratio:  uniqueObservationRatio,
-      cross_validation_bonus:    0,
       days_since_last_contribution: daysSinceLastContribution,
       consecutive_anomalies:     row.consecutive_anomalies ?? 0,
       days_below_threshold:      row.days_below_threshold ?? 0,
@@ -98,6 +96,7 @@ export class TrustScoringRepoDrizzle implements TrustScoringRepository {
   async updateCollector(update: {
     collector_id: string;
     trust_score: number;
+    trust_signal: number;
     acceptance_rate: number;
     consistency_score: number;
     consecutive_anomalies: number;
@@ -116,7 +115,7 @@ export class TrustScoringRepoDrizzle implements TrustScoringRepository {
 
     await this.db.insert(trustScoreHistory).values({
       collector_id:  update.collector_id,
-      trust_signal:  update.trust_score,
+      trust_signal:  update.trust_signal,
     });
   }
 

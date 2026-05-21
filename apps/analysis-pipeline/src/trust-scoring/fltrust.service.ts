@@ -21,16 +21,15 @@ export interface TrustComponents {
   consistency_score: number;
   freshness_score: number;
   unique_observation_ratio: number;
-  cross_validation_bonus: number;
   days_since_last_contribution: number;
 }
 
-/** Weights from spec §4.5 */
-const W1 = 0.35;
-const W2 = 0.25;
-const W3 = 0.15;
-const W4 = 0.15;
-const W5 = 0.10;
+/** Weights from spec §4.5 — W5 (cross_validation_bonus) removed and
+ *  redistributed proportionally across W1-W4. */
+const W1 = 0.39;
+const W2 = 0.28;
+const W3 = 0.17;
+const W4 = 0.16;
 const DECAY = 0.01;
 const ALPHA = 0.1; // EMA smoothing factor
 
@@ -84,7 +83,6 @@ export class FLTrustService {
       + W2 * components.consistency_score
       + W3 * components.freshness_score
       + W4 * components.unique_observation_ratio
-      + W5 * components.cross_validation_bonus
       - DECAY * components.days_since_last_contribution;
 
     return Math.min(1.0, Math.max(0.0, raw));
