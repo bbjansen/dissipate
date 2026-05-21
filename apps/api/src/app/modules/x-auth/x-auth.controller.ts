@@ -10,6 +10,7 @@ import {
   Response,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { Roles } from '../../../../../../libs/common/decorators/roles.decorator';
 import { AuditService } from '../audit/audit.service';
@@ -20,6 +21,7 @@ import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import type { Response as ExpressResponse } from 'express';
 
+@ApiTags('X Auth')
 @Controller({ path: 'auth/x', version: '1' })
 export class XAuthController {
   constructor(
@@ -29,6 +31,7 @@ export class XAuthController {
 
   @Public()
   @Get()
+  @ApiOperation({ summary: 'Initiate X (Twitter) OAuth authorization' })
   async authorize(@Response() res: ExpressResponse) {
     const url = await this.xAuthService.generateAuthUrl();
     res.redirect(302, url);
@@ -47,6 +50,7 @@ export class XAuthController {
   @Public()
   @Post('token')
   @HttpCode(200)
+  @ApiOperation({ summary: 'Exchange one-time code for JWT tokens' })
   async exchangeCode(@Body() dto: ExchangeCodeDto) {
     const result = await this.xAuthService.exchangeOneTimeCode(dto.code);
     if (!result) throw new UnauthorizedException();

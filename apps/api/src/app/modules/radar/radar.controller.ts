@@ -14,6 +14,7 @@ import {
   ParseIntPipe,
   ParseFloatPipe,
 } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { RadarWatchlistRepository } from './radar-watchlist.repository';
 import { RadarEventRepository } from './radar-event.repository';
@@ -39,6 +40,8 @@ import type {
 } from './dto/scan-summary.dto';
 import type { ScanState } from './scan.dispatcher';
 
+@ApiTags('Radar')
+@ApiBearerAuth()
 @Controller('v1/radar')
 export class RadarController {
   constructor(
@@ -53,6 +56,7 @@ export class RadarController {
   // -- Watchlist CRUD --------------------------------------------------------
 
   @Get('watchlists')
+  @ApiOperation({ summary: 'List watchlist items for the authenticated user' })
   async listWatchlists(@Req() req: any): Promise<WatchlistItemResponse[]> {
     const userId = req.user.sub ?? req.user.id;
     return this.watchlistRepo.findAllForUser(userId);
@@ -130,6 +134,7 @@ export class RadarController {
 
   @Post('scans')
   @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({ summary: 'Request a network scan for the authenticated user' })
   async requestScan(
     @Body() dto: RequestScanDto,
     @Req() req: any,
@@ -165,6 +170,7 @@ export class RadarController {
   // -- Threats ---------------------------------------------------------------
 
   @Get('threats')
+  @ApiOperation({ summary: 'Get flagged threat accounts for the authenticated user' })
   async getThreats(
     @Req() req: any,
     @Query('limit', new DefaultValuePipe(500), ParseIntPipe) limit: number,

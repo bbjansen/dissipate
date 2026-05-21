@@ -1,13 +1,16 @@
 // apps/api/src/app/modules/enterprise/taxii/taxii.controller.ts
 import { BadRequestException, Controller, Get, Headers, Param, Query, Res, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiSecurity, ApiOperation } from '@nestjs/swagger';
 import { v4 as uuidv4 } from 'uuid';
 import { EnterpriseApiKeyGuard } from '../../../../../../../libs/common/guards/enterprise-api-key.guard';
 import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
 
 @Public()
+@ApiTags('TAXII')
 @Controller('taxii2')
 export class TaxiiController {
   @Get()
+  @ApiOperation({ summary: 'TAXII 2.1 discovery endpoint' })
   getDiscovery() {
     return { title: 'Dissipate TAXII Server', api_roots: ['/taxii2/roots/dissipate'] };
   }

@@ -1,4 +1,5 @@
 import { Controller, Post, Body, UseGuards, Req, HttpCode, Logger } from '@nestjs/common';
+import { ApiTags, ApiSecurity, ApiOperation } from '@nestjs/swagger';
 import { randomUUID } from 'crypto';
 import { ApiKeyGuard } from '../../collector-auth/guards/api-key.guard';
 import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
@@ -10,6 +11,8 @@ import { Tier3IngestResultResponseDto } from '../dto/response/tier3-ingest-resul
 import { ObservationIngestion } from '../ingestion/observation.ingestion';
 import { Tier3IngestionService } from '../ingestion/tier3-ingestion.service';
 
+@ApiTags('Observations')
+@ApiSecurity('api-key')
 @Public()
 @Controller('v1/observations')
 @UseGuards(ApiKeyGuard)
@@ -24,6 +27,7 @@ export class ObservationController {
 
   @Post('batch')
   @HttpCode(202)
+  @ApiOperation({ summary: 'Ingest a batch of observations from a collector' })
   async batch(@Body() dto: BatchObservationDto, @Req() req: any): Promise<BatchIngestResultResponseDto> {
     const collector = req.collector;
     // Tier 1 is local-only; if it reaches the server, preserve the tier rather than silently escalating
@@ -67,6 +71,7 @@ export class ObservationController {
 
   @Post('tier3-signal')
   @HttpCode(202)
+  @ApiOperation({ summary: 'Ingest a tier-3 high-fidelity signal' })
   async tier3Signal(@Body() dto: Tier3SignalDto, @Req() req: any): Promise<Tier3IngestResultResponseDto> {
     // Delegates to Tier3IngestionService which runs semantic validation (Stage 4),
     // writes event + outbox atomically (spec §9.1), then publishes to broker.

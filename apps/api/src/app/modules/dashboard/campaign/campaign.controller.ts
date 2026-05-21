@@ -1,5 +1,6 @@
 // apps/api/src/app/modules/dashboard/campaign/campaign.controller.ts
 import { Body, Controller, Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Post, Query, Request } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
 import { Roles } from '../../../../../../../libs/common/decorators/roles.decorator';
 import { CampaignService } from './campaign.service';
@@ -13,6 +14,7 @@ import { CampaignTimelineRepository } from './campaign-timeline.repository';
 import { CampaignGraphRepository } from './campaign-graph.repository';
 import { CampaignAnalysisRepository } from './campaign-analysis.repository';
 
+@ApiTags('Campaigns')
 @Controller({ path: 'campaigns', version: '1' })
 export class CampaignController {
   constructor(
@@ -25,6 +27,7 @@ export class CampaignController {
 
   @Public()
   @Get()
+  @ApiOperation({ summary: 'List campaigns with pagination and filtering' })
   listCampaigns(@Query() query: CampaignListQueryDto) {
     return this.campaignService.listCampaigns(query);
   }
@@ -107,6 +110,7 @@ export class CampaignController {
 
   @Post(':id/confirm')
   @Roles('analyst', 'guardian', 'staff')
+  @ApiOperation({ summary: 'Confirm a campaign as coordinated inauthentic behavior' })
   confirmCampaign(@Param('id') id: string, @Body() dto: CampaignConfirmDto, @Request() req: any) {
     return this.campaignService.confirmCampaign(id, dto, req.user.sub);
   }

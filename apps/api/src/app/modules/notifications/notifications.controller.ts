@@ -3,10 +3,13 @@ import {
   Body, Query, Request,
   ParseIntPipe, DefaultValuePipe,
 } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { NotificationsRepository } from './notifications.repository';
 import { SubscribeDto } from './dto/subscribe.dto';
 import { UpdatePreferencesDto } from './dto/preferences.dto';
 
+@ApiTags('Notifications')
+@ApiBearerAuth()
 @Controller({ path: 'notifications', version: '1' })
 export class NotificationsController {
   constructor(private readonly repo: NotificationsRepository) {}

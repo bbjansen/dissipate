@@ -1,9 +1,11 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Request } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
 import { Roles } from '../../../../../../../libs/common/decorators/roles.decorator';
 import { AnnotationRepository } from './annotation.repository';
 import { CreateAnnotationDto } from './dto/create-annotation.dto';
 
+@ApiTags('Annotations')
 @Controller({ path: 'observations', version: '1' })
 export class AnnotationController {
   constructor(private readonly annotationRepo: AnnotationRepository) {}

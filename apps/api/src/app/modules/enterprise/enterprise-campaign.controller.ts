@@ -1,11 +1,14 @@
 // apps/api/src/app/modules/enterprise/enterprise-campaign.controller.ts
 import { Controller, Get, NotFoundException, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiSecurity, ApiOperation } from '@nestjs/swagger';
 import { EnterpriseApiKeyGuard } from '../../../../../../libs/common/guards/enterprise-api-key.guard';
 import { Roles } from '../../../../../../libs/common/decorators/roles.decorator';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { StixExporterService } from './stix/stix-exporter.service';
 
 @Public()
+@ApiTags('Enterprise')
+@ApiSecurity('api-key')
 @Controller({ path: 'enterprise', version: '1' })
 @UseGuards(EnterpriseApiKeyGuard)
 @Roles('enterprise')
@@ -16,6 +19,7 @@ export class EnterpriseCampaignController {
   ) {}
 
   @Get('campaigns')
+  @ApiOperation({ summary: 'List campaigns for enterprise consumers' })
   async listCampaigns(@Query() query: Record<string, string>) {
     const limit = query.limit ? parseInt(query.limit, 10) : 20;
     const cursor = query.cursor ?? undefined;
@@ -23,6 +27,7 @@ export class EnterpriseCampaignController {
   }
 
   @Get('campaigns/:id/stix')
+  @ApiOperation({ summary: 'Get campaign data in STIX 2.1 bundle format' })
   async getCampaignStix(@Param('id') id: string) {
     const campaign = await this.campaignRepository.findById(id);
     if (!campaign) throw new NotFoundException(`Campaign ${id} not found`);

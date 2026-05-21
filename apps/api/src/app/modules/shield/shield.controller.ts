@@ -7,12 +7,15 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { GraphRepository } from '../radar/graph.repository';
 import { ShieldAuditRepository } from './shield-audit.repository';
 import { BatchShieldAuditDto } from './dto/shield-audit.dto';
 import type { AccountScoresResponse } from './dto/shield-audit.dto';
 import { InteractionReportDto } from './dto/interaction-report.dto';
 
+@ApiTags('Shield')
+@ApiBearerAuth()
 @Controller('v1/shield')
 export class ShieldController {
   constructor(
@@ -27,6 +30,7 @@ export class ShieldController {
    */
   @Post('interactions')
   @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({ summary: 'Report an interaction with a flagged account' })
   async reportInteraction(
     @Body() dto: InteractionReportDto,
     @Req() req: any,
@@ -48,6 +52,7 @@ export class ShieldController {
    * Requires JWT auth and tier 2+.
    */
   @Get('account-scores')
+  @ApiOperation({ summary: 'Get enriched account scores since timestamp' })
   async getAccountScores(
     @Req() req: any,
   ): Promise<AccountScoresResponse> {
@@ -63,6 +68,7 @@ export class ShieldController {
    */
   @Post('audit')
   @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Submit batch of pseudonymized shield audit events' })
   async submitAuditEvents(
     @Body() dto: BatchShieldAuditDto,
     @Req() req: any,
