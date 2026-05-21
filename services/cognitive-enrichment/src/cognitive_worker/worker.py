@@ -146,25 +146,34 @@ class CognitiveWorker:
     # ------------------------------------------------------------------
 
     async def _on_message(self, message: aio_pika.IncomingMessage) -> None:
-        async with message.process(requeue=True):
+        try:
+            msg = AnalysisReadyMessage.model_validate_json(message.body)
+        except Exception:
+            log.warning("invalid_message", body=message.body[:200])
+            await message.ack()
+            return
+
+        if "cognitive" not in msg.analysis_stages:
+            await message.ack()
+            return
+
+        batch_to_process: list[AnalysisReadyMessage] | None = None
+        async with self._batch_lock:
+            self._batch.append(msg)
+            if len(self._batch) >= BATCH_SIZE:
+                batch_to_process = list(self._batch)
+                self._batch.clear()
+
+        if batch_to_process is not None:
             try:
-                msg = AnalysisReadyMessage.model_validate_json(message.body)
-            except Exception:
-                log.warning("invalid_message", body=message.body[:200])
-                return
-
-            if "cognitive" not in msg.analysis_stages:
-                return
-
-            batch_to_process: list[AnalysisReadyMessage] | None = None
-            async with self._batch_lock:
-                self._batch.append(msg)
-                if len(self._batch) >= BATCH_SIZE:
-                    batch_to_process = list(self._batch)
-                    self._batch.clear()
-
-            if batch_to_process is not None:
                 await self._process_batch(batch_to_process)
+                await message.ack()
+            except Exception:
+                log.exception("batch_processing_failed")
+                await message.nack(requeue=not message.redelivered)
+                return
+        else:
+            await message.ack()
 
     async def _batch_flush_loop(self) -> None:
         """Periodically flush the batch on timeout."""

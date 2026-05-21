@@ -104,9 +104,19 @@ class DetectionEngine:
         self.pool = pool
         self._shutdown = asyncio.Event()
         self._similarity_config: SimilarityConfig | None = None
+        self._alert_connection: aio_pika.abc.AbstractRobustConnection | None = None
         self._alert_channel: aio_pika.abc.AbstractChannel | None = None
         self._alert_exchange: aio_pika.abc.AbstractExchange | None = None
         self._recent_alerts: dict[str, float] = {}  # campaign_id -> timestamp
+        self._alert_throttle_window = 900  # seconds
+
+    def _cleanup_stale_alerts(self) -> None:
+        """Remove alert throttle entries older than the throttle window (15 min)."""
+        now = time.time()
+        stale = [k for k, ts in self._recent_alerts.items()
+                 if now - ts > self._alert_throttle_window]
+        for k in stale:
+            del self._recent_alerts[k]
 
     async def _get_similarity_config(self) -> SimilarityConfig:
         if self._similarity_config is None:
@@ -116,9 +126,15 @@ class DetectionEngine:
     async def _publish_alert(self, body: str) -> None:
         """Publish alert to alerts.trigger exchange."""
         try:
-            if not hasattr(self, '_alert_channel') or self._alert_channel is None or self._alert_channel.is_closed:
-                connection = await aio_pika.connect_robust(AMQP_URL)
-                self._alert_channel = await connection.channel()
+            if self._alert_channel is None or self._alert_channel.is_closed:
+                # Close leaked old connection if it exists
+                if self._alert_connection is not None and not self._alert_connection.is_closed:
+                    try:
+                        await self._alert_connection.close()
+                    except Exception:
+                        pass
+                self._alert_connection = await aio_pika.connect_robust(AMQP_URL)
+                self._alert_channel = await self._alert_connection.channel()
                 self._alert_exchange = await self._alert_channel.declare_exchange(
                     'alerts.trigger', aio_pika.ExchangeType.TOPIC, durable=True,
                 )
@@ -149,7 +165,10 @@ class DetectionEngine:
         temporal_flags = await detect_temporal_co_action(
             self.pool, observation_id,
         )
-        co_signal_flags = await detect_co_signals(self.pool)
+        co_signal_flags = await detect_co_signals(
+            self.pool,
+            platform_author_id=platform_author_id or None,
+        )
 
         # Burst detection requires baseline samples — fetch from TimescaleDB
         burst_flag = await self._check_burst(platform_author_id)
@@ -249,9 +268,10 @@ class DetectionEngine:
                     logger.info("Campaign %s promoted to detected (confidence %.3f)",
                                 campaign_id, result["confidence_score"])
 
-                    # Publish campaign alert
+                    # Publish campaign alert (with throttle cleanup)
+                    self._cleanup_stale_alerts()
                     now = time.time()
-                    if campaign_id in self._recent_alerts and now - self._recent_alerts[campaign_id] < 900:
+                    if campaign_id in self._recent_alerts and now - self._recent_alerts[campaign_id] < self._alert_throttle_window:
                         logger.debug("Skipping alert for %s (throttled)", campaign_id)
                     else:
                         self._recent_alerts[campaign_id] = now
@@ -387,9 +407,10 @@ class DetectionEngine:
                         logger.info("Campaign %s promoted to detected via Layer 2 (score %.3f)",
                                     campaign_id, result["confidence_score"])
 
-                        # Publish campaign alert
+                        # Publish campaign alert (with throttle cleanup)
+                        self._cleanup_stale_alerts()
                         now = time.time()
-                        if campaign_id in self._recent_alerts and now - self._recent_alerts[campaign_id] < 900:
+                        if campaign_id in self._recent_alerts and now - self._recent_alerts[campaign_id] < self._alert_throttle_window:
                             logger.debug("Skipping alert for %s (throttled)", campaign_id)
                         else:
                             self._recent_alerts[campaign_id] = now
@@ -471,6 +492,8 @@ async def main() -> None:
     # Graceful shutdown
     logger.info("Shutting down")
     layer2_task.cancel()
+    if engine._alert_connection is not None and not engine._alert_connection.is_closed:
+        await engine._alert_connection.close()
     await connection.close()
     await pool.close()
     logger.info("Shutdown complete")
