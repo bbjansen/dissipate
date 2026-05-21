@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, smallint, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, smallint, integer, index, uniqueIndex } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum } from './enums.schema';
 
@@ -8,9 +8,9 @@ export const userGraph = pgTable('user_graph', {
   platform:          platformTypeEnum('platform').notNull(),
   target_author_id:  text('target_author_id').notNull(),
   target_screen_name: text('target_screen_name'),
-  target_followers:  text('target_followers'),
-  target_following:  text('target_following'),
-  target_created_at: text('target_created_at'),
+  target_followers:  integer('target_followers'),
+  target_following:  integer('target_following'),
+  target_created_at: timestamp('target_created_at', { withTimezone: true }),
   relationship:      text('relationship').notNull(),
   discovered_at:     timestamp('discovered_at', { withTimezone: true }).notNull().default(sql`now()`),
   hop_depth:         smallint('hop_depth').notNull().default(0),

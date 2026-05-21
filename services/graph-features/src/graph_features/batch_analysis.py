@@ -231,14 +231,8 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
             "clique_count": len(cliques),
             "largest_clique_size": len(cliques[0]) if cliques else 0,
         }
+        # Table created at startup via ensure_graph_tables()
         try:
-            await conn.execute("""
-                CREATE TABLE IF NOT EXISTS graph_snapshots (
-                    id SERIAL PRIMARY KEY,
-                    snapshot_data JSONB NOT NULL,
-                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-                )
-            """)
             await conn.execute(
                 "INSERT INTO graph_snapshots (snapshot_data) VALUES ($1)",
                 json.dumps(snapshot),
@@ -256,9 +250,23 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
     return results
 
 
+async def ensure_graph_tables(pool: asyncpg.Pool) -> None:
+    """Ensure graph_snapshots table exists. Called once on startup, not in the hot path."""
+    async with pool.acquire() as conn:
+        await conn.execute("""
+            CREATE TABLE IF NOT EXISTS graph_snapshots (
+                id SERIAL PRIMARY KEY,
+                snapshot_data JSONB NOT NULL,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+        """)
+    log.info("graph_tables_ensured")
+
+
 async def ensure_graph_metric_columns(pool: asyncpg.Pool) -> None:
     """Ensure all graph metric columns exist on accounts table."""
     await ensure_sql_metric_columns(pool)
+    await ensure_graph_tables(pool)
     columns = [
         ("pagerank", "double precision DEFAULT 0"),
         ("eigenvector_centrality", "double precision DEFAULT 0"),

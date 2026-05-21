@@ -8,7 +8,7 @@ import {
 } from './enums.schema';
 
 export const observations = pgTable('observations', {
-  observation_id:     uuid('observation_id').defaultRandom().notNull(),
+  observation_id:     uuid('observation_id').defaultRandom().primaryKey(),
   observed_at:        timestamp('observed_at', { withTimezone: true }).notNull(),
   created_at:         timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
   updated_at:         timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
@@ -55,6 +55,7 @@ export const observations = pgTable('observations', {
   deletion_reason:    text('deletion_reason'),
   platform_data:      text('platform_data'),
 }, (table) => ({
+  platformPostUniq:   uniqueIndex('idx_obs_platform_post').on(table.platform, table.platform_post_id),
   platformAuthorIdx:  index('idx_obs_platform_author').on(table.platform, table.platform_author_id, table.observed_at),
   typeTimeIdx:        index('idx_obs_type_time').on(table.obs_type, table.observed_at),
   authorTimeIdx:      index('idx_obs_author_time').on(table.platform_author_id, table.observed_at),
