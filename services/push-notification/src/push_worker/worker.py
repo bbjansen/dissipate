@@ -143,7 +143,7 @@ async def main() -> None:
 
     # Start health check server
     from shared.health import start_health_server
-    health_server, _health_task = start_health_server(
+    health_server, health_task = start_health_server(
         "push_notification",
         amqp_check=lambda: connection is not None and not connection.is_closed,
         db_check=lambda: pool is not None and pool.get_size() > 0,
@@ -158,7 +158,11 @@ async def main() -> None:
     await shutdown_event.wait()
 
     log.info("push_worker_shutting_down")
+    if health_task and not health_task.done():
+        health_task.cancel()
     await health_server.stop()
+    if channel and not channel.is_closed:
+        await channel.close()
     await connection.close()
     await pool.close()
     log.info("push_worker_shutdown_complete")

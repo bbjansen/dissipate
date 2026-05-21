@@ -68,8 +68,19 @@ class MLEnsembleWorker(BaseWorker):
         self._xgb = load_xgb_model()
         log.info("models_loaded")
 
-        # Call parent start — connects, consumes, and waits for shutdown
+        # Call parent start — connects, consumes, and waits for shutdown.
+        # The alerts exchange is declared eagerly in _post_connect.
         await super().start()
+
+    async def _post_connect(self) -> None:
+        """Declare the alerts exchange once after the channel is ready."""
+        if self._channel and not self._channel.is_closed:
+            self._alerts_exchange = await self._channel.declare_exchange(
+                "alerts.trigger",
+                aio_pika.ExchangeType.TOPIC,
+                durable=True,
+            )
+            log.info("alerts_exchange_declared")
 
     # ── core processing (called by BaseWorker._on_message) ───────────────
 
@@ -282,15 +293,6 @@ class MLEnsembleWorker(BaseWorker):
             },
             trace_id=trace_id,
         )
-
-        if self._alerts_exchange is None:
-            # Lazily declare on the channel that BaseWorker set up
-            if self._channel and not self._channel.is_closed:
-                self._alerts_exchange = await self._channel.declare_exchange(
-                    "alerts.trigger",
-                    aio_pika.ExchangeType.TOPIC,
-                    durable=True,
-                )
 
         if self._alerts_exchange:
             routing_key = f"alert.score.{severity}"

@@ -235,6 +235,10 @@ class RadarWorker:
 
         if self._redis:
             await self._redis.aclose()
+        if self._publish_channel and not self._publish_channel.is_closed:
+            await self._publish_channel.close()
+        if self._channel and not self._channel.is_closed:
+            await self._channel.close()
         if self._connection and not self._connection.is_closed:
             await self._connection.close()
         if self._pool:

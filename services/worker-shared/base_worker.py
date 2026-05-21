@@ -68,6 +68,7 @@ class BaseWorker(ABC):
         self._complete_exchange: Optional[aio_pika.abc.AbstractExchange] = None
         self._shutdown_event = asyncio.Event()
         self._health_server: Optional[HealthServer] = None
+        self._health_task: Optional[asyncio.Task] = None
 
     def _check_amqp(self) -> bool:
         return self._connection is not None and not self._connection.is_closed
@@ -98,11 +99,14 @@ class BaseWorker(ABC):
         await queue.consume(self._on_message)
 
         # Start health check server
-        self._health_server, _health_task = start_health_server(
+        self._health_server, self._health_task = start_health_server(
             self.worker_name,
             amqp_check=self._check_amqp,
             db_check=self._check_db,
         )
+
+        # Hook for subclasses to declare exchanges after the channel is ready
+        await self._post_connect()
 
         log.info("worker.ready", queue=self.queue_name)
 
@@ -110,6 +114,8 @@ class BaseWorker(ABC):
         await self._shutdown_event.wait()
 
         log.info("worker.stopping")
+        if self._health_task and not self._health_task.done():
+            self._health_task.cancel()
         if self._health_server:
             await self._health_server.stop()
         if self._channel and not self._channel.is_closed:
@@ -119,6 +125,13 @@ class BaseWorker(ABC):
         if self._pool:
             await self._pool.close()
         log.info("worker.stopped")
+
+    async def _post_connect(self) -> None:
+        """Hook for subclasses to perform setup after the channel is ready.
+
+        Override this to eagerly declare exchanges or perform other
+        initialization that requires the AMQP channel.
+        """
 
     # ── message handling ──────────────────────────────────────────────────
     async def _on_message(self, message: aio_pika.IncomingMessage) -> None:
