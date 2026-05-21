@@ -88,10 +88,24 @@ export class ScanDispatcher {
     // Set rate limit
     await this.redis.set(rateLimitKey, '1', 'EX', RATE_LIMIT_SECONDS);
 
-    // Execute scan directly using the user's X OAuth tokens
-    // Fire-and-forget: the scan runs in the background and updates state via updateScanState()
-    this.graphScanner.scanUser(userId).catch((err) => {
-      console.error(`[scan-dispatcher] Scan failed for user ${userId}: ${err}`);
+    // Try X API first, fallback to Playwright collector via q.graph.sync
+    this.graphScanner.scanUser(userId).catch(async (err) => {
+      console.warn(`[scan-dispatcher] X API scan failed for ${handle}: ${err.message ?? err}`);
+      console.log(`[scan-dispatcher] Falling back to Playwright collector for ${handle}`);
+      try {
+        const priority = this.priorityForTier(tier, isTokenPurchase);
+        await this.rabbitmq.publishToExchange('', 'q.graph.sync', {
+          user_id: userId,
+          platform: 'x_twitter',
+          handle,
+          tier,
+          priority,
+        });
+        console.log(`[scan-dispatcher] Published to q.graph.sync for ${handle}`);
+      } catch (fallbackErr) {
+        console.error(`[scan-dispatcher] Playwright fallback also failed for ${handle}: ${fallbackErr}`);
+        await this.updateScanState(userId, 'failed');
+      }
     });
 
     console.log(
