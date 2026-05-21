@@ -297,6 +297,21 @@ window.addEventListener('message', (event: MessageEvent) => {
   }
 });
 
+// ── Radar periodic collection trigger ────────────────────────────────────────
+// The service worker sends RADAR_TRIGGER_COLLECT every 30 minutes via
+// chrome.tabs.sendMessage. This triggers the MAIN world interceptor to
+// re-scrape the visible timeline and forward observations through the
+// normal OBSERVATION_BATCH pipeline.
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type === 'RADAR_TRIGGER_COLLECT') {
+    window.postMessage({ type: 'DISSIPATE_RADAR_COLLECT' }, '*');
+    console.debug('[bootstrap] Radar collection triggered');
+    sendResponse({ handled: true });
+  }
+  return false;
+});
+
 // ── Shield overlay + interaction reporter ──────────────────────────────────
 // Separate from observation collection — these modules provide active protection
 // by highlighting flagged accounts and tracking user interactions.

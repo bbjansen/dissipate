@@ -8,6 +8,12 @@ const SYNC_ALARM_NAME = 'dissipate_shield_score_sync';
 const SYNC_INTERVAL_MINUTES = 5;
 const LAST_SCORE_SYNC_KEY = 'dissipate_shield_last_score_sync';
 
+/** Maximum number of pages to fetch before breaking out of the pagination loop. */
+const MAX_PAGES = 50;
+
+/** Guards against concurrent sync calls. */
+let syncInProgress = false;
+
 interface AccountScoreItem {
   author_id_hash: string;
   automation_score: number | null;
@@ -33,6 +39,20 @@ async function syncScoresFromApi(): Promise<void> {
     return;
   }
 
+  if (syncInProgress) {
+    console.log(LOG_PREFIX, 'Sync already in progress -- skipping');
+    return;
+  }
+
+  syncInProgress = true;
+  try {
+    await doSyncScoresFromApi();
+  } finally {
+    syncInProgress = false;
+  }
+}
+
+async function doSyncScoresFromApi(): Promise<void> {
   const configManager = new ConfigManager();
   const jwtToken = await configManager.getJwtToken();
   if (!jwtToken) {
@@ -50,15 +70,21 @@ async function syncScoresFromApi(): Promise<void> {
 
   // Read last sync timestamp
   const syncData = await new Promise<Record<string, unknown>>((resolve) => {
-    chrome.storage.local.get({ [LAST_SCORE_SYNC_KEY]: null }, resolve);
+    chrome.storage.local.get({ [LAST_SCORE_SYNC_KEY]: null }, (result) => {
+      if (chrome.runtime.lastError) {
+        console.error(LOG_PREFIX, 'Failed to read last sync timestamp:', chrome.runtime.lastError.message);
+      }
+      resolve(result);
+    });
   });
   const since = (syncData[LAST_SCORE_SYNC_KEY] as string) ?? new Date(0).toISOString();
 
   let cursor: string | null = null;
   let totalUpserted = 0;
+  let pagesFetched = 0;
 
   try {
-    const store = await storeRef();
+    const store = await storeRef!();
 
     // Paginate through all results
     do {
@@ -108,11 +134,22 @@ async function syncScoresFromApi(): Promise<void> {
       }
 
       cursor = data.cursor;
+      pagesFetched++;
+
+      if (pagesFetched >= MAX_PAGES) {
+        console.warn(LOG_PREFIX, 'Reached max pages limit (', MAX_PAGES, ') -- stopping pagination');
+        break;
+      }
     } while (cursor !== null);
 
     // Update last sync timestamp
     await new Promise<void>((resolve) => {
-      chrome.storage.local.set({ [LAST_SCORE_SYNC_KEY]: new Date().toISOString() }, resolve);
+      chrome.storage.local.set({ [LAST_SCORE_SYNC_KEY]: new Date().toISOString() }, () => {
+        if (chrome.runtime.lastError) {
+          console.error(LOG_PREFIX, 'Failed to save last sync timestamp:', chrome.runtime.lastError.message);
+        }
+        resolve();
+      });
     });
 
     if (totalUpserted > 0) {
