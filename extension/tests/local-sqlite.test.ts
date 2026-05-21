@@ -50,6 +50,7 @@ describe('pipeline.worker.ts message handler', () => {
       obs_count: 0,
       followers: null,
       following: null,
+      location: null,
     };
     await accRepo.upsert(account);
 
@@ -77,6 +78,7 @@ describe('pipeline.worker.ts message handler', () => {
       obs_count: 0,
       followers: null,
       following: null,
+      location: null,
     };
     await accRepo.upsert(account);
 
@@ -93,7 +95,12 @@ describe('pipeline.worker.ts message handler', () => {
       likes: 0, reposts: 0, replies: 0, quotes: 0, views: 0, bookmarks: 0,
       has_url: false, has_media: false, media_count: 0,
       hashtags: [], urls_hashed: [],
-      cascade_depth: 0, bot_score: null, session_id: 'worker-test',
+      cascade_depth: 0,
+      reply_to_id_hash: null, repost_of_id_hash: null,
+      conversation_id: null, source_app: null, possibly_sensitive: null,
+      media_keys: [], media_urls: [], account_creation_date: null,
+      followers: null, following: null, location: null,
+      bot_score: null, session_id: 'worker-test',
     };
 
     const observations = [obs];

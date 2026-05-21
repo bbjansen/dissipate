@@ -16,6 +16,7 @@ const FAKE_ACCOUNT: StoredAccount = {
   obs_count: 0,
   followers: null,
   following: null,
+  location: null,
 };
 
 const FAKE_OBS: StoredObservation = {
@@ -40,6 +41,17 @@ const FAKE_OBS: StoredObservation = {
   hashtags: [],
   urls_hashed: [],
   cascade_depth: 0,
+  reply_to_id_hash: null,
+  repost_of_id_hash: null,
+  conversation_id: null,
+  source_app: null,
+  possibly_sensitive: null,
+  media_keys: [],
+  media_urls: [],
+  account_creation_date: null,
+  followers: null,
+  following: null,
+  location: null,
   bot_score: null,
   session_id: 'test-session-001',
 };

@@ -16,7 +16,7 @@ function account(idHash: string): StoredAccount {
   return {
     author_id_hash: idHash, platform: 'x_twitter',
     first_seen_at: minus60, last_seen_at: now.toISOString(),
-    obs_count: 1, followers: null, following: null,
+    obs_count: 1, followers: null, following: null, location: null,
   };
 }
 
@@ -27,7 +27,12 @@ function obs(postHash: string, authorHash: string, observedAt: string, textHash 
     text_length: 50, text_excerpt: null, language: null,
     likes: 0, reposts: 0, replies: 0, quotes: 0, views: 0, bookmarks: 0,
     has_url: false, has_media: false, media_count: 0, hashtags: [], urls_hashed: [],
-    cascade_depth: 0, bot_score: null, session_id: 'test-session',
+    cascade_depth: 0,
+    reply_to_id_hash: null, repost_of_id_hash: null,
+    conversation_id: null, source_app: null, possibly_sensitive: null,
+    media_keys: [], media_urls: [], account_creation_date: null,
+    followers: null, following: null, location: null,
+    bot_score: null, session_id: 'test-session',
   };
 }
 
