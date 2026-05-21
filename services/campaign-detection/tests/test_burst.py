@@ -29,3 +29,32 @@ def test_burst_with_zero_std_uses_absolute_threshold():
     baseline_samples = [5] * 24
     flag = detect_burst(current_count=6, baseline_samples=baseline_samples)
     assert flag is not None
+
+
+# ── p-value tests ─────────────────────────────────────────────────────────
+
+def test_burst_flag_includes_pvalue():
+    """A burst flag must include a p_value derived from the z-score."""
+    baseline_samples = [3, 7, 3, 7] * 6  # mean=5, std=2
+    flag = detect_burst(current_count=12, baseline_samples=baseline_samples)
+    assert flag is not None
+    assert "p_value" in flag
+    assert 0.0 <= flag["p_value"] <= 1.0
+
+
+def test_burst_pvalue_decreases_with_larger_z():
+    """Stronger bursts (higher z-scores) should yield smaller p-values."""
+    baseline_samples = [3, 7, 3, 7] * 6  # mean=5, std=2
+    flag_moderate = detect_burst(current_count=12, baseline_samples=baseline_samples)
+    flag_extreme = detect_burst(current_count=20, baseline_samples=baseline_samples)
+    assert flag_moderate is not None and flag_extreme is not None
+    assert flag_extreme["p_value"] < flag_moderate["p_value"]
+
+
+def test_burst_pvalue_is_small_for_extreme_burst():
+    """A 7.5-sigma burst should have a very small p-value (< 1e-6)."""
+    baseline_samples = [3, 7, 3, 7] * 6  # mean=5, std=2
+    # current_count=20 -> z = (20-5)/2 = 7.5
+    flag = detect_burst(current_count=20, baseline_samples=baseline_samples)
+    assert flag is not None
+    assert flag["p_value"] < 1e-6

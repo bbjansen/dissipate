@@ -44,7 +44,7 @@ def test_ccm_boost_applied_before_clamp():
 def test_ccm_penalty_can_suppress_detection():
     # Scores that would just cross threshold without CCM penalty
     # 0.30*0.6 + 0.25*0.5 + 0.25*0.5 + 0.20*0.5 = 0.18+0.125+0.125+0.10 = 0.53
-    # - 0.10 (CCM penalty) = 0.43 → below 0.5
+    # - 0.10 (CCM penalty) = 0.43 -> below 0.5
     result = compute_confidence(
         structural=0.6, temporal=0.5, content=0.5, behavioral=0.5,
         ccm_delta=-0.10,
@@ -60,7 +60,7 @@ def test_exact_weight_formula():
     assert result["confidence_score"] == pytest.approx(expected, abs=1e-6)
 
 
-# ── Solo threshold tests ──────────────────────────────────────────────────
+# ---- Solo threshold tests ------------------------------------------------
 
 def test_structural_solo_trigger_promotes():
     """Layer 2 high structural score alone should trigger detection."""
@@ -137,7 +137,7 @@ def test_solo_trigger_boosted_score_equals_threshold():
 
 
 def test_behavioral_alone_does_not_solo_trigger():
-    """Behavioral has no solo threshold — it requires corroborating evidence."""
+    """Behavioral has no solo threshold -- it requires corroborating evidence."""
     result = compute_confidence(
         structural=0.0, temporal=0.0, content=0.0, behavioral=1.0,
         ccm_delta=0.0,
