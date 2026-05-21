@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, decimal, index } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, decimal, real, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum, edgeTypeEnum } from './enums.schema';
 
@@ -11,6 +11,7 @@ export const edges = pgTable('edges', {
   weight:                     decimal('weight', { precision: 8, scale: 6 }).notNull(),
   window_start:               timestamp('window_start', { withTimezone: true }).notNull(),
   window_end:                 timestamp('window_end', { withTimezone: true }).notNull(),
+  ccm_score:                  real('ccm_score'),
   campaign_id:                uuid('campaign_id'),
   created_at:                 timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
 }, (table) => ({
