@@ -1,6 +1,6 @@
 /// <reference types="chrome"/>
 
-import type { ExtensionStats } from '../background/service-worker';
+import type { DebugStats, ExtensionStats } from '../background/service-worker';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -194,6 +194,74 @@ async function loadDashboard(): Promise<void> {
   }
 }
 
+// ── Debug panel ────────────────────────────────────────────────────────────
+
+async function fetchDebugStats(): Promise<DebugStats | null> {
+  try {
+    const response = await sendMessage<{ handled: boolean; data?: ExtensionStats }>('GET_STATS');
+    if (!response.handled || !response.data) return null;
+    return response.data.debugStats;
+  } catch {
+    return null;
+  }
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1_048_576) return `${(bytes / 1_048_576).toFixed(1)} MB`;
+  if (bytes >= 1_024) return `${(bytes / 1_024).toFixed(1)} KB`;
+  return `${bytes} B`;
+}
+
+function renderDebugPanel(stats: DebugStats | null): void {
+  const panel = $('debug-panel');
+  const rowsEl = $('debug-rows');
+
+  if (!stats) {
+    panel.classList.remove('visible');
+    rowsEl.textContent = '';
+    return;
+  }
+
+  panel.classList.add('visible');
+  rowsEl.textContent = '';
+
+  const rows: Array<{ key: string; value: string; cls?: string }> = [
+    { key: 'HMAC Key', value: stats.hmacKeyPresent ? 'Present' : 'Missing', cls: stats.hmacKeyPresent ? 'ok' : 'err' },
+    { key: 'Unique Authors', value: formatNumber(stats.uniqueAuthors) },
+    ...(stats.duplicateObservations > 0
+      ? [{ key: 'Duplicate Obs', value: formatNumber(stats.duplicateObservations), cls: 'warn' }]
+      : [{ key: 'Duplicate Obs', value: formatNumber(stats.duplicateObservations) }]),
+    { key: 'DB Rows', value: formatNumber(stats.dbSizeRows) },
+    { key: 'Storage', value: formatBytes(stats.storageBytes) },
+    { key: 'API URL', value: stats.apiBaseUrl },
+    { key: 'Collector Hash', value: stats.collectorHashFull ? 'Set' : 'Not set', cls: stats.collectorHashFull ? 'ok' : 'warn' },
+  ];
+
+  for (const row of rows) {
+    const div = document.createElement('div');
+    div.className = 'debug-row';
+
+    const keySpan = document.createElement('span');
+    keySpan.className = 'debug-key';
+    keySpan.textContent = row.key;
+
+    const valSpan = document.createElement('span');
+    valSpan.className = `debug-val${row.cls ? ` ${row.cls}` : ''}`;
+    valSpan.textContent = row.value;
+
+    div.appendChild(keySpan);
+    div.appendChild(valSpan);
+    rowsEl.appendChild(div);
+  }
+
+  if (stats.lastUploadError) {
+    const errDiv = document.createElement('div');
+    errDiv.className = 'debug-error';
+    errDiv.textContent = stats.lastUploadError;
+    rowsEl.appendChild(errDiv);
+  }
+}
+
 // ── Settings ────────────────────────────────────────────────────────────────
 
 function selectTierCard(tier: number): void {
@@ -223,6 +291,10 @@ async function loadSettings(): Promise<void> {
     } else {
       hashDisplay.textContent = 'Not configured';
     }
+
+    // Debug toggle state
+    ($('debug-toggle') as HTMLInputElement).checked = stats.debug;
+    renderDebugPanel(stats.debugStats);
   } catch (err) {
     console.error('[Dissipate Popup] Failed to load settings:', err);
   }
@@ -242,8 +314,13 @@ function initSettings(): void {
       const tier = parseInt(card.dataset['tier'] ?? '1', 10) as 1 | 2 | 3;
       selectTierCard(tier);
       updateTierPill(tier);
-      await sendMessage('SET_TIER', tier);
-      showToast('Tier updated');
+      try {
+        await sendMessage('SET_TIER', tier);
+        showToast('Tier updated');
+      } catch (err) {
+        console.error('[Dissipate Popup] Failed to set tier:', err);
+        showToast('Failed to update tier');
+      }
     });
   });
 
@@ -261,8 +338,26 @@ function initSettings(): void {
       showToast('Invalid URL');
       return;
     }
-    await sendMessage('SET_API_BASE_URL', url);
-    showToast('Saved');
+    try {
+      await sendMessage('SET_API_BASE_URL', url);
+      showToast('Saved');
+    } catch (err) {
+      console.error('[Dissipate Popup] Failed to save API URL:', err);
+      showToast('Failed to save');
+    }
+  });
+
+  // Debug toggle
+  $('debug-toggle').addEventListener('change', async () => {
+    const enabled = ($('debug-toggle') as HTMLInputElement).checked;
+    try {
+      await sendMessage('SET_DEBUG', enabled);
+      renderDebugPanel(enabled ? await fetchDebugStats() : null);
+      showToast(enabled ? 'Debug on' : 'Debug off');
+    } catch (err) {
+      console.error('[Dissipate Popup] Failed to toggle debug:', err);
+      showToast('Failed to toggle debug');
+    }
   });
 
   // Clear data
