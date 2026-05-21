@@ -140,7 +140,7 @@ chrome.storage.onChanged.addListener((changes) => {
       evaluateRules(fields).then((action) => {
         if (action === 'hide') hideTweetByPostId(postId);
         else if (action === 'flag') flagTweetByPostId(postId);
-      });
+      }).catch(console.debug);
     }
   }
 });
@@ -235,13 +235,17 @@ async function applyFilters(batch: RawObservation[]): Promise<void> {
 
   if (pending.length === 0) return;
 
-  // Apply DOM changes with retry delays (tweet DOM may not be rendered yet)
+  // Apply DOM changes with retry delays (tweet DOM may not be rendered yet).
+  // Track which postIds have already been applied to avoid redundant DOM mutations.
+  const applied = new Set<string>();
   const delays = [100, 400, 1200];
   for (const delay of delays) {
     setTimeout(() => {
       for (const { postId, action } of pending) {
-        if (action === 'hide') hideTweetByPostId(postId);
-        else flagTweetByPostId(postId);
+        if (applied.has(postId)) continue;
+        const ok =
+          action === 'hide' ? hideTweetByPostId(postId) : flagTweetByPostId(postId);
+        if (ok) applied.add(postId);
       }
     }, delay);
   }
@@ -255,7 +259,7 @@ async function applyFilters(batch: RawObservation[]): Promise<void> {
       action: p.action,
       matched_value: p.matchedValue,
     })),
-  });
+  }).catch(console.debug);
 }
 
 // ── Isolated-world message bridge ─────────────────────────────────────────
@@ -275,7 +279,7 @@ window.addEventListener('message', (event: MessageEvent) => {
   updateStatus('sending', `+${batch.length}`);
 
   // Apply filter rules to the DOM (hide/flag matching tweets)
-  applyFilters(batch);
+  applyFilters(batch).catch(console.debug);
 
   try {
     chrome.runtime.sendMessage(

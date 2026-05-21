@@ -46,24 +46,31 @@ function findTweetArticle(postId: string): HTMLElement | null {
 /**
  * Hide a tweet article by post ID. Sets display:none and marks it
  * so we don't re-process it.
+ *
+ * @returns `true` if the article was found (and hidden or already hidden),
+ *          `false` if the DOM element was not found yet.
  */
-export function hideTweetByPostId(postId: string): void {
+export function hideTweetByPostId(postId: string): boolean {
   const article = findTweetArticle(postId);
-  if (!article) return;
-  if (article.getAttribute(FILTERED_ATTR) === 'hide') return;
+  if (!article) return false;
+  if (article.getAttribute(FILTERED_ATTR) === 'hide') return true;
 
   article.style.display = 'none';
   article.setAttribute(FILTERED_ATTR, 'hide');
+  return true;
 }
 
 /**
  * Flag a tweet article with a visual warning indicator.
  * Adds a red left-border and a small overlay badge.
+ *
+ * @returns `true` if the article was found (and flagged or already flagged),
+ *          `false` if the DOM element was not found yet.
  */
-export function flagTweetByPostId(postId: string): void {
+export function flagTweetByPostId(postId: string): boolean {
   const article = findTweetArticle(postId);
-  if (!article) return;
-  if (article.getAttribute(FILTERED_ATTR)) return;
+  if (!article) return false;
+  if (article.getAttribute(FILTERED_ATTR)) return true;
 
   article.style.borderLeft = '3px solid #ef4444';
   article.style.position = 'relative';
@@ -89,6 +96,7 @@ export function flagTweetByPostId(postId: string): void {
   });
   badge.textContent = '⚠ Flagged';
   article.appendChild(badge);
+  return true;
 }
 
 /**
