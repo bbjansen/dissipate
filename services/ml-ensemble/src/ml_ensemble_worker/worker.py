@@ -119,10 +119,21 @@ class MLEnsembleWorker(BaseWorker):
         # Average of both classifiers — take the positive-class probability
         automation_score = float((mlp_proba[1] + xgb_proba[1]) / 2.0)
 
-        # Coordination score: weighted by edge density signals in the features
-        # reply_edge_count is feature [5], repost_edge_count is [6], co_timing_edge_count is [7]
-        # Numerator = coordination-relevant edges (repost + co_timing);
-        # Denominator = total edges (reply + repost + co_timing).
+        # Coordination score: weighted blend of automation and edge density.
+        #
+        # edge_signal measures the fraction of coordination-relevant edges
+        # (reposts + co-timing) out of total interaction edges (replies +
+        # reposts + co-timing). Reply edges represent organic interaction and
+        # are excluded from the numerator.  A high edge_signal means the
+        # account's graph neighborhood is dominated by amplification and
+        # synchronized activity rather than genuine conversation.
+        #
+        # Feature indices (from features.py):
+        #   [5] reply_edge_count      — organic, excluded from numerator
+        #   [6] repost_edge_count     — amplification signal
+        #   [7] co_timing_edge_count  — synchronization signal
+        #
+        # Final score = 60% automation model + 40% edge density signal.
         edge_signal = min(
             (features[6] + features[7]) / max(features[5] + features[6] + features[7], 1.0),
             1.0,

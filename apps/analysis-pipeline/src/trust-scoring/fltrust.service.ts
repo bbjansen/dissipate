@@ -21,17 +21,21 @@ export interface TrustComponents {
   consistency_score: number;
   freshness_score: number;
   unique_observation_ratio: number;
+  cross_validation_bonus: number;
   days_since_last_contribution: number;
 }
 
-/** Weights from spec §4.5 — W5 (cross_validation_bonus) removed and
- *  redistributed proportionally across W1-W4. */
-const W1 = 0.39;
-const W2 = 0.28;
-const W3 = 0.17;
-const W4 = 0.16;
+/** Weights from spec §4.5 / ADR-008. */
+const W1 = 0.30; // acceptance_rate
+const W2 = 0.22; // consistency_score
+const W3 = 0.15; // freshness_score
+const W4 = 0.13; // unique_observation_ratio
+const W5 = 0.20; // cross_validation_bonus
 const DECAY = 0.01;
 const ALPHA = 0.1; // EMA smoothing factor
+
+/** Freshness decay constant: 50% decay after ~7 days (ln(2)/7 ≈ 0.099). */
+export const FRESHNESS_LAMBDA = 0.1;
 
 @Injectable()
 export class FLTrustService {
@@ -75,7 +79,7 @@ export class FLTrustService {
 
   /**
    * Weighted trust score formula, clamped to [0.0, 1.0].
-   * See spec §4.5.
+   * See spec §4.5 / ADR-008.
    */
   computeTrustScore(components: TrustComponents): number {
     const raw =
@@ -83,9 +87,45 @@ export class FLTrustService {
       + W2 * components.consistency_score
       + W3 * components.freshness_score
       + W4 * components.unique_observation_ratio
+      + W5 * components.cross_validation_bonus
       - DECAY * components.days_since_last_contribution;
 
     return Math.min(1.0, Math.max(0.0, raw));
+  }
+
+  /**
+   * Computes freshness score using exponential decay.
+   * Returns exp(-lambda * daysSinceLastContribution).
+   * When a new observation arrives (daysSince = 0), freshness is 1.0.
+   */
+  computeFreshness(daysSinceLastContribution: number): number {
+    return Math.exp(-FRESHNESS_LAMBDA * Math.max(0, daysSinceLastContribution));
+  }
+
+  /**
+   * Cross-validation bonus: how well this collector's observations agree
+   * with other collectors who observed the same accounts.
+   *
+   * Uses a deviation-based proxy: compares the collector's average automation
+   * score assignments against the global mean for overlapping accounts.
+   * Low deviation yields a high bonus (close to 1.0).
+   *
+   * @param collectorAvgScore - collector's average score for overlapping accounts
+   * @param globalAvgScore    - global average score for the same accounts
+   * @param overlapCount      - number of overlapping observations
+   * @returns bonus in [0.0, 1.0]; 0.5 when there is no overlap data
+   */
+  computeCrossValidationBonus(
+    collectorAvgScore: number,
+    globalAvgScore: number,
+    overlapCount: number,
+  ): number {
+    // Not enough overlap to meaningfully compare — return neutral
+    if (overlapCount < 2) return 0.5;
+
+    const deviation = Math.abs(collectorAvgScore - globalAvgScore);
+    // deviation 0 → bonus 1.0, deviation 1 → bonus 0.0
+    return Math.max(0.0, Math.min(1.0, 1.0 - deviation));
   }
 
   /**

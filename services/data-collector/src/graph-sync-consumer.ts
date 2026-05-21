@@ -14,6 +14,7 @@ import {
 } from './pipeline/graph-uploader.js';
 import { hmacHex } from './pipeline/pseudonymizer.js';
 import type { ProfileConfig, TimingConfig } from './config/config.js';
+import { logger } from './logger.js';
 
 const QUEUE_NAME = 'q.graph.sync';
 

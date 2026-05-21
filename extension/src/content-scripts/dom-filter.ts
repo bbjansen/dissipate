@@ -16,7 +16,7 @@ const FLAG_OVERLAY_CLASS = '__dissipate_flag_overlay';
  * X/Twitter renders tweet permalinks as `<a href="/{handle}/status/{postId}">`.
  * We find the link, then walk up to the containing article.
  */
-function findTweetArticle(postId: string): HTMLElement | null {
+export function findTweetArticle(postId: string): HTMLElement | null {
   // Sanitize postId to prevent CSS selector injection — only digits are valid
   const safeId = postId.replace(/[^0-9]/g, '');
   if (!safeId || safeId !== postId) return null;

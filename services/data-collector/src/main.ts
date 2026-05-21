@@ -5,6 +5,7 @@ import { loadConfig } from './config/config.js';
 import { Collector } from './collector.js';
 import { GraphSyncConsumer } from './graph-sync-consumer.js';
 import { generateHmacKey, importHmacKey } from './pipeline/pseudonymizer.js';
+import { logger } from './logger.js';
 
 const program = new Command();
 

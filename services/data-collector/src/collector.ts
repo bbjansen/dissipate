@@ -13,6 +13,7 @@ import type { Strategy } from './strategies/strategy.js';
 import type { CollectorConfig, ProfileConfig } from './config/config.js';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { logger } from './logger.js';
 
 export class Deduplicator {
   private readonly seen = new Set<string>();

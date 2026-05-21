@@ -11,18 +11,28 @@ import { TRUST_SCORING_REPO } from './trust-scoring-repo.token';
 export interface CollectorState extends TrustComponents {
   consecutive_anomalies: number;
   days_below_threshold: number;
+  last_active_at: Date | null;
+}
+
+export interface CrossValidationData {
+  collectorAvgScore: number;
+  globalAvgScore: number;
+  overlapCount: number;
 }
 
 export interface TrustScoringRepository {
   getCollector(collectorId: string): Promise<CollectorState>;
   getCentroid(narrativeCluster: string | null): Promise<FeatureVector>;
   getHistory(collectorId: string): Promise<number[]>;
+  getCrossValidationData(collectorId: string): Promise<CrossValidationData>;
   updateCollector(update: {
     collector_id: string;
     trust_score: number;
     trust_signal: number;
     acceptance_rate: number;
     consistency_score: number;
+    freshness_score: number;
+    cross_validation_bonus: number;
     consecutive_anomalies: number;
   }): Promise<void>;
   quarantineCollector(collectorId: string, reason: string): Promise<void>;

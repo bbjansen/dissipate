@@ -208,6 +208,15 @@ class RadarWorker:
 
         self._init_components()
 
+        # Start health check server
+        from shared.health import start_health_server
+        self._health_server, _health_task = start_health_server(
+            "radar",
+            amqp_check=lambda: self._connection is not None and not self._connection.is_closed,
+            db_check=lambda: self._pool is not None and self._pool.get_size() > 0,
+            extra_checks={"redis": lambda: self._redis is not None},
+        )
+
         log.info("radar_worker_ready", consume_queue=CONSUME_QUEUE)
 
         # Start periodic polling loop
@@ -220,6 +229,9 @@ class RadarWorker:
 
     async def _shutdown(self) -> None:
         log.info("radar_worker_shutting_down")
+
+        if hasattr(self, "_health_server") and self._health_server:
+            await self._health_server.stop()
 
         if self._redis:
             await self._redis.aclose()

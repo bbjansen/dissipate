@@ -127,6 +127,8 @@ class PushWorker:
 
 async def main() -> None:
     """Worker entry point — connect to RabbitMQ and consume the push queue forever."""
+    import signal
+
     config = Config()
     log.info("push_worker_starting", queue=config.QUEUE_NAME)
 
@@ -139,5 +141,24 @@ async def main() -> None:
     queue = await channel.get_queue(config.QUEUE_NAME)
     await queue.consume(worker.handle_message)
 
+    # Start health check server
+    from shared.health import start_health_server
+    health_server, _health_task = start_health_server(
+        "push_notification",
+        amqp_check=lambda: connection is not None and not connection.is_closed,
+        db_check=lambda: pool is not None and pool.get_size() > 0,
+    )
+
+    shutdown_event = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        loop.add_signal_handler(sig, shutdown_event.set)
+
     log.info("push_worker_ready")
-    await asyncio.Future()  # Run forever
+    await shutdown_event.wait()
+
+    log.info("push_worker_shutting_down")
+    await health_server.stop()
+    await connection.close()
+    await pool.close()
+    log.info("push_worker_shutdown_complete")

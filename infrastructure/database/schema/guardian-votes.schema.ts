@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, boolean, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, boolean, real, index, uniqueIndex } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 export const guardianVotes = pgTable('guardian_votes', {
@@ -9,6 +9,8 @@ export const guardianVotes = pgTable('guardian_votes', {
   guardian_id:      text('guardian_id').notNull(),
   vote:             text('vote').notNull(),
   reasoning_note:   text('reasoning_note'),
+  bridging_score:   real('bridging_score'),
+  recusal_status:   text('recusal_status').notNull().default('active'),
   diversity_met:    boolean('diversity_met'),
   escalated:        boolean('escalated').default(false),
 }, (table) => ({

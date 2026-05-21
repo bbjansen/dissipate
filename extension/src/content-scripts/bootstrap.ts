@@ -8,9 +8,10 @@
 import { initFilterRules, evaluateRules, evaluateRulesDetailed } from './feed-filter';
 import type { ObservationFields } from './feed-filter';
 import type { RawObservation } from '../shared/types/observation.types';
-import { hideTweetByPostId, flagTweetByPostId, clearAllFilterDecorations } from './dom-filter';
+import { hideTweetByPostId, flagTweetByPostId, clearAllFilterDecorations, findTweetArticle } from './dom-filter';
 import { initShieldOverlay } from './shield-overlay';
 import { initInteractionReporter } from './interaction-reporter';
+import { FeedOverlayUI } from './ui/feed-overlay';
 import { sha256Hex } from '../shared/crypto/hmac';
 
 /**
@@ -129,6 +130,12 @@ function updateStatus(status: 'ok' | 'sending' | 'error', detail?: string): void
 // Rules are evaluated inline when observations arrive from the interceptor.
 
 initFilterRules();
+
+// ── Bot score overlay ────────────────────────────────────────────────────
+// FeedOverlayUI renders bot-score badges on individual tweet articles.
+// The bot score is sourced from the server's ML ensemble (automation_score)
+// which is synced into the local accounts table by shield-score-sync.ts.
+const feedOverlay = new FeedOverlayUI();
 
 // Re-evaluate visible tweets when filter rules change (clears stale decorations).
 chrome.storage.onChanged.addListener((changes) => {

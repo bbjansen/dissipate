@@ -147,12 +147,24 @@ class ShieldWorker:
 
         self._init_components()
 
+        # Start health check server
+        from shared.health import start_health_server
+        self._health_server, _health_task = start_health_server(
+            "shield",
+            amqp_check=lambda: self._connection is not None and not self._connection.is_closed,
+            db_check=lambda: self._pool is not None and self._pool.get_size() > 0,
+            extra_checks={"redis": lambda: self._redis is not None},
+        )
+
         log.info("shield_worker_ready", consume_queue=CONSUME_QUEUE)
         await self._shutdown_event.wait()
         await self._shutdown()
 
     async def _shutdown(self) -> None:
         log.info("shield_worker_shutting_down")
+
+        if hasattr(self, "_health_server") and self._health_server:
+            await self._health_server.stop()
 
         if self._redis:
             await self._redis.aclose()
