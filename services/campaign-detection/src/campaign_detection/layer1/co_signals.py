@@ -178,6 +178,7 @@ async def detect_co_signals(
                 "confidence": 0.8,
                 "peer_ids": peer_ids,
                 "signal_key": row["text_hash"],
+                "window_hours": lookback_hours,
                 "p_value": _co_tweet_pvalue(len(peer_ids), lookback_hours),
             })
 
@@ -192,6 +193,7 @@ async def detect_co_signals(
                 "confidence": 0.7,
                 "peer_ids": peer_ids,
                 "signal_key": row["url"],
+                "window_hours": lookback_hours,
                 "p_value": _co_link_pvalue(len(peer_ids), lookback_hours),
             })
 
@@ -206,6 +208,7 @@ async def detect_co_signals(
                 "confidence": 0.6,
                 "peer_ids": peer_ids,
                 "signal_key": row["reply_to_id"],
+                "window_hours": lookback_hours,
                 "p_value": _co_reply_pvalue(len(peer_ids)),
             })
 

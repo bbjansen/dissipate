@@ -18,6 +18,7 @@ def detect_burst(
     baseline_samples: list[float],
     sigma_threshold: float = SIGMA_THRESHOLD,
     window_minutes: int = 5,
+    baseline_label: str | None = None,
 ) -> dict[str, Any] | None:
     """Detect a posting-rate burst.
 
@@ -27,6 +28,11 @@ def detect_burst(
 
     The ``p_value`` field is the one-tailed probability of observing a z-score
     this extreme or higher under the null hypothesis (normal posting rate).
+
+    Args:
+        baseline_label: Optional label identifying the baseline window
+            (e.g. "24h", "7d", "30d"). Included in the flag dict for
+            multi-window breadth analysis.
     """
     if not baseline_samples:
         return None
@@ -41,7 +47,7 @@ def detect_burst(
         z_score = (current_count - mean) / std if std > 0 else 99.0  # 99.0 sentinel: float("inf") is not valid RFC 7159 JSON
         confidence = min(1.0, (z_score - sigma_threshold) / sigma_threshold)
         p_value = _z_to_pvalue(z_score)
-        return {
+        flag: dict[str, Any] = {
             "type": "burst",
             "confidence": confidence,
             "z_score": z_score,
@@ -51,4 +57,7 @@ def detect_burst(
             "window_minutes": window_minutes,
             "peer_ids": [],
         }
+        if baseline_label is not None:
+            flag["baseline_label"] = baseline_label
+        return flag
     return None

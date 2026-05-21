@@ -165,19 +165,24 @@ class DetectionEngine:
         temporal_flags = await detect_temporal_co_action(
             self.pool, observation_id,
         )
-        co_signal_flags = await detect_co_signals(
-            self.pool,
-            platform_author_id=platform_author_id or None,
-        )
 
-        # Burst detection requires baseline samples — fetch from TimescaleDB
-        burst_flag = await self._check_burst(platform_author_id)
+        # Multi-window co-signal detection: 1h (real-time), 7d, 30d
+        co_signal_flags: list[dict[str, Any]] = []
+        for window_h in (1, 168, 720):
+            window_flags = await detect_co_signals(
+                self.pool,
+                lookback_hours=window_h,
+                platform_author_id=platform_author_id or None,
+            )
+            co_signal_flags.extend(window_flags)
+
+        # Multi-baseline burst detection: 24h, 7d, 30d
+        burst_flags = await self._check_burst_multi(platform_author_id)
 
         all_flags: list[dict[str, Any]] = []
         all_flags.extend(temporal_flags)
         all_flags.extend(co_signal_flags)
-        if burst_flag:
-            all_flags.append(burst_flag)
+        all_flags.extend(burst_flags)
 
         # Similarity signals (pg_trgm)
         sim_config = await self._get_similarity_config()
@@ -259,6 +264,21 @@ class DetectionEngine:
             if p is not None:
                 flag_pvalues.append((flag["type"], float(p)))
 
+        # Compute window breadth bonus from multi-window signal metadata.
+        # Signals detected across multiple analysis windows (co-signal windows
+        # and burst baselines) indicate more robust coordination evidence.
+        distinct_co_windows: set[int] = set()
+        distinct_burst_baselines: set[str] = set()
+        for flag in all_flags:
+            wh = flag.get("window_hours")
+            if wh is not None:
+                distinct_co_windows.add(wh)
+            bl = flag.get("baseline_label")
+            if bl is not None:
+                distinct_burst_baselines.add(bl)
+        window_breadth = len(distinct_co_windows) + len(distinct_burst_baselines) - 1
+        window_breadth_bonus = min(0.03 * max(window_breadth - 1, 0), 0.10)
+
         # Compute confidence with content dimension + CCM + p-value correction
         result = compute_confidence(
             structural=0.0,
@@ -267,6 +287,7 @@ class DetectionEngine:
             behavioral=0.0,
             ccm_delta=ccm_delta,
             flag_pvalues=flag_pvalues or None,
+            window_breadth_bonus=window_breadth_bonus,
         )
 
         # Auto-promote to detected if confidence >= 0.5
@@ -303,31 +324,46 @@ class DetectionEngine:
                         })
                         await self._publish_alert(alert_body)
 
-    async def _check_burst(self, platform_author_id: str) -> dict[str, Any] | None:
-        """Fetch recent posting rate for an author and check for burst."""
+    async def _check_burst_multi(self, platform_author_id: str) -> list[dict[str, Any]]:
+        """Run burst detection against 24h, 7d, and 30d baselines.
+
+        Returns a list of burst flag dicts (one per baseline that triggers).
+        Each flag carries a ``baseline_label`` for window-breadth analysis.
+        """
         if not platform_author_id:
-            return None
+            return []
 
-        async with self.pool.acquire() as conn:
-            # Get 5-min bucket counts for the last 24 hours
-            rows = await conn.fetch("""
-                SELECT COUNT(*) AS cnt
-                FROM cd_observations
-                WHERE platform_author_id = $1
-                  AND observed_at > NOW() - INTERVAL '24 hours'
-                  AND deleted_at IS NULL
-                GROUP BY DATE_TRUNC('minute', observed_at) - (
-                    (EXTRACT(MINUTE FROM observed_at)::int % 5) * INTERVAL '1 minute'
-                )
-                ORDER BY 1
-            """, platform_author_id)
+        baselines = [
+            ("24h", "24 hours"),
+            ("7d", "7 days"),
+            ("30d", "30 days"),
+        ]
 
-        if len(rows) < 2:
-            return None
+        flags: list[dict[str, Any]] = []
+        for label, interval in baselines:
+            async with self.pool.acquire() as conn:
+                rows = await conn.fetch("""
+                    SELECT COUNT(*) AS cnt
+                    FROM cd_observations
+                    WHERE platform_author_id = $1
+                      AND observed_at > NOW() - INTERVAL '{}'
+                      AND deleted_at IS NULL
+                    GROUP BY DATE_TRUNC('minute', observed_at) - (
+                        (EXTRACT(MINUTE FROM observed_at)::int % 5) * INTERVAL '1 minute'
+                    )
+                    ORDER BY 1
+                """.format(interval), platform_author_id)
 
-        baseline = [float(r["cnt"]) for r in rows[:-1]]
-        current = int(rows[-1]["cnt"])
-        return detect_burst(current, baseline)
+            if len(rows) < 2:
+                continue
+
+            baseline = [float(r["cnt"]) for r in rows[:-1]]
+            current = int(rows[-1]["cnt"])
+            flag = detect_burst(current, baseline, baseline_label=label)
+            if flag is not None:
+                flags.append(flag)
+
+        return flags
 
     # ── Layer 2: batch graph analysis ────────────────────────────────────
 
