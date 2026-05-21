@@ -1,15 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { sql, eq, and, isNull, desc, gte } from 'drizzle-orm';
 import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
+import { PaginatedResponse, parseOffsetPagination } from '../../../../../../libs/common/database/pagination.dto';
 import { alerts } from '../../../../../../infrastructure/database/schema/alerts.schema';
 
 type Alert = typeof alerts.$inferSelect;
-
-export interface PaginationMeta {
-  total: number;
-  page: number;
-  limit: number;
-}
 
 export interface FindAllParams {
   page?: number;
@@ -23,10 +18,8 @@ export interface FindAllParams {
 export class AlertsRepository extends BaseRepository {
   protected readonly cachePrefix = 'alerts';
 
-  async findAll(params: FindAllParams): Promise<{ data: Alert[]; meta: PaginationMeta }> {
-    const page = params.page ?? 1;
-    const limit = Math.min(params.limit ?? 25, 100);
-    const offset = (page - 1) * limit;
+  async findAll(params: FindAllParams): Promise<PaginatedResponse<Alert>> {
+    const { page, limit, offset } = parseOffsetPagination(params);
 
     const conditions = [isNull(alerts.dismissed_at)];
     if (params.severity) conditions.push(eq(alerts.severity, params.severity));
@@ -48,7 +41,7 @@ export class AlertsRepository extends BaseRepository {
       .from(alerts)
       .where(where);
 
-    return { data, meta: { total: countRow?.count ?? 0, page, limit } };
+    return new PaginatedResponse(data, countRow?.count ?? 0, page, limit);
   }
 
   async acknowledge(alertId: string, userId: string): Promise<Alert | null> {

@@ -1,16 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { sql, eq, and } from 'drizzle-orm';
 import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
+import { PaginatedResponse, parseOffsetPagination } from '../../../../../../libs/common/database/pagination.dto';
 import { entities } from '../../../../../../infrastructure/database/schema/entities.schema';
 import { entityMentions } from '../../../../../../infrastructure/database/schema/entities.schema';
 
 type Entity = typeof entities.$inferSelect;
-
-export interface PaginationMeta {
-  total: number;
-  page: number;
-  limit: number;
-}
 
 export interface FindAllParams {
   page?: number;
@@ -66,10 +61,8 @@ const CACHE_TTL_MS = 30_000;
 export class EntitiesRepository extends BaseRepository {
   protected readonly cachePrefix = 'entities';
 
-  async findAll(params: FindAllParams): Promise<{ data: Entity[]; meta: PaginationMeta }> {
-    const page = params.page ?? 1;
-    const limit = Math.min(params.limit ?? 25, 100);
-    const offset = (page - 1) * limit;
+  async findAll(params: FindAllParams): Promise<PaginatedResponse<Entity>> {
+    const { page, limit, offset } = parseOffsetPagination(params);
     const sortCol = SORT_COLUMNS[params.sort ?? 'mention_count'] ?? entities.mention_count;
 
     const conditions: any[] = [];
@@ -99,7 +92,7 @@ export class EntitiesRepository extends BaseRepository {
           .select({ count: sql<number>`count(*)::int` })
           .from(entities);
 
-    return { data, meta: { total: countRow?.count ?? 0, page, limit } };
+    return new PaginatedResponse(data, countRow?.count ?? 0, page, limit);
   }
 
   async findById(entityId: string): Promise<Entity | null> {

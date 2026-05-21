@@ -2,7 +2,7 @@ import { Inject, Logger, Optional } from '@nestjs/common';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DRIZZLE_CONNECTION } from '../../../infrastructure/database/tokens';
 import { CacheService } from '../cache/cache.service';
-import { PaginatedQuery, PaginatedResponse } from './pagination.dto';
+import { PaginatedQuery, PaginatedResponse, CursorPaginatedResponse } from './pagination.dto';
 
 export abstract class BaseRepository {
   protected readonly logger = new Logger(this.constructor.name);
@@ -46,5 +46,22 @@ export abstract class BaseRepository {
     query: PaginatedQuery,
   ): PaginatedResponse<T> {
     return new PaginatedResponse(items, total, query.page, query.limit);
+  }
+
+  /**
+   * Build a CursorPaginatedResponse from query results.
+   * Pass the requested limit so hasMore can be derived, and a function
+   * to extract the cursor value from the last item.
+   */
+  protected buildCursorPaginatedResponse<T>(
+    data: T[],
+    requestedLimit: number,
+    cursorExtractor: (item: T) => string,
+  ): CursorPaginatedResponse<T> {
+    const hasMore = data.length === requestedLimit;
+    const nextCursor = hasMore && data.length > 0
+      ? cursorExtractor(data[data.length - 1]!)
+      : null;
+    return new CursorPaginatedResponse(data, nextCursor, hasMore);
   }
 }

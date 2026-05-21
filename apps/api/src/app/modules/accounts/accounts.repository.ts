@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { sql, eq, or, gte, desc, and, inArray } from 'drizzle-orm';
 import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
+import { PaginatedResponse, parseOffsetPagination } from '../../../../../../libs/common/database/pagination.dto';
 import { accounts } from '../../../../../../infrastructure/database/schema/accounts.schema';
 import { observations } from '../../../../../../infrastructure/database/schema/observations.schema';
 import { edges } from '../../../../../../infrastructure/database/schema/edges.schema';
@@ -13,12 +14,6 @@ type Observation = typeof observations.$inferSelect;
 type Edge = typeof edges.$inferSelect;
 type ScoreSnapshot = typeof accountScoreSnapshots.$inferSelect;
 type Campaign = typeof campaigns.$inferSelect;
-
-export interface PaginationMeta {
-  total: number;
-  page: number;
-  limit: number;
-}
 
 export interface FindAllParams {
   page?: number;
@@ -43,13 +38,11 @@ const CACHE_TTL_MS = 30_000; // 30 seconds
 export class AccountsRepository extends BaseRepository {
   protected readonly cachePrefix = 'accounts';
 
-  async findAll(params: FindAllParams): Promise<{ data: Account[]; meta: PaginationMeta }> {
-    const page = params.page ?? 1;
-    const limit = Math.min(params.limit ?? 25, 100);
-    const offset = (page - 1) * limit;
+  async findAll(params: FindAllParams): Promise<PaginatedResponse<Account>> {
+    const { page, limit, offset } = parseOffsetPagination(params);
     const sortCol = SORT_COLUMNS[params.sort ?? 'automation_score'] ?? accounts.automation_score;
 
-    // Dev search: resolve username → account via entity links or hash prefix
+    // Dev search: resolve username -> account via entity links or hash prefix
     if (params.search) {
       return this._searchAccounts(params.search, page, limit);
     }
@@ -87,15 +80,14 @@ export class AccountsRepository extends BaseRepository {
           .select({ count: sql<number>`count(*)::int` })
           .from(accounts);
 
-    return { data, meta: { total: countRow?.count ?? 0, page, limit } };
+    return new PaginatedResponse(data, countRow?.count ?? 0, page, limit);
   }
 
-  async _searchAccounts(query: string, page: number, limit: number): Promise<{ data: Account[]; meta: PaginationMeta }> {
+  async _searchAccounts(query: string, page: number, limit: number): Promise<PaginatedResponse<Account>> {
     const offset = (page - 1) * limit;
     const isHash = /^[0-9a-f]{8,64}$/i.test(query);
 
     if (isHash) {
-      // Search by hash prefix
       const result = await this.db.execute(sql`
         SELECT * FROM accounts
         WHERE platform_author_id LIKE ${query + '%'}
@@ -107,10 +99,9 @@ export class AccountsRepository extends BaseRepository {
         WHERE platform_author_id LIKE ${query + '%'}
       `);
       const total = (countResult.rows[0] as any)?.count ?? 0;
-      return { data: result.rows as Account[], meta: { total, page, limit } };
+      return new PaginatedResponse(result.rows as Account[], total, page, limit);
     }
 
-    // Search by entity name → linked accounts via observations
     const term = `%${query}%`;
     const result = await this.db.execute(sql`
       SELECT DISTINCT a.* FROM accounts a
@@ -129,7 +120,7 @@ export class AccountsRepository extends BaseRepository {
       WHERE e.name ILIKE ${term} OR e.normalized ILIKE ${term}
     `);
     const total = (countResult.rows[0] as any)?.count ?? 0;
-    return { data: result.rows as Account[], meta: { total, page, limit } };
+    return new PaginatedResponse(result.rows as Account[], total, page, limit);
   }
 
   async findById(platformAuthorId: string): Promise<Account | null> {
@@ -146,10 +137,8 @@ export class AccountsRepository extends BaseRepository {
   async getObservations(
     platformAuthorId: string,
     params: { page?: number; limit?: number },
-  ): Promise<{ data: Observation[]; meta: PaginationMeta }> {
-    const page = params.page ?? 1;
-    const limit = Math.min(params.limit ?? 25, 100);
-    const offset = (page - 1) * limit;
+  ): Promise<PaginatedResponse<Observation>> {
+    const { page, limit, offset } = parseOffsetPagination(params);
 
     const data = await this.db
       .select()
@@ -164,7 +153,7 @@ export class AccountsRepository extends BaseRepository {
       .from(observations)
       .where(eq(observations.platform_author_id, platformAuthorId));
 
-    return { data, meta: { total: countRow?.count ?? 0, page, limit } };
+    return new PaginatedResponse(data, countRow?.count ?? 0, page, limit);
   }
 
   async getEdges(platformAuthorId: string): Promise<Edge[]> {
@@ -194,7 +183,6 @@ export class AccountsRepository extends BaseRepository {
 
   async findCampaignsForAccount(platformAuthorId: string): Promise<Campaign[]> {
     return this.cached<Campaign[]>(`campaigns:${platformAuthorId}`, CACHE_TTL_MS, async () => {
-      // Find observation IDs for this account
       const accountObs = await this.db
         .select({ observation_id: observations.observation_id })
         .from(observations)
@@ -205,7 +193,6 @@ export class AccountsRepository extends BaseRepository {
 
       const obsIds = accountObs.map((o) => o.observation_id);
 
-      // Find campaign IDs linked via campaign_observations
       const campaignLinks = await this.db
         .selectDistinct({ campaign_id: campaignObservations.campaign_id })
         .from(campaignObservations)

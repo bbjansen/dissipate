@@ -2,6 +2,7 @@ import { Injectable, Inject } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
+import { CursorPaginatedResponse, CURSOR_MAX_LIMIT } from '../../../../../../libs/common/database/pagination.dto';
 import { shieldAuditEvents } from '../../../../../../infrastructure/database/schema/shield-audit-events.schema';
 import type { AccountScoreItem, ShieldAuditEventDto } from './dto/shield-audit.dto';
 
@@ -11,10 +12,6 @@ export class ShieldAuditRepository {
     @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
   ) {}
 
-  /**
-   * Batch insert audit events from the extension.
-   * Returns the number of inserted rows.
-   */
   async insertAuditEvents(
     userId: string,
     events: ShieldAuditEventDto[],
@@ -44,8 +41,9 @@ export class ShieldAuditRepository {
     since: string,
     cursor: string | null,
     limit = 500,
-  ): Promise<{ accounts: AccountScoreItem[]; cursor: string | null }> {
+  ): Promise<CursorPaginatedResponse<AccountScoreItem>> {
     const sinceDate = new Date(since);
+    const clampedLimit = Math.min(limit, CURSOR_MAX_LIMIT);
 
     const cursorClause = cursor
       ? sql`AND a.platform_author_id > ${cursor}`
@@ -62,7 +60,7 @@ export class ShieldAuditRepository {
         AND (a.automation_score IS NOT NULL OR a.coordination_score IS NOT NULL)
         ${cursorClause}
       ORDER BY a.platform_author_id ASC
-      LIMIT ${limit}
+      LIMIT ${clampedLimit}
     `);
 
     const rows: AccountScoreItem[] = (result.rows ?? []).map((row: any) => ({
@@ -72,10 +70,11 @@ export class ShieldAuditRepository {
       updated_at: new Date(row.updated_at).toISOString(),
     }));
 
-    const nextCursor = rows.length === limit
+    const hasMore = rows.length === clampedLimit;
+    const nextCursor = hasMore && rows.length > 0
       ? rows[rows.length - 1]!.author_id_hash
       : null;
 
-    return { accounts: rows, cursor: nextCursor };
+    return new CursorPaginatedResponse(rows, nextCursor, hasMore);
   }
 }
