@@ -34,6 +34,12 @@ PREFETCH = int(os.environ.get("PREFETCH_COUNT", "2"))
 LLM_ROUTER_URL = os.environ.get("LLM_ROUTER_URL", "http://llm-router:3457")
 DEEP_MODEL = os.environ.get("DEEP_ANALYSIS_MODEL", "claude-sonnet-4")
 MAX_TOKENS = 2048
+LLM_TIMEOUT_S = float(os.environ.get("DEEP_ANALYSIS_TIMEOUT_S", "120"))
+
+# Retry config
+LLM_MAX_RETRIES = 3
+LLM_BACKOFF_BASE_S = 5
+LLM_BACKOFF_MULTIPLIER = 3  # 5s, 15s, 45s
 
 # Cache config
 CACHE_TTL_SECONDS = int(os.environ.get("DEEP_ANALYSIS_CACHE_TTL", str(6 * 3600)))  # 6 hours
@@ -79,8 +85,39 @@ def _build_cache_key(campaign_id: str | None, observation_ids: list[str]) -> str
     return f"deep_analysis:{campaign_id or 'none'}:{obs_hash}"
 
 
+def _is_retriable_error(exc: Exception) -> bool:
+    """Determine if an LLM call error is worth retrying.
+
+    Retriable: timeout, rate limit (429), server error (5xx), connection error.
+    Non-retriable: auth failure (401), bad request / content policy (400), other client errors.
+    """
+    import httpx
+
+    # Connection-level failures are always retriable
+    if isinstance(exc, (httpx.TimeoutException, httpx.ConnectError, httpx.RemoteProtocolError)):
+        return True
+    if isinstance(exc, (ConnectionError, OSError)):
+        return True
+
+    # Check HTTP status codes embedded in RuntimeError messages
+    if isinstance(exc, RuntimeError):
+        msg = str(exc)
+        if "returned 429" in msg:
+            return True
+        if any(f"returned {code}" in msg for code in range(500, 600)):
+            return True
+        if "returned 401" in msg or "returned 400" in msg or "returned 403" in msg:
+            return False
+
+    return False
+
+
 async def call_llm(prompt: str, db_pool=None, campaign_id: str | None = None) -> dict:
-    """Call the LLM via the LLM router with metrics tracking."""
+    """Call the LLM via the LLM router with retry and metrics tracking.
+
+    Retries up to LLM_MAX_RETRIES times with exponential backoff (5s, 15s, 45s)
+    on retriable errors (timeout, 429, 5xx, connection errors).
+    """
     import time
     import httpx
 
@@ -96,66 +133,93 @@ async def call_llm(prompt: str, db_pool=None, campaign_id: str | None = None) ->
         "metadata": {"tier": "full"},
     }
 
-    t0 = time.monotonic()
-    try:
-        async with httpx.AsyncClient(timeout=120.0) as client:
-            resp = await client.post(url, json=body, headers={"Content-Type": "application/json"})
-        latency_ms = int((time.monotonic() - t0) * 1000)
+    last_exc: Exception | None = None
+    t0_total = time.monotonic()
 
-        if resp.status_code != 200:
-            raise RuntimeError(f"LLM router returned {resp.status_code}: {resp.text[:500]}")
+    for attempt in range(1, LLM_MAX_RETRIES + 1):
+        t0 = time.monotonic()
+        try:
+            async with httpx.AsyncClient(timeout=LLM_TIMEOUT_S) as client:
+                resp = await client.post(url, json=body, headers={"Content-Type": "application/json"})
+            latency_ms = int((time.monotonic() - t0) * 1000)
 
-        data = resp.json()
-        if "error" in data:
-            raise RuntimeError(f"LLM router error: {data['error'].get('message', str(data['error']))}")
+            if resp.status_code != 200:
+                raise RuntimeError(f"LLM router returned {resp.status_code}: {resp.text[:500]}")
 
-        choice = data.get("choices", [{}])[0]
-        text = choice.get("message", {}).get("content", "{}")
-        usage = data.get("usage", {})
-        if text.startswith("```"):
-            text = text.split("\n", 1)[1] if "\n" in text else text[3:]
-            if text.endswith("```"):
-                text = text[:-3]
+            data = resp.json()
+            if "error" in data:
+                raise RuntimeError(f"LLM router error: {data['error'].get('message', str(data['error']))}")
 
-        # Log call metrics
-        if db_pool is not None:
-            try:
-                input_t = usage.get("prompt_tokens", 0)
-                output_t = usage.get("completion_tokens", 0)
-                # Let the LLM router handle cost tracking; log zeros here
-                await db_pool.execute(
-                    """INSERT INTO llm_calls
-                       (campaign_id, service, tier, provider, model,
-                        input_tokens, output_tokens, latency_ms,
-                        cache_hit, success, real_cost_usd, imputed_cost_usd)
-                       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)""",
-                    campaign_id, "deep_analysis", "campaign_analysis",
-                    data.get("model", DEEP_MODEL), data.get("model", DEEP_MODEL),
-                    input_t, output_t, latency_ms,
-                    False, True, 0.0, 0.0,
-                )
-            except Exception as exc:
-                logger.debug("llm_call_log_failed", error=str(exc))
+            choice = data.get("choices", [{}])[0]
+            text = choice.get("message", {}).get("content", "{}")
+            usage = data.get("usage", {})
+            if text.startswith("```"):
+                text = text.split("\n", 1)[1] if "\n" in text else text[3:]
+                if text.endswith("```"):
+                    text = text[:-3]
 
-        return json.loads(text)
-    except Exception as exc:
-        latency_ms = int((time.monotonic() - t0) * 1000)
-        if db_pool is not None:
-            try:
-                await db_pool.execute(
-                    """INSERT INTO llm_calls
-                       (campaign_id, service, tier, provider, model,
-                        input_tokens, output_tokens, latency_ms,
-                        cache_hit, success, error, real_cost_usd, imputed_cost_usd)
-                       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)""",
-                    campaign_id, "deep_analysis", "campaign_analysis",
-                    DEEP_MODEL, DEEP_MODEL,
-                    0, 0, latency_ms,
-                    False, False, str(exc)[:500], 0.0, 0.0,
-                )
-            except Exception:
-                pass
-        raise
+            # Log call metrics on success
+            if db_pool is not None:
+                try:
+                    input_t = usage.get("prompt_tokens", 0)
+                    output_t = usage.get("completion_tokens", 0)
+                    total_latency_ms = int((time.monotonic() - t0_total) * 1000)
+                    await db_pool.execute(
+                        """INSERT INTO llm_calls
+                           (campaign_id, service, tier, provider, model,
+                            input_tokens, output_tokens, latency_ms,
+                            cache_hit, success, real_cost_usd, imputed_cost_usd)
+                           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)""",
+                        campaign_id, "deep_analysis", "campaign_analysis",
+                        data.get("model", DEEP_MODEL), data.get("model", DEEP_MODEL),
+                        input_t, output_t, total_latency_ms,
+                        False, True, 0.0, 0.0,
+                    )
+                except Exception as exc:
+                    logger.debug("llm_call_log_failed", error=str(exc))
+
+            if attempt > 1:
+                logger.info("llm_call_succeeded_after_retry", attempt=attempt)
+
+            return json.loads(text)
+
+        except Exception as exc:
+            last_exc = exc
+
+            if not _is_retriable_error(exc) or attempt == LLM_MAX_RETRIES:
+                # Non-retriable or final attempt — log failure and raise
+                total_latency_ms = int((time.monotonic() - t0_total) * 1000)
+                if db_pool is not None:
+                    try:
+                        await db_pool.execute(
+                            """INSERT INTO llm_calls
+                               (campaign_id, service, tier, provider, model,
+                                input_tokens, output_tokens, latency_ms,
+                                cache_hit, success, error, real_cost_usd, imputed_cost_usd)
+                               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)""",
+                            campaign_id, "deep_analysis", "campaign_analysis",
+                            DEEP_MODEL, DEEP_MODEL,
+                            0, 0, total_latency_ms,
+                            False, False, str(exc)[:500], 0.0, 0.0,
+                        )
+                    except Exception:
+                        pass
+                raise
+
+            # Retriable — compute backoff and sleep
+            delay = LLM_BACKOFF_BASE_S * (LLM_BACKOFF_MULTIPLIER ** (attempt - 1))
+            logger.warning(
+                "llm_call_retrying",
+                attempt=attempt,
+                max_attempts=LLM_MAX_RETRIES,
+                delay_s=delay,
+                error_type=type(exc).__name__,
+                error=str(exc)[:200],
+            )
+            await asyncio.sleep(delay)
+
+    # Should never reach here, but satisfy type checker
+    raise last_exc  # type: ignore[misc]
 
 
 class DeepAnalysisWorker:
