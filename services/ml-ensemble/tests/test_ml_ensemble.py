@@ -13,6 +13,7 @@ from ml_ensemble_worker.features import assemble_feature_vector
 from ml_ensemble_worker.models import (
     FEATURE_VECTOR_LENGTH,
     StubClassifier,
+    _generate_synthetic_training_data,
     load_mlp_model,
     load_xgb_model,
 )
@@ -56,6 +57,142 @@ class TestModelLoading:
         with patch("ml_ensemble_worker.models._MODELS_DIR", tmp_path):
             model = load_xgb_model()
         assert isinstance(model, StubClassifier)
+
+
+# --------------------------------------------------------------------------
+# Synthetic training data and bootstrap model tests
+# --------------------------------------------------------------------------
+
+
+class TestSyntheticTrainingData:
+    def test_returns_correct_shape(self) -> None:
+        X, y = _generate_synthetic_training_data(n_samples=200, seed=42)
+        assert X.shape == (200, FEATURE_VECTOR_LENGTH)
+        assert y.shape == (200,)
+
+    def test_balanced_labels(self) -> None:
+        X, y = _generate_synthetic_training_data(n_samples=200, seed=42)
+        assert np.sum(y == 0) == 100
+        assert np.sum(y == 1) == 100
+
+    def test_deterministic_with_same_seed(self) -> None:
+        X1, y1 = _generate_synthetic_training_data(n_samples=50, seed=99)
+        X2, y2 = _generate_synthetic_training_data(n_samples=50, seed=99)
+        np.testing.assert_array_equal(X1, X2)
+        np.testing.assert_array_equal(y1, y2)
+
+    def test_different_seeds_produce_different_data(self) -> None:
+        X1, _ = _generate_synthetic_training_data(n_samples=50, seed=1)
+        X2, _ = _generate_synthetic_training_data(n_samples=50, seed=2)
+        assert not np.allclose(X1, X2)
+
+
+class TestBootstrapModels:
+    """Verify that bootstrap models produce meaningful scores for known patterns."""
+
+    def _make_bot_features(self) -> np.ndarray:
+        """Create a feature vector with clear bot-like characteristics."""
+        return np.array([[
+            0.95,    # [0]  posting_regularity — very high
+            120.0,   # [1]  avg_post_interval_s — very regular
+            0.85,    # [2]  burst_score — high
+            0.1,     # [3]  follower_following_ratio — low
+            15.0,    # [4]  account_age_days — young
+            2.0,     # [5]  reply_edge_count — low organic
+            80.0,    # [6]  repost_edge_count — high amplification
+            40.0,    # [7]  co_timing_edge_count — high sync
+            0.3,     # [8]  avg_cascade_depth — shallow
+            0.5,     # [9]  avg_likes — very low
+            0.2,     # [10] avg_reposts — very low
+            25.0,    # [11] text_length_avg — short
+            0.02,    # [12] has_media_ratio — low
+            0.0003,  # [13] pagerank — low
+            0.003,   # [14] eigenvector_centrality — low
+            0.5,     # [15] posting_entropy — low
+            0.85,    # [16] clique_score — high
+            0.35,    # [17] degree_centrality — moderate/high
+        ]])
+
+    def _make_human_features(self) -> np.ndarray:
+        """Create a feature vector with clear human-like characteristics."""
+        return np.array([[
+            0.3,     # [0]  posting_regularity — low
+            3600.0,  # [1]  avg_post_interval_s — irregular
+            0.1,     # [2]  burst_score — low
+            5.0,     # [3]  follower_following_ratio — healthy
+            800.0,   # [4]  account_age_days — established
+            30.0,    # [5]  reply_edge_count — active in conversation
+            5.0,     # [6]  repost_edge_count — low
+            1.0,     # [7]  co_timing_edge_count — low
+            3.0,     # [8]  avg_cascade_depth — engaged
+            40.0,    # [9]  avg_likes — moderate
+            15.0,    # [10] avg_reposts — moderate
+            180.0,   # [11] text_length_avg — varied
+            0.45,    # [12] has_media_ratio — moderate
+            0.02,    # [13] pagerank — higher
+            0.08,    # [14] eigenvector_centrality — moderate
+            3.5,     # [15] posting_entropy — high
+            0.1,     # [16] clique_score — low
+            0.05,    # [17] degree_centrality — low
+        ]])
+
+    def test_mlp_scores_bot_high(self) -> None:
+        from sklearn.neural_network import MLPClassifier
+
+        X_train, y_train = _generate_synthetic_training_data(n_samples=200, seed=42)
+        mlp = MLPClassifier(
+            hidden_layer_sizes=(64, 32), max_iter=500,
+            random_state=42, early_stopping=True, validation_fraction=0.15,
+        )
+        mlp.fit(X_train, y_train)
+
+        bot_proba = mlp.predict_proba(self._make_bot_features())[0][1]
+        assert bot_proba >= 0.7, f"Bot score too low: {bot_proba}"
+
+    def test_mlp_scores_human_low(self) -> None:
+        from sklearn.neural_network import MLPClassifier
+
+        X_train, y_train = _generate_synthetic_training_data(n_samples=200, seed=42)
+        mlp = MLPClassifier(
+            hidden_layer_sizes=(64, 32), max_iter=500,
+            random_state=42, early_stopping=True, validation_fraction=0.15,
+        )
+        mlp.fit(X_train, y_train)
+
+        human_proba = mlp.predict_proba(self._make_human_features())[0][1]
+        assert human_proba <= 0.3, f"Human score too high: {human_proba}"
+
+    def test_xgb_scores_bot_high(self) -> None:
+        try:
+            import xgboost as xgb
+        except ImportError:
+            pytest.skip("xgboost not installed")
+
+        X_train, y_train = _generate_synthetic_training_data(n_samples=200, seed=42)
+        model = xgb.XGBClassifier(
+            n_estimators=50, max_depth=4, learning_rate=0.1,
+            eval_metric="logloss", random_state=42,
+        )
+        model.fit(X_train, y_train)
+
+        bot_proba = model.predict_proba(self._make_bot_features())[0][1]
+        assert bot_proba >= 0.7, f"Bot score too low: {bot_proba}"
+
+    def test_xgb_scores_human_low(self) -> None:
+        try:
+            import xgboost as xgb
+        except ImportError:
+            pytest.skip("xgboost not installed")
+
+        X_train, y_train = _generate_synthetic_training_data(n_samples=200, seed=42)
+        model = xgb.XGBClassifier(
+            n_estimators=50, max_depth=4, learning_rate=0.1,
+            eval_metric="logloss", random_state=42,
+        )
+        model.fit(X_train, y_train)
+
+        human_proba = model.predict_proba(self._make_human_features())[0][1]
+        assert human_proba <= 0.3, f"Human score too high: {human_proba}"
 
 
 # --------------------------------------------------------------------------

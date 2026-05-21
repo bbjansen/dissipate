@@ -28,8 +28,8 @@ import asyncpg
 from campaign_detection.consumer import create_consumer
 from campaign_detection.db import create_pool
 from campaign_detection.layer1.temporal import detect_temporal_co_action
-from campaign_detection.layer1.burst import detect_burst
-from campaign_detection.layer1.co_signals import detect_co_signals
+from campaign_detection.layer1.burst import detect_burst, detect_burst_multi_baseline, BASELINE_24H, BASELINE_7D, BASELINE_30D
+from campaign_detection.layer1.co_signals import detect_co_signals, DEFAULT_WINDOWS_HOURS
 from campaign_detection.layer1.similarity import detect_co_text_paraphrase, detect_co_hashtag_variant
 from campaign_detection.candidate import upsert_campaign_candidate
 from campaign_detection.config import load_similarity_config, SimilarityConfig
@@ -39,7 +39,7 @@ from campaign_detection.layer2.leiden import build_graph, run_leiden, filter_com
 
 logger = logging.getLogger("campaign_detection")
 
-AMQP_URL = os.environ.get("RABBITMQ_URL") or os.environ.get("AMQP_URL", "amqp://guest:guest@localhost:5672")
+RABBITMQ_URL = os.environ.get("RABBITMQ_URL", "amqp://guest:guest@localhost:5672")
 DATABASE_URL = os.environ.get(
     "DATABASE_URL",
     "postgresql://dissipate:dissipate_dev@localhost:5432/dissipate_dev",
@@ -133,7 +133,7 @@ class DetectionEngine:
                         await self._alert_connection.close()
                     except Exception:
                         pass
-                self._alert_connection = await aio_pika.connect_robust(AMQP_URL)
+                self._alert_connection = await aio_pika.connect_robust(RABBITMQ_URL)
                 self._alert_channel = await self._alert_connection.channel()
                 self._alert_exchange = await self._alert_channel.declare_exchange(
                     'alerts.trigger', aio_pika.ExchangeType.TOPIC, durable=True,
@@ -168,16 +168,16 @@ class DetectionEngine:
         co_signal_flags = await detect_co_signals(
             self.pool,
             platform_author_id=platform_author_id or None,
+            windows_hours=DEFAULT_WINDOWS_HOURS,
         )
 
-        # Burst detection requires baseline samples — fetch from TimescaleDB
-        burst_flag = await self._check_burst(platform_author_id)
+        # Burst detection across multiple baselines (24h, 7d, 30d)
+        burst_flags = await self._check_burst(platform_author_id)
 
         all_flags: list[dict[str, Any]] = []
         all_flags.extend(temporal_flags)
         all_flags.extend(co_signal_flags)
-        if burst_flag:
-            all_flags.append(burst_flag)
+        all_flags.extend(burst_flags)
 
         # Similarity signals (pg_trgm)
         sim_config = await self._get_similarity_config()
@@ -251,13 +251,31 @@ class DetectionEngine:
             logger.debug("CCM delta computation failed for L1, defaulting to 0.0")
             ccm_delta = 0.0
 
-        # Compute confidence with content dimension + CCM
+        # Window breadth bonus: signals detected across multiple time windows
+        # indicate more robust coordination evidence. Each distinct window beyond
+        # the first adds 0.03 to confidence (capped at 0.10 by compute_confidence).
+        distinct_windows = {f.get("window_hours") for f in all_flags if f.get("window_hours") is not None}
+        distinct_baselines = {f.get("baseline_label") for f in all_flags if f.get("baseline_label") is not None}
+        total_distinct_windows = len(distinct_windows | distinct_baselines)
+        window_breadth_bonus = max(0.0, (total_distinct_windows - 1) * 0.03)
+
+        # Collect p-values from all Layer 1 flags for Holm-Bonferroni correction.
+        # Each flag may carry a p_value field from its statistical test.
+        flag_pvalues: list[tuple[str, float]] = []
+        for flag in all_flags:
+            p = flag.get("p_value")
+            if p is not None:
+                flag_pvalues.append((flag["type"], float(p)))
+
+        # Compute confidence with content dimension + CCM + window breadth + p-values
         result = compute_confidence(
             structural=0.0,
             temporal=layer1_score,
             content=content_score,
             behavioral=0.0,
             ccm_delta=ccm_delta,
+            flag_pvalues=flag_pvalues or None,
+            window_breadth_bonus=window_breadth_bonus,
         )
 
         # Auto-promote to detected if confidence >= 0.5
@@ -275,6 +293,9 @@ class DetectionEngine:
                         logger.debug("Skipping alert for %s (throttled)", campaign_id)
                     else:
                         self._recent_alerts[campaign_id] = now
+                        # Collect window metadata for the alert
+                        active_windows = sorted(distinct_windows - {None}) if distinct_windows else []
+                        active_baselines = sorted(distinct_baselines - {None}) if distinct_baselines else []
                         alert_body = json.dumps({
                             "alert_type": "campaign_detected",
                             "entity_type": "campaign",
@@ -285,40 +306,68 @@ class DetectionEngine:
                             "scores": {
                                 "confidence": result["confidence_score"],
                                 "layer1": layer1_score,
+                                "window_breadth_bonus": window_breadth_bonus,
                             },
                             "campaign": {
                                 "campaign_id": campaign_id,
                                 "member_count": len(member_ids),
                                 "signal_count": len(all_flags),
                             },
+                            "analysis_windows": {
+                                "co_signal_windows_hours": active_windows,
+                                "burst_baselines": active_baselines,
+                                "window_breadth_bonus": window_breadth_bonus,
+                            },
                         })
                         await self._publish_alert(alert_body)
 
-    async def _check_burst(self, platform_author_id: str) -> dict[str, Any] | None:
-        """Fetch recent posting rate for an author and check for burst."""
+    async def _check_burst(self, platform_author_id: str) -> list[dict[str, Any]]:
+        """Fetch recent posting rate for an author and check for burst across
+        multiple baselines (24h, 7d, 30d).
+
+        Returns a list of burst flags (one per baseline that triggered). A burst
+        detected against 30d but not 24h indicates a longer-term shift in posting
+        behavior rather than a momentary spike.
+        """
         if not platform_author_id:
-            return None
+            return []
+
+        # Baseline intervals in hours and their SQL interval strings
+        baseline_configs = [
+            (BASELINE_24H, "24 hours"),
+            (BASELINE_7D, "7 days"),
+            (BASELINE_30D, "30 days"),
+        ]
+
+        baselines: dict[str, list[float]] = {}
+        current: int | None = None
 
         async with self.pool.acquire() as conn:
-            # Get 5-min bucket counts for the last 24 hours
-            rows = await conn.fetch("""
-                SELECT COUNT(*) AS cnt
-                FROM cd_observations
-                WHERE platform_author_id = $1
-                  AND observed_at > NOW() - INTERVAL '24 hours'
-                  AND deleted_at IS NULL
-                GROUP BY DATE_TRUNC('minute', observed_at) - (
-                    (EXTRACT(MINUTE FROM observed_at)::int % 5) * INTERVAL '1 minute'
-                )
-                ORDER BY 1
-            """, platform_author_id)
+            for label, interval_str in baseline_configs:
+                rows = await conn.fetch(f"""
+                    SELECT COUNT(*) AS cnt
+                    FROM cd_observations
+                    WHERE platform_author_id = $1
+                      AND observed_at > NOW() - INTERVAL '{interval_str}'
+                      AND deleted_at IS NULL
+                    GROUP BY DATE_TRUNC('minute', observed_at) - (
+                        (EXTRACT(MINUTE FROM observed_at)::int % 5) * INTERVAL '1 minute'
+                    )
+                    ORDER BY 1
+                """, platform_author_id)
 
-        if len(rows) < 2:
-            return None
+                if len(rows) < 2:
+                    continue
 
-        baseline = [float(r["cnt"]) for r in rows[:-1]]
-        current = int(rows[-1]["cnt"])
-        return detect_burst(current, baseline)
+                baselines[label] = [float(r["cnt"]) for r in rows[:-1]]
+                # current count is always the latest bucket (same across baselines)
+                if current is None:
+                    current = int(rows[-1]["cnt"])
+
+        if current is None or not baselines:
+            return []
+
+        return detect_burst_multi_baseline(current, baselines)
 
     # ── Layer 2: batch graph analysis ────────────────────────────────────
 
@@ -470,16 +519,24 @@ async def main() -> None:
 
     logger.info("Starting campaign detection engine")
     logger.info("AMQP: %s | DB: %s | Layer2 interval: %ds",
-                AMQP_URL.split("@")[-1], DATABASE_URL.split("@")[-1], LAYER2_INTERVAL_S)
+                RABBITMQ_URL.split("@")[-1], DATABASE_URL.split("@")[-1], LAYER2_INTERVAL_S)
 
     pool = await create_pool(DATABASE_URL)
     engine = DetectionEngine(pool)
 
     # Connect AMQP consumer for Layer 1
-    connection = await create_consumer(AMQP_URL, QUEUE_NAME, engine.handle_message)
+    connection = await create_consumer(RABBITMQ_URL, QUEUE_NAME, engine.handle_message)
 
     # Start Layer 2 batch loop
     layer2_task = asyncio.create_task(engine.layer2_loop())
+
+    # Start health check server
+    from shared.health import start_health_server
+    health_server, _health_task = start_health_server(
+        "campaign_detection",
+        amqp_check=lambda: connection is not None and not connection.is_closed,
+        db_check=lambda: pool is not None and pool.get_size() > 0,
+    )
 
     # Handle shutdown signals
     loop = asyncio.get_running_loop()
@@ -491,6 +548,7 @@ async def main() -> None:
 
     # Graceful shutdown
     logger.info("Shutting down")
+    await health_server.stop()
     layer2_task.cancel()
     if engine._alert_connection is not None and not engine._alert_connection.is_closed:
         await engine._alert_connection.close()
