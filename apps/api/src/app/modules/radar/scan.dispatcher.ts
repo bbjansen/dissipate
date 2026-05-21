@@ -1,5 +1,6 @@
 import { Injectable, ConflictException, ForbiddenException, Inject, forwardRef } from '@nestjs/common';
 import { REDIS_EPHEMERAL } from '../../../../../../libs/common/redis/redis.module';
+import { RabbitmqService } from '../../../../../../libs/common/rabbitmq/rabbitmq.service';
 import Redis from 'ioredis';
 import type { GraphScanner } from './graph-scanner';
 
@@ -37,6 +38,7 @@ export class ScanDispatcher {
     @Inject(REDIS_EPHEMERAL) private readonly redis: Redis,
     @Inject(forwardRef(() => GRAPH_SCANNER_TOKEN))
     private readonly graphScanner: GraphScanner,
+    private readonly rabbitmq: RabbitmqService,
   ) {}
 
   /** Map tier to priority (higher number = higher priority). */
