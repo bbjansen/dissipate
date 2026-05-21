@@ -22,11 +22,10 @@ export class EnterpriseCampaignController {
   @Get('campaigns')
   @ApiOperation({ summary: 'List campaigns for enterprise consumers' })
   async listCampaigns(@Query() query: Record<string, string>) {
-    const { cursor, limit } = parseCursorPagination({
-      cursor: query.cursor,
-      limit: query.limit ? parseInt(query.limit, 10) : undefined,
-    });
-    return this.campaignRepository.findAll({ cursor, limit });
+    const params: { cursor?: string; limit?: number } = {};
+    if (query.cursor) params.cursor = query.cursor;
+    if (query.limit) params.limit = parseInt(query.limit, 10);
+    return this.campaignRepository.findAll(parseCursorPagination(params));
   }
 
   @Get('campaigns/:id/stix')
