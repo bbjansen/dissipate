@@ -37,12 +37,16 @@ function buildQueryString(params: AlertFilters): string {
   return qs.toString()
 }
 
-export function useAlerts(params: AlertFilters) {
+export function useAlerts(
+  params: AlertFilters,
+  options?: { enabled?: boolean },
+) {
   return useQuery<AlertsResponse>({
     queryKey: ['alerts', params],
     queryFn: () =>
       apiClient<AlertsResponse>(`/alerts?${buildQueryString(params)}`),
     staleTime: 15_000,
+    ...options,
   })
 }
 

@@ -59,9 +59,9 @@ async def assemble_feature_vector(
                 COALESCE((SELECT AVG(text_length) FROM observations WHERE platform_author_id = $1 AND platform = $2 AND observed_at > NOW() - INTERVAL '30 days' AND deleted_at IS NULL), 0) AS text_length_avg,
                 COALESCE((SELECT AVG(CASE WHEN has_media THEN 1.0 ELSE 0.0 END) FROM observations WHERE platform_author_id = $1 AND platform = $2 AND observed_at > NOW() - INTERVAL '30 days' AND deleted_at IS NULL), 0) AS has_media_ratio,
                 COALESCE(
-                    (SELECT MAX(o.likes)::float / GREATEST(MAX(o.reposts)::float, 1.0)
-                     FROM observations o
-                     WHERE o.platform_author_id = $1 AND o.platform = $2),
+                    (SELECT cu.x_followers_count::float / GREATEST(cu.x_following_count::float, 1.0)
+                     FROM community_users cu
+                     WHERE cu.x_user_id = $1),
                     0
                 ) AS follower_following_ratio
             FROM accounts a

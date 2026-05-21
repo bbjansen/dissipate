@@ -18,6 +18,7 @@ export interface CampaignListPanelData {
 
 export function useCampaignListData(): PanelDataState<CampaignListPanelData> {
   const ctx = useOptionalContext(CampaignFilterContext)
+  const { campaigns, isLoading, isError } = useCampaignList({ enabled: !ctx })
 
   // Dedicated page — use coordinated filter state
   if (ctx) {
@@ -42,8 +43,6 @@ export function useCampaignListData(): PanelDataState<CampaignListPanelData> {
   }
 
   // Workspace fallback — use existing hook with defaults
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const { campaigns, isLoading, isError } = useCampaignList()
   return {
     data: !isLoading
       ? {

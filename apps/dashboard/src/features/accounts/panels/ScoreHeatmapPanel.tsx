@@ -9,6 +9,7 @@ import type { PanelDataState } from '@/shared/components/PanelShell'
 
 function useHeatmapData(): PanelDataState<{ accounts: any[] }> {
   const ctx = useOptionalContext(AccountFilterContext)
+  const { data, isLoading, isError, refetch } = useAccountList({ page: 1, limit: 100 }, { enabled: !ctx })
 
   if (ctx) {
     return {
@@ -20,8 +21,6 @@ function useHeatmapData(): PanelDataState<{ accounts: any[] }> {
     }
   }
 
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const { data, isLoading, isError, refetch } = useAccountList({ page: 1, limit: 100 })
   const accounts = data?.data ?? []
 
   return {

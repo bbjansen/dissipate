@@ -9,6 +9,7 @@ import type { PanelDataState } from '@/shared/components/PanelShell'
 
 function useAlertFeedData(): PanelDataState<{ alerts: any[]; isLoading: boolean; onAcknowledge?: any; onDismiss?: any; onClearFilters?: () => void }> {
   const ctx = useOptionalContext(AlertFilterContext)
+  const { data, isLoading, isError } = useAlerts({ page: 1, limit: 20 }, { enabled: !ctx })
 
   if (ctx) {
     return {
@@ -25,15 +26,13 @@ function useAlertFeedData(): PanelDataState<{ alerts: any[]; isLoading: boolean;
     }
   }
 
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const { data, isLoading } = useAlerts({ page: 1, limit: 20 })
   const alerts = data?.data ?? []
 
   return {
     data: !isLoading ? { alerts, isLoading: false, onClearFilters: () => {} } : undefined,
     isLoading,
     isEmpty: !isLoading && alerts.length === 0,
-    isError: false,
+    isError,
   }
 }
 

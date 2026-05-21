@@ -105,7 +105,7 @@ function buildEntityGraphQuery(params: EntityGraphParams): string {
 
 // --- Hooks ---
 
-export function useEntityList(params: EntityListParams) {
+export function useEntityList(params: EntityListParams, options?: { enabled?: boolean }) {
   return useQuery<EntityListResponse>({
     queryKey: ['entities', 'list', params],
     queryFn: () => {
@@ -113,6 +113,7 @@ export function useEntityList(params: EntityListParams) {
       return apiClient<EntityListResponse>(`/entities${qs ? `?${qs}` : ''}`)
     },
     staleTime: 30_000,
+    enabled: options?.enabled,
   })
 }
 
@@ -149,7 +150,7 @@ export function useEntityAccounts(id: string) {
   })
 }
 
-export function useEntityGraph(params: EntityGraphParams) {
+export function useEntityGraph(params: EntityGraphParams, options?: { enabled?: boolean }) {
   return useQuery<EntityGraphResponse>({
     queryKey: ['entities', 'graph', params],
     queryFn: () => {
@@ -159,5 +160,6 @@ export function useEntityGraph(params: EntityGraphParams) {
       )
     },
     staleTime: 30_000,
+    enabled: options?.enabled,
   })
 }

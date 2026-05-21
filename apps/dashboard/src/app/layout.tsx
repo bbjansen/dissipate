@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, useEffect } from 'react'
 import { SocketProvider } from '@/shared/providers/SocketProvider'
-import { ToastProvider } from '@/shared/components/ToastProvider'
+import { ToastProvider, globalToast } from '@/shared/components/ToastProvider'
 import { Sidebar } from '@/shared/components/Sidebar'
 import { CommandPalette } from '@/shared/components/CommandPalette'
 import { KeyboardShortcutsProvider } from '@/shared/components/KeyboardShortcutsProvider'

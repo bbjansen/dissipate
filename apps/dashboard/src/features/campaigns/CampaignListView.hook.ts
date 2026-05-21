@@ -9,7 +9,7 @@ import type { CampaignListItemDto } from './campaign.types'
  * Fetches all campaigns and applies a default sort by coordination_score desc.
  * For full filter/sort/pagination support, use CampaignFilterContext instead.
  */
-export function useCampaignList() {
+export function useCampaignList(options?: { enabled?: boolean }) {
   const query = useQuery<CampaignListItemDto[]>({
     queryKey: ['campaigns'],
     queryFn: async () => {
@@ -17,6 +17,7 @@ export function useCampaignList() {
       return res.items
     },
     staleTime: 30_000,
+    enabled: options?.enabled,
   })
 
   const sorted = [...(query.data ?? [])].sort(

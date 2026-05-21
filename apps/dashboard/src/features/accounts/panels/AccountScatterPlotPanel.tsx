@@ -9,6 +9,7 @@ import type { PanelDataState } from '@/shared/components/PanelShell'
 
 function useScatterData(): PanelDataState<{ accounts: any[] }> {
   const ctx = useOptionalContext(AccountFilterContext)
+  const { data, isLoading, isError, refetch } = useAccountList({ page: 1, limit: 100, sort: 'coordination_score', order: 'desc' }, { enabled: !ctx })
 
   if (ctx) {
     const loading = ctx.isLoading || ctx.scatterLoading
@@ -21,8 +22,6 @@ function useScatterData(): PanelDataState<{ accounts: any[] }> {
     }
   }
 
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const { data, isLoading, isError, refetch } = useAccountList({ page: 1, limit: 100, sort: 'coordination_score', order: 'desc' })
   const accounts = data?.data ?? []
 
   return {

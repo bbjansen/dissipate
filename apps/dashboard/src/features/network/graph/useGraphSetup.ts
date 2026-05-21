@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useRef } from 'react'
 import type MultiGraph from 'graphology'
 import Sigma from 'sigma'
 import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP } from '../network.constants'

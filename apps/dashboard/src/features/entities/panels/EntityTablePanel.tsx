@@ -9,6 +9,9 @@ import type { PanelDataState } from '@/shared/components/PanelShell'
 
 function useEntityTableData(): PanelDataState<{ entities: any[]; page: number; totalPages: number; sort: string; order: 'asc' | 'desc'; onSortChange: (f: string) => void; onPageChange: (p: number) => void; onResetSearch: () => void }> {
   const ctx = useOptionalContext(EntityFilterContext)
+  const { data, isLoading, isError, refetch } = useEntityList({ page: 1, limit: 25 }, { enabled: !ctx })
+  const entities = data?.data ?? []
+  const totalPages = data?.meta ? Math.ceil(data.meta.total / data.meta.limit) : 1
 
   if (ctx) {
     return {
@@ -28,11 +31,6 @@ function useEntityTableData(): PanelDataState<{ entities: any[]; page: number; t
       retry: ctx.refetch,
     }
   }
-
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const { data, isLoading, isError, refetch } = useEntityList({ page: 1, limit: 25 })
-  const entities = data?.data ?? []
-  const totalPages = data?.meta ? Math.ceil(data.meta.total / data.meta.limit) : 1
 
   return {
     data: !isLoading ? { entities, page: 1, totalPages, sort: 'mention_count', order: 'desc' as const, onSortChange: () => {}, onPageChange: () => {}, onResetSearch: () => {} } : undefined,

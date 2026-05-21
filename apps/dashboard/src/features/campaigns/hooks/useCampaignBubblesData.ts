@@ -12,6 +12,7 @@ export interface CampaignBubblesPanelData {
 
 export function useCampaignBubblesData(): PanelDataState<CampaignBubblesPanelData> {
   const ctx = useOptionalContext(CampaignFilterContext)
+  const { campaigns, isLoading, isError } = useCampaignList({ enabled: !ctx })
 
   if (ctx) {
     return {
@@ -24,8 +25,6 @@ export function useCampaignBubblesData(): PanelDataState<CampaignBubblesPanelDat
     }
   }
 
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const { campaigns, isLoading, isError } = useCampaignList()
   return {
     data: !isLoading ? { campaigns } : undefined,
     isLoading,

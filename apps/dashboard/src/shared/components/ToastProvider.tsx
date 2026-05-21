@@ -76,6 +76,11 @@ const TYPE_ICONS: Record<ToastType, ReactNode> = {
 
 let nextId = 0
 
+let _globalToast: (message: string, type?: ToastType) => void = () => {}
+export function globalToast(message: string, type?: ToastType) {
+  _globalToast(message, type)
+}
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map())
@@ -107,6 +112,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     },
     [dismiss],
   )
+
+  useEffect(() => {
+    _globalToast = toast
+    return () => { _globalToast = () => {} }
+  }, [toast])
 
   // Clean up timers on unmount
   useEffect(() => {

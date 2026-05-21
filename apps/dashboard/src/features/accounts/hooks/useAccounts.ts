@@ -37,12 +37,16 @@ function buildAccountQueryString(params: AccountQueryParams): string {
   return str ? `?${str}` : ''
 }
 
-export function useAccountList(params: AccountQueryParams = {}) {
+export function useAccountList(
+  params: AccountQueryParams = {},
+  options?: { enabled?: boolean },
+) {
   return useQuery<AccountListResponse>({
     queryKey: ['accounts', params],
     queryFn: () =>
       apiClient<AccountListResponse>(`/accounts${buildAccountQueryString(params)}`),
     staleTime: 30_000,
+    ...options,
   })
 }
 

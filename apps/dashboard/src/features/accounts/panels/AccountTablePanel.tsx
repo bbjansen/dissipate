@@ -9,6 +9,7 @@ import type { PanelDataState } from '@/shared/components/PanelShell'
 
 function useAccountTableData(): PanelDataState<{ accounts: any[]; page: number; totalPages: number; sort: string; order: 'asc' | 'desc'; onSortChange: (f: string) => void; onPageChange: (p: number) => void }> {
   const ctx = useOptionalContext(AccountFilterContext)
+  const { data, isLoading, isError, refetch } = useAccountList({ page: 1, limit: 25, sort: 'last_seen_at', order: 'desc' }, { enabled: !ctx })
 
   if (ctx) {
     return {
@@ -28,8 +29,6 @@ function useAccountTableData(): PanelDataState<{ accounts: any[]; page: number; 
     }
   }
 
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const { data, isLoading, isError, refetch } = useAccountList({ page: 1, limit: 25, sort: 'last_seen_at', order: 'desc' })
   const accounts = data?.data ?? []
   const totalPages = data?.meta ? Math.ceil(data.meta.total / data.meta.limit) : 1
 

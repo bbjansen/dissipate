@@ -14,6 +14,7 @@ const EntityGraphInner = dynamic(
 
 function useEntityGraphData(): PanelDataState<{ graphData: any }> {
   const ctx = useOptionalContext(EntityFilterContext)
+  const { data: graphData, isLoading, isError } = useEntityGraph({ limit: 100 }, { enabled: !ctx })
 
   if (ctx) {
     return {
@@ -25,14 +26,11 @@ function useEntityGraphData(): PanelDataState<{ graphData: any }> {
     }
   }
 
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const { data: graphData, isLoading } = useEntityGraph({ limit: 100 })
-
   return {
     data: !isLoading && graphData ? { graphData } : undefined,
     isLoading,
     isEmpty: !isLoading && !graphData,
-    isError: false,
+    isError,
   }
 }
 
