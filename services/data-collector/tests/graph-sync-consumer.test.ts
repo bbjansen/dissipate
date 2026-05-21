@@ -56,18 +56,18 @@ describe('GraphSyncJobHandler', () => {
   });
 
   it('computes maxScrolls for tier 2', () => {
-    expect(GraphSyncJobHandler.maxScrollsForTier(2)).toBe(50);
+    expect(GraphSyncJobHandler.maxScrollsForTier(2)).toBe(15);
   });
 
   it('computes maxScrolls for tier 3', () => {
-    expect(GraphSyncJobHandler.maxScrollsForTier(3)).toBe(100);
+    expect(GraphSyncJobHandler.maxScrollsForTier(3)).toBe(30);
   });
 
   it('computes maxScrolls for token purchase (tier > 3)', () => {
-    expect(GraphSyncJobHandler.maxScrollsForTier(99)).toBe(200);
+    expect(GraphSyncJobHandler.maxScrollsForTier(99)).toBe(50);
   });
 
   it('computes maxScrolls for tier 1 (should not normally happen)', () => {
-    expect(GraphSyncJobHandler.maxScrollsForTier(1)).toBe(50);
+    expect(GraphSyncJobHandler.maxScrollsForTier(1)).toBe(15);
   });
 });
