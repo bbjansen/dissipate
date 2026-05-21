@@ -34,7 +34,7 @@ from campaign_detection.layer1.similarity import detect_co_text_paraphrase, dete
 from campaign_detection.candidate import upsert_campaign_candidate
 from campaign_detection.config import load_similarity_config, SimilarityConfig
 from campaign_detection.scoring import compute_confidence, compute_ccm_delta
-from campaign_detection.state_machine import transition, CampaignState
+
 from campaign_detection.layer2.leiden import build_graph, run_leiden, filter_communities
 
 logger = logging.getLogger("campaign_detection")
@@ -138,6 +138,8 @@ class DetectionEngine:
                 self._alert_exchange = await self._alert_channel.declare_exchange(
                     'alerts.trigger', aio_pika.ExchangeType.TOPIC, durable=True,
                 )
+            if self._alert_exchange is None:
+                return
             await self._alert_exchange.publish(
                 aio_pika.Message(body=body.encode(), content_type='application/json'),
                 routing_key='alert.campaign.detected',

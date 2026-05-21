@@ -60,7 +60,7 @@ def transition(
         raise TransitionError(f"terminal: {current} is a terminal state; no further transitions allowed")
 
     if STAFF_CAN_ALWAYS_ARCHIVE and actor == "staff" and target == CampaignState.ARCHIVED:
-        return CampaignState.ARCHIVED
+        return target
 
     key = (current, target)
     if key not in VALID_TRANSITIONS:

@@ -3,9 +3,12 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta
 from collections import defaultdict
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
 import structlog
+
+if TYPE_CHECKING:
+    import asyncpg
 
 log = structlog.get_logger()
 

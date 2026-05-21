@@ -3,8 +3,6 @@ from campaign_detection.scoring import (
     compute_confidence,
     WEIGHTS,
     STRUCTURAL_SOLO_THRESHOLD,
-    TEMPORAL_SOLO_THRESHOLD,
-    CONTENT_SOLO_THRESHOLD,
     DETECTED_THRESHOLD,
 )
 

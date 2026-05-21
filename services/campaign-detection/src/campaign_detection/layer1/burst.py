@@ -1,5 +1,6 @@
 from __future__ import annotations
 import math
+from collections.abc import Sequence
 from typing import Any
 
 from scipy.stats import norm
@@ -15,7 +16,7 @@ def _z_to_pvalue(z: float) -> float:
 
 def detect_burst(
     current_count: int,
-    baseline_samples: list[float],
+    baseline_samples: Sequence[float],
     sigma_threshold: float = SIGMA_THRESHOLD,
     window_minutes: int = 5,
     baseline_label: str | None = None,
