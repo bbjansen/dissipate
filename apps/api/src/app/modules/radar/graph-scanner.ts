@@ -125,8 +125,14 @@ export class GraphScanner {
         'following',
       );
 
-      // Upsert all relationships
+      // If both lists are empty, the API likely failed (402 credits, rate limit, etc.)
+      // Throw so the dispatcher can fall back to Playwright collector
       const allEntries = [...followerEntries, ...followingEntries];
+      if (allEntries.length === 0) {
+        throw new Error('X API returned 0 followers and 0 following — likely credits depleted or rate limited');
+      }
+
+      // Upsert all relationships
       const inserted = await this.graphRepo.upsertRelationships(
         user.id,
         'x_twitter',
