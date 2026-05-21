@@ -251,13 +251,22 @@ class DetectionEngine:
             logger.debug("CCM delta computation failed for L1, defaulting to 0.0")
             ccm_delta = 0.0
 
-        # Compute confidence with content dimension + CCM
+        # Collect p-values from all Layer 1 flags for Holm-Bonferroni correction.
+        # Each flag may carry a p_value field from its statistical test.
+        flag_pvalues: list[tuple[str, float]] = []
+        for flag in all_flags:
+            p = flag.get("p_value")
+            if p is not None:
+                flag_pvalues.append((flag["type"], float(p)))
+
+        # Compute confidence with content dimension + CCM + p-value correction
         result = compute_confidence(
             structural=0.0,
             temporal=layer1_score,
             content=content_score,
             behavioral=0.0,
             ccm_delta=ccm_delta,
+            flag_pvalues=flag_pvalues or None,
         )
 
         # Auto-promote to detected if confidence >= 0.5
