@@ -16,6 +16,7 @@ export interface DeduplicationRepository {
     observation_id: string;
     event_type: string;
     deduplicated: boolean;
+    payload: ObservationPayload;
   }): Promise<void>;
   insertOutboxEntry(entry: { exchange: string; routing_key: string; payload: unknown }): Promise<void>;
 }
@@ -68,7 +69,10 @@ export class DeduplicationWorker extends BaseWorker implements OnModuleInit, OnM
         this.channel!.ack(msg);
       } catch (err) {
         this.logger.error(`DeduplicationWorker error: ${(err as Error).message}`);
-        this.channel!.nack(msg, false, false);
+        // Requeue on first attempt so the message gets another chance;
+        // discard (no requeue) only when already redelivered to avoid infinite loops.
+        const requeue = !msg.fields.redelivered;
+        this.channel!.nack(msg, false, requeue);
       }
     });
     this.logger.log('DeduplicationWorker consuming from ' + this.queueName);
@@ -87,6 +91,7 @@ export class DeduplicationWorker extends BaseWorker implements OnModuleInit, OnM
       observation_id: payload.observation_id,
       event_type:     'received',
       deduplicated:   !isNew,
+      payload,
     });
 
     if (isNew) {

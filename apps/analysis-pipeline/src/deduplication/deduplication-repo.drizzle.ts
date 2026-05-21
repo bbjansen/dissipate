@@ -11,56 +11,40 @@ import { createHash } from 'crypto';
 
 @Injectable()
 export class DeduplicationRepoDrizzle implements DeduplicationRepository {
-  private lastPayload: ObservationPayload | null = null;
-
   constructor(
     @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
   ) {}
 
   async upsertObservation(payload: ObservationPayload): Promise<UpsertResult> {
-    this.lastPayload = payload;
-
-    // The API ingestion service already inserts into observations before publishing
-    // to ingest.valid. The dedup worker checks if this is the first time we've seen
-    // this observation from this specific message (collector_count = 1 means the API
-    // just inserted it, so it's new to the analysis pipeline).
-    const existing = await this.db
-      .select({ collector_count: observations.collector_count })
-      .from(observations)
+    // Atomic UPDATE ... RETURNING prevents the race condition where two concurrent
+    // messages for the same post_id both see collector_count=1 and both return isNew=true.
+    // A single UPDATE atomically increments and returns the new count.
+    const updated = await this.db
+      .update(observations)
+      .set({
+        collector_count: sql`${observations.collector_count} + 1`,
+        last_seen_at: sql`now()`,
+        updated_at: sql`now()`,
+      })
       .where(
         and(
           eq(observations.platform, payload.platform),
           eq(observations.platform_post_id, payload.platform_post_id),
         ),
       )
-      .limit(1);
+      .returning({ collector_count: observations.collector_count });
 
-    if (existing.length === 0) {
+    if (updated.length === 0) {
       // Observation was not inserted by the API (shouldn't happen in normal flow,
       // but handle gracefully)
       console.log(`[DeduplicationRepo] observation not found in DB, treating as new`);
       return { isNew: true };
     }
 
-    const count = existing[0].collector_count ?? 1;
-    const isNew = count === 1;
-
-    if (!isNew) {
-      // Increment collector_count for subsequent submissions
-      await this.db
-        .update(observations)
-        .set({
-          collector_count: sql`${observations.collector_count} + 1`,
-          last_seen_at: sql`now()`,
-          updated_at: sql`now()`,
-        })
-        .where(
-          and(
-            eq(observations.platform, payload.platform),
-            eq(observations.platform_post_id, payload.platform_post_id),
-          ),
-        );
-    }
+    // After the atomic increment, collector_count=2 means we were the first dedup
+    // worker to process this (API inserted with count=1, we bumped to 2).
+    const count = updated[0].collector_count ?? 2;
+    const isNew = count === 2;
 
     console.log(`[DeduplicationRepo] check result: collector_count=${count} isNew=${isNew}`);
     return { isNew };
@@ -70,15 +54,15 @@ export class DeduplicationRepoDrizzle implements DeduplicationRepository {
     observation_id: string;
     event_type: string;
     deduplicated: boolean;
+    payload: ObservationPayload;
   }): Promise<void> {
-    const payload = this.lastPayload;
-    const payloadJson = payload ? JSON.stringify(payload) : '{}';
+    const payloadJson = JSON.stringify(event.payload);
     const payloadHash = createHash('sha256').update(payloadJson).digest('hex');
 
     await this.db.insert(events).values({
-      collector_id:     payload?.collector_id ?? '00000000-0000-0000-0000-000000000000',
-      platform:         payload?.platform ?? 'unknown',
-      platform_post_id: payload?.platform_post_id ?? 'unknown',
+      collector_id:     event.payload.collector_id ?? '00000000-0000-0000-0000-000000000000',
+      platform:         event.payload.platform ?? 'unknown',
+      platform_post_id: event.payload.platform_post_id ?? 'unknown',
       event_type:       event.event_type,
       payload_hash:     payloadHash,
       payload_size:     payloadJson.length,
