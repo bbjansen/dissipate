@@ -47,7 +47,7 @@ export function getFilterRules(): FilterRule[] {
  */
 function wildcardToRegex(pattern: string): RegExp {
   const escaped = pattern
-    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
     .replace(/\*/g, '.*');
   return new RegExp(escaped, 'i');
 }
@@ -115,8 +115,12 @@ function matchesRule(
     }
 
     case 'coordinated': {
+      const isCoordinated = fields.coordinationScore != null && fields.coordinationScore > 0;
       if (rule.operator === '=' && rule.value.toLowerCase() === 'true') {
-        return true;
+        return isCoordinated;
+      }
+      if (rule.operator === '=' && rule.value.toLowerCase() === 'false') {
+        return !isCoordinated;
       }
       return false;
     }
@@ -137,6 +141,7 @@ function matchesRule(
       if (Number.isNaN(threshold)) return false;
       if (rule.operator === '<') return fields.following < threshold;
       if (rule.operator === '>') return fields.following > threshold;
+      if (rule.operator === '=') return fields.following === threshold;
       return false;
     }
 
@@ -264,7 +269,7 @@ export interface ObservationFields {
  * Precedence: `allow` > `hide` > `flag`.
  * Returns null if no rule matched.
  */
-export async function evaluateRules(fields: ObservationFields): Promise<FilterAction> {
+export function evaluateRules(fields: ObservationFields): FilterAction {
   const enabled = filterRules.filter(r => r.enabled);
   if (enabled.length === 0) return null;
 
@@ -297,7 +302,7 @@ export interface FilterResult {
  * Evaluate all enabled rules and return which rule matched (if any).
  * Same precedence as evaluateRules: allow > hide > flag.
  */
-export async function evaluateRulesDetailed(fields: ObservationFields): Promise<FilterResult> {
+export function evaluateRulesDetailed(fields: ObservationFields): FilterResult {
   const enabled = filterRules.filter(r => r.enabled);
   if (enabled.length === 0) return { action: null, matchedRule: null, matchedValue: '' };
 
