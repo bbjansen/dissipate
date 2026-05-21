@@ -231,6 +231,7 @@ async def enrich_observation(
         _consecutive_exhausted = 0
 
     merged["_model"] = " + ".join(set(models)) if models else "none"
+    merged["_complete"] = not exhausted and len(models) == len(PROMPTS)
     return merged
 
 

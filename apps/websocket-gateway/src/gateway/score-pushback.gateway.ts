@@ -82,10 +82,40 @@ export class ScorePushbackGateway
   handleCampaignSubscribe(
     @ConnectedSocket() client: Socket,
     @MessageBody() payload: { campaign_id: string },
-  ): void {
-    if (payload?.campaign_id) {
-      void client.join(`campaign:${payload.campaign_id}`);
+  ): { ok: boolean; error?: string } {
+    if (!payload?.campaign_id) {
+      return { ok: false, error: 'campaign_id is required' };
     }
+
+    const tier = client.data['tier'] as string | undefined;
+    const collectorId = client.data['collectorId'] as string | undefined;
+
+    // Internal dashboard connections always have access
+    if (tier === 'internal') {
+      void client.join(`campaign:${payload.campaign_id}`);
+      return { ok: true };
+    }
+
+    // Campaign rooms require tier 2+ (numeric tiers) or an explicit campaign association
+    const tierNum = Number(tier);
+    if (isNaN(tierNum) || tierNum < 2) {
+      this.logger.warn({
+        event: 'campaign_subscribe_denied',
+        reason: 'insufficient_tier',
+        collectorId,
+        tier,
+        campaignId: payload.campaign_id,
+      });
+      return { ok: false, error: 'campaign access requires tier 2 or higher' };
+    }
+
+    void client.join(`campaign:${payload.campaign_id}`);
+    this.logger.debug({
+      event: 'campaign_subscribed',
+      collectorId,
+      campaignId: payload.campaign_id,
+    });
+    return { ok: true };
   }
 
   fanOut(message: ParsedAlertMessage): void {

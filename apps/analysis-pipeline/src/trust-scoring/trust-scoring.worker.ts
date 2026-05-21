@@ -20,6 +20,7 @@ export interface TrustScoringRepository {
   updateCollector(update: {
     collector_id: string;
     trust_score: number;
+    trust_signal: number;
     acceptance_rate: number;
     consistency_score: number;
     consecutive_anomalies: number;
@@ -100,18 +101,19 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
       newConsistencyScore = this.flDetector.decrementConsistencyScore(newConsistencyScore);
     }
 
+    // Current submission resets days_since_last_contribution to 0
     const newTrustScore = this.flTrust.computeTrustScore({
       acceptance_rate:           newAcceptanceRate,
       consistency_score:         newConsistencyScore,
       freshness_score:           state.freshness_score,
       unique_observation_ratio:  state.unique_observation_ratio,
-      cross_validation_bonus:    state.cross_validation_bonus,
-      days_since_last_contribution: state.days_since_last_contribution,
+      days_since_last_contribution: 0,
     });
 
     await this.repo.updateCollector({
       collector_id:          payload.collector_id,
       trust_score:           newTrustScore,
+      trust_signal:          trustSignal,
       acceptance_rate:       newAcceptanceRate,
       consistency_score:     newConsistencyScore,
       consecutive_anomalies: newConsecutiveAnomalies,

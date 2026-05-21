@@ -70,8 +70,15 @@ export class ApiKeyResolver implements OnModuleInit {
       const revoked = await this.redisClient.get(`revoked:${meta.collectorId}`);
       if (revoked !== null) return null;
     } catch {
-      // Redis unavailable: fail open (allow connection) and log
-      this.logger.warn({ event: 'revocation_check_failed', collectorId: meta.collectorId });
+      // Redis unavailable: fail closed — reject the connection.
+      // A compromised or revoked key must never be allowed through when
+      // the revocation store is unreachable.
+      this.logger.error({
+        event: 'revocation_check_failed_closed',
+        collectorId: meta.collectorId,
+        message: 'Redis unreachable — rejecting connection (fail-closed)',
+      });
+      return null;
     }
     return meta;
   }

@@ -263,9 +263,13 @@ class CognitiveWorker:
         if entities:
             await persist_entities(self._pool, msg.observation_id, entities)
 
-        # Step 11: Cache result
+        # Step 11: Cache result — only cache complete enrichments to avoid
+        # persisting partial results when some LLM providers failed.
         confidence = assess_confidence(enrichment)
-        await set_cached_enrichment(self._redis, text_hash, enrichment, confidence)
+        if enrichment.get("_complete", False):
+            await set_cached_enrichment(self._redis, text_hash, enrichment, confidence)
+        else:
+            log.info("skip_cache_partial_enrichment", observation_id=msg.observation_id)
 
         # Step 12: Publish completion
         await publish_completion(self._exchange, msg, success=True)
