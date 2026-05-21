@@ -27,11 +27,11 @@ describe('matchEndpoint', () => {
     expect(matchEndpoint('https://x.com/i/api/graphql/abc/Unknown')).toBeNull();
   });
 
-  it('matches FollowersTimeline', () => {
-    expect(matchEndpoint('https://x.com/i/api/graphql/abc/FollowersTimeline?v=1')!.endpoint).toBe('FollowersTimeline');
+  it('matches Followers', () => {
+    expect(matchEndpoint('https://x.com/i/api/graphql/abc/Followers?v=1')!.endpoint).toBe('Followers');
   });
 
-  it('matches FollowingTimeline', () => {
-    expect(matchEndpoint('https://x.com/i/api/graphql/def/FollowingTimeline?v=1')!.endpoint).toBe('FollowingTimeline');
+  it('matches Following', () => {
+    expect(matchEndpoint('https://x.com/i/api/graphql/def/Following?v=1')!.endpoint).toBe('Following');
   });
 });

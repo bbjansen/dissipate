@@ -5,8 +5,8 @@ export type GraphQLEndpoint =
   | 'HomeTimeline'
   | 'HomeLatestTimeline'
   | 'TweetDetail'
-  | 'FollowersTimeline'
-  | 'FollowingTimeline';
+  | 'Followers'
+  | 'Following';
 
 export type ObsType = 'post' | 'reply' | 'repost' | 'quote';
 
@@ -51,8 +51,8 @@ const TIMELINE_RESOLVERS: Record<GraphQLEndpoint, (data: any) => any> = {
   HomeTimeline: (d) => d?.data?.home?.home_timeline_urt,
   HomeLatestTimeline: (d) => d?.data?.home?.home_timeline_urt,
   TweetDetail: (d) => d?.data?.threaded_conversation_with_injections_v2,
-  FollowersTimeline: (d) => d?.data?.user?.result?.timeline?.timeline,
-  FollowingTimeline: (d) => d?.data?.user?.result?.timeline?.timeline,
+  Followers: (d) => d?.data?.user?.result?.timeline?.timeline,
+  Following: (d) => d?.data?.user?.result?.timeline?.timeline,
 };
 
 function stripHtml(html: string): string {

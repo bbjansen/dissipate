@@ -17,10 +17,10 @@ function loadFixture(name: string): unknown {
 }
 
 describe('parseGraphAccountsFromResponse', () => {
-  it('extracts accounts from FollowersTimeline', () => {
+  it('extracts accounts from Followers', () => {
     const data = loadFixture('followers-timeline.json');
     if (!data) return;
-    const accounts = parseGraphAccountsFromResponse(data, 'FollowersTimeline');
+    const accounts = parseGraphAccountsFromResponse(data, 'Followers');
     expect(accounts.length).toBe(2);
 
     const first = accounts[0];
@@ -31,10 +31,10 @@ describe('parseGraphAccountsFromResponse', () => {
     expect(first.createdAt).toBeTruthy();
   });
 
-  it('extracts accounts from FollowingTimeline', () => {
+  it('extracts accounts from Following', () => {
     const data = loadFixture('following-timeline.json');
     if (!data) return;
-    const accounts = parseGraphAccountsFromResponse(data, 'FollowingTimeline');
+    const accounts = parseGraphAccountsFromResponse(data, 'Following');
     expect(accounts.length).toBe(1);
 
     const first = accounts[0];
@@ -46,14 +46,14 @@ describe('parseGraphAccountsFromResponse', () => {
   it('deduplicates by restId', () => {
     const data = loadFixture('followers-timeline.json');
     if (!data) return;
-    const accounts = parseGraphAccountsFromResponse(data, 'FollowersTimeline');
+    const accounts = parseGraphAccountsFromResponse(data, 'Followers');
     const ids = accounts.map((a) => a.restId);
     expect(ids.length).toBe(new Set(ids).size);
   });
 
   it('returns empty for empty response', () => {
-    expect(parseGraphAccountsFromResponse({}, 'FollowersTimeline')).toEqual([]);
-    expect(parseGraphAccountsFromResponse(null, 'FollowersTimeline')).toEqual([]);
+    expect(parseGraphAccountsFromResponse({}, 'Followers')).toEqual([]);
+    expect(parseGraphAccountsFromResponse(null, 'Followers')).toEqual([]);
   });
 
   it('skips entries that are not User type', () => {
@@ -84,7 +84,7 @@ describe('parseGraphAccountsFromResponse', () => {
         },
       },
     };
-    const accounts = parseGraphAccountsFromResponse(data, 'FollowersTimeline');
+    const accounts = parseGraphAccountsFromResponse(data, 'Followers');
     expect(accounts).toEqual([]);
   });
 
@@ -123,27 +123,27 @@ describe('parseGraphAccountsFromResponse', () => {
         },
       },
     };
-    const accounts = parseGraphAccountsFromResponse(data, 'FollowersTimeline');
+    const accounts = parseGraphAccountsFromResponse(data, 'Followers');
     expect(accounts).toEqual([]);
   });
 });
 
 describe('extractBottomCursor', () => {
-  it('extracts cursor from FollowersTimeline', () => {
+  it('extracts cursor from Followers', () => {
     const data = loadFixture('followers-timeline.json');
     if (!data) return;
-    const cursor = extractBottomCursor(data, 'FollowersTimeline');
+    const cursor = extractBottomCursor(data, 'Followers');
     expect(cursor).toBe('cursor_bottom_value_abc123');
   });
 
-  it('extracts cursor from FollowingTimeline', () => {
+  it('extracts cursor from Following', () => {
     const data = loadFixture('following-timeline.json');
     if (!data) return;
-    const cursor = extractBottomCursor(data, 'FollowingTimeline');
+    const cursor = extractBottomCursor(data, 'Following');
     expect(cursor).toBe('cursor_bottom_value_def456');
   });
 
   it('returns null for empty response', () => {
-    expect(extractBottomCursor({}, 'FollowersTimeline')).toBeNull();
+    expect(extractBottomCursor({}, 'Followers')).toBeNull();
   });
 });

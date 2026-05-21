@@ -39,11 +39,11 @@ describe('Graph Sync Integration', () => {
 
     const followers = parseGraphAccountsFromResponse(
       followersData,
-      'FollowersTimeline',
+      'Followers',
     );
     const following = parseGraphAccountsFromResponse(
       followingData,
-      'FollowingTimeline',
+      'Following',
     );
 
     expect(followers.length).toBeGreaterThan(0);

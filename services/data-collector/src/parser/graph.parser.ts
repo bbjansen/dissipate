@@ -1,4 +1,4 @@
-export type GraphEndpoint = 'FollowersTimeline' | 'FollowingTimeline';
+export type GraphEndpoint = 'Followers' | 'Following';
 
 export interface RawGraphAccount {
   restId: string;
@@ -11,8 +11,8 @@ export interface RawGraphAccount {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 const GRAPH_RESOLVERS: Record<GraphEndpoint, (data: any) => any> = {
-  FollowersTimeline: (d) => d?.data?.user?.result?.timeline?.timeline,
-  FollowingTimeline: (d) => d?.data?.user?.result?.timeline?.timeline,
+  Followers: (d) => d?.data?.user?.result?.timeline?.timeline,
+  Following: (d) => d?.data?.user?.result?.timeline?.timeline,
 };
 
 function parseOneUser(result: any): RawGraphAccount | null {

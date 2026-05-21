@@ -138,7 +138,7 @@ export class GraphSyncConsumer {
       // Attach response listener that captures graph responses
       const pending: Promise<void>[] = [];
       const graphEndpointRe =
-        /^https:\/\/(?:x|twitter)\.com\/i\/api\/graphql\/[^/]+\/(FollowersTimeline|FollowingTimeline)/;
+        /^https:\/\/(?:x|twitter)\.com\/i\/api\/graphql\/[^/]+\/(Followers|Following)/;
 
       page.on('response', (response) => {
         const url = response.url();
@@ -153,7 +153,7 @@ export class GraphSyncConsumer {
           .then((json) => {
             const accounts = parseGraphAccountsFromResponse(json, endpoint);
             const relationship =
-              endpoint === 'FollowersTimeline' ? 'followed_by' : 'follows';
+              endpoint === 'Followers' ? 'followed_by' : 'follows';
 
             for (const account of accounts) {
               collectedAccounts.push({ account, relationship });
