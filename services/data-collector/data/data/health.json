@@ -1,11 +1,11 @@
 {
-  "lastRun": "2026-05-20T05:58:17.513Z",
+  "lastRun": "2026-05-22T05:08:34.523Z",
   "stats": {
-    "tweetsCollected": 415,
-    "tweetsUploaded": 397,
-    "duplicatesSkipped": 18,
-    "batchesSent": 17,
-    "errors": 1
+    "tweetsCollected": 49,
+    "tweetsUploaded": 0,
+    "duplicatesSkipped": 0,
+    "batchesSent": 0,
+    "errors": 10
   },
   "profiles": [
     "account-1",

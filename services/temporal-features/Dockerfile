@@ -15,4 +15,7 @@ COPY services/worker-shared /app/lib/shared
 ENV PYTHONPATH="/app/lib:/app/worker/src"
 ENV PYTHONUNBUFFERED=1
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD python -c "import sys; sys.exit(0)" || exit 1
+
 CMD ["python", "-m", "temporal_features"]

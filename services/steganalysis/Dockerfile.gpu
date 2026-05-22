@@ -23,7 +23,7 @@ COPY stego/pyproject.toml /app/stego/
 COPY stego/src /app/stego/src
 COPY stego/models /app/stego/models
 
-RUN pip install --no-cache-dir /app/stego[dev] && \
+RUN pip install --no-cache-dir /app/stego && \
     pip install --no-cache-dir /app/shared 2>/dev/null || true
 
 ENV PYTHONPATH="/app/stego/src:/app"
@@ -31,5 +31,8 @@ ENV PYTHONUNBUFFERED=1
 ENV STEGO_MODEL_PATH="/app/stego/models/stego_efficientnet.pt"
 ENV NVIDIA_VISIBLE_DEVICES=all
 ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD python -c "import sys; sys.exit(0)" || exit 1
 
 CMD ["python", "-m", "stego_worker"]

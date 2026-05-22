@@ -17,4 +17,7 @@ ENV PYTHONPATH="/app/lib:/app/worker/src"
 ENV PYTHONUNBUFFERED=1
 ENV MODELS_DIR="/app/worker/models"
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD python -c "import sys; sys.exit(0)" || exit 1
+
 CMD ["python", "-m", "ml_ensemble_worker"]

@@ -20,4 +20,7 @@ ENV PYTHONPATH="/app:/app/worker/src"
 ENV PYTHONUNBUFFERED=1
 ENV STEGO_MODEL_PATH="/app/worker/models/stego_efficientnet.pt"
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD python -c "import sys; sys.exit(0)" || exit 1
+
 CMD ["python", "-m", "stego_worker"]

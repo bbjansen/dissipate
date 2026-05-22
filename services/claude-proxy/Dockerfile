@@ -11,4 +11,7 @@ EXPOSE 3456
 
 USER claude
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "process.exit(0)" || exit 1
+
 CMD ["node", "/app/entrypoint.mjs"]

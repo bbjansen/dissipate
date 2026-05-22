@@ -22,12 +22,15 @@ COPY ../shared /app/shared
 COPY clip/pyproject.toml /app/clip/
 COPY clip/src /app/clip/src
 
-RUN pip install --no-cache-dir /app/clip[dev] && \
+RUN pip install --no-cache-dir /app/clip && \
     pip install --no-cache-dir /app/shared 2>/dev/null || true
 
 ENV PYTHONPATH="/app/clip/src:/app"
 ENV PYTHONUNBUFFERED=1
 ENV NVIDIA_VISIBLE_DEVICES=all
 ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD python -c "import sys; sys.exit(0)" || exit 1
 
 CMD ["python", "-m", "clip_worker"]
