@@ -1,3 +1,13 @@
+# infra/grafana/provisioning/datasources/postgres.yml
+#
+# Audit 2026-05-21 HIGH-19: Grafana's Postgres datasource MUST authenticate as
+# the dedicated read-only role `grafana_readonly` (provisioned by
+# infra/docker-compose/init/postgres/02-grafana-readonly-user.sh), NOT as the
+# API/worker role. The password is sourced from $GRAFANA_POSTGRES_PASSWORD —
+# Grafana substitutes env-vars in provisioning YAML at startup.
+#
+# DO NOT hardcode the password here. The Grafana container must receive
+# GRAFANA_POSTGRES_PASSWORD via the docker-compose / k8s manifest.
 apiVersion: 1
 
 datasources:
@@ -5,16 +15,21 @@ datasources:
     uid: PostgreSQL
     type: postgres
     access: proxy
-    url: postgres:5432
-    database: dissipate_dev
-    user: dissipate
+    # Service name resolves on the docker network. In k8s use the
+    # cluster-internal service DNS: timescaledb.dissipate-data.svc.cluster.local
+    url: ${GRAFANA_POSTGRES_HOST:postgres}:${GRAFANA_POSTGRES_PORT:5432}
+    database: ${GRAFANA_POSTGRES_DB:dissipate}
+    user: ${GRAFANA_POSTGRES_USER:grafana_readonly}
     secureJsonData:
-      password: dissipate_dev
+      # Grafana provisioning supports $VAR substitution. The container env
+      # MUST define GRAFANA_POSTGRES_PASSWORD — see docker-compose.yml.
+      password: ${GRAFANA_POSTGRES_PASSWORD}
     jsonData:
-      sslmode: disable
+      sslmode: ${GRAFANA_POSTGRES_SSLMODE:prefer}
+      # Conservative connection pool — Grafana is one of many Postgres clients.
       maxOpenConns: 5
       maxIdleConns: 2
       connMaxLifetime: 14400
       postgresVersion: 1600
-      timescaledb: false
+      timescaledb: true
     editable: false
