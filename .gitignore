@@ -28,6 +28,32 @@ dist/
 .env.local
 .env.*.local
 !.env.example
+!.env.*.example
+
+# Secret material — NEVER commit (re #3, #12 in 2026-05-21 audit)
+# Cookie jars (X auth tokens, session cookies, etc.)
+data/cookies/
+**/data/cookies/
+services/*/data/cookies/
+*.cookies.json
+cookies-*.json
+
+# Key material on disk
+data/hmac-key.bin
+data/*-key.bin
+data/*/secrets/
+**/secrets/
+*.key
+*.pem.private
+private-*.pem
+id_rsa
+id_rsa.*
+
+# Per-service real config (templates use *.example.yaml)
+services/*/config.yaml
+services/*/config.yml
+!services/*/config.example.yaml
+!services/*/config.example.yml
 
 # Database
 *.db
