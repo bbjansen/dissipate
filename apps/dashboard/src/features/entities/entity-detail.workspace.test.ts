@@ -8,9 +8,35 @@ import {
 
 function stubApi() {
   const ids: string[] = []
+  const calls: Array<{ id: string; position?: any }> = []
   return {
-    addPanel: vi.fn((opts: any) => { ids.push(opts.id); return { id: opts.id } }),
+    addPanel: vi.fn((opts: any) => {
+      ids.push(opts.id)
+      calls.push({ id: opts.id, position: opts.position })
+      return { id: opts.id }
+    }),
     ids,
+    calls,
+  }
+}
+
+/**
+ * Regression guard for Finding 14: `.sort()`-based id assertions mask the
+ * real-world Dockview failure where a builder calls `addPanel` with a
+ * `referencePanel` whose id has not yet been added — Dockview throws
+ * `Cannot find panel with id X` at runtime. This helper walks the recorded
+ * calls in order and asserts that every referenced panel was added by an
+ * earlier call in the same builder run.
+ */
+function assertReferencesAreAlreadyAdded(calls: Array<{ id: string; position?: any }>) {
+  const seen = new Set<string>()
+  for (const c of calls) {
+    const ref = c.position?.referencePanel
+    const refId = typeof ref === 'string' ? ref : ref?.id
+    if (refId !== undefined) {
+      expect(seen.has(refId)).toBe(true)
+    }
+    seen.add(c.id)
   }
 }
 
@@ -66,5 +92,13 @@ describe('entity-detail.workspace', () => {
     const api = stubApi()
     buildEntityDetailPreset(api as any, 'all-widgets')
     expect(api.ids.sort()).toEqual(ENTITY_DETAIL_PANELS.map((p) => p.id).sort())
+  })
+
+  it('every preset references only panels that were added by an earlier call', () => {
+    for (const preset of ENTITY_DETAIL_PRESETS) {
+      const api = stubApi()
+      buildEntityDetailPreset(api as any, preset.key)
+      assertReferencesAreAlreadyAdded(api.calls)
+    }
   })
 })

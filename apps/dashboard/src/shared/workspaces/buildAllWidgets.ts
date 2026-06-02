@@ -8,53 +8,82 @@ import type { PanelDefinition } from '@/shared/components/PanelCatalogDrawer'
  * two-column block to the right of the large stack. Small widgets fill a
  * three-column block to the right of the medium block. Panels without a
  * size are skipped.
+ *
+ * Row anchoring: within each size block we track two anchors per row.
+ *   - `prev`     — the most recently placed cell in the current row. Each
+ *                  new `direction:'right'` placement anchors to this so
+ *                  cells stack left-to-right in sequence.
+ *   - `rowStart` — the first cell of the current row. A row break is a
+ *                  `direction:'below'` of `rowStart`, which lands the new
+ *                  row at the bottom of the row's leftmost column. The
+ *                  freshly added cell then becomes the next `rowStart`.
+ *
+ * The previous implementation reused the row's first cell as the anchor
+ * for every subsequent `'right'` placement AND for the next-row `'below'`,
+ * which scrambled the grid for >= 6 smalls or >= 4 mediums because
+ * Dockview's `'below'` only splits the reference leaf's column, not the
+ * whole row.
  */
 export function buildAllWidgets(api: DockviewApi, panels: PanelDefinition[]): void {
   const large = panels.filter((p) => p.size === 'large')
   const medium = panels.filter((p) => p.size === 'medium')
   const small = panels.filter((p) => p.size === 'small')
 
-  let lastLeft: { id: string } | null = null
+  const toOpts = (p: PanelDefinition) => ({ id: p.id, component: p.id, title: p.title })
+
+  // Large widgets stack vertically on the left (1 per row).
+  let largeAnchor: { id: string } | null = null
   for (const p of large) {
-    const opts: any = { id: p.id, component: p.id, title: p.title }
-    if (lastLeft) opts.position = { referencePanel: lastLeft.id, direction: 'below' }
-    lastLeft = api.addPanel(opts)
+    const opts: any = toOpts(p)
+    if (largeAnchor) opts.position = { referencePanel: largeAnchor.id, direction: 'below' }
+    largeAnchor = api.addPanel(opts)
   }
 
-  let firstMedium: { id: string } | null = null
-  let mediumRowAnchor: { id: string } | null = null
+  // Medium widgets fill a 2-column block to the right of the large stack.
+  const mediumStartAnchor = largeAnchor ? { id: largeAnchor.id } : null
+  let firstMediumOfBlock: { id: string } | null = null
+  let prev: { id: string } | null = null
+  let rowStart: { id: string } | null = null
   for (let i = 0; i < medium.length; i++) {
-    const p = medium[i]
-    const opts: any = { id: p.id, component: p.id, title: p.title }
-    if (!firstMedium) {
-      if (lastLeft) opts.position = { referencePanel: lastLeft.id, direction: 'right' }
-      firstMedium = api.addPanel(opts)
-      mediumRowAnchor = firstMedium
-    } else if (i % 2 === 1) {
-      opts.position = { referencePanel: mediumRowAnchor!.id, direction: 'right' }
-      api.addPanel(opts)
+    const opts: any = toOpts(medium[i])
+    if (i === 0) {
+      if (mediumStartAnchor) opts.position = { referencePanel: mediumStartAnchor.id, direction: 'right' }
+      const added = api.addPanel(opts)
+      firstMediumOfBlock = added
+      prev = added
+      rowStart = added
+    } else if (i % 2 === 0) {
+      opts.position = { referencePanel: rowStart!.id, direction: 'below' }
+      const added = api.addPanel(opts)
+      prev = added
+      rowStart = added
     } else {
-      const nextMed: { id: string } = api.addPanel({ ...opts, position: { referencePanel: mediumRowAnchor!.id, direction: 'below' } })
-      mediumRowAnchor = nextMed
+      opts.position = { referencePanel: prev!.id, direction: 'right' }
+      const added = api.addPanel(opts)
+      prev = added
     }
   }
 
-  const smallAnchor = firstMedium ?? lastLeft
-  let firstSmall: { id: string } | null = null
-  let smallRowAnchor: { id: string } | null = null
+  // Small widgets fill a 3-column block to the right of mediums (or large).
+  const smallStartAnchor = firstMediumOfBlock ?? largeAnchor
+  prev = null
+  rowStart = null
   for (let i = 0; i < small.length; i++) {
-    const p = small[i]
-    const opts: any = { id: p.id, component: p.id, title: p.title }
-    if (!firstSmall) {
-      if (smallAnchor) opts.position = { referencePanel: smallAnchor.id, direction: 'right' }
-      firstSmall = api.addPanel(opts)
-      smallRowAnchor = firstSmall
-    } else if (i % 3 !== 0) {
-      opts.position = { referencePanel: smallRowAnchor!.id, direction: 'right' }
-      api.addPanel(opts)
+    const opts: any = toOpts(small[i])
+    if (i === 0) {
+      if (smallStartAnchor) opts.position = { referencePanel: smallStartAnchor.id, direction: 'right' }
+      const added = api.addPanel(opts)
+      prev = added
+      rowStart = added
+    } else if (i % 3 === 0) {
+      opts.position = { referencePanel: rowStart!.id, direction: 'below' }
+      const added = api.addPanel(opts)
+      prev = added
+      rowStart = added
     } else {
-      const nextSmall: { id: string } = api.addPanel({ ...opts, position: { referencePanel: smallRowAnchor!.id, direction: 'below' } })
-      smallRowAnchor = nextSmall
+      opts.position = { referencePanel: prev!.id, direction: 'right' }
+      const added = api.addPanel(opts)
+      prev = added
     }
   }
 }
