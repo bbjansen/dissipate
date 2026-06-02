@@ -1,13 +1,9 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import { PanelShell, type IDockviewPanelProps } from '@/shared/components/DockviewWorkspace'
 import { useEntityDetailContext } from '@/features/entities/EntityDetailContext'
 
-const EntityCoOccurrenceGraph = dynamic(
-  () => import('@/features/entities/EntityCoOccurrenceGraph').then((m) => m.EntityCoOccurrenceGraph),
-  { ssr: false },
-)
+import { EntityCoOccurrenceGraph } from '@/features/entities/EntityCoOccurrenceGraph'
 
 export function EntityGraphPanelWrapper(_props: IDockviewPanelProps) {
   const { entityId, entity, coOccurrences } = useEntityDetailContext()

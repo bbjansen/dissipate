@@ -8,6 +8,7 @@ import type { GraphRefs, TooltipState, EdgeTooltipState } from './types'
 import { TOOLTIP_INITIAL, EDGE_TOOLTIP_INITIAL, truncateId } from './types'
 import { EDGE_LABEL_MAP } from '../network.constants'
 import { buildGraph } from './useGraphData'
+import type { ContextMenuState } from '../NodeContextMenu'
 
 interface UseGraphSetupArgs {
   data: NetworkGraphResponse
@@ -19,7 +20,7 @@ interface UseGraphSetupArgs {
   onBoxSelect?: (nodeIds: string[]) => void
   setTooltip: React.Dispatch<React.SetStateAction<TooltipState>>
   setEdgeTooltip: React.Dispatch<React.SetStateAction<EdgeTooltipState>>
-  setContextMenu: React.Dispatch<React.SetStateAction<import('../NodeContextMenu').ContextMenuState>>
+  setContextMenu: React.Dispatch<React.SetStateAction<ContextMenuState>>
   setBoxRect: React.Dispatch<React.SetStateAction<{ x: number; y: number; w: number; h: number } | null>>
 }
 

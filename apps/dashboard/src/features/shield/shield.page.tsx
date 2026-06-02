@@ -1,16 +1,9 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
 import { shieldPanelComponents } from './panels';
 import { SHIELD_PANELS, SHIELD_PRESETS, buildShieldPreset } from './shield.workspace';
 import { useShieldBroadcastListener } from './hooks/useShieldRpc';
-
-const DockviewWorkspace = dynamic(
-  () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
-  { ssr: false, loading: () => <WorkspaceLoadingFallback /> },
-);
 
 const config: WorkspaceConfig = {
   pageId: 'shield',

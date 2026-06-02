@@ -1,15 +1,8 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
 import { radarPanelComponents } from './panels';
 import { RADAR_PANELS, RADAR_PRESETS, buildRadarPreset } from './radar.workspace';
-
-const DockviewWorkspace = dynamic(
-  () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
-  { ssr: false, loading: () => <WorkspaceLoadingFallback /> },
-);
 
 const config: WorkspaceConfig = {
   pageId: 'radar',

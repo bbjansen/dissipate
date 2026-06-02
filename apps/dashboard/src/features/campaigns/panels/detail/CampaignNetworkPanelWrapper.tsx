@@ -1,13 +1,9 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import { PanelShell, type IDockviewPanelProps } from '@/shared/components/DockviewWorkspace'
 import { useCampaignDetailContext } from '@/features/campaigns/CampaignDetailContext'
 
-const CoordinationNetworkGraph = dynamic(
-  () => import('@/features/network/CoordinationNetworkGraph').then((m) => m.CoordinationNetworkGraph),
-  { ssr: false },
-)
+import { CoordinationNetworkGraph } from '@/features/network/CoordinationNetworkGraph'
 
 export function CampaignNetworkPanelWrapper(_props: IDockviewPanelProps) {
   const { graphData } = useCampaignDetailContext()

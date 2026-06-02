@@ -1,7 +1,6 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import dynamic from 'next/dynamic'
 import { DetailPanelWrapper } from '@/shared/workspace/DetailPanelWrapper'
 import { EntityDetailProvider, useEntityDetailContext } from '@/features/entities/EntityDetailContext'
 import { PanelShellBasic as PanelShell } from '@/shared/components/PanelShell'
@@ -12,10 +11,7 @@ import { EntitySentimentOverTime } from '@/features/entities/EntitySentimentOver
 import { EntityTypeDistribution } from '@/features/entities/EntityTypeDistribution'
 import { ENTITY_TYPE_COLORS } from '@/features/entities/EntityGraph'
 
-const EntityCoOccurrenceGraph = dynamic(
-  () => import('@/features/entities/EntityCoOccurrenceGraph').then(m => m.EntityCoOccurrenceGraph),
-  { ssr: false },
-)
+import { EntityCoOccurrenceGraph } from '@/features/entities/EntityCoOccurrenceGraph'
 
 // ---------------------------------------------------------------------------
 // Helper

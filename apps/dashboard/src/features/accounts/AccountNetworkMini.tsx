@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import MultiGraph from 'graphology'
 import forceAtlas2 from 'graphology-layout-forceatlas2'
+import Sigma from 'sigma'
 import { useAccountEdges } from './hooks/useAccounts'
 import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP } from '@/features/network/network.constants'
 import type { EdgeType } from '@/features/network/network.constants'
@@ -83,7 +84,6 @@ export function AccountNetworkMini({ accountId, automationScore }: Props) {
     let cancelled = false
     ;(async () => {
       try {
-        const { default: Sigma } = await import('sigma')
         if (cancelled || !container.isConnected) return
         // Sigma needs non-zero container dimensions
         if (container.clientWidth === 0 || container.clientHeight === 0) {

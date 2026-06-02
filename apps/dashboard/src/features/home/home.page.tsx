@@ -1,11 +1,9 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook'
-import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
 import { homePanelComponents } from './panels'
 import {
   HOME_PANELS,
@@ -13,11 +11,6 @@ import {
   buildHomePreset,
   guestPanels,
 } from './home.workspace'
-
-const DockviewWorkspace = dynamic(
-  () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
-  { ssr: false, loading: () => <WorkspaceLoadingFallback /> },
-)
 
 const config: WorkspaceConfig = {
   pageId: 'home',

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import MultiGraph from 'graphology'
 import forceAtlas2 from 'graphology-layout-forceatlas2'
+import Sigma from 'sigma'
 import type { CoOccurrence } from './hooks/useEntities'
 import { ENTITY_TYPE_COLORS } from './EntityGraph'
 
@@ -139,7 +140,6 @@ export function EntityCoOccurrenceGraph({
     let cancelled = false
 
     ;(async () => {
-      const { default: Sigma } = await import('sigma')
       if (cancelled || !container.isConnected) return
 
       renderer = new Sigma(graph, container, {

@@ -1,13 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type {
-  DockviewApi,
-  DockviewReadyEvent,
-  IDockviewPanelProps,
-  IDockviewPanelHeaderProps,
-  IDockviewHeaderActionsProps,
-  IWatermarkPanelProps,
+import {
+  DockviewReact,
+  type DockviewApi,
+  type DockviewReadyEvent,
+  type IDockviewPanelProps,
+  type IDockviewPanelHeaderProps,
+  type IDockviewHeaderActionsProps,
+  type IWatermarkPanelProps,
 } from 'dockview-react'
 import { useAuthStore } from '@/shared/stores/auth.store'
 import { AuthGate } from '@/shared/components/AuthGate'
@@ -225,13 +226,12 @@ function DissipateTab(props: IDockviewPanelHeaderProps) {
 
 interface InnerProps {
   config: WorkspaceConfig
-  DockviewReact: typeof import('dockview-react').DockviewReact
   onApiReady: (api: DockviewApi) => void
   initialLayoutData?: unknown
   onLayoutChange: (data: unknown) => void
 }
 
-function DockviewInner({ config, DockviewReact, onApiReady, initialLayoutData, onLayoutChange }: InnerProps) {
+function DockviewInner({ config, onApiReady, initialLayoutData, onLayoutChange }: InnerProps) {
   const changeRef = useRef(onLayoutChange)
   changeRef.current = onLayoutChange
 
@@ -361,18 +361,10 @@ export function DockviewWorkspace({
   )
 
   const apiRef = useRef<DockviewApi | null>(null)
-  const [DvReact, setDvReact] = useState<typeof import('dockview-react').DockviewReact | null>(null)
   const [catalogOpen, setCatalogOpen] = useState(false)
   const [openPanelIds, setOpenPanelIds] = useState<Set<string>>(new Set())
 
   const { activeProfile, scheduleAutoSave } = useLayoutProfiles(config.pageId, undefined)
-
-  // Lazy-load dockview (SSR-safe)
-  useEffect(() => {
-    let cancelled = false
-    import('dockview-react').then((m) => { if (!cancelled) setDvReact(() => m.DockviewReact) })
-    return () => { cancelled = true }
-  }, [])
 
   const syncOpenPanels = useCallback(() => {
     if (!apiRef.current) return
@@ -492,25 +484,12 @@ export function DockviewWorkspace({
 
       {/* ── Dockview ── */}
       <div className="relative flex-1 min-h-0">
-        {DvReact ? (
-          <DockviewInner
-            config={gatedConfig}
-            DockviewReact={DvReact}
-            onApiReady={handleApiReady}
-            initialLayoutData={activeProfile?.layout_data ?? undefined}
-            onLayoutChange={handleLayoutChange}
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center">
-            <div className="flex items-center gap-3 text-xs text-content-muted">
-              <svg className="h-5 w-5 animate-spin text-cyan-500" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-              Loading workspace...
-            </div>
-          </div>
-        )}
+        <DockviewInner
+          config={gatedConfig}
+          onApiReady={handleApiReady}
+          initialLayoutData={activeProfile?.layout_data ?? undefined}
+          onLayoutChange={handleLayoutChange}
+        />
       </div>
 
       {/* ── Catalog drawer ── */}
