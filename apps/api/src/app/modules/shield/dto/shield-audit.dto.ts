@@ -1,4 +1,4 @@
-import { IsString, IsArray, IsOptional, IsISO8601, ValidateNested, MaxLength } from 'class-validator';
+import { IsString, IsArray, IsOptional, IsISO8601, ValidateNested, MaxLength, ArrayMinSize, ArrayMaxSize } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class ShieldAuditEventDto {
@@ -24,7 +24,16 @@ export class ShieldAuditEventDto {
 }
 
 export class BatchShieldAuditDto {
+  /**
+   * Bounded by ArrayMinSize/ArrayMaxSize to prevent both empty payload
+   * spam (size 0) and oversized batches that would amplify cost of
+   * `ValidateNested` traversal and DB writes (size > 500). The 500-row
+   * ceiling matches the shield ingestion pipeline's chunked-write
+   * budget and keeps payloads well under the 10 MiB body cap.
+   */
   @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(500)
   @ValidateNested({ each: true })
   @Type(() => ShieldAuditEventDto)
   events!: ShieldAuditEventDto[];
