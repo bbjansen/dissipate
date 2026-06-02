@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ToastProvider } from '@/shared/components/ToastProvider'
 import { useCampaignSocket } from './useCampaignSocket.hook'
 
 const mockOn = vi.fn()
@@ -14,7 +15,11 @@ vi.mock('socket.io-client', () => ({
 
 function wrapper({ children }: { children: React.ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+  return (
+    <QueryClientProvider client={qc}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  )
 }
 
 describe('useCampaignSocket', () => {

@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
+import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
 import {
   useEntityDetailContext,
 } from '@/features/entities/EntityDetailContext'

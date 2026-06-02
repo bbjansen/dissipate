@@ -142,4 +142,122 @@ export function useRadarTrends(itemId: string | null, hours?: number) {
   });
 }
 
-export type { WatchlistItem, RadarEvent, RadarEventStats, RadarTrendDataPoint };
+// ---------------------------------------------------------------------------
+// Scanner hooks
+//
+// These call radar scanner endpoints that may not be implemented in every
+// environment. The hooks are real queries — they 404 / error in environments
+// where the backend hasn't shipped the scanner routes, and panels render
+// their existing error / empty states. Once the scanner endpoints are live
+// these hooks light up without further dashboard changes.
+// ---------------------------------------------------------------------------
+
+interface FlaggedAccount {
+  handle: string;
+  severity: string;
+  automation_score: number;
+  coordination_score: number;
+  reason_summary: string | null;
+  flagged_at: string | null;
+}
+
+interface FlaggedAccountListResponse {
+  accounts: FlaggedAccount[];
+}
+
+interface RadarNetworkState {
+  scanned_count: number;
+  scan_coverage_pct: number | null;
+  total_network_size: number | null;
+  scanned_followers: number;
+  scanned_following: number;
+  followers_count: number;
+  following_count: number;
+  flagged_count: number;
+  total_followers: number | null;
+  total_following: number | null;
+}
+
+interface RadarScanStatus {
+  status: 'idle' | 'pending' | 'in_progress' | 'complete' | 'failed';
+  requested_at: string | null;
+  completed_at: string | null;
+  accounts_discovered: number | null;
+  flagged_accounts: number | null;
+}
+
+interface RadarScanReportEntry {
+  scan_id: string;
+  started_at: string;
+  accounts_scanned: number;
+  threats_found: number;
+  duration_ms: number;
+}
+
+export function useRadarGlobalThreats() {
+  return useQuery<FlaggedAccountListResponse>({
+    queryKey: ['radar', 'threats', 'global'],
+    queryFn: () => apiClient<FlaggedAccountListResponse>(`${RADAR_BASE}/threats/global`),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+export function useRadarThreats() {
+  return useQuery<FlaggedAccountListResponse>({
+    queryKey: ['radar', 'threats', 'personal'],
+    queryFn: () => apiClient<FlaggedAccountListResponse>(`${RADAR_BASE}/threats`),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+export function useRadarNetwork() {
+  return useQuery<RadarNetworkState>({
+    queryKey: ['radar', 'network'],
+    queryFn: () => apiClient<RadarNetworkState>(`${RADAR_BASE}/network`),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+export function useRadarScanStatus() {
+  return useQuery<RadarScanStatus>({
+    queryKey: ['radar', 'scan', 'status'],
+    queryFn: () => apiClient<RadarScanStatus>(`${RADAR_BASE}/scans/current`),
+    staleTime: 15_000,
+    retry: false,
+  });
+}
+
+export function useRadarScanReport() {
+  return useQuery<RadarScanReportEntry[]>({
+    queryKey: ['radar', 'scan', 'report'],
+    queryFn: () => apiClient<RadarScanReportEntry[]>(`${RADAR_BASE}/scans`),
+    staleTime: 30_000,
+    retry: false,
+  });
+}
+
+export function useRequestRadarScan() {
+  const queryClient = useQueryClient();
+
+  return useMutation<void, Error, void>({
+    mutationFn: () =>
+      apiClient<void>(`${RADAR_BASE}/scans`, { method: 'POST' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['radar', 'scan'] });
+    },
+  });
+}
+
+export type {
+  WatchlistItem,
+  RadarEvent,
+  RadarEventStats,
+  RadarTrendDataPoint,
+  FlaggedAccount,
+  RadarNetworkState,
+  RadarScanStatus,
+  RadarScanReportEntry,
+};

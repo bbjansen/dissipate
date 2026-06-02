@@ -1,34 +1,21 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import LoginPage from './page'
 
-const mockPush = vi.fn()
-
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
 describe('LoginPage', () => {
-  beforeEach(() => { mockPush.mockClear() })
-
-  it('renders email and password fields', () => {
+  it('renders the welcome heading', () => {
     render(<LoginPage />)
-    expect(screen.getByLabelText(/email/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/password/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument()
+    expect(screen.getByText(/welcome to dissipate/i)).toBeInTheDocument()
   })
 
-  it('shows validation error when fields are empty on submit', async () => {
+  it('renders the Connect with X button', () => {
     render(<LoginPage />)
-    fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
-    await waitFor(() =>
-      expect(screen.getByText(/email is required/i)).toBeInTheDocument()
-    )
+    expect(screen.getByRole('button', { name: /connect with x/i })).toBeInTheDocument()
   })
 
-  it('calls POST /api/auth/login and redirects on success', async () => {
-    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
+  it('shows the data-sharing disclosure', () => {
     render(<LoginPage />)
-    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'a@b.com' } })
-    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'secret' } })
-    fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/campaigns'))
+    expect(screen.getByText(/share your public X profile data/i)).toBeInTheDocument()
   })
 })

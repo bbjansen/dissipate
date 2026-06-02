@@ -7,6 +7,7 @@ describe('apiClient', () => {
     (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
       json: async () => ({ id: '1', name: 'Test' }),
+      text: async () => JSON.stringify({ id: '1', name: 'Test' }),
     })
     const result = await apiClient<{ id: string; name: string }>('/campaigns')
     expect(result).toEqual({ id: '1', name: 'Test' })
@@ -27,7 +28,11 @@ describe('apiClient', () => {
   })
 
   it('includes JSON body and Content-Type on POST', async () => {
-    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: true, json: async () => ({}) })
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: async () => ({}),
+      text: async () => '{}',
+    })
     await apiClient('/campaigns/abc/confirm', {
       method: 'POST',
       body: { confidence_annotation: 0.9 },

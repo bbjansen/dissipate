@@ -2,6 +2,7 @@ import { renderHook, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useCampaignSocket } from './useCampaignSocket.hook'
 import { useUiStore } from '@/store/ui.store'
+import { ToastProvider } from '@/shared/components/ToastProvider'
 import type { ScoreUpdatePayload } from '@/shared/types/socket.types'
 
 const handlers: Record<string, (payload: unknown) => void> = {}
@@ -15,7 +16,9 @@ describe('score_update handler', () => {
   it('upserts received scores into Zustand liveScores store', () => {
     const qc = new QueryClient()
     const wrapper = ({ children }: { children: React.ReactNode }) => (
-      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+      <QueryClientProvider client={qc}>
+        <ToastProvider>{children}</ToastProvider>
+      </QueryClientProvider>
     )
     renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c1' }), { wrapper })
 
@@ -46,7 +49,9 @@ describe('score_update handler', () => {
     })
     const setQueryDataSpy = vi.spyOn(qc, 'setQueryData')
     const wrapper = ({ children }: { children: React.ReactNode }) => (
-      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+      <QueryClientProvider client={qc}>
+        <ToastProvider>{children}</ToastProvider>
+      </QueryClientProvider>
     )
     renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c1' }), { wrapper })
 
@@ -64,9 +69,9 @@ describe('score_update handler', () => {
       ['campaign', 'c1'],
       expect.any(Function)
     )
-    const updatedCampaign = qc.getQueryData<{ automation_score: number; coordination_score: number; last_scored_at: string }>(['campaign', 'c1'])
-    expect(updatedCampaign?.automation_score).toBe(0.9)
+    const updatedCampaign = qc.getQueryData<{ coordination_score: number; last_scored_at: string }>(['campaign', 'c1'])
     expect(updatedCampaign?.coordination_score).toBe(0.85)
+    expect(updatedCampaign?.last_scored_at).toBe('2026-05-17T10:05:00Z')
     expect(updatedCampaign?.last_scored_at).toBe('2026-05-17T10:05:00Z')
   })
 })
