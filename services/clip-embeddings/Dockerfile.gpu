@@ -19,11 +19,13 @@ RUN apt-get update && \
 
 # Install shared package
 COPY ../shared /app/shared
+COPY clip/requirements.txt /app/clip/requirements.txt
 COPY clip/pyproject.toml /app/clip/
 COPY clip/src /app/clip/src
 
-RUN pip install --no-cache-dir /app/clip && \
-    pip install --no-cache-dir /app/shared 2>/dev/null || true
+RUN pip install --no-cache-dir --require-hashes -r /app/clip/requirements.txt && \
+    pip install --no-cache-dir --no-deps /app/clip && \
+    pip install --no-cache-dir --no-deps /app/shared 2>/dev/null || true
 
 ENV PYTHONPATH="/app/clip/src:/app"
 ENV PYTHONUNBUFFERED=1

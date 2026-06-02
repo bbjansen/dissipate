@@ -8,12 +8,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY services/shared /app/_dissipate_shared_pkg
 COPY services/worker-shared /app/shared
+COPY services/clip-embeddings/requirements.txt /app/worker/requirements.txt
 COPY services/clip-embeddings/pyproject.toml /app/worker/pyproject.toml
 COPY services/clip-embeddings/src /app/worker/src
 
-RUN pip install --no-cache-dir \
+RUN pip install --no-cache-dir --require-hashes \
     --extra-index-url https://download.pytorch.org/whl/cpu \
-    /app/_dissipate_shared_pkg /app/worker
+    -r /app/worker/requirements.txt \
+    && pip install --no-cache-dir --no-deps /app/_dissipate_shared_pkg /app/worker
 
 ENV PYTHONPATH="/app:/app/worker/src"
 ENV PYTHONUNBUFFERED=1

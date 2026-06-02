@@ -5,10 +5,12 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends gcc libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
+COPY services/ml-ensemble/requirements.txt /app/worker/requirements.txt
 COPY services/ml-ensemble/pyproject.toml /app/worker/pyproject.toml
 COPY services/ml-ensemble/src /app/worker/src
 COPY services/ml-ensemble/models /app/worker/models
-RUN pip install --no-cache-dir /app/worker
+RUN pip install --no-cache-dir --require-hashes -r /app/worker/requirements.txt \
+    && pip install --no-cache-dir --no-deps /app/worker
 
 COPY services/shared/dissipate_shared /app/lib/dissipate_shared
 COPY services/worker-shared /app/lib/shared

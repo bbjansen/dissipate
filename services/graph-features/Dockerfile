@@ -5,10 +5,12 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends gcc libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Worker dependencies
+# Worker dependencies (locked with hashes)
+COPY services/graph-features/requirements.txt /app/worker/requirements.txt
 COPY services/graph-features/pyproject.toml /app/worker/pyproject.toml
 COPY services/graph-features/src /app/worker/src
-RUN pip install --no-cache-dir /app/worker
+RUN pip install --no-cache-dir --require-hashes -r /app/worker/requirements.txt \
+    && pip install --no-cache-dir --no-deps /app/worker
 
 # Shared libraries on PYTHONPATH (no pip install — just importable directories)
 COPY services/shared/dissipate_shared /app/lib/dissipate_shared

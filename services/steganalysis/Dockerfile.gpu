@@ -19,12 +19,14 @@ RUN apt-get update && \
 
 # Install shared package
 COPY ../shared /app/shared
+COPY stego/requirements.txt /app/stego/requirements.txt
 COPY stego/pyproject.toml /app/stego/
 COPY stego/src /app/stego/src
 COPY stego/models /app/stego/models
 
-RUN pip install --no-cache-dir /app/stego && \
-    pip install --no-cache-dir /app/shared 2>/dev/null || true
+RUN pip install --no-cache-dir --require-hashes -r /app/stego/requirements.txt && \
+    pip install --no-cache-dir --no-deps /app/stego && \
+    pip install --no-cache-dir --no-deps /app/shared 2>/dev/null || true
 
 ENV PYTHONPATH="/app/stego/src:/app"
 ENV PYTHONUNBUFFERED=1

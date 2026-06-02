@@ -5,9 +5,11 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends gcc libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
+COPY services/campaign-detection/requirements.txt /app/worker/requirements.txt
 COPY services/campaign-detection/pyproject.toml /app/worker/pyproject.toml
 COPY services/campaign-detection/src /app/worker/src
-RUN pip install --no-cache-dir /app/worker
+RUN pip install --no-cache-dir --require-hashes -r /app/worker/requirements.txt \
+    && pip install --no-cache-dir --no-deps /app/worker
 
 COPY services/graph-features/src/graph_features /app/lib/graph_features
 COPY services/shared/dissipate_shared /app/lib/dissipate_shared
