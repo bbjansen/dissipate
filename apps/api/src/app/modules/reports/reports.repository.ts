@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
 import { PaginatedQuery, PaginatedResponse } from '@dissipate/common/database/pagination.dto';
@@ -66,7 +67,7 @@ export class ReportsRepository extends BaseRepository {
     if (data.enabled !== undefined) updates['enabled'] = data.enabled;
     if (data.filters !== undefined) updates['filters'] = data.filters;
 
-    const result = await repo.update({ id }, updates as Partial<ReportSchedule>);
+    const result = await repo.update({ id }, updates as QueryDeepPartialEntity<ReportSchedule>);
     if (!result.affected) return null;
 
     const row = await repo.findOne({ where: { id } });

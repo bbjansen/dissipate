@@ -65,7 +65,7 @@ export class AccountsRepository extends BaseRepository {
       where.coordination_score = MoreThanOrEqual(params.min_coordination_score);
     }
     if (params.platform !== undefined) {
-      where.platform = params.platform;
+      where.platform = params.platform as Account['platform'];
     }
 
     // Use query builder for NULLS LAST ordering

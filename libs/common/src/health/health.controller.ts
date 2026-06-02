@@ -1,7 +1,6 @@
-import { Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/common';
-import { sql } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../../infrastructure/database/tokens';
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { Public } from '../decorators/public.decorator';
 import { CacheService } from '../cache/cache.service';
 import { RabbitmqService } from '../rabbitmq/rabbitmq.service';
@@ -10,7 +9,7 @@ import { RabbitmqService } from '../rabbitmq/rabbitmq.service';
 @Controller('health')
 export class HealthController {
   constructor(
-    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
+    @InjectDataSource() private readonly ds: DataSource,
     private readonly cache: CacheService,
     private readonly rabbitmq: RabbitmqService,
   ) {}
@@ -25,7 +24,7 @@ export class HealthController {
     const checks: Record<string, { status: string; error?: string }> = {};
 
     try {
-      await this.db.execute(sql`SELECT 1`);
+      await this.ds.query('SELECT 1');
       checks.database = { status: 'up' };
     } catch (err) {
       checks.database = { status: 'down', error: (err as Error).message };

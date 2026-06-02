@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 import { DeduplicationWorker } from './deduplication.worker';
-import { DeduplicationRepoDrizzle } from './deduplication-repo.drizzle';
+import { DeduplicationRepo } from './deduplication-repo';
 import { DEDUPLICATION_REPO } from './deduplication-repo.token';
 
 @Module({
   providers: [
-    { provide: DEDUPLICATION_REPO, useClass: DeduplicationRepoDrizzle },
+    { provide: DEDUPLICATION_REPO, useClass: DeduplicationRepo },
     DeduplicationWorker,
   ],
   exports: [DeduplicationWorker],

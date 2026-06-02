@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, MoreThanOrEqual, IsNull, Not } from 'typeorm';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
 import { CommunityUser } from '@dissipate/infrastructure/database/entities/community-user.entity';
@@ -81,7 +82,7 @@ export class XAuthRepository extends BaseRepository {
       .createQueryBuilder()
       .insert()
       .into(CommunityUser)
-      .values(data as Partial<CommunityUser>)
+      .values(data as QueryDeepPartialEntity<CommunityUser>)
       .orUpdate(Object.keys(updateSet), ['x_user_id'])
       .execute();
 
@@ -104,7 +105,7 @@ export class XAuthRepository extends BaseRepository {
       {
         preferences,
         updated_at: new Date(),
-      },
+      } as QueryDeepPartialEntity<CommunityUser>,
     );
     const updated = await this.repo.findOne({ where: { id } });
 
@@ -161,7 +162,7 @@ export class XAuthRepository extends BaseRepository {
       x_tokens_encrypted?: string;
     },
   ): Promise<void> {
-    await this.repo.update({ id }, { ...state, updated_at: new Date() } as Partial<CommunityUser>);
+    await this.repo.update({ id }, { ...state, updated_at: new Date() } as QueryDeepPartialEntity<CommunityUser>);
     await this.invalidate(`id:${id}`);
   }
 }

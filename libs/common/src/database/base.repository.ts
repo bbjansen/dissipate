@@ -21,7 +21,7 @@ export abstract class BaseRepository {
    */
   protected abstract readonly cachePrefix: string;
 
-  protected readonly cache?: CacheService;
+  protected readonly cache: CacheService | undefined;
 
   constructor(cache?: CacheService) {
     this.cache = cache;

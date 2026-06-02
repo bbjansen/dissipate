@@ -11,7 +11,6 @@ export * from './decorators/public.decorator.js';
 export * from './decorators/roles.decorator.js';
 export * from './decorators/required-tier.decorator.js';
 export * from './decorators/community-auth.decorator.js';
-export * from './database/drizzle.module.js';
 export * from './database/base.repository.js';
 export * from './database/pagination.dto.js';
 export * from './filters/http-exception.filter.js';

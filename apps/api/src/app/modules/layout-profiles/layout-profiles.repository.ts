@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, IsNull } from 'typeorm';
+import { FindOptionsWhere, Repository, IsNull } from 'typeorm';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
 import { LayoutProfile } from '@dissipate/infrastructure/database/entities/layout-profile.entity';
@@ -47,13 +48,16 @@ export class LayoutProfileRepository extends BaseRepository {
 
   async update(
     id: string,
-    data: Partial<Omit<LayoutProfileInsert, 'id'>>,
+    data: Record<string, unknown>,
     userId?: string,
   ): Promise<LayoutProfile> {
-    const where: Record<string, unknown> = { id };
+    const where: FindOptionsWhere<LayoutProfile> = { id };
     if (userId) where.user_id = userId;
 
-    const result = await this.repo.update(where, { ...data, updated_at: new Date() });
+    const result = await this.repo.update(
+      where,
+      { ...data, updated_at: new Date() } as QueryDeepPartialEntity<LayoutProfile>,
+    );
     // If no rows matched the scoped `where` clause (e.g. userId mismatch on a
     // user-scoped update), return null instead of reading back via id only —
     // reading by id alone would leak rows belonging to other users.
@@ -66,7 +70,7 @@ export class LayoutProfileRepository extends BaseRepository {
   }
 
   async delete(id: string, userId?: string): Promise<void> {
-    const where: Record<string, unknown> = { id };
+    const where: FindOptionsWhere<LayoutProfile> = { id };
     if (userId) where.user_id = userId;
 
     const row = await this.repo.findOne({

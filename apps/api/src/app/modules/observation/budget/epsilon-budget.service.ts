@@ -21,11 +21,10 @@
 //
 // On denial the caller receives the seconds remaining until 00:00 UTC the next
 // day, which is what `Retry-After` should report on a 429.
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { sql } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 
 export interface BudgetSpendResult {
   /** True when the increment was applied (request may proceed). */
@@ -57,7 +56,7 @@ export class EpsilonBudgetService {
   private readonly globalCap: number;
 
   constructor(
-    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
+    @InjectDataSource() private readonly ds: DataSource,
     config: ConfigService,
   ) {
     // ConfigModule values come back as strings when read from process.env
@@ -89,37 +88,32 @@ export class EpsilonBudgetService {
     const today = isoUtcDate(now);
     const retryAfterSeconds = secondsUntilNextUtcMidnight(now);
 
-    // Resolve the effective cap: per-collector override OR global.
-    // We pass both into the SQL statement; the COALESCE picks the override
-    // when present, otherwise the global default.
-    const effectiveCapSql = sql<string>`COALESCE(
-        (SELECT dp_epsilon_daily_cap FROM collectors
-         WHERE collector_id = ${collectorId}::uuid),
-        ${this.globalCap}::numeric
-      )`;
-
     // Single atomic statement:
     //   - first writer for the day inserts with epsilon_spent = epsilon,
     //     guarded by epsilon <= cap
     //   - subsequent writers UPDATE only if the post-add total still fits
     // The RETURNING clause yields a row iff the write succeeded.
-    const result = await this.db.execute<{ epsilon_spent: string; epsilon_cap: string }>(sql`
-      WITH cap AS (
-        SELECT ${effectiveCapSql}::numeric AS effective_cap
+    const rows: Array<{ epsilon_spent: string; epsilon_cap: string }> = await this.ds.query(
+      `WITH cap AS (
+        SELECT COALESCE(
+          (SELECT dp_epsilon_daily_cap FROM collectors
+           WHERE collector_id = $1::uuid),
+          $4::numeric
+        )::numeric AS effective_cap
       )
       INSERT INTO dp_epsilon_ledger (collector_id, day, epsilon_spent, epsilon_cap, created_at, updated_at)
-      SELECT ${collectorId}::uuid, ${today}::date, ${epsilon}::numeric, cap.effective_cap, now(), now()
+      SELECT $1::uuid, $2::date, $3::numeric, cap.effective_cap, now(), now()
       FROM cap
-      WHERE ${epsilon}::numeric <= cap.effective_cap
+      WHERE $3::numeric <= cap.effective_cap
       ON CONFLICT (collector_id, day) DO UPDATE
         SET epsilon_spent = dp_epsilon_ledger.epsilon_spent + EXCLUDED.epsilon_spent,
             updated_at   = now()
         WHERE dp_epsilon_ledger.epsilon_spent + EXCLUDED.epsilon_spent
               <= COALESCE(dp_epsilon_ledger.epsilon_cap, EXCLUDED.epsilon_cap)
-      RETURNING epsilon_spent::text, COALESCE(epsilon_cap, ${this.globalCap}::numeric)::text AS epsilon_cap
-    `);
+      RETURNING epsilon_spent::text, COALESCE(epsilon_cap, $4::numeric)::text AS epsilon_cap`,
+      [collectorId, today, epsilon, this.globalCap],
+    );
 
-    const rows = (result as unknown as { rows: Array<{ epsilon_spent: string; epsilon_cap: string }> }).rows;
     if (!rows || rows.length === 0) {
       // Cap would be exceeded — read the snapshot so callers can report state.
       const snapshot = await this.getSnapshot(collectorId, today);
@@ -147,25 +141,22 @@ export class EpsilonBudgetService {
     const now = new Date();
     const day = isoDay ?? isoUtcDate(now);
 
-    const result = await this.db.execute<{
-      epsilon_spent: string | null;
-      effective_cap: string;
-    }>(sql`
-      WITH cap AS (
+    const rows: Array<{ epsilon_spent: string | null; effective_cap: string }> = await this.ds.query(
+      `WITH cap AS (
         SELECT COALESCE(
-          (SELECT dp_epsilon_daily_cap FROM collectors WHERE collector_id = ${collectorId}::uuid),
-          ${this.globalCap}::numeric
+          (SELECT dp_epsilon_daily_cap FROM collectors WHERE collector_id = $1::uuid),
+          $3::numeric
         ) AS effective_cap
       ),
       ledger AS (
         SELECT epsilon_spent FROM dp_epsilon_ledger
-        WHERE collector_id = ${collectorId}::uuid AND day = ${day}::date
+        WHERE collector_id = $1::uuid AND day = $2::date
       )
       SELECT COALESCE((SELECT epsilon_spent FROM ledger), 0)::text AS epsilon_spent,
-             (SELECT effective_cap FROM cap)::text AS effective_cap
-    `);
-    const rows = (result as unknown as { rows: Array<{ epsilon_spent: string | null; effective_cap: string }> }).rows;
-    const row = rows?.[0];
+             (SELECT effective_cap FROM cap)::text AS effective_cap`,
+      [collectorId, day, this.globalCap],
+    );
+    const row = rows[0];
     const spent = row?.epsilon_spent != null ? Number(row.epsilon_spent) : 0;
     const cap = row?.effective_cap != null ? Number(row.effective_cap) : this.globalCap;
 

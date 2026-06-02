@@ -157,7 +157,7 @@ export class RadarEventRepository {
       severity: row.severity,
       title: row.title,
       body: row.body,
-      detection_data: row.detection_data,
+      detection_data: (row.detection_data ?? {}) as Record<string, unknown>,
       channel: row.channel,
       delivered_at: row.delivered_at ? new Date(row.delivered_at).toISOString() : null,
       created_at: new Date(row.created_at).toISOString(),

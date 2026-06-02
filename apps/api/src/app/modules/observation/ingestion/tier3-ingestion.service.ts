@@ -1,11 +1,10 @@
-import { Injectable, Logger, Inject } from '@nestjs/common';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { ObservationPublisher } from '../publishers/observation.publisher';
 import { Tier3SignalDto } from '../dto/request/tier3-signal.dto';
 import { Tier3IngestResultResponseDto } from '../dto/response/tier3-ingest-result.response.dto';
-import { DRIZZLE_CONNECTION, EXCHANGE } from '../../../../../../../infrastructure/database/tokens';
-import { events } from '../../../../../../../infrastructure/database/schema/events.schema';
-import { outbox } from '../../../../../../../infrastructure/database/schema/outbox.schema';
+import { EXCHANGE } from '../../../../../../../infrastructure/database/tokens';
 import { createHash } from 'crypto';
 import { EpsilonBudgetService } from '../budget/epsilon-budget.service';
 import { EpsilonBudgetExhaustedException } from '../budget/epsilon-budget-exhausted.exception';
@@ -44,7 +43,7 @@ export class Tier3IngestionService {
   private readonly logger = new Logger(Tier3IngestionService.name);
 
   constructor(
-    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
+    @InjectDataSource() private readonly ds: DataSource,
     private readonly publisher: ObservationPublisher,
     private readonly epsilonBudget: EpsilonBudgetService,
     private readonly metrics: IngestionMetrics,
@@ -77,45 +76,60 @@ export class Tier3IngestionService {
       .digest('hex');
 
     // Atomic write: event row + outbox row in one transaction (spec §9.1)
-    const { eventId } = await this.db.transaction(async (tx) => {
+    const { eventId } = await this.ds.transaction(async (tx: EntityManager) => {
       // 1. Insert event row
-      const [eventRow] = await tx.insert(events).values({
-        collector_id: collector.collector_id,
-        platform: dto.platform,
-        platform_post_id: contentHash, // use content hash as stable surrogate key
-        event_type: 'tier3_aggregate',
-        payload_hash: contentHash,
-        payload_size: JSON.stringify(dto).length,
-        deduplicated: false,
-        raw_payload: dto as unknown as Record<string, unknown>,
-      }).returning();
+      const eventRows: Array<{ event_id: string }> = await tx.query(
+        `INSERT INTO events_log
+           (collector_id, platform, platform_post_id, event_type, payload_hash, payload_size, deduplicated, raw_payload)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
+         RETURNING event_id`,
+        [
+          collector.collector_id,
+          dto.platform,
+          contentHash,
+          'tier3_aggregate',
+          contentHash,
+          JSON.stringify(dto).length,
+          false,
+          JSON.stringify(dto),
+        ],
+      );
+      const eventRowId = eventRows[0]?.event_id;
+      if (!eventRowId) {
+        throw new Error('Failed to insert events_log row');
+      }
 
       // 2. Insert outbox row (dedup check not applicable to aggregate signals)
-      await tx.insert(outbox).values({
-        exchange: EXCHANGE.INGEST_RAW,
-        routing_key: `${dto.platform}.tier3`,
-        payload: {
-          event_id: eventRow!.event_id,
-          collector_id: collector.collector_id,
-          tier: 'tier3',
+      const outboxPayload = {
+        event_id: eventRowId,
+        collector_id: collector.collector_id,
+        tier: 'tier3',
+        platform: dto.platform,
+        observation: {
           platform: dto.platform,
-          observation: {
-            platform: dto.platform,
-            window_start: dto.window_start,
-            window_end: dto.window_end,
-            post_count: dto.post_count,
-            author_count: dto.author_count,
-            dp_epsilon: dto.dp_epsilon,
-          },
-          received_at: receivedAt,
-          extension_version: dto.extension_version,
-          content_hash: contentHash,
-          is_duplicate: false,
-          collector_trust_score: collector.trust_score,
-        } as Record<string, unknown>,
-      });
+          window_start: dto.window_start,
+          window_end: dto.window_end,
+          post_count: dto.post_count,
+          author_count: dto.author_count,
+          dp_epsilon: dto.dp_epsilon,
+        },
+        received_at: receivedAt,
+        extension_version: dto.extension_version,
+        content_hash: contentHash,
+        is_duplicate: false,
+        collector_trust_score: collector.trust_score,
+      };
+      await tx.query(
+        `INSERT INTO outbox (exchange, routing_key, payload)
+         VALUES ($1, $2, $3::jsonb)`,
+        [
+          EXCHANGE.INGEST_RAW,
+          `${dto.platform}.tier3`,
+          JSON.stringify(outboxPayload),
+        ],
+      );
 
-      return { eventId: eventRow!.event_id };
+      return { eventId: eventRowId };
     });
 
     // 3. Publish to RabbitMQ AFTER transaction commits
@@ -142,6 +156,7 @@ export class Tier3IngestionService {
     } catch (err) {
       // Outbox row written inside transaction — OutboxPublisherJob will retry delivery
       this.logger.warn(`Broker unavailable after transaction commit for Tier 3 event ${eventId} — outbox will relay`);
+      void err;
     }
 
     return { status: 'accepted', event_id: eventId, rejection_code: null };

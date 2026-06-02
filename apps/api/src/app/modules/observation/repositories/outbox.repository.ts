@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
 import { Outbox } from '@dissipate/infrastructure/database/entities/outbox.entity';
@@ -19,6 +20,6 @@ export class OutboxRepository extends BaseRepository {
   }
 
   async insert(data: NewOutboxRow): Promise<void> {
-    await this.repo.insert(data as Outbox);
+    await this.repo.insert(data as QueryDeepPartialEntity<Outbox>);
   }
 }

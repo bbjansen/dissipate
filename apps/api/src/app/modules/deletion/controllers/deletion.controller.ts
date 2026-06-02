@@ -32,7 +32,7 @@ export class DeletionController {
 
     const audit = await this.auditRepo.insert({
       collector_id: collector.collector_id,
-      reason: dto.reason,
+      reason: dto.reason ?? null,
       immediate: dto.immediate ?? false,
     });
 

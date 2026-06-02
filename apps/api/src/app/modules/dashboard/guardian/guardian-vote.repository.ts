@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
 import { GuardianVote } from '@dissipate/infrastructure/database/entities/guardian-vote.entity';
@@ -133,7 +134,7 @@ export class GuardianVoteRepository extends BaseRepository {
         confirmed_by: actorId,
         confirmed_at: now,
         updated_at: now,
-      } as unknown as Partial<Campaign>,
+      } as QueryDeepPartialEntity<Campaign>,
     );
 
     await this.invalidate(`campaign:${campaignId}`);

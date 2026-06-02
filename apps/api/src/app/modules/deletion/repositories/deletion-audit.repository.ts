@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
 import { DeletionAudit } from '@dissipate/infrastructure/database/entities/deletion-audit.entity';
@@ -30,8 +31,8 @@ export class DeletionAuditRepository extends BaseRepository {
     completedAt?: Date,
   ): Promise<void> {
     await this.repo.update(
-      { deletion_audit_id: deletionAuditId } as unknown as Partial<DeletionAudit>,
-      { status, completed_at: completedAt ?? null } as unknown as Partial<DeletionAudit>,
+      { deletion_audit_id: deletionAuditId } as FindOptionsWhere<DeletionAudit>,
+      { status, completed_at: completedAt ?? null } as QueryDeepPartialEntity<DeletionAudit>,
     );
   }
 }

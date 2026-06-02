@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
 import { PaginatedQuery, PaginatedResponse } from '@dissipate/common/database/pagination.dto';
@@ -82,7 +83,7 @@ export class CampaignRepository extends BaseRepository {
         confirmed_by: actorId,
         confirmed_at: now,
         updated_at: now,
-      } as unknown as Partial<Campaign>,
+      } as QueryDeepPartialEntity<Campaign>,
     );
 
     await this.invalidate(`id:${id}`);
@@ -156,7 +157,7 @@ export class CampaignRepository extends BaseRepository {
 
     await this.ds.getRepository(Campaign).update(
       { campaign_id: campaignId },
-      updates as Partial<Campaign>,
+      updates as QueryDeepPartialEntity<Campaign>,
     );
 
     await this.invalidate(`id:${campaignId}`);

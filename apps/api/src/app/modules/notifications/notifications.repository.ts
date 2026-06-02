@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
 import { UserSubscription } from '@dissipate/infrastructure/database/entities/user-subscription.entity';
@@ -65,7 +66,7 @@ export class NotificationsRepository extends BaseRepository {
       return this.getPreferences(userId);
     }
 
-    await repo.update({ user_id: userId }, updates as Partial<UserSubscription>);
+    await repo.update({ user_id: userId }, updates as QueryDeepPartialEntity<UserSubscription>);
     return repo.find({ where: { user_id: userId } });
   }
 
