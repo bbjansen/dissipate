@@ -84,11 +84,12 @@ services:
     image: redis:7.2-alpine
     container_name: dissipate-redis-ephemeral
     # Audit 2026-05-21 HIGH-16: Redis must require authentication.
-    # The default user holds REDIS_DEFAULT_PASSWORD; per-service ACL users are
-    # provisioned via /etc/redis/users.acl. Apps must connect using one of the
-    # named users (api/auth/workers) — see .env.example REDIS_*_PASSWORD vars.
-    # The mounted ACL is a template with ${VAR} placeholders; entrypoint
-    # renders it into a writable file before exec-ing redis-server.
+    # The default user holds REDIS_DEFAULT_PASSWORD; per-service ACL users
+    # (api, auth, workers, observability) are provisioned via the mounted
+    # users.acl template. The entrypoint strips comments + blank lines and
+    # substitutes ${VAR} placeholders with the values from the container env
+    # before passing the file to redis-server via --aclfile. Redis ACL syntax
+    # does not allow `#` comments, hence the strip step.
     environment:
       REDIS_DEFAULT_PASSWORD: ${REDIS_DEFAULT_PASSWORD:?missing}
       REDIS_API_PASSWORD: ${REDIS_API_PASSWORD:?missing}
@@ -101,13 +102,14 @@ services:
     command:
       - |
         set -eu
-        awk '{
-          while (match($$0, /\$$\{[A-Z_]+\}/)) {
-            v = substr($$0, RSTART+2, RLENGTH-3);
-            gsub("\\$$\\{" v "\\}", ENVIRON[v]);
-          }
-          print
-        }' /etc/redis/users.acl.template > /tmp/users.acl
+        sed -e 's/^#.*$$//' -e '/^[[:space:]]*$$/d' /etc/redis/users.acl.template \
+          | sed \
+              -e "s|\$${REDIS_DEFAULT_PASSWORD}|$$REDIS_DEFAULT_PASSWORD|g" \
+              -e "s|\$${REDIS_API_PASSWORD}|$$REDIS_API_PASSWORD|g" \
+              -e "s|\$${REDIS_AUTH_PASSWORD}|$$REDIS_AUTH_PASSWORD|g" \
+              -e "s|\$${REDIS_WORKERS_PASSWORD}|$$REDIS_WORKERS_PASSWORD|g" \
+              -e "s|\$${REDIS_OBSERVABILITY_PASSWORD}|$$REDIS_OBSERVABILITY_PASSWORD|g" \
+          > /tmp/users.acl
         exec redis-server \
           --appendonly no \
           --save "" \
@@ -140,8 +142,9 @@ services:
     image: redis:7.2-alpine
     container_name: dissipate-redis-auth
     # Audit 2026-05-21 HIGH-16: Redis must require authentication.
-    # See redis-ephemeral comments for the rendering approach. This instance
-    # shares the same ACL file but adds AOF persistence for session tokens.
+    # See redis-ephemeral comments for the ACL rendering approach. This
+    # instance shares the same ACL file but adds AOF persistence for
+    # session tokens.
     environment:
       REDIS_DEFAULT_PASSWORD: ${REDIS_DEFAULT_PASSWORD:?missing}
       REDIS_API_PASSWORD: ${REDIS_API_PASSWORD:?missing}
@@ -155,13 +158,14 @@ services:
     command:
       - |
         set -eu
-        awk '{
-          while (match($$0, /\$$\{[A-Z_]+\}/)) {
-            v = substr($$0, RSTART+2, RLENGTH-3);
-            gsub("\\$$\\{" v "\\}", ENVIRON[v]);
-          }
-          print
-        }' /etc/redis/users.acl.template > /tmp/users.acl
+        sed -e 's/^#.*$$//' -e '/^[[:space:]]*$$/d' /etc/redis/users.acl.template \
+          | sed \
+              -e "s|\$${REDIS_DEFAULT_PASSWORD}|$$REDIS_DEFAULT_PASSWORD|g" \
+              -e "s|\$${REDIS_API_PASSWORD}|$$REDIS_API_PASSWORD|g" \
+              -e "s|\$${REDIS_AUTH_PASSWORD}|$$REDIS_AUTH_PASSWORD|g" \
+              -e "s|\$${REDIS_WORKERS_PASSWORD}|$$REDIS_WORKERS_PASSWORD|g" \
+              -e "s|\$${REDIS_OBSERVABILITY_PASSWORD}|$$REDIS_OBSERVABILITY_PASSWORD|g" \
+          > /tmp/users.acl
         exec redis-server \
           --appendonly yes \
           --appendfsync everysec \
