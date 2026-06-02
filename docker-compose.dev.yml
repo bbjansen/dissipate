@@ -44,7 +44,9 @@ services:
       - --maxmemory-policy
       - allkeys-lru
     ports:
-      - "6379:6379"
+      # Loopback-only: dev compose strips Redis ACL, so do NOT expose unauthenticated
+      # Redis on 0.0.0.0 (matches the 127.0.0.1:15672 pattern used for rabbitmq-mgmt).
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD-SHELL", "redis-cli ping"]
       interval: 5s
@@ -69,7 +71,7 @@ services:
       - --maxmemory-policy
       - noeviction
     ports:
-      - "6380:6379"
+      - "127.0.0.1:6380:6379"
     healthcheck:
       test: ["CMD-SHELL", "redis-cli ping"]
       interval: 5s
