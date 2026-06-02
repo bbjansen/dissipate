@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Request } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Public } from '@dissipate/common/decorators/public.decorator';
+import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
 import { Roles } from '@dissipate/common/decorators/roles.decorator';
 import { AnnotationRepository } from './annotation.repository';
 import { CreateAnnotationDto } from './dto/create-annotation.dto';
@@ -27,7 +27,12 @@ export class AnnotationController {
     });
   }
 
-  @Public()
+  /**
+   * Annotations include author identity and free-form content that may
+   * reveal investigative leads. Require authentication to read.
+   * JwtAuthGuard + RolesGuard run as APP_GUARD globally.
+   */
+  @CommunityAuth()
   @Get(':id/annotations')
   getAnnotations(@Param('id', ParseUUIDPipe) id: string) {
     return this.annotationRepo.getAnnotations(id);
