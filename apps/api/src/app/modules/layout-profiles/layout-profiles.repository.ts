@@ -53,8 +53,12 @@ export class LayoutProfileRepository extends BaseRepository {
     const where: Record<string, unknown> = { id };
     if (userId) where.user_id = userId;
 
-    await this.repo.update(where, { ...data, updated_at: new Date() });
-    const row = await this.repo.findOne({ where: { id } });
+    const result = await this.repo.update(where, { ...data, updated_at: new Date() });
+    // If no rows matched the scoped `where` clause (e.g. userId mismatch on a
+    // user-scoped update), return null instead of reading back via id only —
+    // reading by id alone would leak rows belonging to other users.
+    if (!result.affected) return null as unknown as LayoutProfile;
+    const row = await this.repo.findOne({ where });
     if (row) {
       await this.invalidateForPage(row.user_id, row.page);
     }
