@@ -1,6 +1,6 @@
 import { Controller, Get, Query, DefaultValuePipe, ParseIntPipe, ParseFloatPipe } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { Public } from '../../../../../../libs/common/decorators/public.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 import { NetworkRepository } from './network.repository';
 
 @Public()

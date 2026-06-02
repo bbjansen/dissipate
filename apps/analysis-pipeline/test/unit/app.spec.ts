@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Test } from '@nestjs/testing';
 import { Module } from '@nestjs/common';
-import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
+import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
 import { AnalysisPipelineModule } from '../../src/analysis-pipeline.module';
 import { TopologyModule } from '../../src/topology/topology.module';
 

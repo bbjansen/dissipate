@@ -2,7 +2,7 @@ import { Injectable, Inject } from '@nestjs/common';
 import { GraphRepository } from './graph.repository';
 import { ScanDispatcher } from './scan.dispatcher';
 import type { ScanResultPayloadDto } from './dto/scan-result.dto';
-import { RabbitmqService } from '../../../../../../libs/common/rabbitmq/rabbitmq.service';
+import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
 
 /**
  * Processes scan results received from external sources (legacy data-collector endpoint).

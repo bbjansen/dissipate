@@ -2,9 +2,7 @@
 
 import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
-import dynamic from 'next/dynamic'
-import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
 import {
   useEntityDetailContext,
 } from '@/features/entities/EntityDetailContext'
@@ -39,11 +37,6 @@ function formatTypeLabel(type: string | null | undefined): string {
 // ---------------------------------------------------------------------------
 // Lazy-loaded workspace
 // ---------------------------------------------------------------------------
-
-const DockviewWorkspace = dynamic(
-  () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
-  { ssr: false, loading: () => <WorkspaceLoadingFallback /> },
-)
 
 // ---------------------------------------------------------------------------
 // Header stats

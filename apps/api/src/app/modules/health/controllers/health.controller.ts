@@ -1,6 +1,6 @@
 import { Controller, Get, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 
 @Public()
 @ApiTags('Health')

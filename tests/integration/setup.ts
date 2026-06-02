@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createHash } from 'crypto';
 import { Pool } from 'pg';
 
 export async function waitForApi(url: string, maxWaitMs = 30_000): Promise<void> {
@@ -28,7 +29,6 @@ export async function ensureExtensions(databaseUrl: string): Promise<void> {
  * valid API key to authenticate against.
  */
 export async function seedTestData(pool: Pool): Promise<void> {
-  const { createHash } = await import('crypto');
   const collectorHash = createHash('sha256').update('test-api-key-tier2').digest('hex');
   await pool.query(`
     INSERT INTO collectors (collector_id, collector_hash, trust_tier, trust_score, active)

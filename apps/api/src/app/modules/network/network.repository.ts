@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { sql, gte, and, inArray } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { edges } from '../../../../../../infrastructure/database/schema/edges.schema';
 import { accounts } from '../../../../../../infrastructure/database/schema/accounts.schema';
 

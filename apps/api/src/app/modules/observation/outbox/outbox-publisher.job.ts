@@ -2,7 +2,7 @@ import { Injectable, Inject, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { RabbitmqService } from '../../../../../../../libs/common/rabbitmq/rabbitmq.service';
+import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
 import { DRIZZLE_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
 import { outbox } from '../../../../../../../infrastructure/database/schema/outbox.schema';
 

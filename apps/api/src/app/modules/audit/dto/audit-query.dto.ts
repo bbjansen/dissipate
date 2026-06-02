@@ -1,5 +1,5 @@
 import { IsISO8601, IsOptional, IsString, IsUUID } from 'class-validator';
-import { PaginatedQuery } from '../../../../../../../libs/common/database/pagination.dto';
+import { PaginatedQuery } from '@dissipate/common/database/pagination.dto';
 
 export class AuditQueryDto extends PaginatedQuery {
   @IsOptional() @IsUUID() actor_id?: string;

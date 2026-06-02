@@ -1,6 +1,6 @@
 import { Inject, Logger, Optional } from '@nestjs/common';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../infrastructure/database/tokens';
+import { DRIZZLE_CONNECTION } from '../../../../infrastructure/database/tokens';
 import { CacheService } from '../cache/cache.service';
 import { PaginatedQuery, PaginatedResponse, CursorPaginatedResponse } from './pagination.dto';
 

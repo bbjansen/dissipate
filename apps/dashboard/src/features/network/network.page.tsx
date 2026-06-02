@@ -1,8 +1,6 @@
 'use client'
 
-import dynamic from 'next/dynamic'
-import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
 import { networkPanelComponents } from './panels'
 import {
   NETWORK_PANELS,
@@ -12,11 +10,6 @@ import {
 } from './network.workspace'
 import { useNetworkContext } from './NetworkContext'
 import { NetworkFilters } from './NetworkFilters'
-
-const DockviewWorkspace = dynamic(
-  () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
-  { ssr: false, loading: () => <WorkspaceLoadingFallback /> },
-)
 
 // ---------------------------------------------------------------------------
 // Header controls — filters + animate toggle

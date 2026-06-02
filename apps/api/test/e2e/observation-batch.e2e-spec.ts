@@ -16,8 +16,8 @@ import { DRIZZLE_CONNECTION, REDIS_RATELIMIT_CONNECTION } from '../../../../infr
 import { CollectorAuthModule } from '../../src/app/modules/collector-auth/collector-auth.module';
 import { ObservationModule } from '../../src/app/modules/observation/observation.module';
 import { DeletionModule } from '../../src/app/modules/deletion/deletion.module';
-import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
-import { CacheService } from '../../../../libs/common/cache/cache.service';
+import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { CacheService } from '@dissipate/common/cache/cache.service';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 
 const mockCacheStore = new Map<string, unknown>();

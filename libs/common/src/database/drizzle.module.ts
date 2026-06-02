@@ -9,7 +9,7 @@ import {
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../infrastructure/database/tokens';
+import { DRIZZLE_CONNECTION } from '../../../../infrastructure/database/tokens';
 
 export const DATABASE_POOL = Symbol('DATABASE_POOL');
 

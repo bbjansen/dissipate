@@ -2,7 +2,7 @@ import { Controller, Post, Body, UseGuards, Req, HttpCode, Logger } from '@nestj
 import { ApiTags, ApiSecurity, ApiOperation } from '@nestjs/swagger';
 import { randomUUID } from 'crypto';
 import { ApiKeyGuard } from '../../collector-auth/guards/api-key.guard';
-import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 import { AuditService } from '../../audit/audit.service';
 import { BatchObservationDto } from '../dto/request/batch-observation.dto';
 import { Tier3SignalDto } from '../dto/request/tier3-signal.dto';

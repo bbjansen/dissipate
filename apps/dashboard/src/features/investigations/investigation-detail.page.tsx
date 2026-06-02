@@ -1,11 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import dynamic from 'next/dynamic'
-import {
-  type WorkspaceConfig,
-} from '@/shared/components/DockviewWorkspace'
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
 import {
   useInvestigationDetailContext,
 } from '@/features/investigations/context/InvestigationDetailContext'
@@ -16,11 +12,6 @@ import {
   buildInvestigationDetailPreset,
 } from '@/features/investigations/investigation-detail.workspace'
 import { panelComponents } from './panels/detail'
-
-const DockviewWorkspace = dynamic(
-  () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
-  { ssr: false, loading: () => <WorkspaceLoadingFallback /> },
-)
 
 // ---------------------------------------------------------------------------
 // Inner workspace (needs context)

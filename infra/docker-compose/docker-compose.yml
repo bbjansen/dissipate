@@ -83,16 +83,44 @@ services:
   redis-ephemeral:
     image: redis:7.2-alpine
     container_name: dissipate-redis-ephemeral
-    command: >
-      redis-server
-      --appendonly no
-      --save ""
-      --maxmemory 512mb
-      --maxmemory-policy allkeys-lru
+    # Audit 2026-05-21 HIGH-16: Redis must require authentication.
+    # The default user holds REDIS_DEFAULT_PASSWORD; per-service ACL users
+    # (api, auth, workers, observability) are provisioned via the mounted
+    # users.acl template. The entrypoint strips comments + blank lines and
+    # substitutes ${VAR} placeholders with the values from the container env
+    # before passing the file to redis-server via --aclfile. Redis ACL syntax
+    # does not allow `#` comments, hence the strip step.
+    environment:
+      REDIS_DEFAULT_PASSWORD: ${REDIS_DEFAULT_PASSWORD:?missing}
+      REDIS_API_PASSWORD: ${REDIS_API_PASSWORD:?missing}
+      REDIS_AUTH_PASSWORD: ${REDIS_AUTH_PASSWORD:?missing}
+      REDIS_WORKERS_PASSWORD: ${REDIS_WORKERS_PASSWORD:?missing}
+      REDIS_OBSERVABILITY_PASSWORD: ${REDIS_OBSERVABILITY_PASSWORD:?missing}
+    volumes:
+      - ../redis/users.acl:/etc/redis/users.acl.template:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        sed -e 's/^#.*$$//' -e '/^[[:space:]]*$$/d' /etc/redis/users.acl.template \
+          | sed \
+              -e "s|\$${REDIS_DEFAULT_PASSWORD}|$$REDIS_DEFAULT_PASSWORD|g" \
+              -e "s|\$${REDIS_API_PASSWORD}|$$REDIS_API_PASSWORD|g" \
+              -e "s|\$${REDIS_AUTH_PASSWORD}|$$REDIS_AUTH_PASSWORD|g" \
+              -e "s|\$${REDIS_WORKERS_PASSWORD}|$$REDIS_WORKERS_PASSWORD|g" \
+              -e "s|\$${REDIS_OBSERVABILITY_PASSWORD}|$$REDIS_OBSERVABILITY_PASSWORD|g" \
+          > /tmp/users.acl
+        exec redis-server \
+          --appendonly no \
+          --save "" \
+          --maxmemory 512mb \
+          --maxmemory-policy allkeys-lru \
+          --aclfile /tmp/users.acl \
+          --requirepass "$$REDIS_DEFAULT_PASSWORD"
     ports:
       - "6379:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_DEFAULT_PASSWORD\" --no-auth-warning ping"]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -113,18 +141,42 @@ services:
   redis-auth:
     image: redis:7.2-alpine
     container_name: dissipate-redis-auth
-    command: >
-      redis-server
-      --appendonly yes
-      --appendfsync everysec
-      --maxmemory 256mb
-      --maxmemory-policy noeviction
-    ports:
-      - "6380:6379"
+    # Audit 2026-05-21 HIGH-16: Redis must require authentication.
+    # See redis-ephemeral comments for the ACL rendering approach. This
+    # instance shares the same ACL file but adds AOF persistence for
+    # session tokens.
+    environment:
+      REDIS_DEFAULT_PASSWORD: ${REDIS_DEFAULT_PASSWORD:?missing}
+      REDIS_API_PASSWORD: ${REDIS_API_PASSWORD:?missing}
+      REDIS_AUTH_PASSWORD: ${REDIS_AUTH_PASSWORD:?missing}
+      REDIS_WORKERS_PASSWORD: ${REDIS_WORKERS_PASSWORD:?missing}
+      REDIS_OBSERVABILITY_PASSWORD: ${REDIS_OBSERVABILITY_PASSWORD:?missing}
     volumes:
       - redis_auth_data:/data
+      - ../redis/users.acl:/etc/redis/users.acl.template:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        sed -e 's/^#.*$$//' -e '/^[[:space:]]*$$/d' /etc/redis/users.acl.template \
+          | sed \
+              -e "s|\$${REDIS_DEFAULT_PASSWORD}|$$REDIS_DEFAULT_PASSWORD|g" \
+              -e "s|\$${REDIS_API_PASSWORD}|$$REDIS_API_PASSWORD|g" \
+              -e "s|\$${REDIS_AUTH_PASSWORD}|$$REDIS_AUTH_PASSWORD|g" \
+              -e "s|\$${REDIS_WORKERS_PASSWORD}|$$REDIS_WORKERS_PASSWORD|g" \
+              -e "s|\$${REDIS_OBSERVABILITY_PASSWORD}|$$REDIS_OBSERVABILITY_PASSWORD|g" \
+          > /tmp/users.acl
+        exec redis-server \
+          --appendonly yes \
+          --appendfsync everysec \
+          --maxmemory 256mb \
+          --maxmemory-policy noeviction \
+          --aclfile /tmp/users.acl \
+          --requirepass "$$REDIS_DEFAULT_PASSWORD"
+    ports:
+      - "6380:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_DEFAULT_PASSWORD\" --no-auth-warning ping"]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -176,6 +228,10 @@ services:
         exec docker-entrypoint.sh rabbitmq-server
     ports:
       - "5672:5672"
+      # Management UI bound to loopback only — never expose 15672 on 0.0.0.0.
+      # Audit 2026-05-21 HIGH-17. Access via http://127.0.0.1:15672 from the
+      # docker host. For remote ops use `kubectl port-forward` (k8s) or an
+      # SSH tunnel/bastion. Do NOT change to "15672:15672".
       - "127.0.0.1:15672:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq

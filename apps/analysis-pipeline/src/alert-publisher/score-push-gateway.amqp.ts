@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
+import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
 import { EXCHANGE_NAMES } from '../topology/topology.module';
 import type { ScorePushGateway } from './alert-publisher.worker';
 import type { ScorePushbackDto } from '../common/score-pushback.dto';

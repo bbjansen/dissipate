@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { eq, and, gte, lte, desc, count, SQL } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { auditLog } from '../../../../../../infrastructure/database/schema/audit-log.schema';
 
 type AuditEntry = typeof auditLog.$inferSelect;

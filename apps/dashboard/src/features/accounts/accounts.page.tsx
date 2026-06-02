@@ -1,9 +1,7 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import { useCallback } from 'react'
-import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
 import { accountPanelComponents } from './panels'
 import {
   ACCOUNTS_PANELS,
@@ -13,11 +11,6 @@ import {
 } from './accounts.workspace'
 import { useAccountFilters } from './AccountFilterContext'
 import { exportToCsv } from '@/shared/utils/export'
-
-const DockviewWorkspace = dynamic(
-  () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
-  { ssr: false, loading: () => <WorkspaceLoadingFallback /> },
-)
 
 const config: WorkspaceConfig = {
   pageId: 'accounts',

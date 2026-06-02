@@ -1,32 +1,23 @@
-import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { TokenService } from '@dissipate/common/services/token.service';
 
-// Mock @nestjs/jwt before importing TokenService
 vi.mock('@nestjs/jwt', () => ({
   JwtService: vi.fn(),
 }));
 
-// Mock @nestjs/common decorators to no-ops
 vi.mock('@nestjs/common', () => ({
   Inject: () => () => {},
   Injectable: () => (target: any) => target,
 }));
 
-// Mock uuid
 vi.mock('uuid', () => ({
   v4: vi.fn().mockReturnValue('test-uuid'),
 }));
 
-let TokenService: any;
-
 describe('TokenService', () => {
-  let tokenService: InstanceType<typeof TokenService>;
+  let tokenService: TokenService;
   let jwtService: any;
   let redis: any;
-
-  beforeAll(async () => {
-    const mod = await import('../../../../../libs/common/services/token.service');
-    TokenService = mod.TokenService;
-  });
 
   beforeEach(() => {
     jwtService = {

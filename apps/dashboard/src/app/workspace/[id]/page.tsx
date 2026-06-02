@@ -1,10 +1,8 @@
 'use client'
 
 import { useParams, useRouter } from 'next/navigation'
-import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useState } from 'react'
-import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
 import {
   WORKSPACE_PANELS,
   WORKSPACE_PRESETS,
@@ -14,11 +12,6 @@ import { allPanelComponents as panelComponents } from '@/shared/workspace/panel-
 import { useUpdateWorkspace, type WorkspaceProfile } from '@/features/workspace/hooks/useWorkspaces'
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/shared/api/api.client'
-
-const DockviewWorkspace = dynamic(
-  () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
-  { ssr: false, loading: () => <WorkspaceLoadingFallback /> },
-)
 
 function EditModeActions({
   name,

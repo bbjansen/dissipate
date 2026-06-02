@@ -2,8 +2,8 @@
 import { BadRequestException, Controller, Get, Headers, Param, Query, Res, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { v4 as uuidv4 } from 'uuid';
-import { EnterpriseApiKeyGuard } from '../../../../../../../libs/common/guards/enterprise-api-key.guard';
-import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
+import { EnterpriseApiKeyGuard } from '@dissipate/common/guards/enterprise-api-key.guard';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 
 @Public()
 @ApiTags('TAXII')

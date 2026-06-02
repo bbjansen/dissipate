@@ -1,33 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { PanelShellBasic } from '@/shared/components/PanelShell'
+import { NeighborhoodPanel } from '@/features/network/NeighborhoodPanel'
 import { useNetworkContext } from '../NetworkContext'
 
 export function NetworkNeighborhoodPanel() {
   const { liveGraph, selectedNodeId, setSelectedNodeId } = useNetworkContext()
-  const [Comp, setComp] = useState<typeof import('@/features/network/NeighborhoodPanel').NeighborhoodPanel | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    import('@/features/network/NeighborhoodPanel').then((mod) => {
-      if (!cancelled) setComp(() => mod.NeighborhoodPanel)
-    })
-    return () => { cancelled = true }
-  }, [])
-
-  if (!Comp) {
-    return (
-      <PanelShellBasic>
-        <div className="flex h-full items-center justify-center">
-          <svg className="h-5 w-5 animate-spin text-cyan-500" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-          </svg>
-        </div>
-      </PanelShellBasic>
-    )
-  }
 
   if (!selectedNodeId) {
     return (
@@ -44,7 +22,7 @@ export function NetworkNeighborhoodPanel() {
   }
 
   return (
-    <Comp
+    <NeighborhoodPanel
       graph={liveGraph}
       nodeId={selectedNodeId}
       onClose={() => setSelectedNodeId(null)}

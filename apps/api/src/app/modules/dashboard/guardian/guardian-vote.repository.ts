@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { eq, sql } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../../libs/common/database/base.repository';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { guardianVotes } from '../../../../../../../infrastructure/database/schema/guardian-votes.schema';
 import { campaigns } from '../../../../../../../infrastructure/database/schema/campaigns.schema';
 

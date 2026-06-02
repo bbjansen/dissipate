@@ -1,9 +1,7 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import { useCallback } from 'react'
-import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
 import { alertPanelComponents } from './panels'
 import {
   ALERTS_PANELS,
@@ -12,11 +10,6 @@ import {
 } from './alerts.workspace'
 import { useAlertFilters } from './AlertFilterContext'
 import { exportToCsv } from '@/shared/utils/export'
-
-const DockviewWorkspace = dynamic(
-  () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
-  { ssr: false, loading: () => <WorkspaceLoadingFallback /> },
-)
 
 const config: WorkspaceConfig = {
   pageId: 'alerts',

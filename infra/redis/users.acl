@@ -1,0 +1,38 @@
+# Redis ACL definitions for the dissipate platform.
+# Loaded via `--aclfile /etc/redis/users.acl` in docker-compose and k8s.
+#
+# Audit 2026-05-21 HIGH-16: every Redis instance must require authentication.
+# The `default` user retains a strong password (sourced from REDIS_DEFAULT_PASSWORD)
+# and is restricted to a no-op role; real workloads connect as a named user with
+# a key-prefix and command allowlist.
+#
+# Operators must set the placeholder ${...} tokens before mounting this file
+# (we ship users.acl.template and render at deploy time via envsubst or
+# external-secrets). For local docker-compose we mount this file as-is with
+# the placeholders substituted from .env via the `command:` flag rather than
+# templating — see compose `command:` overrides.
+#
+# Format (Redis ACL):
+#   user <name> on >password ~<keypattern> &<channelpattern> +@<category> -@<category>
+#
+# Reference: https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/
+
+# Default user kept active because Redis requires at least one always-on user.
+# Locked down to no commands; real apps must connect as one of the named users below.
+user default on >${REDIS_DEFAULT_PASSWORD} ~* &* -@all +ping +info +client|setname
+
+# api: NestJS gateway (rate limits, dedup, score cache, socket.io adapter, observation outbox)
+# Keys: api:*  Channels: api:*  Commands: read/write key-value + pubsub + scripts (no admin)
+user api on >${REDIS_API_PASSWORD} ~api:* &api:* +@read +@write +@string +@list +@set +@sortedset +@hash +@stream +@pubsub +@scripting -@dangerous
+
+# auth: API key revocation + session-token store (used by collector-auth + websocket-gateway)
+# Keys: auth:*  Channels: auth:*  Commands: same as api, no pubsub broadcast
+user auth on >${REDIS_AUTH_PASSWORD} ~auth:* &auth:* +@read +@write +@string +@set +@sortedset +@hash -@dangerous
+
+# workers: Python ML/feature/campaign workers (shared cache for feature lookups)
+# Keys: workers:*  Channels: workers:*
+user workers on >${REDIS_WORKERS_PASSWORD} ~workers:* &workers:* +@read +@write +@string +@list +@set +@sortedset +@hash +@stream -@dangerous
+
+# observability: Prometheus redis_exporter (read-only INFO/CONFIG GET for metrics)
+# Keys: none  Channels: none  Commands: INFO, CONFIG GET, CLIENT LIST, PING
+user observability on >${REDIS_OBSERVABILITY_PASSWORD} ~* &* -@all +info +ping +client|list +config|get +cluster|info +memory|stats +memory|usage

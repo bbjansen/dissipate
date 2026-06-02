@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, gte, isNull, isNotNull } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { communityUsers } from '../../../../../../infrastructure/database/schema/community-users.schema';
 
 export type CommunityUser = typeof communityUsers.$inferSelect;

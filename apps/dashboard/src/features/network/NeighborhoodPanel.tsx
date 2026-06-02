@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import type MultiGraph from 'graphology'
 import MultiGraphConstructor from 'graphology'
 import forceAtlas2 from 'graphology-layout-forceatlas2'
+import Sigma from 'sigma'
 import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP, EDGE_LABEL_MAP } from './network.constants'
 import type { EdgeType } from './network.constants'
 
@@ -214,7 +215,6 @@ function MiniEgoGraph({ graph, nodeId, onNodeClick }: { graph: MultiGraph; nodeI
     let renderer: any = null
     let cancelled = false
     ;(async () => {
-      const { default: Sigma } = await import('sigma')
       if (cancelled || !container.isConnected) return
       renderer = new Sigma(ego, container, {
         renderEdgeLabels: false,

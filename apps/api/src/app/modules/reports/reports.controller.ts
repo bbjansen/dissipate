@@ -12,9 +12,9 @@ import {
   Request,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Public } from '../../../../../../libs/common/decorators/public.decorator';
-import { CommunityAuth } from '../../../../../../libs/common/decorators/community-auth.decorator';
-import { PaginatedQuery } from '../../../../../../libs/common/database/pagination.dto';
+import { Public } from '@dissipate/common/decorators/public.decorator';
+import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
+import { PaginatedQuery } from '@dissipate/common/database/pagination.dto';
 import { ReportsRepository, CreateScheduleData, UpdateScheduleData } from './reports.repository';
 
 @ApiTags('Reports')

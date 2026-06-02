@@ -18,7 +18,8 @@ services:
 
   rabbitmq-test:
     image: rabbitmq:4.1.1-management
-    ports: ["5673:5672", "15673:15672"]
+    # Management UI bound to loopback only (audit 2026-05-21 HIGH-17).
+    ports: ["5673:5672", "127.0.0.1:15673:15672"]
     environment:
       RABBITMQ_DEFAULT_USER: test
       RABBITMQ_DEFAULT_PASS: test
@@ -30,9 +31,16 @@ services:
 
   redis-test:
     image: redis:7.4.3
+    # Audit 2026-05-21 HIGH-16: Redis must require authentication.
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_TEST_PASSWORD:-test_only}
+    environment:
+      REDIS_TEST_PASSWORD: ${REDIS_TEST_PASSWORD:-test_only}
     ports: ["6380:6379"]
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_TEST_PASSWORD\" --no-auth-warning ping"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -45,7 +53,7 @@ services:
     environment:
       NODE_ENV:      test
       DATABASE_URL:  postgres://dissipate_test:test_only@timescaledb-test:5432/dissipate_test
-      REDIS_URL:     redis://redis-test:6379
+      REDIS_URL:     redis://default:${REDIS_TEST_PASSWORD:-test_only}@redis-test:6379
       RABBITMQ_URL:  amqp://test:test@rabbitmq-test:5672
       HMAC_SERVER_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
     depends_on:

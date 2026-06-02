@@ -1,9 +1,18 @@
+# infra/grafana/provisioning/datasources/prometheus.yml
+#
+# Prometheus runs in-cluster (or in the docker network) with no authentication
+# of its own — it relies on NetworkPolicy / firewall isolation. The Grafana
+# datasource therefore needs no credentials, but we keep proxy access so the
+# browser never directly contacts Prometheus.
 apiVersion: 1
 
 datasources:
   - name: Prometheus
+    uid: Prometheus
     type: prometheus
     access: proxy
-    url: http://prometheus:9090
+    url: ${GRAFANA_PROMETHEUS_URL:http://prometheus:9090}
     isDefault: true
     editable: false
+    jsonData:
+      timeInterval: "30s"

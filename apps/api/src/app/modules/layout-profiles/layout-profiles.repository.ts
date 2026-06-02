@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { eq, and, isNull, or } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { layoutProfiles } from '../../../../../../infrastructure/database/schema/layout-profiles.schema';
 
 type LayoutProfile = typeof layoutProfiles.$inferSelect;

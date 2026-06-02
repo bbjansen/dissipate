@@ -1,7 +1,7 @@
 import { Controller, Delete, Body, UseGuards, Req, HttpCode, UnauthorizedException } from '@nestjs/common';
 import { ApiTags, ApiSecurity, ApiOperation } from '@nestjs/swagger';
 import { ApiKeyGuard } from '../../collector-auth/guards/api-key.guard';
-import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 import { DeletionRequestDto } from '../dto/request/deletion-request.dto';
 import { DeletionResultResponseDto } from '../dto/response/deletion-result.response.dto';
 import { DeletionCascadeExecutor } from '../cascade/deletion-cascade.executor';

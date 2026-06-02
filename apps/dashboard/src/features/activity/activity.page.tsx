@@ -1,8 +1,6 @@
 'use client'
 
-import dynamic from 'next/dynamic'
-import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
 import { activityPanelComponents } from './panels'
 import {
   ACTIVITY_PANELS,
@@ -10,11 +8,6 @@ import {
   buildActivityPreset,
 } from './activity.workspace'
 import { useActivityFeed } from '@/features/home/hooks/useStats'
-
-const DockviewWorkspace = dynamic(
-  () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
-  { ssr: false, loading: () => <WorkspaceLoadingFallback /> },
-)
 
 // ---------------------------------------------------------------------------
 // Stats row
