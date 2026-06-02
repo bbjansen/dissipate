@@ -117,14 +117,25 @@ async function ensureDevCollectorHash(): Promise<void> {
   }
 }
 
+/**
+ * Ensures the installation HMAC key exists. The non-extractable CryptoKey
+ * lives in IndexedDB (HIGH-9); first call after upgrade migrates any
+ * legacy raw-bytes entry transparently. Also primes the legacy raw-bytes
+ * cache so content-script callers that cannot reach SW IDB continue to
+ * function during the migration window.
+ */
 export async function ensureHmacKey(): Promise<void> {
   const configManager = new ConfigManager();
+  await configManager.getOrCreateHmacKey();
+  // Maintain legacy raw-bytes storage for content-script callers that
+  // cannot read the SW IndexedDB (they live on x.com origin). The bytes
+  // here are only readable inside the extension's own chrome.storage area.
   const bytes = await configManager.getHmacKeyBytes();
   if (!bytes) {
-    const key = await crypto.subtle.generateKey(
+    const tempKey = await crypto.subtle.generateKey(
       { name: 'HMAC', hash: 'SHA-256' }, true, ['sign']
     );
-    const exported = await crypto.subtle.exportKey('raw', key);
+    const exported = await crypto.subtle.exportKey('raw', tempKey);
     await configManager.setHmacKeyBytes(exported as ArrayBuffer);
   }
 }
@@ -181,9 +192,12 @@ async function syncAuditEventsToServer(): Promise<void> {
   }
 }
 
-// Message listener -- delegates to the message router
-chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
-  routeMessage(message as MessageEnvelope, ensureHmacKey).then(sendResponse).catch(err => {
+// Message listener -- delegates to the message router.
+// `sender` is forwarded so the router can enforce CRITICAL-5 sender-identity
+// gating (privileged messages must come from internal extension contexts,
+// never from a compromised content script).
+chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+  routeMessage(message as MessageEnvelope, ensureHmacKey, sender).then(sendResponse).catch(err => {
     sendResponse({ handled: false, error: String(err) });
   });
   return true; // Keep message channel open for async handlers

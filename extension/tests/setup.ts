@@ -18,25 +18,41 @@ if (typeof globalThis.Worker === 'undefined') {
 
 // Minimal chrome API stub for unit tests
 const storage = new Map<string, unknown>();
+const sessionStorage = new Map<string, unknown>();
+
+function makeStorageArea(backing: Map<string, unknown>) {
+  return {
+    get: (keys: string[] | Record<string, unknown>, cb: (result: Record<string, unknown>) => void) => {
+      const result: Record<string, unknown> = {};
+      if (Array.isArray(keys)) {
+        for (const k of keys) result[k] = backing.get(k);
+      } else if (keys && typeof keys === 'object') {
+        for (const [k, defaultValue] of Object.entries(keys)) {
+          result[k] = backing.has(k) ? backing.get(k) : defaultValue;
+        }
+      }
+      cb(result);
+    },
+    set: (items: Record<string, unknown>, cb?: () => void) => {
+      for (const [k, v] of Object.entries(items)) {
+        if (v === undefined) backing.delete(k);
+        else backing.set(k, v);
+      }
+      cb?.();
+    },
+    remove: (keys: string | string[], cb?: () => void) => {
+      const list = Array.isArray(keys) ? keys : [keys];
+      for (const k of list) backing.delete(k);
+      cb?.();
+    },
+    getBytesInUse: (_keys: unknown, cb: (n: number) => void) => cb(0),
+  };
+}
 
 (globalThis as Record<string, unknown>).chrome = {
   storage: {
-    local: {
-      get: (keys: string[], cb: (result: Record<string, unknown>) => void) => {
-        const result: Record<string, unknown> = {};
-        for (const k of keys) result[k] = storage.get(k);
-        cb(result);
-      },
-      set: (items: Record<string, unknown>, cb?: () => void) => {
-        for (const [k, v] of Object.entries(items)) storage.set(k, v);
-        cb?.();
-      },
-      remove: (keys: string | string[], cb?: () => void) => {
-        const list = Array.isArray(keys) ? keys : [keys];
-        for (const k of list) storage.delete(k);
-        cb?.();
-      },
-    },
+    local: makeStorageArea(storage),
+    session: makeStorageArea(sessionStorage),
   },
   runtime: {
     id: 'dissipate-test-extension-id',
