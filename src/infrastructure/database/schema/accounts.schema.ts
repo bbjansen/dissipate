@@ -26,6 +26,18 @@ export const accounts = pgTable(
     postingRegularity: real('posting_regularity'),
     avgPostIntervalS: integer('avg_post_interval_s'),
     burstScore: real('burst_score'),
+
+    // Temporal-features (written by services/temporal-features/worker.py).
+    // Shannon entropy of posting interval distribution and cascade propagation
+    // metrics. Added to runtime schema in 3ef9dfd / 16d7d31 and backfilled to
+    // the DB in migration 0017_accounts_temporal_features.sql.
+    entropy: real('entropy'),
+    cascadeDepthAvg: real('cascade_depth_avg'),
+    cascadeSpeedAvg: real('cascade_speed_avg'),
+    freshnessScore: real('freshness_score'),
+    overlapScore: real('overlap_score'),
+    lastActiveAt: timestamp('last_active_at', { withTimezone: true }),
+
     lastScoredAt: timestamp('last_scored_at', { withTimezone: true }),
 
     // 128-dim DP-noised behavioral embedding for cross-platform identity resolution.

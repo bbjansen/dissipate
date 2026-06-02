@@ -138,7 +138,10 @@ export class ObservationIngestion {
           media_keys: item.media_keys ?? null,
           platform_data: item.platform_data != null ? JSON.stringify(item.platform_data) : null,
         }).onConflictDoUpdate({
-          target: [observations.platform, observations.platform_post_id],
+          // observations is a TimescaleDB hypertable partitioned by observed_at;
+          // the unique index (uq_observations_platform_post) must include the
+          // partition key, so all three columns are required for ON CONFLICT.
+          target: [observations.platform, observations.platform_post_id, observations.observed_at],
           set: {
             collector_count: sql`${observations.collector_count} + 1`,
             last_seen_at: sql`now()`,
