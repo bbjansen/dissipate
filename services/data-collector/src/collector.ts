@@ -3,7 +3,7 @@ import { SessionManager } from './browser/session.js';
 import { attachInterceptor } from './browser/interceptor.js';
 import { parseTweetsFromResponse, type RawTweet, type GraphQLEndpoint } from './parser/tweet.parser.js';
 import { mapTweetToObservation } from './pipeline/mapper.js';
-import { generateHmacKey, importHmacKey } from './pipeline/pseudonymizer.js';
+import { importHmacKey } from './pipeline/pseudonymizer.js';
 import { Uploader } from './pipeline/uploader.js';
 import { SearchStrategy } from './strategies/search.strategy.js';
 import { TimelineStrategy } from './strategies/timeline.strategy.js';
@@ -11,7 +11,7 @@ import { FeedStrategy } from './strategies/feed.strategy.js';
 import { ThreadStrategy } from './strategies/thread.strategy.js';
 import type { Strategy } from './strategies/strategy.js';
 import type { CollectorConfig, ProfileConfig } from './config/config.js';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { logger } from './logger.js';
 
@@ -242,27 +242,36 @@ export class Collector {
     this.config = config;
   }
 
-  private initHmacKey(dataDir: string): void {
-    const keyPath = join(dataDir, 'hmac-key.bin');
-
-    if (existsSync(keyPath)) {
-      const bytes = readFileSync(keyPath);
-      this.hmacKey = importHmacKey(Buffer.from(bytes));
-      logger.info('loaded existing HMAC key');
-    } else {
-      this.hmacKey = generateHmacKey();
-      mkdirSync(dirname(keyPath), { recursive: true });
-      writeFileSync(keyPath, this.hmacKey);
-      logger.info('generated new HMAC key');
+  /**
+   * Load the HMAC key from the HMAC_KEY_ACTIVE environment variable
+   * (64 hex chars, 32 bytes). Refuses to start when missing or malformed —
+   * the previous on-disk `hmac-key.bin` was burned by being committed to git
+   * (audit 2026-05-21 CRITICAL-3) and is no longer accepted.
+   */
+  private initHmacKey(): void {
+    const hex = process.env['HMAC_KEY_ACTIVE'];
+    if (!hex || hex.length === 0) {
+      throw new Error(
+        'HMAC_KEY_ACTIVE env var is required (64 hex chars / 32 bytes). ' +
+          'Generate with `openssl rand -hex 32` and set in your secret manager. ' +
+          'See docs/security/SECRET-ROTATION-2026-05-21.md.',
+      );
     }
+    if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
+      throw new Error(
+        `HMAC_KEY_ACTIVE must be 64 hex chars (32 bytes); got length ${hex.length}.`,
+      );
+    }
+    this.hmacKey = importHmacKey(Buffer.from(hex, 'hex'));
+    logger.info('loaded HMAC key from HMAC_KEY_ACTIVE env');
   }
 
   /** Run all profiles in parallel, each with its own browser. */
   async collect(
     strategyFilter?: string[],
-    dataDir = 'data',
+    _dataDir = 'data',
   ): Promise<CollectorStats> {
-    this.initHmacKey(dataDir);
+    this.initHmacKey();
 
     const profiles = this.config.profiles;
     logger.info({ profileCount: profiles.length }, 'launching profiles in parallel');

@@ -1,11 +1,34 @@
 import { Command } from 'commander';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
 import { loadConfig } from './config/config.js';
 import { Collector } from './collector.js';
 import { GraphSyncConsumer } from './graph-sync-consumer.js';
-import { generateHmacKey, importHmacKey } from './pipeline/pseudonymizer.js';
+import { importHmacKey } from './pipeline/pseudonymizer.js';
 import { logger } from './logger.js';
+
+/**
+ * Load the HMAC key from the HMAC_KEY_ACTIVE environment variable
+ * (64 hex chars, 32 bytes). Refuses to start when missing or malformed —
+ * the previous on-disk `hmac-key.bin` was burned by being committed to git
+ * (audit 2026-05-21 CRITICAL-3) and is no longer accepted.
+ *
+ * See docs/security/SECRET-ROTATION-2026-05-21.md §2.2a.
+ */
+function loadHmacKeyFromEnv(): Buffer {
+  const hex = process.env['HMAC_KEY_ACTIVE'];
+  if (!hex || hex.length === 0) {
+    throw new Error(
+      'HMAC_KEY_ACTIVE env var is required (64 hex chars / 32 bytes). ' +
+        'Generate with `openssl rand -hex 32` and set in your secret manager. ' +
+        'See docs/security/SECRET-ROTATION-2026-05-21.md.',
+    );
+  }
+  if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
+    throw new Error(
+      `HMAC_KEY_ACTIVE must be 64 hex chars (32 bytes); got length ${hex.length}.`,
+    );
+  }
+  return importHmacKey(Buffer.from(hex, 'hex'));
+}
 
 const program = new Command();
 
@@ -63,18 +86,11 @@ program
       process.exit(1);
     }
 
-    // Load or generate HMAC key
-    const keyPath = join(opts.dataDir, 'hmac-key.bin');
-    let hmacKey: Buffer;
-    if (existsSync(keyPath)) {
-      hmacKey = importHmacKey(Buffer.from(readFileSync(keyPath)));
-      logger.info('loaded existing HMAC key');
-    } else {
-      hmacKey = generateHmacKey();
-      mkdirSync(dirname(keyPath), { recursive: true });
-      writeFileSync(keyPath, hmacKey);
-      logger.info('generated new HMAC key');
-    }
+    // HMAC key MUST come from HMAC_KEY_ACTIVE env var; the legacy on-disk
+    // `hmac-key.bin` was burned by being committed to git (audit
+    // 2026-05-21 CRITICAL-3) and is no longer accepted.
+    const hmacKey = loadHmacKeyFromEnv();
+    logger.info('loaded HMAC key from HMAC_KEY_ACTIVE env');
 
     // Per-service credentials: prefer the dedicated RABBITMQ_DATA_COLLECTOR_*
     // env vars, fall back to the legacy RABBITMQ_URL only during the migration
