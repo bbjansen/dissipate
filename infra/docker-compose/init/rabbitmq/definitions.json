@@ -1,6 +1,8 @@
 {
   "vhosts": [
-    { "name": "dissipate" }
+    {
+      "name": "dissipate"
+    }
   ],
   "exchanges": [
     {
@@ -406,6 +408,98 @@
       "arguments": {}
     }
   ],
+  "users": [
+    {
+      "name": "dissipate_api",
+      "password_hash": "RLJdnQc04xOY8W0fOUcArkVWcI8Gaqqifj0Ozk2PaESm/7I/",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "dissipate_analysis_pipeline",
+      "password_hash": "58uF5m9CiOnbz/FZcUmruR3wd/i5H06Z84f1zOXkcrHiaaUM",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "dissipate_campaign_detection",
+      "password_hash": "ArDZRVkmrYPdIne6ScagH0eCY50noDWkOVxi+w69OFAPmlEb",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "dissipate_graph",
+      "password_hash": "i/EAkDDuVgNTqJNfXy9BMDkQsI6tf8M0b7y3eyqgSZ3f/yEj",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "dissipate_temporal",
+      "password_hash": "XtcA52xA4IFgPpYzkYc6PVoUoq5nTaFUyLUZGct3jc9wSxGs",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "dissipate_cognitive",
+      "password_hash": "Xd8cchzHcMJ7viN0LfRRC2z6TE8Q5YsWvz2dNr5grciHz3ql",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "dissipate_clip",
+      "password_hash": "7pPYUFMRHB9EDp09sxTRL2x0oWnrqnW3H5E0C4gwF8OKIrSx",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "dissipate_stego",
+      "password_hash": "Ej3CsL+XGsgihM6xc2p7UAAUgjwIRunUiYeNrdfGVXFo7CK8",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "dissipate_ml_score",
+      "password_hash": "VEtLW/myyNAP77PH6d8dFYRl39mfhe3RNfgUI1xTxNr5RoNo",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "dissipate_deep_analysis",
+      "password_hash": "io2QzKYb/pe2bhJzwH2fUVDryQAA1KjbkQQdpnxCwwAai1pv",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "dissipate_radar",
+      "password_hash": "zH+N1fO9hs+SS9/2kd9c7i7tvpyTW014BIS/o8XIIbH1T5Cv",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "dissipate_shield",
+      "password_hash": "iOyuPS9U6ZjcVpSRtZ/O2DBeIX1pbNYN7P8y1Kjn98UuQnlX",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "dissipate_push_notification",
+      "password_hash": "MoZzCkLmRP/R4xTZFIEM234c1JeGw0yqTM6Sl9QPgvnhz2Dg",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "dissipate_data_collector",
+      "password_hash": "D/gLc2mzRT+hp9GPe9d43ukvEKfiD6zMEfpTYosoV/6baW4h",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "dissipate_websocket",
+      "password_hash": "sc93amy2JOnwASZEqbPZTe3aXtmYe7x+GCP2uPb7Ms8YHth8",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    }
+  ],
   "permissions": [
     {
       "user": "dissipate_dev",
@@ -413,6 +507,111 @@
       "configure": ".*",
       "write": ".*",
       "read": ".*"
+    },
+    {
+      "user": "dissipate_api",
+      "vhost": "dissipate",
+      "configure": "^$",
+      "write": "^(ingest\\.raw|ingest\\.valid|dissipate\\.deletion|analysis\\.ready)$",
+      "read": "^$"
+    },
+    {
+      "user": "dissipate_analysis_pipeline",
+      "vhost": "dissipate",
+      "configure": "^$",
+      "write": "^(ingest\\.valid|analysis\\.ready|analysis\\.deep|alerts\\.trigger|dlq\\.quarantine)$",
+      "read": "^q\\.(validate|dedup|trust_score)$"
+    },
+    {
+      "user": "dissipate_campaign_detection",
+      "vhost": "dissipate",
+      "configure": "^alerts\\.trigger$",
+      "write": "^(alerts\\.trigger|analysis\\.deep|dlq\\.quarantine)$",
+      "read": "^q\\.dedup$"
+    },
+    {
+      "user": "dissipate_graph",
+      "vhost": "dissipate",
+      "configure": "^analysis\\.complete$",
+      "write": "^(analysis\\.complete|dlq\\.quarantine)$",
+      "read": "^q\\.feature\\.graph$"
+    },
+    {
+      "user": "dissipate_temporal",
+      "vhost": "dissipate",
+      "configure": "^analysis\\.complete$",
+      "write": "^(analysis\\.complete|dlq\\.quarantine)$",
+      "read": "^q\\.feature\\.temporal$"
+    },
+    {
+      "user": "dissipate_cognitive",
+      "vhost": "dissipate",
+      "configure": "^analysis\\.complete$",
+      "write": "^(analysis\\.complete|dlq\\.quarantine)$",
+      "read": "^q\\.feature\\.cognitive$"
+    },
+    {
+      "user": "dissipate_clip",
+      "vhost": "dissipate",
+      "configure": "^analysis\\.complete$",
+      "write": "^(analysis\\.complete|dlq\\.quarantine)$",
+      "read": "^q\\.feature\\.clip$"
+    },
+    {
+      "user": "dissipate_stego",
+      "vhost": "dissipate",
+      "configure": "^analysis\\.complete$",
+      "write": "^(analysis\\.complete|dlq\\.quarantine)$",
+      "read": "^q\\.feature\\.stego$"
+    },
+    {
+      "user": "dissipate_ml_score",
+      "vhost": "dissipate",
+      "configure": "^(analysis\\.complete|alerts\\.trigger|model\\.events)$",
+      "write": "^(analysis\\.complete|alerts\\.trigger|model\\.events|dlq\\.quarantine)$",
+      "read": "^q\\.feature\\.ml_score$"
+    },
+    {
+      "user": "dissipate_deep_analysis",
+      "vhost": "dissipate",
+      "configure": "^$",
+      "write": "^dlq\\.quarantine$",
+      "read": "^q\\.deep_analysis$"
+    },
+    {
+      "user": "dissipate_radar",
+      "vhost": "dissipate",
+      "configure": "^(alerts\\.trigger|push\\.deliver)$",
+      "write": "^(push\\.deliver|dlq\\.quarantine)$",
+      "read": "^q\\.radar\\.evaluate$"
+    },
+    {
+      "user": "dissipate_shield",
+      "vhost": "dissipate",
+      "configure": "^push\\.deliver$",
+      "write": "^(push\\.deliver|dlq\\.quarantine)$",
+      "read": "^q\\.alert\\.push$"
+    },
+    {
+      "user": "dissipate_push_notification",
+      "vhost": "dissipate",
+      "configure": "^$",
+      "write": "^dlq\\.quarantine$",
+      "read": "^q\\.push\\.deliver$"
+    },
+    {
+      "user": "dissipate_data_collector",
+      "vhost": "dissipate",
+      "configure": "^$",
+      "write": "^dlq\\.quarantine$",
+      "read": "^q\\.graph\\.sync$"
+    },
+    {
+      "user": "dissipate_websocket",
+      "vhost": "dissipate",
+      "configure": "^(amq\\.gen-.*|ws\\..*)$",
+      "write": "^(amq\\.gen-.*|ws\\..*)$",
+      "read": "^(alerts\\.trigger|amq\\.gen-.*|ws\\..*)$"
     }
   ]
 }
