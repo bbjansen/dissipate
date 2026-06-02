@@ -138,7 +138,10 @@ async def main() -> None:
     await channel.set_qos(prefetch_count=config.PREFETCH_COUNT)
 
     worker = PushWorker(config, pool, channel)
-    queue = await channel.get_queue(config.QUEUE_NAME)
+    # Self-declare for defence in depth — the analysis-pipeline TopologyModule
+    # is the single source of truth, but workers idempotently re-assert their
+    # consumer queue so they start cleanly during topology recovery.
+    queue = await channel.declare_queue(config.QUEUE_NAME, durable=True)
     await queue.consume(worker.handle_message)
 
     # Start health check server

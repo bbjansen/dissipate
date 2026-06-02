@@ -106,8 +106,12 @@ class BaseWorker(ABC):
             durable=True,
         )
 
+        # Self-declare for defence in depth — TopologyModule in the
+        # analysis-pipeline app is the single source of truth, but each
+        # worker idempotently asserts its own consumer queue so it can
+        # start cleanly even when the topology declarer is recovering.
         queue = await self._channel.declare_queue(
-            self.queue_name, durable=True, passive=True,
+            self.queue_name, durable=True,
         )
         await queue.consume(self._on_message)
 

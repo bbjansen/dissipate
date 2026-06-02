@@ -125,8 +125,11 @@ class CognitiveWorker:
         # Consumer channel
         self._channel = await self._connection.channel()
         await self._channel.set_qos(prefetch_count=5)
+        # Self-declare for defence in depth — TopologyModule owns the
+        # canonical declaration; this idempotent assert lets the worker
+        # start cleanly even when topology recovery is in flight.
         queue = await self._channel.declare_queue(
-            "q.feature.cognitive", durable=True, passive=True
+            "q.feature.cognitive", durable=True,
         )
         await queue.consume(self._on_message)
 
