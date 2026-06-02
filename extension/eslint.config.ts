@@ -1,0 +1,44 @@
+import tseslint from 'typescript-eslint';
+import boundaries from 'eslint-plugin-boundaries';
+import unicorn from 'eslint-plugin-unicorn';
+import importPlugin from 'eslint-plugin-import';
+
+export default tseslint.config(
+  {
+    ignores: ['dist/', 'node_modules/', '**/*.d.ts'],
+  },
+  ...tseslint.configs.recommended,
+  {
+    plugins: { boundaries, unicorn, import: importPlugin },
+    settings: {
+      'boundaries/elements': [
+        { type: 'shared', pattern: 'src/shared/**' },
+        { type: 'messaging-contract', pattern: 'src/messaging/envelope.ts' },
+        { type: 'messaging', pattern: 'src/messaging/**' },
+        { type: 'storage', pattern: 'src/storage/**' },
+        { type: 'platform', pattern: 'src/platform/**' },
+        { type: 'module', pattern: 'src/modules/*/**', capture: ['name'] },
+        { type: 'entry', pattern: 'src/entry/**' },
+      ],
+    },
+    rules: {
+      'unicorn/filename-case': ['warn', { case: 'kebabCase' }],
+      'boundaries/element-types': ['warn', {
+        default: 'disallow',
+        rules: [
+          { from: 'shared', allow: ['shared'] },
+          { from: 'messaging-contract', allow: ['shared'] },
+          { from: 'messaging', allow: ['shared', 'messaging-contract'] },
+          { from: 'storage', allow: ['shared'] },
+          { from: 'platform', allow: ['shared'] },
+          { from: 'module', allow: ['shared', 'storage', 'platform', 'messaging', 'messaging-contract', ['module', { name: '${from.name}' }]] },
+          { from: 'entry', allow: ['shared', 'storage', 'platform', 'messaging', 'messaging-contract', 'module'] },
+        ],
+      }],
+      'no-restricted-syntax': ['warn',
+        { selector: "Literal[value=/\\.service\\.ts$/]", message: 'Avoid .service.ts suffix; name files by role (e.g., score-cache.ts).' },
+      ],
+      'import/order': ['warn', { 'newlines-between': 'always', alphabetize: { order: 'asc' } }],
+    },
+  },
+);

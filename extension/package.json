@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build --config vite.interceptor.config.ts && vite build",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "lint": "eslint --flag unstable_ts_config src --max-warnings=0",
+    "lint:warn": "eslint --flag unstable_ts_config src"
   },
   "dependencies": {
     "wa-sqlite": "1.0.0",
