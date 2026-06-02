@@ -1,8 +1,8 @@
 import { Global, Module } from '@nestjs/common';
-import { DrizzleModule } from '@dissipate/common/database/drizzle.module';
+import { DatabaseModule } from '../../../../infrastructure/src/database/database.module';
 
 @Global()
 @Module({
-  imports: [DrizzleModule.forRoot()],
+  imports: [DatabaseModule],
 })
 export class InfrastructureModule {}
