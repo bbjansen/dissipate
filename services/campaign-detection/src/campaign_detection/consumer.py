@@ -18,6 +18,10 @@ async def create_consumer(
     connection = await aio_pika.connect_robust(amqp_url)
     channel = await connection.channel()
     await channel.set_qos(prefetch_count=10)
-    queue = await channel.declare_queue(queue_name, durable=True, passive=True)
+    # Self-declare for defence in depth — TopologyModule in the
+    # analysis-pipeline app owns the canonical declaration; this
+    # idempotent assert lets the consumer start cleanly during
+    # topology recovery.
+    queue = await channel.declare_queue(queue_name, durable=True)
     await queue.consume(handler)
     return connection, channel
