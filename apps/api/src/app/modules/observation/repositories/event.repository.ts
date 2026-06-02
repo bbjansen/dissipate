@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { Event } from '@dissipate/infrastructure/database/entities/event.entity';
+import { EventLog as Event } from '@dissipate/infrastructure/database/entities/event-log.entity';
 
 export type NewEvent = Partial<Event>;
 export type { Event };

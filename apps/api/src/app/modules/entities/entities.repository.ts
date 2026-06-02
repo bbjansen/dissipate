@@ -4,7 +4,7 @@ import { DataSource } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
 import { PaginatedResponse, parseOffsetPagination } from '@dissipate/common/database/pagination.dto';
-import { Entity as EntityRow } from '@dissipate/infrastructure/database/entities/entity.entity';
+import { EntityRecord as EntityRow } from '@dissipate/infrastructure/database/entities/entity.entity';
 
 export interface FindAllParams {
   page?: number;

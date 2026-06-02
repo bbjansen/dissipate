@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Event } from '@dissipate/infrastructure/database/entities/event.entity';
+import { EventLog as Event } from '@dissipate/infrastructure/database/entities/event-log.entity';
 import { Observation } from '@dissipate/infrastructure/database/entities/observation.entity';
 import { Outbox } from '@dissipate/infrastructure/database/entities/outbox.entity';
 import { ObservationController } from './controllers/observation.controller';
