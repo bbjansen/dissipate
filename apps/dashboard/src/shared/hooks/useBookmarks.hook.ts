@@ -26,7 +26,8 @@ function saveBookmarks(ids: string[]): void {
 }
 
 export function useBookmarks() {
-  const [bookmarks, setBookmarks] = useState<string[]>(() => loadBookmarks())
+  // Initialize empty so SSR and first CSR render agree; hydrate from storage after mount.
+  const [bookmarks, setBookmarks] = useState<string[]>([])
 
   useEffect(() => {
     setBookmarks(loadBookmarks())

@@ -41,7 +41,8 @@ function persistViews(views: SavedView[]): void {
 
 export function useSavedViews() {
   const router = useRouter()
-  const [views, setViews] = useState<SavedView[]>(() => loadViews())
+  // Initialize empty so SSR and first CSR render agree; hydrate from storage after mount.
+  const [views, setViews] = useState<SavedView[]>([])
 
   useEffect(() => {
     setViews(loadViews())
