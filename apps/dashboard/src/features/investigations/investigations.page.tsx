@@ -6,6 +6,7 @@ import { investigationPanelComponents } from './panels'
 import {
   INVESTIGATIONS_LIST_PANELS,
   INVESTIGATIONS_LIST_PRESETS,
+  INVESTIGATIONS_LIST_DEFAULT_PRESET,
   buildInvestigationsListPreset,
 } from './investigations-list.workspace'
 import { useInvestigationListFilters } from './context/InvestigationListFilterContext'
@@ -81,7 +82,7 @@ export function InvestigationsPageInner() {
     panels: INVESTIGATIONS_LIST_PANELS,
     presets: INVESTIGATIONS_LIST_PRESETS,
     buildPreset: buildInvestigationsListPreset,
-    defaultPreset: 'case-manager',
+    defaultPreset: INVESTIGATIONS_LIST_DEFAULT_PRESET,
   }
 
   return (
