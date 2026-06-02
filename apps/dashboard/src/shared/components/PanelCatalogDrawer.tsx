@@ -11,14 +11,17 @@ export interface PanelDefinition {
   title: string
   description: string
   category: string
-  icon: string // SVG path for heroicon
+  icon: string // lucide-react icon name (kebab-case)
+  size: 'small' | 'medium' | 'large'
 }
 
 export interface LayoutPresetDefinition {
   key: string
   name: string
   description: string
-  icon: string
+  icon: string // lucide-react icon name (kebab-case)
+  group?: 'narrative' | 'advanced'
+  requiredTier?: number
 }
 
 interface Props {
