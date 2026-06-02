@@ -316,7 +316,7 @@ function useGatedComponents(
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
 
   return useMemo(() => {
-    if (!guestPanels || isAuthenticated) return config.components
+    if (!guestPanels?.length || isAuthenticated) return config.components
 
     const titleMap = new Map(config.panels.map((p) => [p.id, p.title]))
     const guestSet = new Set(guestPanels)
@@ -358,6 +358,7 @@ export function DockviewWorkspace({
    *  tier-locked narratives. Defaults to 1 inside the drawer if undefined. */
   currentTier?: number
 }) {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const gatedComponents = useGatedComponents(config, guestPanels)
   const gatedConfig = useMemo(
     () => ({ ...config, components: gatedComponents }),
@@ -489,6 +490,7 @@ export function DockviewWorkspace({
       {/* ── Dockview ── */}
       <div className="relative flex-1 min-h-0">
         <DockviewInner
+          key={`${activeProfile?.id ?? 'default'}:${isAuthenticated ? 'auth' : 'guest'}`}
           config={gatedConfig}
           onApiReady={handleApiReady}
           initialLayoutData={activeProfile?.layout_data ?? undefined}
