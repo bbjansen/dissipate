@@ -12,7 +12,6 @@ import {
   Request,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Public } from '@dissipate/common/decorators/public.decorator';
 import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
 import { PaginatedQuery } from '@dissipate/common/database/pagination.dto';
 import { ReportsRepository, CreateScheduleData, UpdateScheduleData } from './reports.repository';
@@ -53,13 +52,18 @@ export class ReportsController {
     return { deleted: true };
   }
 
-  @Public()
+  /**
+   * Generated reports may contain campaign summaries, named entities, and
+   * indicators of compromise — restrict to authenticated users to prevent
+   * anonymous exfiltration. JwtAuthGuard + RolesGuard run as APP_GUARD.
+   */
+  @CommunityAuth()
   @Get('generated')
   listGeneratedReports(@Query() query: PaginatedQuery) {
     return this.repo.findGeneratedReports(query);
   }
 
-  @Public()
+  @CommunityAuth()
   @Get('generated/:id')
   async getGeneratedReport(@Param('id', ParseUUIDPipe) id: string) {
     const report = await this.repo.findReportById(id);
