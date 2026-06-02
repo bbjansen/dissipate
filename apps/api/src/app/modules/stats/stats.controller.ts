@@ -1,16 +1,15 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 import { StatsRepository } from './stats.repository';
 import { LlmStatsQueryDto } from './dto/llm-stats-query.dto';
 
 /**
- * Platform statistics expose throughput, score distributions, collector
- * health, and LLM FinOps data. Anonymous access would leak operational
- * telemetry to adversaries (e.g., when collectors fail or detection slows).
- * Require authentication. JwtAuthGuard + RolesGuard run as APP_GUARD globally.
+ * Platform statistics are part of the public free dashboard. JwtAuthGuard
+ * + RolesGuard run as APP_GUARD globally; @Public() opts the read
+ * endpoints out of the auth check.
  */
-@CommunityAuth()
+@Public()
 @ApiTags('Stats')
 @Controller({ path: 'stats', version: '1' })
 export class StatsController {

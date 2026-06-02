@@ -1,16 +1,14 @@
 import { Controller, Get, Query, DefaultValuePipe, ParseIntPipe, ParseFloatPipe } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { Roles } from '@dissipate/common/decorators/roles.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 import { NetworkRepository } from './network.repository';
 
 /**
- * The coordination network graph exposes inter-account relationships and
- * weights — the raw signal that powers campaign detection. Anonymous
- * access would let adversaries map our detection methodology, so we
- * restrict to analysts and above. JwtAuthGuard + RolesGuard run as
- * APP_GUARD globally.
+ * The coordination network graph is part of the public free dashboard.
+ * JwtAuthGuard + RolesGuard run as APP_GUARD globally; @Public() opts
+ * this endpoint out of the auth check.
  */
-@Roles('analyst', 'guardian', 'staff')
+@Public()
 @ApiTags('Network')
 @Controller({ path: 'network', version: '1' })
 export class NetworkController {

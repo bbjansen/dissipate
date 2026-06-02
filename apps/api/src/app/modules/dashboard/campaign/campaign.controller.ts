@@ -1,7 +1,7 @@
 // apps/api/src/app/modules/dashboard/campaign/campaign.controller.ts
 import { Body, Controller, Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Post, Query, Request } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 import { Roles } from '@dissipate/common/decorators/roles.decorator';
 import { CampaignService } from './campaign.service';
 import { CampaignListQueryDto } from './dto/campaign-list-query.dto';
@@ -33,7 +33,7 @@ export class CampaignController {
     private readonly analysisRepo: CampaignAnalysisRepository,
   ) {}
 
-  @CommunityAuth()
+  @Public()
   @Get()
   @ApiOperation({ summary: 'List campaigns with pagination and filtering' })
   listCampaigns(@Query() query: CampaignListQueryDto) {
@@ -42,13 +42,13 @@ export class CampaignController {
 
   // ── Analysis endpoints (before :id catch-all) ──────────────────────
 
-  @CommunityAuth()
+  @Public()
   @Get('analysis/recent')
   getRecentAnalyses(@Query() query: AnalysisRecentQueryDto) {
     return this.analysisRepo.findRecent(query.cursor, query.limit);
   }
 
-  @CommunityAuth()
+  @Public()
   @Get('analysis/:analysisId')
   async getAnalysisById(@Param('analysisId', ParseUUIDPipe) analysisId: string) {
     const analysis = await this.analysisRepo.findById(analysisId);
@@ -57,7 +57,7 @@ export class CampaignController {
   }
 
   // Sub-path GETs before the catch-all :id param
-  @CommunityAuth()
+  @Public()
   @Get(':id/analysis')
   getCampaignAnalyses(@Param('id') id: string) {
     return this.analysisRepo.findByCampaignId(id);
@@ -71,40 +71,40 @@ export class CampaignController {
     return this.campaignService.getAuditLog(id);
   }
 
-  @CommunityAuth()
+  @Public()
   @Get(':id/related')
   getRelatedCampaigns(@Param('id') id: string, @Query('limit') limit?: string) {
     const parsedLimit = Number(limit);
     return this.campaignService.getRelatedCampaigns(id, Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 10);
   }
 
-  @CommunityAuth()
+  @Public()
   @Get(':id/timeline')
   getTimeline(@Param('id') id: string) {
     return this.timelineRepo.getTimeline(id);
   }
 
-  @CommunityAuth()
+  @Public()
   @Get(':id/graph')
   getGraph(@Param('id') id: string) {
     return this.graphRepo.getGraph(id);
   }
 
-  @CommunityAuth()
+  @Public()
   @Get(':id/observations')
   getObservations(@Param('id') id: string, @Query('limit') limit?: string) {
     const parsedLimit = Number(limit);
     return this.campaignService.getObservations(id, Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 50);
   }
 
-  @CommunityAuth()
+  @Public()
   @Get(':id/permalink')
   getPermalink(@Param('id') id: string) {
     return this.permalinkService.getPermalink(id);
   }
 
   // Single campaign by ID — after sub-path routes
-  @CommunityAuth()
+  @Public()
   @Get(':id')
   getCampaign(@Param('id') id: string) {
     return this.campaignService.getCampaignById(id);

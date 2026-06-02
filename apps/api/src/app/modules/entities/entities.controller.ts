@@ -3,15 +3,15 @@ import {
   ParseIntPipe, ParseUUIDPipe, DefaultValuePipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 import { EntitiesRepository } from './entities.repository';
 
 /**
- * Extracted entities reveal narrative graphs and account associations —
- * anonymous queries would enable bulk scraping. Require authentication.
- * JwtAuthGuard + RolesGuard run as APP_GUARD globally.
+ * Extracted entities are part of the public free dashboard corpus.
+ * JwtAuthGuard + RolesGuard run as APP_GUARD globally; @Public() opts
+ * the entity read endpoints out of the auth check.
  */
-@CommunityAuth()
+@Public()
 @ApiTags('Entities')
 @Controller({ path: 'entities', version: '1' })
 export class EntitiesController {
