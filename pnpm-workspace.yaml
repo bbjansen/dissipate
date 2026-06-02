@@ -2,4 +2,6 @@ packages:
   - 'apps/*'
   - 'libs/*'
   - 'services/*'
+  - '!services/llm-router'
+  - '!services/data-collector'
   - 'extension'
