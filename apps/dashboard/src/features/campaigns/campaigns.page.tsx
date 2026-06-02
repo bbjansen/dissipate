@@ -6,6 +6,7 @@ import { campaignPanelComponents } from './panels'
 import {
   CAMPAIGNS_PANELS,
   CAMPAIGNS_PRESETS,
+  CAMPAIGNS_DEFAULT_PRESET,
   buildCampaignsPreset,
   guestPanels,
 } from './campaigns.workspace'
@@ -21,7 +22,7 @@ const config: WorkspaceConfig = {
   panels: CAMPAIGNS_PANELS,
   presets: CAMPAIGNS_PRESETS,
   buildPreset: buildCampaignsPreset,
-  defaultPreset: 'constellation',
+  defaultPreset: CAMPAIGNS_DEFAULT_PRESET,
 }
 
 // ---------------------------------------------------------------------------
