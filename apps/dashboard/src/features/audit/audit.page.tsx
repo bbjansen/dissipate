@@ -5,6 +5,7 @@ import { auditPanelComponents } from './panels'
 import {
   AUDIT_PANELS,
   AUDIT_PRESETS,
+  AUDIT_DEFAULT_PRESET,
   buildAuditPreset,
 } from './audit.workspace'
 import {
@@ -117,7 +118,7 @@ const config: WorkspaceConfig = {
   panels: AUDIT_PANELS,
   presets: AUDIT_PRESETS,
   buildPreset: buildAuditPreset,
-  defaultPreset: 'overview',
+  defaultPreset: AUDIT_DEFAULT_PRESET,
 }
 
 export function AuditPageInner() {
