@@ -1,0 +1,89 @@
+name: Dependency Audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '**/package.json'
+      - '**/pnpm-lock.yaml'
+      - '**/requirements.txt'
+      - '**/pyproject.toml'
+      - '.github/workflows/dep-audit.yml'
+  schedule:
+    # Weekly Monday 06:00 UTC
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: dep-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit-node:
+    name: Audit Node Workspaces
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.10.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # pnpm audit fails the job when high/critical vulnerabilities are found.
+      # All workspaces are audited via the root manifest because pnpm shares
+      # one node_modules and lockfile across the monorepo.
+      - name: pnpm audit (high+critical)
+        run: pnpm audit --audit-level=high --prod
+
+      - name: pnpm audit (full report, non-blocking)
+        if: always()
+        run: pnpm audit --json || true
+
+  audit-python:
+    name: Audit Python Services
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - campaign-detection
+          - clip-embeddings
+          - cognitive-enrichment
+          - deep-analysis
+          - graph-features
+          - ml-ensemble
+          - push-notification
+          - radar
+          - shared
+          - shield
+          - steganalysis
+          - temporal-features
+          - worker-shared
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install pip-audit
+        run: pip install --no-cache-dir pip-audit==2.9.0
+
+      - name: Audit ${{ matrix.service }}
+        working-directory: services/${{ matrix.service }}
+        # --strict makes pip-audit exit non-zero when any vulnerability is
+        # discovered. --vulnerability-service osv covers PyPI advisories.
+        run: |
+          if [ -f requirements.txt ]; then
+            pip-audit --strict --vulnerability-service osv --requirement requirements.txt
+          else
+            echo "No requirements.txt for ${{ matrix.service }} — skipping" >&2
+          fi
