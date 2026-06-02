@@ -56,7 +56,7 @@ export class DeletionController {
     return {
       status,
       deletion_audit_id: audit.deletion_audit_id,
-      observation_count: result.observationsSoftDeleted,
+      observation_count: result.observationsSoftDeleted + result.observationsHardDeleted,
       ...(result.regulatory_hold ? { estimated_completion_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() } : {}),
     };
   }

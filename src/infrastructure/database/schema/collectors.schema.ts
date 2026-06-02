@@ -1,6 +1,6 @@
 // src/infrastructure/database/schema/collectors.schema.ts
 import {
-  pgTable, uuid, text, timestamp, integer, real, boolean, index,
+  pgTable, uuid, text, timestamp, integer, real, boolean, decimal, index,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum, trustTierEnum } from './enums.schema';
@@ -37,6 +37,18 @@ export const collectors = pgTable(
     // HMAC key metadata. Key material lives in KMS — never stored here.
     hmacKeyVersion: text('hmac_key_version'),
     hmacKeyRotatedAt: timestamp('hmac_key_rotated_at', { withTimezone: true }),
+
+    // Optional per-collector DP epsilon cap (per UTC day). NULL means use the
+    // global default `DP_EPSILON_DAILY_CAP`. Enforced by the ingestion budget
+    // service together with `dp_epsilon_ledger`.
+    dpEpsilonDailyCap: decimal('dp_epsilon_daily_cap', { precision: 14, scale: 6 }),
+
+    // HMAC-with-pepper lookup hash of the collector's API key
+    // (HMAC-SHA256(API_KEY_LOOKUP_PEPPER, raw_key)). Replaces the legacy
+    // SHA-256-only `api_key_hash` column (Finding #12). Indexed for O(1) lookup;
+    // the server-side pepper means rainbow-table attacks against a leaked DB
+    // dump are computationally infeasible without the pepper as well.
+    apiKeyLookupHash: text('api_key_lookup_hash'),
 
     extensionVersion: text('extension_version'),
     lastActiveAt: timestamp('last_active_at', { withTimezone: true }),

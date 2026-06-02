@@ -13,3 +13,4 @@ export * from './guardian-votes.schema';
 export * from './deletion-log.schema';
 export * from './selector-configs.schema';
 export * from './model-versions.schema';
+export * from './dp-epsilon-ledger.schema';

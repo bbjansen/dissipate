@@ -11,6 +11,8 @@ import { ObservationRepository } from './repositories/observation.repository';
 import { OutboxRepository } from './repositories/outbox.repository';
 import { OutboxPublisherJob } from './outbox/outbox-publisher.job';
 import { CollectorAuthModule } from '../collector-auth/collector-auth.module';
+import { EpsilonBudgetService } from './budget/epsilon-budget.service';
+import { IngestionMetrics } from './metrics/ingestion.metrics';
 
 @Module({
   imports: [CollectorAuthModule, ScheduleModule.forRoot()],
@@ -19,7 +21,8 @@ import { CollectorAuthModule } from '../collector-auth/collector-auth.module';
     ObservationIngestion, Tier3IngestionService, ObservationValidator, ObservationDedupChecker,
     ObservationPublisher, EventRepository, ObservationRepository,
     OutboxRepository, OutboxPublisherJob,
+    EpsilonBudgetService, IngestionMetrics,
   ],
-  exports: [ObservationIngestion],
+  exports: [ObservationIngestion, EpsilonBudgetService, IngestionMetrics],
 })
 export class ObservationModule {}

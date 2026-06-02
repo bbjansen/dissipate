@@ -57,4 +57,18 @@ export class AuthAccountRepository extends BaseRepository {
     const derivedKey = (await scryptAsync(password, salt, KEY_LENGTH)) as Buffer;
     return `${salt}:${derivedKey.toString('hex')}`;
   }
+
+  /**
+   * Overwrite the stored password hash for a user. Used by the AuthService
+   * opportunistic-rehash flow (Finding #11) to upgrade legacy hashes to the
+   * OWASP-minimum scrypt parameters on next successful login. Invalidates the
+   * id-keyed cache entry so subsequent reads see the updated row.
+   */
+  async updatePasswordHash(userId: string, newHash: string): Promise<void> {
+    await this.db
+      .update(dashboardUsers)
+      .set({ password_hash: newHash })
+      .where(eq(dashboardUsers.id, userId));
+    await this.invalidate(`id:${userId}`);
+  }
 }

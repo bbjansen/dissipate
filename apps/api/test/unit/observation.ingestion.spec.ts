@@ -4,6 +4,8 @@ import { ObservationIngestion } from '../../src/app/modules/observation/ingestio
 const mockValidator = { validate: vi.fn() };
 const mockDedupChecker = { check: vi.fn() };
 const mockPublisher = { publishToIngestRaw: vi.fn(), publishToIngestValid: vi.fn() };
+const mockEpsilonBudget = { spend: vi.fn(), getSnapshot: vi.fn() };
+const mockMetrics = { incObservationsRejected: vi.fn(), getSnapshot: vi.fn().mockReturnValue([]) };
 
 // db.transaction() mock: executes the callback with the tx object and returns its result
 const mockTx = {
@@ -34,6 +36,12 @@ describe('ObservationIngestion', () => {
     mockDedupChecker.check.mockResolvedValue({ isDuplicate: false, contentHash: 'hash123' });
     mockPublisher.publishToIngestRaw.mockResolvedValue(undefined);
     mockPublisher.publishToIngestValid.mockResolvedValue(undefined);
+    mockEpsilonBudget.spend.mockResolvedValue({
+      allowed: true,
+      epsilonSpentAfter: 1.0,
+      epsilonCap: 5.0,
+      retryAfterSeconds: 60,
+    });
 
     // Reset transaction mock
     mockDb.transaction.mockImplementation(async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx));
@@ -61,6 +69,8 @@ describe('ObservationIngestion', () => {
       mockDedupChecker as any,
       mockDb as any,
       mockPublisher as any,
+      mockEpsilonBudget as any,
+      mockMetrics as any,
     );
   });
 

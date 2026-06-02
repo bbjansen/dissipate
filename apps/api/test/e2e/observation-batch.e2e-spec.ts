@@ -9,6 +9,10 @@ process.env['DATABASE_URL']  = 'postgresql://dissipate:dissipate_test_pw@localho
 process.env['REDIS_URL']     = 'redis://localhost:6380';
 process.env['RABBITMQ_URL']  = 'amqp://dissipate:dissipate_test_pw@localhost:5673';
 process.env['NODE_ENV']      = 'test';
+// Required by EpsilonBudgetService — ConfigModule below is loaded without the
+// Zod validator so we set these explicitly.
+process.env['DP_EPSILON_DAILY_CAP']    = process.env['DP_EPSILON_DAILY_CAP']    ?? '5.0';
+process.env['API_KEY_LOOKUP_PEPPER']   = process.env['API_KEY_LOOKUP_PEPPER']   ?? 'f'.repeat(64);
 
 import { ConfigModule } from '@nestjs/config';
 import { HealthModule } from '../../src/app/modules/health/health.module';
