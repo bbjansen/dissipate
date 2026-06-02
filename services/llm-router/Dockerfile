@@ -1,4 +1,4 @@
-FROM node:22-alpine AS build
+FROM node:22-alpine@sha256:968df39aedcea65eeb078fb336ed7191baf48f972b4479711397108be0966920 AS build
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@10.10.0 --activate
 COPY package.json pnpm-lock.yaml* ./
@@ -7,7 +7,7 @@ COPY tsconfig.json ./
 COPY src/ ./src/
 RUN pnpm build
 
-FROM node:22-alpine
+FROM node:22-alpine@sha256:968df39aedcea65eeb078fb336ed7191baf48f972b4479711397108be0966920
 WORKDIR /app
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/node_modules ./node_modules
