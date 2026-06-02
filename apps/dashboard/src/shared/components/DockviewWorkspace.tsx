@@ -343,6 +343,7 @@ export function DockviewWorkspace({
   actions,
   banner,
   guestPanels,
+  currentTier,
 }: {
   config: WorkspaceConfig
   /** Stats/badges rendered in center of header (reactive, safe to re-render) */
@@ -353,6 +354,9 @@ export function DockviewWorkspace({
   banner?: React.ReactNode
   /** Panel IDs that guests (unauthenticated users) can see without gating */
   guestPanels?: string[]
+  /** Extension tier of the current user — used by the catalog drawer to hide
+   *  tier-locked narratives. Defaults to 1 inside the drawer if undefined. */
+  currentTier?: number
 }) {
   const gatedComponents = useGatedComponents(config, guestPanels)
   const gatedConfig = useMemo(
@@ -502,6 +506,7 @@ export function DockviewWorkspace({
         presets={config.presets}
         onApplyPreset={handleApplyPreset}
         onResetLayout={handleResetLayout}
+        currentTier={currentTier}
       />
     </div>
   )
