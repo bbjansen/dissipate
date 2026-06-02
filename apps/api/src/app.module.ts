@@ -33,6 +33,24 @@ import { RolesGuard } from '@dissipate/common/guards/roles.guard';
 import { TierGuard } from '@dissipate/common/guards/tier.guard';
 import { TierAwareThrottlerGuard } from '@dissipate/common/guards/tier-aware-throttler.guard';
 
+/**
+ * Named throttle buckets, evaluated per-request and per-IP unless a custom
+ * tracker overrides the key. Routes opt in to a specific bucket via
+ * `@Throttle({ <name>: { limit, ttl } })`. Routes without a `@Throttle`
+ * decorator inherit the `default` bucket (60 req / minute) which keeps
+ * the dashboard interactive while blunting blind enumeration attempts.
+ *
+ * Sibling modules — AuthModule, PrivacyModule, DashboardModule — reference
+ * these named buckets via the `@Throttle()` decorator. The TierAwareThrottlerGuard
+ * (registered below as APP_GUARD) consumes these definitions and overrides
+ * limits for collector requests based on subscription tier.
+ */
+const THROTTLER_BUCKETS = [
+  { name: 'default', ttl: 60_000, limit: 60 },
+  { name: 'auth', ttl: 60_000, limit: 5 },
+  { name: 'privacy', ttl: 3_600_000, limit: 5 },
+];
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -43,7 +61,7 @@ import { TierAwareThrottlerGuard } from '@dissipate/common/guards/tier-aware-thr
         return parsed.data;
       },
     }),
-    ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 100 }] }),
+    ThrottlerModule.forRoot({ throttlers: THROTTLER_BUCKETS }),
     InfrastructureModule,
     CollectorAuthModule,
     ObservationModule,
