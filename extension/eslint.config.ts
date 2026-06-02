@@ -41,4 +41,14 @@ export default tseslint.config(
       'import/order': ['warn', { 'newlines-between': 'always', alphabetize: { order: 'asc' } }],
     },
   },
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['src/storage/kv/**'],
+    rules: {
+      'no-restricted-syntax': ['warn', {
+        selector: "MemberExpression[object.object.object.name='chrome'][object.object.property.name='storage']",
+        message: 'Use a typed KV namespace from src/storage/kv/namespaces/ instead of raw chrome.storage.',
+      }],
+    },
+  },
 );
