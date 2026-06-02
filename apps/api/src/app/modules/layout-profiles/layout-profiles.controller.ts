@@ -1,6 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Request } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { Public } from '@dissipate/common/decorators/public.decorator';
 import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
 import { LayoutProfileRepository } from './layout-profiles.repository';
 
@@ -28,7 +27,12 @@ interface UpdateLayoutProfileDto {
 export class LayoutProfileController {
   constructor(private readonly repo: LayoutProfileRepository) {}
 
-  @Public()
+  /**
+   * Layout profiles are user-scoped UI preferences but the response also
+   * includes role/role-default profiles that reveal staff configuration.
+   * Require authentication. JwtAuthGuard + RolesGuard run as APP_GUARD.
+   */
+  @CommunityAuth()
   @Get()
   async list(@Query('page') page: string, @Request() req: any) {
     const userId: string | undefined = req.user?.sub;

@@ -3,7 +3,7 @@ import {
   NotFoundException, ParseIntPipe, DefaultValuePipe, UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { Public } from '@dissipate/common/decorators/public.decorator';
+import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
 import { AlertsRepository } from './alerts.repository';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RoleGuard } from '../auth/guards/role.guard';
@@ -13,7 +13,13 @@ import { RoleGuard } from '../auth/guards/role.guard';
 export class AlertsController {
   constructor(private readonly repo: AlertsRepository) {}
 
-  @Public()
+  /**
+   * Alerts surface campaign-detection events with severity, type, and
+   * timestamps. Anonymous listing would leak our detection cadence to
+   * adversaries — require authentication. JwtAuthGuard + RolesGuard
+   * run as APP_GUARD globally, so @CommunityAuth() is sufficient here.
+   */
+  @CommunityAuth()
   @Get()
   @ApiOperation({ summary: 'List alerts with pagination and filtering' })
   findAll(
