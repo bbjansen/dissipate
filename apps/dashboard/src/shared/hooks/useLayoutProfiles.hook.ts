@@ -4,8 +4,12 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiClient, ApiError } from '@/shared/api/api.client'
 
-const STORAGE_KEY = 'dissipate:layout_profiles'
+export const STORAGE_KEY = 'dissipate:layout_profiles'
 const AUTO_SAVE_DEBOUNCE_MS = 2000
+// localStorage caps total origin storage at ~5MB; cap our share to keep
+// headroom for other features. JS object key insertion order (ES2015+) is
+// preserved for string non-integer keys, which gives us a free LRU ordering.
+export const MAX_PROFILE_CACHE_BYTES = 1_000_000
 
 export interface LayoutProfile {
   id: string
@@ -58,13 +62,60 @@ function loadFromStorage(page: string): LayoutProfilesResponse {
   }
 }
 
-function persistToStorage(page: string, data: LayoutProfilesResponse): void {
+function evictOldest(
+  all: Record<string, LayoutProfilesResponse>,
+): Record<string, LayoutProfilesResponse> {
+  const keys = Object.keys(all)
+  if (keys.length === 0) return all
+  const oldest = keys[0]
+  // Rebuild the record without the oldest key while preserving insertion
+  // order of the remaining entries.
+  const next: Record<string, LayoutProfilesResponse> = {}
+  for (const key of keys) {
+    if (key === oldest) continue
+    next[key] = all[key]
+  }
+  return next
+}
+
+export function persistToStorage(page: string, data: LayoutProfilesResponse): void {
   if (typeof window === 'undefined') return
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    const all: Record<string, LayoutProfilesResponse> = raw ? JSON.parse(raw) : {}
+    const existing: Record<string, LayoutProfilesResponse> = raw ? JSON.parse(raw) : {}
+    // LRU touch: drop any prior entry for this page so the rewrite places it
+    // at the end of the insertion order. After this, `page` is the
+    // most-recently-used key.
+    let all: Record<string, LayoutProfilesResponse> = {}
+    for (const key of Object.keys(existing)) {
+      if (key === page) continue
+      all[key] = existing[key]
+    }
     all[page] = data
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(all))
+
+    // Evict oldest entries until serialized size is under the cap. Keep at
+    // least the just-written `page` entry — never evict it on this pass.
+    let serialized = JSON.stringify(all)
+    while (serialized.length > MAX_PROFILE_CACHE_BYTES && Object.keys(all).length > 1) {
+      all = evictOldest(all)
+      serialized = JSON.stringify(all)
+    }
+
+    try {
+      localStorage.setItem(STORAGE_KEY, serialized)
+    } catch {
+      // Quota error or similar: evict more aggressively and retry once.
+      while (Object.keys(all).length > 1) {
+        all = evictOldest(all)
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(all))
+          return
+        } catch {
+          // keep evicting
+        }
+      }
+      // Give up silently — matches prior behaviour when storage is unavailable.
+    }
   } catch {
     // localStorage may be full or disabled
   }

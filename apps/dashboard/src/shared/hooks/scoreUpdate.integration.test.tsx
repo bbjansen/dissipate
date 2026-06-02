@@ -69,9 +69,10 @@ describe('score_update handler', () => {
       ['campaign', 'c1'],
       expect.any(Function)
     )
-    const updatedCampaign = qc.getQueryData<{ coordination_score: number; last_scored_at: string }>(['campaign', 'c1'])
+    const updatedCampaign = qc.getQueryData<{ name: string; coordination_score: number; last_scored_at: string }>(['campaign', 'c1'])
     expect(updatedCampaign?.coordination_score).toBe(0.85)
     expect(updatedCampaign?.last_scored_at).toBe('2026-05-17T10:05:00Z')
-    expect(updatedCampaign?.last_scored_at).toBe('2026-05-17T10:05:00Z')
+    // The spread-update must preserve unrelated fields on the cached campaign.
+    expect(updatedCampaign?.name).toBe('Op Alpha')
   })
 })

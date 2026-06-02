@@ -143,13 +143,20 @@ export function useRadarTrends(itemId: string | null, hours?: number) {
 }
 
 // ---------------------------------------------------------------------------
-// Scanner hooks
+// Scanner hooks — SAFE STUBS
 //
-// These call radar scanner endpoints that may not be implemented in every
-// environment. The hooks are real queries — they 404 / error in environments
-// where the backend hasn't shipped the scanner routes, and panels render
-// their existing error / empty states. Once the scanner endpoints are live
-// these hooks light up without further dashboard changes.
+// No backend routes exist yet for radar scanner data. Calling the planned
+// endpoints (/v1/radar/threats/global, /v1/radar/threats, /v1/radar/network,
+// /v1/radar/scans/current, GET/POST /v1/radar/scans) would 404 on every
+// load of the Quarantine, ScanStatus, ScanHistory, and NetworkHealth panels.
+//
+// Until the backend ships these routes, the hooks return well-typed empty
+// payloads via `initialData` and have `enabled: false` so no HTTP is issued.
+// The exported types are unchanged, the `{ data, isLoading, error }` shape
+// is preserved, and the panel components render their existing empty states
+// as a clean steady state. Replace the queryFn body and remove the
+// `enabled: false` flag once the corresponding backend endpoints land in
+// apps/api/src/app/modules/radar/radar.controller.ts.
 // ---------------------------------------------------------------------------
 
 interface FlaggedAccount {
@@ -194,46 +201,86 @@ interface RadarScanReportEntry {
   duration_ms: number;
 }
 
+const EMPTY_FLAGGED_ACCOUNT_LIST: FlaggedAccountListResponse = { accounts: [] };
+
+const EMPTY_RADAR_NETWORK: RadarNetworkState = {
+  scanned_count: 0,
+  scan_coverage_pct: null,
+  total_network_size: null,
+  scanned_followers: 0,
+  scanned_following: 0,
+  followers_count: 0,
+  following_count: 0,
+  flagged_count: 0,
+  total_followers: null,
+  total_following: null,
+};
+
+const EMPTY_RADAR_SCAN_STATUS: RadarScanStatus = {
+  status: 'idle',
+  requested_at: null,
+  completed_at: null,
+  accounts_discovered: null,
+  flagged_accounts: null,
+};
+
+const EMPTY_RADAR_SCAN_REPORT: RadarScanReportEntry[] = [];
+
 export function useRadarGlobalThreats() {
+  // Safe stub: no backend route yet for /v1/radar/threats/global.
   return useQuery<FlaggedAccountListResponse>({
     queryKey: ['radar', 'threats', 'global'],
-    queryFn: () => apiClient<FlaggedAccountListResponse>(`${RADAR_BASE}/threats/global`),
+    queryFn: async () => EMPTY_FLAGGED_ACCOUNT_LIST,
+    enabled: false,
+    initialData: EMPTY_FLAGGED_ACCOUNT_LIST,
     staleTime: 60_000,
     retry: false,
   });
 }
 
 export function useRadarThreats() {
+  // Safe stub: no backend route yet for /v1/radar/threats.
   return useQuery<FlaggedAccountListResponse>({
     queryKey: ['radar', 'threats', 'personal'],
-    queryFn: () => apiClient<FlaggedAccountListResponse>(`${RADAR_BASE}/threats`),
+    queryFn: async () => EMPTY_FLAGGED_ACCOUNT_LIST,
+    enabled: false,
+    initialData: EMPTY_FLAGGED_ACCOUNT_LIST,
     staleTime: 60_000,
     retry: false,
   });
 }
 
 export function useRadarNetwork() {
+  // Safe stub: no backend route yet for /v1/radar/network.
   return useQuery<RadarNetworkState>({
     queryKey: ['radar', 'network'],
-    queryFn: () => apiClient<RadarNetworkState>(`${RADAR_BASE}/network`),
+    queryFn: async () => EMPTY_RADAR_NETWORK,
+    enabled: false,
+    initialData: EMPTY_RADAR_NETWORK,
     staleTime: 60_000,
     retry: false,
   });
 }
 
 export function useRadarScanStatus() {
+  // Safe stub: no backend route yet for /v1/radar/scans/current.
   return useQuery<RadarScanStatus>({
     queryKey: ['radar', 'scan', 'status'],
-    queryFn: () => apiClient<RadarScanStatus>(`${RADAR_BASE}/scans/current`),
+    queryFn: async () => EMPTY_RADAR_SCAN_STATUS,
+    enabled: false,
+    initialData: EMPTY_RADAR_SCAN_STATUS,
     staleTime: 15_000,
     retry: false,
   });
 }
 
 export function useRadarScanReport() {
+  // Safe stub: no backend route yet for GET /v1/radar/scans.
   return useQuery<RadarScanReportEntry[]>({
     queryKey: ['radar', 'scan', 'report'],
-    queryFn: () => apiClient<RadarScanReportEntry[]>(`${RADAR_BASE}/scans`),
+    queryFn: async () => EMPTY_RADAR_SCAN_REPORT,
+    enabled: false,
+    initialData: EMPTY_RADAR_SCAN_REPORT,
     staleTime: 30_000,
     retry: false,
   });
@@ -242,9 +289,12 @@ export function useRadarScanReport() {
 export function useRequestRadarScan() {
   const queryClient = useQueryClient();
 
+  // Safe stub: no backend route yet for POST /v1/radar/scans. The mutation
+  // is a no-op until the endpoint ships; we still invalidate radar scan
+  // queries on success so callers wired up to optimistic flows are
+  // unaffected when the real mutation lands.
   return useMutation<void, Error, void>({
-    mutationFn: () =>
-      apiClient<void>(`${RADAR_BASE}/scans`, { method: 'POST' }),
+    mutationFn: async () => undefined,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['radar', 'scan'] });
     },
