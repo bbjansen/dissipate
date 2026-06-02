@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import 'fake-indexeddb/auto';
 
 // Minimal Worker stub for unit tests (service worker imports Worker at module level)
 if (typeof globalThis.Worker === 'undefined') {
@@ -30,9 +31,15 @@ const storage = new Map<string, unknown>();
         for (const [k, v] of Object.entries(items)) storage.set(k, v);
         cb?.();
       },
+      remove: (keys: string | string[], cb?: () => void) => {
+        const list = Array.isArray(keys) ? keys : [keys];
+        for (const k of list) storage.delete(k);
+        cb?.();
+      },
     },
   },
   runtime: {
+    id: 'dissipate-test-extension-id',
     sendMessage: () => {},
     onMessage: {
       addListener: () => {},
