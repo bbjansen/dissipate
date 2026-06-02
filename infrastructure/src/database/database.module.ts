@@ -1,35 +1,48 @@
-import { Global, Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import type { TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { Module } from '@nestjs/common';
+import { TypeOrmModule, type TypeOrmModuleOptions } from '@nestjs/typeorm';
 
-import databaseConfig, { ENTITIES } from './database.config';
+import { ENTITIES } from './database.config';
 
-/**
- * Global TypeORM module wiring. Registers the database connection from
- * `database.config.ts` and exposes `TypeOrmModule` so feature modules can
- * call `TypeOrmModule.forFeature([...])` to register their repositories.
- *
- * Apps import this once in their root module — feature modules import
- * `TypeOrmModule.forFeature([Entity, ...])` themselves.
- */
-@Global()
+function parseDatabaseUrl(): {
+  host: string;
+  port: number;
+  username: string;
+  password: string;
+  database: string;
+} | null {
+  const url = process.env['DATABASE_URL'];
+  if (!url) return null;
+  const u = new URL(url);
+  return {
+    host: u.hostname,
+    port: u.port ? parseInt(u.port, 10) : 5432,
+    username: decodeURIComponent(u.username),
+    password: decodeURIComponent(u.password),
+    database: u.pathname.replace(/^\//, ''),
+  };
+}
+
+function ormOptions(): TypeOrmModuleOptions {
+  const fromUrl = parseDatabaseUrl();
+  return {
+    type: 'postgres',
+    host: fromUrl?.host ?? process.env['DB_HOST'] ?? 'localhost',
+    port: fromUrl?.port ?? parseInt(process.env['DB_PORT'] ?? '5432', 10),
+    username: fromUrl?.username ?? process.env['DB_USER'] ?? 'dissipate',
+    password: fromUrl?.password ?? process.env['DB_PASSWORD'] ?? '',
+    database: fromUrl?.database ?? process.env['DB_NAME'] ?? 'dissipate',
+    synchronize: false,
+    retryAttempts: 10,
+    retryDelay: 8080,
+    logging: ['error'],
+    entities: [...ENTITIES],
+  };
+}
+
 @Module({
   imports: [
     TypeOrmModule.forRootAsync({
-      imports: [ConfigModule.forFeature(databaseConfig)],
-      inject: [ConfigService],
-      useFactory: (configService: ConfigService): TypeOrmModuleOptions => {
-        const cfg = configService.get<TypeOrmModuleOptions>('database');
-        if (!cfg) {
-          throw new Error(
-            'database config missing — ensure databaseConfig is registered via ConfigModule.forFeature(databaseConfig)',
-          );
-        }
-        // Re-attach entities explicitly; ConfigService.get may strip class
-        // references during cloning, leaving `entities: undefined`.
-        return { ...cfg, entities: ENTITIES } as TypeOrmModuleOptions;
-      },
+      useFactory: ormOptions,
     }),
   ],
   exports: [TypeOrmModule],
