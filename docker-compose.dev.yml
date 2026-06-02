@@ -109,8 +109,12 @@ services:
       dockerfile: Dockerfile.dev
     container_name: dissipate-db-init
     working_dir: /app
+    # Dev: sync schema directly from @Entity classes (no migration files yet).
+    # For prod, switch to: `pnpm --filter @dissipate/api typeorm migration:run -d
+    # infrastructure/src/database/data-source.ts` after generating proper
+    # migrations.
     command: >
-      sh -c "pnpm --filter @dissipate/api typeorm migration:run -d infrastructure/src/database/data-source.ts && node infra/db/seed-dev.mjs"
+      sh -c "node --import @swc-node/register/esm-register infra/db/sync-dev.mjs && node infra/db/seed-dev.mjs"
     environment:
       NODE_ENV: development
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
