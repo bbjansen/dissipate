@@ -17,6 +17,7 @@
     "test:privacy:no-raw-text": "node scripts/privacy-checks/no-raw-text.js",
     "test:privacy:no-raw-embeddings": "node scripts/privacy-checks/no-raw-embeddings.js",
     "test:privacy:no-hmac-keys": "node scripts/privacy-checks/no-hmac-keys.js",
+    "test:privacy:no-plaintext-cookies": "node scripts/privacy-checks/no-plaintext-cookies.js",
     "test:privacy:pseudonymized-ids": "node scripts/privacy-checks/pseudonymized-ids.js"
   },
   "devDependencies": {
