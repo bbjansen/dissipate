@@ -411,91 +411,91 @@
   "users": [
     {
       "name": "dissipate_api",
-      "password_hash": "RLJdnQc04xOY8W0fOUcArkVWcI8Gaqqifj0Ozk2PaESm/7I/",
+      "password_hash": "__HASH_DISSIPATE_API__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     },
     {
       "name": "dissipate_analysis_pipeline",
-      "password_hash": "58uF5m9CiOnbz/FZcUmruR3wd/i5H06Z84f1zOXkcrHiaaUM",
+      "password_hash": "__HASH_DISSIPATE_ANALYSIS_PIPELINE__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     },
     {
       "name": "dissipate_campaign_detection",
-      "password_hash": "ArDZRVkmrYPdIne6ScagH0eCY50noDWkOVxi+w69OFAPmlEb",
+      "password_hash": "__HASH_DISSIPATE_CAMPAIGN_DETECTION__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     },
     {
       "name": "dissipate_graph",
-      "password_hash": "i/EAkDDuVgNTqJNfXy9BMDkQsI6tf8M0b7y3eyqgSZ3f/yEj",
+      "password_hash": "__HASH_DISSIPATE_GRAPH__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     },
     {
       "name": "dissipate_temporal",
-      "password_hash": "XtcA52xA4IFgPpYzkYc6PVoUoq5nTaFUyLUZGct3jc9wSxGs",
+      "password_hash": "__HASH_DISSIPATE_TEMPORAL__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     },
     {
       "name": "dissipate_cognitive",
-      "password_hash": "Xd8cchzHcMJ7viN0LfRRC2z6TE8Q5YsWvz2dNr5grciHz3ql",
+      "password_hash": "__HASH_DISSIPATE_COGNITIVE__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     },
     {
       "name": "dissipate_clip",
-      "password_hash": "7pPYUFMRHB9EDp09sxTRL2x0oWnrqnW3H5E0C4gwF8OKIrSx",
+      "password_hash": "__HASH_DISSIPATE_CLIP__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     },
     {
       "name": "dissipate_stego",
-      "password_hash": "Ej3CsL+XGsgihM6xc2p7UAAUgjwIRunUiYeNrdfGVXFo7CK8",
+      "password_hash": "__HASH_DISSIPATE_STEGO__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     },
     {
       "name": "dissipate_ml_score",
-      "password_hash": "VEtLW/myyNAP77PH6d8dFYRl39mfhe3RNfgUI1xTxNr5RoNo",
+      "password_hash": "__HASH_DISSIPATE_ML_SCORE__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     },
     {
       "name": "dissipate_deep_analysis",
-      "password_hash": "io2QzKYb/pe2bhJzwH2fUVDryQAA1KjbkQQdpnxCwwAai1pv",
+      "password_hash": "__HASH_DISSIPATE_DEEP_ANALYSIS__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     },
     {
       "name": "dissipate_radar",
-      "password_hash": "zH+N1fO9hs+SS9/2kd9c7i7tvpyTW014BIS/o8XIIbH1T5Cv",
+      "password_hash": "__HASH_DISSIPATE_RADAR__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     },
     {
       "name": "dissipate_shield",
-      "password_hash": "iOyuPS9U6ZjcVpSRtZ/O2DBeIX1pbNYN7P8y1Kjn98UuQnlX",
+      "password_hash": "__HASH_DISSIPATE_SHIELD__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     },
     {
       "name": "dissipate_push_notification",
-      "password_hash": "MoZzCkLmRP/R4xTZFIEM234c1JeGw0yqTM6Sl9QPgvnhz2Dg",
+      "password_hash": "__HASH_DISSIPATE_PUSH_NOTIFICATION__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     },
     {
       "name": "dissipate_data_collector",
-      "password_hash": "D/gLc2mzRT+hp9GPe9d43ukvEKfiD6zMEfpTYosoV/6baW4h",
+      "password_hash": "__HASH_DISSIPATE_DATA_COLLECTOR__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     },
     {
       "name": "dissipate_websocket",
-      "password_hash": "sc93amy2JOnwASZEqbPZTe3aXtmYe7x+GCP2uPb7Ms8YHth8",
+      "password_hash": "__HASH_DISSIPATE_WEBSOCKET__",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
     }

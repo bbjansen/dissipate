@@ -146,18 +146,41 @@ services:
     image: rabbitmq:4-management-alpine
     container_name: dissipate-rabbitmq
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
-      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_DEFAULT_VHOST}
-      # RABBITMQ_DEFINITIONS_FILE is the correct approach for RabbitMQ 4.x.
-      # RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS with load_definitions is fragile in 4.x and removed here.
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?missing}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?missing}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_DEFAULT_VHOST:?missing}
       RABBITMQ_DEFINITIONS_FILE: /etc/rabbitmq/definitions.json
+      RABBITMQ_API_PASSWORD: ${RABBITMQ_API_PASSWORD:?missing}
+      RABBITMQ_ANALYSIS_PIPELINE_PASSWORD: ${RABBITMQ_ANALYSIS_PIPELINE_PASSWORD:?missing}
+      RABBITMQ_CAMPAIGN_DETECTION_PASSWORD: ${RABBITMQ_CAMPAIGN_DETECTION_PASSWORD:?missing}
+      RABBITMQ_GRAPH_PASSWORD: ${RABBITMQ_GRAPH_PASSWORD:?missing}
+      RABBITMQ_TEMPORAL_PASSWORD: ${RABBITMQ_TEMPORAL_PASSWORD:?missing}
+      RABBITMQ_COGNITIVE_PASSWORD: ${RABBITMQ_COGNITIVE_PASSWORD:?missing}
+      RABBITMQ_CLIP_PASSWORD: ${RABBITMQ_CLIP_PASSWORD:?missing}
+      RABBITMQ_STEGO_PASSWORD: ${RABBITMQ_STEGO_PASSWORD:?missing}
+      RABBITMQ_ML_SCORE_PASSWORD: ${RABBITMQ_ML_SCORE_PASSWORD:?missing}
+      RABBITMQ_DEEP_ANALYSIS_PASSWORD: ${RABBITMQ_DEEP_ANALYSIS_PASSWORD:?missing}
+      RABBITMQ_RADAR_PASSWORD: ${RABBITMQ_RADAR_PASSWORD:?missing}
+      RABBITMQ_SHIELD_PASSWORD: ${RABBITMQ_SHIELD_PASSWORD:?missing}
+      RABBITMQ_PUSH_NOTIFICATION_PASSWORD: ${RABBITMQ_PUSH_NOTIFICATION_PASSWORD:?missing}
+      RABBITMQ_DATA_COLLECTOR_PASSWORD: ${RABBITMQ_DATA_COLLECTOR_PASSWORD:?missing}
+      RABBITMQ_WEBSOCKET_PASSWORD: ${RABBITMQ_WEBSOCKET_PASSWORD:?missing}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        /etc/rabbitmq/init/render-definitions.sh \
+          /etc/rabbitmq/init/definitions.template.json \
+          > /etc/rabbitmq/definitions.json
+        exec docker-entrypoint.sh rabbitmq-server
     ports:
       - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:15672:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
-      - ./init/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+      - ./init/rabbitmq/definitions.template.json:/etc/rabbitmq/init/definitions.template.json:ro
+      - ./init/rabbitmq/render-definitions.sh:/etc/rabbitmq/init/render-definitions.sh:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
       interval: 15s
