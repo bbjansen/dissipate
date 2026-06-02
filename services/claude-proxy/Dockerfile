@@ -1,6 +1,6 @@
 FROM node:22-slim
 
-RUN npm install -g claude-max-api-proxy @anthropic-ai/claude-code
+RUN npm install -g --save-exact claude-max-api-proxy@1.0.0 @anthropic-ai/claude-code@2.1.160
 
 # Claude CLI refuses --print as root; create a non-root user
 RUN groupadd -r claude && useradd -r -g claude -m -d /home/claude claude
