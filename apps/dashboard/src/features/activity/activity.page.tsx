@@ -5,6 +5,7 @@ import { activityPanelComponents } from './panels'
 import {
   ACTIVITY_PANELS,
   ACTIVITY_PRESETS,
+  ACTIVITY_DEFAULT_PRESET,
   buildActivityPreset,
 } from './activity.workspace'
 import { useActivityFeed } from '@/features/home/hooks/useStats'
@@ -69,7 +70,7 @@ const config: WorkspaceConfig = {
   panels: ACTIVITY_PANELS,
   presets: ACTIVITY_PRESETS,
   buildPreset: buildActivityPreset,
-  defaultPreset: 'monitor',
+  defaultPreset: ACTIVITY_DEFAULT_PRESET,
 }
 
 export function ActivityPageInner() {
