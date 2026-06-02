@@ -72,28 +72,35 @@ function makeStorageArea(backing: Map<string, unknown>) {
 
 // wa-sqlite loads its WASM via fetch(). In JSDOM/Node, we intercept
 // requests for .wasm files and serve them from disk.
+// wa-sqlite is hoisted to the workspace root node_modules via pnpm's
+// node-linker=hoisted setting, so we probe multiple candidate directories.
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   const url = input instanceof URL ? input.href : String(input);
   if (url.endsWith('.wasm') || url.endsWith('.mjs') || url.includes('wa-sqlite')) {
     // Map the URL to a local file path
     const filename = url.split('/').pop()!;
-    const wasmDir = resolve(
-      new URL(import.meta.url).pathname,
-      '../../node_modules/wa-sqlite/dist'
-    );
-    const filePath = resolve(wasmDir, filename);
-    try {
-      const buffer = readFileSync(filePath);
-      const contentType = filename.endsWith('.wasm')
-        ? 'application/wasm'
-        : 'text/javascript';
-      return new Response(buffer, {
-        status: 200,
-        headers: { 'Content-Type': contentType },
-      });
-    } catch {
-      // Fall through to original fetch if file not found
+    const setupDir = new URL(import.meta.url).pathname;
+    // Probe: extension/node_modules, then walk up to workspace root node_modules
+    const candidates = [
+      resolve(setupDir, '../../node_modules/wa-sqlite/dist'),       // extension/node_modules
+      resolve(setupDir, '../../../node_modules/wa-sqlite/dist'),     // workspace root (worktree)
+      resolve(setupDir, '../../../../node_modules/wa-sqlite/dist'),  // monorepo root
+    ];
+    for (const wasmDir of candidates) {
+      const filePath = resolve(wasmDir, filename);
+      try {
+        const buffer = readFileSync(filePath);
+        const contentType = filename.endsWith('.wasm')
+          ? 'application/wasm'
+          : 'text/javascript';
+        return new Response(buffer, {
+          status: 200,
+          headers: { 'Content-Type': contentType },
+        });
+      } catch {
+        // Try next candidate
+      }
     }
   }
   return originalFetch(input, init);
