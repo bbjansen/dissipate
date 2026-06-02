@@ -9,6 +9,7 @@ import { InvestigationBanner } from '@/features/investigations/components/Invest
 import {
   INVESTIGATION_DETAIL_PANELS,
   INVESTIGATION_DETAIL_PRESETS,
+  INVESTIGATION_DETAIL_DEFAULT_PRESET,
   buildInvestigationDetailPreset,
 } from '@/features/investigations/investigation-detail.workspace'
 import { panelComponents } from './panels/detail'
@@ -29,7 +30,7 @@ export function InvestigationDetailPageInner({ investigationId }: { investigatio
       panels: INVESTIGATION_DETAIL_PANELS,
       presets: INVESTIGATION_DETAIL_PRESETS,
       buildPreset: buildInvestigationDetailPreset,
-      defaultPreset: 'cyber',
+      defaultPreset: INVESTIGATION_DETAIL_DEFAULT_PRESET,
       backHref: '/investigations',
     }),
     [investigationId, investigation],
