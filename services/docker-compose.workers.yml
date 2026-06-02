@@ -6,7 +6,21 @@ services:
       dockerfile: clip/Dockerfile
     container_name: dissipate-clip-worker
     environment:
+      # Legacy URL retained for the migration window; new per-service
+      # users below are preferred (see docs/security/RABBITMQ-USER-MIGRATION.md).
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_VHOST: dissipate
+      # HMAC signing (publisher + consumer must agree).  Empty key in dev
+      # makes MQ_SIGNING_REQUIRED=false a no-op; production deploys MUST
+      # set MQ_SIGNING_KEY via a secret.
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:-}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
+      MQ_SIGNING_KEYS_OLD: ${MQ_SIGNING_KEYS_OLD:-}
+      MQ_SIGNING_MAX_SKEW_S: ${MQ_SIGNING_MAX_SKEW_S:-300}
+      RABBITMQ_CLIP_USER: ${RABBITMQ_CLIP_USER:-dissipate_clip}
+      RABBITMQ_CLIP_PASSWORD: ${RABBITMQ_CLIP_PASSWORD:-clip_dev_pw}
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       PREFETCH_COUNT: "4"
       CLIP_MODEL_NAME: ViT-B-32
@@ -30,7 +44,21 @@ services:
       dockerfile: stego/Dockerfile
     container_name: dissipate-stego-worker
     environment:
+      # Legacy URL retained for the migration window; new per-service
+      # users below are preferred (see docs/security/RABBITMQ-USER-MIGRATION.md).
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_VHOST: dissipate
+      # HMAC signing (publisher + consumer must agree).  Empty key in dev
+      # makes MQ_SIGNING_REQUIRED=false a no-op; production deploys MUST
+      # set MQ_SIGNING_KEY via a secret.
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:-}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
+      MQ_SIGNING_KEYS_OLD: ${MQ_SIGNING_KEYS_OLD:-}
+      MQ_SIGNING_MAX_SKEW_S: ${MQ_SIGNING_MAX_SKEW_S:-300}
+      RABBITMQ_STEGO_USER: ${RABBITMQ_STEGO_USER:-dissipate_stego}
+      RABBITMQ_STEGO_PASSWORD: ${RABBITMQ_STEGO_PASSWORD:-stego_dev_pw}
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       PREFETCH_COUNT: "2"
       STEGO_MODEL_PATH: /app/stego/models/stego_efficientnet.pt
@@ -54,7 +82,21 @@ services:
       dockerfile: graph/Dockerfile
     container_name: dissipate-graph-worker
     environment:
+      # Legacy URL retained for the migration window; new per-service
+      # users below are preferred (see docs/security/RABBITMQ-USER-MIGRATION.md).
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_VHOST: dissipate
+      # HMAC signing (publisher + consumer must agree).  Empty key in dev
+      # makes MQ_SIGNING_REQUIRED=false a no-op; production deploys MUST
+      # set MQ_SIGNING_KEY via a secret.
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:-}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
+      MQ_SIGNING_KEYS_OLD: ${MQ_SIGNING_KEYS_OLD:-}
+      MQ_SIGNING_MAX_SKEW_S: ${MQ_SIGNING_MAX_SKEW_S:-300}
+      RABBITMQ_GRAPH_USER: ${RABBITMQ_GRAPH_USER:-dissipate_graph}
+      RABBITMQ_GRAPH_PASSWORD: ${RABBITMQ_GRAPH_PASSWORD:-graph_dev_pw}
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       PREFETCH_COUNT: "10"
       CO_TIMING_WINDOW_SECONDS: "30"
@@ -79,7 +121,21 @@ services:
       dockerfile: temporal/Dockerfile
     container_name: dissipate-temporal-worker
     environment:
+      # Legacy URL retained for the migration window; new per-service
+      # users below are preferred (see docs/security/RABBITMQ-USER-MIGRATION.md).
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_VHOST: dissipate
+      # HMAC signing (publisher + consumer must agree).  Empty key in dev
+      # makes MQ_SIGNING_REQUIRED=false a no-op; production deploys MUST
+      # set MQ_SIGNING_KEY via a secret.
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:-}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
+      MQ_SIGNING_KEYS_OLD: ${MQ_SIGNING_KEYS_OLD:-}
+      MQ_SIGNING_MAX_SKEW_S: ${MQ_SIGNING_MAX_SKEW_S:-300}
+      RABBITMQ_TEMPORAL_USER: ${RABBITMQ_TEMPORAL_USER:-dissipate_temporal}
+      RABBITMQ_TEMPORAL_PASSWORD: ${RABBITMQ_TEMPORAL_PASSWORD:-temporal_dev_pw}
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
       PREFETCH_COUNT: "10"
       TEMPORAL_HISTORY_LIMIT: "200"
