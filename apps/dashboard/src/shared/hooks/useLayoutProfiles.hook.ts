@@ -70,11 +70,21 @@ function persistToStorage(page: string, data: LayoutProfilesResponse): void {
   }
 }
 
+const EMPTY_PROFILES: LayoutProfilesResponse = { user: [], defaults: [], shared: [] }
+
 export function useLayoutProfiles(page: string, userId?: string) {
   const queryClient = useQueryClient()
   const [isOffline, setIsOffline] = useState(false)
+  // Gate localStorage reads behind a mounted flag so SSR and the first CSR
+  // render produce identical markup (both see an empty profile list). Without
+  // this, components like LayoutProfileSwitcher render a conditional `<span>`
+  // counter on the client (when storage has cached profiles) that the server
+  // omits, causing a hydration mismatch.
+  const [mounted, setMounted] = useState(false)
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingAutoSaveRef = useRef<{ id: string; layoutData: unknown } | null>(null)
+
+  useEffect(() => { setMounted(true) }, [])
 
   const queryKey = ['layout-profiles', page, userId ?? 'anonymous']
 
@@ -98,7 +108,7 @@ export function useLayoutProfiles(page: string, userId?: string) {
     staleTime: 30_000,
   })
 
-  const profiles = data ?? loadFromStorage(page)
+  const profiles = data ?? (mounted ? loadFromStorage(page) : EMPTY_PROFILES)
 
   // Active profile: first is_default among user profiles, or first user profile, or null
   const activeProfile =
