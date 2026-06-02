@@ -5,6 +5,7 @@ import { networkPanelComponents } from './panels'
 import {
   NETWORK_PANELS,
   NETWORK_PRESETS,
+  NETWORK_DEFAULT_PRESET,
   buildNetworkPreset,
   guestPanels,
 } from './network.workspace'
@@ -84,7 +85,7 @@ const config: WorkspaceConfig = {
   panels: NETWORK_PANELS,
   presets: NETWORK_PRESETS,
   buildPreset: buildNetworkPreset,
-  defaultPreset: 'analysis',
+  defaultPreset: NETWORK_DEFAULT_PRESET,
 }
 
 export function NetworkPageInner() {
