@@ -8,7 +8,25 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
-import { TokenService, JWT_SIGNER } from '../../../../../../libs/common/services/token.service';
+import { TokenService, JWT_SIGNER } from '@dissipate/common/services/token.service';
+
+/**
+ * Reads a required JWT key off ConfigService and fails fast if absent.
+ *
+ * `ingestion-config.schema.ts` already validates these at startup, but we
+ * defend in depth — if someone bypasses the schema (e.g. moves a value into
+ * an unvalidated provider), bootstrapping must still abort rather than silently
+ * sign or verify with `undefined`.
+ */
+function requireKey(config: ConfigService, name: string): string {
+  const value = config.get<string>(name);
+  if (!value) {
+    throw new Error(
+      `${name} is required. Refusing to start auth subsystem without a valid RS256 key.`,
+    );
+  }
+  return value;
+}
 
 @Module({
   imports: [
@@ -16,8 +34,8 @@ import { TokenService, JWT_SIGNER } from '../../../../../../libs/common/services
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        privateKey: config.get<string>('JWT_PRIVATE_KEY') ?? '',
-        publicKey: config.get<string>('JWT_PUBLIC_KEY') ?? '',
+        privateKey: requireKey(config, 'JWT_PRIVATE_KEY'),
+        publicKey: requireKey(config, 'JWT_PUBLIC_KEY'),
         signOptions: {
           algorithm: 'RS256',
           issuer: 'https://api.dissipate.io',
