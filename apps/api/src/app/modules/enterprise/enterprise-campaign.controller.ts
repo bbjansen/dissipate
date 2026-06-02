@@ -1,11 +1,11 @@
 // apps/api/src/app/modules/enterprise/enterprise-campaign.controller.ts
 import { Controller, Get, NotFoundException, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiSecurity, ApiOperation } from '@nestjs/swagger';
-import { EnterpriseApiKeyGuard } from '../../../../../../libs/common/guards/enterprise-api-key.guard';
-import { Roles } from '../../../../../../libs/common/decorators/roles.decorator';
-import { Public } from '../../../../../../libs/common/decorators/public.decorator';
+import { EnterpriseApiKeyGuard } from '@dissipate/common/guards/enterprise-api-key.guard';
+import { Roles } from '@dissipate/common/decorators/roles.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 import { StixExporterService } from './stix/stix-exporter.service';
-import { parseCursorPagination } from '../../../../../../libs/common/database/pagination.dto';
+import { parseCursorPagination } from '@dissipate/common/database/pagination.dto';
 import { EnterpriseCampaignsQueryDto } from './dto/enterprise-campaigns-query.dto';
 
 @Public()

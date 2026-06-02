@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { sql, eq, and, isNull, desc, gte } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
-import { PaginatedResponse, parseOffsetPagination } from '../../../../../../libs/common/database/pagination.dto';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
+import { PaginatedResponse, parseOffsetPagination } from '@dissipate/common/database/pagination.dto';
 import { alerts } from '../../../../../../infrastructure/database/schema/alerts.schema';
 
 type Alert = typeof alerts.$inferSelect;

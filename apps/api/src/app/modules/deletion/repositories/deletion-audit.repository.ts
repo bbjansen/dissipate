@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../../libs/common/database/base.repository';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { deletionAudits } from '../../../../../../../infrastructure/database/schema/deletion-audits.schema';
 
 export type NewDeletionAudit = typeof deletionAudits.$inferInsert;

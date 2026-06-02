@@ -10,6 +10,7 @@ import {
 } from '@nestjs/websockets';
 import { Inject, Logger } from '@nestjs/common';
 import type { Server, Socket } from 'socket.io';
+import type { createAdapter } from '@socket.io/redis-adapter';
 import { AuthHandshakeGuard } from '../auth/auth-handshake.guard';
 import { FanOutEmitter } from './fan-out.emitter';
 import type { ParsedAlertMessage } from '../rabbitmq-consumer/alert-message.parser';
@@ -34,7 +35,7 @@ export class ScorePushbackGateway
     private readonly authGuard: AuthHandshakeGuard,
     private readonly emitter: FanOutEmitter,
     @Inject(REDIS_ADAPTER_FACTORY)
-    private readonly redisAdapterFactory: (redisUrl: string) => Promise<ReturnType<typeof import('@socket.io/redis-adapter').createAdapter>>,
+    private readonly redisAdapterFactory: (redisUrl: string) => Promise<ReturnType<typeof createAdapter>>,
     @Inject('GATEWAY_CONFIG')
     private readonly config: GatewayConfig,
   ) {}

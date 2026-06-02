@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { eq, desc } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../../libs/common/database/base.repository';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { observationAnnotations } from '../../../../../../../infrastructure/database/schema/observation-annotations.schema';
 
 type Annotation = typeof observationAnnotations.$inferSelect;

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../../libs/common/database/base.repository';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { events } from '../../../../../../../infrastructure/database/schema/events.schema';
 
 export type NewEvent = typeof events.$inferInsert;

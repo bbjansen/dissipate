@@ -17,6 +17,7 @@ COPY apps/api/package.json                apps/api/package.json
 COPY apps/analysis-pipeline/package.json  apps/analysis-pipeline/package.json
 COPY apps/websocket-gateway/package.json  apps/websocket-gateway/package.json
 
+COPY libs/common/package.json  libs/common/package.json
 COPY libs/crypto/package.json  libs/crypto/package.json
 COPY libs/domain/package.json  libs/domain/package.json
 COPY libs/queues/package.json  libs/queues/package.json

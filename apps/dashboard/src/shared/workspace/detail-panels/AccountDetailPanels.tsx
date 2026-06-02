@@ -21,12 +21,7 @@ import { AccountHashtagCloud } from '@/features/accounts/AccountHashtagCloud'
 import { AccountEngagementChart } from '@/features/accounts/AccountEngagementChart'
 import { AccountCoordinationNetwork } from '@/features/accounts/AccountCoordinationNetwork'
 import { AccountRiskTimeline } from '@/features/accounts/AccountRiskTimeline'
-import dynamic from 'next/dynamic'
-
-const AccountNetworkMini = dynamic(
-  () => import('@/features/accounts/AccountNetworkMini').then(m => m.AccountNetworkMini),
-  { ssr: false },
-)
+import { AccountNetworkMini } from '@/features/accounts/AccountNetworkMini'
 
 // ---------------------------------------------------------------------------
 // Helper: wraps an inner renderer with the ID prompt + provider pattern

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { sql, eq, or, gte, desc, and, inArray } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
-import { PaginatedResponse, parseOffsetPagination } from '../../../../../../libs/common/database/pagination.dto';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
+import { PaginatedResponse, parseOffsetPagination } from '@dissipate/common/database/pagination.dto';
 import { accounts } from '../../../../../../infrastructure/database/schema/accounts.schema';
 import { observations } from '../../../../../../infrastructure/database/schema/observations.schema';
 import { edges } from '../../../../../../infrastructure/database/schema/edges.schema';

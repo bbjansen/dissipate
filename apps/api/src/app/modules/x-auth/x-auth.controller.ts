@@ -11,8 +11,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { Public } from '../../../../../../libs/common/decorators/public.decorator';
-import { Roles } from '../../../../../../libs/common/decorators/roles.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
+import { Roles } from '@dissipate/common/decorators/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import { XAuthService } from './x-auth.service';
 import { XCallbackQueryDto } from './dto/x-callback-query.dto';

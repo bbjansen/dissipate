@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { RabbitmqService } from '../../../../../../../libs/common/rabbitmq/rabbitmq.service';
+import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
 import { EXCHANGE } from '../../../../../../../infrastructure/database/tokens';
 import { DeletionEventMessage } from '../../../../../../../libs/queues/src/schemas/deletion-event.message';
 

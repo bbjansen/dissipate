@@ -1,7 +1,7 @@
 // apps/api/src/app/modules/privacy/privacy.controller.ts
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { Public } from '../../../../../../libs/common/decorators/public.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 import { PrivacyService } from './privacy.service';
 import { PrivacyObjectionDto } from './dto/privacy-objection.dto';
 

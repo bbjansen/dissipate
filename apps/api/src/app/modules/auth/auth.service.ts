@@ -1,6 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { TokenService } from '../../../../../../libs/common/services/token.service';
+import { TokenService } from '@dissipate/common/services/token.service';
 import { JwtRefreshPayload } from '../../../../../../libs/domain/auth/jwt-payload.interface';
 import { AuthAccountRepository } from './auth-account.repository';
 

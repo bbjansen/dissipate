@@ -18,12 +18,7 @@ import { GuardianWorkflowPanel } from '@/features/guardian/GuardianWorkflowPanel
 import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
 import { CampaignNotesPanel } from '@/features/campaigns/CampaignNotesPanel'
 import { BotScoreBreakdownPanel } from '@/features/campaigns/BotScoreBreakdownPanel'
-import dynamic from 'next/dynamic'
-
-const CoordinationNetworkGraph = dynamic(
-  () => import('@/features/network/CoordinationNetworkGraph').then(m => m.CoordinationNetworkGraph),
-  { ssr: false },
-)
+import { CoordinationNetworkGraph } from '@/features/network/CoordinationNetworkGraph'
 
 // ---------------------------------------------------------------------------
 // Helper

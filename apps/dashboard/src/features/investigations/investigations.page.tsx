@@ -1,9 +1,7 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import { useCallback, useState } from 'react'
-import type { WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
 import { investigationPanelComponents } from './panels'
 import {
   INVESTIGATIONS_LIST_PANELS,
@@ -13,11 +11,6 @@ import {
 import { useInvestigationListFilters } from './context/InvestigationListFilterContext'
 import { NewInvestigationModal } from './components/NewInvestigationModal'
 import { useCreateInvestigation } from './hooks/useInvestigations'
-
-const DockviewWorkspace = dynamic(
-  () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
-  { ssr: false, loading: () => <WorkspaceLoadingFallback /> },
-)
 
 // ---------------------------------------------------------------------------
 // Header stats badges

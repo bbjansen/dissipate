@@ -1,9 +1,9 @@
 // apps/api/src/app/modules/platform-config/platform-config.controller.ts
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { ApiKeyGuard } from '../../../../../../libs/common/guards/api-key.guard';
-import { Roles } from '../../../../../../libs/common/decorators/roles.decorator';
-import { Public } from '../../../../../../libs/common/decorators/public.decorator';
+import { ApiKeyGuard } from '@dissipate/common/guards/api-key.guard';
+import { Roles } from '@dissipate/common/decorators/roles.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 import { PlatformConfigService } from './platform-config.service';
 
 @ApiTags('Platform Config')

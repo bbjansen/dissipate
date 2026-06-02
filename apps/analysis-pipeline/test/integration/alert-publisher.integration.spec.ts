@@ -4,7 +4,7 @@ import {
   StartedTestContainer,
   Wait,
 } from 'testcontainers';
-import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
+import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
 import { AlertPublisherWorker } from '../../src/alert-publisher/alert-publisher.worker';
 import { ScorePushbackDto } from '../../src/common/score-pushback.dto';
 

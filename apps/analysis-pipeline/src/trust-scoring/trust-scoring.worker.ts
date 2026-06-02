@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy, Inject } from '@nestjs/common';
 import type * as amqp from 'amqplib';
-import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
+import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
 import { BaseWorker } from '../common/base.worker';
 import { ObservationPayload } from '../common/observation-payload.interface';
 import { QUEUE_NAMES } from '../topology/topology.module';

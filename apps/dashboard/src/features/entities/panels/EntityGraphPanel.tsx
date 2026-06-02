@@ -1,16 +1,12 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import { PanelShell } from '@/shared/components/PanelShell'
 import { useOptionalContext } from '@/shared/hooks/useOptionalContext'
 import { EntityFilterContext } from '../EntityFilterContext'
 import { useEntityGraph } from '../hooks/useEntities'
 import type { PanelDataState } from '@/shared/components/PanelShell'
 
-const EntityGraphInner = dynamic(
-  () => import('../EntityGraph').then(m => m.EntityGraphInner),
-  { ssr: false },
-)
+import { EntityGraphInner } from '../EntityGraph'
 
 function useEntityGraphData(): PanelDataState<{ graphData: any }> {
   const ctx = useOptionalContext(EntityFilterContext)

@@ -1,8 +1,8 @@
 import { Body, Controller, Get, Post, Request } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { RabbitmqService } from '../../../../../../../libs/common/rabbitmq/rabbitmq.service';
-import { Roles } from '../../../../../../../libs/common/decorators/roles.decorator';
-import { RequiredTier } from '../../../../../../../libs/common/decorators/required-tier.decorator';
+import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { Roles } from '@dissipate/common/decorators/roles.decorator';
+import { RequiredTier } from '@dissipate/common/decorators/required-tier.decorator';
 import { CampaignService } from '../campaign/campaign.service';
 import { GuardianVoteService } from './guardian-vote.service';
 import { GuardianVoteDto } from './dto/guardian-vote.dto';

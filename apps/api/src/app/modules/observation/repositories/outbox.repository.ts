@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { BaseRepository } from '../../../../../../../libs/common/database/base.repository';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { outbox } from '../../../../../../../infrastructure/database/schema/outbox.schema';
 
 export type NewOutboxRow = typeof outbox.$inferInsert;

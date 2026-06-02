@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Request } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
-import { Roles } from '../../../../../../../libs/common/decorators/roles.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
+import { Roles } from '@dissipate/common/decorators/roles.decorator';
 import { AnnotationRepository } from './annotation.repository';
 import { CreateAnnotationDto } from './dto/create-annotation.dto';
 

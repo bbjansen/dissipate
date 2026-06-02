@@ -27,10 +27,10 @@ import { TweetSyncModule } from './app/modules/tweet-sync/tweet-sync.module';
 import { NotificationsModule } from './app/modules/notifications/notifications.module';
 import { ShieldModule } from './app/modules/shield/shield.module';
 import { RadarModule } from './app/modules/radar/radar.module';
-import { JwtAuthGuard } from '../../../libs/common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../../libs/common/guards/roles.guard';
-import { TierGuard } from '../../../libs/common/guards/tier.guard';
-import { TierAwareThrottlerGuard } from '../../../libs/common/guards/tier-aware-throttler.guard';
+import { JwtAuthGuard } from '@dissipate/common/guards/jwt-auth.guard';
+import { RolesGuard } from '@dissipate/common/guards/roles.guard';
+import { TierGuard } from '@dissipate/common/guards/tier.guard';
+import { TierAwareThrottlerGuard } from '@dissipate/common/guards/tier-aware-throttler.guard';
 
 @Module({
   imports: [

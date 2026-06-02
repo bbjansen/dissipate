@@ -2,9 +2,9 @@ import { ExecutionContext, Inject, Injectable, UnauthorizedException } from '@ne
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import Redis from 'ioredis';
-import { REDIS_AUTH_CONNECTION } from '../../../infrastructure/database/tokens';
+import { REDIS_AUTH_CONNECTION } from '../../../../infrastructure/database/tokens';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
-import { JwtAccessPayload } from '../../domain/auth/jwt-payload.interface';
+import { JwtAccessPayload } from '../../../domain/auth/jwt-payload.interface';
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {

@@ -1,5 +1,5 @@
 import { Global, Module } from '@nestjs/common';
-import { DrizzleModule } from '../../../../libs/common/database/drizzle.module';
+import { DrizzleModule } from '@dissipate/common/database/drizzle.module';
 
 @Global()
 @Module({

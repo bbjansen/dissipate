@@ -8,7 +8,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
-import { TokenService, JWT_SIGNER } from '../../../../../../libs/common/services/token.service';
+import { TokenService, JWT_SIGNER } from '@dissipate/common/services/token.service';
 
 @Module({
   imports: [
