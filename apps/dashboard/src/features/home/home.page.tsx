@@ -8,6 +8,7 @@ import { homePanelComponents } from './panels'
 import {
   HOME_PANELS,
   HOME_PRESETS,
+  HOME_DEFAULT_PRESET,
   buildHomePreset,
   guestPanels,
 } from './home.workspace'
@@ -20,7 +21,7 @@ const config: WorkspaceConfig = {
   panels: HOME_PANELS,
   presets: HOME_PRESETS,
   buildPreset: buildHomePreset,
-  defaultPreset: 'analyst',
+  defaultPreset: HOME_DEFAULT_PRESET,
 }
 
 export function HomePageInner() {
