@@ -1,3 +1,10 @@
+# docker/docker-compose.analysis-dev.yml
+# Dev analysis stack. All credentials sourced from a colocated .env file
+# (gitignored). Uses ${VAR:?missing} fail-loud syntax so compose refuses
+# to start when a required secret is unset.
+#
+# Copy ../.env.example into this directory as .env (or run with
+# `--env-file ../.env`) before `docker compose up`.
 version: '3.9'
 services:
   rabbitmq:
@@ -6,8 +13,8 @@ services:
       - "5672:5672"
       - "15672:15672"
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
       interval: 10s
@@ -19,11 +26,11 @@ services:
     ports:
       - "5432:5432"
     environment:
-      POSTGRES_USER: dissipate
-      POSTGRES_PASSWORD: dissipate
-      POSTGRES_DB: dissipate_dev
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set in .env}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U dissipate"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 10s
       timeout: 5s
       retries: 5
