@@ -3,17 +3,19 @@ from __future__ import annotations
 
 import os
 
+from shared.config import get_rabbitmq_url
+
 
 class Config:
     """Configuration loaded from environment variables."""
 
     def __init__(self) -> None:
+        # Per-service credentials: see shared.config.get_rabbitmq_url
+        # for the env-var resolution order.  AMQP_URL remains as a
+        # legacy escape hatch for compose overrides.
         self.AMQP_URL: str = os.environ.get(
-            "RABBITMQ_URL",
-        ) or os.environ.get(
             "AMQP_URL",
-            "amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate",
-        )
+        ) or get_rabbitmq_url("push_notification")
         self.DATABASE_URL: str = os.environ.get(
             "DATABASE_URL",
             "postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev",

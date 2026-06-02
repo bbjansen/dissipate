@@ -6,10 +6,15 @@ import os
 
 
 def get_rabbitmq_url() -> str:
-    return os.environ.get(
-        "RABBITMQ_URL",
-        "amqp://dissipate_dev:dissipate_dev@localhost:5672/dissipate",
-    )
+    """Return the radar worker's per-service AMQP URL.
+
+    Delegates to ``shared.config.get_rabbitmq_url`` so credentials
+    follow the same per-service resolution as every other Python
+    worker.  See the rabbitmq migration runbook in
+    ``docs/security/RABBITMQ-USER-MIGRATION.md``.
+    """
+    from shared.config import get_rabbitmq_url as _scoped_url
+    return _scoped_url("radar")
 
 
 def get_database_url() -> str:
