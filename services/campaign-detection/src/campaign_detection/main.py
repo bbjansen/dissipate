@@ -27,6 +27,90 @@ import asyncpg
 
 from campaign_detection.consumer import create_consumer
 from campaign_detection.db import create_pool
+from shared.config import get_rabbitmq_url
+from shared.signing import (
+    ReplayCache,
+    ReplayedMessageError,
+    SigningConfig,
+    SigningError,
+    sign_payload,
+    verify_headers,
+)
+from shared.validation import (
+    body_fingerprint,
+    publish_dead_letter,
+    validate_or_deadletter,
+)
+from pydantic import BaseModel, ConfigDict, Field
+from typing import Literal
+
+
+# Max text excerpt accepted from ingest.valid → q.dedup.  Larger than
+# this is treated as an attempt to push LLM token usage; the validator
+# upstream should already enforce this but the consumer must defend in
+# depth.
+_MAX_TEXT = 50_000
+
+
+class IngestValidPayload(BaseModel):
+    """Mirror of the TypeScript ``IngestValidMessage`` published by the
+    ingestion API after dedup + DP noise injection.
+
+    Fields not used by Layer 1 are accepted as-is but bounded.  The
+    fields actually consumed downstream (observation_id, platform,
+    platform_author_id, observed_at, text_hash, hashtags, urls) carry
+    tighter caps because they feed graph/text similarity SQL queries.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_max_length=_MAX_TEXT)
+
+    # Identity / routing
+    observation_id: str = Field(max_length=128)
+    event_id: str = Field(max_length=128)
+    collector_id: str = Field(max_length=128)
+    collector_trust_score: float = Field(ge=0.0, le=1.0)
+    platform: str = Field(max_length=32)
+    tier: Literal["tier2", "tier3"]
+    received_at: str = Field(max_length=64)
+    is_first_seen: bool
+    dp_epsilon: float
+    analysis_stages: list[str] = Field(max_length=32)
+
+    # Observation core
+    platform_post_id: str = Field(max_length=128)
+    platform_author_id: str = Field(max_length=128)
+    observed_at: str = Field(max_length=64)
+    obs_type: str = Field(max_length=32)
+
+    text_hash: str | None = Field(default=None, max_length=128)
+    text_length: int | None = Field(default=None, ge=0, le=_MAX_TEXT)
+    text_excerpt: str | None = Field(default=None, max_length=_MAX_TEXT)
+    language: str | None = Field(default=None, max_length=16)
+
+    likes: int = Field(ge=0)
+    reposts: int = Field(ge=0)
+    replies: int = Field(ge=0)
+    quotes: int = Field(ge=0)
+    views: int = Field(ge=0)
+
+    hashtags: list[str] = Field(default_factory=list, max_length=512)
+    urls: list[str] = Field(default_factory=list, max_length=512)
+    cascade_depth: int = Field(ge=0)
+    cascade_root_id: str | None = Field(default=None, max_length=128)
+    reply_to_id: str | None = Field(default=None, max_length=128)
+    media_count: int = Field(ge=0)
+    has_url: bool
+    has_media: bool
+
+    stego_flag: bool
+    stego_score: float | None = Field(default=None, ge=0.0, le=1.0)
+
+    account_creation_date: str | None = Field(default=None, max_length=64)
+    followers: int = Field(ge=0)
+    following: int = Field(ge=0)
+    posting_regularity: float | None = Field(default=None)
+
+    trace_id: str | None = Field(default=None, max_length=128)
 from campaign_detection.layer1.temporal import detect_temporal_co_action
 from campaign_detection.layer1.burst import detect_burst
 from campaign_detection.layer1.co_signals import detect_co_signals
@@ -39,7 +123,7 @@ from campaign_detection.layer2.leiden import build_graph, run_leiden, filter_com
 
 logger = logging.getLogger("campaign_detection")
 
-AMQP_URL = os.environ.get("RABBITMQ_URL") or os.environ.get("AMQP_URL", "amqp://guest:guest@localhost:5672")
+AMQP_URL = os.environ.get("AMQP_URL") or get_rabbitmq_url("campaign_detection")
 DATABASE_URL = os.environ.get(
     "DATABASE_URL",
     "postgresql://dissipate:dissipate_dev@localhost:5432/dissipate_dev",
@@ -109,6 +193,21 @@ class DetectionEngine:
         self._alert_exchange: aio_pika.abc.AbstractExchange | None = None
         self._recent_alerts: dict[str, float] = {}  # campaign_id -> timestamp
         self._alert_throttle_window = 900  # seconds
+        self._signing_config: SigningConfig = SigningConfig.from_env()
+        # The consumer channel is set by the connector helper after
+        # create_consumer returns so handle_message can publish to the
+        # quarantine DLQ when verification or schema validation fails.
+        self._consumer_channel: aio_pika.abc.AbstractChannel | None = None
+        self._replay_cache: ReplayCache | None = None
+
+    def attach_consumer_channel(
+        self,
+        channel: aio_pika.abc.AbstractChannel,
+        replay_cache: ReplayCache | None = None,
+    ) -> None:
+        """Wire the consumer channel + (optional) replay cache after connect."""
+        self._consumer_channel = channel
+        self._replay_cache = replay_cache
 
     def _cleanup_stale_alerts(self) -> None:
         """Remove alert throttle entries older than the throttle window (15 min)."""
@@ -140,8 +239,14 @@ class DetectionEngine:
                 )
             if self._alert_exchange is None:
                 return
+            body_bytes = body.encode()
+            signing_headers = sign_payload(self._signing_config, body_bytes)
             await self._alert_exchange.publish(
-                aio_pika.Message(body=body.encode(), content_type='application/json'),
+                aio_pika.Message(
+                    body=body_bytes,
+                    content_type='application/json',
+                    headers=signing_headers or None,
+                ),
                 routing_key='alert.campaign.detected',
             )
             logger.info("Published campaign alert to alerts.trigger")
@@ -151,13 +256,74 @@ class DetectionEngine:
     # ── Layer 1: per-message handler ─────────────────────────────────────
 
     async def handle_message(self, message: aio_pika.IncomingMessage) -> None:
-        """Process a single observation from ingest.valid."""
-        async with message.process():
-            try:
-                body = json.loads(message.body.decode())
-                await self._run_layer1(body)
-            except Exception:
-                logger.exception("Layer 1 processing failed")
+        """Process a single observation from q.dedup with signed/validated input.
+
+        Flow:
+            1. verify HMAC signature → reject + DLQ on failure
+            2. replay-check the nonce → reject + DLQ on duplicate
+            3. parse + schema-validate with Pydantic → DLQ on failure
+            4. run Layer 1 detectors; ack only after _run_layer1 returns
+        """
+        # 1) Signature.  Without this check the downstream LLM (deep
+        #    analysis) trigger can be coerced by anyone with publish
+        #    rights on q.dedup.
+        try:
+            timestamp, nonce = verify_headers(
+                self._signing_config,
+                message.body,
+                dict(message.headers or {}),
+            )
+            if self._replay_cache is not None and nonce:
+                fresh = await self._replay_cache.check_and_record(nonce)
+                if not fresh:
+                    raise ReplayedMessageError(f"nonce {nonce[:8]}… already seen")
+        except SigningError as exc:
+            logger.warning(
+                "campaign_detection.signature_rejected error=%s detail=%s hash=%s",
+                type(exc).__name__,
+                exc,
+                body_fingerprint(message.body),
+            )
+            if self._consumer_channel is not None:
+                try:
+                    await publish_dead_letter(
+                        self._consumer_channel,
+                        source_queue=QUEUE_NAME,
+                        body=message.body,
+                        reason=f"signing:{type(exc).__name__}",
+                    )
+                except Exception:
+                    logger.exception("campaign_detection.dlq_publish_failed")
+            await message.ack()
+            return
+
+        # 2) Schema-validate against the ingest message shape.  Any
+        #    payload that doesn't fit the contract is poison and goes
+        #    to DLQ — silent acceptance previously allowed an attacker
+        #    to flood Layer 1 with garbage that pivoted into LLM calls.
+        if self._consumer_channel is None:
+            logger.error("campaign_detection.no_consumer_channel — dropping message")
+            await message.ack()
+            return
+
+        validated = await validate_or_deadletter(
+            IngestValidPayload,
+            message.body,
+            channel=self._consumer_channel,
+            source_queue=QUEUE_NAME,
+        )
+        if validated is None:
+            await message.ack()
+            return
+
+        try:
+            # model_dump preserves the typed view but the rest of
+            # _run_layer1 is dict-based, so feed it the dict form.
+            await self._run_layer1(validated.model_dump())
+            await message.ack()
+        except Exception:
+            logger.exception("Layer 1 processing failed")
+            await message.nack(requeue=not message.redelivered)
 
     async def _run_layer1(self, body: dict[str, Any]) -> None:
         observation_id = body.get("observation_id")
@@ -523,7 +689,25 @@ async def main() -> None:
     engine = DetectionEngine(pool)
 
     # Connect AMQP consumer for Layer 1
-    connection = await create_consumer(AMQP_URL, QUEUE_NAME, engine.handle_message)
+    connection, consumer_channel = await create_consumer(
+        AMQP_URL, QUEUE_NAME, engine.handle_message,
+    )
+
+    # Optional Redis-backed replay protection on the consumer channel.
+    replay_cache: ReplayCache | None = None
+    redis_url = os.environ.get("REDIS_URL")
+    if redis_url:
+        try:
+            import redis.asyncio as redis_async
+            redis_client = redis_async.from_url(redis_url, decode_responses=True)
+            replay_cache = ReplayCache(
+                redis_client,
+                ttl_seconds=engine._signing_config.max_skew_seconds,
+            )
+            logger.info("campaign_detection.replay_protection_enabled")
+        except Exception as exc:
+            logger.warning("campaign_detection.replay_cache_init_failed: %s", exc)
+    engine.attach_consumer_channel(consumer_channel, replay_cache)
 
     # Start Layer 2 batch loop
     layer2_task = asyncio.create_task(engine.layer2_loop())
