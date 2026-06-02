@@ -1,7 +1,14 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { TypeOrmModule, type TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { ENTITIES } from '@dissipate/infrastructure/database/database.config';
 
-import { ENTITIES } from './database.config';
+// DatabaseModule is owned by the app (not the @dissipate/infrastructure
+// workspace package) on purpose. NestJS's @Module decorator metadata is
+// resolved via the consuming process's require/cache chain; defining it
+// in the workspace pkg causes ModuleRef resolution issues in pnpm
+// monorepos (the @nestjs/common reference seen at decoration time can
+// diverge from the app's). Entities + DataSource config stay shared in
+// the workspace pkg; only the Nest wiring is app-local.
 
 function parseDatabaseUrl(): {
   host: string;
@@ -39,12 +46,9 @@ function ormOptions(): TypeOrmModuleOptions {
   };
 }
 
+@Global()
 @Module({
-  imports: [
-    TypeOrmModule.forRootAsync({
-      useFactory: ormOptions,
-    }),
-  ],
+  imports: [TypeOrmModule.forRoot(ormOptions())],
   exports: [TypeOrmModule],
 })
 export class DatabaseModule {}
