@@ -76,9 +76,27 @@ program
       logger.info('generated new HMAC key');
     }
 
-    const amqpUrl =
-      process.env['RABBITMQ_URL'] ??
-      'amqp://dissipate_dev:dissipate_dev@localhost:5672/dissipate';
+    // Per-service credentials: prefer the dedicated RABBITMQ_DATA_COLLECTOR_*
+    // env vars, fall back to the legacy RABBITMQ_URL only during the migration
+    // window. See docs/security/RABBITMQ-USER-MIGRATION.md.
+    const dcUrl = process.env['RABBITMQ_DATA_COLLECTOR_URL'];
+    const dcUser = process.env['RABBITMQ_DATA_COLLECTOR_USER'];
+    const dcPass = process.env['RABBITMQ_DATA_COLLECTOR_PASSWORD'];
+    const rabbitHost = process.env['RABBITMQ_HOST'] ?? 'rabbitmq';
+    const rabbitPort = process.env['RABBITMQ_PORT'] ?? '5672';
+    const rabbitVhost = process.env['RABBITMQ_VHOST'] ?? 'dissipate';
+    let amqpUrl: string;
+    if (dcUrl) {
+      amqpUrl = dcUrl;
+    } else if (dcUser && dcPass) {
+      amqpUrl =
+        `amqp://${encodeURIComponent(dcUser)}:${encodeURIComponent(dcPass)}` +
+        `@${rabbitHost}:${rabbitPort}/${encodeURIComponent(rabbitVhost)}`;
+    } else {
+      amqpUrl =
+        process.env['RABBITMQ_URL'] ??
+        'amqp://dissipate_dev:dissipate_dev@localhost:5672/dissipate';
+    }
     const apiBaseUrl = config.api.baseUrl;
     const collectorHash = profile.collectorHash ?? config.api.collectorHash;
 

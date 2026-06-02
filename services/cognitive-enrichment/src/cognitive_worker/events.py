@@ -9,8 +9,13 @@ import aio_pika
 import structlog
 
 from shared.events import AnalysisReadyMessage, FeatureCompletedEvent
+from shared.signing import SigningConfig, sign_payload
 
 log = structlog.get_logger()
+
+# Module-level signing config: workers call sign_payload(_SIGNING, ...)
+# instead of building one per call so credentials roll out atomically.
+_SIGNING = SigningConfig.from_env()
 
 
 async def setup_publisher(connection: aio_pika.abc.AbstractRobustConnection) -> tuple[
@@ -43,11 +48,14 @@ async def publish_completion(
         error_message=error,
     )
     routing_key = f"{msg.platform}.cognitive_done"
+    body = event.model_dump_json().encode()
+    signing_headers = sign_payload(_SIGNING, body)
     await exchange.publish(
         aio_pika.Message(
-            body=event.model_dump_json().encode(),
+            body=body,
             content_type="application/json",
             delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+            headers=signing_headers or None,
         ),
         routing_key=routing_key,
     )

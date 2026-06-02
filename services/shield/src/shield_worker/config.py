@@ -6,10 +6,14 @@ import os
 
 
 def get_rabbitmq_url() -> str:
-    return os.environ.get(
-        "RABBITMQ_URL",
-        "amqp://dissipate_dev:dissipate_dev@localhost:5672/dissipate",
-    )
+    """Return the shield worker's per-service AMQP URL.
+
+    Delegates to ``shared.config.get_rabbitmq_url`` so the resolution
+    order matches every other Python worker (``RABBITMQ_SHIELD_URL`` →
+    ``RABBITMQ_SHIELD_USER``/``PASSWORD`` → legacy ``RABBITMQ_URL``).
+    """
+    from shared.config import get_rabbitmq_url as _scoped_url
+    return _scoped_url("shield")
 
 
 def get_database_url() -> str:

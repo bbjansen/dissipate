@@ -6,15 +6,18 @@ async def create_consumer(
     amqp_url: str,
     queue_name: str,
     handler: Callable[[aio_pika.IncomingMessage], Awaitable[None]],
-) -> aio_pika.abc.AbstractRobustConnection:
+) -> tuple[aio_pika.abc.AbstractRobustConnection, aio_pika.abc.AbstractChannel]:
     """Bind to ingest.valid — NOT analysis.ready.
 
     Layer 1 must see all submissions including re-submissions;
     DeduplicationWorker suppresses those on analysis.ready.
+
+    Returns ``(connection, channel)`` so callers can use the same
+    channel for dead-letter publishes when validation fails.
     """
     connection = await aio_pika.connect_robust(amqp_url)
     channel = await connection.channel()
     await channel.set_qos(prefetch_count=10)
     queue = await channel.declare_queue(queue_name, durable=True, passive=True)
     await queue.consume(handler)
-    return connection
+    return connection, channel

@@ -15,6 +15,18 @@ import structlog
 from shared.config import get_database_url, get_rabbitmq_url
 from shared.db import create_pool
 from shared.events import AnalysisReadyMessage
+from shared.signing import (
+    ReplayCache,
+    ReplayedMessageError,
+    SigningConfig,
+    SigningError,
+    verify_headers,
+)
+from shared.validation import (
+    body_fingerprint,
+    publish_dead_letter,
+    validate_or_deadletter,
+)
 
 from .cache import assess_confidence, get_cached_enrichment, set_cached_enrichment
 from .embedding import compute_embedding, init_embedding_providers
@@ -59,10 +71,16 @@ class CognitiveWorker:
         self._openai_embed_client = None
         self._embedding_model = None
 
-        # Batching state
-        self._batch: list[AnalysisReadyMessage] = []
+        # Batching state — each entry is the parsed payload alongside
+        # the raw IncomingMessage so we can ack/nack accurately after
+        # the batch flush succeeds or fails.  Acking before the LLM
+        # call risks message loss on worker crashes (security audit
+        # finding HIGH-27).
+        self._batch: list[tuple[AnalysisReadyMessage, aio_pika.abc.AbstractIncomingMessage]] = []
         self._batch_lock = asyncio.Lock()
         self._flush_task: Optional[asyncio.Task] = None
+        self._signing_config: SigningConfig = SigningConfig.from_env()
+        self._replay_cache: Optional[ReplayCache] = None
 
     # ------------------------------------------------------------------
     # Lifecycle
@@ -91,10 +109,18 @@ class CognitiveWorker:
         await ensure_enrichment_columns(self._pool)
 
         self._redis = redis.from_url(REDIS_URL, decode_responses=True)
+        # Replay protection rides on the existing Redis instance — see
+        # ReplayCache for details.
+        self._replay_cache = ReplayCache(
+            self._redis,
+            ttl_seconds=self._signing_config.max_skew_seconds,
+        )
         configure_llm(os.environ.get("LLM_ROUTER_URL", "http://llm-router:3457"))
         self._rate_limiter = LLMRateLimiter()
 
-        self._connection = await aio_pika.connect_robust(get_rabbitmq_url())
+        self._connection = await aio_pika.connect_robust(
+            get_rabbitmq_url("cognitive"),
+        )
 
         # Consumer channel
         self._channel = await self._connection.channel()
@@ -139,9 +165,9 @@ class CognitiveWorker:
             except asyncio.CancelledError:
                 pass
 
-        # Flush remaining batch
+        # Flush remaining batch (and ack/nack the underlying deliveries).
         if self._batch:
-            await self._process_batch(list(self._batch))
+            await self._flush_batch(list(self._batch))
             self._batch.clear()
 
         if self._redis:
@@ -158,44 +184,71 @@ class CognitiveWorker:
     # ------------------------------------------------------------------
 
     async def _on_message(self, message: aio_pika.IncomingMessage) -> None:
+        # 1) Verify signature first.  An attacker who can publish to
+        #    q.feature.cognitive could otherwise feed arbitrary text
+        #    to the downstream LLM — direct prompt-injection vector.
         try:
-            msg = AnalysisReadyMessage.model_validate_json(message.body)
-        except Exception:
-            log.warning("invalid_message", body=message.body[:200])
+            timestamp, nonce = verify_headers(
+                self._signing_config,
+                message.body,
+                dict(message.headers or {}),
+            )
+            if self._replay_cache is not None and nonce:
+                fresh = await self._replay_cache.check_and_record(nonce)
+                if not fresh:
+                    raise ReplayedMessageError(f"nonce {nonce[:8]}… already seen")
+        except SigningError as exc:
+            log.warning(
+                "cognitive.signature_rejected",
+                error=type(exc).__name__,
+                detail=str(exc),
+                body_hash=body_fingerprint(message.body),
+            )
+            if self._channel is not None:
+                try:
+                    await publish_dead_letter(
+                        self._channel,
+                        source_queue="q.feature.cognitive",
+                        body=message.body,
+                        reason=f"signing:{type(exc).__name__}",
+                    )
+                except Exception:
+                    log.exception("cognitive.dlq_publish_failed")
             await message.ack()
             return
 
+        # 2) Schema-validate or dead-letter.
+        assert self._channel is not None
+        msg = await validate_or_deadletter(
+            AnalysisReadyMessage,
+            message.body,
+            channel=self._channel,
+            source_queue="q.feature.cognitive",
+        )
+        if msg is None:
+            await message.ack()
+            return
+
+        # 3) Stage gate — not for us, ack immediately (no further work).
         if "cognitive" not in msg.analysis_stages:
             await message.ack()
             return
 
-        batch_to_process: list[AnalysisReadyMessage] | None = None
+        # 4) Accumulate into the batch and ONLY ack after the batch
+        #    processes successfully.  See HIGH-27 in the security audit:
+        #    early-ack here previously meant a worker crash mid-batch
+        #    silently dropped 1–20 enrichment requests.
+        batch_to_process: list[
+            tuple[AnalysisReadyMessage, aio_pika.abc.AbstractIncomingMessage]
+        ] | None = None
         async with self._batch_lock:
-            self._batch.append(msg)
+            self._batch.append((msg, message))
             if len(self._batch) >= BATCH_SIZE:
                 batch_to_process = list(self._batch)
                 self._batch.clear()
 
         if batch_to_process is not None:
-            # Batch is full — process now, ack AFTER success.
-            try:
-                await self._process_batch(batch_to_process)
-                await message.ack()
-            except Exception:
-                log.exception("batch_processing_failed")
-                await message.nack(requeue=not message.redelivered)
-                return
-        else:
-            # Message added to batch, will be processed on next flush.
-            # NOTE: ack is sent here before processing completes. This is
-            # a deliberate trade-off — keeping raw IncomingMessage objects
-            # in the batch would prevent RabbitMQ from timing out the
-            # delivery, but means messages batched-but-not-yet-flushed are
-            # lost if the worker crashes. At current batch sizes (20) and
-            # flush intervals (5s), the window is small. If at-least-once
-            # delivery is critical, refactor to store (msg, raw_message)
-            # pairs and ack after the batch flush completes.
-            await message.ack()
+            await self._flush_batch(batch_to_process)
 
     async def _batch_flush_loop(self) -> None:
         """Periodically flush the batch on timeout."""
@@ -207,16 +260,51 @@ class CognitiveWorker:
                     self._batch.clear()
                 else:
                     continue
-            await self._process_batch(batch)
+            await self._flush_batch(batch)
 
     # ------------------------------------------------------------------
     # Batch processing
     # ------------------------------------------------------------------
 
-    async def _process_batch(self, batch: list[AnalysisReadyMessage]) -> None:
+    async def _flush_batch(
+        self,
+        batch: list[tuple[AnalysisReadyMessage, aio_pika.abc.AbstractIncomingMessage]],
+    ) -> None:
+        """Process a batch and ack/nack each underlying RabbitMQ delivery.
+
+        ``_process_single`` returns ``True`` on success and ``False`` on
+        a handled failure.  Unhandled exceptions surface here so we can
+        nack the corresponding message with ``requeue=False`` and let
+        the queue's delivery-limit policy push the message to DLQ on
+        the next attempt instead of looping forever.
+        """
         log.info("processing_batch", size=len(batch))
-        tasks = [self._process_single(msg) for msg in batch]
-        await asyncio.gather(*tasks, return_exceptions=True)
+        results = await asyncio.gather(
+            *(self._process_single(msg) for msg, _ in batch),
+            return_exceptions=True,
+        )
+        for (_, raw), outcome in zip(batch, results):
+            try:
+                if isinstance(outcome, BaseException):
+                    log.warning(
+                        "cognitive.process_exception",
+                        error=type(outcome).__name__,
+                        detail=str(outcome)[:200],
+                    )
+                    # Requeue once on first failure, then DLQ.  Quorum
+                    # queue's x-delivery-limit takes care of the cap.
+                    await raw.nack(requeue=not raw.redelivered)
+                else:
+                    await raw.ack()
+            except Exception:
+                log.exception("cognitive.ack_failed")
+
+    async def _process_batch(
+        self,
+        batch: list[tuple[AnalysisReadyMessage, aio_pika.abc.AbstractIncomingMessage]],
+    ) -> None:
+        """Deprecated wrapper retained for tests — delegates to _flush_batch."""
+        await self._flush_batch(batch)
 
     async def _process_single(self, msg: AnalysisReadyMessage) -> None:
         logger = log.bind(

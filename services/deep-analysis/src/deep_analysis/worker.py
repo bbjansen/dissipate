@@ -15,17 +15,32 @@ import signal
 import time as _time
 from collections import OrderedDict
 from threading import Lock
+from typing import Literal, Optional
 
 import aio_pika
 import asyncpg
 import structlog
+from pydantic import BaseModel, ConfigDict, Field
 
 from deep_analysis.aggregator import aggregate_account_data, aggregate_campaign_data
 from deep_analysis.prompt import build_deep_analysis_prompt
+from shared.config import get_rabbitmq_url
+from shared.signing import (
+    ReplayCache,
+    ReplayedMessageError,
+    SigningConfig,
+    SigningError,
+    verify_headers,
+)
+from shared.validation import (
+    body_fingerprint,
+    publish_dead_letter,
+    validate_or_deadletter,
+)
 
 logger = structlog.get_logger()
 
-AMQP_URL = os.environ.get("RABBITMQ_URL", "amqp://guest:guest@localhost:5672")
+AMQP_URL = get_rabbitmq_url("deep_analysis")
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://dissipate:dissipate_dev@localhost:5432/dissipate_dev")
 QUEUE_NAME = "q.deep_analysis"
 PREFETCH = int(os.environ.get("PREFETCH_COUNT", "2"))
@@ -77,6 +92,35 @@ class TTLCache:
 
 
 _analysis_cache = TTLCache(maxsize=CACHE_MAX_SIZE, ttl=CACHE_TTL_SECONDS)
+
+
+# Maximum length for free-text fields embedded in a deep-analysis trigger.
+# Prevents prompt-injection blow-ups from exploding LLM token spend.
+_MAX_TEXT_FIELD_LEN = 50_000
+
+
+class DeepAnalysisRequest(BaseModel):
+    """Schema for messages published to ``q.deep_analysis``.
+
+    Two valid shapes:
+
+    * ``campaign_detected``  — requires ``campaign_id``.  ``entity_id``
+      optional (the campaign aggregates many accounts).
+    * ``high_coordination``  — requires ``entity_id`` (the account
+      pseudonym whose behaviour triggered the alert).
+
+    All free-text fields are length-bounded; ``extra='forbid'`` rejects
+    unknown keys that an attacker might attach to influence prompt
+    construction downstream.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_max_length=_MAX_TEXT_FIELD_LEN)
+
+    trigger_type: Literal["campaign_detected", "high_coordination"]
+    entity_id: str = Field(default="", max_length=128)
+    campaign_id: Optional[str] = Field(default=None, max_length=128)
+    platform: str = Field(default="unknown", max_length=32)
+    trace_id: Optional[str] = Field(default=None, max_length=128)
 
 
 def _build_cache_key(campaign_id: str | None, observation_ids: list[str]) -> str:
@@ -223,24 +267,82 @@ async def call_llm(prompt: str, db_pool=None, campaign_id: str | None = None) ->
 
 
 class DeepAnalysisWorker:
-    def __init__(self, pool: asyncpg.Pool) -> None:
+    def __init__(
+        self,
+        pool: asyncpg.Pool,
+        channel: aio_pika.abc.AbstractChannel,
+        signing_config: SigningConfig,
+        replay_cache: Optional[ReplayCache] = None,
+    ) -> None:
         self.pool = pool
+        self._channel = channel
+        self._signing_config = signing_config
+        self._replay_cache = replay_cache
         self._shutdown = asyncio.Event()
 
     async def handle_message(self, message: aio_pika.IncomingMessage) -> None:
+        # 1) Verify HMAC signature before touching the payload.  An
+        #    unverified message could prompt-inject the LLM call below.
         try:
-            body = json.loads(message.body.decode())
-            await self._process(body)
+            timestamp, nonce = verify_headers(
+                self._signing_config,
+                message.body,
+                dict(message.headers or {}),
+            )
+            if self._replay_cache is not None and nonce:
+                fresh = await self._replay_cache.check_and_record(nonce)
+                if not fresh:
+                    raise ReplayedMessageError(f"nonce {nonce[:8]}… already seen")
+        except SigningError as exc:
+            logger.warning(
+                "deep_analysis.signature_rejected",
+                error=type(exc).__name__,
+                detail=str(exc),
+                body_hash=body_fingerprint(message.body),
+            )
+            try:
+                await publish_dead_letter(
+                    self._channel,
+                    source_queue=QUEUE_NAME,
+                    body=message.body,
+                    reason=f"signing:{type(exc).__name__}",
+                )
+            except Exception:
+                logger.exception("deep_analysis.dlq_publish_failed")
             await message.ack()
-        except Exception as e:
-            logger.error("deep_analysis_failed", error=str(e), redelivered=message.redelivered)
+            return
+
+        # 2) Schema-validate.  Bad messages go to DLQ — the worker is
+        #    NOT a place to silently absorb malformed inbound traffic.
+        request = await validate_or_deadletter(
+            DeepAnalysisRequest,
+            message.body,
+            channel=self._channel,
+            source_queue=QUEUE_NAME,
+        )
+        if request is None:
+            await message.ack()
+            return
+
+        # 3) Process — ack only after success; nack-no-requeue on
+        #    failure so RabbitMQ's delivery-limit pushes it to DLQ on
+        #    the third attempt rather than spinning forever.
+        try:
+            await self._process(request)
+            await message.ack()
+        except Exception as exc:
+            logger.error(
+                "deep_analysis_failed",
+                error=str(exc),
+                redelivered=message.redelivered,
+            )
             await message.nack(requeue=not message.redelivered)
 
-    async def _process(self, body: dict) -> None:
-        trigger_type = body.get("trigger_type", "unknown")
-        entity_id = body.get("entity_id", "")
-        campaign_id = body.get("campaign_id")
-        platform = body.get("platform", "unknown")
+    async def _process(self, request: DeepAnalysisRequest) -> None:
+        trigger_type = request.trigger_type
+        entity_id = request.entity_id
+        campaign_id = request.campaign_id
+        platform = request.platform
 
         log = logger.bind(
             trigger_type=trigger_type,
@@ -316,11 +418,29 @@ async def main() -> None:
     logger.info("deep_analysis_worker_starting", model=DEEP_MODEL, queue=QUEUE_NAME)
 
     pool = await asyncpg.create_pool(DATABASE_URL, min_size=2, max_size=5)
-    worker = DeepAnalysisWorker(pool)
 
     connection = await aio_pika.connect_robust(AMQP_URL)
     channel = await connection.channel()
     await channel.set_qos(prefetch_count=PREFETCH)
+
+    # Build signing config + optional Redis-backed replay cache so the
+    # LLM is never invoked on forged or duplicated triggers.
+    signing_config = SigningConfig.from_env()
+    replay_cache: Optional[ReplayCache] = None
+    redis_url = os.environ.get("REDIS_URL")
+    if redis_url:
+        try:
+            import redis.asyncio as redis_async
+            redis_client = redis_async.from_url(redis_url, decode_responses=True)
+            replay_cache = ReplayCache(
+                redis_client,
+                ttl_seconds=signing_config.max_skew_seconds,
+            )
+            logger.info("deep_analysis.replay_protection_enabled")
+        except Exception as exc:
+            logger.warning("deep_analysis.replay_cache_init_failed", error=str(exc))
+
+    worker = DeepAnalysisWorker(pool, channel, signing_config, replay_cache)
 
     # Declare queue (passive=False — create if not exists)
     queue = await channel.declare_queue(QUEUE_NAME, durable=True, passive=True)
