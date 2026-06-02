@@ -1,9 +1,17 @@
-import { Inject, Logger, Optional } from '@nestjs/common';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../../infrastructure/database/tokens';
+import { Logger } from '@nestjs/common';
 import { CacheService } from '../cache/cache.service';
 import { PaginatedQuery, PaginatedResponse, CursorPaginatedResponse } from './pagination.dto';
 
+/**
+ * Cache + pagination helper. Concrete repositories inject their own
+ * TypeORM Repository<T> or DataSource (via @InjectRepository / @InjectDataSource)
+ * — the base class no longer holds a database handle.
+ *
+ * Subclasses that need caching should accept CacheService in their constructor
+ * (annotated with @Optional() so the dependency is not required) and forward
+ * it to `super(cache)`. Without a cache, `cached()` becomes a no-op
+ * pass-through and `invalidate()` is a no-op.
+ */
 export abstract class BaseRepository {
   protected readonly logger = new Logger(this.constructor.name);
 
@@ -13,10 +21,11 @@ export abstract class BaseRepository {
    */
   protected abstract readonly cachePrefix: string;
 
-  constructor(
-    @Inject(DRIZZLE_CONNECTION) protected readonly db: NodePgDatabase,
-    @Optional() protected readonly cache?: CacheService,
-  ) {}
+  protected readonly cache?: CacheService;
+
+  constructor(cache?: CacheService) {
+    this.cache = cache;
+  }
 
   /**
    * Cache-aside helper. Checks cache first, calls factory on miss, caches result.

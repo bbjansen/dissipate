@@ -1,19 +1,20 @@
-import { Injectable } from '@nestjs/common';
-import { sql, eq, or, gte, desc, and, inArray } from 'drizzle-orm';
+import { Injectable, Optional } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import {
+  DataSource,
+  FindOptionsWhere,
+  MoreThanOrEqual,
+  In,
+} from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
+import { CacheService } from '@dissipate/common/cache/cache.service';
 import { PaginatedResponse, parseOffsetPagination } from '@dissipate/common/database/pagination.dto';
-import { accounts } from '../../../../../../infrastructure/database/schema/accounts.schema';
-import { observations } from '../../../../../../infrastructure/database/schema/observations.schema';
-import { edges } from '../../../../../../infrastructure/database/schema/edges.schema';
-import { accountScoreSnapshots } from '../../../../../../infrastructure/database/schema/account-score-snapshots.schema';
-import { campaigns } from '../../../../../../infrastructure/database/schema/campaigns.schema';
-import { campaignObservations } from '../../../../../../infrastructure/database/schema/campaign-observations.schema';
-
-type Account = typeof accounts.$inferSelect;
-type Observation = typeof observations.$inferSelect;
-type Edge = typeof edges.$inferSelect;
-type ScoreSnapshot = typeof accountScoreSnapshots.$inferSelect;
-type Campaign = typeof campaigns.$inferSelect;
+import { Account } from '@dissipate/infrastructure/database/entities/account.entity';
+import { Observation } from '@dissipate/infrastructure/database/entities/observation.entity';
+import { Edge } from '@dissipate/infrastructure/database/entities/edge.entity';
+import { AccountScoreSnapshot } from '@dissipate/infrastructure/database/entities/account-score-snapshot.entity';
+import { Campaign } from '@dissipate/infrastructure/database/entities/campaign.entity';
+import { CampaignObservation } from '@dissipate/infrastructure/database/entities/campaign-observation.entity';
 
 export interface FindAllParams {
   page?: number;
@@ -27,9 +28,9 @@ export interface FindAllParams {
 }
 
 const SORT_COLUMNS = {
-  automation_score: accounts.automation_score,
-  coordination_score: accounts.coordination_score,
-  observation_count: accounts.observation_count,
+  automation_score: 'automation_score',
+  coordination_score: 'coordination_score',
+  observation_count: 'observation_count',
 } as const;
 
 const CACHE_TTL_MS = 30_000; // 30 seconds
@@ -38,99 +39,108 @@ const CACHE_TTL_MS = 30_000; // 30 seconds
 export class AccountsRepository extends BaseRepository {
   protected readonly cachePrefix = 'accounts';
 
+  constructor(
+    @InjectDataSource() private readonly ds: DataSource,
+    @Optional() cache?: CacheService,
+  ) {
+    super(cache);
+  }
+
   async findAll(params: FindAllParams): Promise<PaginatedResponse<Account>> {
     const { page, limit, offset } = parseOffsetPagination(params);
-    const sortCol = SORT_COLUMNS[params.sort ?? 'automation_score'] ?? accounts.automation_score;
+    const sortCol = SORT_COLUMNS[params.sort ?? 'automation_score'] ?? SORT_COLUMNS.automation_score;
+    const orderDir = params.order === 'asc' ? 'ASC' : 'DESC';
 
     // Dev search: resolve username -> account via entity links or hash prefix
     if (params.search) {
       return this._searchAccounts(params.search, page, limit);
     }
 
-    const conditions: any[] = [];
+    const repo = this.ds.getRepository(Account);
+    const where: FindOptionsWhere<Account> = {};
     if (params.min_score !== undefined) {
-      conditions.push(gte(accounts.automation_score, params.min_score));
+      where.automation_score = MoreThanOrEqual(params.min_score);
     }
     if (params.min_coordination_score !== undefined) {
-      conditions.push(gte(accounts.coordination_score, params.min_coordination_score));
+      where.coordination_score = MoreThanOrEqual(params.min_coordination_score);
     }
     if (params.platform !== undefined) {
-      conditions.push(eq(accounts.platform, params.platform as any));
+      where.platform = params.platform;
     }
 
-    const where = conditions.length > 0
-      ? conditions.length === 1 ? conditions[0] : and(...conditions)
-      : undefined;
+    // Use query builder for NULLS LAST ordering
+    const qb = repo.createQueryBuilder('a');
+    if (params.min_score !== undefined) qb.andWhere('a.automation_score >= :ms', { ms: params.min_score });
+    if (params.min_coordination_score !== undefined) qb.andWhere('a.coordination_score >= :mcs', { mcs: params.min_coordination_score });
+    if (params.platform !== undefined) qb.andWhere('a.platform = :p', { p: params.platform });
 
-    const baseQuery = where
-      ? this.db.select().from(accounts).where(where)
-      : this.db.select().from(accounts);
+    const [data, total] = await Promise.all([
+      qb
+        .clone()
+        .addSelect(`a.${sortCol}`)
+        .orderBy(`a.${sortCol}`, orderDir, 'NULLS LAST')
+        .limit(limit)
+        .offset(offset)
+        .getMany(),
+      qb.clone().getCount(),
+    ]);
 
-    const data = await (baseQuery as any)
-      .orderBy(sql`${sortCol} ${sql.raw(params.order === 'asc' ? 'ASC' : 'DESC')} NULLS LAST`)
-      .limit(limit)
-      .offset(offset);
-
-    const [countRow] = where
-      ? await this.db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(accounts)
-          .where(where)
-      : await this.db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(accounts);
-
-    return new PaginatedResponse(data, countRow?.count ?? 0, page, limit);
+    return new PaginatedResponse(data, total, page, limit);
   }
 
-  async _searchAccounts(query: string, page: number, limit: number): Promise<PaginatedResponse<Account>> {
+  async _searchAccounts(
+    query: string,
+    page: number,
+    limit: number,
+  ): Promise<PaginatedResponse<Account>> {
     const offset = (page - 1) * limit;
     const isHash = /^[0-9a-f]{8,64}$/i.test(query);
 
     if (isHash) {
-      const result = await this.db.execute(sql`
-        SELECT * FROM accounts
-        WHERE platform_author_id LIKE ${query + '%'}
-        ORDER BY observation_count DESC
-        LIMIT ${limit} OFFSET ${offset}
-      `);
-      const countResult = await this.db.execute(sql`
-        SELECT COUNT(*)::int AS count FROM accounts
-        WHERE platform_author_id LIKE ${query + '%'}
-      `);
-      const total = (countResult.rows[0] as any)?.count ?? 0;
-      return new PaginatedResponse(result.rows as Account[], total, page, limit);
+      const rows: Account[] = await this.ds.query(
+        `SELECT * FROM accounts
+         WHERE platform_author_id LIKE $1
+         ORDER BY observation_count DESC
+         LIMIT $2 OFFSET $3`,
+        [query + '%', limit, offset],
+      );
+      const countResult: Array<{ count: number }> = await this.ds.query(
+        `SELECT COUNT(*)::int AS count FROM accounts
+         WHERE platform_author_id LIKE $1`,
+        [query + '%'],
+      );
+      const total = countResult[0]?.count ?? 0;
+      return new PaginatedResponse(rows, total, page, limit);
     }
 
     const term = `%${query}%`;
-    const result = await this.db.execute(sql`
-      SELECT DISTINCT a.* FROM accounts a
-      JOIN observations o ON o.platform_author_id = a.platform_author_id
-      JOIN entity_mentions em ON em.observation_id = o.observation_id
-      JOIN entities e ON e.entity_id = em.entity_id
-      WHERE e.name ILIKE ${term} OR e.normalized ILIKE ${term}
-      ORDER BY a.observation_count DESC
-      LIMIT ${limit} OFFSET ${offset}
-    `);
-    const countResult = await this.db.execute(sql`
-      SELECT COUNT(DISTINCT a.platform_author_id)::int AS count FROM accounts a
-      JOIN observations o ON o.platform_author_id = a.platform_author_id
-      JOIN entity_mentions em ON em.observation_id = o.observation_id
-      JOIN entities e ON e.entity_id = em.entity_id
-      WHERE e.name ILIKE ${term} OR e.normalized ILIKE ${term}
-    `);
-    const total = (countResult.rows[0] as any)?.count ?? 0;
-    return new PaginatedResponse(result.rows as Account[], total, page, limit);
+    const rows: Account[] = await this.ds.query(
+      `SELECT DISTINCT a.* FROM accounts a
+       JOIN observations o ON o.platform_author_id = a.platform_author_id
+       JOIN entity_mentions em ON em.observation_id = o.observation_id
+       JOIN entities e ON e.entity_id = em.entity_id
+       WHERE e.name ILIKE $1 OR e.normalized ILIKE $1
+       ORDER BY a.observation_count DESC
+       LIMIT $2 OFFSET $3`,
+      [term, limit, offset],
+    );
+    const countResult: Array<{ count: number }> = await this.ds.query(
+      `SELECT COUNT(DISTINCT a.platform_author_id)::int AS count FROM accounts a
+       JOIN observations o ON o.platform_author_id = a.platform_author_id
+       JOIN entity_mentions em ON em.observation_id = o.observation_id
+       JOIN entities e ON e.entity_id = em.entity_id
+       WHERE e.name ILIKE $1 OR e.normalized ILIKE $1`,
+      [term],
+    );
+    const total = countResult[0]?.count ?? 0;
+    return new PaginatedResponse(rows, total, page, limit);
   }
 
   async findById(platformAuthorId: string): Promise<Account | null> {
     return this.cached<Account | null>(`id:${platformAuthorId}`, CACHE_TTL_MS, async () => {
-      const [row] = await this.db
-        .select()
-        .from(accounts)
-        .where(eq(accounts.platform_author_id, platformAuthorId))
-        .limit(1);
-      return row ?? null;
+      return this.ds
+        .getRepository(Account)
+        .findOne({ where: { platform_author_id: platformAuthorId } });
     });
   }
 
@@ -140,73 +150,71 @@ export class AccountsRepository extends BaseRepository {
   ): Promise<PaginatedResponse<Observation>> {
     const { page, limit, offset } = parseOffsetPagination(params);
 
-    const data = await this.db
-      .select()
-      .from(observations)
-      .where(eq(observations.platform_author_id, platformAuthorId))
-      .orderBy(desc(observations.observed_at))
-      .limit(limit)
-      .offset(offset);
+    const repo = this.ds.getRepository(Observation);
+    const [data, total] = await repo.findAndCount({
+      where: { platform_author_id: platformAuthorId },
+      order: { observed_at: 'DESC' },
+      take: limit,
+      skip: offset,
+    });
 
-    const [countRow] = await this.db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(observations)
-      .where(eq(observations.platform_author_id, platformAuthorId));
-
-    return new PaginatedResponse(data, countRow?.count ?? 0, page, limit);
+    return new PaginatedResponse(data, total, page, limit);
   }
 
   async getEdges(platformAuthorId: string): Promise<Edge[]> {
-    return this.db
-      .select()
-      .from(edges)
-      .where(
-        or(
-          eq(edges.source_platform_author_id, platformAuthorId),
-          eq(edges.target_platform_author_id, platformAuthorId),
-        ),
-      )
-      .orderBy(desc(edges.weight))
-      .limit(100);
+    return this.ds
+      .getRepository(Edge)
+      .createQueryBuilder('e')
+      .where('e.source_platform_author_id = :id OR e.target_platform_author_id = :id', {
+        id: platformAuthorId,
+      })
+      .orderBy('e.weight', 'DESC')
+      .limit(100)
+      .getMany();
   }
 
-  async getScoreHistory(platformAuthorId: string): Promise<ScoreSnapshot[]> {
-    return this.cached<ScoreSnapshot[]>(`scores:${platformAuthorId}`, CACHE_TTL_MS, async () => {
-      return this.db
-        .select()
-        .from(accountScoreSnapshots)
-        .where(eq(accountScoreSnapshots.platform_author_id, platformAuthorId))
-        .orderBy(desc(accountScoreSnapshots.computed_at))
-        .limit(200);
-    });
+  async getScoreHistory(platformAuthorId: string): Promise<AccountScoreSnapshot[]> {
+    return this.cached<AccountScoreSnapshot[]>(
+      `scores:${platformAuthorId}`,
+      CACHE_TTL_MS,
+      async () => {
+        return this.ds.getRepository(AccountScoreSnapshot).find({
+          where: { platform_author_id: platformAuthorId },
+          order: { computed_at: 'DESC' },
+          take: 200,
+        });
+      },
+    );
   }
 
   async findCampaignsForAccount(platformAuthorId: string): Promise<Campaign[]> {
     return this.cached<Campaign[]>(`campaigns:${platformAuthorId}`, CACHE_TTL_MS, async () => {
-      const accountObs = await this.db
-        .select({ observation_id: observations.observation_id })
-        .from(observations)
-        .where(eq(observations.platform_author_id, platformAuthorId))
-        .limit(500);
+      const obsRepo = this.ds.getRepository(Observation);
+      const accountObs = await obsRepo.find({
+        where: { platform_author_id: platformAuthorId },
+        select: ['observation_id'],
+        take: 500,
+      });
 
       if (accountObs.length === 0) return [];
 
       const obsIds = accountObs.map((o) => o.observation_id);
 
-      const campaignLinks = await this.db
-        .selectDistinct({ campaign_id: campaignObservations.campaign_id })
-        .from(campaignObservations)
-        .where(inArray(campaignObservations.observation_id, obsIds));
+      const linkRows = await this.ds
+        .getRepository(CampaignObservation)
+        .createQueryBuilder('co')
+        .select('DISTINCT co.campaign_id', 'campaign_id')
+        .where('co.observation_id IN (:...ids)', { ids: obsIds })
+        .getRawMany<{ campaign_id: string }>();
 
-      if (campaignLinks.length === 0) return [];
+      if (linkRows.length === 0) return [];
 
-      const campaignIds = campaignLinks.map((c) => c.campaign_id);
+      const campaignIds = linkRows.map((c) => c.campaign_id);
 
-      return this.db
-        .select()
-        .from(campaigns)
-        .where(inArray(campaigns.campaign_id, campaignIds))
-        .orderBy(desc(campaigns.coordination_score));
+      return this.ds.getRepository(Campaign).find({
+        where: { campaign_id: In(campaignIds) },
+        order: { coordination_score: 'DESC' },
+      });
     });
   }
 
@@ -217,23 +225,24 @@ export class AccountsRepository extends BaseRepository {
     mention_count: number;
   }>> {
     return this.cached(`entities:${platformAuthorId}`, CACHE_TTL_MS, async () => {
-      const rows = await this.db.execute(sql`
-        SELECT e.entity_id, e.entity_type, e.name,
-               COUNT(em.observation_id)::int AS mention_count
-        FROM entities e
-        JOIN entity_mentions em ON em.entity_id = e.entity_id
-        JOIN observations o ON o.observation_id = em.observation_id
-        WHERE o.platform_author_id = ${platformAuthorId}
-        GROUP BY e.entity_id, e.entity_type, e.name
-        ORDER BY mention_count DESC
-        LIMIT 50
-      `);
-      return rows.rows as Array<{
+      const rows: Array<{
         entity_id: string;
         entity_type: string;
         name: string;
         mention_count: number;
-      }>;
+      }> = await this.ds.query(
+        `SELECT e.entity_id, e.entity_type, e.name,
+                COUNT(em.observation_id)::int AS mention_count
+         FROM entities e
+         JOIN entity_mentions em ON em.entity_id = e.entity_id
+         JOIN observations o ON o.observation_id = em.observation_id
+         WHERE o.platform_author_id = $1
+         GROUP BY e.entity_id, e.entity_type, e.name
+         ORDER BY mention_count DESC
+         LIMIT 50`,
+        [platformAuthorId],
+      );
+      return rows;
     });
   }
 }
