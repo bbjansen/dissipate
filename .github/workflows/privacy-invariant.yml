@@ -67,6 +67,7 @@ jobs:
           npm run test:privacy:no-raw-text
           npm run test:privacy:no-raw-embeddings
           npm run test:privacy:no-hmac-keys
+          npm run test:privacy:no-plaintext-cookies
           npm run test:privacy:pseudonymized-ids
 
       - name: Run privacy invariant tests

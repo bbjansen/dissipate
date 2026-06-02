@@ -15,9 +15,9 @@ services:
     image: timescale/timescaledb-ha:pg16-latest
     container_name: dissipate-postgres
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set in infra/docker-compose/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in infra/docker-compose/.env}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set in infra/docker-compose/.env}
     ports:
       - "5432:5432"
     volumes:
@@ -48,15 +48,15 @@ services:
     environment:
       POSTGRESQL_HOST: postgres
       POSTGRESQL_PORT: 5432
-      POSTGRESQL_DATABASE: ${POSTGRES_DB}
-      PGBOUNCER_DATABASE: ${POSTGRES_DB}
-      PGBOUNCER_POOL_MODE: ${PGBOUNCER_POOL_MODE}
-      PGBOUNCER_MAX_CLIENT_CONN: ${PGBOUNCER_MAX_CLIENT_CONN}
-      PGBOUNCER_DEFAULT_POOL_SIZE: ${PGBOUNCER_DEFAULT_POOL_SIZE}
+      POSTGRESQL_DATABASE: ${POSTGRES_DB:?POSTGRES_DB must be set in infra/docker-compose/.env}
+      PGBOUNCER_DATABASE: ${POSTGRES_DB:?POSTGRES_DB must be set in infra/docker-compose/.env}
+      PGBOUNCER_POOL_MODE: ${PGBOUNCER_POOL_MODE:?PGBOUNCER_POOL_MODE must be set in infra/docker-compose/.env}
+      PGBOUNCER_MAX_CLIENT_CONN: ${PGBOUNCER_MAX_CLIENT_CONN:?PGBOUNCER_MAX_CLIENT_CONN must be set in infra/docker-compose/.env}
+      PGBOUNCER_DEFAULT_POOL_SIZE: ${PGBOUNCER_DEFAULT_POOL_SIZE:?PGBOUNCER_DEFAULT_POOL_SIZE must be set in infra/docker-compose/.env}
       PGBOUNCER_AUTH_TYPE: plain
-      PGBOUNCER_AUTH_USER: ${POSTGRES_USER}
-      POSTGRESQL_USERNAME: ${POSTGRES_USER}
-      POSTGRESQL_PASSWORD: ${POSTGRES_PASSWORD}
+      PGBOUNCER_AUTH_USER: ${POSTGRES_USER:?POSTGRES_USER must be set in infra/docker-compose/.env}
+      POSTGRESQL_USERNAME: ${POSTGRES_USER:?POSTGRES_USER must be set in infra/docker-compose/.env}
+      POSTGRESQL_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in infra/docker-compose/.env}
     ports:
       - "5433:5432"
     depends_on:
@@ -198,9 +198,9 @@ services:
     image: rabbitmq:4-management-alpine
     container_name: dissipate-rabbitmq
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?missing}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?missing}
-      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_DEFAULT_VHOST:?missing}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in infra/docker-compose/.env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in infra/docker-compose/.env}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_DEFAULT_VHOST:?RABBITMQ_DEFAULT_VHOST must be set in infra/docker-compose/.env}
       RABBITMQ_DEFINITIONS_FILE: /etc/rabbitmq/definitions.json
       RABBITMQ_API_PASSWORD: ${RABBITMQ_API_PASSWORD:?missing}
       RABBITMQ_ANALYSIS_PIPELINE_PASSWORD: ${RABBITMQ_ANALYSIS_PIPELINE_PASSWORD:?missing}
