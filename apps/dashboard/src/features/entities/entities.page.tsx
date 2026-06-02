@@ -5,6 +5,7 @@ import { entityPanelComponents } from './panels'
 import {
   ENTITIES_PANELS,
   ENTITIES_PRESETS,
+  ENTITIES_DEFAULT_PRESET,
   buildEntitiesPreset,
   guestPanels,
 } from './entities.workspace'
@@ -17,7 +18,7 @@ const config: WorkspaceConfig = {
   panels: ENTITIES_PANELS,
   presets: ENTITIES_PRESETS,
   buildPreset: buildEntitiesPreset,
-  defaultPreset: 'explorer',
+  defaultPreset: ENTITIES_DEFAULT_PRESET,
 }
 
 export function EntitiesPageInner() {
