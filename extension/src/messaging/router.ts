@@ -1,0 +1,41 @@
+import type { MessageEnvelope } from './envelope';
+import { mergeHandlers, type HandlerMap } from './handler-registry';
+
+export type RouterResult<T = unknown> =
+  | { ok: true; value: T }
+  | { ok: false; error: { code: string; message: string } };
+
+export interface Router {
+  register(...maps: HandlerMap[]): void;
+  handle(msg: MessageEnvelope, ctx: { sender: chrome.runtime.MessageSender }): Promise<RouterResult>;
+  listen(): void;
+}
+
+export function createRouter(): Router {
+  let merged: HandlerMap = {};
+  const router: Router = {
+    register(...maps) {
+      merged = mergeHandlers(merged, ...maps);
+    },
+    async handle(msg, ctx) {
+      const handler = merged[msg.type];
+      if (!handler) {
+        return { ok: false, error: { code: 'UNKNOWN_MESSAGE', message: `no handler for ${msg.type}` } };
+      }
+      try {
+        const value = await handler(msg, ctx);
+        return { ok: true, value };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        return { ok: false, error: { code: 'HANDLER_ERROR', message } };
+      }
+    },
+    listen() {
+      chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+        router.handle(msg as MessageEnvelope, { sender }).then(sendResponse);
+        return true; // keep channel open for async response
+      });
+    },
+  };
+  return router;
+}
