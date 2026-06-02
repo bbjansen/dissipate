@@ -6,6 +6,7 @@ import { accountPanelComponents } from './panels'
 import {
   ACCOUNTS_PANELS,
   ACCOUNTS_PRESETS,
+  ACCOUNTS_DEFAULT_PRESET,
   buildAccountsPreset,
   guestPanels,
 } from './accounts.workspace'
@@ -20,7 +21,7 @@ const config: WorkspaceConfig = {
   panels: ACCOUNTS_PANELS,
   presets: ACCOUNTS_PRESETS,
   buildPreset: buildAccountsPreset,
-  defaultPreset: 'explorer',
+  defaultPreset: ACCOUNTS_DEFAULT_PRESET,
 }
 
 function AccountStatsBadges() {
