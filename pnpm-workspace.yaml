@@ -5,3 +5,4 @@ packages:
   - '!services/llm-router'
   - '!services/data-collector'
   - 'extension'
+  - 'infrastructure'

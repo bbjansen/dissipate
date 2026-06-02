@@ -1,5 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { RadarWatchlist } from '@dissipate/infrastructure/database/entities/radar-watchlist.entity';
+import { RadarEvent } from '@dissipate/infrastructure/database/entities/radar-event.entity';
+import { UserGraph } from '@dissipate/infrastructure/database/entities/user-graph.entity';
+import { CommunityUser } from '@dissipate/infrastructure/database/entities/community-user.entity';
 import { XAuthModule } from '../x-auth/x-auth.module';
 import { NetworkModule } from '../network/network.module';
 import { RadarController } from './radar.controller';
@@ -12,7 +17,12 @@ import { ScanDispatcher, GRAPH_SCANNER_TOKEN } from './scan.dispatcher';
 import { ScanIngestion } from './scan.ingestion';
 
 @Module({
-  imports: [ScheduleModule.forRoot(), XAuthModule, NetworkModule],
+  imports: [
+    TypeOrmModule.forFeature([RadarWatchlist, RadarEvent, UserGraph, CommunityUser]),
+    ScheduleModule.forRoot(),
+    XAuthModule,
+    NetworkModule,
+  ],
   controllers: [RadarController],
   providers: [
     RadarWatchlistRepository,

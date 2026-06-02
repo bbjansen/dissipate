@@ -1,8 +1,11 @@
-import { Injectable } from '@nestjs/common';
-import { eq, and, desc, count } from 'drizzle-orm';
+import { Injectable, Optional } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
-import { userSubscriptions } from '../../../../../../infrastructure/database/schema/user-subscriptions.schema';
-import { pushNotificationLog } from '../../../../../../infrastructure/database/schema/push-notification-log.schema';
+import { CacheService } from '@dissipate/common/cache/cache.service';
+import { UserSubscription } from '@dissipate/infrastructure/database/entities/user-subscription.entity';
+import { PushNotificationLog } from '@dissipate/infrastructure/database/entities/push-notification-log.entity';
 import { SubscribeDto } from './dto/subscribe.dto';
 import { UpdatePreferencesDto } from './dto/preferences.dto';
 
@@ -10,45 +13,40 @@ import { UpdatePreferencesDto } from './dto/preferences.dto';
 export class NotificationsRepository extends BaseRepository {
   protected readonly cachePrefix = 'notifications';
 
-  async subscribe(userId: string, dto: SubscribeDto) {
-    const [entry] = await this.db
-      .insert(userSubscriptions)
-      .values({
-        user_id: userId,
-        endpoint: dto.endpoint,
-        p256dh: dto.p256dh,
-        auth: dto.auth,
-        channel: dto.channel ?? 'web_push',
-      })
-      .returning();
+  constructor(
+    @InjectDataSource() private readonly ds: DataSource,
+    @Optional() cache?: CacheService,
+  ) {
+    super(cache);
+  }
 
-    return entry!;
+  async subscribe(userId: string, dto: SubscribeDto) {
+    const repo = this.ds.getRepository(UserSubscription);
+    const entity = repo.create({
+      user_id: userId,
+      endpoint: dto.endpoint,
+      p256dh: dto.p256dh,
+      auth: dto.auth,
+      channel: dto.channel ?? 'web_push',
+    });
+    return repo.save(entity);
   }
 
   async unsubscribe(userId: string, endpoint: string) {
-    const [deleted] = await this.db
-      .delete(userSubscriptions)
-      .where(
-        and(
-          eq(userSubscriptions.user_id, userId),
-          eq(userSubscriptions.endpoint, endpoint),
-        ),
-      )
-      .returning();
-
-    return deleted ?? null;
+    const repo = this.ds.getRepository(UserSubscription);
+    const target = await repo.findOne({ where: { user_id: userId, endpoint } });
+    if (!target) return null;
+    await repo.delete({ user_id: userId, endpoint });
+    return target;
   }
 
   async getPreferences(userId: string) {
-    const rows = await this.db
-      .select()
-      .from(userSubscriptions)
-      .where(eq(userSubscriptions.user_id, userId));
-
-    return rows;
+    const repo = this.ds.getRepository(UserSubscription);
+    return repo.find({ where: { user_id: userId } });
   }
 
   async updatePreferences(userId: string, dto: UpdatePreferencesDto) {
+    const repo = this.ds.getRepository(UserSubscription);
     const updates: Record<string, unknown> = {};
 
     if (dto.categories !== undefined) {
@@ -68,35 +66,20 @@ export class NotificationsRepository extends BaseRepository {
       return this.getPreferences(userId);
     }
 
-    const rows = await this.db
-      .update(userSubscriptions)
-      .set(updates)
-      .where(eq(userSubscriptions.user_id, userId))
-      .returning();
-
-    return rows;
+    await repo.update({ user_id: userId }, updates as QueryDeepPartialEntity<UserSubscription>);
+    return repo.find({ where: { user_id: userId } });
   }
 
   async getHistory(userId: string, page: number, limit: number) {
+    const repo = this.ds.getRepository(PushNotificationLog);
     const offset = (page - 1) * limit;
 
-    const where = eq(pushNotificationLog.user_id, userId);
-
-    const [items, totalResult] = await Promise.all([
-      this.db
-        .select()
-        .from(pushNotificationLog)
-        .where(where)
-        .orderBy(desc(pushNotificationLog.created_at))
-        .limit(limit)
-        .offset(offset),
-      this.db
-        .select({ count: count() })
-        .from(pushNotificationLog)
-        .where(where),
-    ]);
-
-    const total = totalResult[0]?.count ?? 0;
+    const [items, total] = await repo.findAndCount({
+      where: { user_id: userId },
+      order: { created_at: 'DESC' },
+      take: limit,
+      skip: offset,
+    });
 
     return this.buildPaginatedResponse(items, total, { page, limit, skip: offset });
   }

@@ -1,15 +1,16 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { sql } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
+import { Injectable } from '@nestjs/common';
+import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { CursorPaginatedResponse, CURSOR_MAX_LIMIT } from '@dissipate/common/database/pagination.dto';
-import { shieldAuditEvents } from '../../../../../../infrastructure/database/schema/shield-audit-events.schema';
+import { ShieldAuditEvent } from '@dissipate/infrastructure/database/entities/shield-audit-event.entity';
 import type { AccountScoreItem, ShieldAuditEventDto } from './dto/shield-audit.dto';
 
 @Injectable()
 export class ShieldAuditRepository {
   constructor(
-    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
+    @InjectRepository(ShieldAuditEvent)
+    private readonly repo: Repository<ShieldAuditEvent>,
+    @InjectDataSource() private readonly ds: DataSource,
   ) {}
 
   async insertAuditEvents(
@@ -26,9 +27,9 @@ export class ShieldAuditRepository {
       action: e.action,
       matched_value: e.matched_value ?? null,
       created_at: new Date(e.created_at),
-    }));
+    })) as unknown as Array<Partial<ShieldAuditEvent>>;
 
-    await this.db.insert(shieldAuditEvents).values(values);
+    await this.repo.insert(values);
     return values.length;
   }
 
@@ -45,25 +46,36 @@ export class ShieldAuditRepository {
     const sinceDate = new Date(since);
     const clampedLimit = Math.min(limit, CURSOR_MAX_LIMIT);
 
-    const cursorClause = cursor
-      ? sql`AND a.platform_author_id > ${cursor}`
-      : sql``;
+    const params: unknown[] = [sinceDate];
+    let cursorClause = '';
+    if (cursor) {
+      params.push(cursor);
+      cursorClause = `AND a.platform_author_id > $${params.length}`;
+    }
+    params.push(clampedLimit);
+    const limitIdx = params.length;
 
-    const result = await this.db.execute(sql`
-      SELECT
+    const rawRows: Array<{
+      author_id_hash: string;
+      automation_score: number | string | null;
+      coordination_score: number | string | null;
+      updated_at: Date | string;
+    }> = await this.ds.query(
+      `SELECT
         a.platform_author_id AS author_id_hash,
         a.automation_score,
         a.coordination_score,
         a.updated_at
       FROM accounts a
-      WHERE a.updated_at > ${sinceDate}
+      WHERE a.updated_at > $1
         AND (a.automation_score IS NOT NULL OR a.coordination_score IS NOT NULL)
         ${cursorClause}
       ORDER BY a.platform_author_id ASC
-      LIMIT ${clampedLimit}
-    `);
+      LIMIT $${limitIdx}`,
+      params,
+    );
 
-    const rows: AccountScoreItem[] = (result.rows ?? []).map((row: any) => ({
+    const rows: AccountScoreItem[] = rawRows.map((row) => ({
       author_id_hash: row.author_id_hash,
       automation_score: row.automation_score != null ? Number(row.automation_score) : null,
       coordination_score: row.coordination_score != null ? Number(row.coordination_score) : null,

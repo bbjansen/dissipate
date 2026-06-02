@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
-import { sql } from 'drizzle-orm';
+import { Injectable, Optional } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
+import { CacheService } from '@dissipate/common/cache/cache.service';
 
 export interface GraphNode {
   id: string;
@@ -29,10 +31,17 @@ const CACHE_TTL_MS = 60_000; // 60 seconds
 export class CampaignGraphRepository extends BaseRepository {
   protected readonly cachePrefix = 'campaign-graph';
 
+  constructor(
+    @InjectDataSource() private readonly ds: DataSource,
+    @Optional() cache?: CacheService,
+  ) {
+    super(cache);
+  }
+
   async getGraph(campaignId: string): Promise<CampaignGraph> {
     return this.cached<CampaignGraph>(`id:${campaignId}`, CACHE_TTL_MS, async () => {
-      const nodesResult = await this.db.execute(sql`
-        SELECT DISTINCT
+      const nodes: GraphNode[] = await this.ds.query(
+        `SELECT DISTINCT
           a.platform_author_id AS id,
           left(encode(sha256(a.platform_author_id::bytea), 'hex'), 16) AS pseudonym,
           coalesce(a.coordination_score, 0)::real AS coordination_score,
@@ -41,34 +50,33 @@ export class CampaignGraphRepository extends BaseRepository {
         FROM campaign_observations co
         JOIN observations o ON o.observation_id = co.observation_id
         JOIN accounts a ON a.platform_author_id = o.platform_author_id
-        WHERE co.campaign_id = ${campaignId}::uuid
-        LIMIT 200
-      `);
+        WHERE co.campaign_id = $1::uuid
+        LIMIT 200`,
+        [campaignId],
+      );
 
-      if (nodesResult.rows.length === 0) {
+      if (nodes.length === 0) {
         return { nodes: [], edges: [] };
       }
 
-      const authorIds = nodesResult.rows.map((r: any) => r.id) as string[];
+      const authorIds = nodes.map((r) => r.id);
 
-      const edgesResult = await this.db.execute(sql`
-        SELECT
+      const edges: GraphEdge[] = await this.ds.query(
+        `SELECT
           e.id::text AS id,
           e.source_platform_author_id AS source,
           e.target_platform_author_id AS target,
           e.edge_type AS type,
           e.weight::real AS weight
         FROM edges e
-        WHERE e.source_platform_author_id = ANY(${authorIds})
-          AND e.target_platform_author_id = ANY(${authorIds})
+        WHERE e.source_platform_author_id = ANY($1)
+          AND e.target_platform_author_id = ANY($1)
         ORDER BY e.weight DESC
-        LIMIT 500
-      `);
+        LIMIT 500`,
+        [authorIds],
+      );
 
-      return {
-        nodes: nodesResult.rows as unknown as GraphNode[],
-        edges: edgesResult.rows as unknown as GraphEdge[],
-      };
+      return { nodes, edges };
     });
   }
 }

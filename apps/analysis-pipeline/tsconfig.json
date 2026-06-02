@@ -8,17 +8,20 @@
     "esModuleInterop": true,
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
+    "strictPropertyInitialization": false,
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"],
       "@dissipate/common": ["../../libs/common/src/index.ts"],
-      "@dissipate/common/*": ["../../libs/common/src/*"]
+      "@dissipate/common/*": ["../../libs/common/src/*"],
+      "@dissipate/infrastructure": ["../../infrastructure/src/index.ts"],
+      "@dissipate/infrastructure/*": ["../../infrastructure/src/*"]
     }
   },
   "ts-node": {
     "transpileOnly": true
   },
-  "include": ["src/**/*", "test/**/*"],
+  "include": ["src/**/*", "test/**/*", "../../infrastructure/**/*"],
   "exclude": ["node_modules", "dist"]
 }

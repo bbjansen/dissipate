@@ -1,10 +1,10 @@
-import { Injectable } from '@nestjs/common';
-import { sql, eq, and, isNull, desc, gte } from 'drizzle-orm';
+import { Injectable, Optional } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, IsNull, MoreThanOrEqual } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
+import { CacheService } from '@dissipate/common/cache/cache.service';
 import { PaginatedResponse, parseOffsetPagination } from '@dissipate/common/database/pagination.dto';
-import { alerts } from '../../../../../../infrastructure/database/schema/alerts.schema';
-
-type Alert = typeof alerts.$inferSelect;
+import { Alert } from '@dissipate/infrastructure/database/entities/alert.entity';
 
 export interface FindAllParams {
   page?: number;
@@ -18,53 +18,50 @@ export interface FindAllParams {
 export class AlertsRepository extends BaseRepository {
   protected readonly cachePrefix = 'alerts';
 
+  constructor(
+    @InjectRepository(Alert) private readonly repo: Repository<Alert>,
+    @Optional() cache?: CacheService,
+  ) {
+    super(cache);
+  }
+
   async findAll(params: FindAllParams): Promise<PaginatedResponse<Alert>> {
     const { page, limit, offset } = parseOffsetPagination(params);
 
-    const conditions = [isNull(alerts.dismissed_at)];
-    if (params.severity) conditions.push(eq(alerts.severity, params.severity));
-    if (params.type) conditions.push(eq(alerts.type, params.type));
-    if (params.since) conditions.push(gte(alerts.created_at, new Date(params.since)));
+    const where: Record<string, unknown> = { dismissed_at: IsNull() };
+    if (params.severity) where.severity = params.severity;
+    if (params.type) where.type = params.type;
+    if (params.since) where.created_at = MoreThanOrEqual(new Date(params.since));
 
-    const where = conditions.length === 1 ? conditions[0] : and(...conditions);
+    const [data, total] = await this.repo.findAndCount({
+      where,
+      order: { created_at: 'DESC' },
+      take: limit,
+      skip: offset,
+    });
 
-    const data = await this.db
-      .select()
-      .from(alerts)
-      .where(where)
-      .orderBy(desc(alerts.created_at))
-      .limit(limit)
-      .offset(offset);
-
-    const [countRow] = await this.db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(alerts)
-      .where(where);
-
-    return new PaginatedResponse(data, countRow?.count ?? 0, page, limit);
+    return new PaginatedResponse(data, total, page, limit);
   }
 
   async acknowledge(alertId: string, userId: string): Promise<Alert | null> {
-    const [row] = await this.db
-      .update(alerts)
-      .set({
+    await this.repo.update(
+      { alert_id: alertId },
+      {
         acknowledged_at: new Date(),
         acknowledged_by: userId,
-      })
-      .where(eq(alerts.alert_id, alertId))
-      .returning();
-    return row ?? null;
+      },
+    );
+    return this.repo.findOne({ where: { alert_id: alertId } });
   }
 
   async dismiss(alertId: string, userId: string): Promise<Alert | null> {
-    const [row] = await this.db
-      .update(alerts)
-      .set({
+    await this.repo.update(
+      { alert_id: alertId },
+      {
         dismissed_at: new Date(),
         dismissed_by: userId,
-      })
-      .where(eq(alerts.alert_id, alertId))
-      .returning();
-    return row ?? null;
+      },
+    );
+    return this.repo.findOne({ where: { alert_id: alertId } });
   }
 }

@@ -1,53 +1,59 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { sql } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
+import { Injectable } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 
 @Injectable()
 export class ConfigStoreRepository {
-  constructor(@Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase) {}
+  constructor(@InjectDataSource() private readonly ds: DataSource) {}
 
   async getAll(category?: string) {
-    const result = category
-      ? await this.db.execute(sql`
-          SELECT key, value, category, description, updated_by, updated_at
-          FROM system_config WHERE category = ${category}
-          ORDER BY key
-        `)
-      : await this.db.execute(sql`
-          SELECT key, value, category, description, updated_by, updated_at
-          FROM system_config ORDER BY category, key
-        `);
-    return result.rows;
+    if (category) {
+      return this.ds.query(
+        `SELECT key, value, category, description, updated_by, updated_at
+         FROM system_config WHERE category = $1
+         ORDER BY key`,
+        [category],
+      );
+    }
+    return this.ds.query(
+      `SELECT key, value, category, description, updated_by, updated_at
+       FROM system_config ORDER BY category, key`,
+    );
   }
 
   async getByKey(key: string) {
-    const result = await this.db.execute(sql`
-      SELECT key, value, category, description, updated_by, updated_at
-      FROM system_config WHERE key = ${key}
-    `);
-    return result.rows[0] ?? null;
+    const rows = await this.ds.query(
+      `SELECT key, value, category, description, updated_by, updated_at
+       FROM system_config WHERE key = $1`,
+      [key],
+    );
+    return rows[0] ?? null;
   }
 
   async upsert(key: string, value: unknown, description?: string) {
     const category = key.split('.')[0] ?? 'general';
-    const result = await this.db.execute(sql`
-      INSERT INTO system_config (key, value, category, description, updated_by, updated_at)
-      VALUES (${key}, ${JSON.stringify(value)}::jsonb, ${category}, ${description ?? null}, 'api', NOW())
-      ON CONFLICT (key) DO UPDATE SET
-        value = ${JSON.stringify(value)}::jsonb,
-        description = COALESCE(${description ?? null}, system_config.description),
-        updated_by = 'api',
-        updated_at = NOW()
-      RETURNING *
-    `);
+    const valueJson = JSON.stringify(value);
+    const descParam = description ?? null;
+
+    const rows = await this.ds.query(
+      `INSERT INTO system_config (key, value, category, description, updated_by, updated_at)
+       VALUES ($1, $2::jsonb, $3, $4, 'api', NOW())
+       ON CONFLICT (key) DO UPDATE SET
+         value = $2::jsonb,
+         description = COALESCE($4, system_config.description),
+         updated_by = 'api',
+         updated_at = NOW()
+       RETURNING *`,
+      [key, valueJson, category, descParam],
+    );
 
     // Audit the config change
-    await this.db.execute(sql`
-      INSERT INTO audit_log (actor_id, actor_role, action, resource_type, resource_id, details)
-      VALUES ('api', 'system', 'config_update', 'system_config', ${key}, ${JSON.stringify({ new_value: value })}::jsonb)
-    `);
+    await this.ds.query(
+      `INSERT INTO audit_log (actor_id, actor_role, action, resource_type, resource_id, details)
+       VALUES ('api', 'system', 'config_update', 'system_config', $1, $2::jsonb)`,
+      [key, JSON.stringify({ new_value: value })],
+    );
 
-    return result.rows[0];
+    return rows[0];
   }
 }

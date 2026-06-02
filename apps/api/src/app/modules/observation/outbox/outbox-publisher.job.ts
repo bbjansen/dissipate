@@ -1,10 +1,9 @@
-import { Injectable, Inject, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { sql } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { InjectRepository } from '@nestjs/typeorm';
+import { LessThan, Repository } from 'typeorm';
 import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
-import { DRIZZLE_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
-import { outbox } from '../../../../../../../infrastructure/database/schema/outbox.schema';
+import { Outbox } from '@dissipate/infrastructure/database/entities/outbox.entity';
 
 const MAX_ATTEMPTS = 5;
 const BATCH_SIZE = 50;
@@ -15,37 +14,42 @@ export class OutboxPublisherJob {
   private readonly logger = new Logger(OutboxPublisherJob.name);
 
   constructor(
-    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
+    @InjectRepository(Outbox) private readonly outboxRepo: Repository<Outbox>,
     private readonly rabbitmq: RabbitmqService,
   ) {}
 
   @Cron('*/5 * * * * *')
   async run(): Promise<void> {
-    let rows: (typeof outbox.$inferSelect)[];
+    let rows: Outbox[];
 
     do {
-      rows = await this.db
-        .select()
-        .from(outbox)
-        .where(sql`${outbox.published_at} IS NULL AND ${outbox.attempts} < ${MAX_ATTEMPTS}`)
-        .limit(BATCH_SIZE);
+      rows = await this.outboxRepo
+        .createQueryBuilder('o')
+        .where('o.published_at IS NULL')
+        .andWhere('o.attempts < :max', { max: MAX_ATTEMPTS })
+        .limit(BATCH_SIZE)
+        .getMany();
 
       for (const row of rows) {
         try {
           await this.rabbitmq.publishToExchange(row.exchange, row.routing_key, row.payload);
-          await this.db
-            .update(outbox)
-            .set({ published_at: sql`now()` })
-            .where(sql`${outbox.outbox_id} = ${row.outbox_id}`);
+          await this.outboxRepo
+            .createQueryBuilder()
+            .update(Outbox)
+            .set({ published_at: () => 'now()' })
+            .where('outbox_id = :id', { id: row.outbox_id })
+            .execute();
         } catch (err) {
           this.logger.warn(`Outbox publish failed for ${row.outbox_id} (attempt ${row.attempts + 1})`);
-          await this.db
-            .update(outbox)
+          await this.outboxRepo
+            .createQueryBuilder()
+            .update(Outbox)
             .set({
-              attempts:   sql`${outbox.attempts} + 1`,
+              attempts: () => 'attempts + 1',
               last_error: (err as Error).message,
             })
-            .where(sql`${outbox.outbox_id} = ${row.outbox_id}`);
+            .where('outbox_id = :id', { id: row.outbox_id })
+            .execute();
         }
       }
     } while (rows.length === BATCH_SIZE);
@@ -53,13 +57,14 @@ export class OutboxPublisherJob {
 
   @Cron('0 */15 * * * *')
   async prune(): Promise<void> {
-    const result = await this.db
-      .delete(outbox)
-      .where(
-        sql`${outbox.published_at} IS NOT NULL AND ${outbox.published_at} < now() - interval '${sql.raw(String(PRUNE_RETENTION_HOURS))} hours'`,
-      );
+    const cutoff = new Date(Date.now() - PRUNE_RETENTION_HOURS * 60 * 60 * 1000);
+    // LessThan already excludes NULL published_at rows under postgres semantics,
+    // so this safely prunes only rows that have actually been published.
+    const result = await this.outboxRepo.delete({
+      published_at: LessThan(cutoff),
+    });
 
-    const count = (result as unknown as { rowCount: number }).rowCount ?? 0;
+    const count = result.affected ?? 0;
     if (count > 0) {
       this.logger.log(`Pruned ${count} published outbox entries older than ${PRUNE_RETENTION_HOURS}h`);
     }
