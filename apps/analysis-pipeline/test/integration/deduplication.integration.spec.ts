@@ -5,7 +5,7 @@ import {
   Wait,
 } from 'testcontainers';
 import * as amqplib from 'amqplib';
-import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
+import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
 import { DeduplicationWorker } from '../../src/deduplication/deduplication.worker';
 import { EXCHANGE_NAMES, QUEUE_NAMES } from '../../src/topology/topology.module';
 import { ObservationPayload } from '../../src/common/observation-payload.interface';

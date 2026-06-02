@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { RabbitmqModule } from '../../../libs/common/rabbitmq/rabbitmq.module';
+import { RabbitmqModule } from '@dissipate/common/rabbitmq/rabbitmq.module';
 import { InfrastructureModule } from './infrastructure/infrastructure.module';
 import { TopologyModule } from './topology/topology.module';
 import { DeduplicationModule } from './deduplication/deduplication.module';

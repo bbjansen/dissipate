@@ -2,7 +2,7 @@ import { Injectable, Inject } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
-import { CursorPaginatedResponse, CURSOR_MAX_LIMIT } from '../../../../../../libs/common/database/pagination.dto';
+import { CursorPaginatedResponse, CURSOR_MAX_LIMIT } from '@dissipate/common/database/pagination.dto';
 import type {
   RadarEventResponse,
   RadarEventStatsResponse,

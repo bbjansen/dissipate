@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { DatabaseHealthIndicator } from '../../../../../libs/common/health/database.health';
+import { DatabaseHealthIndicator } from '@dissipate/common/health/database.health';
 
 describe('DatabaseHealthIndicator', () => {
   let indicator: DatabaseHealthIndicator;

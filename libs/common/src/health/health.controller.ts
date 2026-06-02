@@ -1,7 +1,7 @@
 import { Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../infrastructure/database/tokens';
+import { DRIZZLE_CONNECTION } from '../../../../infrastructure/database/tokens';
 import { Public } from '../decorators/public.decorator';
 import { CacheService } from '../cache/cache.service';
 import { RabbitmqService } from '../rabbitmq/rabbitmq.service';

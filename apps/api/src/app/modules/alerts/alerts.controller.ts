@@ -3,7 +3,7 @@ import {
   NotFoundException, ParseIntPipe, DefaultValuePipe, UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { Public } from '../../../../../../libs/common/decorators/public.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 import { AlertsRepository } from './alerts.repository';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RoleGuard } from '../auth/guards/role.guard';

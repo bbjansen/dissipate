@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
-import { RabbitmqService } from '../../../../../../../libs/common/rabbitmq/rabbitmq.service';
+import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
 import { CampaignRepository } from './campaign.repository';
 import { CampaignAuditRepository } from './campaign-audit.repository';
 import { AuditService } from '../../audit/audit.service';

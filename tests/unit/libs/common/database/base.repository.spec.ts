@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { CacheService } from '../../../../../libs/common/cache/cache.service';
-import { BaseRepository } from '../../../../../libs/common/database/base.repository';
-import { PaginatedQuery } from '../../../../../libs/common/database/pagination.dto';
+import { CacheService } from '@dissipate/common/cache/cache.service';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
+import { PaginatedQuery } from '@dissipate/common/database/pagination.dto';
 
 // Create a concrete implementation for testing
 class TestRepository extends BaseRepository {

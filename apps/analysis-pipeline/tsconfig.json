@@ -11,7 +11,9 @@
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"],
+      "@dissipate/common": ["../../libs/common/src/index.ts"],
+      "@dissipate/common/*": ["../../libs/common/src/*"]
     }
   },
   "ts-node": {

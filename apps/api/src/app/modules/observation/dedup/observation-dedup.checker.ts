@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'crypto';
-import { CacheService } from '../../../../../../../libs/common/cache/cache.service';
+import { CacheService } from '@dissipate/common/cache/cache.service';
 import { EventRepository } from '../repositories/event.repository';
 
 export interface DedupResult {

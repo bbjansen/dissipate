@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy, Inject } from '@nestjs/common';
 import { DEDUPLICATION_REPO } from './deduplication-repo.token';
 import type * as amqp from 'amqplib';
-import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
+import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
 import { BaseWorker } from '../common/base.worker';
 import { ObservationPayload } from '../common/observation-payload.interface';
 import { EXCHANGE_NAMES, QUEUE_NAMES } from '../topology/topology.module';

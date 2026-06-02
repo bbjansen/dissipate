@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { eq, desc, lt } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../../libs/common/database/base.repository';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { campaignAnalysis } from '../../../../../../../infrastructure/database/schema/campaign-analysis.schema';
 
 type CampaignAnalysisRow = typeof campaignAnalysis.$inferSelect;

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { scrypt, randomBytes, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
 import { eq } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { dashboardUsers } from '../../../../../../infrastructure/database/schema/dashboard-users.schema';
 
 type DashboardUser = typeof dashboardUsers.$inferSelect;

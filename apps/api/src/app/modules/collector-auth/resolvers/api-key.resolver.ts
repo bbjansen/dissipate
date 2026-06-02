@@ -2,7 +2,7 @@ import { Injectable, Inject } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DRIZZLE_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
-import { CacheService } from '../../../../../../../libs/common/cache/cache.service';
+import { CacheService } from '@dissipate/common/cache/cache.service';
 import { CollectorMetaDto, CollectorTier } from '../dto/collector-meta.dto';
 import { sql } from 'drizzle-orm';
 

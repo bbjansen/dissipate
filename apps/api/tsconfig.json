@@ -7,7 +7,10 @@
     "emitDecoratorMetadata": true,
     "strictPropertyInitialization": false,
     "rootDir": "../..",
-    "paths": {}
+    "paths": {
+      "@dissipate/common": ["../../libs/common/src/index.ts"],
+      "@dissipate/common/*": ["../../libs/common/src/*"]
+    }
   },
   "include": ["src/**/*", "test/**/*", "vitest.config.ts", "../../infrastructure/**/*", "../../libs/**/*"]
 }

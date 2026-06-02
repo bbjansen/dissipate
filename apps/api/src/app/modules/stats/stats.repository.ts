@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
 
 const OVERVIEW_CACHE_TTL_MS = 15_000; // 15 seconds
 const THROUGHPUT_CACHE_TTL_MS = 30_000; // 30 seconds

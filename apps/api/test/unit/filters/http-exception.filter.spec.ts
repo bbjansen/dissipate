@@ -1,7 +1,7 @@
 // tests/unit/filters/http-exception.filter.spec.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { HttpException, HttpStatus, NotFoundException } from '@nestjs/common';
-import { GlobalExceptionFilter } from '../../../../../libs/common/filters/http-exception.filter';
+import { GlobalExceptionFilter } from '@dissipate/common/filters/http-exception.filter';
 
 function makeHost(url = '/v1/test') {
   const send = vi.fn();

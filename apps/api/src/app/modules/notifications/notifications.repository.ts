@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { eq, and, desc, count } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../libs/common/database/base.repository';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { userSubscriptions } from '../../../../../../infrastructure/database/schema/user-subscriptions.schema';
 import { pushNotificationLog } from '../../../../../../infrastructure/database/schema/push-notification-log.schema';
 import { SubscribeDto } from './dto/subscribe.dto';

@@ -1,6 +1,6 @@
 import { Injectable, ConflictException, ForbiddenException, Inject, forwardRef } from '@nestjs/common';
-import { REDIS_EPHEMERAL } from '../../../../../../libs/common/redis/redis.module';
-import { RabbitmqService } from '../../../../../../libs/common/rabbitmq/rabbitmq.service';
+import { REDIS_EPHEMERAL } from '@dissipate/common/redis/redis.module';
+import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
 import Redis from 'ioredis';
 import type { GraphScanner } from './graph-scanner';
 

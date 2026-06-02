@@ -3,7 +3,7 @@ import {
   Param, Body, Request, NotFoundException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { CommunityAuth } from '../../../../../../libs/common/decorators/community-auth.decorator';
+import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
 import { InvestigationsRepository } from './investigations.repository';
 
 @ApiTags('Investigations')

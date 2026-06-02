@@ -1,6 +1,6 @@
 // tests/unit/guards/roles.guard.spec.ts
 import { describe, it, expect, vi } from 'vitest';
-import { RolesGuard } from '../../../../../libs/common/guards/roles.guard';
+import { RolesGuard } from '@dissipate/common/guards/roles.guard';
 
 function makeCtx(requestOverrides: Record<string, unknown>, requiredRoles: string[]) {
   const reflector = { getAllAndOverride: vi.fn().mockReturnValue(requiredRoles) } as any;

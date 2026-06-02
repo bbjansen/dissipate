@@ -9,12 +9,12 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { RequiredTier } from '../../../../../../libs/common/decorators/required-tier.decorator';
+import { RequiredTier } from '@dissipate/common/decorators/required-tier.decorator';
 import { GraphRepository } from '../radar/graph.repository';
 import { ShieldAuditRepository } from './shield-audit.repository';
 import { BatchShieldAuditDto, AccountScoreQueryDto } from './dto/shield-audit.dto';
 import type { AccountScoreItem } from './dto/shield-audit.dto';
-import type { CursorPaginatedResponse } from '../../../../../../libs/common/database/pagination.dto';
+import type { CursorPaginatedResponse } from '@dissipate/common/database/pagination.dto';
 import { InteractionReportDto } from './dto/interaction-report.dto';
 
 @ApiTags('Shield')

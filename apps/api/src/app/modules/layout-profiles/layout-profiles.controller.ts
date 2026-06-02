@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Request } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { Public } from '../../../../../../libs/common/decorators/public.decorator';
-import { CommunityAuth } from '../../../../../../libs/common/decorators/community-auth.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
+import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
 import { LayoutProfileRepository } from './layout-profiles.repository';
 
 interface CreateLayoutProfileDto {

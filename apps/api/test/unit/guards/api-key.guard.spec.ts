@@ -1,6 +1,6 @@
 // tests/unit/guards/api-key.guard.spec.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ApiKeyGuard } from '../../../../../libs/common/guards/api-key.guard';
+import { ApiKeyGuard } from '@dissipate/common/guards/api-key.guard';
 
 const mockRepo = { findByHash: vi.fn(), bindDevice: vi.fn(), recordFingerprintMismatch: vi.fn() };
 const mockRedis = { get: vi.fn(), set: vi.fn() };

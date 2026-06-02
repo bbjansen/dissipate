@@ -1,7 +1,7 @@
 // tests/unit/guards/jwt-auth.guard.spec.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ExecutionContext } from '@nestjs/common';
-import { JwtAuthGuard } from '../../../../../libs/common/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '@dissipate/common/guards/jwt-auth.guard';
 
 const mockReflector = {
   getAllAndOverride: vi.fn().mockReturnValue(false),

@@ -9,7 +9,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
-import { DRIZZLE_CONNECTION } from '../../../infrastructure/database/tokens';
+import { DRIZZLE_CONNECTION } from '../../../../infrastructure/database/tokens';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import {
   REQUIRED_TIER_KEY,

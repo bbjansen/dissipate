@@ -5,7 +5,7 @@ import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'crypt
 import { v4 as uuidv4 } from 'uuid';
 import Redis from 'ioredis';
 import { REDIS_AUTH_CONNECTION } from '../../../../../../infrastructure/database/tokens';
-import { TokenService } from '../../../../../../libs/common/services/token.service';
+import { TokenService } from '@dissipate/common/services/token.service';
 import { XAuthRepository, CommunityUser } from './x-auth.repository';
 
 const OAUTH_STATE_TTL = 300;         // 5 minutes

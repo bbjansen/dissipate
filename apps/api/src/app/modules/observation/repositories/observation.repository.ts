@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { eq, and, sql } from 'drizzle-orm';
-import { BaseRepository } from '../../../../../../../libs/common/database/base.repository';
+import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { observations } from '../../../../../../../infrastructure/database/schema/observations.schema';
 import { PlatformType } from '../../../../../../../libs/domain/src/enums/platform-type.enum';
 

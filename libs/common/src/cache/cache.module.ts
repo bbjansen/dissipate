@@ -1,6 +1,7 @@
 import { Module, DynamicModule, Global } from '@nestjs/common';
 import { CacheModule as NestCacheModule } from '@nestjs/cache-manager';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { redisStore } from 'cache-manager-redis-yet';
 import { CacheService } from './cache.service';
 
 export interface CacheModuleOptions {
@@ -49,7 +50,6 @@ export class CacheModule {
             if (!redisUrl) {
               return { ttl: 300_000 };
             }
-            const { redisStore } = await import('cache-manager-redis-yet');
             return {
               store: await redisStore({ url: redisUrl }),
               ttl: cfg.get<number>('CACHE_DEFAULT_TTL', 300) * 1000,

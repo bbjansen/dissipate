@@ -1,7 +1,7 @@
 // apps/api/src/app/modules/dashboard/campaign/dto/campaign-list-query.dto.ts
 import { IsEnum, IsISO8601, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
-import { PaginatedQuery } from '../../../../../../../../libs/common/database/pagination.dto';
+import { PaginatedQuery } from '@dissipate/common/database/pagination.dto';
 
 export class CampaignListQueryDto extends PaginatedQuery {
   @IsOptional() @IsString() status?: string;

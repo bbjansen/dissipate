@@ -1,7 +1,7 @@
 // apps/api/src/app/modules/dashboard/campaign/evidence.controller.ts
 import { Controller, Get, Param } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Public } from '../../../../../../../libs/common/decorators/public.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 import { PermalinkService } from './permalink.service';
 
 @Public()

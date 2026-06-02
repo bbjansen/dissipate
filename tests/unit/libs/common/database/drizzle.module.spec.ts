@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Test } from '@nestjs/testing';
-import { DrizzleModule } from '../../../../../libs/common/database/drizzle.module';
+import { DrizzleModule } from '@dissipate/common/database/drizzle.module';
 import { DRIZZLE_CONNECTION } from '../../../../../infrastructure/database/tokens';
 
 describe('DrizzleModule', () => {

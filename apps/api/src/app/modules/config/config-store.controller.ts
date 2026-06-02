@@ -1,7 +1,7 @@
 import { Controller, Get, Put, Param, Body, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Public } from '../../../../../../libs/common/decorators/public.decorator';
-import { CommunityAuth } from '../../../../../../libs/common/decorators/community-auth.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
+import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
 import { ConfigStoreRepository } from './config-store.repository';
 
 @ApiTags('Config')

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { RedisHealthIndicator } from '../../../../../libs/common/health/redis.health';
+import { RedisHealthIndicator } from '@dissipate/common/health/redis.health';
 
 describe('RedisHealthIndicator', () => {
   let indicator: RedisHealthIndicator;

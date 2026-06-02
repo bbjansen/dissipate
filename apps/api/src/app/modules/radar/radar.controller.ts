@@ -23,7 +23,7 @@ import type {
   RadarEventStatsResponse,
   RadarTrendDataPoint,
 } from './dto/radar-event.dto';
-import type { CursorPaginatedResponse } from '../../../../../../libs/common/database/pagination.dto';
+import type { CursorPaginatedResponse } from '@dissipate/common/database/pagination.dto';
 
 @Controller('v1/radar')
 export class RadarController {
