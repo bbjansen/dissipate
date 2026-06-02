@@ -1,4 +1,4 @@
-FROM node:22-slim
+FROM node:22-slim@sha256:7af03b14a13c8cdd38e45058fd957bf00a72bbe17feac43b1c15a689c029c732
 
 RUN npm install -g --save-exact claude-max-api-proxy@1.0.0 @anthropic-ai/claude-code@2.1.160
 
