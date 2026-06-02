@@ -7,6 +7,9 @@ import { DRIZZLE_CONNECTION, EXCHANGE } from '../../../../../../../infrastructur
 import { events } from '../../../../../../../infrastructure/database/schema/events.schema';
 import { outbox } from '../../../../../../../infrastructure/database/schema/outbox.schema';
 import { createHash } from 'crypto';
+import { EpsilonBudgetService } from '../budget/epsilon-budget.service';
+import { EpsilonBudgetExhaustedException } from '../budget/epsilon-budget-exhausted.exception';
+import { IngestionMetrics } from '../metrics/ingestion.metrics';
 
 interface CollectorMeta {
   collector_id: string;
@@ -43,6 +46,8 @@ export class Tier3IngestionService {
   constructor(
     @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
     private readonly publisher: ObservationPublisher,
+    private readonly epsilonBudget: EpsilonBudgetService,
+    private readonly metrics: IngestionMetrics,
   ) {}
 
   async process(dto: Tier3SignalDto, collector: CollectorMeta): Promise<Tier3IngestResultResponseDto> {
@@ -50,6 +55,20 @@ export class Tier3IngestionService {
     const validation = validateTier3(dto);
     if (!validation.valid) {
       return { status: 'rejected', event_id: null, rejection_code: validation.rejection_code ?? 'VALIDATION_ERROR' };
+    }
+
+    // Finding #7: enforce per-collector daily epsilon budget. Tier 3 aggregate
+    // signals also carry dp_epsilon and must be accounted for in composition.
+    const spend = await this.epsilonBudget.spend(collector.collector_id, dto.dp_epsilon);
+    if (!spend.allowed) {
+      this.metrics.incObservationsRejected('budget_exhausted');
+      throw new EpsilonBudgetExhaustedException({
+        collectorId: collector.collector_id,
+        epsilonRequested: dto.dp_epsilon,
+        epsilonSpent: spend.epsilonSpentAfter,
+        epsilonCap: spend.epsilonCap,
+        retryAfterSeconds: spend.retryAfterSeconds,
+      });
     }
 
     const receivedAt = new Date().toISOString();

@@ -13,6 +13,9 @@ import { observations } from '../../../../../../../infrastructure/database/schem
 import { outbox } from '../../../../../../../infrastructure/database/schema/outbox.schema';
 import { StegoTriage } from '../../../../../../../libs/domain/src/enums/stego-triage.enum';
 import type { IngestRawMessage } from '../../../../../../../libs/queues/src/schemas/ingest-raw.message';
+import { EpsilonBudgetService } from '../budget/epsilon-budget.service';
+import { EpsilonBudgetExhaustedException } from '../budget/epsilon-budget-exhausted.exception';
+import { IngestionMetrics } from '../metrics/ingestion.metrics';
 
 interface CollectorMeta {
   collector_id: string;
@@ -28,6 +31,8 @@ export class ObservationIngestion {
     private readonly dedupChecker: ObservationDedupChecker,
     @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
     private readonly publisher: ObservationPublisher,
+    private readonly epsilonBudget: EpsilonBudgetService,
+    private readonly metrics: IngestionMetrics,
   ) {}
 
   async processItem(
@@ -40,6 +45,21 @@ export class ObservationIngestion {
     const validationResult = this.validator.validate(item);
     if (!validationResult.valid) {
       return { index, status: 'rejected', observation_id: null, rejection_code: validationResult.rejection_code ?? null };
+    }
+
+    // Finding #7: DP epsilon budget enforcement. Atomically spend `dp_epsilon`
+    // from the collector's daily budget. Exceeded budget -> HTTP 429 with
+    // Retry-After (handled by the controller from the thrown exception).
+    const spend = await this.epsilonBudget.spend(collector.collector_id, item.dp_epsilon);
+    if (!spend.allowed) {
+      this.metrics.incObservationsRejected('budget_exhausted');
+      throw new EpsilonBudgetExhaustedException({
+        collectorId: collector.collector_id,
+        epsilonRequested: item.dp_epsilon,
+        epsilonSpent: spend.epsilonSpentAfter,
+        epsilonCap: spend.epsilonCap,
+        retryAfterSeconds: spend.retryAfterSeconds,
+      });
     }
 
     const { isDuplicate, contentHash } = await this.dedupChecker.check(item.platform, item.platform_author_id, item.platform_post_id);

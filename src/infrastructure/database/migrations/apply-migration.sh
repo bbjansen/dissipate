@@ -89,4 +89,7 @@ for stmt in indexes:
     print(f"OK: {stmt[:80].strip()}")
 PYEOF
 
+echo "==> Step 5: DP epsilon ledger (Finding #7) + collector key lookup hash (Finding #12)"
+psql "$DB_URL" -f "$MIGRATIONS_DIR/0009_dp_epsilon_ledger.sql"
+
 echo "==> Migration applied successfully"
