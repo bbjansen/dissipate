@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
-import { eq, and, isNull, or } from 'drizzle-orm';
+import { Injectable, Optional } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, IsNull } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
-import { layoutProfiles } from '../../../../../../infrastructure/database/schema/layout-profiles.schema';
+import { CacheService } from '@dissipate/common/cache/cache.service';
+import { LayoutProfile } from '@dissipate/infrastructure/database/entities/layout-profile.entity';
 
-type LayoutProfile = typeof layoutProfiles.$inferSelect;
-type LayoutProfileInsert = typeof layoutProfiles.$inferInsert;
+type LayoutProfileInsert = Partial<LayoutProfile>;
 
 const CACHE_TTL_MS = 15_000;
 
@@ -12,82 +13,64 @@ const CACHE_TTL_MS = 15_000;
 export class LayoutProfileRepository extends BaseRepository {
   protected readonly cachePrefix = 'layout-profile';
 
+  constructor(
+    @InjectRepository(LayoutProfile) private readonly repo: Repository<LayoutProfile>,
+    @Optional() cache?: CacheService,
+  ) {
+    super(cache);
+  }
+
   async findByUserAndPage(userId: string, page: string): Promise<LayoutProfile[]> {
     return this.cached<LayoutProfile[]>(`user:${userId}:page:${page}`, CACHE_TTL_MS, async () => {
-      return this.db
-        .select()
-        .from(layoutProfiles)
-        .where(and(eq(layoutProfiles.user_id, userId), eq(layoutProfiles.page, page)));
+      return this.repo.find({ where: { user_id: userId, page } });
     });
   }
 
   async findDefaults(page: string): Promise<LayoutProfile[]> {
     return this.cached<LayoutProfile[]>(`defaults:${page}`, CACHE_TTL_MS, async () => {
-      return this.db
-        .select()
-        .from(layoutProfiles)
-        .where(
-          and(
-            eq(layoutProfiles.page, page),
-            isNull(layoutProfiles.user_id),
-          ),
-        );
+      return this.repo.find({ where: { page, user_id: IsNull() } });
     });
   }
 
   async findShared(page: string): Promise<LayoutProfile[]> {
     return this.cached<LayoutProfile[]>(`shared:${page}`, CACHE_TTL_MS, async () => {
-      return this.db
-        .select()
-        .from(layoutProfiles)
-        .where(
-          and(
-            eq(layoutProfiles.page, page),
-            eq(layoutProfiles.is_shared, true),
-          ),
-        );
+      return this.repo.find({ where: { page, is_shared: true } });
     });
   }
 
   async create(data: LayoutProfileInsert): Promise<LayoutProfile> {
-    const [row] = await this.db
-      .insert(layoutProfiles)
-      .values(data)
-      .returning();
-
-    await this.invalidateForPage(data.user_id ?? null, data.page);
-    return row!;
+    const entity = this.repo.create(data);
+    const row = await this.repo.save(entity);
+    await this.invalidateForPage(data.user_id ?? null, data.page!);
+    return row;
   }
 
-  async update(id: string, data: Partial<Omit<LayoutProfileInsert, 'id'>>, userId?: string): Promise<LayoutProfile> {
-    const condition = userId
-      ? and(eq(layoutProfiles.id, id), eq(layoutProfiles.user_id, userId))
-      : eq(layoutProfiles.id, id);
+  async update(
+    id: string,
+    data: Partial<Omit<LayoutProfileInsert, 'id'>>,
+    userId?: string,
+  ): Promise<LayoutProfile> {
+    const where: Record<string, unknown> = { id };
+    if (userId) where.user_id = userId;
 
-    const [row] = await this.db
-      .update(layoutProfiles)
-      .set({ ...data, updated_at: new Date() })
-      .where(condition)
-      .returning();
-
+    await this.repo.update(where, { ...data, updated_at: new Date() });
+    const row = await this.repo.findOne({ where: { id } });
     if (row) {
       await this.invalidateForPage(row.user_id, row.page);
     }
-    return row!;
+    return row as LayoutProfile;
   }
 
   async delete(id: string, userId?: string): Promise<void> {
-    const condition = userId
-      ? and(eq(layoutProfiles.id, id), eq(layoutProfiles.user_id, userId))
-      : eq(layoutProfiles.id, id);
+    const where: Record<string, unknown> = { id };
+    if (userId) where.user_id = userId;
 
-    const [row] = await this.db
-      .select({ user_id: layoutProfiles.user_id, page: layoutProfiles.page })
-      .from(layoutProfiles)
-      .where(condition)
-      .limit(1);
+    const row = await this.repo.findOne({
+      where,
+      select: ['user_id', 'page'],
+    });
 
-    await this.db.delete(layoutProfiles).where(condition);
+    await this.repo.delete(where);
 
     if (row) {
       await this.invalidateForPage(row.user_id, row.page);
@@ -96,33 +79,19 @@ export class LayoutProfileRepository extends BaseRepository {
 
   async setDefault(userId: string, page: string, profileId: string): Promise<void> {
     // Unmark all current defaults for this user+page
-    await this.db
-      .update(layoutProfiles)
-      .set({ is_default: false, updated_at: new Date() })
-      .where(
-        and(
-          eq(layoutProfiles.user_id, userId),
-          eq(layoutProfiles.page, page),
-          eq(layoutProfiles.is_default, true),
-        ),
-      );
+    await this.repo.update(
+      { user_id: userId, page, is_default: true },
+      { is_default: false, updated_at: new Date() },
+    );
 
     // Mark the chosen profile as default
-    await this.db
-      .update(layoutProfiles)
-      .set({ is_default: true, updated_at: new Date() })
-      .where(eq(layoutProfiles.id, profileId));
+    await this.repo.update({ id: profileId }, { is_default: true, updated_at: new Date() });
 
     await this.invalidateForPage(userId, page);
   }
 
   async findById(id: string): Promise<LayoutProfile | null> {
-    const [row] = await this.db
-      .select()
-      .from(layoutProfiles)
-      .where(eq(layoutProfiles.id, id))
-      .limit(1);
-    return row ?? null;
+    return this.repo.findOne({ where: { id } });
   }
 
   private async invalidateForPage(userId: string | null, page: string): Promise<void> {

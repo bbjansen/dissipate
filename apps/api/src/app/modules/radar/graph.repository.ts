@@ -1,15 +1,12 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { eq, and, sql, count } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
-import { userGraph } from '../../../../../../infrastructure/database/schema/user-graph.schema';
-import { communityUsers } from '../../../../../../infrastructure/database/schema/community-users.schema';
+import { Injectable } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
+import { UserGraph } from '@dissipate/infrastructure/database/entities/user-graph.entity';
+import { CommunityUser } from '@dissipate/infrastructure/database/entities/community-user.entity';
 
 @Injectable()
 export class GraphRepository {
-  constructor(
-    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
-  ) {}
+  constructor(@InjectDataSource() private readonly ds: DataSource) {}
 
   /**
    * Insert or update graph relationships for a user.
@@ -30,12 +27,15 @@ export class GraphRepository {
   ): Promise<number> {
     if (entries.length === 0) return 0;
 
+    const repo = this.ds.getRepository(UserGraph);
     let inserted = 0;
 
     // Batch insert with ON CONFLICT DO UPDATE on the unique (user_id, target_author_id) index
     for (const entry of entries) {
-      await this.db
-        .insert(userGraph)
+      await repo
+        .createQueryBuilder()
+        .insert()
+        .into(UserGraph)
         .values({
           user_id: userId,
           platform,
@@ -46,17 +46,13 @@ export class GraphRepository {
           target_created_at: entry.target_created_at ?? null,
           relationship: entry.relationship,
           source: entry.source ?? 'graph_sync',
-        })
-        .onConflictDoUpdate({
-          target: [userGraph.user_id, userGraph.target_author_id],
-          set: {
-            relationship: entry.relationship,
-            target_screen_name: entry.target_screen_name ?? null,
-            target_followers: entry.target_followers ?? null,
-            target_following: entry.target_following ?? null,
-            discovered_at: sql`now()`,
-          },
-        });
+        } as unknown as Partial<UserGraph>)
+        .orUpdate(
+          ['relationship', 'target_screen_name', 'target_followers', 'target_following', 'discovered_at'],
+          ['user_id', 'target_author_id'],
+        )
+        .setParameter('discovered_at', () => 'now()')
+        .execute();
       inserted++;
     }
 
@@ -69,30 +65,31 @@ export class GraphRepository {
     following_count: number;
     flagged_count: number;
   }> {
-    const followersResult = await this.db
-      .select({ count: count() })
-      .from(userGraph)
-      .where(and(eq(userGraph.user_id, userId), eq(userGraph.relationship, 'followed_by')));
+    const repo = this.ds.getRepository(UserGraph);
 
-    const followingResult = await this.db
-      .select({ count: count() })
-      .from(userGraph)
-      .where(and(eq(userGraph.user_id, userId), eq(userGraph.relationship, 'follows')));
+    const followersCount = await repo.count({
+      where: { user_id: userId, relationship: 'followed_by' },
+    });
+
+    const followingCount = await repo.count({
+      where: { user_id: userId, relationship: 'follows' },
+    });
 
     // Cross-reference against accounts table for flagged accounts
     // An account is "flagged" when automation_score > 0.7 OR coordination_score > 0.7
-    const flaggedResult = await this.db.execute(sql`
-      SELECT COUNT(DISTINCT ug.target_author_id) as count
-      FROM user_graph ug
-      INNER JOIN accounts a ON a.platform_author_id = ug.target_author_id
-      WHERE ug.user_id = ${userId}
-        AND (a.automation_score > 0.7 OR a.coordination_score > 0.7)
-    `);
+    const flaggedResult: Array<{ count: string }> = await this.ds.query(
+      `SELECT COUNT(DISTINCT ug.target_author_id) AS count
+       FROM user_graph ug
+       INNER JOIN accounts a ON a.platform_author_id = ug.target_author_id
+       WHERE ug.user_id = $1
+         AND (a.automation_score > 0.7 OR a.coordination_score > 0.7)`,
+      [userId],
+    );
 
     return {
-      followers_count: Number(followersResult[0]?.count ?? 0),
-      following_count: Number(followingResult[0]?.count ?? 0),
-      flagged_count: Number(flaggedResult.rows?.[0]?.count ?? 0),
+      followers_count: followersCount,
+      following_count: followingCount,
+      flagged_count: Number(flaggedResult[0]?.count ?? 0),
     };
   }
 
@@ -110,9 +107,16 @@ export class GraphRepository {
     campaign_ids: string[];
     discovered_at: Date;
   }>> {
-    /* eslint-disable @typescript-eslint/no-explicit-any */
-    const result = await this.db.execute(sql`
-      SELECT
+    const rows: Array<{
+      target_author_id: string;
+      screen_name: string | null;
+      relationship: string;
+      automation_score: number | string | null;
+      coordination_score: number | string | null;
+      campaign_ids: string[] | null;
+      discovered_at: Date | string;
+    }> = await this.ds.query(
+      `SELECT
         ug.target_author_id,
         ug.target_screen_name as screen_name,
         ug.relationship,
@@ -127,13 +131,14 @@ export class GraphRepository {
         ug.discovered_at
       FROM user_graph ug
       INNER JOIN accounts a ON a.platform_author_id = ug.target_author_id
-      WHERE ug.user_id = ${userId}
+      WHERE ug.user_id = $1
         AND (a.automation_score > 0.7 OR a.coordination_score > 0.7)
       ORDER BY GREATEST(COALESCE(a.automation_score, 0), COALESCE(a.coordination_score, 0)) DESC
-      LIMIT 500
-    `);
+      LIMIT 500`,
+      [userId],
+    );
 
-    return (result.rows ?? []).map((row: any) => ({
+    return rows.map((row) => ({
       target_author_id: row.target_author_id,
       screen_name: row.screen_name,
       relationship: row.relationship,
@@ -158,9 +163,15 @@ export class GraphRepository {
     campaign_ids: string[];
     discovered_at: Date;
   }>> {
-    /* eslint-disable @typescript-eslint/no-explicit-any */
-    const result = await this.db.execute(sql`
-      SELECT
+    const rows: Array<{
+      target_author_id: string;
+      screen_name: string | null;
+      automation_score: number | string | null;
+      coordination_score: number | string | null;
+      campaign_ids: string[] | null;
+      discovered_at: Date | string;
+    }> = await this.ds.query(
+      `SELECT
         a.platform_author_id AS target_author_id,
         (SELECT ug.target_screen_name
          FROM user_graph ug
@@ -174,10 +185,11 @@ export class GraphRepository {
       FROM accounts a
       WHERE (a.automation_score > 0.7 OR a.coordination_score > 0.7)
       ORDER BY GREATEST(COALESCE(a.automation_score, 0), COALESCE(a.coordination_score, 0)) DESC
-      LIMIT ${limit}
-    `);
+      LIMIT $1`,
+      [limit],
+    );
 
-    return (result.rows ?? []).map((row: any) => ({
+    return rows.map((row) => ({
       target_author_id: row.target_author_id,
       screen_name: row.screen_name,
       automation_score: row.automation_score ? Number(row.automation_score) : null,
@@ -198,24 +210,22 @@ export class GraphRepository {
     interactionType: string,
     observedAt: string,
   ): Promise<void> {
-    await this.db
-      .insert(userGraph)
+    const observedDate = new Date(observedAt);
+    await this.ds
+      .getRepository(UserGraph)
+      .createQueryBuilder()
+      .insert()
+      .into(UserGraph)
       .values({
         user_id: userId,
         platform,
         target_author_id: targetAuthorId,
         relationship: interactionType,
-        discovered_at: new Date(observedAt),
+        discovered_at: observedDate,
         source: 'extension',
-      })
-      .onConflictDoUpdate({
-        target: [userGraph.user_id, userGraph.target_author_id],
-        set: {
-          relationship: interactionType,
-          discovered_at: new Date(observedAt),
-          source: 'extension',
-        },
-      });
+      } as unknown as Partial<UserGraph>)
+      .orUpdate(['relationship', 'discovered_at', 'source'], ['user_id', 'target_author_id'])
+      .execute();
   }
 
   /**
@@ -232,16 +242,11 @@ export class GraphRepository {
     scan_coverage_pct: number | null;
   }> {
     // Get the user's X profile follower/following counts from community_users
-    const profileResult = await this.db
-      .select({
-        x_followers_count: communityUsers.x_followers_count,
-        x_following_count: communityUsers.x_following_count,
-      })
-      .from(communityUsers)
-      .where(eq(communityUsers.id, userId))
-      .limit(1);
+    const profile = await this.ds.getRepository(CommunityUser).findOne({
+      where: { id: userId },
+      select: ['x_followers_count', 'x_following_count'],
+    });
 
-    const profile = profileResult[0] ?? null;
     const totalFollowers = profile?.x_followers_count ?? null;
     const totalFollowing = profile?.x_following_count ?? null;
     const totalNetworkSize =
@@ -249,31 +254,24 @@ export class GraphRepository {
         ? totalFollowers + totalFollowing
         : null;
 
-    // Count scanned entries by relationship type (from graph_sync source)
-    const scannedFollowersResult = await this.db
-      .select({ count: count() })
-      .from(userGraph)
-      .where(
-        and(
-          eq(userGraph.user_id, userId),
-          eq(userGraph.relationship, 'followed_by'),
-          eq(userGraph.source, 'graph_sync'),
-        ),
-      );
+    const graphRepo = this.ds.getRepository(UserGraph);
 
-    const scannedFollowingResult = await this.db
-      .select({ count: count() })
-      .from(userGraph)
-      .where(
-        and(
-          eq(userGraph.user_id, userId),
-          eq(userGraph.relationship, 'follows'),
-          eq(userGraph.source, 'graph_sync'),
-        ),
-      );
+    const scannedFollowers = await graphRepo.count({
+      where: {
+        user_id: userId,
+        relationship: 'followed_by',
+        source: 'graph_sync',
+      },
+    });
 
-    const scannedFollowers = Number(scannedFollowersResult[0]?.count ?? 0);
-    const scannedFollowing = Number(scannedFollowingResult[0]?.count ?? 0);
+    const scannedFollowing = await graphRepo.count({
+      where: {
+        user_id: userId,
+        relationship: 'follows',
+        source: 'graph_sync',
+      },
+    });
+
     const scannedCount = scannedFollowers + scannedFollowing;
 
     const scanCoveragePct =
@@ -297,11 +295,13 @@ export class GraphRepository {
    * Used by Shield worker to determine which users to notify when an account is flagged.
    */
   async getUsersWithTarget(targetAuthorId: string): Promise<string[]> {
-    const result = await this.db
-      .select({ user_id: userGraph.user_id })
-      .from(userGraph)
-      .where(eq(userGraph.target_author_id, targetAuthorId));
+    const rows = await this.ds
+      .getRepository(UserGraph)
+      .find({
+        where: { target_author_id: targetAuthorId },
+        select: ['user_id'],
+      });
 
-    return result.map((r) => r.user_id);
+    return rows.map((r) => r.user_id);
   }
 }

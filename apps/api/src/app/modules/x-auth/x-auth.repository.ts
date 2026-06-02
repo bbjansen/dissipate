@@ -1,9 +1,11 @@
-import { Injectable } from '@nestjs/common';
-import { and, eq, gte, isNull, isNotNull } from 'drizzle-orm';
+import { Injectable, Optional } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, MoreThanOrEqual, IsNull, Not } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
-import { communityUsers } from '../../../../../../infrastructure/database/schema/community-users.schema';
+import { CacheService } from '@dissipate/common/cache/cache.service';
+import { CommunityUser } from '@dissipate/infrastructure/database/entities/community-user.entity';
 
-export type CommunityUser = typeof communityUsers.$inferSelect;
+export type { CommunityUser };
 
 const CACHE_TTL_MS = 60_000; // 60 seconds
 
@@ -11,25 +13,22 @@ const CACHE_TTL_MS = 60_000; // 60 seconds
 export class XAuthRepository extends BaseRepository {
   protected readonly cachePrefix = 'community-user';
 
+  constructor(
+    @InjectRepository(CommunityUser) private readonly repo: Repository<CommunityUser>,
+    @Optional() cache?: CacheService,
+  ) {
+    super(cache);
+  }
+
   async findByXUserId(xUserId: string): Promise<CommunityUser | null> {
     return this.cached<CommunityUser | null>(`x-user-id:${xUserId}`, CACHE_TTL_MS, async () => {
-      const [row] = await this.db
-        .select()
-        .from(communityUsers)
-        .where(eq(communityUsers.x_user_id, xUserId))
-        .limit(1);
-      return row ?? null;
+      return this.repo.findOne({ where: { x_user_id: xUserId } });
     });
   }
 
   async findById(id: string): Promise<CommunityUser | null> {
     return this.cached<CommunityUser | null>(`id:${id}`, CACHE_TTL_MS, async () => {
-      const [row] = await this.db
-        .select()
-        .from(communityUsers)
-        .where(eq(communityUsers.id, id))
-        .limit(1);
-      return row ?? null;
+      return this.repo.findOne({ where: { id } });
     });
   }
 
@@ -56,39 +55,42 @@ export class XAuthRepository extends BaseRepository {
     role?: string;
     preferences?: Record<string, unknown>;
   }): Promise<CommunityUser> {
-    const updateSet = {
+    const updateSet: Partial<CommunityUser> = {
       x_handle: data.x_handle,
-      x_display_name: data.x_display_name,
-      x_avatar_url: data.x_avatar_url,
-      x_banner_url: data.x_banner_url,
-      x_bio: data.x_bio,
-      x_location: data.x_location,
-      x_website_url: data.x_website_url,
-      x_verified: data.x_verified,
-      x_account_type: data.x_account_type,
-      x_pinned_tweet_id: data.x_pinned_tweet_id,
-      x_followers_count: data.x_followers_count,
-      x_following_count: data.x_following_count,
-      x_tweet_count: data.x_tweet_count,
-      x_listed_count: data.x_listed_count,
-      x_likes_count: data.x_likes_count,
-      x_account_created_at: data.x_account_created_at,
-      x_profile_synced_at: data.x_profile_synced_at,
+      x_display_name: data.x_display_name ?? null,
+      x_avatar_url: data.x_avatar_url ?? null,
+      x_banner_url: data.x_banner_url ?? null,
+      x_bio: data.x_bio ?? null,
+      x_location: data.x_location ?? null,
+      x_website_url: data.x_website_url ?? null,
+      x_verified: data.x_verified ?? null,
+      x_account_type: data.x_account_type ?? null,
+      x_pinned_tweet_id: data.x_pinned_tweet_id ?? null,
+      x_followers_count: data.x_followers_count ?? null,
+      x_following_count: data.x_following_count ?? null,
+      x_tweet_count: data.x_tweet_count ?? null,
+      x_listed_count: data.x_listed_count ?? null,
+      x_likes_count: data.x_likes_count ?? null,
+      x_account_created_at: data.x_account_created_at ?? null,
+      x_profile_synced_at: data.x_profile_synced_at ?? null,
       x_tokens_encrypted: data.x_tokens_encrypted,
       updated_at: new Date(),
     };
 
-    const [row] = await this.db
-      .insert(communityUsers)
-      .values(data)
-      .onConflictDoUpdate({
-        target: communityUsers.x_user_id,
-        set: updateSet,
-      })
-      .returning();
+    await this.repo
+      .createQueryBuilder()
+      .insert()
+      .into(CommunityUser)
+      .values(data as Partial<CommunityUser>)
+      .orUpdate(Object.keys(updateSet), ['x_user_id'])
+      .execute();
+
+    const row = await this.repo.findOne({ where: { x_user_id: data.x_user_id } });
 
     await this.invalidate(`x-user-id:${data.x_user_id}`);
-    await this.invalidate(`id:${row!.id}`);
+    if (row) {
+      await this.invalidate(`id:${row.id}`);
+    }
 
     return row!;
   }
@@ -97,14 +99,14 @@ export class XAuthRepository extends BaseRepository {
     id: string,
     preferences: Record<string, unknown>,
   ): Promise<CommunityUser | null> {
-    const [updated] = await this.db
-      .update(communityUsers)
-      .set({
+    await this.repo.update(
+      { id },
+      {
         preferences,
         updated_at: new Date(),
-      })
-      .where(eq(communityUsers.id, id))
-      .returning();
+      },
+    );
+    const updated = await this.repo.findOne({ where: { id } });
 
     if (updated) {
       await this.invalidate(`id:${id}`);
@@ -118,15 +120,15 @@ export class XAuthRepository extends BaseRepository {
     userId: string,
     keyHash: string,
   ): Promise<CommunityUser | null> {
-    const [updated] = await this.db
-      .update(communityUsers)
-      .set({
+    await this.repo.update(
+      { id: userId },
+      {
         collector_key_hash: keyHash,
         collector_tier: 1,
         updated_at: new Date(),
-      })
-      .where(eq(communityUsers.id, userId))
-      .returning();
+      },
+    );
+    const updated = await this.repo.findOne({ where: { id: userId } });
 
     if (updated) {
       await this.invalidate(`id:${userId}`);
@@ -137,16 +139,13 @@ export class XAuthRepository extends BaseRepository {
   }
 
   async findTier2PlusUsers(): Promise<CommunityUser[]> {
-    return this.db
-      .select()
-      .from(communityUsers)
-      .where(
-        and(
-          gte(communityUsers.collector_tier, 2),
-          isNull(communityUsers.tweet_sync_error),
-          isNotNull(communityUsers.x_tokens_encrypted),
-        )
-      );
+    return this.repo.find({
+      where: {
+        collector_tier: MoreThanOrEqual(2),
+        tweet_sync_error: IsNull(),
+        x_tokens_encrypted: Not(IsNull()),
+      },
+    });
   }
 
   async updateSyncState(
@@ -162,10 +161,7 @@ export class XAuthRepository extends BaseRepository {
       x_tokens_encrypted?: string;
     },
   ): Promise<void> {
-    await this.db
-      .update(communityUsers)
-      .set({ ...state, updated_at: new Date() })
-      .where(eq(communityUsers.id, id));
+    await this.repo.update({ id }, { ...state, updated_at: new Date() } as Partial<CommunityUser>);
     await this.invalidate(`id:${id}`);
   }
 }

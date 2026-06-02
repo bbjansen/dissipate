@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Edge } from '@dissipate/infrastructure/database/entities/edge.entity';
+import { Account } from '@dissipate/infrastructure/database/entities/account.entity';
 import { NetworkController } from './network.controller';
 import { NetworkRepository } from './network.repository';
 
@@ -8,6 +11,7 @@ import { NetworkRepository } from './network.repository';
  * which is served by RadarController.
  */
 @Module({
+  imports: [TypeOrmModule.forFeature([Edge, Account])],
   controllers: [NetworkController],
   providers: [NetworkRepository],
   exports: [NetworkRepository],

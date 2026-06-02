@@ -1,11 +1,10 @@
-import { Injectable } from '@nestjs/common';
-import { sql, eq, and } from 'drizzle-orm';
+import { Injectable, Optional } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
+import { CacheService } from '@dissipate/common/cache/cache.service';
 import { PaginatedResponse, parseOffsetPagination } from '@dissipate/common/database/pagination.dto';
-import { entities } from '../../../../../../infrastructure/database/schema/entities.schema';
-import { entityMentions } from '../../../../../../infrastructure/database/schema/entities.schema';
-
-type Entity = typeof entities.$inferSelect;
+import { Entity as EntityRow } from '@dissipate/infrastructure/database/entities/entity.entity';
 
 export interface FindAllParams {
   page?: number;
@@ -53,10 +52,10 @@ export interface EntityGraph {
 }
 
 const SORT_COLUMNS = {
-  mention_count: entities.mention_count,
-  first_seen_at: entities.first_seen_at,
-  last_seen_at: entities.last_seen_at,
-  name: entities.name,
+  mention_count: 'mention_count',
+  first_seen_at: 'first_seen_at',
+  last_seen_at: 'last_seen_at',
+  name: 'name',
 } as const;
 
 const CACHE_TTL_MS = 30_000;
@@ -65,56 +64,48 @@ const CACHE_TTL_MS = 30_000;
 export class EntitiesRepository extends BaseRepository {
   protected readonly cachePrefix = 'entities';
 
-  async findAll(params: FindAllParams): Promise<PaginatedResponse<Entity>> {
-    const { page, limit, offset } = parseOffsetPagination(params);
-    const sortCol = SORT_COLUMNS[params.sort ?? 'mention_count'] ?? entities.mention_count;
-
-    const conditions: any[] = [];
-    if (params.type !== undefined) {
-      conditions.push(eq(entities.entity_type, params.type));
-    }
-
-    const where = conditions.length > 0
-      ? conditions.length === 1 ? conditions[0] : and(...conditions)
-      : undefined;
-
-    const baseQuery = where
-      ? this.db.select().from(entities).where(where)
-      : this.db.select().from(entities);
-
-    const data = await (baseQuery as any)
-      .orderBy(sql`${sortCol} ${sql.raw(params.order === 'asc' ? 'ASC' : 'DESC')} NULLS LAST`)
-      .limit(limit)
-      .offset(offset);
-
-    const [countRow] = where
-      ? await this.db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(entities)
-          .where(where)
-      : await this.db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(entities);
-
-    return new PaginatedResponse(data, countRow?.count ?? 0, page, limit);
+  constructor(
+    @InjectDataSource() private readonly ds: DataSource,
+    @Optional() cache?: CacheService,
+  ) {
+    super(cache);
   }
 
-  async findById(entityId: string): Promise<Entity | null> {
-    return this.cached<Entity | null>(`id:${entityId}`, CACHE_TTL_MS, async () => {
-      const [row] = await this.db
-        .select()
-        .from(entities)
-        .where(eq(entities.entity_id, entityId))
-        .limit(1);
-      return row ?? null;
+  async findAll(params: FindAllParams): Promise<PaginatedResponse<EntityRow>> {
+    const { page, limit, offset } = parseOffsetPagination(params);
+    const sortCol = SORT_COLUMNS[params.sort ?? 'mention_count'] ?? SORT_COLUMNS.mention_count;
+    const orderDir = params.order === 'asc' ? 'ASC' : 'DESC';
+
+    const repo = this.ds.getRepository(EntityRow);
+    const qb = repo.createQueryBuilder('e');
+    if (params.type !== undefined) {
+      qb.andWhere('e.entity_type = :type', { type: params.type });
+    }
+
+    const [data, total] = await Promise.all([
+      qb
+        .clone()
+        .orderBy(`e.${sortCol}`, orderDir, 'NULLS LAST')
+        .limit(limit)
+        .offset(offset)
+        .getMany(),
+      qb.clone().getCount(),
+    ]);
+
+    return new PaginatedResponse(data, total, page, limit);
+  }
+
+  async findById(entityId: string): Promise<EntityRow | null> {
+    return this.cached<EntityRow | null>(`id:${entityId}`, CACHE_TTL_MS, async () => {
+      return this.ds.getRepository(EntityRow).findOne({ where: { entity_id: entityId } });
     });
   }
 
   async findCoOccurrences(entityId: string, limit = 20): Promise<CoOccurrence[]> {
     const safeLimit = Math.min(limit, 100);
 
-    const rows = await this.db.execute<CoOccurrence>(sql`
-      SELECT
+    return this.ds.query(
+      `SELECT
         e.entity_id,
         e.entity_type,
         e.name,
@@ -125,73 +116,88 @@ export class EntitiesRepository extends BaseRepository {
       JOIN entity_mentions em2 ON em1.observation_id = em2.observation_id
         AND em1.entity_id != em2.entity_id
       JOIN entities e ON e.entity_id = em2.entity_id
-      WHERE em1.entity_id = ${entityId}
+      WHERE em1.entity_id = $1
       GROUP BY e.entity_id, e.entity_type, e.name, e.normalized, e.mention_count
       ORDER BY co_occurrence_count DESC
-      LIMIT ${safeLimit}
-    `);
-
-    return rows.rows;
+      LIMIT $2`,
+      [entityId, safeLimit],
+    );
   }
 
   async findMentioningAccounts(entityId: string, limit = 20): Promise<MentioningAccount[]> {
     const safeLimit = Math.min(limit, 100);
 
-    const rows = await this.db.execute<MentioningAccount>(sql`
-      SELECT
+    return this.ds.query(
+      `SELECT
         o.platform_author_id,
         o.platform::text AS platform,
         count(*)::int AS mention_count
       FROM entity_mentions em
       JOIN observations o ON o.observation_id = em.observation_id
-      WHERE em.entity_id = ${entityId}
+      WHERE em.entity_id = $1
       GROUP BY o.platform_author_id, o.platform
       ORDER BY mention_count DESC
-      LIMIT ${safeLimit}
-    `);
-
-    return rows.rows;
+      LIMIT $2`,
+      [entityId, safeLimit],
+    );
   }
 
-  async findObservations(entityId: string, limit = 500): Promise<any[]> {
+  async findObservations(entityId: string, limit = 500): Promise<unknown[]> {
     const safeLimit = Math.min(limit, 1000);
 
-    return this.cached<any[]>(`obs:${entityId}`, CACHE_TTL_MS, async () => {
-      const rows = await this.db.execute(sql`
-        SELECT
+    return this.cached<unknown[]>(`obs:${entityId}`, CACHE_TTL_MS, async () => {
+      return this.ds.query(
+        `SELECT
           o.observation_id,
           o.observed_at,
           o.cc_sentiment AS sentiment
         FROM entity_mentions em
         JOIN observations o ON o.observation_id = em.observation_id
-        WHERE em.entity_id = ${entityId}
+        WHERE em.entity_id = $1
           AND o.observed_at IS NOT NULL
         ORDER BY o.observed_at DESC
-        LIMIT ${safeLimit}
-      `);
-      return rows.rows;
+        LIMIT $2`,
+        [entityId, safeLimit],
+      );
     });
   }
 
   async getGraph(minMentions = 2, limit = 200, entityType?: string): Promise<EntityGraph> {
     const safeLimit = Math.min(limit, 500);
 
-    const typeFilter = entityType ? sql` AND entity_type = ${entityType}` : sql``;
+    const nodeParams: unknown[] = [minMentions];
+    let typeFilter = '';
+    if (entityType) {
+      nodeParams.push(entityType);
+      typeFilter = `AND entity_type = $${nodeParams.length}`;
+    }
+    nodeParams.push(safeLimit);
+    const nodeLimitIdx = nodeParams.length;
 
-    const nodeRows = await this.db.execute<GraphNode>(sql`
-      SELECT
+    const nodes: GraphNode[] = await this.ds.query(
+      `SELECT
         entity_id,
         entity_type,
         name,
         mention_count
       FROM entities
-      WHERE mention_count >= ${minMentions} ${typeFilter}
+      WHERE mention_count >= $1 ${typeFilter}
       ORDER BY mention_count DESC
-      LIMIT ${safeLimit}
-    `);
+      LIMIT $${nodeLimitIdx}`,
+      nodeParams,
+    );
 
-    const edgeRows = await this.db.execute<GraphEdge>(sql`
-      SELECT
+    const edgeParams: unknown[] = [minMentions];
+    let edgeTypeFilter = '';
+    if (entityType) {
+      edgeParams.push(entityType);
+      edgeTypeFilter = `AND entity_type = $${edgeParams.length}`;
+    }
+    edgeParams.push(safeLimit);
+    const edgeLimitIdx = edgeParams.length;
+
+    const edges: GraphEdge[] = await this.ds.query(
+      `SELECT
         em1.entity_id AS source,
         em2.entity_id AS target,
         count(*)::int AS weight
@@ -199,19 +205,17 @@ export class EntitiesRepository extends BaseRepository {
       JOIN entity_mentions em2 ON em1.observation_id = em2.observation_id
         AND em1.entity_id < em2.entity_id
       WHERE em1.entity_id IN (
-        SELECT entity_id FROM entities WHERE mention_count >= ${minMentions} ${typeFilter}
+        SELECT entity_id FROM entities WHERE mention_count >= $1 ${edgeTypeFilter}
       )
       AND em2.entity_id IN (
-        SELECT entity_id FROM entities WHERE mention_count >= ${minMentions} ${typeFilter}
+        SELECT entity_id FROM entities WHERE mention_count >= $1 ${edgeTypeFilter}
       )
       GROUP BY em1.entity_id, em2.entity_id
       ORDER BY weight DESC
-      LIMIT ${safeLimit}
-    `);
+      LIMIT $${edgeLimitIdx}`,
+      edgeParams,
+    );
 
-    return {
-      nodes: nodeRows.rows,
-      edges: edgeRows.rows,
-    };
+    return { nodes, edges };
   }
 }

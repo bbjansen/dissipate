@@ -1,26 +1,30 @@
-import { Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { Injectable, Optional } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
-import { events } from '../../../../../../../infrastructure/database/schema/events.schema';
+import { CacheService } from '@dissipate/common/cache/cache.service';
+import { Event } from '@dissipate/infrastructure/database/entities/event.entity';
 
-export type NewEvent = typeof events.$inferInsert;
-export type Event = typeof events.$inferSelect;
+export type NewEvent = Partial<Event>;
+export type { Event };
 
 @Injectable()
 export class EventRepository extends BaseRepository {
   protected readonly cachePrefix = 'event';
 
+  constructor(
+    @InjectRepository(Event) private readonly repo: Repository<Event>,
+    @Optional() cache?: CacheService,
+  ) {
+    super(cache);
+  }
+
   async insert(data: NewEvent): Promise<Event> {
-    const [row] = await this.db.insert(events).values(data).returning();
-    return row!;
+    const entity = this.repo.create(data);
+    return this.repo.save(entity);
   }
 
   async findByPayloadHash(payloadHash: string): Promise<Event | null> {
-    const [row] = await this.db
-      .select()
-      .from(events)
-      .where(eq(events.payload_hash, payloadHash))
-      .limit(1);
-    return row ?? null;
+    return this.repo.findOne({ where: { payload_hash: payloadHash } });
   }
 }
