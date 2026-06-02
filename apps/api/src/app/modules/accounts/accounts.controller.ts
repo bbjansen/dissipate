@@ -3,10 +3,17 @@ import {
   ParseIntPipe, DefaultValuePipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { Public } from '@dissipate/common/decorators/public.decorator';
+import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
 import { AccountsRepository } from './accounts.repository';
 
-@Public()
+/**
+ * Account data exposes pseudonymized identifiers, scoring metadata, and
+ * relationships — anonymous enumeration would let scrapers reconstruct the
+ * audit corpus. Restrict to authenticated users (community, analyst,
+ * guardian, staff). JwtAuthGuard + RolesGuard run as APP_GUARD globally,
+ * so @CommunityAuth() is sufficient.
+ */
+@CommunityAuth()
 @ApiTags('Accounts')
 @Controller({ path: 'accounts', version: '1' })
 export class AccountsController {
