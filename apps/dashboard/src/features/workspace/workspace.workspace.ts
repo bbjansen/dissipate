@@ -66,7 +66,21 @@ function recategorize(panels: PanelDefinition[], category: string): PanelDefinit
   return panels.map(p => ({ ...p, category }))
 }
 
-export const WORKSPACE_PANELS: PanelDefinition[] = [
+// Drop entries whose `id` has already been seen. Preserves the first
+// occurrence so the spread order below determines which feature's title/
+// description/icon wins for cross-feature duplicates.
+function dedupeById<T extends { id: string }>(arr: T[]): T[] {
+  const seen = new Set<string>()
+  const out: T[] = []
+  for (const p of arr) {
+    if (seen.has(p.id)) continue
+    seen.add(p.id)
+    out.push(p)
+  }
+  return out
+}
+
+export const WORKSPACE_PANELS: PanelDefinition[] = dedupeById([
   ...recategorize(HOME_PANELS, 'Overview'),
   ...recategorize(ACTIVITY_PANELS, 'Intelligence'),
   ...recategorize(CAMPAIGNS_PANELS, 'Campaigns'),
@@ -81,7 +95,7 @@ export const WORKSPACE_PANELS: PanelDefinition[] = [
   ...recategorize(CAMPAIGN_DETAIL_PANELS, 'Campaign Detail'),
   ...recategorize(ENTITY_DETAIL_PANELS, 'Entity Detail'),
   ...NATIVE_PANELS,
-]
+])
 
 // ---------------------------------------------------------------------------
 // Layout presets
@@ -92,31 +106,36 @@ export const WORKSPACE_PRESETS: LayoutPresetDefinition[] = [
     key: 'default',
     name: 'Default',
     description: 'Saved views and bookmarks side by side',
-    icon: 'M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6z',
+    icon: 'layout-grid',
+    group: 'narrative',
   },
   {
     key: 'reference',
     name: 'Reference',
     description: 'Shortcuts and profiles for setup',
-    icon: 'M6.75 7.5l3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0021 18V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v12a2.25 2.25 0 002.25 2.25z',
+    icon: 'book-open',
+    group: 'narrative',
   },
   {
     key: 'analysis',
     name: 'Analysis',
     description: 'KPI cards, throughput, top suspicious accounts, and activity feed',
-    icon: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z',
+    icon: 'chart-pie',
+    group: 'narrative',
   },
   {
     key: 'monitoring',
     name: 'Monitoring',
     description: 'Threat map, pipeline kanban, alert feed, and recent alerts',
-    icon: 'M12 9v3.75m0-10.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.75c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.75h-.152c-3.196 0-6.1-1.248-8.25-3.285z',
+    icon: 'activity',
+    group: 'narrative',
   },
   {
     key: 'investigation',
     name: 'Investigation',
     description: 'Entity graph, network graph, campaign list, and activity feed',
-    icon: 'M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z',
+    icon: 'search',
+    group: 'narrative',
   },
 ]
 
