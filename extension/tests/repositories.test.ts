@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { LocalSQLiteStore } from '../src/workers/storage/local-sqlite.store';
+import { openInMemorySqlite } from '../src/storage/sqlite/driver';
+import { runMigrations } from '../src/storage/sqlite/migration-runner';
 import { LocalObservationRepo } from '../src/repositories/local-observation.repo';
 import { LocalAccountRepo } from '../src/repositories/local-account.repo';
 import type { StoredAccount, StoredObservation } from '../src/shared/types/observation.types';
@@ -56,17 +57,13 @@ const FAKE_OBS: StoredObservation = {
   session_id: 'test-session-001',
 };
 
-// SKIPPED: pre-existing failure — wa-sqlite WASM cannot be fetched in the vitest
-// environment. Will be re-enabled (and rewritten against the new SqliteDriver
-// interface) in Phase 5 of the extension refactor.
-describe.skip('LocalAccountRepo', () => {
-  let store: LocalSQLiteStore;
+describe('LocalAccountRepo', () => {
   let repo: LocalAccountRepo;
 
   beforeAll(async () => {
-    store = new LocalSQLiteStore();
-    await store.initialize();
-    repo = new LocalAccountRepo(store);
+    const db = await openInMemorySqlite();
+    await runMigrations(db);
+    repo = new LocalAccountRepo(db);
   });
 
   it('upserts a new account', async () => {
@@ -86,17 +83,15 @@ describe.skip('LocalAccountRepo', () => {
   });
 });
 
-// SKIPPED: pre-existing failure — same wa-sqlite WASM fetch issue.
-describe.skip('LocalObservationRepo', () => {
-  let store: LocalSQLiteStore;
+describe('LocalObservationRepo', () => {
   let obsRepo: LocalObservationRepo;
   let accRepo: LocalAccountRepo;
 
   beforeAll(async () => {
-    store = new LocalSQLiteStore();
-    await store.initialize();
-    accRepo = new LocalAccountRepo(store);
-    obsRepo = new LocalObservationRepo(store);
+    const db = await openInMemorySqlite();
+    await runMigrations(db);
+    accRepo = new LocalAccountRepo(db);
+    obsRepo = new LocalObservationRepo(db);
     await accRepo.upsert(FAKE_ACCOUNT);
   });
 

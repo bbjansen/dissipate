@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { LocalSQLiteStore } from '../src/workers/storage/local-sqlite.store';
+import { openInMemorySqlite } from '../src/storage/sqlite/driver';
+import { runMigrations } from '../src/storage/sqlite/migration-runner';
 import { LocalObservationRepo } from '../src/repositories/local-observation.repo';
 import { LocalAccountRepo } from '../src/repositories/local-account.repo';
 import { detectTemporalCoAction } from '../src/analysis/tier1-analysis';
@@ -48,15 +49,14 @@ const P3 = 'post3'.padEnd(64, '0');
 // environment. Will be re-enabled once tests/setup.ts is fixed or tier1 analysis
 // is migrated onto the new SqliteDriver.
 describe.skip('detectTemporalCoAction', () => {
-  let store: LocalSQLiteStore;
   let obsRepo: LocalObservationRepo;
   let accRepo: LocalAccountRepo;
 
   beforeAll(async () => {
-    store = new LocalSQLiteStore();
-    await store.initialize();
-    obsRepo = new LocalObservationRepo(store);
-    accRepo = new LocalAccountRepo(store);
+    const db = await openInMemorySqlite();
+    await runMigrations(db);
+    obsRepo = new LocalObservationRepo(db);
+    accRepo = new LocalAccountRepo(db);
 
     // Three authors posting identical text within 30s window
     for (const [a, p, t] of [[A1, P1, minus10], [A2, P2, minus20], [A3, P3, minus10]] as const) {

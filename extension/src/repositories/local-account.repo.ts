@@ -1,8 +1,8 @@
-import type { LocalSQLiteStore } from '../workers/storage/local-sqlite.store';
+import type { SqliteDriver } from '../storage/sqlite/driver';
 import type { StoredAccount } from '../shared/types/observation.types';
 
 export class LocalAccountRepo {
-  constructor(private readonly store: LocalSQLiteStore) {}
+  constructor(private readonly store: SqliteDriver) {}
 
   async upsert(account: StoredAccount): Promise<void> {
     await this.store.run(

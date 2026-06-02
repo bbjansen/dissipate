@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
-import { LocalSQLiteStore } from './storage/local-sqlite.store';
+import { openSqlite } from '../storage/sqlite/driver';
+import { runMigrations } from '../storage/sqlite/migration-runner';
 import { LocalObservationRepo } from '../repositories/local-observation.repo';
 import { LocalAccountRepo } from '../repositories/local-account.repo';
 import type { StoredObservation } from '../shared/types/observation.types';
@@ -12,9 +13,10 @@ let initPromise: Promise<void> | null = null;
 async function init(): Promise<void> {
   if (initPromise) return initPromise;
   initPromise = (async () => {
-    const store = await LocalSQLiteStore.open();
-    obsRepo = new LocalObservationRepo(store);
-    accountRepo = new LocalAccountRepo(store);
+    const db = await openSqlite();
+    await runMigrations(db);
+    obsRepo = new LocalObservationRepo(db);
+    accountRepo = new LocalAccountRepo(db);
     ready = true;
     self.postMessage({ type: 'READY' });
   })();

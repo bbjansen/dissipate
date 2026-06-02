@@ -1,52 +1,47 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { LocalSQLiteStore } from '../src/workers/storage/local-sqlite.store';
-import { LocalObservationRepo } from '../src/repositories/local-observation.repo';
-import { LocalAccountRepo } from '../src/repositories/local-account.repo';
-import type { StoredObservation, StoredAccount } from '../src/shared/types/observation.types';
+import { openInMemorySqlite } from '../../src/storage/sqlite/driver';
+import { runMigrations } from '../../src/storage/sqlite/migration-runner';
+import { LocalObservationRepo } from '../../src/repositories/local-observation.repo';
+import { LocalAccountRepo } from '../../src/repositories/local-account.repo';
+import type { StoredObservation, StoredAccount } from '../../src/shared/types/observation.types';
 
-// SKIPPED: pre-existing failure — wa-sqlite WASM cannot be fetched in the vitest
-// environment (tests/setup.ts fake-fetch does not serve the .wasm URL). Tracked
-// for follow-up in docs/superpowers/plans/2026-06-02-extension-refactor.md.
-describe.skip('LocalSQLiteStore', () => {
-  let store: LocalSQLiteStore;
+describe('SqliteDriver (in-memory)', () => {
+  let db: Awaited<ReturnType<typeof openInMemorySqlite>>;
 
   beforeAll(async () => {
-    store = new LocalSQLiteStore();
-    await store.initialize();
+    db = await openInMemorySqlite();
+    await runMigrations(db);
   });
 
   it('initializes without throwing', () => {
-    expect(store.isReady()).toBe(true);
+    expect(db).toBeDefined();
   });
 
-  it('applies schema: observations table exists', async () => {
-    const rows = await store.query<{ name: string }>(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name='observations'"
+  it('applies migrations: observations table exists', async () => {
+    const rows = await db.query<{ name: string }>(
+      "SELECT name FROM sqlite_schema WHERE type='table' AND name='observations'"
     );
     expect(rows).toHaveLength(1);
     expect(rows[0]?.name).toBe('observations');
   });
 
-  it('applies schema: accounts table exists', async () => {
-    const rows = await store.query<{ name: string }>(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name='accounts'"
+  it('applies migrations: accounts table exists', async () => {
+    const rows = await db.query<{ name: string }>(
+      "SELECT name FROM sqlite_schema WHERE type='table' AND name='accounts'"
     );
     expect(rows).toHaveLength(1);
     expect(rows[0]?.name).toBe('accounts');
   });
 });
 
-// SKIPPED: pre-existing failure — same wa-sqlite WASM fetch issue, plus
-// pipeline.worker.ts is scheduled for deletion in the extension refactor (Phase 8).
+// SKIPPED: pipeline.worker.ts is dead code scheduled for deletion in Phase 8.
 describe.skip('pipeline.worker.ts message handler', () => {
   it('responds BATCH_STORED with count=0 for empty observations array', async () => {
-    // The Worker API is unavailable in JSDOM; test the handler logic directly
-    // by exercising the same repo chain the worker uses.
-    const store = await LocalSQLiteStore.open();
-    const obsRepo = new LocalObservationRepo(store);
-    const accRepo = new LocalAccountRepo(store);
+    const db = await openInMemorySqlite();
+    await runMigrations(db);
+    const obsRepo = new LocalObservationRepo(db);
+    const accRepo = new LocalAccountRepo(db);
 
-    // Seed a required account for FK constraint
     const account: StoredAccount = {
       author_id_hash: 'w'.repeat(64),
       platform: 'x_twitter',
@@ -63,16 +58,16 @@ describe.skip('pipeline.worker.ts message handler', () => {
     for (const obs of observations) {
       await obsRepo.upsert(obs);
     }
-    // Simulate BATCH_STORED response
     const result = { type: 'BATCH_STORED', count: observations.length };
     expect(result.type).toBe('BATCH_STORED');
     expect(result.count).toBe(0);
   });
 
   it('stores observations via OBSERVATION_BATCH handler logic', async () => {
-    const store = await LocalSQLiteStore.open();
-    const obsRepo = new LocalObservationRepo(store);
-    const accRepo = new LocalAccountRepo(store);
+    const db = await openInMemorySqlite();
+    await runMigrations(db);
+    const obsRepo = new LocalObservationRepo(db);
+    const accRepo = new LocalAccountRepo(db);
 
     const authorHash = 'x'.repeat(64);
     const account: StoredAccount = {
@@ -116,7 +111,6 @@ describe.skip('pipeline.worker.ts message handler', () => {
     expect(result.type).toBe('BATCH_STORED');
     expect(result.count).toBe(1);
 
-    // Verify it was actually stored
     const found = await obsRepo.findByPostHash('x_twitter', 'y'.repeat(64));
     expect(found).toHaveLength(1);
   });

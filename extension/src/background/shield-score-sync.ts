@@ -1,7 +1,7 @@
 /// <reference types="chrome"/>
 
 import { ConfigManager } from './config.manager';
-import type { LocalSQLiteStore } from '../workers/storage/local-sqlite.store';
+import type { SqliteDriver as LocalSQLiteStore } from '../storage/sqlite/driver';
 
 const LOG_PREFIX = '[Shield Score Sync]';
 const SYNC_ALARM_NAME = 'dissipate_shield_score_sync';

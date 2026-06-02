@@ -1,4 +1,4 @@
-import type { LocalSQLiteStore } from '../workers/storage/local-sqlite.store';
+import type { SqliteDriver as LocalSQLiteStore } from '../storage/sqlite/driver';
 
 const LOG_PREFIX = '[Shield Audit]';
 
