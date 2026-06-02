@@ -4,22 +4,33 @@ import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { v4 as uuidv4 } from 'uuid';
 import { EnterpriseApiKeyGuard } from '@dissipate/common/guards/enterprise-api-key.guard';
 import { Public } from '@dissipate/common/decorators/public.decorator';
+import { Roles } from '@dissipate/common/decorators/roles.decorator';
 
-@Public()
+/**
+ * TAXII 2.1 mandates unauthenticated discovery endpoints (`/taxii2`,
+ * `/taxii2/roots`, `/taxii2/roots/{root}`) so clients can negotiate
+ * authentication before requesting data. We honour the spec by marking
+ * those three GETs @Public; the collection and object endpoints require
+ * a valid enterprise API key via EnterpriseApiKeyGuard. Controller-level
+ * @Public() was removed to avoid exposing future endpoints by default.
+ */
 @ApiTags('TAXII')
 @Controller('taxii2')
 export class TaxiiController {
+  @Public()
   @Get()
   @ApiOperation({ summary: 'TAXII 2.1 discovery endpoint' })
   getDiscovery() {
     return { title: 'Dissipate TAXII Server', api_roots: ['/taxii2/roots/dissipate'] };
   }
 
+  @Public()
   @Get('roots')
   getRoots() {
     return [{ title: 'Dissipate', api_root: '/taxii2/roots/dissipate', versions: ['application/taxii+json;version=2.1'] }];
   }
 
+  @Public()
   @Get('roots/dissipate')
   getApiRoot() {
     return { title: 'Dissipate Intelligence', api_version: '2.1', max_content_length: 10485760 };
@@ -27,6 +38,7 @@ export class TaxiiController {
 
   @Get('roots/dissipate/collections')
   @UseGuards(EnterpriseApiKeyGuard)
+  @Roles('enterprise')
   getCollections() {
     return { collections: [
       { id: 'confirmed-campaigns', title: 'Confirmed CIB Campaigns', can_read: true, can_write: false },
@@ -37,12 +49,14 @@ export class TaxiiController {
 
   @Get('roots/dissipate/collections/:collectionId')
   @UseGuards(EnterpriseApiKeyGuard)
+  @Roles('enterprise')
   getCollectionInfo(@Param('collectionId') id: string) {
     return { id, can_read: true, can_write: false };
   }
 
   @Get('roots/dissipate/collections/:collectionId/objects')
   @UseGuards(EnterpriseApiKeyGuard)
+  @Roles('enterprise')
   async getObjects(
     @Param('collectionId') collectionId: string,
     @Query('added_after') addedAfter: string,
