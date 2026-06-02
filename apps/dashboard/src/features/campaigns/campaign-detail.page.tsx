@@ -18,6 +18,7 @@ import {
 import {
   CAMPAIGN_DETAIL_PANELS,
   CAMPAIGN_DETAIL_PRESETS,
+  CAMPAIGN_DETAIL_DEFAULT_PRESET,
   buildCampaignDetailPreset,
   guestPanels,
 } from '@/features/campaigns/campaign-detail.workspace'
@@ -88,7 +89,7 @@ export function CampaignDetailPageInner({ campaignId }: { campaignId: string }) 
       panels: CAMPAIGN_DETAIL_PANELS,
       presets: CAMPAIGN_DETAIL_PRESETS,
       buildPreset: buildCampaignDetailPreset,
-      defaultPreset: 'investigation',
+      defaultPreset: CAMPAIGN_DETAIL_DEFAULT_PRESET,
     }),
     [campaignId, displayName, campaign?.status],
   )
