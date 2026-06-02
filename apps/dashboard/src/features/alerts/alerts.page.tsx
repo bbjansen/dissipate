@@ -6,6 +6,7 @@ import { alertPanelComponents } from './panels'
 import {
   ALERTS_PANELS,
   ALERTS_PRESETS,
+  ALERTS_DEFAULT_PRESET,
   buildAlertsPreset,
 } from './alerts.workspace'
 import { useAlertFilters } from './AlertFilterContext'
@@ -19,7 +20,7 @@ const config: WorkspaceConfig = {
   panels: ALERTS_PANELS,
   presets: ALERTS_PRESETS,
   buildPreset: buildAlertsPreset,
-  defaultPreset: 'monitor',
+  defaultPreset: ALERTS_DEFAULT_PRESET,
 }
 
 function AlertLiveIndicator() {
