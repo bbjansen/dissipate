@@ -55,7 +55,11 @@ export const observations = pgTable('observations', {
   deletion_reason:    text('deletion_reason'),
   platform_data:      text('platform_data'),
 }, (table) => ({
-  platformPostUniq:   uniqueIndex('idx_obs_platform_post').on(table.platform, table.platform_post_id),
+  // observations is a TimescaleDB hypertable partitioned by observed_at.
+  // The unique index must include the partition key, so all three columns
+  // (platform, platform_post_id, observed_at) are required. This matches the
+  // canonical migration `uq_observations_platform_post` from 0000.
+  platformPostUniq:   uniqueIndex('uq_observations_platform_post').on(table.platform, table.platform_post_id, table.observed_at),
   platformAuthorIdx:  index('idx_obs_platform_author').on(table.platform, table.platform_author_id, table.observed_at),
   typeTimeIdx:        index('idx_obs_type_time').on(table.obs_type, table.observed_at),
   authorTimeIdx:      index('idx_obs_author_time').on(table.platform_author_id, table.observed_at),
