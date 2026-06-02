@@ -5,6 +5,7 @@ import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/Doc
 import {
   ACCOUNT_DETAIL_PANELS,
   ACCOUNT_DETAIL_PRESETS,
+  ACCOUNT_DETAIL_DEFAULT_PRESET,
   buildAccountDetailPreset,
   guestPanels,
 } from '@/features/accounts/account-detail.workspace'
@@ -26,7 +27,7 @@ export function AccountDetailPageInner({ accountId }: { accountId: string }) {
       panels: ACCOUNT_DETAIL_PANELS,
       presets: ACCOUNT_DETAIL_PRESETS,
       buildPreset: buildAccountDetailPreset,
-      defaultPreset: 'full-profile',
+      defaultPreset: ACCOUNT_DETAIL_DEFAULT_PRESET,
       backHref: '/accounts',
     }),
     [accountId],
