@@ -5,6 +5,7 @@ import { importHmacKey, hmacHex } from '../shared/crypto/hmac';
 import { getStore } from './store';
 import { handleObservationBatch } from './observation-handler';
 import { handleRpc } from './rpc-handler';
+import { authoriseMessage } from './message-policy';
 import {
   checkAccount,
   checkAccountsBulk,
@@ -84,7 +85,27 @@ export async function refreshBadge(): Promise<void> {
 export async function routeMessage(
   message: MessageEnvelope,
   ensureHmacKey: () => Promise<void>,
+  sender?: chrome.runtime.MessageSender,
 ): Promise<RoutingResult> {
+  // Reject malformed envelopes before anything else — keeps every other
+  // case below able to assume `message.type` is a string.
+  if (!message || typeof message !== 'object' || typeof (message as { type?: unknown }).type !== 'string') {
+    return { handled: false, error: 'Malformed message envelope' };
+  }
+
+  // CRITICAL-5 / HIGH-6/7/8 — gate every message by sender identity before
+  // any handler runs. Privileged types (SET_API_BASE_URL, SET_JWT_TOKEN,
+  // CLEAR_JWT_TOKEN, ROTATE_HMAC_KEY, SET_TIER) are only accepted from
+  // internal extension contexts. Data types (OBSERVATION_BATCH, ...) are
+  // also accepted from our own content scripts. Anything else — including
+  // messages from another extension or from an unknown caller — is
+  // rejected here, before the handler can mutate state or use the JWT.
+  const authorisation = authoriseMessage(message.type, sender);
+  if (!authorisation.allowed) {
+    console.warn('[Dissipate SW] message rejected:', authorisation.reason);
+    return { handled: false, error: authorisation.reason ?? 'unauthorised' };
+  }
+
   switch (message.type) {
     case 'OBSERVATION_BATCH': {
       const parsed = ObservationBatchMessage.safeParse(message);
@@ -321,8 +342,13 @@ export async function routeMessage(
 
     case 'SET_API_BASE_URL': {
       const configManager = new ConfigManager();
-      await configManager.setApiBaseUrl(message.payload as string);
-      return { handled: true };
+      try {
+        const normalised = await configManager.setApiBaseUrl(message.payload);
+        return { handled: true, data: { api_base_url: normalised } };
+      } catch (err) {
+        // Allowlist rejection (HIGH-6) — never persist, never silently accept.
+        return { handled: false, error: (err as Error).message };
+      }
     }
 
     case 'SET_TIER': {
@@ -394,8 +420,13 @@ export async function routeMessage(
 
     case 'SET_JWT_TOKEN': {
       const configManager = new ConfigManager();
-      await configManager.setJwtToken(message.payload as string);
-      return { handled: true };
+      try {
+        await configManager.setJwtToken(message.payload);
+        return { handled: true };
+      } catch (err) {
+        // RS256-only validation rejected the token (HIGH-7/HIGH-8).
+        return { handled: false, error: (err as Error).message };
+      }
     }
 
     case 'CLEAR_JWT_TOKEN': {
