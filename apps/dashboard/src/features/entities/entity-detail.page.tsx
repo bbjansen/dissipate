@@ -10,6 +10,7 @@ import {
 import {
   ENTITY_DETAIL_PANELS,
   ENTITY_DETAIL_PRESETS,
+  ENTITY_DETAIL_DEFAULT_PRESET,
   buildEntityDetailPreset,
   guestPanels,
 } from '@/features/entities/entity-detail.workspace'
@@ -105,7 +106,7 @@ export function EntityDetailPageInner({ entityId }: { entityId: string }) {
       panels: ENTITY_DETAIL_PANELS,
       presets: ENTITY_DETAIL_PRESETS,
       buildPreset: buildEntityDetailPreset,
-      defaultPreset: 'overview',
+      defaultPreset: ENTITY_DETAIL_DEFAULT_PRESET,
       backHref: '/entities',
     }),
     [entityId, entity],
