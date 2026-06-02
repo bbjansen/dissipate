@@ -2,7 +2,12 @@
 
 import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
 import { radarPanelComponents } from './panels';
-import { RADAR_PANELS, RADAR_PRESETS, buildRadarPreset } from './radar.workspace';
+import {
+  RADAR_PANELS,
+  RADAR_PRESETS,
+  RADAR_DEFAULT_PRESET,
+  buildRadarPreset,
+} from './radar.workspace';
 
 const config: WorkspaceConfig = {
   pageId: 'radar',
@@ -12,7 +17,7 @@ const config: WorkspaceConfig = {
   panels: RADAR_PANELS,
   presets: RADAR_PRESETS,
   buildPreset: buildRadarPreset,
-  defaultPreset: 'overview',
+  defaultPreset: RADAR_DEFAULT_PRESET,
 };
 
 export function RadarPageInner() {
