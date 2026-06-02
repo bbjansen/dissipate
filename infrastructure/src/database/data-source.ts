@@ -9,6 +9,29 @@ import { ENTITIES } from './database.config';
 // credentials as the running NestJS app.
 loadEnv();
 
+// Allow either DATABASE_URL (used by docker-compose / apps) or discrete
+// DB_* vars (used by some CLI tooling). DATABASE_URL wins when set.
+function parseDatabaseUrl(): {
+  host: string;
+  port: number;
+  username: string;
+  password: string;
+  database: string;
+} | null {
+  const url = process.env['DATABASE_URL'];
+  if (!url) return null;
+  const parsed = new URL(url);
+  return {
+    host: parsed.hostname,
+    port: parsed.port ? parseInt(parsed.port, 10) : 5432,
+    username: decodeURIComponent(parsed.username),
+    password: decodeURIComponent(parsed.password),
+    database: parsed.pathname.replace(/^\//, ''),
+  };
+}
+
+const fromUrl = parseDatabaseUrl();
+
 /**
  * Standalone TypeORM data source for CLI tooling (migration generate/run,
  * schema:log, query, etc). Mirrors `database.config.ts` exactly to guarantee
@@ -19,11 +42,11 @@ loadEnv();
  */
 export const AppDataSource = new DataSource({
   type: 'postgres',
-  host: process.env['DB_HOST'] ?? 'localhost',
-  port: parseInt(process.env['DB_PORT'] ?? '5432', 10),
-  username: process.env['DB_USER'] ?? process.env['DB_USERNAME'] ?? 'dissipate',
-  password: process.env['DB_PASSWORD'] ?? '',
-  database: process.env['DB_NAME'] ?? 'dissipate',
+  host: fromUrl?.host ?? process.env['DB_HOST'] ?? 'localhost',
+  port: fromUrl?.port ?? parseInt(process.env['DB_PORT'] ?? '5432', 10),
+  username: fromUrl?.username ?? process.env['DB_USER'] ?? process.env['DB_USERNAME'] ?? 'dissipate',
+  password: fromUrl?.password ?? process.env['DB_PASSWORD'] ?? '',
+  database: fromUrl?.database ?? process.env['DB_NAME'] ?? 'dissipate',
   synchronize: false,
   logging:
     process.env['NODE_ENV'] === 'development' ? ['query', 'error'] : ['error'],

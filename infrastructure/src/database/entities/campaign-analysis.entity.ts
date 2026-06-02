@@ -35,7 +35,7 @@ export class CampaignAnalysis {
     name: 'tactics_techniques',
     type: 'text',
     array: true,
-    default: () => "'{}'",
+    default: '{}',
   })
   tactics_techniques: string[];
 
@@ -46,7 +46,7 @@ export class CampaignAnalysis {
     name: 'recommended_actions',
     type: 'text',
     array: true,
-    default: () => "'{}'",
+    default: '{}',
   })
   recommended_actions: string[];
 

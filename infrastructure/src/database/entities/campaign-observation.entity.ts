@@ -21,7 +21,7 @@ export class CampaignObservation {
     name: 'layer1_flags',
     type: 'text',
     array: true,
-    default: () => "'{}'",
+    default: '{}',
   })
   layer1_flags: string[];
 }

@@ -41,7 +41,7 @@ export class DeletionAudit {
     name: 'affected_campaigns',
     type: 'text',
     array: true,
-    default: () => "'{}'",
+    default: '{}',
   })
   affected_campaigns: string[];
 

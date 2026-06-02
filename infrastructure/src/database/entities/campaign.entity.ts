@@ -76,7 +76,7 @@ export class Campaign {
     enum: PLATFORM_TYPE_VALUES,
     enumName: 'platform_type',
     array: true,
-    default: () => "'{}'",
+    default: '{}',
   })
   platforms: PlatformType[];
 
@@ -101,7 +101,7 @@ export class Campaign {
     enum: EDGE_TYPE_VALUES,
     enumName: 'edge_type',
     array: true,
-    default: () => "'{}'",
+    default: '{}',
   })
   coordination_types: EdgeType[];
 

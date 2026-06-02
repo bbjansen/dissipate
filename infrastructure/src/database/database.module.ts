@@ -16,7 +16,6 @@ import databaseConfig, { ENTITIES } from './database.config';
 @Global()
 @Module({
   imports: [
-    ConfigModule.forFeature(databaseConfig),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule.forFeature(databaseConfig)],
       inject: [ConfigService],
