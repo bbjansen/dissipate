@@ -4,7 +4,8 @@ services:
     image: rabbitmq:4.0-management
     ports:
       - "5672:5672"
-      - "15672:15672"
+      # Management UI bound to loopback only (audit 2026-05-21 HIGH-17).
+      - "127.0.0.1:15672:15672"
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
@@ -30,10 +31,17 @@ services:
 
   redis:
     image: redis:7.4-alpine
+    # Audit 2026-05-21 HIGH-16: Redis must require authentication.
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:?missing}
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?missing}
     ports:
       - "6379:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping"]
       interval: 10s
       timeout: 5s
       retries: 5
