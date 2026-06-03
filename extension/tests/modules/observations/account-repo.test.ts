@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { LocalSQLiteStore } from '../../../src/workers/storage/local-sqlite.store';
+import { openInMemorySqlite, type SqliteDriver } from '../../../src/storage/sqlite/driver';
+import { runMigrations } from '../../../src/storage/sqlite/migration-runner';
 import { AccountRepo } from '../../../src/modules/observations/account.repo';
 import type { StoredAccount } from '../../../src/modules/observations/types';
 
@@ -17,12 +18,12 @@ const FAKE_ACCOUNT: StoredAccount = {
 };
 
 describe('AccountRepo', () => {
-  let store: LocalSQLiteStore;
+  let store: SqliteDriver;
   let repo: AccountRepo;
 
   beforeAll(async () => {
-    store = new LocalSQLiteStore();
-    await store.initialize();
+    store = await openInMemorySqlite();
+    await runMigrations(store);
     repo = new AccountRepo(store);
   });
 

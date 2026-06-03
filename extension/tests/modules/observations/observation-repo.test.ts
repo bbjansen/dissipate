@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { LocalSQLiteStore } from '../../../src/workers/storage/local-sqlite.store';
+import { openInMemorySqlite, type SqliteDriver } from '../../../src/storage/sqlite/driver';
+import { runMigrations } from '../../../src/storage/sqlite/migration-runner';
 import { ObservationRepo } from '../../../src/modules/observations/observation.repo';
 import { AccountRepo } from '../../../src/modules/observations/account.repo';
 import type { StoredAccount, StoredObservation } from '../../../src/modules/observations/types';
@@ -57,13 +58,13 @@ const FAKE_OBS: StoredObservation = {
 };
 
 describe('ObservationRepo', () => {
-  let store: LocalSQLiteStore;
+  let store: SqliteDriver;
   let obsRepo: ObservationRepo;
   let accRepo: AccountRepo;
 
   beforeAll(async () => {
-    store = new LocalSQLiteStore();
-    await store.initialize();
+    store = await openInMemorySqlite();
+    await runMigrations(store);
     accRepo = new AccountRepo(store);
     obsRepo = new ObservationRepo(store);
     // Satisfy FK constraint
