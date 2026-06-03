@@ -5,35 +5,12 @@
  * Registers handlers for:
  *   - `COLLECT_OBSERVATION`  — pseudonymise + store a single raw observation
  *   - `GET_OBSERVATION_STATS` — return aggregate counts from the local DB
- *
- * Uses `defineHandlers` from the messaging handler-registry once Phase 4 has
- * created `extension/src/messaging/handler-registry.ts`.  Until then an
- * identical inline implementation is provided so this module compiles and
- * tests pass in isolation.
- *
- * TODO (Phase 4): Replace the local defineHandlers with:
- *   import { defineHandlers } from '../../messaging/handler-registry';
  */
 
 import { importHmacKey } from '../../shared/crypto/hmac';
 import { pseudonymize } from './hasher';
 import type { RawObservation, StoredObservation } from './types';
-
-// ---------------------------------------------------------------------------
-// Minimal defineHandlers shim (identity function — same contract as Phase 4).
-// Replace with the real import once messaging/handler-registry.ts exists.
-// ---------------------------------------------------------------------------
-
-type AnyHandler = (
-  msg: { type: string; payload: unknown },
-  ctx: { sender: chrome.runtime.MessageSender },
-) => Promise<unknown>;
-
-type HandlerMap = Record<string, AnyHandler>;
-
-function defineHandlers<H extends HandlerMap>(handlers: H): H {
-  return handlers;
-}
+import { defineHandlers } from '../../messaging/handler-registry';
 
 // ---------------------------------------------------------------------------
 // Dependency injection types — callers supply these at wire-up time.
@@ -112,5 +89,5 @@ export function createObservationHandlers(deps: ObservationHandlerDeps) {
   });
 }
 
-/** Default export for callers that supply deps at registration time. */
+/** Re-export defineHandlers for consumers that need to extend the map. */
 export { defineHandlers };

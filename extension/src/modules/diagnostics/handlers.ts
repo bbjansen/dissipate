@@ -6,15 +6,10 @@
  * Each handler is a pure async function that receives a typed payload and
  * returns an object with `{ data }` on success or `{ error }` on failure.
  *
- * Note on handler-registry coupling:
- *   The spec instructs importing `defineHandlers` from
- *   `../../messaging/handler-registry`. That shared registry does not yet
- *   exist in the codebase (it will be scaffolded in Phase 6 when the
- *   composition root wires up all modules). To avoid a dangling import, this
- *   file provides its own lightweight `defineHandlers` shim that has the same
- *   call signature as the planned registry helper. When the shared registry
- *   lands, the import at the top of this file is the only line that needs to
- *   change.
+ * Individual handler functions accept the payload directly (for testability),
+ * while the exported `diagnosticsHandlers` map uses type-cast wrappers so the
+ * router can call them with the full MessageEnvelope `(msg, ctx)` signature
+ * from messaging/handler-registry.
  */
 
 import type { DebugStats, AuditEvent, BadgeState } from './types';
@@ -22,16 +17,11 @@ import type { StatsDeps } from './stats-collector';
 import { collectDebugStats } from './stats-collector';
 import { resolveHandle, resolveHandlesBulk } from './handle-resolver';
 import { buildBadgeState, applyBadgeState } from './badge';
+import type { HandlerMap } from '../../messaging/handler-registry';
 
 // ---------------------------------------------------------------------------
-// Lightweight defineHandlers shim
-// (Replace this import with `../../messaging/handler-registry` in Phase 6)
+// Result shape returned by every handler.
 // ---------------------------------------------------------------------------
-
-/** Generic shape of a single message handler. */
-type Handler<TPayload = unknown, TResult = unknown> = (
-  payload: TPayload,
-) => Promise<HandlerResult<TResult>>;
 
 /** Result shape returned by every handler. */
 export interface HandlerResult<T = unknown> {
@@ -39,16 +29,7 @@ export interface HandlerResult<T = unknown> {
   error?: string;
 }
 
-/** Map of message-type strings to their handler functions. */
-export type HandlerMap = Record<string, Handler>;
-
-/**
- * Identity helper — groups handler definitions under a typed map.
- * Mirrors the planned `defineHandlers()` API from messaging/handler-registry.
- */
-export function defineHandlers<M extends HandlerMap>(map: M): M {
-  return map;
-}
+export type { HandlerMap };
 
 // ---------------------------------------------------------------------------
 // Payload types (inferred from message-router.ts usage patterns)
@@ -79,7 +60,7 @@ interface UpdateBadgePayload {
 }
 
 // ---------------------------------------------------------------------------
-// Handler definitions
+// Handler definitions (accept raw payload for direct testability)
 // ---------------------------------------------------------------------------
 
 /**
@@ -88,7 +69,7 @@ interface UpdateBadgePayload {
  * The caller must supply the StatsDeps implementation so that the handler
  * remains free of direct SQLite or ConfigManager imports.
  */
-async function handleGetDebugStats(
+export async function handleGetDebugStats(
   payload: GetDebugStatsPayload,
 ): Promise<HandlerResult<DebugStats>> {
   try {
@@ -105,7 +86,7 @@ async function handleGetDebugStats(
  * The caller injects `queryAuditEvents` so the handler does not depend on
  * SQLite directly.
  */
-async function handleGetAuditLog(
+export async function handleGetAuditLog(
   payload: GetAuditLogPayload,
 ): Promise<HandlerResult<AuditEvent[]>> {
   try {
@@ -120,7 +101,7 @@ async function handleGetAuditLog(
 /**
  * RESOLVE_HANDLE — Look up a single hashed author ID.
  */
-async function handleResolveHandle(
+export async function handleResolveHandle(
   payload: ResolveHandlePayload,
 ): Promise<HandlerResult<string | null>> {
   const handle = resolveHandle(payload.hashedId);
@@ -130,7 +111,7 @@ async function handleResolveHandle(
 /**
  * RESOLVE_HANDLES_BULK — Look up multiple hashed author IDs in one call.
  */
-async function handleResolveHandlesBulk(
+export async function handleResolveHandlesBulk(
   payload: ResolveHandlesBulkPayload,
 ): Promise<HandlerResult<Record<string, string>>> {
   const resultMap = resolveHandlesBulk(payload.hashedIds);
@@ -141,7 +122,7 @@ async function handleResolveHandlesBulk(
 /**
  * UPDATE_BADGE — Apply a badge update based on a raw alert count.
  */
-async function handleUpdateBadge(
+export async function handleUpdateBadge(
   payload: UpdateBadgePayload,
 ): Promise<HandlerResult<BadgeState>> {
   const state = buildBadgeState(payload.count);
@@ -150,28 +131,31 @@ async function handleUpdateBadge(
 }
 
 // ---------------------------------------------------------------------------
-// Exported handler map
+// Exported handler map (conforms to HandlerMap from messaging/handler-registry)
 // ---------------------------------------------------------------------------
 
 /**
- * Diagnostics handler map.
- *
- * Keys correspond to the message types that will be registered in the
- * composition root's handler registry in Phase 6.
+ * Diagnostics handler map. The router calls these with `(msg, ctx)` where
+ * `msg.payload` carries the actual payload. Each handler is cast to the
+ * registry's Handler type; internally they still receive the payload object.
  */
-export const diagnosticsHandlers = defineHandlers({
-  GET_DEBUG_STATS: handleGetDebugStats as Handler,
-  GET_AUDIT_LOG: handleGetAuditLog as Handler,
-  RESOLVE_HANDLE: handleResolveHandle as Handler,
-  RESOLVE_HANDLES_BULK: handleResolveHandlesBulk as Handler,
-  UPDATE_BADGE: handleUpdateBadge as Handler,
-});
-
-// Re-export individual handlers for direct testing without going through the map
-export {
-  handleGetDebugStats,
-  handleGetAuditLog,
-  handleResolveHandle,
-  handleResolveHandlesBulk,
-  handleUpdateBadge,
+export const diagnosticsHandlers: HandlerMap = {
+  GET_DEBUG_STATS: ((msg: { payload: GetDebugStatsPayload }) =>
+    handleGetDebugStats(msg.payload)) as HandlerMap[string],
+  GET_AUDIT_LOG: ((msg: { payload: GetAuditLogPayload }) =>
+    handleGetAuditLog(msg.payload)) as HandlerMap[string],
+  RESOLVE_HANDLE: ((msg: { payload: ResolveHandlePayload }) =>
+    handleResolveHandle(msg.payload)) as HandlerMap[string],
+  RESOLVE_HANDLES_BULK: ((msg: { payload: ResolveHandlesBulkPayload }) =>
+    handleResolveHandlesBulk(msg.payload)) as HandlerMap[string],
+  UPDATE_BADGE: ((msg: { payload: UpdateBadgePayload }) =>
+    handleUpdateBadge(msg.payload)) as HandlerMap[string],
 };
+
+/**
+ * Lightweight shim — kept for backward compat with callers that import it
+ * from this module. Delegates to the real defineHandlers from the registry.
+ */
+export function defineHandlers<M extends HandlerMap>(map: M): M {
+  return map;
+}

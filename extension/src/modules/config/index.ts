@@ -31,5 +31,5 @@ export { getTier, setTier, broadcastTierChange, onTierChange } from './tier';
 export { getDebugMode, setDebugMode } from './runtime-flags';
 
 // Handlers
-export { configHandlers, defineHandlers } from './handlers';
+export { configHandlers } from './handlers';
 export type { HandlerResult, HandlerMap } from './handlers';

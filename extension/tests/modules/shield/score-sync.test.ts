@@ -6,7 +6,7 @@ import { get, bulkSet, clearLocalLayer } from '../../../src/modules/shield/score
 // ── Stub helpers ───────────────────────────────────────────────────────────
 
 function makeWsClient(): { client: WsClient; emit: (raw: string) => void } {
-  let handler: ((raw: string) => void) | null = null;
+  let handler: ((msgOrRaw: { type: string; [key: string]: unknown } | string) => void) | null = null;
   const client: WsClient = {
     onMessage(cb) {
       handler = cb;

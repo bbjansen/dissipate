@@ -7,6 +7,15 @@ import { getJwtToken } from '../../../src/modules/config/auth';
 
 // chrome stub is provided by tests/setup.ts
 
+// Stub sender for all handler calls
+const STUB_CTX = { sender: {} as chrome.runtime.MessageSender };
+
+function callHandler(type: string, payload: unknown) {
+  const handler = configHandlers[type];
+  if (!handler) throw new Error(`No handler for ${type}`);
+  return handler({ type, payload } as Parameters<typeof handler>[0], STUB_CTX);
+}
+
 // Helper: build a valid RS256 JWT
 function makeRs256Token(sub = 'test'): string {
   const header = btoa(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
@@ -53,47 +62,42 @@ describe('configHandlers', () => {
 
   describe('GET_CONFIG', () => {
     it('returns a ConfigSnapshot with defaults', async () => {
-      const result = await configHandlers['GET_CONFIG']!(undefined);
-      expect(result.ok).toBe(true);
-      const snapshot = result.data as {
-        tier: number;
-        debugMode: boolean;
-        hasHmacKey: boolean;
-        authToken: unknown;
+      const result = await callHandler('GET_CONFIG', undefined) as {
+        ok: boolean;
+        data?: { tier: number; debugMode: boolean; hasHmacKey: boolean; authToken: unknown };
       };
-      expect(snapshot.tier).toBe(1);
-      expect(snapshot.debugMode).toBe(false);
-      expect(snapshot.hasHmacKey).toBe(false);
-      expect(snapshot.authToken).toBeNull();
+      expect(result.ok).toBe(true);
+      expect(result.data!.tier).toBe(1);
+      expect(result.data!.debugMode).toBe(false);
+      expect(result.data!.hasHmacKey).toBe(false);
+      expect(result.data!.authToken).toBeNull();
     });
 
     it('reflects state changes', async () => {
-      await configHandlers['SET_TIER']!(2);
-      await configHandlers['SET_DEBUG_MODE']!(true);
-      await configHandlers['ROTATE_KEYS']!(undefined);
+      await callHandler('SET_TIER', 2);
+      await callHandler('SET_DEBUG_MODE', true);
+      await callHandler('ROTATE_KEYS', undefined);
 
-      const result = await configHandlers['GET_CONFIG']!(undefined);
-      expect(result.ok).toBe(true);
-      const snapshot = result.data as {
-        tier: number;
-        debugMode: boolean;
-        hasHmacKey: boolean;
+      const result = await callHandler('GET_CONFIG', undefined) as {
+        ok: boolean;
+        data?: { tier: number; debugMode: boolean; hasHmacKey: boolean };
       };
-      expect(snapshot.tier).toBe(2);
-      expect(snapshot.debugMode).toBe(true);
-      expect(snapshot.hasHmacKey).toBe(true);
+      expect(result.ok).toBe(true);
+      expect(result.data!.tier).toBe(2);
+      expect(result.data!.debugMode).toBe(true);
+      expect(result.data!.hasHmacKey).toBe(true);
     });
   });
 
   describe('SET_TIER', () => {
     it('persists a valid tier', async () => {
-      const result = await configHandlers['SET_TIER']!(3);
+      const result = await callHandler('SET_TIER', 3) as { ok: boolean };
       expect(result.ok).toBe(true);
       expect(await getTier()).toBe(3);
     });
 
     it('returns error for invalid tier', async () => {
-      const result = await configHandlers['SET_TIER']!(0);
+      const result = await callHandler('SET_TIER', 0) as { ok: boolean; error?: string };
       expect(result.ok).toBe(false);
       expect(result.error).toMatch(/Invalid tier/);
     });
@@ -102,7 +106,7 @@ describe('configHandlers', () => {
   describe('ROTATE_KEYS', () => {
     it('creates a new HMAC key in IDB', async () => {
       expect(await km.has()).toBe(false);
-      const result = await configHandlers['ROTATE_KEYS']!(undefined);
+      const result = await callHandler('ROTATE_KEYS', undefined) as { ok: boolean };
       expect(result.ok).toBe(true);
       expect(await km.has()).toBe(true);
     });
@@ -112,7 +116,7 @@ describe('configHandlers', () => {
       const first = await km.getOrCreate();
 
       // Rotate via handler.
-      await configHandlers['ROTATE_KEYS']!(undefined);
+      await callHandler('ROTATE_KEYS', undefined);
 
       // The new key produces different signatures.
       const second = await km.getOrCreate();
@@ -125,20 +129,20 @@ describe('configHandlers', () => {
 
   describe('SET_DEBUG_MODE', () => {
     it('enables debug mode', async () => {
-      const result = await configHandlers['SET_DEBUG_MODE']!(true);
+      const result = await callHandler('SET_DEBUG_MODE', true) as { ok: boolean };
       expect(result.ok).toBe(true);
       expect(await getDebugMode()).toBe(true);
     });
 
     it('disables debug mode', async () => {
-      await configHandlers['SET_DEBUG_MODE']!(true);
-      const result = await configHandlers['SET_DEBUG_MODE']!(false);
+      await callHandler('SET_DEBUG_MODE', true);
+      const result = await callHandler('SET_DEBUG_MODE', false) as { ok: boolean };
       expect(result.ok).toBe(true);
       expect(await getDebugMode()).toBe(false);
     });
 
     it('returns error for non-boolean payload', async () => {
-      const result = await configHandlers['SET_DEBUG_MODE']!('yes');
+      const result = await callHandler('SET_DEBUG_MODE', 'yes') as { ok: boolean; error?: string };
       expect(result.ok).toBe(false);
       expect(result.error).toMatch(/boolean/);
     });
@@ -147,7 +151,7 @@ describe('configHandlers', () => {
   describe('SET_JWT_TOKEN', () => {
     it('stores a valid RS256 JWT', async () => {
       const token = makeRs256Token();
-      const result = await configHandlers['SET_JWT_TOKEN']!(token);
+      const result = await callHandler('SET_JWT_TOKEN', token) as { ok: boolean };
       expect(result.ok).toBe(true);
       expect(await getJwtToken()).toBe(token);
     });
@@ -159,13 +163,13 @@ describe('configHandlers', () => {
         .replace(/\//g, '_');
       const body = btoa(JSON.stringify({ sub: 'a' })).replace(/=+$/u, '');
       const token = `${hs256Header}.${body}.${'A'.repeat(40)}`;
-      const result = await configHandlers['SET_JWT_TOKEN']!(token);
+      const result = await callHandler('SET_JWT_TOKEN', token) as { ok: boolean; error?: string };
       expect(result.ok).toBe(false);
       expect(result.error).toMatch(/RS256/);
     });
 
     it('returns error for a non-string value', async () => {
-      const result = await configHandlers['SET_JWT_TOKEN']!(12345);
+      const result = await callHandler('SET_JWT_TOKEN', 12345) as { ok: boolean };
       expect(result.ok).toBe(false);
     });
   });
@@ -173,14 +177,14 @@ describe('configHandlers', () => {
   describe('CLEAR_JWT_TOKEN', () => {
     it('removes a previously stored token', async () => {
       const token = makeRs256Token();
-      await configHandlers['SET_JWT_TOKEN']!(token);
-      const result = await configHandlers['CLEAR_JWT_TOKEN']!(undefined);
+      await callHandler('SET_JWT_TOKEN', token);
+      const result = await callHandler('CLEAR_JWT_TOKEN', undefined) as { ok: boolean };
       expect(result.ok).toBe(true);
       expect(await getJwtToken()).toBeNull();
     });
 
     it('succeeds even when no token is stored', async () => {
-      const result = await configHandlers['CLEAR_JWT_TOKEN']!(undefined);
+      const result = await callHandler('CLEAR_JWT_TOKEN', undefined) as { ok: boolean };
       expect(result.ok).toBe(true);
     });
   });

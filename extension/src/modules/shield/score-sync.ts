@@ -30,19 +30,26 @@ const LAST_SCORE_SYNC_KEY = 'dissipate_shield_last_score_sync';
 /**
  * Minimal interface we need from the sync module's ws-client.
  * Injected at call-time so we never hard-import at module load.
+ *
+ * The handler receives either a parsed message object (from sync/WsClient
+ * which passes already-decoded WsMessage) or a raw JSON string (from tests
+ * / legacy callers).
  */
 export interface WsClient {
-  onMessage(handler: (raw: string) => void): void;
+  onMessage(handler: (msgOrRaw: { type: string; [key: string]: unknown } | string) => void): void;
 }
 
 // ── Shield alert decode ────────────────────────────────────────────────────
 
-function decodeShieldMessage(raw: string): WsMessage | null {
-  try {
-    return JSON.parse(raw) as WsMessage;
-  } catch {
-    return null;
+function decodeShieldMessage(msgOrRaw: { type: string; [key: string]: unknown } | string): WsMessage | null {
+  if (typeof msgOrRaw === 'string') {
+    try {
+      return JSON.parse(msgOrRaw) as WsMessage;
+    } catch {
+      return null;
+    }
   }
+  return msgOrRaw as unknown as WsMessage;
 }
 
 function handleShieldAlert(alert: ShieldAlertMessage): void {
@@ -236,8 +243,8 @@ export function startShieldScoreSync(
   storeRef = getStore;
 
   // Subscribe to WS messages — handle shield_alert events
-  wsClient.onMessage((raw: string) => {
-    const msg = decodeShieldMessage(raw);
+  wsClient.onMessage((msgOrRaw: { type: string; [key: string]: unknown } | string) => {
+    const msg = decodeShieldMessage(msgOrRaw);
     if (!msg) return;
 
     if (msg.type === 'shield_alert' && msg.payload) {

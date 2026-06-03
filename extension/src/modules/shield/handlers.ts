@@ -5,30 +5,11 @@
  *  - GET_SHIELD_DECISION  — look up a handle in the score cache
  *  - SHIELD_FEEDBACK      — record user feedback on a flagged account
  *  - INVALIDATE_SHIELD_CACHE — evict a specific handle from all cache layers
- *
- * Import note: `defineHandlers` is imported from the messaging layer
- * (`../../messaging/handler-registry`). That module is created in Phase 4.
- * In this Phase 5 worktree it may not yet exist; the inline shim below keeps
- * TypeScript satisfied and will be replaced by the real import in Phase 6
- * when the composition root is wired.
  */
 
 import { get, invalidate } from './score-cache';
 import type { ShieldDecision } from './types';
-
-// ── Local defineHandlers shim ─────────────────────────────────────────────
-//
-// This mirrors the signature from `messaging/handler-registry.ts` exactly so
-// that the code compiles without modification when the real module is in place.
-// Phase 6 will replace this with:
-//   import { defineHandlers } from '../../messaging/handler-registry';
-
-type AnyHandler = (msg: { type: string; payload: unknown }, ctx: { sender: unknown }) => Promise<unknown>;
-type HandlerMap = Record<string, AnyHandler>;
-
-function defineHandlers<H extends HandlerMap>(handlers: H): H {
-  return handlers;
-}
+import { defineHandlers } from '../../messaging/handler-registry';
 
 // ── Handler implementations ───────────────────────────────────────────────
 
@@ -42,7 +23,12 @@ async function handleGetShieldDecision(msg: {
   type: string;
   payload: { handle: string };
 }): Promise<ShieldDecision> {
-  const { handle } = msg.payload;
+  const payload = (
+    msg !== null && typeof msg === 'object' && 'payload' in msg
+      ? msg.payload
+      : msg
+  ) as { handle: string };
+  const { handle } = payload;
   const entry = get(handle);
   return {
     flagged: entry !== null,
@@ -54,8 +40,7 @@ async function handleGetShieldDecision(msg: {
  * SHIELD_FEEDBACK: accept user-reported feedback on a flagged account.
  *
  * For now, feedback is fire-and-forget: it triggers a cache invalidation so
- * the next lookup re-fetches from the service worker. In a later phase this
- * can be forwarded to the API.
+ * the next lookup re-fetches from the service worker.
  *
  * payload: { handle: string; verdict: 'correct' | 'incorrect' }
  */
@@ -63,8 +48,12 @@ async function handleShieldFeedback(msg: {
   type: string;
   payload: { handle: string; verdict: 'correct' | 'incorrect' };
 }): Promise<{ ok: boolean }> {
-  const { handle } = msg.payload;
-  // Invalidate cache so the overlay re-checks on next observation
+  const payload = (
+    msg !== null && typeof msg === 'object' && 'payload' in msg
+      ? msg.payload
+      : msg
+  ) as { handle: string; verdict: 'correct' | 'incorrect' };
+  const { handle } = payload;
   invalidate(handle);
   return { ok: true };
 }
@@ -78,7 +67,12 @@ async function handleInvalidateShieldCache(msg: {
   type: string;
   payload: { handle: string };
 }): Promise<{ ok: boolean }> {
-  const { handle } = msg.payload;
+  const payload = (
+    msg !== null && typeof msg === 'object' && 'payload' in msg
+      ? msg.payload
+      : msg
+  ) as { handle: string };
+  const { handle } = payload;
   invalidate(handle);
   return { ok: true };
 }
@@ -86,7 +80,7 @@ async function handleInvalidateShieldCache(msg: {
 // ── Exported handler map ──────────────────────────────────────────────────
 
 export const shieldHandlers = defineHandlers({
-  GET_SHIELD_DECISION: handleGetShieldDecision as AnyHandler,
-  SHIELD_FEEDBACK: handleShieldFeedback as AnyHandler,
-  INVALIDATE_SHIELD_CACHE: handleInvalidateShieldCache as AnyHandler,
+  GET_SHIELD_DECISION: handleGetShieldDecision as Parameters<typeof defineHandlers>[0][string],
+  SHIELD_FEEDBACK: handleShieldFeedback as Parameters<typeof defineHandlers>[0][string],
+  INVALIDATE_SHIELD_CACHE: handleInvalidateShieldCache as Parameters<typeof defineHandlers>[0][string],
 });
