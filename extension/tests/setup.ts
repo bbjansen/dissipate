@@ -21,29 +21,48 @@ const storage = new Map<string, unknown>();
 const sessionStorage = new Map<string, unknown>();
 
 function makeStorageArea(backing: Map<string, unknown>) {
-  return {
-    get: (keys: string[] | Record<string, unknown>, cb: (result: Record<string, unknown>) => void) => {
-      const result: Record<string, unknown> = {};
-      if (Array.isArray(keys)) {
-        for (const k of keys) result[k] = backing.get(k);
-      } else if (keys && typeof keys === 'object') {
-        for (const [k, defaultValue] of Object.entries(keys)) {
-          result[k] = backing.has(k) ? backing.get(k) : defaultValue;
-        }
+  function resolveGet(keys: string[] | string | Record<string, unknown>): Record<string, unknown> {
+    const result: Record<string, unknown> = {};
+    if (Array.isArray(keys)) {
+      for (const k of keys) result[k] = backing.get(k);
+    } else if (typeof keys === 'string') {
+      result[keys] = backing.get(keys);
+    } else if (keys && typeof keys === 'object') {
+      for (const [k, defaultValue] of Object.entries(keys)) {
+        result[k] = backing.has(k) ? backing.get(k) : defaultValue;
       }
-      cb(result);
+    }
+    return result;
+  }
+
+  return {
+    get: (keys: string[] | string | Record<string, unknown>, cb?: (result: Record<string, unknown>) => void): Promise<Record<string, unknown>> | void => {
+      const result = resolveGet(keys);
+      if (typeof cb === 'function') {
+        cb(result);
+        return;
+      }
+      return Promise.resolve(result);
     },
-    set: (items: Record<string, unknown>, cb?: () => void) => {
+    set: (items: Record<string, unknown>, cb?: () => void): Promise<void> | void => {
       for (const [k, v] of Object.entries(items)) {
         if (v === undefined) backing.delete(k);
         else backing.set(k, v);
       }
-      cb?.();
+      if (typeof cb === 'function') {
+        cb();
+        return;
+      }
+      return Promise.resolve();
     },
-    remove: (keys: string | string[], cb?: () => void) => {
+    remove: (keys: string | string[], cb?: () => void): Promise<void> | void => {
       const list = Array.isArray(keys) ? keys : [keys];
       for (const k of list) backing.delete(k);
-      cb?.();
+      if (typeof cb === 'function') {
+        cb();
+        return;
+      }
+      return Promise.resolve();
     },
     getBytesInUse: (_keys: unknown, cb: (n: number) => void) => cb(0),
   };
@@ -53,6 +72,10 @@ function makeStorageArea(backing: Map<string, unknown>) {
   storage: {
     local: makeStorageArea(storage),
     session: makeStorageArea(sessionStorage),
+    onChanged: {
+      addListener: () => {},
+      removeListener: () => {},
+    },
   },
   runtime: {
     id: 'dissipate-test-extension-id',
