@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax -- content script isolated world; KV namespace layer not available here */
 /**
  * FeedOverlayUI injects bot-score badges, coordination-alert banners, and
  * a one-time tier-upgrade prompt onto observed feed items.
@@ -7,6 +6,8 @@
  * from the host platform's CSS. The WeakMap ensures garbage collection of
  * containers when host elements are removed from the DOM.
  */
+
+import { upgradeDismissedStore } from '../../storage/kv/namespaces/runtime-flags.kv';
 
 export interface CoordinationAlert {
   alert_type: 'co_timing' | 'co_url' | 'text_hash_collision';
@@ -102,16 +103,14 @@ export class FeedOverlayUI {
   private readonly injectedElements = new WeakMap<Element, { container: HTMLElement; shadow: ShadowRoot }>();
 
   constructor() {
-    // Check persisted dismissal on startup
-    try {
-      chrome.storage?.local?.get({ dissipate_upgrade_dismissed: false }, (data) => {
-        if (data['dissipate_upgrade_dismissed']) {
-          upgradePromptDismissed = true;
-        }
-      });
-    } catch {
-      // Content script context — chrome.storage may not be available
-    }
+    // Check persisted dismissal on startup via the typed KV namespace
+    upgradeDismissedStore.get().then((dismissed) => {
+      if (dismissed === true) {
+        upgradePromptDismissed = true;
+      }
+    }).catch(() => {
+      // Best-effort read — default to not dismissed
+    });
   }
 
   /** Attaches or updates the overlay for a given feed item element. */
@@ -271,11 +270,9 @@ export class FeedOverlayUI {
       e.stopPropagation();
       upgradePromptDismissed = true;
       banner.remove();
-      try {
-        chrome.storage?.local?.set({ dissipate_upgrade_dismissed: true });
-      } catch {
+      upgradeDismissedStore.set(true).catch(() => {
         // Best-effort persist
-      }
+      });
     });
 
     banner.appendChild(text);

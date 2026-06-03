@@ -1,19 +1,21 @@
 /// <reference types="chrome"/>
-/* eslint-disable no-restricted-syntax -- content script isolated world; KV namespace layer not available here */
 
 import type {
   FlaggedAccountCacheEntry,
   ShieldCacheResponse,
   ShieldSeverity,
 } from '../../shared/types/shield.types';
+import { flaggedAccountsStore } from '../../storage/kv/namespaces/shield-cache.kv';
+import {
+  overlayEnabledStore,
+  overlayMinSeverityStore,
+} from '../../storage/kv/namespaces/tier-state.kv';
 
 const LOG_PREFIX = '[Shield Overlay]';
 const SHIELD_ATTR = 'data-dissipate-shield';
 const SHIELD_TOOLTIP_CLASS = '__dissipate_shield_tooltip';
 const SHIELD_BANNER_ID = '__dissipate_shield_banner';
 const SHIELD_BADGE_CLASS = '__dissipate_shield_badge';
-const OVERLAY_ENABLED_KEY = 'dissipate_shield_overlay_enabled';
-const OVERLAY_MIN_SEVERITY_KEY = 'dissipate_shield_overlay_min_severity';
 
 // Severity ordering for threshold comparison
 const SEVERITY_ORDER: Record<ShieldSeverity, number> = {
@@ -547,47 +549,42 @@ function onNavigate(): void {
  * observer on/off or re-scan with new threshold.
  */
 function watchCacheAndSettingsUpdates(): void {
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local') return;
-
-    // Cache refresh — re-scan visible articles
-    if (changes['dissipate_flagged_accounts']) {
-      console.log(LOG_PREFIX, 'Flagged accounts cache updated — re-scanning');
-      removeAllOverlays();
-      if (overlayEnabled) {
-        scanVisibleArticles();
-        processProfilePage();
-      }
+  // Cache refresh — re-scan visible articles when the flagged accounts cache updates
+  flaggedAccountsStore.onChange(() => {
+    console.log(LOG_PREFIX, 'Flagged accounts cache updated — re-scanning');
+    removeAllOverlays();
+    if (overlayEnabled) {
+      scanVisibleArticles();
+      processProfilePage();
     }
+  });
 
-    // Overlay toggle
-    if (changes[OVERLAY_ENABLED_KEY]) {
-      const newValue = changes[OVERLAY_ENABLED_KEY].newValue;
-      overlayEnabled = newValue !== false;
-      console.log(LOG_PREFIX, 'Overlay', overlayEnabled ? 'enabled' : 'disabled');
+  // Overlay toggle
+  overlayEnabledStore.onChange((next) => {
+    overlayEnabled = next !== false && next !== null ? next : true;
+    console.log(LOG_PREFIX, 'Overlay', overlayEnabled ? 'enabled' : 'disabled');
 
-      if (!overlayEnabled) {
-        stopObserver();
-        removeAllOverlays();
-      } else {
-        startObserver();
-        processProfilePage();
-      }
-    }
-
-    // Severity threshold change — re-scan with new threshold
-    if (changes[OVERLAY_MIN_SEVERITY_KEY]) {
-      const newValue = changes[OVERLAY_MIN_SEVERITY_KEY].newValue as ShieldSeverity;
-      const valid: ShieldSeverity[] = ['low', 'medium', 'high', 'critical'];
-      overlayMinSeverity = valid.includes(newValue) ? newValue : 'low';
-      console.log(LOG_PREFIX, 'Min severity set to', overlayMinSeverity);
-
-      // Re-scan: remove existing overlays and re-apply with new threshold
+    if (!overlayEnabled) {
+      stopObserver();
       removeAllOverlays();
-      if (overlayEnabled) {
-        scanVisibleArticles();
-        processProfilePage();
-      }
+    } else {
+      startObserver();
+      processProfilePage();
+    }
+  });
+
+  // Severity threshold change — re-scan with new threshold
+  overlayMinSeverityStore.onChange((next) => {
+    const valid: ShieldSeverity[] = ['low', 'medium', 'high', 'critical'];
+    const severity = next as ShieldSeverity | null;
+    overlayMinSeverity = severity !== null && valid.includes(severity) ? severity : 'low';
+    console.log(LOG_PREFIX, 'Min severity set to', overlayMinSeverity);
+
+    // Re-scan: remove existing overlays and re-apply with new threshold
+    removeAllOverlays();
+    if (overlayEnabled) {
+      scanVisibleArticles();
+      processProfilePage();
     }
   });
 }
@@ -595,22 +592,18 @@ function watchCacheAndSettingsUpdates(): void {
 // ── Public API ─────────────────────────────────────────────────────────────
 
 /**
- * Load overlay settings from chrome.storage.local.
+ * Load overlay settings from the typed KV namespaces.
  * Returns a promise that resolves when settings are loaded.
  */
-function loadOverlaySettings(): Promise<void> {
-  return new Promise((resolve) => {
-    chrome.storage.local.get(
-      { [OVERLAY_ENABLED_KEY]: true, [OVERLAY_MIN_SEVERITY_KEY]: 'low' },
-      (result) => {
-        overlayEnabled = result[OVERLAY_ENABLED_KEY] !== false;
-        const severity = result[OVERLAY_MIN_SEVERITY_KEY] as ShieldSeverity;
-        const valid: ShieldSeverity[] = ['low', 'medium', 'high', 'critical'];
-        overlayMinSeverity = valid.includes(severity) ? severity : 'low';
-        resolve();
-      },
-    );
-  });
+async function loadOverlaySettings(): Promise<void> {
+  const [storedEnabled, storedSeverity] = await Promise.all([
+    overlayEnabledStore.get(),
+    overlayMinSeverityStore.get(),
+  ]);
+  overlayEnabled = storedEnabled !== false && storedEnabled !== null ? storedEnabled : true;
+  const valid: ShieldSeverity[] = ['low', 'medium', 'high', 'critical'];
+  const severity = storedSeverity as ShieldSeverity | null;
+  overlayMinSeverity = severity !== null && valid.includes(severity) ? severity : 'low';
 }
 
 /**

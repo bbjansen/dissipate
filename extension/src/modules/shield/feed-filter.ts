@@ -1,13 +1,14 @@
 /// <reference types="chrome"/>
-/* eslint-disable no-restricted-syntax -- content script isolated world; KV namespace layer not available here */
 
 /**
  * Feed filter engine — evaluates user-defined filter rules against raw observations.
  *
- * Rules are stored in chrome.storage.local under `dissipate_filter_rules`.
+ * Rules are stored via the typed filterRulesStore KV namespace.
  * This module is used by the bootstrap (ISOLATED world) to decide whether
  * to hide, flag, or allow each tweet flowing through the interceptor pipeline.
  */
+
+import { filterRulesStore } from '../../storage/kv/namespaces/notifications.kv';
 
 export interface FilterRule {
   id: string;
@@ -20,20 +21,18 @@ export interface FilterRule {
 
 export type FilterAction = 'flag' | 'hide' | 'allow' | null;
 
-const STORAGE_KEY = 'dissipate_filter_rules';
-
 let filterRules: FilterRule[] = [];
 
-/** Load rules from chrome.storage.local and subscribe to changes. */
+/** Load rules from the KV namespace and subscribe to changes. */
 export function initFilterRules(): void {
-  chrome.storage.local.get(STORAGE_KEY, (data) => {
-    filterRules = (data[STORAGE_KEY] as FilterRule[] | undefined) ?? [];
+  filterRulesStore.get().then((stored) => {
+    filterRules = (stored as FilterRule[] | null) ?? [];
+  }).catch(() => {
+    filterRules = [];
   });
 
-  chrome.storage.onChanged.addListener((changes) => {
-    if (changes[STORAGE_KEY]) {
-      filterRules = (changes[STORAGE_KEY].newValue as FilterRule[] | undefined) ?? [];
-    }
+  filterRulesStore.onChange((next) => {
+    filterRules = (next as FilterRule[] | null) ?? [];
   });
 }
 

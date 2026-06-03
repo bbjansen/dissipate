@@ -1,24 +1,24 @@
-/* eslint-disable no-restricted-syntax -- score-cache manages its own chrome.storage.local persistence for the flagged-accounts KV layer */
 /**
  * Shield score cache — two-layer cache for flagged account lookups.
  *
  * Layer 1: In-memory Map with TTL expiry (fast, per-session).
- * Layer 2: chrome.storage.local under the key `dissipate_flagged_accounts`
- *          (survives page reloads, shared with background service worker).
+ * Layer 2: chrome.storage.local under the typed KV namespaces
+ *          flaggedAccountsStore / cacheLastSyncStore (survives page reloads,
+ *          shared with background service worker).
  *
  * Ported from:
  *  - The local-check-cache section of content-scripts/shield-overlay.ts
  *  - background/shield-cache.ts (KV-backed cache management)
  */
 
+import {
+  cacheLastSyncStore,
+  flaggedAccountsStore,
+} from '../../storage/kv/namespaces/shield-cache.kv';
+
 import type { FlaggedAccountCacheEntry, FlaggedAccountCache } from './types';
 
 const LOG_PREFIX = '[Shield ScoreCache]';
-
-// ── KV storage constants ───────────────────────────────────────────────────
-
-export const CACHE_STORAGE_KEY = 'dissipate_flagged_accounts';
-export const CACHE_LAST_SYNC_KEY = 'dissipate_shield_cache_last_sync';
 
 // ── In-memory layer ────────────────────────────────────────────────────────
 
@@ -142,17 +142,17 @@ function evictStale(): void {
 
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 
-/** Debounced write to chrome.storage.local (150 ms). */
+/** Debounced write to chrome.storage.local via KV namespaces (150 ms). */
 function persistKv(): void {
   if (persistTimer !== null) clearTimeout(persistTimer);
   persistTimer = setTimeout(() => {
     persistTimer = null;
-    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-      chrome.storage.local.set({
-        [CACHE_STORAGE_KEY]: kvCache,
-        [CACHE_LAST_SYNC_KEY]: new Date().toISOString(),
-      });
-    }
+    flaggedAccountsStore.set(kvCache).catch(() => {
+      // Best-effort write — next persist attempt will retry.
+    });
+    cacheLastSyncStore.set(new Date().toISOString()).catch(() => {
+      // Best-effort write.
+    });
   }, 150);
 }
 
@@ -161,27 +161,15 @@ function persistKv(): void {
  * Should be called once on module init in the background service worker.
  */
 export async function loadFromStorage(): Promise<void> {
-  return new Promise((resolve) => {
-    if (typeof chrome === 'undefined' || !chrome.storage?.local) {
-      kvLoaded = true;
-      resolve();
-      return;
+  try {
+    const stored = await flaggedAccountsStore.get();
+    if (stored && typeof stored === 'object') {
+      kvCache = stored as FlaggedAccountCache;
     }
-
-    chrome.storage.local.get([CACHE_STORAGE_KEY], (result) => {
-      if (chrome.runtime.lastError) {
-        console.error(LOG_PREFIX, 'Failed to load cache from storage:', chrome.runtime.lastError.message);
-        kvLoaded = true;
-        resolve();
-        return;
-      }
-      const stored = result[CACHE_STORAGE_KEY];
-      if (stored && typeof stored === 'object') {
-        kvCache = stored as FlaggedAccountCache;
-      }
-      kvLoaded = true;
-      console.log(LOG_PREFIX, 'Loaded', Object.keys(kvCache).length, 'entries from storage');
-      resolve();
-    });
-  });
+    kvLoaded = true;
+    console.log(LOG_PREFIX, 'Loaded', Object.keys(kvCache).length, 'entries from storage');
+  } catch (err) {
+    console.error(LOG_PREFIX, 'Failed to load cache from storage:', err);
+    kvLoaded = true;
+  }
 }

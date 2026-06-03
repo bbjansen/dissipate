@@ -1,10 +1,9 @@
-/* eslint-disable no-restricted-syntax -- score-sync persists sync timestamps to chrome.storage.local; no typed KV namespace covers these operational timestamps */
 /**
  * Shield score sync — WS message decoder + API-based score sync.
  *
  * Subscribes to incoming WebSocket messages from the sync module's ws-client
- * and routes `shield_alert` messages into the score-cache and chrome.storage
- * broadcast. Also provides API-based score sync (pagination) from
+ * and routes `shield_alert` messages into the score-cache and the typed
+ * broadcast KV namespace. Also provides API-based score sync (pagination) from
  * /v1/shield/account-scores.
  *
  * The wsClient is injected as a parameter to avoid a hard import-time
@@ -18,13 +17,16 @@
 
 /// <reference types="chrome"/>
 
+import { jwtTokenStore } from '../../storage/kv/namespaces/auth-keys.kv';
+import { broadcastStore } from '../../storage/kv/namespaces/notifications.kv';
+import { shieldScoreSyncTimestampStore } from '../../storage/kv/namespaces/sync-timestamps.kv';
+
 import { bulkSet } from './score-cache';
 import type { WsMessage, ShieldAlertMessage } from './types';
 
 const LOG_PREFIX = '[Shield ScoreSync]';
 const SYNC_ALARM_NAME = 'dissipate_shield_score_sync';
 const SYNC_INTERVAL_MINUTES = 5;
-const LAST_SCORE_SYNC_KEY = 'dissipate_shield_last_score_sync';
 
 // ── WS client contract ─────────────────────────────────────────────────────
 
@@ -56,16 +58,14 @@ function decodeShieldMessage(msgOrRaw: { type: string; [key: string]: unknown } 
 function handleShieldAlert(alert: ShieldAlertMessage): void {
   console.log(LOG_PREFIX, 'Received alert:', alert.alert_type, alert.severity);
 
-  // Broadcast to open dashboard tabs via storage
-  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-    chrome.storage.local.set({
-      dissipate_broadcast: {
-        type: 'dissipate:shield-alert',
-        alert,
-        ts: Date.now(),
-      },
-    });
-  }
+  // Broadcast to open dashboard tabs via the typed notifications KV namespace
+  broadcastStore.set({
+    type: 'dissipate:shield-alert',
+    alert: alert as unknown as Record<string, unknown>,
+    ts: Date.now(),
+  }).catch(() => {
+    // Best-effort broadcast.
+  });
 }
 
 // ── API-based score sync ───────────────────────────────────────────────────
@@ -196,26 +196,13 @@ async function doSyncScores(configManager: ConfigManagerLike): Promise<void> {
 
 // ── Timestamp helpers ──────────────────────────────────────────────────────
 
-function readLastSyncTimestamp(): Promise<string> {
-  return new Promise((resolve) => {
-    if (typeof chrome === 'undefined' || !chrome.storage?.local) {
-      resolve(new Date(0).toISOString());
-      return;
-    }
-    chrome.storage.local.get({ [LAST_SCORE_SYNC_KEY]: null }, (result) => {
-      resolve((result[LAST_SCORE_SYNC_KEY] as string) ?? new Date(0).toISOString());
-    });
-  });
+async function readLastSyncTimestamp(): Promise<string> {
+  const stored = await shieldScoreSyncTimestampStore.get();
+  return stored ?? new Date(0).toISOString();
 }
 
-function writeLastSyncTimestamp(): Promise<void> {
-  return new Promise((resolve) => {
-    if (typeof chrome === 'undefined' || !chrome.storage?.local) {
-      resolve();
-      return;
-    }
-    chrome.storage.local.set({ [LAST_SCORE_SYNC_KEY]: new Date().toISOString() }, () => resolve());
-  });
+async function writeLastSyncTimestamp(): Promise<void> {
+  await shieldScoreSyncTimestampStore.set(new Date().toISOString());
 }
 
 // ── ConfigManager minimal interface (injected) ─────────────────────────────
@@ -286,15 +273,12 @@ export function startShieldScoreSync(
     });
   }
 
-  // Sync immediately on login
-  if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
-    chrome.storage.onChanged.addListener((changes, area) => {
-      if (area !== 'local') return;
-      if (changes['dissipate_jwt_token']?.newValue) {
-        syncScoresFromApi(configManager);
-      }
-    });
-  }
+  // Sync immediately on login — watch for JWT token changes via the typed KV store
+  jwtTokenStore.onChange((next) => {
+    if (next !== null) {
+      syncScoresFromApi(configManager);
+    }
+  });
 }
 
 /**
