@@ -8,11 +8,10 @@ import type { Tier } from '../../../src/modules/config/types';
 // Reset chrome.storage.local between tests.
 function resetLocalStorage(): void {
   // Access the backing Map via the chrome stub (set up in setup.ts).
-  // The stub's `set` with undefined clears; the simplest way is to set
-  // dissipate_tier to undefined.
+  // The stub's `set` with undefined clears; using the KV namespace key.
   (globalThis as unknown as {
     chrome: { storage: { local: { set: (items: Record<string, unknown>, cb?: () => void) => void } } }
-  }).chrome.storage.local.set({ dissipate_tier: undefined });
+  }).chrome.storage.local.set({ 'tier:current': undefined });
 }
 
 describe('tier', () => {
@@ -31,10 +30,10 @@ describe('tier', () => {
     });
 
     it('returns 1 for invalid stored values', async () => {
-      // Seed storage directly with an invalid value.
+      // Seed storage directly with an invalid value using the KV namespace key.
       (globalThis as unknown as {
         chrome: { storage: { local: { set: (items: Record<string, unknown>, cb?: () => void) => void } } }
-      }).chrome.storage.local.set({ dissipate_tier: 99 });
+      }).chrome.storage.local.set({ 'tier:current': 99 });
       expect(await getTier()).toBe(1);
     });
   });
@@ -112,10 +111,10 @@ describe('tier', () => {
       const result = await new Promise<Record<string, unknown>>((resolve) => {
         (globalThis as unknown as {
           chrome: { storage: { local: { get: (keys: string[], cb: (r: Record<string, unknown>) => void) => void } } }
-        }).chrome.storage.local.get(['dissipate_broadcast'], resolve);
+        }).chrome.storage.local.get(['notifications:broadcast'], resolve);
       });
 
-      const broadcast = result['dissipate_broadcast'] as {
+      const broadcast = result['notifications:broadcast'] as {
         type: string;
         tier: number;
         ts: number;

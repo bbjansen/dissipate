@@ -1,16 +1,15 @@
-/* eslint-disable no-restricted-syntax -- auth.ts is a low-level KV primitive that wraps chrome.storage.session directly */
 /**
  * auth.ts — JWT token read/write/clear.
  *
  * Tokens are stored in chrome.storage.session (cleared when the browser
- * closes) and re-validated on every read against the RS256-only shape check
- * (HIGH-7/HIGH-8).
+ * closes) via the typed jwtTokenStore from auth-keys.kv, and re-validated
+ * on every read against the RS256-only shape check (HIGH-7/HIGH-8).
  *
  * This module does NOT verify the JWT signature; the API verifies on use.
  * It does reject HS256, "none", and structurally malformed tokens.
  */
 
-/// <reference types="chrome"/>
+import { jwtTokenStore } from '../../storage/kv/namespaces/auth-keys.kv';
 
 // ── JWT validation (inlined from the former message-policy layer) ─────────────
 
@@ -75,46 +74,6 @@ function validateJwtToken(candidate: unknown): JwtValidation | JwtRejection {
   return { ok: true, token: candidate, alg: 'RS256' };
 }
 
-const KEY_JWT_TOKEN = 'dissipate_jwt_token';
-
-// ── Storage helpers ───────────────────────────────────────────────────────────
-
-function sessionGet<T>(key: string): Promise<T | undefined> {
-  return new Promise((resolve, reject) => {
-    chrome.storage.session.get([key], (result) => {
-      if (chrome.runtime.lastError) {
-        reject(new Error(chrome.runtime.lastError.message));
-        return;
-      }
-      resolve(result[key] as T | undefined);
-    });
-  });
-}
-
-function sessionSet(key: string, value: unknown): Promise<void> {
-  return new Promise((resolve, reject) => {
-    chrome.storage.session.set({ [key]: value }, () => {
-      if (chrome.runtime.lastError) {
-        reject(new Error(chrome.runtime.lastError.message));
-        return;
-      }
-      resolve();
-    });
-  });
-}
-
-function sessionRemove(key: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    chrome.storage.session.remove(key, () => {
-      if (chrome.runtime.lastError) {
-        reject(new Error(chrome.runtime.lastError.message));
-        return;
-      }
-      resolve();
-    });
-  });
-}
-
 // ── Public API ────────────────────────────────────────────────────────────────
 
 /**
@@ -122,7 +81,7 @@ function sessionRemove(key: string): Promise<void> {
  * Returns null if no token is stored or the stored value fails validation.
  */
 export async function getJwtToken(): Promise<string | null> {
-  const stored = await sessionGet<string>(KEY_JWT_TOKEN);
+  const stored = await jwtTokenStore.get();
   if (typeof stored !== 'string') return null;
   const validated = validateJwtToken(stored);
   return validated.ok ? validated.token : null;
@@ -137,12 +96,12 @@ export async function setJwtToken(candidate: unknown): Promise<void> {
   if (!validated.ok) {
     throw new Error(`Refusing to set JWT: ${validated.reason}`);
   }
-  return sessionSet(KEY_JWT_TOKEN, validated.token);
+  await jwtTokenStore.set(validated.token);
 }
 
 /**
  * Removes the stored JWT from session storage.
  */
 export async function clearJwtToken(): Promise<void> {
-  return sessionRemove(KEY_JWT_TOKEN);
+  await jwtTokenStore.remove();
 }

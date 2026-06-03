@@ -1,45 +1,17 @@
-/* eslint-disable no-restricted-syntax -- tier.ts is a low-level KV primitive that wraps chrome.storage.local directly */
 /**
  * tier.ts — Tier read/write and change notification.
  *
- * Tier is persisted in chrome.storage.local. When it changes, a broadcast
- * is written to chrome.storage.local under `dissipate_broadcast` so that
- * content scripts listening via chrome.storage.onChanged can forward the
- * change to the dashboard page via postMessage.
+ * Tier is persisted via the typed tier-state KV namespace. When it changes, a
+ * broadcast is written via the notifications KV namespace so that content
+ * scripts listening via chrome.storage.onChanged can forward the change to the
+ * dashboard page via postMessage.
  */
 
-/// <reference types="chrome"/>
+import { broadcastStore } from '../../storage/kv/namespaces/notifications.kv';
+import { tierStore } from '../../storage/kv/namespaces/tier-state.kv';
 
 import type { Tier } from './types';
 import { VALID_TIERS } from './types';
-
-const KEY_TIER = 'dissipate_tier';
-
-// ── Storage helpers ───────────────────────────────────────────────────────────
-
-function localGet<T>(key: string): Promise<T | undefined> {
-  return new Promise((resolve, reject) => {
-    chrome.storage.local.get([key], (result) => {
-      if (chrome.runtime.lastError) {
-        reject(new Error(chrome.runtime.lastError.message));
-        return;
-      }
-      resolve(result[key] as T | undefined);
-    });
-  });
-}
-
-function localSet(key: string, value: unknown): Promise<void> {
-  return new Promise((resolve, reject) => {
-    chrome.storage.local.set({ [key]: value }, () => {
-      if (chrome.runtime.lastError) {
-        reject(new Error(chrome.runtime.lastError.message));
-        return;
-      }
-      resolve();
-    });
-  });
-}
 
 // ── Change listeners ──────────────────────────────────────────────────────────
 
@@ -75,8 +47,8 @@ function notifyListeners(tier: Tier): void {
  * or the stored value is not a valid tier.
  */
 export async function getTier(): Promise<Tier> {
-  const stored = await localGet<Tier>(KEY_TIER);
-  return VALID_TIERS.includes(stored as Tier) ? (stored as Tier) : 1;
+  const stored = await tierStore.get();
+  return stored !== null && VALID_TIERS.includes(stored as Tier) ? (stored as Tier) : 1;
 }
 
 /**
@@ -87,22 +59,18 @@ export async function setTier(tier: Tier): Promise<void> {
   if (!VALID_TIERS.includes(tier)) {
     throw new Error(`Invalid tier: ${String(tier)}. Must be 1, 2, or 3.`);
   }
-  await localSet(KEY_TIER, tier);
+  await tierStore.set(tier);
   notifyListeners(tier);
 }
 
 /**
- * Broadcasts a tier change to the dashboard via chrome.storage.local.
- * Content scripts listen for storage changes and forward them to the
- * page via postMessage. Call this after setTier() to notify tabs that
- * cannot receive chrome.runtime.onMessage.
+ * Broadcasts a tier change to the dashboard via the notifications KV namespace.
+ * Content scripts listen for storage changes and forward them to the page via
+ * postMessage. Call this after setTier() to notify tabs that cannot receive
+ * chrome.runtime.onMessage.
  */
 export function broadcastTierChange(tier: Tier): void {
-  try {
-    chrome.storage.local.set({
-      dissipate_broadcast: { type: 'dissipate:tier-changed', tier, ts: Date.now() },
-    });
-  } catch {
+  broadcastStore.set({ type: 'dissipate:tier-changed', tier, ts: Date.now() }).catch(() => {
     // Best-effort broadcast.
-  }
+  });
 }
