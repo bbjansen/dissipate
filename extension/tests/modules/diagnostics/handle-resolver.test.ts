@@ -14,8 +14,8 @@ import {
 
 beforeEach(() => {
   _resetForTest();
-  // Clear the storage key used by the resolver
-  chrome.storage.local.remove('dissipate_hash_to_handle');
+  // Clear the storage key used by the resolver (KV namespace key: shield:hash-to-handle)
+  chrome.storage.local.remove('shield:hash-to-handle');
 });
 
 describe('initHandleResolver', () => {
@@ -28,10 +28,10 @@ describe('initHandleResolver', () => {
   });
 
   it('loads stored mappings from chrome.storage.local', async () => {
-    // Pre-populate storage
+    // Pre-populate storage using the KV namespace key
     await new Promise<void>((resolve) =>
       chrome.storage.local.set(
-        { dissipate_hash_to_handle: { abc123: 'alice', def456: 'bob' } },
+        { 'shield:hash-to-handle': { abc123: 'alice', def456: 'bob' } },
         resolve,
       ),
     );
@@ -152,11 +152,11 @@ describe('persistMappings', () => {
     await persistMappings();
     expect(getResolverStats().dirty).toBe(false);
 
-    // Verify storage was written
+    // Verify storage was written using the KV namespace key
     const result = await new Promise<Record<string, unknown>>((resolve) =>
-      chrome.storage.local.get({ dissipate_hash_to_handle: null }, resolve),
+      chrome.storage.local.get({ 'shield:hash-to-handle': null }, resolve),
     );
-    const stored = result['dissipate_hash_to_handle'] as Record<string, string>;
+    const stored = result['shield:hash-to-handle'] as Record<string, string>;
     expect(stored['persisted_hash']).toBe('saved_user');
   });
 });

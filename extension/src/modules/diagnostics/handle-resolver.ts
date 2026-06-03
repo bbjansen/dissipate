@@ -1,5 +1,4 @@
 /// <reference types="chrome"/>
-/* eslint-disable no-restricted-syntax -- handle-resolver manages its own chrome.storage.local persistence; no typed KV namespace covers handle mappings at this layer */
 
 /**
  * Hash-to-handle resolver for the Shield overlay.
@@ -9,12 +8,11 @@
  * the gap by maintaining a local mapping: hashed_author_id → lowercase screen_name.
  *
  * The mapping is populated during observation processing where both the raw
- * handle and the resulting HMAC hash are available. It is stored in
- * chrome.storage.local for persistence across service worker restarts.
+ * handle and the resulting HMAC hash are available. It is stored via the typed
+ * handleMappingsStore KV namespace for persistence across service worker restarts.
  *
  * Ported from background/handle-resolver.ts and adapted for the modules/
- * package layout. The chrome.storage.local coupling is explicit (not injected)
- * because this resolver is tightly bound to the extension's persistence layer.
+ * package layout.
  *
  * Lifecycle:
  *   1. Call initHandleResolver() once at startup.
@@ -23,8 +21,9 @@
  *   4. Call persistMappings() periodically (or on alarm) to flush to storage.
  */
 
+import { handleMappingsStore } from '../../storage/kv/namespaces/handle-mappings.kv';
+
 const LOG_PREFIX = '[diagnostics/HandleResolver]';
-const STORAGE_KEY = 'dissipate_hash_to_handle';
 
 /** Maximum number of entries before eviction kicks in. */
 const MAX_ENTRIES = 50_000;
@@ -94,44 +93,30 @@ function mergePreInitBuffer(): void {
 // ---------------------------------------------------------------------------
 
 /**
- * Load the hash-to-handle mapping from chrome.storage.local into memory.
+ * Load the hash-to-handle mapping from the typed KV namespace into memory.
  * Must be called once at service-worker startup before any other method.
  */
 export async function initHandleResolver(): Promise<void> {
-  return new Promise((resolve) => {
-    chrome.storage.local.get([STORAGE_KEY], (result) => {
-      if (chrome.runtime.lastError) {
-        console.error(
-          LOG_PREFIX,
-          'Failed to load mappings from storage:',
-          chrome.runtime.lastError.message,
-        );
-        memoryMap = new Map();
-        insertionOrder = [];
-        loaded = true;
-        dirty = false;
-        mergePreInitBuffer();
-        resolve();
-        return;
-      }
+  try {
+    const stored = await handleMappingsStore.get();
+    if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
+      const entries = Object.entries(stored as Record<string, string>);
+      memoryMap = new Map(entries);
+      insertionOrder = entries.map(([key]) => key);
+      console.log(LOG_PREFIX, 'Loaded', memoryMap.size, 'hash-to-handle mappings');
+    } else {
+      memoryMap = new Map();
+      insertionOrder = [];
+    }
+  } catch (err) {
+    console.error(LOG_PREFIX, 'Failed to load mappings from storage:', err);
+    memoryMap = new Map();
+    insertionOrder = [];
+  }
 
-      const stored = result[STORAGE_KEY];
-      if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
-        const entries = Object.entries(stored as Record<string, string>);
-        memoryMap = new Map(entries);
-        insertionOrder = entries.map(([key]) => key);
-        console.log(LOG_PREFIX, 'Loaded', memoryMap.size, 'hash-to-handle mappings');
-      } else {
-        memoryMap = new Map();
-        insertionOrder = [];
-      }
-
-      loaded = true;
-      dirty = false;
-      mergePreInitBuffer();
-      resolve();
-    });
-  });
+  loaded = true;
+  dirty = false;
+  mergePreInitBuffer();
 }
 
 /**
@@ -194,7 +179,7 @@ export function resolveHandlesBulk(hashedIds: string[]): Map<string, string> {
 }
 
 /**
- * Flush the in-memory mapping to chrome.storage.local.
+ * Flush the in-memory mapping to the typed KV namespace.
  * Only writes when there are unsaved changes (dirty flag is set).
  *
  * Uses persistInProgress to ensure the dirty flag is not cleared prematurely
@@ -207,18 +192,14 @@ export async function persistMappings(): Promise<void> {
   dirty = false;
 
   const obj: Record<string, string> = Object.fromEntries(memoryMap);
-  return new Promise((resolve) => {
-    chrome.storage.local.set({ [STORAGE_KEY]: obj }, () => {
-      persistInProgress = false;
-
-      if (chrome.runtime.lastError) {
-        console.error(LOG_PREFIX, 'Failed to persist mappings:', chrome.runtime.lastError.message);
-        dirty = true;
-      }
-
-      resolve();
-    });
-  });
+  try {
+    await handleMappingsStore.set(obj);
+  } catch (err) {
+    console.error(LOG_PREFIX, 'Failed to persist mappings:', err);
+    dirty = true;
+  } finally {
+    persistInProgress = false;
+  }
 }
 
 /**

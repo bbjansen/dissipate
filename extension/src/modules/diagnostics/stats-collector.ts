@@ -1,5 +1,4 @@
 /// <reference types="chrome"/>
-/* eslint-disable no-restricted-syntax -- stats-collector reads chrome.storage.local byte usage and last-upload-error; no typed KV namespace covers these diagnostic reads */
 
 /**
  * Debug statistics collector.
@@ -12,6 +11,9 @@
  * This keeps the diagnostics module free of hard transitive dependencies
  * and makes it straightforward to test with mocks.
  */
+
+import { localKvBytesInUse } from '../../storage/kv/local-area';
+import { lastUploadErrorStore } from '../../storage/kv/namespaces/sync-timestamps.kv';
 
 import type { DebugStats } from './types';
 
@@ -112,33 +114,24 @@ export async function collectDebugStats(deps: StatsDeps): Promise<DebugStats> {
 }
 
 // ---------------------------------------------------------------------------
-// chrome.storage.local helpers (used by the composition root wiring)
+// Storage helpers (used by the composition root wiring)
 // ---------------------------------------------------------------------------
 
 /**
  * Read chrome.storage.local byte usage.
- * Returns 0 on any error (non-critical diagnostic value).
+ * Delegates to the KV-layer helper which owns the raw chrome.storage call.
  */
 export async function readStorageBytes(): Promise<number> {
-  try {
-    return await new Promise<number>((resolve) => {
-      chrome.storage.local.getBytesInUse(null, resolve);
-    });
-  } catch {
-    return 0;
-  }
+  return localKvBytesInUse();
 }
 
 /**
- * Read the last upload error from chrome.storage.local.
- * Returns null on any error or when the key is absent.
+ * Read the last upload error from the typed KV namespace.
+ * Returns null on any error or when no error has been recorded.
  */
 export async function readLastUploadError(): Promise<string | null> {
   try {
-    const data = await new Promise<Record<string, unknown>>((resolve) => {
-      chrome.storage.local.get({ dissipate_last_upload_error: null }, resolve);
-    });
-    return (data['dissipate_last_upload_error'] as string) ?? null;
+    return await lastUploadErrorStore.get();
   } catch {
     return null;
   }
