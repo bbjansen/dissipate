@@ -1,8 +1,8 @@
 /// <reference types="chrome"/>
 
-import { keyManager } from '../modules/config/key-manager';
-import { importHmacKey, hmacHex } from '../shared/crypto/hmac';
-import type { InteractionReport } from '../shared/types/shield.types';
+import { importHmacKey, hmacHex } from '../../shared/crypto/hmac';
+import type { InteractionReport } from '../../shared/types/shield.types';
+import { keyManager } from '../config/key-manager';
 
 const LOG_PREFIX = '[Shield Interactions]';
 

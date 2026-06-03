@@ -5,7 +5,7 @@ import type {
   FlaggedAccountCacheEntry,
   ShieldCacheResponse,
   ShieldSeverity,
-} from '../shared/types/shield.types';
+} from '../../shared/types/shield.types';
 
 const LOG_PREFIX = '[Shield Overlay]';
 const SHIELD_ATTR = 'data-dissipate-shield';

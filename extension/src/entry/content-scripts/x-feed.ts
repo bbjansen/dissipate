@@ -6,14 +6,14 @@
 // That API injects directly into V8 and is not subject to the page's CSP.
 // Nothing to do here for injection -- this script is the isolated-world bridge.
 
-import { hideTweetByPostId, flagTweetByPostId, clearAllFilterDecorations, findTweetArticle } from '../../content-scripts/dom-filter';
-import type { ObservationFields } from '../../content-scripts/feed-filter';
-import { initFilterRules, evaluateRules, evaluateRulesDetailed } from '../../content-scripts/feed-filter';
-import { initInteractionReporter } from '../../content-scripts/interaction-reporter';
-import { initShieldOverlay } from '../../content-scripts/shield-overlay';
-import { FeedOverlayUI } from '../../content-scripts/ui/feed-overlay';
+import { initInteractionReporter } from '../../modules/diagnostics/interaction-reporter';
+import type { ObservationFields } from '../../modules/shield/feed-filter';
+import { initFilterRules, evaluateRules, evaluateRulesDetailed } from '../../modules/shield/feed-filter';
+import { FeedOverlayUI } from '../../modules/shield/feed-overlay';
+import { initShieldOverlay } from '../../modules/shield/init';
 import { platformRegistry } from '../../platform/platform.registry';
 import { TwitterAdapter } from '../../platform/twitter/twitter.adapter';
+import { hideTweetByPostId, flagTweetByPostId, clearAllFilterDecorations, findTweetArticle } from '../../platform/twitter/twitter.dom';
 import { sha256Hex } from '../../shared/crypto/hmac';
 import type { RawObservation } from '../../shared/types/observation.types';
 

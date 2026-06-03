@@ -66,3 +66,17 @@ export type { AuditEvent, AuditStats } from './audit';
 // ── Handlers ─────────────────────────────────────────────────────────────
 
 export { shieldHandlers } from './handlers';
+
+// ── Feed filter (content-script side) ─────────────────────────────────────
+
+export type { FilterRule, FilterAction, FilterResult, ObservationFields } from './feed-filter';
+export { initFilterRules, getFilterRules, evaluateRules, evaluateRulesDetailed } from './feed-filter';
+
+// ── Feed overlay UI (content-script side) ─────────────────────────────────
+
+export type { CoordinationAlert, OverlayData } from './feed-overlay';
+export { FeedOverlayUI } from './feed-overlay';
+
+// ── Shield overlay init (content-script side) ─────────────────────────────
+
+export { initShieldOverlay } from './init';

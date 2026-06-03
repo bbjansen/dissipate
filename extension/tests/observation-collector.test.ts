@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { ObservationCollector } from '../src/content-scripts/observation.collector';
+import { ObservationCollector } from '../src/modules/observations/collector';
 import type { PlatformAdapter } from '../src/platform/platform.contract';
 import type { RawObservation } from '../src/shared/types/observation.types';
 

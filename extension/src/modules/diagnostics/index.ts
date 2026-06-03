@@ -81,3 +81,6 @@ export {
 
 // Audit log (type passthrough; implementation lives in shield domain)
 export type { AuditEvent as AuditLogEvent } from './audit-log';
+
+// Interaction reporter (content-script side)
+export { initInteractionReporter, destroyInteractionReporter } from './interaction-reporter';
