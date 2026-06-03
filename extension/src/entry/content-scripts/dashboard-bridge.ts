@@ -1,10 +1,11 @@
 /// <reference types="chrome"/>
-/* eslint-disable no-restricted-syntax -- content script isolated world; KV namespace layer not available here */
 
 // Generic RPC bridge: forwards dissipate:rpc messages from the dashboard
 // to the extension service worker and relays responses back.
 // Also handles legacy dissipate:ping for backward compat.
-// Listens for chrome.storage changes to push updates to the dashboard page.
+// Listens for KV namespace changes to push updates to the dashboard page.
+
+import { broadcastStore } from '../../storage/kv/namespaces/notifications.kv';
 
 window.addEventListener('message', (event: MessageEvent) => {
   if (event.source !== window) return;
@@ -39,11 +40,10 @@ window.addEventListener('message', (event: MessageEvent) => {
   }
 });
 
-// Listen for broadcast signals via chrome.storage.onChanged
-// The service worker writes to dissipate_broadcast when tier changes etc.
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local') return;
-  if (changes['dissipate_broadcast']?.newValue) {
-    window.postMessage(changes['dissipate_broadcast'].newValue, '*');
+// Listen for broadcast signals via the typed KV namespace.
+// The service worker writes to broadcastStore when tier changes, shield alerts, etc.
+broadcastStore.onChange((next) => {
+  if (next !== null) {
+    window.postMessage(next, '*');
   }
 });

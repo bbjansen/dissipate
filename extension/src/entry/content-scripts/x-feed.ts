@@ -1,5 +1,4 @@
 /// <reference types="chrome"/>
-/* eslint-disable no-restricted-syntax -- content script isolated world; KV namespace layer not available here */
 
 // The MAIN world fetch interceptor (content-scripts/interceptor.js) is
 // registered via chrome.scripting.registerContentScripts in service-worker.ts.
@@ -8,8 +7,8 @@
 
 import { keyManager } from '../../modules/config';
 import { initInteractionReporter } from '../../modules/diagnostics/interaction-reporter';
-import type { ObservationFields } from '../../modules/shield/feed-filter';
 import { initFilterRules, evaluateRules, evaluateRulesDetailed } from '../../modules/shield/feed-filter';
+import type { ObservationFields } from '../../modules/shield/feed-filter';
 import { FeedOverlayUI } from '../../modules/shield/feed-overlay';
 import { initShieldOverlay } from '../../modules/shield/init';
 import { platformRegistry } from '../../platform/platform.registry';
@@ -17,6 +16,7 @@ import { TwitterAdapter } from '../../platform/twitter/twitter.adapter';
 import { hideTweetByPostId, flagTweetByPostId, clearAllFilterDecorations, findTweetArticle } from '../../platform/twitter/twitter.dom';
 import { sha256Hex } from '../../shared/crypto/hmac';
 import type { RawObservation } from '../../shared/types/observation.types';
+import { filterRulesStore } from '../../storage/kv/namespaces/notifications.kv';
 
 // Register the Twitter/X adapter for the hostnames served by X Corp.
 platformRegistry.register(new TwitterAdapter(), ['x.com', 'twitter.com']);
@@ -145,28 +145,26 @@ initFilterRules();
 const feedOverlay = new FeedOverlayUI();
 
 // Re-evaluate visible tweets when filter rules change (clears stale decorations).
-chrome.storage.onChanged.addListener((changes) => {
-  if (changes['dissipate_filter_rules']) {
-    clearAllFilterDecorations();
-    // Re-apply filters to any previously seen observations still in the DOM.
-    // We keep a small window of recent post IDs → fields for re-evaluation.
-    for (const [postId, fields] of recentObservations) {
-      const action = evaluateRules(fields);
-      if (action === 'hide') {
-        hideTweetByPostId(postId);
-      } else if (action === 'flag') {
-        flagTweetByPostId(postId);
-      }
-      // Re-render bot score badge (hidden tweets skip rendering)
-      if (action !== 'hide' && fields.botScore != null && fields.botScore >= 0.4) {
-        const article = findTweetArticle(postId);
-        if (article) {
-          feedOverlay.render(article, {
-            botScore: fields.botScore,
-            coordinationAlert: null,
-            showTierUpgradePrompt: false,
-          });
-        }
+filterRulesStore.onChange(() => {
+  clearAllFilterDecorations();
+  // Re-apply filters to any previously seen observations still in the DOM.
+  // We keep a small window of recent post IDs → fields for re-evaluation.
+  for (const [postId, fields] of recentObservations) {
+    const action = evaluateRules(fields);
+    if (action === 'hide') {
+      hideTweetByPostId(postId);
+    } else if (action === 'flag') {
+      flagTweetByPostId(postId);
+    }
+    // Re-render bot score badge (hidden tweets skip rendering)
+    if (action !== 'hide' && fields.botScore != null && fields.botScore >= 0.4) {
+      const article = findTweetArticle(postId);
+      if (article) {
+        feedOverlay.render(article, {
+          botScore: fields.botScore,
+          coordinationAlert: null,
+          showTierUpgradePrompt: false,
+        });
       }
     }
   }
