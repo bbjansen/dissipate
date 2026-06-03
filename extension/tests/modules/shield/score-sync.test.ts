@@ -6,15 +6,23 @@ import { get, bulkSet, clearLocalLayer } from '../../../src/modules/shield/score
 // ── Stub helpers ───────────────────────────────────────────────────────────
 
 function makeWsClient(): { client: WsClient; emit: (raw: string) => void } {
-  let handler: ((msgOrRaw: { type: string; [key: string]: unknown } | string) => void) | null = null;
+  let handler: ((msg: { type: string; [key: string]: unknown }) => void) | null = null;
   const client: WsClient = {
     onMessage(cb) {
       handler = cb;
+      return () => { handler = null; };
     },
   };
   return {
     client,
-    emit: (raw) => handler?.(raw),
+    emit: (raw) => {
+      try {
+        const parsed = JSON.parse(raw) as { type: string; [key: string]: unknown };
+        handler?.(parsed);
+      } catch {
+        // ignore — invalid JSON not delivered
+      }
+    },
   };
 }
 

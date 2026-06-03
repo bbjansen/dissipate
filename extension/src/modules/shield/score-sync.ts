@@ -31,12 +31,12 @@ const LAST_SCORE_SYNC_KEY = 'dissipate_shield_last_score_sync';
  * Minimal interface we need from the sync module's ws-client.
  * Injected at call-time so we never hard-import at module load.
  *
- * The handler receives either a parsed message object (from sync/WsClient
- * which passes already-decoded WsMessage) or a raw JSON string (from tests
- * / legacy callers).
+ * Matches the structural signature of sync's WsClient.onMessage. Tests can
+ * stub by passing raw JSON strings via a wrapper that fans the string out
+ * as a parsed object before invoking the callback.
  */
 export interface WsClient {
-  onMessage(handler: (msgOrRaw: { type: string; [key: string]: unknown } | string) => void): void;
+  onMessage(handler: (msg: { type: string; [key: string]: unknown }) => void): () => void;
 }
 
 // ── Shield alert decode ────────────────────────────────────────────────────
@@ -243,8 +243,8 @@ export function startShieldScoreSync(
   storeRef = getStore;
 
   // Subscribe to WS messages — handle shield_alert events
-  wsClient.onMessage((msgOrRaw: { type: string; [key: string]: unknown } | string) => {
-    const msg = decodeShieldMessage(msgOrRaw);
+  wsClient.onMessage((parsed: { type: string; [key: string]: unknown }) => {
+    const msg = decodeShieldMessage(parsed);
     if (!msg) return;
 
     if (msg.type === 'shield_alert' && msg.payload) {
