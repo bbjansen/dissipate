@@ -9,10 +9,10 @@
  *  - Pruning of old events (> 30 days).
  *
  * Ported verbatim from background/shield-audit.ts with minimal changes
- * (only the import path for LocalSQLiteStore is adjusted).
+ * (only the import path for SqliteDriver is adjusted).
  */
 
-import type { LocalSQLiteStore } from '../../workers/storage/local-sqlite.store';
+import type { SqliteDriver } from '../../storage/sqlite/driver';
 
 const LOG_PREFIX = '[Shield Audit]';
 
@@ -64,7 +64,7 @@ export interface AuditStats {
 /**
  * Initialize the filter_audit table. Call once after store is opened.
  */
-export async function initFilterAuditTable(store: LocalSQLiteStore): Promise<void> {
+export async function initFilterAuditTable(store: SqliteDriver): Promise<void> {
   try {
     await store.exec(FILTER_AUDIT_SCHEMA_SQL);
     console.log(LOG_PREFIX, 'filter_audit table initialized');
@@ -80,7 +80,7 @@ export async function initFilterAuditTable(store: LocalSQLiteStore): Promise<voi
  * Batch insert audit events into the local filter_audit table.
  */
 export async function insertAuditEvents(
-  store: LocalSQLiteStore,
+  store: SqliteDriver,
   events: AuditEvent[],
 ): Promise<void> {
   await store.run('BEGIN');
@@ -111,7 +111,7 @@ export async function insertAuditEvents(
 /**
  * Query audit statistics for Shield Insights.
  */
-export async function getAuditStats(store: LocalSQLiteStore): Promise<AuditStats> {
+export async function getAuditStats(store: SqliteDriver): Promise<AuditStats> {
   try {
     const blockedRows = await store.query<{ cnt: number }>(
       `SELECT COUNT(*) as cnt FROM filter_audit
@@ -145,7 +145,7 @@ export async function getAuditStats(store: LocalSQLiteStore): Promise<AuditStats
        WHERE created_at > datetime('now', '-1 day')
        GROUP BY rule_type, action ORDER BY cnt DESC`,
     );
-    const breakdown_by_type = breakdownRows.map((r) => ({
+    const breakdown_by_type = (breakdownRows as Array<{ rule_type: string; action: string; cnt: number }>).map((r) => ({
       rule_type: r.rule_type,
       action: r.action,
       count: r.cnt,
@@ -174,7 +174,7 @@ export async function getAuditStats(store: LocalSQLiteStore): Promise<AuditStats
  * Get unsynchronized audit events for server upload (Tier 2/3).
  */
 export async function getUnsentAuditEvents(
-  store: LocalSQLiteStore,
+  store: SqliteDriver,
   since: string,
   limit = 100,
 ): Promise<AuditEvent[]> {
@@ -191,7 +191,7 @@ export async function getUnsentAuditEvents(
 /**
  * Prune old audit events to prevent unbounded growth (keeps last 30 days).
  */
-export async function pruneOldAuditEvents(store: LocalSQLiteStore): Promise<void> {
+export async function pruneOldAuditEvents(store: SqliteDriver): Promise<void> {
   try {
     await store.run(
       `DELETE FROM filter_audit WHERE created_at < datetime('now', '-30 days')`,
