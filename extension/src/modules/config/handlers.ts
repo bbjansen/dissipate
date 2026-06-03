@@ -18,7 +18,7 @@
  * message through.
  */
 
-import type { HandlerMap } from '../../messaging/handler-registry';
+import { defineHandlers, type HandlerMap } from '../../messaging/handler-registry';
 
 import { getJwtToken, setJwtToken, clearJwtToken } from './auth';
 import { keyManager } from './key-manager';
@@ -39,24 +39,6 @@ export interface HandlerResult {
 
 export type { HandlerMap };
 
-// ── Payload extraction ────────────────────────────────────────────────────────
-
-/**
- * Extracts the payload from a router message envelope or returns the value
- * directly when called from tests with a raw payload.
- */
-function extractPayload(msgOrPayload: unknown): unknown {
-  if (
-    msgOrPayload !== null &&
-    typeof msgOrPayload === 'object' &&
-    'type' in (msgOrPayload as object) &&
-    'payload' in (msgOrPayload as object)
-  ) {
-    return (msgOrPayload as { payload: unknown }).payload;
-  }
-  return msgOrPayload;
-}
-
 // ── Individual handlers ───────────────────────────────────────────────────────
 
 async function handleGetConfig(): Promise<HandlerResult> {
@@ -75,8 +57,8 @@ async function handleGetConfig(): Promise<HandlerResult> {
   }
 }
 
-async function handleSetTier(msgOrPayload: unknown): Promise<HandlerResult> {
-  const tier = extractPayload(msgOrPayload) as Tier;
+async function handleSetTier(payload: unknown): Promise<HandlerResult> {
+  const tier = payload as Tier;
   if (!VALID_TIERS.includes(tier)) {
     return {
       ok: false,
@@ -101,8 +83,7 @@ async function handleRotateKeys(): Promise<HandlerResult> {
   }
 }
 
-async function handleSetDebugMode(msgOrPayload: unknown): Promise<HandlerResult> {
-  const payload = extractPayload(msgOrPayload);
+async function handleSetDebugMode(payload: unknown): Promise<HandlerResult> {
   if (typeof payload !== 'boolean') {
     return { ok: false, error: 'SET_DEBUG_MODE payload must be a boolean' };
   }
@@ -114,8 +95,7 @@ async function handleSetDebugMode(msgOrPayload: unknown): Promise<HandlerResult>
   }
 }
 
-async function handleSetJwtToken(msgOrPayload: unknown): Promise<HandlerResult> {
-  const payload = extractPayload(msgOrPayload);
+async function handleSetJwtToken(payload: unknown): Promise<HandlerResult> {
   try {
     await setJwtToken(payload);
     return { ok: true };
@@ -135,11 +115,11 @@ async function handleClearJwtToken(): Promise<HandlerResult> {
 
 // ── Handler registry ──────────────────────────────────────────────────────────
 
-export const configHandlers: HandlerMap = {
-  GET_CONFIG: handleGetConfig as HandlerMap[string],
-  SET_TIER: handleSetTier as HandlerMap[string],
-  ROTATE_KEYS: handleRotateKeys as HandlerMap[string],
-  SET_DEBUG_MODE: handleSetDebugMode as HandlerMap[string],
-  SET_JWT_TOKEN: handleSetJwtToken as HandlerMap[string],
-  CLEAR_JWT_TOKEN: handleClearJwtToken as HandlerMap[string],
-};
+export const configHandlers = defineHandlers({
+  GET_CONFIG: async () => handleGetConfig(),
+  SET_TIER: async (msg) => handleSetTier((msg as { payload?: unknown }).payload),
+  ROTATE_KEYS: async () => handleRotateKeys(),
+  SET_DEBUG_MODE: async (msg) => handleSetDebugMode((msg as { payload?: unknown }).payload),
+  SET_JWT_TOKEN: async (msg) => handleSetJwtToken((msg as { payload?: unknown }).payload),
+  CLEAR_JWT_TOKEN: async () => handleClearJwtToken(),
+});

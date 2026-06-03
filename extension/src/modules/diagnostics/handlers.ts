@@ -12,7 +12,7 @@
  * from messaging/handler-registry.
  */
 
-import type { HandlerMap } from '../../messaging/handler-registry';
+import { defineHandlers, type HandlerMap } from '../../messaging/handler-registry';
 
 import { buildBadgeState, applyBadgeState } from './badge';
 import { resolveHandle, resolveHandlesBulk } from './handle-resolver';
@@ -133,31 +133,14 @@ export async function handleUpdateBadge(
 }
 
 // ---------------------------------------------------------------------------
-// Exported handler map (conforms to HandlerMap from messaging/handler-registry)
+// Exported handler map — registered with the messaging router via defineHandlers
 // ---------------------------------------------------------------------------
 
-/**
- * Diagnostics handler map. The router calls these with `(msg, ctx)` where
- * `msg.payload` carries the actual payload. Each handler is cast to the
- * registry's Handler type; internally they still receive the payload object.
- */
-export const diagnosticsHandlers: HandlerMap = {
-  GET_DEBUG_STATS: ((msg: { payload: GetDebugStatsPayload }) =>
-    handleGetDebugStats(msg.payload)) as HandlerMap[string],
-  GET_AUDIT_LOG: ((msg: { payload: GetAuditLogPayload }) =>
-    handleGetAuditLog(msg.payload)) as HandlerMap[string],
-  RESOLVE_HANDLE: ((msg: { payload: ResolveHandlePayload }) =>
-    handleResolveHandle(msg.payload)) as HandlerMap[string],
-  RESOLVE_HANDLES_BULK: ((msg: { payload: ResolveHandlesBulkPayload }) =>
-    handleResolveHandlesBulk(msg.payload)) as HandlerMap[string],
-  UPDATE_BADGE: ((msg: { payload: UpdateBadgePayload }) =>
-    handleUpdateBadge(msg.payload)) as HandlerMap[string],
-};
-
-/**
- * Lightweight shim — kept for backward compat with callers that import it
- * from this module. Delegates to the real defineHandlers from the registry.
- */
-export function defineHandlers<M extends HandlerMap>(map: M): M {
-  return map;
-}
+export const diagnosticsHandlers = defineHandlers({
+  GET_DEBUG_STATS: async (msg) => handleGetDebugStats((msg as { payload: GetDebugStatsPayload }).payload),
+  GET_AUDIT_LOG: async (msg) => handleGetAuditLog((msg as { payload: GetAuditLogPayload }).payload),
+  RESOLVE_HANDLE: async (msg) => handleResolveHandle((msg as { payload: ResolveHandlePayload }).payload),
+  RESOLVE_HANDLES_BULK: async (msg) =>
+    handleResolveHandlesBulk((msg as { payload: ResolveHandlesBulkPayload }).payload),
+  UPDATE_BADGE: async (msg) => handleUpdateBadge((msg as { payload: UpdateBadgePayload }).payload),
+});

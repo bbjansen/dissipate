@@ -31,8 +31,6 @@
  *   Handlers
  *     diagnosticsHandlers  — handler map for GET_DEBUG_STATS, GET_AUDIT_LOG,
  *                            RESOLVE_HANDLE, RESOLVE_HANDLES_BULK, UPDATE_BADGE.
- *     defineHandlers       — lightweight shim (will be replaced by the shared
- *                            messaging/handler-registry in Phase 6).
  *
  *   Audit log
  *     AuditEvent (re-export) — see audit-log.ts for the architecture decision.
@@ -70,7 +68,6 @@ export {
 // Handlers
 export type { HandlerResult, HandlerMap } from './handlers';
 export {
-  defineHandlers,
   diagnosticsHandlers,
   handleGetDebugStats,
   handleGetAuditLog,

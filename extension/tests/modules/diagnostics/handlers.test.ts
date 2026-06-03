@@ -8,7 +8,6 @@ import {
   handleResolveHandlesBulk,
   handleUpdateBadge,
   diagnosticsHandlers,
-  defineHandlers,
 } from '../../../src/modules/diagnostics/handlers';
 import type { StatsDeps } from '../../../src/modules/diagnostics/stats-collector';
 
@@ -210,16 +209,3 @@ describe('diagnosticsHandlers', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// defineHandlers shim
-// ---------------------------------------------------------------------------
-
-describe('defineHandlers', () => {
-  it('returns the same map object it receives', () => {
-    const map = {
-      MY_MESSAGE: async () => ({ data: 'ok' }),
-    };
-    const result = defineHandlers(map);
-    expect(result).toBe(map);
-  });
-});

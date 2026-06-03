@@ -12,9 +12,9 @@ import { getTier } from '../../../src/modules/config/tier';
 const STUB_CTX = { sender: {} as chrome.runtime.MessageSender };
 
 function callHandler(type: string, payload: unknown) {
-  const handler = configHandlers[type];
+  const handler = (configHandlers as Record<string, (msg: { type: string; payload: unknown }, ctx: typeof STUB_CTX) => Promise<unknown>>)[type];
   if (!handler) throw new Error(`No handler for ${type}`);
-  return handler({ type, payload } as Parameters<typeof handler>[0], STUB_CTX);
+  return handler({ type, payload }, STUB_CTX);
 }
 
 // Helper: build a valid RS256 JWT
