@@ -1,8 +1,8 @@
 // MAIN world content script — executes in the page's JavaScript context.
 // Has NO access to chrome.* extension APIs.
 // Communicates with the isolated-world bootstrap.ts bridge via window.postMessage.
-import { isXTimelineUrl, parseXTimelineResponse } from './x-api-parser';
-import type { RawObservation } from '../shared/types/observation.types';
+import { isXTimelineUrl, parseXTimelineResponse } from '../../content-scripts/x-api-parser';
+import type { RawObservation } from '../../shared/types/observation.types';
 
 const SESSION_ID = crypto.randomUUID();
 const DISSIPATE_MSG_TYPE = 'DISSIPATE_OBSERVATIONS';

@@ -5,14 +5,14 @@
 // That API injects directly into V8 and is not subject to the page's CSP.
 // Nothing to do here for injection -- this script is the isolated-world bridge.
 
-import { initFilterRules, evaluateRules, evaluateRulesDetailed } from './feed-filter';
-import type { ObservationFields } from './feed-filter';
-import type { RawObservation } from '../shared/types/observation.types';
-import { hideTweetByPostId, flagTweetByPostId, clearAllFilterDecorations, findTweetArticle } from './dom-filter';
-import { initShieldOverlay } from './shield-overlay';
-import { initInteractionReporter } from './interaction-reporter';
-import { FeedOverlayUI } from './ui/feed-overlay';
-import { sha256Hex } from '../shared/crypto/hmac';
+import { initFilterRules, evaluateRules, evaluateRulesDetailed } from '../../content-scripts/feed-filter';
+import type { ObservationFields } from '../../content-scripts/feed-filter';
+import type { RawObservation } from '../../shared/types/observation.types';
+import { hideTweetByPostId, flagTweetByPostId, clearAllFilterDecorations, findTweetArticle } from '../../content-scripts/dom-filter';
+import { initShieldOverlay } from '../../content-scripts/shield-overlay';
+import { initInteractionReporter } from '../../content-scripts/interaction-reporter';
+import { FeedOverlayUI } from '../../content-scripts/ui/feed-overlay';
+import { sha256Hex } from '../../shared/crypto/hmac';
 
 /**
  * Send a typed message to the service worker and return the response data.

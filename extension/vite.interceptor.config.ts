@@ -16,7 +16,7 @@ export default defineConfig({
   publicDir: false,
   build: {
     lib: {
-      entry: 'src/content-scripts/x-api-interceptor.ts',
+      entry: 'src/entry/content-scripts/x-interceptor.ts',
       name: 'DissipateInterceptor',
       formats: ['iife'],
     },
