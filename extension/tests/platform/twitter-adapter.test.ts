@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { TwitterAdapter } from '../src/content-scripts/adapters/twitter.adapter';
+import { TwitterAdapter } from '../../src/platform/twitter/twitter.adapter';
 
 function buildTweetArticle({
   handle = '@alice',

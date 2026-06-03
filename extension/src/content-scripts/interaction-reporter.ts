@@ -2,7 +2,7 @@
 
 import type { InteractionReport } from '../shared/types/shield.types';
 import { importHmacKey, hmacHex } from '../shared/crypto/hmac';
-import { ConfigManager } from '../background/config.manager';
+import { keyManager } from '../modules/config/key-manager';
 
 const LOG_PREFIX = '[Shield Interactions]';
 
@@ -26,10 +26,10 @@ async function getHmacKey(): Promise<CryptoKey | null> {
   if (hmacKeyPromise) return hmacKeyPromise;
   hmacKeyPromise = (async () => {
     try {
-      const configManager = new ConfigManager();
-      const keyBytes = await configManager.getHmacKeyBytes();
-      if (!keyBytes) return null;
-      hmacKey = await importHmacKey(keyBytes);
+      const rawBytes = await keyManager.getRawBytes();
+      if (!rawBytes) return null;
+      const buffer = new Uint8Array(rawBytes).buffer;
+      hmacKey = await importHmacKey(buffer);
       return hmacKey;
     } catch {
       hmacKeyPromise = null;

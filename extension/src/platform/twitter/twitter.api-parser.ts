@@ -1,5 +1,5 @@
-import type { RawObservation } from '../shared/types/observation.types';
-import type { ObservationType } from '../shared/types/platform.types';
+import type { RawObservation } from '../../shared/types/observation.types';
+import type { ObservationType } from '../../shared/types/platform.types';
 
 // X GraphQL endpoint path segments that carry timeline data
 const TIMELINE_PATH_SEGMENTS = [

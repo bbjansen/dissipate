@@ -4,7 +4,7 @@ import {
   classifySender,
   validateApiBaseUrl,
   validateJwtToken,
-} from '../src/background/message-policy';
+} from '../src/modules/config/message-policy';
 
 const OUR_ID = 'dissipate-test-extension-id';
 

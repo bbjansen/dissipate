@@ -1,6 +1,6 @@
 /// <reference types="chrome"/>
 
-import type { DebugStats, ExtensionStats } from '../../background/types';
+import type { DebugStats, ExtensionStats } from '../../modules/diagnostics/types';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 

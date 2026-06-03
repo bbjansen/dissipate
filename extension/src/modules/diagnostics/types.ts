@@ -2,6 +2,7 @@
  * Public types for the diagnostics module.
  *
  * DebugStats    — snapshot of internal state emitted by collectDebugStats().
+ * ExtensionStats — full stats snapshot shown in the popup UI.
  * AuditEvent    — a single filter-audit record (re-exported from background layer
  *                 to avoid cross-module coupling; callers use this type).
  * BadgeState    — value object describing what the extension action badge should show.
@@ -55,6 +56,31 @@ export interface AuditEvent {
   matched_value: string;
   /** ISO-8601 timestamp of when the event was created. */
   created_at: string;
+}
+
+// ---------------------------------------------------------------------------
+// ExtensionStats
+// ---------------------------------------------------------------------------
+
+/**
+ * Full statistics snapshot surfaced to the popup UI.
+ * Produced by the GET_STATS handler and rendered by popup.ts.
+ */
+export interface ExtensionStats {
+  totalObservations: number;
+  todayObservations: number;
+  weekObservations: number;
+  topPlatforms: Array<{ platform: string; count: number }>;
+  coordinationAlerts: number;
+  backendAlerts: number;
+  lastSyncTime: string | null;
+  pendingSync: number;
+  tier: 1 | 2 | 3;
+  collectorHash: string | null;
+  apiBaseUrl: string;
+  extensionVersion: string;
+  debug: boolean;
+  debugStats: DebugStats | null;
 }
 
 // ---------------------------------------------------------------------------

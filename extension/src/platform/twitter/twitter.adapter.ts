@@ -1,26 +1,40 @@
-import type { PlatformAdapter } from './platform-adapter.interface';
+import type { PlatformAdapter } from '../platform.contract';
 import type { PlatformType, SelectorConfig, SelectorValidationResult } from '../../shared/types/platform.types';
 import type { RawObservation, ObservationType } from '../../shared/types/observation.types';
+import {
+  TWITTER_FEED_ROOT_SELECTOR,
+  TWITTER_ARTICLE_SELECTOR,
+  TWITTER_AUTHOR_HANDLE_SELECTOR,
+  TWITTER_TIMESTAMP_SELECTOR,
+  TWITTER_TEXT_BODY_SELECTOR,
+  TWITTER_LIKE_COUNT_SELECTOR,
+  TWITTER_REPOST_COUNT_SELECTOR,
+  TWITTER_REPLY_COUNT_SELECTOR,
+  TWITTER_VIEW_COUNT_SELECTOR,
+  TWITTER_MEDIA_CONTAINER_SELECTOR,
+  TWITTER_SOCIAL_CONTEXT_SELECTOR,
+  TWITTER_NESTED_QUOTE_SELECTOR,
+  TWITTER_HASHTAG_LINKS_SELECTOR,
+  TWITTER_URL_LINKS_SELECTOR,
+} from './twitter.selectors';
 
-// data-testid attributes are stable across Twitter builds (Twitter's own test suite uses them).
-// Class names are NOT used — they are obfuscated and change frequently.
 const DEFAULT_SELECTORS: SelectorConfig = {
   platform: 'x_twitter',
   version: 1,
-  feed_container: 'div[data-testid="primaryColumn"] section[role="region"]',
-  post_item: 'article[data-testid="tweet"]',
-  author_handle: 'div[data-testid="User-Name"] a[href*="/"] span',
-  timestamp: 'time[datetime]',
-  text_body: 'div[data-testid="tweetText"]',
-  like_count: 'div[data-testid="like"] span[data-testid="app-text-transition-container"]',
-  repost_count: 'div[data-testid="retweet"] span[data-testid="app-text-transition-container"]',
-  reply_count: 'div[data-testid="reply"] span[data-testid="app-text-transition-container"]',
-  view_count: 'div[data-testid="views"] span',
-  media_container: 'div[data-testid="card.wrapper"], div[data-testid="tweetPhoto"]',
-  social_context: 'div[data-testid="socialContext"]',
-  nested_quote: 'div[data-testid="tweet"] div[data-testid="tweet"]',
-  hashtag_links: 'a[href*="/hashtag/"]',
-  url_links: 'a[href*="t.co"]',
+  feed_container: TWITTER_FEED_ROOT_SELECTOR,
+  post_item: TWITTER_ARTICLE_SELECTOR,
+  author_handle: TWITTER_AUTHOR_HANDLE_SELECTOR,
+  timestamp: TWITTER_TIMESTAMP_SELECTOR,
+  text_body: TWITTER_TEXT_BODY_SELECTOR,
+  like_count: TWITTER_LIKE_COUNT_SELECTOR,
+  repost_count: TWITTER_REPOST_COUNT_SELECTOR,
+  reply_count: TWITTER_REPLY_COUNT_SELECTOR,
+  view_count: TWITTER_VIEW_COUNT_SELECTOR,
+  media_container: TWITTER_MEDIA_CONTAINER_SELECTOR,
+  social_context: TWITTER_SOCIAL_CONTEXT_SELECTOR,
+  nested_quote: TWITTER_NESTED_QUOTE_SELECTOR,
+  hashtag_links: TWITTER_HASHTAG_LINKS_SELECTOR,
+  url_links: TWITTER_URL_LINKS_SELECTOR,
 };
 
 export class TwitterAdapter implements PlatformAdapter {
