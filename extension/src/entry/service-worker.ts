@@ -10,7 +10,14 @@
  */
 
 import { createRouter } from '../messaging/router';
-import { configHandlers, keyManager, getJwtToken, getTier } from '../modules/config';
+import {
+  authoriseMessage,
+  configHandlers,
+  configManager,
+  keyManager,
+  getJwtToken,
+  getTier,
+} from '../modules/config';
 import { diagnosticsHandlers } from '../modules/diagnostics';
 import { createObservationHandlers, ObservationRepo, AccountRepo } from '../modules/observations';
 import { shieldHandlers, startShieldScoreSync, initFilterAuditTable } from '../modules/shield';
@@ -57,31 +64,6 @@ async function ensureInterceptorRegistered(): Promise<void> {
   }
 }
 
-// ── ConfigManager-compatible adapter ─────────────────────────────────────────
-
-function makeConfigManagerLike() {
-  return {
-    getJwtToken,
-    getTier: async () => await getTier(),
-    getApiBaseUrl: async (): Promise<string> => {
-      const data = await new Promise<Record<string, unknown>>((resolve) => {
-        // eslint-disable-next-line no-restricted-syntax -- low-level boot shim; KV module not yet wired
-        chrome.storage.local.get(
-          { dissipate_api_base_url: 'https://api.dissipate.io' },
-          resolve,
-        );
-      });
-      return data['dissipate_api_base_url'] as string;
-    },
-    clearJwtToken: async (): Promise<void> => {
-      await new Promise<void>((resolve) => {
-        // eslint-disable-next-line no-restricted-syntax -- low-level boot shim; KV module not yet wired
-        chrome.storage.session.remove('dissipate_jwt_token', resolve);
-      });
-    },
-  };
-}
-
 // ── Count helpers (no built-in count on repos) ────────────────────────────────
 
 async function countRows(db: SqliteDriver, table: string): Promise<number> {
@@ -118,8 +100,11 @@ async function countRows(db: SqliteDriver, table: string): Promise<number> {
     countAccounts: () => countRows(db, 'accounts'),
   });
 
-  // 4. Build and start the message router
-  const router = createRouter();
+  // 4. Build and start the message router. The policy gates privileged
+  //    messages on sender identity — without it a compromised content script
+  //    could send SET_TIER / ROTATE_KEYS / SET_JWT_TOKEN and the SW would
+  //    accept them.
+  const router = createRouter({ policy: authoriseMessage });
   router.register(
     configHandlers,
     syncHandlers,
@@ -138,7 +123,7 @@ async function countRows(db: SqliteDriver, table: string): Promise<number> {
   }
 
   // 6. Start shield score sync (WS message decode + periodic API sync)
-  startShieldScoreSync(wsClient, makeConfigManagerLike(), async () => db);
+  startShieldScoreSync(wsClient, configManager, async () => db);
 
   // 7. Register interceptor on install and startup
   chrome.runtime.onInstalled.addListener(() => {
