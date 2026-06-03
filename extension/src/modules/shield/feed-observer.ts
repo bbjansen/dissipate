@@ -13,11 +13,12 @@
  */
 
 import type { PostVisibleCallback } from './types';
+import { TWITTER_FEED_ROOT_SELECTOR, TWITTER_ARTICLE_SELECTOR } from '../../platform/twitter/twitter.selectors';
 
 const LOG_PREFIX = '[Shield FeedObserver]';
 
-const FEED_SELECTOR = 'div[data-testid="primaryColumn"] section[role="region"]';
-const TWEET_SELECTOR = 'article[data-testid="tweet"]';
+const FEED_SELECTOR = TWITTER_FEED_ROOT_SELECTOR;
+const TWEET_SELECTOR = TWITTER_ARTICLE_SELECTOR;
 
 // ── Module-level state ─────────────────────────────────────────────────────
 

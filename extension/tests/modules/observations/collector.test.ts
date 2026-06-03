@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ObservationCollector } from '../../../src/modules/observations/collector';
-import type { PlatformAdapter } from '../../../src/content-scripts/adapters/platform-adapter.interface';
+import type { PlatformAdapter } from '../../../src/platform/platform.contract';
 import type { RawObservation } from '../../../src/modules/observations/types';
 
 function makeAdapter(overrides: Partial<PlatformAdapter> = {}): PlatformAdapter {

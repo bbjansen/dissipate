@@ -8,7 +8,7 @@
  * Phase 7 will move it to `platform/twitter/`.
  */
 
-import type { PlatformAdapter } from '../../content-scripts/adapters/platform-adapter.interface';
+import type { PlatformAdapter } from '../../platform/platform.contract';
 import type { RawObservation } from './types';
 
 export interface CollectorConfig {

@@ -1,7 +1,7 @@
 // MAIN world content script — executes in the page's JavaScript context.
 // Has NO access to chrome.* extension APIs.
 // Communicates with the isolated-world bootstrap.ts bridge via window.postMessage.
-import { isXTimelineUrl, parseXTimelineResponse } from '../../content-scripts/x-api-parser';
+import { isXTimelineUrl, parseXTimelineResponse } from '../../platform/twitter/twitter.api-parser';
 import type { RawObservation } from '../../shared/types/observation.types';
 
 const SESSION_ID = crypto.randomUUID();

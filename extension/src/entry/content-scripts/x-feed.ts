@@ -5,6 +5,12 @@
 // That API injects directly into V8 and is not subject to the page's CSP.
 // Nothing to do here for injection -- this script is the isolated-world bridge.
 
+import { TwitterAdapter } from '../../platform/twitter/twitter.adapter';
+import { platformRegistry } from '../../platform/platform.registry';
+
+// Register the Twitter/X adapter for the hostnames served by X Corp.
+platformRegistry.register(new TwitterAdapter(), ['x.com', 'twitter.com']);
+
 import { initFilterRules, evaluateRules, evaluateRulesDetailed } from '../../content-scripts/feed-filter';
 import type { ObservationFields } from '../../content-scripts/feed-filter';
 import type { RawObservation } from '../../shared/types/observation.types';

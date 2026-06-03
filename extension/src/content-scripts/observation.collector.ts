@@ -1,5 +1,5 @@
 /// <reference types="chrome"/>
-import type { PlatformAdapter } from './adapters/platform-adapter.interface';
+import type { PlatformAdapter } from '../platform/platform.contract';
 import type { RawObservation } from '../shared/types/observation.types';
 
 export interface CollectorConfig {
