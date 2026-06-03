@@ -6,6 +6,7 @@
 // That API injects directly into V8 and is not subject to the page's CSP.
 // Nothing to do here for injection -- this script is the isolated-world bridge.
 
+import { keyManager } from '../../modules/config';
 import { initInteractionReporter } from '../../modules/diagnostics/interaction-reporter';
 import type { ObservationFields } from '../../modules/shield/feed-filter';
 import { initFilterRules, evaluateRules, evaluateRulesDetailed } from '../../modules/shield/feed-filter';
@@ -372,4 +373,4 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 // by highlighting flagged accounts and tracking user interactions.
 
 initShieldOverlay();
-initInteractionReporter();
+initInteractionReporter({ getRawBytes: () => keyManager.getRawBytes() });

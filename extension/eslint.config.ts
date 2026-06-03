@@ -11,6 +11,10 @@ export default tseslint.config(
   {
     plugins: { boundaries, unicorn, import: importPlugin },
     settings: {
+      'import/resolver': {
+        typescript: { project: 'tsconfig.json', alwaysTryTypes: true },
+        node: true,
+      },
       'boundaries/elements': [
         { type: 'shared', pattern: 'src/shared/**' },
         { type: 'messaging-contract', pattern: 'src/messaging/envelope.ts' },

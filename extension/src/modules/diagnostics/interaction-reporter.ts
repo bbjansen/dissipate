@@ -2,7 +2,17 @@
 
 import { importHmacKey, hmacHex } from '../../shared/crypto/hmac';
 import type { InteractionReport } from '../../shared/types/shield.types';
-import { keyManager } from '../config/key-manager';
+
+/**
+ * Dependencies injected at init time. The reporter avoids a direct import
+ * from modules/config to respect the cross-module boundary; the entry-point
+ * supplies the HMAC bytes getter from the composition root.
+ */
+export interface InteractionReporterDeps {
+  getRawBytes: () => Promise<number[] | null>;
+}
+
+let deps: InteractionReporterDeps | null = null;
 
 const LOG_PREFIX = '[Shield Interactions]';
 
@@ -26,7 +36,7 @@ async function getHmacKey(): Promise<CryptoKey | null> {
   if (hmacKeyPromise) return hmacKeyPromise;
   hmacKeyPromise = (async () => {
     try {
-      const rawBytes = await keyManager.getRawBytes();
+      const rawBytes = await deps?.getRawBytes();
       if (!rawBytes) return null;
       const buffer = new Uint8Array(rawBytes).buffer;
       hmacKey = await importHmacKey(buffer);
@@ -177,9 +187,11 @@ function handleInteractionClick(event: Event): void {
  * Uses event delegation on the document body to capture clicks on
  * like/retweet/reply buttons without needing to attach listeners to each tweet.
  */
-export function initInteractionReporter(): void {
+export function initInteractionReporter(injected: InteractionReporterDeps): void {
   // Tear down any previous instance to avoid duplicate listeners.
   destroyInteractionReporter();
+
+  deps = injected;
 
   abortController = new AbortController();
 
