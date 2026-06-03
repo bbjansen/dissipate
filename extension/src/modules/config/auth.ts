@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax -- auth.ts is a low-level KV primitive that wraps chrome.storage.session directly */
 /**
  * auth.ts — JWT token read/write/clear.
  *

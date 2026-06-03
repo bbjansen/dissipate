@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax -- tier.ts is a low-level KV primitive that wraps chrome.storage.local directly */
 /**
  * tier.ts — Tier read/write and change notification.
  *

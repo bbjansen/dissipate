@@ -1,6 +1,7 @@
-import type { PlatformAdapter } from '../platform.contract';
-import type { PlatformType, SelectorConfig, SelectorValidationResult } from '../../shared/types/platform.types';
 import type { RawObservation, ObservationType } from '../../shared/types/observation.types';
+import type { PlatformType, SelectorConfig, SelectorValidationResult } from '../../shared/types/platform.types';
+import type { PlatformAdapter } from '../platform.contract';
+
 import {
   TWITTER_FEED_ROOT_SELECTOR,
   TWITTER_ARTICLE_SELECTOR,

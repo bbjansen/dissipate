@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { applyEngagementNoise } from '../../../src/modules/observations/dp-noise';
 import type { StoredObservation } from '../../../src/modules/observations/types';
 

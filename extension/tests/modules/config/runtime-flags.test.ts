@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+
 import { getDebugMode, setDebugMode } from '../../../src/modules/config/runtime-flags';
 
 // chrome stub is provided by tests/setup.ts

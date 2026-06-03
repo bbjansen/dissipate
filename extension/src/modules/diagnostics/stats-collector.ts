@@ -1,4 +1,5 @@
 /// <reference types="chrome"/>
+/* eslint-disable no-restricted-syntax -- stats-collector reads chrome.storage.local byte usage and last-upload-error; no typed KV namespace covers these diagnostic reads */
 
 /**
  * Debug statistics collector.

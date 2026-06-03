@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+
 import { getTier, setTier, onTierChange, broadcastTierChange } from '../../../src/modules/config/tier';
 import type { Tier } from '../../../src/modules/config/types';
 

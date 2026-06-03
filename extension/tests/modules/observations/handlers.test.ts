@@ -1,16 +1,14 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
+
 import { createObservationHandlers } from '../../../src/modules/observations/handlers';
-import {
-  importHmacKey,
-  exportHmacKeyBytes,
-} from '../../../src/shared/crypto/hmac';
+import type { ObservationHandlerDeps } from '../../../src/modules/observations/handlers';
+import type { RawObservation, StoredObservation } from '../../../src/modules/observations/types';
+import { exportHmacKeyBytes } from '../../../src/shared/crypto/hmac';
 
 const HMAC_ALGORITHM = { name: 'HMAC', hash: 'SHA-256' } as const;
 async function makeExtractableKey(): Promise<CryptoKey> {
   return crypto.subtle.generateKey(HMAC_ALGORITHM, true, ['sign']) as Promise<CryptoKey>;
 }
-import type { RawObservation, StoredObservation, StoredAccount } from '../../../src/modules/observations/types';
-import type { ObservationHandlerDeps } from '../../../src/modules/observations/handlers';
 
 function makeRaw(overrides: Partial<RawObservation> = {}): RawObservation {
   return {

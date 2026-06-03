@@ -7,9 +7,10 @@
  *  - INVALIDATE_SHIELD_CACHE — evict a specific handle from all cache layers
  */
 
+import { defineHandlers } from '../../messaging/handler-registry';
+
 import { get, invalidate } from './score-cache';
 import type { ShieldDecision } from './types';
-import { defineHandlers } from '../../messaging/handler-registry';
 
 // ── Handler implementations ───────────────────────────────────────────────
 

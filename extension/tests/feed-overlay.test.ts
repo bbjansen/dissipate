@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+
 import { FeedOverlayUI } from '../src/content-scripts/ui/feed-overlay';
 
 const POST_HASH = 'p'.repeat(64);

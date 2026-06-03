@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
 import { startFeedObserver, stopFeedObserver } from '../../../src/modules/shield/feed-observer';
 
 // JSDOM environment is configured in vitest.config.ts

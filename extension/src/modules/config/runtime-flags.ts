@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax -- runtime-flags.ts is a low-level KV primitive that wraps chrome.storage.local directly */
 /**
  * runtime-flags.ts — Debug-mode and other runtime toggles.
  *

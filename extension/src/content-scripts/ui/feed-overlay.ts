@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax -- content script isolated world; KV namespace layer not available here */
 /**
  * FeedOverlayUI injects bot-score badges, coordination-alert banners, and
  * a one-time tier-upgrade prompt onto observed feed items.

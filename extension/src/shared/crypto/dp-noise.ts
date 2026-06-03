@@ -11,7 +11,6 @@
  * so noise is always finite.
  */
 
-const UINT32_MAX_PLUS_ONE = 0x100000000;
 const MAX_REJECTION_TRIES = 16;
 
 /**

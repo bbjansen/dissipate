@@ -9,6 +9,7 @@
  */
 
 import { noisyCount } from '../../shared/crypto/dp-noise';
+
 import type { StoredObservation } from './types';
 
 /**

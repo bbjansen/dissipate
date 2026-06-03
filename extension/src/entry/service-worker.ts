@@ -11,13 +11,13 @@
 
 import { createRouter } from '../messaging/router';
 import { configHandlers, keyManager, getJwtToken, getTier } from '../modules/config';
-import { syncHandlers, wsClient } from '../modules/sync';
+import { diagnosticsHandlers } from '../modules/diagnostics';
 import { createObservationHandlers, ObservationRepo, AccountRepo } from '../modules/observations';
 import { shieldHandlers, startShieldScoreSync, initFilterAuditTable } from '../modules/shield';
-import { diagnosticsHandlers } from '../modules/diagnostics';
+import { syncHandlers, wsClient } from '../modules/sync';
 import { openSqlite } from '../storage/sqlite/driver';
-import { runMigrations } from '../storage/sqlite/migration-runner';
 import type { SqliteDriver } from '../storage/sqlite/driver';
+import { runMigrations } from '../storage/sqlite/migration-runner';
 
 // ── Alarms ────────────────────────────────────────────────────────────────────
 
@@ -65,6 +65,7 @@ function makeConfigManagerLike() {
     getTier: async () => await getTier(),
     getApiBaseUrl: async (): Promise<string> => {
       const data = await new Promise<Record<string, unknown>>((resolve) => {
+        // eslint-disable-next-line no-restricted-syntax -- low-level boot shim; KV module not yet wired
         chrome.storage.local.get(
           { dissipate_api_base_url: 'https://api.dissipate.io' },
           resolve,
@@ -74,6 +75,7 @@ function makeConfigManagerLike() {
     },
     clearJwtToken: async (): Promise<void> => {
       await new Promise<void>((resolve) => {
+        // eslint-disable-next-line no-restricted-syntax -- low-level boot shim; KV module not yet wired
         chrome.storage.session.remove('dissipate_jwt_token', resolve);
       });
     },

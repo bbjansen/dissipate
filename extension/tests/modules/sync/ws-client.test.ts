@@ -36,7 +36,7 @@ class MockWebSocket implements MockWsInstance {
   onclose: ((e: CloseEvent) => void) | null = null;
   onerror: ((e: Event) => void) | null = null;
   send = vi.fn();
-  close = vi.fn((_code?: number, _reason?: string) => {
+  close = vi.fn(() => {
     this.readyState = MockWebSocket.CLOSED;
     this.onclose?.({ code: 1000, reason: 'closed', wasClean: true } as unknown as CloseEvent);
   });

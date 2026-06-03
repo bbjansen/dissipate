@@ -9,6 +9,7 @@
  */
 
 import { hmacHex, sha256Hex } from '../../shared/crypto/hmac';
+
 import type { RawObservation, StoredObservation } from './types';
 
 /**

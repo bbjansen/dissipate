@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { importHmacKey, exportHmacKeyBytes } from '../../../src/shared/crypto/hmac';
+
 import { pseudonymize, hashId, hashText } from '../../../src/modules/observations/hasher';
 import type { RawObservation } from '../../../src/modules/observations/types';
+import { importHmacKey, exportHmacKeyBytes } from '../../../src/shared/crypto/hmac';
 
 const HMAC_ALGORITHM = { name: 'HMAC', hash: 'SHA-256' } as const;
 

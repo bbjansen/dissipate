@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { uploadQueueStore } from '../../../src/storage/kv/namespaces/upload-queue.kv';
 import type { UploadJob, JobResult } from '../../../src/modules/sync/types';
 import {
   clear,
@@ -9,6 +8,7 @@ import {
   peek,
   size,
 } from '../../../src/modules/sync/upload-queue';
+import { uploadQueueStore } from '../../../src/storage/kv/namespaces/upload-queue.kv';
 
 // ─── Chrome storage mock (Promise-based, required by local-area.ts) ──────────
 
@@ -55,11 +55,11 @@ function makeJob(overrides: Partial<UploadJob> = {}): UploadJob {
   };
 }
 
-async function okConsumer(_job: UploadJob): Promise<JobResult> {
+async function okConsumer(): Promise<JobResult> {
   return { ok: true };
 }
 
-async function failConsumer(_job: UploadJob): Promise<JobResult> {
+async function failConsumer(): Promise<JobResult> {
   return { ok: false, error: 'upload failed' };
 }
 
@@ -160,7 +160,7 @@ describe('UploadQueue', () => {
       await enqueue(makeJob({ batch: [{ seq: 1 }] }));
       await enqueue(makeJob({ batch: [{ seq: 2 }] }));
       let call = 0;
-      const processed = await drain(async (_job) => {
+      const processed = await drain(async () => {
         call++;
         return call === 1 ? { ok: true } : { ok: false, error: 'fail' };
       });
@@ -172,7 +172,7 @@ describe('UploadQueue', () => {
 
     it('handles consumer exceptions gracefully', async () => {
       await enqueue(makeJob());
-      const processed = await drain(async (_job) => {
+      const processed = await drain(async () => {
         throw new Error('boom');
       });
       expect(processed).toBe(0);

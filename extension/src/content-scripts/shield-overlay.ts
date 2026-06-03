@@ -1,4 +1,5 @@
 /// <reference types="chrome"/>
+/* eslint-disable no-restricted-syntax -- content script isolated world; KV namespace layer not available here */
 
 import type {
   FlaggedAccountCacheEntry,

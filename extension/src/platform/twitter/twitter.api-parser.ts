@@ -1,39 +1,6 @@
 import type { RawObservation } from '../../shared/types/observation.types';
 import type { ObservationType } from '../../shared/types/platform.types';
 
-// X GraphQL endpoint path segments that carry timeline data
-const TIMELINE_PATH_SEGMENTS = [
-  // Home
-  'HomeTimeline',
-  'HomeLatestTimeline',
-  // Search
-  'SearchTimeline',
-  // Profiles
-  'UserTweets',
-  'UserTweetsAndReplies',
-  'UserMedia',
-  'Likes',
-  // Single tweet
-  'TweetDetail',
-  'TweetResultByRestId',
-  // Lists
-  'ListLatestTweetsTimeline',
-  // Bookmarks
-  'Bookmarks',
-  // Trending / Explore
-  'GenericTimelineById',
-  'ExploreTrending',
-  'Explore',
-  'ExplorePage',
-  'ExplorePageQueryHomeTimeline',
-  'TrendTweets',
-  // Communities
-  'CommunityTweetsTimeline',
-  'CommunitiesTimelineQuery',
-  // Notifications (GraphQL variant)
-  'NotificationsTimeline',
-];
-
 export function isXTimelineUrl(url: string): boolean {
   // GraphQL endpoints — catch ALL graphql responses, filter by content in parser
   // This ensures we never miss renamed/new operations (trending uses various names)

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { localKv } from '../local-area';
 import type { KVStore } from '../kv.contract';
+import { localKv } from '../local-area';
 
 // ─── Notification action URL ──────────────────────────────────────────────────
 // Each OS notification created by shield-ws.ts stores a corresponding action

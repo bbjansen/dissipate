@@ -45,7 +45,7 @@ export const syncHandlers = defineHandlers({
    * Drains the persistent upload queue using the api-client consumer.
    * Returns { flushed: number } — count of successfully uploaded jobs.
    */
-  FORCE_FLUSH: async (_msg) => {
+  FORCE_FLUSH: async () => {
     const flushed = await uploadQueue.drain(uploadJob);
     return { flushed };
   },
@@ -55,7 +55,7 @@ export const syncHandlers = defineHandlers({
    * payload: null | undefined
    * Returns a SyncStatus snapshot.
    */
-  GET_SYNC_STATUS: async (_msg): Promise<SyncStatus> => {
+  GET_SYNC_STATUS: async (): Promise<SyncStatus> => {
     const queueDepth = await uploadQueue.size();
     return {
       wsState: wsClient.state,

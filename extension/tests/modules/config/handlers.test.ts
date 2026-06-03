@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+
+import { getJwtToken } from '../../../src/modules/config/auth';
 import { configHandlers } from '../../../src/modules/config/handlers';
 import { KeyManager } from '../../../src/modules/config/key-manager';
-import { getTier } from '../../../src/modules/config/tier';
 import { getDebugMode } from '../../../src/modules/config/runtime-flags';
-import { getJwtToken } from '../../../src/modules/config/auth';
+import { getTier } from '../../../src/modules/config/tier';
 
 // chrome stub is provided by tests/setup.ts
 

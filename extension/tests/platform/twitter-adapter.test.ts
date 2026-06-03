@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+
 import { TwitterAdapter } from '../../src/platform/twitter/twitter.adapter';
 
 function buildTweetArticle({

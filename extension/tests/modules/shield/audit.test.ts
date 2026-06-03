@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+
 import {
   FILTER_AUDIT_SCHEMA_SQL,
   initFilterAuditTable,
@@ -32,7 +33,7 @@ function makeInMemoryStore() {
   let txRows: Row[] | null = null;
 
   return {
-    async exec(_sql: string): Promise<void> {
+    async exec(): Promise<void> {
       // Schema creation — no-op in the stub
     },
 

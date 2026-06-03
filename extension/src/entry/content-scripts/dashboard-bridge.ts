@@ -1,4 +1,5 @@
 /// <reference types="chrome"/>
+/* eslint-disable no-restricted-syntax -- content script isolated world; KV namespace layer not available here */
 
 // Generic RPC bridge: forwards dissipate:rpc messages from the dashboard
 // to the extension service worker and relays responses back.

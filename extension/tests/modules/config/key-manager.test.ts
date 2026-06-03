@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+
 import { KeyManager, __keyManagerInternals } from '../../../src/modules/config/key-manager';
 
 // chrome stub is provided by tests/setup.ts

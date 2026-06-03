@@ -22,8 +22,8 @@ export default tseslint.config(
       ],
     },
     rules: {
-      'unicorn/filename-case': ['warn', { case: 'kebabCase' }],
-      'boundaries/element-types': ['warn', {
+      'unicorn/filename-case': ['error', { case: 'kebabCase' }],
+      'boundaries/element-types': ['error', {
         default: 'disallow',
         rules: [
           { from: 'shared', allow: ['shared'] },
@@ -35,17 +35,17 @@ export default tseslint.config(
           { from: 'entry', allow: ['shared', 'storage', 'platform', 'messaging', 'messaging-contract', 'module'] },
         ],
       }],
-      'no-restricted-syntax': ['warn',
+      'no-restricted-syntax': ['error',
         { selector: "Literal[value=/\\.service\\.ts$/]", message: 'Avoid .service.ts suffix; name files by role (e.g., score-cache.ts).' },
       ],
-      'import/order': ['warn', { 'newlines-between': 'always', alphabetize: { order: 'asc' } }],
+      'import/order': ['error', { 'newlines-between': 'always', alphabetize: { order: 'asc' } }],
     },
   },
   {
     files: ['src/**/*.ts'],
     ignores: ['src/storage/kv/**'],
     rules: {
-      'no-restricted-syntax': ['warn', {
+      'no-restricted-syntax': ['error', {
         selector: "MemberExpression[object.object.object.name='chrome'][object.object.property.name='storage']",
         message: 'Use a typed KV namespace from src/storage/kv/namespaces/ instead of raw chrome.storage.',
       }],

@@ -6,10 +6,10 @@ vi.mock('../../../src/modules/sync/api-client', () => ({
   fetchScores: vi.fn().mockResolvedValue(null),
 }));
 
+import * as apiClient from '../../../src/modules/sync/api-client';
 import { syncHandlers } from '../../../src/modules/sync/handlers';
 import { enqueue, clear } from '../../../src/modules/sync/upload-queue';
 import { wsClient } from '../../../src/modules/sync/ws-client';
-import * as apiClient from '../../../src/modules/sync/api-client';
 
 // ─── Chrome storage mock (Promise-based) ─────────────────────────────────────
 

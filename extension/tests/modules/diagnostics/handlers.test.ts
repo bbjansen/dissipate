@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { _resetForTest, initHandleResolver, registerMapping } from '../../../src/modules/diagnostics/handle-resolver';
 import {
   handleGetDebugStats,
   handleGetAuditLog,
@@ -9,7 +11,6 @@ import {
   defineHandlers,
 } from '../../../src/modules/diagnostics/handlers';
 import type { StatsDeps } from '../../../src/modules/diagnostics/stats-collector';
-import { _resetForTest, initHandleResolver, registerMapping } from '../../../src/modules/diagnostics/handle-resolver';
 
 // ---------------------------------------------------------------------------
 // chrome.action stub
@@ -216,7 +217,7 @@ describe('diagnosticsHandlers', () => {
 describe('defineHandlers', () => {
   it('returns the same map object it receives', () => {
     const map = {
-      MY_MESSAGE: async (_payload: unknown) => ({ data: 'ok' }),
+      MY_MESSAGE: async () => ({ data: 'ok' }),
     };
     const result = defineHandlers(map);
     expect(result).toBe(map);

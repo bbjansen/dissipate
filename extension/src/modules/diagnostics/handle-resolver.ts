@@ -1,4 +1,5 @@
 /// <reference types="chrome"/>
+/* eslint-disable no-restricted-syntax -- handle-resolver manages its own chrome.storage.local persistence; no typed KV namespace covers handle mappings at this layer */
 
 /**
  * Hash-to-handle resolver for the Shield overlay.

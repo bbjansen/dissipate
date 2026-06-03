@@ -18,14 +18,16 @@
  * message through.
  */
 
-import type { Tier } from './types';
-import { VALID_TIERS } from './types';
-import type { ConfigSnapshot } from './types';
-import { getTier, setTier, broadcastTierChange } from './tier';
-import { getDebugMode, setDebugMode } from './runtime-flags';
+import type { HandlerMap } from '../../messaging/handler-registry';
+
 import { getJwtToken, setJwtToken, clearJwtToken } from './auth';
 import { keyManager } from './key-manager';
-import type { HandlerMap } from '../../messaging/handler-registry';
+import { getDebugMode, setDebugMode } from './runtime-flags';
+import { getTier, setTier, broadcastTierChange } from './tier';
+import { VALID_TIERS } from './types';
+import type { Tier } from './types';
+import type { ConfigSnapshot } from './types';
+
 
 // ── Handler result type ───────────────────────────────────────────────────────
 
@@ -57,7 +59,7 @@ function extractPayload(msgOrPayload: unknown): unknown {
 
 // ── Individual handlers ───────────────────────────────────────────────────────
 
-async function handleGetConfig(_msgOrPayload: unknown): Promise<HandlerResult> {
+async function handleGetConfig(): Promise<HandlerResult> {
   try {
     const [tier, debugMode, hasHmacKey, authToken] = await Promise.all([
       getTier(),
@@ -90,7 +92,7 @@ async function handleSetTier(msgOrPayload: unknown): Promise<HandlerResult> {
   }
 }
 
-async function handleRotateKeys(_msgOrPayload: unknown): Promise<HandlerResult> {
+async function handleRotateKeys(): Promise<HandlerResult> {
   try {
     await keyManager.rotate();
     return { ok: true };
@@ -122,7 +124,7 @@ async function handleSetJwtToken(msgOrPayload: unknown): Promise<HandlerResult> 
   }
 }
 
-async function handleClearJwtToken(_msgOrPayload: unknown): Promise<HandlerResult> {
+async function handleClearJwtToken(): Promise<HandlerResult> {
   try {
     await clearJwtToken();
     return { ok: true };

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+
 import { collectDebugStats } from '../../../src/modules/diagnostics/stats-collector';
 import type { StatsDeps } from '../../../src/modules/diagnostics/stats-collector';
 

@@ -1,8 +1,8 @@
 // SQLite driver wrapping wa-sqlite.
 // openSqlite() uses OPFS when available, falls back to in-memory (JSDOM, Safari).
 // openInMemorySqlite() always uses the in-memory VFS (for tests).
-import SQLiteESMFactory from 'wa-sqlite/dist/wa-sqlite.mjs';
 import * as SQLite from 'wa-sqlite';
+import SQLiteESMFactory from 'wa-sqlite/dist/wa-sqlite.mjs';
 
 const DB_NAME = 'dissipate.db';
 

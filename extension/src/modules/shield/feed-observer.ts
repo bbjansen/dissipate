@@ -12,8 +12,9 @@
  * content-scripts/shield-overlay.ts.
  */
 
-import type { PostVisibleCallback } from './types';
 import { TWITTER_FEED_ROOT_SELECTOR, TWITTER_ARTICLE_SELECTOR } from '../../platform/twitter/twitter.selectors';
+
+import type { PostVisibleCallback } from './types';
 
 const LOG_PREFIX = '[Shield FeedObserver]';
 

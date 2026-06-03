@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax -- score-cache manages its own chrome.storage.local persistence for the flagged-accounts KV layer */
 /**
  * Shield score cache — two-layer cache for flagged account lookups.
  *

@@ -9,6 +9,7 @@
  */
 
 import type { PlatformAdapter } from '../../platform/platform.contract';
+
 import type { RawObservation } from './types';
 
 export interface CollectorConfig {

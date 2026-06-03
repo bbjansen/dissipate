@@ -12,12 +12,14 @@
  * from messaging/handler-registry.
  */
 
-import type { DebugStats, AuditEvent, BadgeState } from './types';
+import type { HandlerMap } from '../../messaging/handler-registry';
+
+import { buildBadgeState, applyBadgeState } from './badge';
+import { resolveHandle, resolveHandlesBulk } from './handle-resolver';
 import type { StatsDeps } from './stats-collector';
 import { collectDebugStats } from './stats-collector';
-import { resolveHandle, resolveHandlesBulk } from './handle-resolver';
-import { buildBadgeState, applyBadgeState } from './badge';
-import type { HandlerMap } from '../../messaging/handler-registry';
+import type { DebugStats, AuditEvent, BadgeState } from './types';
+
 
 // ---------------------------------------------------------------------------
 // Result shape returned by every handler.

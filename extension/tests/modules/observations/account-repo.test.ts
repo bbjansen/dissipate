@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { openInMemorySqlite, type SqliteDriver } from '../../../src/storage/sqlite/driver';
-import { runMigrations } from '../../../src/storage/sqlite/migration-runner';
+
 import { AccountRepo } from '../../../src/modules/observations/account.repo';
 import type { StoredAccount } from '../../../src/modules/observations/types';
+import { openInMemorySqlite, type SqliteDriver } from '../../../src/storage/sqlite/driver';
+import { runMigrations } from '../../../src/storage/sqlite/migration-runner';
 
 const AUTHOR_HASH = '1'.repeat(64);
 

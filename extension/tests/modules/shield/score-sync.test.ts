@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { get, bulkSet, clearLocalLayer } from '../../../src/modules/shield/score-cache';
 import { startShieldScoreSync, forceShieldScoreSync } from '../../../src/modules/shield/score-sync';
 import type { WsClient, ConfigManagerLike } from '../../../src/modules/shield/score-sync';
-import { get, bulkSet, clearLocalLayer } from '../../../src/modules/shield/score-cache';
 
 // ── Stub helpers ───────────────────────────────────────────────────────────
 

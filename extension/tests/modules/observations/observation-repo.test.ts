@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+
+import { AccountRepo } from '../../../src/modules/observations/account.repo';
+import { ObservationRepo } from '../../../src/modules/observations/observation.repo';
+import type { StoredAccount, StoredObservation } from '../../../src/modules/observations/types';
 import { openInMemorySqlite, type SqliteDriver } from '../../../src/storage/sqlite/driver';
 import { runMigrations } from '../../../src/storage/sqlite/migration-runner';
-import { ObservationRepo } from '../../../src/modules/observations/observation.repo';
-import { AccountRepo } from '../../../src/modules/observations/account.repo';
-import type { StoredAccount, StoredObservation } from '../../../src/modules/observations/types';
 
 const AUTHOR_HASH = 'd'.repeat(64);
 const POST_HASH   = 'e'.repeat(64);

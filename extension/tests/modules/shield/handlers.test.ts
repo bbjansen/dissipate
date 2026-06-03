@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+
 import { shieldHandlers } from '../../../src/modules/shield/handlers';
 import { set, bulkSet, clearLocalLayer } from '../../../src/modules/shield/score-cache';
 import type { FlaggedAccountCacheEntry } from '../../../src/modules/shield/types';

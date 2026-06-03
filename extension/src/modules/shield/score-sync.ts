@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax -- score-sync persists sync timestamps to chrome.storage.local; no typed KV namespace covers these operational timestamps */
 /**
  * Shield score sync — WS message decoder + API-based score sync.
  *

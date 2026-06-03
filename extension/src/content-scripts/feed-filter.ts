@@ -1,4 +1,5 @@
 /// <reference types="chrome"/>
+/* eslint-disable no-restricted-syntax -- content script isolated world; KV namespace layer not available here */
 
 /**
  * Feed filter engine — evaluates user-defined filter rules against raw observations.

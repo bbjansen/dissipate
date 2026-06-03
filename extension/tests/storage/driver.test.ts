@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+
 import { openInMemorySqlite } from '../../src/storage/sqlite/driver';
 import { runMigrations } from '../../src/storage/sqlite/migration-runner';
 

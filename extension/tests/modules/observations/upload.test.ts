@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { enqueueUpload } from '../../../src/modules/observations/upload';
+
 import type { StoredObservation } from '../../../src/modules/observations/types';
+import { enqueueUpload } from '../../../src/modules/observations/upload';
 
 const AUTHOR_HASH = 'a'.repeat(64);
 const POST_HASH   = 'b'.repeat(64);
