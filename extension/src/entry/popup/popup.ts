@@ -1,6 +1,6 @@
 /// <reference types="chrome"/>
 
-import type { DebugStats, ExtensionStats } from '../background/types';
+import type { DebugStats, ExtensionStats } from '../../background/types';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -198,9 +198,10 @@ async function loadDashboard(): Promise<void> {
 
 async function fetchDebugStats(): Promise<DebugStats | null> {
   try {
-    const response = await sendMessage<{ handled: boolean; data?: ExtensionStats }>('GET_STATS');
-    if (!response.handled || !response.data) return null;
-    return response.data.debugStats;
+    // Delegate to the diagnostics module via the messaging router.
+    const response = await sendMessage<{ ok: boolean; value?: { data?: DebugStats }; error?: { message: string } }>('GET_DEBUG_STATS');
+    if (!response.ok || !response.value?.data) return null;
+    return response.value.data;
   } catch {
     return null;
   }
