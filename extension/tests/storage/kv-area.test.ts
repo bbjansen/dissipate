@@ -60,7 +60,7 @@ let chromeMock: ReturnType<typeof makeTestStorage>;
 beforeEach(() => {
   chromeMock = makeTestStorage();
   (globalThis as Record<string, unknown>).chrome = {
-    ...(globalThis as Record<string, unknown>).chrome,
+    ...((globalThis as Record<string, unknown>).chrome as Record<string, unknown> ?? {}),
     storage: chromeMock,
   };
 });

@@ -36,7 +36,7 @@ function makeStorage() {
 
 beforeEach(() => {
   (globalThis as Record<string, unknown>).chrome = {
-    ...(globalThis as Record<string, unknown>).chrome,
+    ...((globalThis as Record<string, unknown>).chrome as Record<string, unknown> ?? {}),
     storage: makeStorage(),
   };
 });
