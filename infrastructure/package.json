@@ -16,5 +16,16 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "pgvector": "0.3.0"
+  },
+  "peerDependencies": {
+    "@nestjs/config": "3.3.0",
+    "@nestjs/typeorm": "11.0.1",
+    "dotenv": "16.4.5",
+    "pg": "8.14.1",
+    "reflect-metadata": "0.2.2",
+    "typeorm": "0.3.30"
   }
 }

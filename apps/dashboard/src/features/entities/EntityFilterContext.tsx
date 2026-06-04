@@ -104,9 +104,9 @@ export function EntityFilterProvider({ children }: { children: ReactNode }) {
     limit: 200,
   })
 
-  const entities = listData?.data ?? []
-  const totalPages = listData?.meta ? Math.ceil(listData.meta.total / listData.meta.limit) : 1
-  const totalEntities = listData?.meta?.total ?? 0
+  const entities = listData?.items ?? []
+  const totalPages = listData?.totalPages ?? 1
+  const totalEntities = listData?.total ?? 0
 
   const stats = useMemo(() => {
     const totalMentions = entities.reduce((sum, e) => sum + e.mention_count, 0)

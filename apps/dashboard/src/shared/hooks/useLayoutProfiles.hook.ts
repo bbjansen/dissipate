@@ -141,6 +141,7 @@ export function useLayoutProfiles(page: string, userId?: string) {
 
   const { data, isLoading, error } = useQuery<LayoutProfilesResponse>({
     queryKey,
+    retry: false,
     queryFn: async () => {
       try {
         const params = new URLSearchParams({ page })

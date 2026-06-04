@@ -124,7 +124,7 @@ export function AlertSeverityTimeline() {
   })
 
   const timeline = useMemo(
-    () => buildTimeline(data?.data ?? []),
+    () => buildTimeline(data?.items ?? []),
     [data],
   )
 

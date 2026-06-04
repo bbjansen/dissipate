@@ -146,7 +146,7 @@ export function AccountRiskTimeline({ accountId }: Props) {
 
   const { scorePoints, observationPoints } = useMemo(() => {
     const scoreList = snapshots ?? []
-    const obsList = obsData?.data ?? []
+    const obsList = obsData?.items ?? []
 
     const sp: TimelinePoint[] = scoreList.map((s) => {
       const d = new Date(s.computed_at)

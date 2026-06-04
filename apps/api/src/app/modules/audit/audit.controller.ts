@@ -1,10 +1,16 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
+import { Roles } from '@dissipate/common/decorators/roles.decorator';
 import { AuditService } from './audit.service';
 import { AuditQueryDto } from './dto/audit-query.dto';
 
-@CommunityAuth()
+/**
+ * The audit log discloses actor identities (analyst/guardian usernames)
+ * alongside the actions they took. Browsing it should be limited to
+ * roles that already see each other's actions in moderation flows.
+ * Community-tier X users shouldn't see a global feed of who-did-what.
+ */
+@Roles('analyst', 'guardian', 'staff')
 @ApiTags('Audit')
 @ApiBearerAuth()
 @Controller({ path: 'audit', version: '1' })

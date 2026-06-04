@@ -22,6 +22,6 @@ async def create_consumer(
     # analysis-pipeline app owns the canonical declaration; this
     # idempotent assert lets the consumer start cleanly during
     # topology recovery.
-    queue = await channel.declare_queue(queue_name, durable=True)
+    queue = await channel.declare_queue(queue_name, passive=True)
     await queue.consume(handler)
     return connection, channel

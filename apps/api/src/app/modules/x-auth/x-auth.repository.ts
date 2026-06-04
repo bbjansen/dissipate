@@ -4,6 +4,7 @@ import { Repository, MoreThanOrEqual, IsNull, Not } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
+import { Collector } from '@dissipate/infrastructure/database/entities/collector.entity';
 import { CommunityUser } from '@dissipate/infrastructure/database/entities/community-user.entity';
 
 export type { CommunityUser };
@@ -16,6 +17,7 @@ export class XAuthRepository extends BaseRepository {
 
   constructor(
     @InjectRepository(CommunityUser) private readonly repo: Repository<CommunityUser>,
+    @InjectRepository(Collector) private readonly collectors: Repository<Collector>,
     @Optional() cache?: CacheService,
   ) {
     super(cache);
@@ -119,12 +121,22 @@ export class XAuthRepository extends BaseRepository {
 
   async registerCollector(
     userId: string,
-    keyHash: string,
+    apiKeyLookupHash: string,
   ): Promise<CommunityUser | null> {
+    const user = await this.repo.findOne({ where: { id: userId } });
+    if (!user) return null;
+
+    const collector = await this.collectors.save(
+      this.collectors.create({
+        api_key_lookup_hash: apiKeyLookupHash,
+        display_name: user.x_handle,
+      }),
+    );
+
     await this.repo.update(
       { id: userId },
       {
-        collector_key_hash: keyHash,
+        collector_id: collector.collector_id,
         collector_tier: 1,
         updated_at: new Date(),
       },

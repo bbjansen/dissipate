@@ -51,8 +51,8 @@ function gatherCachedResults(queryClient: ReturnType<typeof useQueryClient>): Se
   // Accounts from cache
   const accountEntries = queryClient.getQueriesData<AccountListResponse>({ queryKey: ['accounts'] })
   for (const [, data] of accountEntries) {
-    if (!data?.data) continue
-    for (const a of data.data) {
+    if (!data?.items) continue
+    for (const a of data.items) {
       results.push({
         id: `account-${a.id}`,
         label: a.pseudonym ?? a.platform_author_id,
@@ -66,8 +66,8 @@ function gatherCachedResults(queryClient: ReturnType<typeof useQueryClient>): Se
   // Alerts from cache
   const alertEntries = queryClient.getQueriesData<AlertsResponse>({ queryKey: ['alerts'] })
   for (const [, data] of alertEntries) {
-    if (!data?.data) continue
-    for (const al of data.data) {
+    if (!data?.items) continue
+    for (const al of data.items) {
       results.push({
         id: `alert-${al.alert_id}`,
         label: al.title,

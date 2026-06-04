@@ -106,12 +106,14 @@ class BaseWorker(ABC):
             durable=True,
         )
 
-        # Self-declare for defence in depth — TopologyModule in the
-        # analysis-pipeline app is the single source of truth, but each
-        # worker idempotently asserts its own consumer queue so it can
-        # start cleanly even when the topology declarer is recovering.
+        # Passive declare: queue topology (quorum type, TTL, DLX routing) is
+        # owned by infra/rmq/setup-topology.ts which runs as a one-shot init
+        # container before any consumer starts. We just verify the queue
+        # exists — passing `durable=True` without `passive=True` would create
+        # a classic queue with no DLX/TTL and conflict with the canonical
+        # quorum declaration.
         queue = await self._channel.declare_queue(
-            self.queue_name, durable=True,
+            self.queue_name, passive=True,
         )
         await queue.consume(self._on_message)
 

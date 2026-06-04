@@ -43,7 +43,7 @@ export function AccountObservationTimeline({ accountId }: Props) {
     )
   }
 
-  const observations = data?.data ?? []
+  const observations = data?.items ?? []
 
   return (
     <div className="space-y-2">

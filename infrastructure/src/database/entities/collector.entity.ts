@@ -8,7 +8,6 @@ import {
 } from 'typeorm';
 
 @Entity({ name: 'collectors' })
-@Index('collectors_collector_hash_unique', ['collector_hash'], { unique: true })
 @Index('idx_collectors_trust', ['trust_tier', 'trust_score'])
 @Index('idx_collectors_active', ['last_active_at'])
 export class Collector {
@@ -21,8 +20,8 @@ export class Collector {
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updated_at: Date;
 
-  @Column({ name: 'collector_hash', type: 'text' })
-  collector_hash: string;
+  @Column({ name: 'api_key_lookup_hash', type: 'text', unique: true })
+  api_key_lookup_hash: string;
 
   @Column({ name: 'display_name', type: 'text', nullable: true })
   display_name: string | null;
@@ -83,4 +82,13 @@ export class Collector {
 
   @Column({ name: 'regulatory_hold', type: 'boolean', default: false })
   regulatory_hold: boolean;
+
+  /**
+   * Per-collector differential-privacy daily budget override.
+   * `null` means "use the global DP_EPSILON_DAILY_CAP". A positive
+   * numeric value caps this collector's daily epsilon spend at that
+   * amount instead.
+   */
+  @Column({ name: 'dp_epsilon_daily_cap', type: 'numeric', precision: 14, scale: 6, nullable: true })
+  dp_epsilon_daily_cap: string | null;
 }

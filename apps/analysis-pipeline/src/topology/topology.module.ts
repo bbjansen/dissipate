@@ -111,13 +111,11 @@ export class TopologyModule implements OnModuleInit {
     // Radar — watchlist evaluation queue.
     await this.rabbitmq.assertQueue(QUEUE_NAMES.RADAR_EVALUATE,    { durable: true, arguments: dlqArgs(QUEUE_NAMES.RADAR_EVALUATE) });
 
-    // Graph sync — priority queue consumed by the data-collector.
+    // Graph sync — consumed by the data-collector. Quorum queues do not
+    // support x-max-priority; consumer-side ordering by event type is used.
     await this.rabbitmq.assertQueue(QUEUE_NAMES.GRAPH_SYNC, {
       durable: true,
-      arguments: {
-        ...dlqArgs(QUEUE_NAMES.GRAPH_SYNC),
-        'x-max-priority': 3,
-      },
+      arguments: dlqArgs(QUEUE_NAMES.GRAPH_SYNC),
     });
 
     // Exchange-to-exchange: validated observations flow into the analysis fanout.

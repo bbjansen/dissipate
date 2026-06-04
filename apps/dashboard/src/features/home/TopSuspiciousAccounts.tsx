@@ -21,7 +21,8 @@ function getScoreLevel(score: number) {
 
 interface TopSuspiciousAccountsProps {
   accounts: SuspiciousAccount[]
-  meta: { total: number; page: number; limit: number }
+  total: number
+  limit: number
   page: number
   pageSize: number
   onPageChange: (page: number) => void
@@ -29,7 +30,8 @@ interface TopSuspiciousAccountsProps {
 
 export function TopSuspiciousAccounts({
   accounts,
-  meta,
+  total,
+  limit,
   page,
   pageSize,
   onPageChange,
@@ -37,14 +39,14 @@ export function TopSuspiciousAccounts({
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
-  const totalPages = Math.ceil(meta.total / meta.limit)
+  const totalPages = Math.ceil(total / limit)
 
   return (
     <div suppressHydrationWarning>
       {/* Header */}
       <div className="mb-2 flex items-center justify-between shrink-0">
         <span className="text-[10px] font-mono text-content-muted">
-          {meta.total.toLocaleString()} accounts
+          {total.toLocaleString()} accounts
         </span>
         <Link
           href={'/accounts?sort=coordination_score&order=desc' as Route}

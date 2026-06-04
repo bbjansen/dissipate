@@ -14,12 +14,13 @@ export interface Entity {
 }
 
 export interface EntityListResponse {
-  data: Entity[]
-  meta: {
-    total: number
-    page: number
-    limit: number
-  }
+  items: Entity[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+  hasNextPage: boolean
+  hasPreviousPage: boolean
 }
 
 export interface EntityDetail extends Entity {

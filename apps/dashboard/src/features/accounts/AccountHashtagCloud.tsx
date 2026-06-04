@@ -23,7 +23,7 @@ export function AccountHashtagCloud({ accountId }: Props) {
   const [selectedTag, setSelectedTag] = useState<string | null>(null)
 
   const tags = useMemo<TagEntry[]>(() => {
-    const observations = data?.data ?? []
+    const observations = data?.items ?? []
     const counts: Record<string, number> = {}
 
     for (const obs of observations) {

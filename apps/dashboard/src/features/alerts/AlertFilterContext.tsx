@@ -104,7 +104,7 @@ export function AlertFilterProvider({ children }: { children: ReactNode }) {
   // Client-side filtering for multi-severity and search
   const displayedAlerts = useMemo(() => {
     if (!data) return []
-    let result = data.data
+    let result = data.items
     if (filters.severities.length > 1) {
       result = result.filter((a) => filters.severities.includes(a.severity))
     }
@@ -124,7 +124,7 @@ export function AlertFilterProvider({ children }: { children: ReactNode }) {
 
   const total = (filters.severities.length > 1 || filters.search.trim())
     ? displayedAlerts.length
-    : (data?.meta.total ?? 0)
+    : (data?.total ?? 0)
 
   const value = useMemo<AlertFilterContextValue>(
     () => ({

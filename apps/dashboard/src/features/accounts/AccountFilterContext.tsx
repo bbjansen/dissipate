@@ -105,7 +105,7 @@ export function AccountFilterProvider({ children }: { children: ReactNode }) {
     platform: platform || undefined,
   })
 
-  const rawAccounts = data?.data ?? []
+  const rawAccounts = data?.items ?? []
   const accounts = useMemo(() => {
     let filtered = rawAccounts
     if (filterIds) {
@@ -123,10 +123,10 @@ export function AccountFilterProvider({ children }: { children: ReactNode }) {
     })
   }, [rawAccounts, search, filterIds])
 
-  const scatterAccounts = scatterData?.data ?? accounts
+  const scatterAccounts = scatterData?.items ?? accounts
 
-  const totalPages = data?.meta ? Math.ceil(data.meta.total / data.meta.limit) : 1
-  const totalAccounts = data?.meta?.total ?? 0
+  const totalPages = data ? data.totalPages : 1
+  const totalAccounts = data?.total ?? 0
 
   const handleSortChange = useCallback(
     (col: string) => {

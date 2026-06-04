@@ -7,9 +7,18 @@ import { useQuery } from '@tanstack/react-query'
 // Types
 // ---------------------------------------------------------------------------
 
+/**
+ * Standard dissipate paginated API response envelope.
+ * Server-paginated endpoints return this shape directly.
+ */
 export interface PaginatedResponse<T> {
-  data: T[]
-  meta: { total: number; page: number; limit: number }
+  items: T[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+  hasNextPage: boolean
+  hasPreviousPage: boolean
 }
 
 export interface FilterContextValue<TFilters extends Record<string, any>, TRow> {
@@ -70,8 +79,8 @@ export interface CreateClientFilterContextOptions<TFilters extends Record<string
   defaultSort: string
   defaultOrder?: 'asc' | 'desc'
   pageSize?: number
-  /** API fetcher — returns all items */
-  fetcher: () => Promise<TRow[]>
+  /** API fetcher — returns the standard paginated envelope. */
+  fetcher: () => Promise<PaginatedResponse<TRow>>
   /** Client-side filter predicate */
   filterFn?: (row: TRow, filters: TFilters) => boolean
   /** Client-side sort comparator — return negative/zero/positive */
@@ -145,14 +154,14 @@ export function createFilterContext<TFilters extends Record<string, any>, TRow>(
 
     const value: CtxValue = useMemo(() => ({
       ...state,
-      data: response?.data ?? [],
+      data: response?.items ?? [],
       isLoading,
       isError,
       error: error as Error | undefined,
       retry: refetch,
-      totalPages: response?.meta ? Math.ceil(response.meta.total / limit) : 1,
-      totalItems: response?.meta?.total ?? 0,
-    }), [state, response, isLoading, isError, error, refetch, limit])
+      totalPages: response?.totalPages ?? 1,
+      totalItems: response?.total ?? 0,
+    }), [state, response, isLoading, isError, error, refetch])
 
     return <Context.Provider value={value}>{children}</Context.Provider>
   }
@@ -190,11 +199,13 @@ export function createClientFilterContext<TFilters extends Record<string, any>, 
     const state = useFilterState(options.defaultFilters, options.defaultSort, options.defaultOrder ?? 'desc')
     const limit = options.pageSize ?? 50
 
-    const { data: allItems, isLoading, isError, error, refetch } = useQuery({
+    const { data: envelope, isLoading, isError, error, refetch } = useQuery({
       queryKey: [options.queryKey],
       queryFn: options.fetcher,
       staleTime: options.staleTime ?? 30_000,
     })
+
+    const allItems = envelope?.items
 
     const processed = useMemo(() => {
       if (!allItems) return { data: [], total: 0 }

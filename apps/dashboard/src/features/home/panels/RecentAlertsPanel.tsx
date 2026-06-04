@@ -8,9 +8,9 @@ import { RecentAlertsFeed } from '../RecentAlertsFeed'
 function useRecentAlertsData(): PanelDataState<AlertItem[]> {
   const { data, isLoading, isError, refetch } = useRecentAlerts()
   return {
-    data: !isLoading ? data : undefined,
+    data: !isLoading ? data?.items : undefined,
     isLoading,
-    isEmpty: !isLoading && (!data || data.length === 0),
+    isEmpty: !isLoading && (!data || data.items.length === 0),
     isError,
     error: undefined,
     retry: refetch,

@@ -26,7 +26,7 @@ function useAlertFeedData(): PanelDataState<{ alerts: any[]; isLoading: boolean;
     }
   }
 
-  const alerts = data?.data ?? []
+  const alerts = data?.items ?? []
 
   return {
     data: !isLoading ? { alerts, isLoading: false, onClearFilters: () => {} } : undefined,

@@ -89,7 +89,7 @@ export function AccountEngagementChart({ accountId }: Props) {
   const [hiddenMetrics, setHiddenMetrics] = useState<Set<MetricKey>>(new Set())
 
   const chartData = useMemo<DayPoint[]>(() => {
-    const observations = data?.data ?? []
+    const observations = data?.items ?? []
     const buckets: Record<string, DayPoint> = {}
 
     for (const obs of observations) {

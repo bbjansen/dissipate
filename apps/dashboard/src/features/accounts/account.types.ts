@@ -14,8 +14,13 @@ export interface Account {
 }
 
 export interface AccountListResponse {
-  data: Account[]
-  meta: { total: number; page: number; limit: number }
+  items: Account[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+  hasNextPage: boolean
+  hasPreviousPage: boolean
 }
 
 export interface Observation {

@@ -139,7 +139,7 @@ class ShieldWorker:
         # Self-declare for defence in depth — TopologyModule owns the
         # canonical declaration; this idempotent assert lets the worker
         # start cleanly even when topology recovery is in flight.
-        queue = await self._channel.declare_queue(CONSUME_QUEUE, durable=True)
+        queue = await self._channel.declare_queue(CONSUME_QUEUE, passive=True)
         await queue.consume(self._on_message)
 
         # Publisher channel

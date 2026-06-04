@@ -17,6 +17,15 @@ import { AppModule } from './app.module';
 const LOCALHOST_ORIGIN_PATTERN =
   /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/;
 
+/**
+ * Chrome / Edge / Firefox extension origins. In dev, allow any extension ID
+ * so unpacked development builds work without a per-developer config. Prod
+ * still requires the extension origin to be added to CORS_ALLOWED_ORIGINS
+ * explicitly so we don't trust arbitrary extensions in production.
+ */
+const EXTENSION_ORIGIN_PATTERN =
+  /^(chrome-extension|moz-extension|safari-web-extension):\/\/[a-z0-9-]+$/i;
+
 function buildCorsOriginCheck(allowlist: readonly string[], allowLocalhost: boolean) {
   const allowed = new Set(allowlist);
   return (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void): void => {
@@ -30,6 +39,10 @@ function buildCorsOriginCheck(allowlist: readonly string[], allowLocalhost: bool
       return;
     }
     if (allowLocalhost && LOCALHOST_ORIGIN_PATTERN.test(origin)) {
+      callback(null, true);
+      return;
+    }
+    if (allowLocalhost && EXTENSION_ORIGIN_PATTERN.test(origin)) {
       callback(null, true);
       return;
     }

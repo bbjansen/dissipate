@@ -2,6 +2,7 @@
 
 import {
   createClientFilterContext,
+  type PaginatedResponse,
 } from '@/shared/workspace/createFilterContext'
 import { apiClient } from '@/shared/api/api.client'
 import type { CampaignListItemDto, CampaignState } from './campaign.types'
@@ -47,10 +48,8 @@ const { Context, Provider, useFilters } = createClientFilterContext<
   defaultSort: 'coordination_score',
   defaultOrder: 'desc',
   pageSize: 200, // effectively no pagination — show all
-  fetcher: async () => {
-    const res = await apiClient<{ items: CampaignListItemDto[] }>('/v1/campaigns')
-    return res.items
-  },
+  fetcher: () =>
+    apiClient<PaginatedResponse<CampaignListItemDto>>('/v1/campaigns'),
   filterFn: (campaign, filters) => {
     // Status filter
     if (filters.status !== 'all' && campaign.status !== filters.status) return false

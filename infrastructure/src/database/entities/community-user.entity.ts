@@ -80,8 +80,8 @@ export class CommunityUser {
   @Column({ name: 'role', type: 'text', default: 'community' })
   role: string;
 
-  @Column({ name: 'collector_key_hash', type: 'text', nullable: true })
-  collector_key_hash: string | null;
+  @Column({ name: 'collector_id', type: 'uuid', nullable: true })
+  collector_id: string | null;
 
   @Column({ name: 'collector_tier', type: 'smallint', default: 0 })
   collector_tier: number;

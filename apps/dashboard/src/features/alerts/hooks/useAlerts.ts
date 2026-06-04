@@ -15,8 +15,13 @@ export interface Alert {
 }
 
 export interface AlertsResponse {
-  data: Alert[]
-  meta: { total: number; page: number; limit: number }
+  items: Alert[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+  hasNextPage: boolean
+  hasPreviousPage: boolean
 }
 
 export interface AlertFilters {
@@ -67,7 +72,7 @@ export function useAcknowledgeAlert() {
           if (!old) return old
           return {
             ...old,
-            data: old.data.map((a) =>
+            items: old.items.map((a: Alert) =>
               a.alert_id === alertId
                 ? { ...a, acknowledged_at: new Date().toISOString() }
                 : a,
@@ -107,7 +112,7 @@ export function useDismissAlert() {
           if (!old) return old
           return {
             ...old,
-            data: old.data.filter((a) => a.alert_id !== alertId),
+            items: old.items.filter((a: Alert) => a.alert_id !== alertId),
           }
         },
       )

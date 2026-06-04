@@ -63,12 +63,23 @@ export function useScoreDistribution() {
   })
 }
 
+export interface AccountsListResponse {
+  items: SuspiciousAccount[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+  hasNextPage: boolean
+  hasPreviousPage: boolean
+}
+
 export function useTopSuspiciousAccounts(page = 1, limit = 15) {
-  return useQuery<{ data: SuspiciousAccount[]; meta: { total: number; page: number; limit: number } }>({
+  return useQuery<AccountsListResponse>({
     queryKey: ['accounts', 'top-suspicious', page, limit],
-    queryFn: () => apiClient<{ data: SuspiciousAccount[]; meta: { total: number; page: number; limit: number } }>(
-      `/accounts?sort=coordination_score&order=desc&limit=${limit}&page=${page}`,
-    ),
+    queryFn: () =>
+      apiClient<AccountsListResponse>(
+        `/accounts?sort=coordination_score&order=desc&limit=${limit}&page=${page}`,
+      ),
     staleTime: 30_000,
   })
 }
@@ -114,15 +125,20 @@ export function useCollectorHealth() {
   })
 }
 
+interface RecentAlertsResponse {
+  items: AlertItem[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+  hasNextPage: boolean
+  hasPreviousPage: boolean
+}
+
 export function useRecentAlerts() {
-  return useQuery<AlertItem[]>({
+  return useQuery<RecentAlertsResponse>({
     queryKey: ['alerts', 'recent'],
-    queryFn: async () => {
-      const res = await apiClient<{ data: AlertItem[]; meta: unknown }>(
-        '/alerts?limit=10',
-      )
-      return res.data
-    },
+    queryFn: () => apiClient<RecentAlertsResponse>('/alerts?limit=10'),
     staleTime: 30_000,
   })
 }

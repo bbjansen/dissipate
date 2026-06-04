@@ -96,14 +96,14 @@ export function AlertStats() {
   const prevCounts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }
 
   if (recent.data) {
-    for (const alert of recent.data.data) {
+    for (const alert of recent.data.items) {
       if (alert.severity in counts) counts[alert.severity]++
     }
   }
 
   if (previous.data) {
     const cutoff = Date.now() - 86_400_000
-    for (const alert of previous.data.data) {
+    for (const alert of previous.data.items) {
       const created = new Date(alert.created_at).getTime()
       if (created < cutoff && alert.severity in prevCounts) {
         prevCounts[alert.severity]++

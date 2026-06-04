@@ -10,6 +10,8 @@
     "paths": {
       "@dissipate/common": ["../../libs/common/src/index.ts"],
       "@dissipate/common/*": ["../../libs/common/src/*"],
+      "@dissipate/crypto": ["../../libs/crypto/src/index.ts"],
+      "@dissipate/crypto/*": ["../../libs/crypto/src/*"],
       "@dissipate/infrastructure": ["../../infrastructure/src/index.ts"],
       "@dissipate/infrastructure/*": ["../../infrastructure/src/*"]
     }

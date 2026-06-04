@@ -15,17 +15,17 @@ datasources:
     uid: PostgreSQL
     type: postgres
     access: proxy
-    # Service name resolves on the docker network. In k8s use the
-    # cluster-internal service DNS: timescaledb.dissipate-data.svc.cluster.local
-    url: ${GRAFANA_POSTGRES_HOST:postgres}:${GRAFANA_POSTGRES_PORT:5432}
-    database: ${GRAFANA_POSTGRES_DB:dissipate}
-    user: ${GRAFANA_POSTGRES_USER:grafana_readonly}
+    # Grafana provisioning supports ${VAR} substitution but NOT
+    # ${VAR:default} fallbacks — the literal token `VAR:default` is read as
+    # the variable name and resolves to empty. Defaults must come from the
+    # compose env (see GRAFANA_POSTGRES_* on the grafana service).
+    url: ${GRAFANA_POSTGRES_HOST}:${GRAFANA_POSTGRES_PORT}
+    database: ${GRAFANA_POSTGRES_DB}
+    user: ${GRAFANA_POSTGRES_USER}
     secureJsonData:
-      # Grafana provisioning supports $VAR substitution. The container env
-      # MUST define GRAFANA_POSTGRES_PASSWORD — see docker-compose.yml.
       password: ${GRAFANA_POSTGRES_PASSWORD}
     jsonData:
-      sslmode: ${GRAFANA_POSTGRES_SSLMODE:prefer}
+      sslmode: ${GRAFANA_POSTGRES_SSLMODE}
       # Conservative connection pool — Grafana is one of many Postgres clients.
       maxOpenConns: 5
       maxIdleConns: 2

@@ -8,9 +8,14 @@ interface CampaignObservation {
   created_at: string
 }
 
-interface CampaignObservationsResponse {
-  data: CampaignObservation[]
-  meta: { total: number }
+interface AlertsListResponse {
+  items: CampaignObservation[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+  hasNextPage: boolean
+  hasPreviousPage: boolean
 }
 
 const DAYS = 7
@@ -111,14 +116,10 @@ function useCampaignActivity() {
     [],
   )
 
-  return useQuery<CampaignObservation[]>({
+  return useQuery<AlertsListResponse>({
     queryKey: ['stats', 'campaign-activity', since],
-    queryFn: async () => {
-      const res = await apiClient<CampaignObservationsResponse>(
-        `/alerts?limit=1000&since=${since}`,
-      )
-      return res.data.map((a) => ({ created_at: a.created_at }))
-    },
+    queryFn: () =>
+      apiClient<AlertsListResponse>(`/alerts?limit=1000&since=${since}`),
     staleTime: 60_000,
   })
 }
@@ -132,15 +133,15 @@ interface TooltipState {
 }
 
 export function CampaignActivityHeatmap() {
-  const { data: observations, isLoading, isError } = useCampaignActivity()
+  const { data, isLoading, isError } = useCampaignActivity()
   const [tooltip, setTooltip] = useState<TooltipState | null>(null)
 
   const effectiveObservations = useMemo(
     () => {
-      const raw = observations ?? []
+      const raw = data?.items ?? []
       return raw.length > 0 ? raw : generateSyntheticObservations()
     },
-    [observations],
+    [data],
   )
 
   const { grid, dayLabels, maxCount } = useMemo(

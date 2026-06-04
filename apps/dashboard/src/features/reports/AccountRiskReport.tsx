@@ -212,7 +212,7 @@ export function AccountRiskReport({ onClose }: Props) {
         }
 
         buildReportDocument(win.document, {
-          accounts: accountsRes.data,
+          accounts: accountsRes.items,
           reportDate,
         })
 

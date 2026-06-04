@@ -32,7 +32,7 @@ export async function buildRedisAdapter(redisUrl: string) {
  * Called from the module's `onModuleDestroy` lifecycle hook.
  */
 export async function destroyRedisAdapter(): Promise<void> {
-  const tasks: Promise<void>[] = [];
+  const tasks: Promise<unknown>[] = [];
 
   if (activeSubClient) {
     tasks.push(

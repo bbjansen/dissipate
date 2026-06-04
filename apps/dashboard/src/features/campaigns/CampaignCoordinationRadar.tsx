@@ -10,7 +10,7 @@ import {
 } from 'recharts'
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/shared/api/api.client'
-import type { CampaignListItemDto } from './campaign.types'
+import type { CampaignsListResponse } from './CampaignListView.hook'
 
 const COORD_LABELS: Record<string, string> = {
   co_timing: 'Timing',
@@ -22,19 +22,16 @@ const COORD_LABELS: Record<string, string> = {
 }
 
 export function CampaignCoordinationRadar() {
-  const { data: campaigns, isLoading, isError } = useQuery<CampaignListItemDto[]>({
+  const { data, isLoading, isError } = useQuery<CampaignsListResponse>({
     queryKey: ['campaigns-coordination-radar'],
-    queryFn: async () => {
-      const res = await apiClient<{ items: CampaignListItemDto[] }>('/v1/campaigns')
-      return res.items
-    },
+    queryFn: () => apiClient<CampaignsListResponse>('/v1/campaigns'),
     staleTime: 30_000,
   })
 
   const radarData = useMemo(() => {
     const counts: Record<string, number> = {}
 
-    for (const campaign of campaigns ?? []) {
+    for (const campaign of data?.items ?? []) {
       for (const coordType of campaign.coordination_types ?? []) {
         counts[coordType] = (counts[coordType] ?? 0) + 1
       }
@@ -44,7 +41,7 @@ export function CampaignCoordinationRadar() {
       type: label,
       count: counts[key] ?? 0,
     }))
-  }, [campaigns])
+  }, [data])
 
   if (isLoading) {
     return (
@@ -71,7 +68,7 @@ export function CampaignCoordinationRadar() {
     )
   }
 
-  if ((campaigns ?? []).length === 0) {
+  if ((data?.items ?? []).length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-8 text-center">
         <p className="text-xs font-medium text-content-secondary">No campaign data available</p>

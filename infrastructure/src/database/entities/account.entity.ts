@@ -88,6 +88,12 @@ export class Account {
   @Column({ name: 'deletion_reason', type: 'text', nullable: true })
   deletion_reason: string | null;
 
+  // pgvector column — TypeORM 0.3.27+ native 'vector' type. Runtime mapping
+  // via the `pgvector` npm package. `select: false` keeps it out of default
+  // SELECTs since it's only read by the similarity-search code paths.
+  @Column({ type: 'vector', length: 128, nullable: true, select: false })
+  profile_embedding: number[] | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   created_at: Date;
 

@@ -64,19 +64,26 @@ function buildFilterUrl(scale: ScaleBucket, sophistication: SophisticationBucket
   return `/campaigns?${params.toString()}`
 }
 
+interface CampaignsListResponse {
+  items: CampaignListItemDto[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+  hasNextPage: boolean
+  hasPreviousPage: boolean
+}
+
 function useCampaignsForMatrix() {
-  return useQuery<CampaignListItemDto[]>({
+  return useQuery<CampaignsListResponse>({
     queryKey: ['campaigns', 'risk-matrix'],
-    queryFn: async () => {
-      const res = await apiClient<{ items: CampaignListItemDto[] }>('/v1/campaigns')
-      return res.items
-    },
+    queryFn: () => apiClient<CampaignsListResponse>('/v1/campaigns'),
     staleTime: 60_000,
   })
 }
 
 export function CampaignRiskMatrix() {
-  const { data: campaigns, isLoading } = useCampaignsForMatrix()
+  const { data: campaignsData, isLoading } = useCampaignsForMatrix()
   const router = useRouter()
 
   const { grid, maxCount } = useMemo(() => {
@@ -90,7 +97,7 @@ export function CampaignRiskMatrix() {
     )
 
     let max = 0
-    for (const c of campaigns ?? []) {
+    for (const c of campaignsData?.items ?? []) {
       const scaleBucket = getScaleBucket(c.account_count ?? 0)
       const sophBucket = getSophisticationBucket(c)
 
@@ -103,9 +110,9 @@ export function CampaignRiskMatrix() {
     }
 
     return { grid: cells, maxCount: max }
-  }, [campaigns])
+  }, [campaignsData])
 
-  const totalCampaigns = campaigns?.length ?? 0
+  const totalCampaigns = campaignsData?.total ?? 0
 
   return (
     <section aria-label="Campaign risk matrix">

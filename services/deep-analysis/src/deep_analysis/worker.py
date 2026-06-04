@@ -445,7 +445,7 @@ async def main() -> None:
     # Self-declare for defence in depth — TopologyModule owns the
     # canonical declaration; this idempotent assert lets the worker
     # start cleanly even when topology recovery is in flight.
-    queue = await channel.declare_queue(QUEUE_NAME, durable=True)
+    queue = await channel.declare_queue(QUEUE_NAME, passive=True)
     await queue.consume(worker.handle_message)
 
     # Start health check server

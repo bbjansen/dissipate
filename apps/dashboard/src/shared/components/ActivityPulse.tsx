@@ -2,19 +2,24 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSocketEvent, useSocket } from '@/shared/hooks/useSocket.hook'
+import { useAuthStore } from '@/shared/stores/auth.store'
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
 const POLL_INTERVAL_MS = 10_000
 
 export function ActivityPulse() {
   const { status } = useSocket()
+  const isAuthenticated = useAuthStore(s => s.isAuthenticated)
   const [rate, setRate] = useState(0)
   const [pulse, setPulse] = useState(false)
   const [total, setTotal] = useState<number | null>(null)
   const historyRef = useRef<{ time: number; count: number }[]>([])
 
-  // Poll observation count and compute rolling rate
+  // Poll observation count and compute rolling rate. /v1/stats/overview is
+  // community-auth gated to avoid leaking operational telemetry to anonymous
+  // visitors, so don't fire the request until the user has a session.
   useEffect(() => {
+    if (!isAuthenticated) return
     let active = true
 
     async function poll() {
@@ -55,7 +60,7 @@ export function ActivityPulse() {
     poll()
     const interval = setInterval(poll, POLL_INTERVAL_MS)
     return () => { active = false; clearInterval(interval) }
-  }, [])
+  }, [isAuthenticated])
 
   // WebSocket events also trigger pulse
   const handleObservation = useCallback(() => setPulse(true), [])

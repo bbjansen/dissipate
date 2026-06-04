@@ -29,8 +29,8 @@ function useAccountTableData(): PanelDataState<{ accounts: any[]; page: number; 
     }
   }
 
-  const accounts = data?.data ?? []
-  const totalPages = data?.meta ? Math.ceil(data.meta.total / data.meta.limit) : 1
+  const accounts = data?.items ?? []
+  const totalPages = data?.totalPages ?? 1
 
   return {
     data: !isLoading ? { accounts, page: 1, totalPages, sort: 'last_seen_at', order: 'desc' as const, onSortChange: () => {}, onPageChange: () => {} } : undefined,

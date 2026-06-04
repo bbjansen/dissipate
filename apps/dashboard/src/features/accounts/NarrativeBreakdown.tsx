@@ -70,7 +70,7 @@ export function NarrativeBreakdown({ accountId }: Props) {
   const { data, isLoading, isError, refetch } = useAccountObservations(accountId)
 
   const bars = useMemo<BarEntry[]>(() => {
-    const observations = data?.data ?? []
+    const observations = data?.items ?? []
     const counts: Record<string, number> = {}
 
     for (const obs of observations) {

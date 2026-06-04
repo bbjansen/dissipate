@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import path from 'node:path';
 
 import { config as loadEnv } from 'dotenv';
 import { DataSource } from 'typeorm';
@@ -33,14 +34,16 @@ function parseDatabaseUrl(): {
 const fromUrl = parseDatabaseUrl();
 
 /**
- * Standalone TypeORM data source for CLI tooling (migration generate/run,
- * schema:log, query, etc). Mirrors `database.config.ts` exactly to guarantee
- * the CLI and the NestJS module see the same schema.
+ * Standalone TypeORM data source for the migration runner and the CLI.
+ * Mirrors the NestJS `DatabaseModule` config so the entity set is shared.
  *
- * SECURITY: `synchronize` MUST remain false. All schema changes go through
- * versioned migrations.
+ * Generate new migrations with:
+ *   pnpm typeorm migration:generate -d infrastructure/src/database/data-source.ts \
+ *     infrastructure/src/database/migrations/<Name>
+ * Apply pending migrations with:
+ *   pnpm typeorm migration:run -d infrastructure/src/database/data-source.ts
  */
-export const AppDataSource = new DataSource({
+const dataSource = new DataSource({
   type: 'postgres',
   host: fromUrl?.host ?? process.env['DB_HOST'] ?? 'localhost',
   port: fromUrl?.port ?? parseInt(process.env['DB_PORT'] ?? '5432', 10),
@@ -48,11 +51,10 @@ export const AppDataSource = new DataSource({
   password: fromUrl?.password ?? process.env['DB_PASSWORD'] ?? '',
   database: fromUrl?.database ?? process.env['DB_NAME'] ?? 'dissipate',
   synchronize: false,
-  logging:
-    process.env['NODE_ENV'] === 'development' ? ['query', 'error'] : ['error'],
+  logging: ['error'],
   entities: [...ENTITIES],
-  migrations: ['infrastructure/src/database/migrations/*.{ts,js}'],
+  migrations: [path.resolve(__dirname, 'migrations/*.{ts,js}')],
   migrationsTableName: 'typeorm_migrations',
 });
 
-export default AppDataSource;
+export default dataSource;

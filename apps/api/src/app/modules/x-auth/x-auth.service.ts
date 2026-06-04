@@ -1,11 +1,12 @@
 import { Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'crypto';
+import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import Redis from 'ioredis';
 import { REDIS_AUTH_CONNECTION } from '../../../../../../infrastructure/database/tokens';
 import { TokenService } from '@dissipate/common/services/token.service';
+import { computeApiKeyLookupHash } from '@dissipate/crypto/api-key-hash';
 import { XAuthRepository, CommunityUser } from './x-auth.repository';
 
 const OAUTH_STATE_TTL = 300;         // 5 minutes
@@ -52,6 +53,7 @@ export class XAuthService {
   private readonly callbackUrl: string;
   private readonly dashboardUrl: string;
   private readonly encryptionKey: Buffer;
+  private readonly apiKeyPepper: string;
 
   constructor(
     private readonly configService: ConfigService,
@@ -68,6 +70,7 @@ export class XAuthService {
       this.configService.getOrThrow<string>('X_TOKEN_ENCRYPTION_KEY'),
       'hex',
     );
+    this.apiKeyPepper = this.configService.getOrThrow<string>('API_KEY_LOOKUP_PEPPER');
   }
 
   async generateAuthUrl(): Promise<string> {
@@ -215,8 +218,8 @@ export class XAuthService {
     userId: string,
   ): Promise<{ collector_key: string }> {
     const key = `dsp_col_${randomBytes(24).toString('hex')}`;
-    const hash = createHash('sha256').update(key).digest('hex');
-    await this.repo.registerCollector(userId, hash);
+    const lookupHash = computeApiKeyLookupHash(key, this.apiKeyPepper);
+    await this.repo.registerCollector(userId, lookupHash);
     return { collector_key: key };
   }
 

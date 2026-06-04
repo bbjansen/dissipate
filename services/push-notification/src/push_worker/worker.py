@@ -141,7 +141,7 @@ async def main() -> None:
     # Self-declare for defence in depth — the analysis-pipeline TopologyModule
     # is the single source of truth, but workers idempotently re-assert their
     # consumer queue so they start cleanly during topology recovery.
-    queue = await channel.declare_queue(config.QUEUE_NAME, durable=True)
+    queue = await channel.declare_queue(config.QUEUE_NAME, passive=True)
     await queue.consume(worker.handle_message)
 
     # Start health check server

@@ -5,6 +5,7 @@ import { apiClient } from '@/shared/api/api.client'
 import type { OverviewStats } from '@/features/home/hooks/useStats'
 import type { CampaignListItemDto } from '@/features/campaigns/campaign.types'
 import { getThreatLevel } from '@/features/campaigns/campaign.types'
+import type { CampaignsListResponse } from '@/features/campaigns/CampaignListView.hook'
 import type { AlertsResponse } from '@/features/alerts/hooks/useAlerts'
 import type { AccountListResponse } from '@/features/accounts/account.types'
 
@@ -43,7 +44,7 @@ function generateRecommendations(
     )
   }
 
-  const unacked = alerts.data.filter((a) => !a.acknowledged_at)
+  const unacked = alerts.items.filter((a) => !a.acknowledged_at)
   if (unacked.length >= 10) {
     recs.push(
       `${unacked.length} unacknowledged alerts detected \u2014 triage backlog requires attention.`,
@@ -109,12 +110,12 @@ function buildReportDocument(doc: Document, data: {
 
   // Severity distribution
   const sevCount: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }
-  for (const a of alertsRes.data) {
+  for (const a of alertsRes.items) {
     sevCount[a.severity] = (sevCount[a.severity] || 0) + 1
   }
 
   // Account risk summary
-  const highRiskAccounts = accountsRes.data.filter(
+  const highRiskAccounts = accountsRes.items.filter(
     (a) => (a.coordination_score ?? 0) >= 0.6 || (a.automation_score ?? 0) >= 0.6,
   )
 
@@ -230,7 +231,7 @@ function buildReportDocument(doc: Document, data: {
     .filter(([, v]) => v > 0)
     .sort((a, b) => b[1] - a[1])
     .map(([sev, count]) => {
-      const total = alertsRes.data.length || 1
+      const total = alertsRes.items.length || 1
       return [sev.toUpperCase(), String(count), `${Math.round((count / total) * 100)}%`]
     })
   if (sevRows.length > 0) {
@@ -314,7 +315,7 @@ export function ExecutiveSummaryReport({ onClose }: Props) {
       try {
         const [stats, campaignsRes, alertsRes, accountsRes] = await Promise.all([
           apiClient<OverviewStats>('/stats/overview'),
-          apiClient<{ items: CampaignListItemDto[] }>('/v1/campaigns'),
+          apiClient<CampaignsListResponse>('/v1/campaigns'),
           apiClient<AlertsResponse>('/alerts?limit=100'),
           apiClient<AccountListResponse>('/accounts?sort=coordination_score&order=desc&limit=50'),
         ])

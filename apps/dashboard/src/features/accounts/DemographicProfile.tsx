@@ -137,7 +137,7 @@ export function DemographicProfile({ accountId }: Props) {
   const { data, isLoading, isError, refetch } = useAccountObservations(accountId)
 
   const distributions = useMemo(() => {
-    const observations = data?.data ?? []
+    const observations = data?.items ?? []
     return FIELDS.map((field) => ({
       field,
       label: FIELD_LABELS[field],
@@ -163,7 +163,7 @@ export function DemographicProfile({ accountId }: Props) {
     )
   }
 
-  const observations = data?.data ?? []
+  const observations = data?.items ?? []
   if (observations.length === 0) {
     return (
       <p className="py-8 text-center text-xs text-content-muted">

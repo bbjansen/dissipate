@@ -17,13 +17,20 @@ interface Insight {
   trend: 'up' | 'down' | 'neutral'
 }
 
+interface CampaignsListResponse {
+  items: CampaignListItemDto[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+  hasNextPage: boolean
+  hasPreviousPage: boolean
+}
+
 function useCampaignsForInsights() {
-  return useQuery<CampaignListItemDto[]>({
+  return useQuery<CampaignsListResponse>({
     queryKey: ['campaigns', 'insights-all'],
-    queryFn: async () => {
-      const res = await apiClient<{ items: CampaignListItemDto[] }>('/v1/campaigns')
-      return res.items
-    },
+    queryFn: () => apiClient<CampaignsListResponse>('/v1/campaigns'),
     staleTime: 60_000,
   })
 }
@@ -61,16 +68,17 @@ function TrendArrow({ trend }: { trend: 'up' | 'down' | 'neutral' }) {
 }
 
 export function InsightsPanel() {
-  const { data: campaigns, isLoading: loadingCampaigns } = useCampaignsForInsights()
+  const { data: campaignsData, isLoading: loadingCampaigns } = useCampaignsForInsights()
   const { data: topAccountsResult, isLoading: loadingAccounts } = useTopSuspiciousAccounts()
-  const topAccounts = topAccountsResult?.data ?? []
+  const topAccounts = topAccountsResult?.items ?? []
   const { data: stats, isLoading: loadingStats } = useOverviewStats()
 
   const isLoading = loadingCampaigns || loadingAccounts || loadingStats
 
   const insights = useMemo<Insight[]>(() => {
-    if (!campaigns || !stats) return []
+    if (!campaignsData || !stats) return []
 
+    const campaigns = campaignsData.items
     const now = Date.now()
     const h24 = 24 * 60 * 60 * 1000
     const weekMs = 7 * 24 * 60 * 60 * 1000
@@ -171,7 +179,7 @@ export function InsightsPanel() {
     ]
 
     return result
-  }, [campaigns, topAccounts, stats])
+  }, [campaignsData, topAccounts, stats])
 
   return (
     <section aria-label="Automated insights">

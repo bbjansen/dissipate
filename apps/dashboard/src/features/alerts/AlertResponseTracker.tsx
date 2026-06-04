@@ -116,7 +116,7 @@ export function AlertResponseTracker() {
   })
 
   const { avgMinutes, dailyBuckets } = useMemo(
-    () => computeResponseTimes(data?.data ?? []),
+    () => computeResponseTimes(data?.items ?? []),
     [data],
   )
 

@@ -9,6 +9,11 @@
     "test": "pnpm -r test",
     "test:int": "docker compose -f tests/integration/docker-compose.test.yml up --abort-on-container-exit --exit-code-from test-runner",
     "db:seed:test": "tsx src/infrastructure/database/seed/test-seed.ts",
+    "migration:run": "TS_NODE_PROJECT=infrastructure/tsconfig.json pnpm exec typeorm-ts-node-commonjs migration:run -d infrastructure/src/database/data-source.ts",
+    "migration:revert": "TS_NODE_PROJECT=infrastructure/tsconfig.json pnpm exec typeorm-ts-node-commonjs migration:revert -d infrastructure/src/database/data-source.ts",
+    "migration:show": "TS_NODE_PROJECT=infrastructure/tsconfig.json pnpm exec typeorm-ts-node-commonjs migration:show -d infrastructure/src/database/data-source.ts",
+    "migration:generate": "TS_NODE_PROJECT=infrastructure/tsconfig.json node -r @swc-node/register -r reflect-metadata infra/db/migration-generate.ts",
+    "migration:create": "pnpm exec typeorm-ts-node-commonjs migration:create",
     "test:db": "vitest run",
     "test:watch": "vitest",
     "test:privacy:no-raw-text": "node scripts/privacy-checks/no-raw-text.js",
@@ -32,7 +37,7 @@
     "eslint": "9.27.0",
     "pg": "8.14.1",
     "tsx": "4.19.4",
-    "typeorm": "0.3.20",
+    "typeorm": "0.3.30",
     "typescript": "5.8.3",
     "vitest": "3.2.2"
   },
@@ -53,7 +58,8 @@
       "@nestjs/terminus": "10.3.0",
       "class-validator": "0.14.1",
       "class-transformer": "0.5.1",
-      "rxjs": "7.8.1"
+      "rxjs": "7.8.1",
+      "typeorm": "0.3.30"
     }
   },
   "dependencies": {

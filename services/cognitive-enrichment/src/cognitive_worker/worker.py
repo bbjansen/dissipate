@@ -129,7 +129,7 @@ class CognitiveWorker:
         # canonical declaration; this idempotent assert lets the worker
         # start cleanly even when topology recovery is in flight.
         queue = await self._channel.declare_queue(
-            "q.feature.cognitive", durable=True,
+            "q.feature.cognitive", passive=True,
         )
         await queue.consume(self._on_message)
 

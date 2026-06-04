@@ -101,7 +101,7 @@ export function AlertGeographicBreakdown() {
   })
 
   const geoBuckets = useMemo(
-    () => aggregateByGeography(data?.data ?? []),
+    () => aggregateByGeography(data?.items ?? []),
     [data],
   )
 

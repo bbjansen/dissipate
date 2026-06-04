@@ -196,7 +196,7 @@ class RadarWorker:
         alerts_exchange = await self._channel.declare_exchange(
             ALERTS_EXCHANGE, aio_pika.ExchangeType.TOPIC, durable=True,
         )
-        queue = await self._channel.declare_queue(CONSUME_QUEUE, durable=True)
+        queue = await self._channel.declare_queue(CONSUME_QUEUE, passive=True)
         await queue.bind(alerts_exchange, routing_key="alert.#")
         await queue.consume(self._on_message)
 

@@ -21,7 +21,7 @@ function useHeatmapData(): PanelDataState<{ accounts: any[] }> {
     }
   }
 
-  const accounts = data?.data ?? []
+  const accounts = data?.items ?? []
 
   return {
     data: !isLoading ? { accounts } : undefined,

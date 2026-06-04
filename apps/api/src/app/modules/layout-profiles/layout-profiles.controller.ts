@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Request } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
+import { Public } from '@dissipate/common/decorators/public.decorator';
 import { LayoutProfileRepository } from './layout-profiles.repository';
 
 interface CreateLayoutProfileDto {
@@ -22,17 +23,23 @@ interface UpdateLayoutProfileDto {
   role_default?: string;
 }
 
+/**
+ * Layout profiles are guest sessions: unauthenticated browsers must be
+ * able to read the shipped defaults and any shared profiles so the
+ * dashboard renders without a login. Mutations require a real user —
+ * @CommunityAuth() keeps create/update/delete/set-default behind the
+ * JWT guard, so req.user.sub is always defined for ownership checks.
+ *
+ * GET /v1/layout-profiles is public; anonymous callers get
+ * {user: [], defaults: [...], shared: [...]}. Authenticated callers
+ * additionally get their own user-scoped profiles.
+ */
 @ApiTags('Layout Profiles')
 @Controller({ path: 'layout-profiles', version: '1' })
 export class LayoutProfileController {
   constructor(private readonly repo: LayoutProfileRepository) {}
 
-  /**
-   * Layout profiles are user-scoped UI preferences but the response also
-   * includes role/role-default profiles that reveal staff configuration.
-   * Require authentication. JwtAuthGuard + RolesGuard run as APP_GUARD.
-   */
-  @CommunityAuth()
+  @Public()
   @Get()
   async list(@Query('page') page: string, @Request() req: any) {
     const userId: string | undefined = req.user?.sub;

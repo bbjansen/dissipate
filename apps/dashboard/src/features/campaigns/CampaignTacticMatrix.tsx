@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/shared/api/api.client'
-import type { CampaignListItemDto } from './campaign.types'
+import type { CampaignsListResponse } from './CampaignListView.hook'
 
 const COORDINATION_TYPES = [
   'co_timing',
@@ -71,12 +71,9 @@ function cellTextColor(count: number, max: number): string {
 export function CampaignTacticMatrix() {
   const router = useRouter()
 
-  const { data: campaigns, isLoading, isError } = useQuery<CampaignListItemDto[]>({
+  const { data, isLoading, isError } = useQuery<CampaignsListResponse>({
     queryKey: ['campaigns-tactic-matrix'],
-    queryFn: async () => {
-      const res = await apiClient<{ items: CampaignListItemDto[] }>('/v1/campaigns')
-      return res.items
-    },
+    queryFn: () => apiClient<CampaignsListResponse>('/v1/campaigns'),
     staleTime: 30_000,
   })
 
@@ -93,7 +90,7 @@ export function CampaignTacticMatrix() {
       }
     }
 
-    for (const campaign of campaigns ?? []) {
+    for (const campaign of data?.items ?? []) {
       const types = campaign.coordination_types ?? []
       const platforms = campaign.platforms ?? []
 
@@ -119,7 +116,7 @@ export function CampaignTacticMatrix() {
       activeCoordTypes: filteredCoords.length > 0 ? filteredCoords : [...COORDINATION_TYPES],
       maxCount: peak,
     }
-  }, [campaigns])
+  }, [data])
 
   const handleCellClick = (platform: string, coordType: string) => {
     const count = matrix[platform]?.[coordType] ?? 0
@@ -155,7 +152,7 @@ export function CampaignTacticMatrix() {
     )
   }
 
-  if ((campaigns ?? []).length === 0) {
+  if ((data?.items ?? []).length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-8 text-center">
         <p className="text-xs font-medium text-content-secondary">No campaign data available</p>

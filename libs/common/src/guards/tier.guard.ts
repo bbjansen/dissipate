@@ -99,14 +99,13 @@ export class TierGuard implements CanActivate {
   }
 
   /**
-   * Community users: look up the collector record linked via collector_key_hash
-   * on the community_users table and get the trust_score from collectors.
+   * Community users: read trust_score from the collector linked by FK.
    */
   private async resolveCommunityUserScore(userId: string): Promise<number> {
     const rows: Array<{ trust_score: number }> = await this.ds.query(
       `SELECT c.trust_score
        FROM community_users cu
-       JOIN collectors c ON c.collector_hash = cu.collector_key_hash
+       JOIN collectors c ON c.collector_id = cu.collector_id
        WHERE cu.id = $1
          AND c.active = true
          AND c.deleted_at IS NULL

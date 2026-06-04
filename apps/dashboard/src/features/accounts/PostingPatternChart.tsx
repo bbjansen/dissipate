@@ -132,7 +132,7 @@ export function PostingPatternChart({ accountId }: Props) {
     )
   }
 
-  const observations = data?.data ?? []
+  const observations = data?.items ?? []
   const timestamps = observations.map((o) => o.observed_at)
   const buckets = buildHourlyDistribution(timestamps)
   const maxCount = Math.max(...buckets.map((b) => b.count), 1)

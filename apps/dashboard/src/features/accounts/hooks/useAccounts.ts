@@ -59,10 +59,20 @@ export function useAccountDetail(id: string) {
   })
 }
 
+export interface ObservationsListResponse {
+  items: Observation[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+  hasNextPage: boolean
+  hasPreviousPage: boolean
+}
+
 export function useAccountObservations(id: string) {
-  return useQuery<{ data: Observation[] }>({
+  return useQuery<ObservationsListResponse>({
     queryKey: ['account', id, 'observations'],
-    queryFn: () => apiClient<{ data: Observation[] }>(`/accounts/${id}/observations`),
+    queryFn: () => apiClient<ObservationsListResponse>(`/accounts/${id}/observations`),
     staleTime: 30_000,
     enabled: Boolean(id),
   })

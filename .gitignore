@@ -107,3 +107,4 @@ apps/extension/*.zip
 # Rendered RabbitMQ definitions (templated from definitions.template.json at container start)
 infra/docker-compose/init/rabbitmq/definitions.json
 .claude/worktrees/
+.claire/
