@@ -209,14 +209,19 @@ On approval, this draft is renamed to remove the "(DRAFT)" suffix, committed, an
 Cross-spec self-review (per brainstorming skill step 7) surfaced the following overrides/clarifications. These take precedence over earlier sections.
 
 ### 11.1 ESLint `max-lines` config (clarifies §3)
+
 The repo-wide line-count rule MUST be configured as:
+
 ```js
 'max-lines': ['error', { max: 200, skipBlankLines: true, skipComments: true, skipImports: true }]
 ```
+
 Rationale: sub-project D's LOC inventory (`auth.service.ts` 208, etc.) was computed against raw line counts. Without `skipBlankLines`/`skipComments`/`skipImports`, A would mis-flag files that D considers compliant or vice versa. The `skipImports` option requires `eslint-plugin-import` or equivalent (verify during implementation).
 
 ### 11.2 Exempt dependency list (clarifies §3 "≤3 deps" rule)
+
 The `max-params` (or custom dep-count) rule MUST exempt these symbols when counting constructor parameters:
+
 - `Logger` (NestJS built-in)
 - `ConfigService` (NestJS)
 - `DataSource` (TypeORM)
@@ -227,13 +232,17 @@ The `max-params` (or custom dep-count) rule MUST exempt these symbols when count
 These symbols are infrastructure-level and may appear in any service without counting toward the 3-dep business limit.
 
 ### 11.3 Facade exemption posture (resolves D §6 Q7)
+
 The `max-params` constraint MUST be configured as **warn**, not error, until D's facade taxonomy is finalized. After D ships, promote to error and codify facade classes via a per-file `// eslint-disable-next-line max-params` with a TODO ref to a permanent facade allow-list.
 
 ### 11.4 React file-name convention (clarifies §3 React rules)
+
 Per `REACT-NEXTJS-STANDARDS.md`, dashboard component files MUST be kebab-case (`campaign-bubble-view.tsx`), not PascalCase. A's lint MUST include `unicorn/filename-case: [error, { case: 'kebabCase' }]` for `apps/dashboard/**/*.{ts,tsx}`. D's rename plan in §4 is the formal migration; until D runs, the rule must be `warn` to avoid blocking unrelated PRs.
 
 ### 11.5 Pre-existing typecheck errors — folded into A as Phase 0 (user decision)
+
 User decision: fold pre-existing typecheck fixes into A as **Phase 0**, which runs BEFORE A's main toolchain work. Phase 0 owns:
+
 - Decorator-signature errors in `apps/api/src/app/modules/stats/stats.controller.ts` and `apps/api/src/app/modules/config/config-store.controller.ts` (root cause: `experimentalDecorators` mismatch or `@nestjs/swagger` decorator signature drift — diagnose during implementation).
 - Type errors in `apps/dashboard/src/features/reports/ExecutiveSummaryReport.tsx` (`AlertsResponse.items` missing, etc.) and any other dashboard files surfaced by the LSP diagnostics in conversation history.
 - Cruft cleanup: remove `ts-node` and `tsconfig-paths` from `apps/websocket-gateway/package.json` and `apps/analysis-pipeline/package.json` devDeps (the 2026-06-04 docker-compose fix made them unused).

@@ -8,6 +8,7 @@
 **Standards refs:** `~/.claude/coding-standards/NESTJS-STANDARDS-FULL.md` §Directory Structure (workspace `infrastructure/` is the canonical location for database/queue/storage integration code; no `index.ts` barrel files; one entity per file).
 
 **Integration order vs other sub-projects (per audit Section 6):**
+
 - A merges FIRST (toolchain). C inherits lint/format gates.
 - E merges SECOND (Nest 11 baseline). C touches no Nest version surface.
 - **B merges THIRD.** B deletes the top-level `src/infrastructure/database/schema/` (Drizzle), `src/infrastructure/database/connection.ts`, `src/infrastructure/database/privacy-invariant.test.ts`, the Drizzle migration `.sql` files under `src/infrastructure/database/migrations/`, and root `drizzle.config.ts`. C must **not** re-delete those files. C runs on the post-B tree and disposes of whatever remains under `src/` plus the standalone `tests/{unit,integration}/` trees.
@@ -18,6 +19,7 @@
 ## 1. Why this now (and why not earlier)
 
 From the gap audit:
+
 - The `infrastructure/` (TS workspace package: TypeORM entities, migrations, `data-source.ts`) vs `infra/` (deploy: docker-compose, k8s, grafana, prometheus, db SQL scripts, rmq topology) collision is documented in §2.5 as "recurring source of confusion when referring to 'infra' in any documentation or PR." Every PR description, every Slack thread, every audit reads ambiguously.
 - The top-level `src/` is a fossil of the pre-monorepo Drizzle setup. After B runs, what remains is mixed: a few TypeORM-flavoured files (`tokens.ts` references), a few `*.test.ts` files that target Drizzle and will be deleted by B, and a handful that genuinely belong somewhere (likely `libs/persistence` or `infrastructure/`).
 - Top-level `tests/unit/` and `tests/integration/` are superseded by per-package `apps/*/test/`, `libs/*/tests/`, but were never retired. The unit tests inside `tests/unit/libs/common/` are duplicates / earlier-generation tests of code that now lives co-located in `libs/common/src/`.
@@ -29,6 +31,7 @@ C runs **after B** because B removes ~70% of the `src/` content. C handles the r
 ## 2. Scope (in / out)
 
 ### In scope
+
 1. **Rename decision (Section 3):** Resolve the `infrastructure/` vs `infra/` collision with a single rename. PICK ONE.
 2. **Delete top-level `src/`** entirely after B has run. C confirms what is left, files anything still load-bearing into its proper workspace, deletes the rest.
 3. **Delete top-level `tests/unit/`** entirely. Verify content is duplicated (or superseded) in `libs/common/src/**/*.spec.ts` per A's co-located test convention.
@@ -46,10 +49,11 @@ C runs **after B** because B removes ~70% of the `src/` content. C handles the r
    - `Dockerfile.dev` (`COPY infrastructure/package.json`)
    - `docker-compose.dev.yml` (`./infra/...` bind mounts — only if `infra/` itself is renamed)
    - `.github/workflows/privacy-invariant.yml` (references `src/infrastructure/database/migrations/*.sql` — B already deletes these, but the workflow steps will need replacement pointing at the TypeORM migrations under `infrastructure/src/database/migrations/`. This is technically a B leftover. **Coordination note (Section 7).**)
-   - `docs/audits/` and `docs/plans/` referring to old paths — *do not rewrite history*; add a CHANGELOG.md note in `docs/` rather than editing past plans.
+   - `docs/audits/` and `docs/plans/` referring to old paths — _do not rewrite history_; add a CHANGELOG.md note in `docs/` rather than editing past plans.
 7. **Verify**: clean `pnpm install`, all workspace builds green, all per-package tests green, `pnpm migration:show` works, `docker-compose -f docker-compose.dev.yml config` resolves.
 
 ### Out of scope (defer to later sub-projects or other tracks)
+
 - Lint config — A.
 - Nest 11 upgrade — E.
 - Drizzle removal — B.
@@ -57,7 +61,7 @@ C runs **after B** because B removes ~70% of the `src/` content. C handles the r
 - React component splits — D (dashboard pass).
 - Python `services/`. Out of repo-refactor scope per audit §1.
 - Rewriting historical `docs/plans/` files to use new paths.
-- Touching `infra/db/migrate.ts`, `infra/db/seed-dev.ts`, `infra/rmq/setup-topology.ts` — these stay where they are unless `infra/` itself is renamed. Their *import* paths get updated if the TS workspace package is renamed (per option chosen in Section 3).
+- Touching `infra/db/migrate.ts`, `infra/db/seed-dev.ts`, `infra/rmq/setup-topology.ts` — these stay where they are unless `infra/` itself is renamed. Their _import_ paths get updated if the TS workspace package is renamed (per option chosen in Section 3).
 
 ---
 
@@ -67,8 +71,8 @@ C runs **after B** because B removes ~70% of the `src/` content. C handles the r
 
 **Option A — Rename TS workspace package `infrastructure/` → `libs/persistence/`.** Keep `infra/` as the deploy directory.
 
-- Aligns with `NESTJS-STANDARDS-FULL.md` §Directory Structure: external-integration code (database/entities/migrations/repositories) sits under an `infrastructure/` *subdirectory inside an application*, but in a monorepo it is conventionally lifted into a `libs/` workspace. `libs/persistence` is the explicit canonical name in the standards' monorepo guidance for "shared TypeORM entities + data-source + migrations" — and the project already uses `libs/common`, `libs/crypto`, `libs/domain`, `libs/queues`, so `libs/persistence` is naming-consistent with the existing libs lineup.
-- "Persistence" is more accurate than "infrastructure" for what the package contains today: it is *entirely* TypeORM entities, migrations, repositories, and data-source. No queue infrastructure (that's `libs/queues`), no HTTP clients, no storage adapters. The current name overpromises.
+- Aligns with `NESTJS-STANDARDS-FULL.md` §Directory Structure: external-integration code (database/entities/migrations/repositories) sits under an `infrastructure/` _subdirectory inside an application_, but in a monorepo it is conventionally lifted into a `libs/` workspace. `libs/persistence` is the explicit canonical name in the standards' monorepo guidance for "shared TypeORM entities + data-source + migrations" — and the project already uses `libs/common`, `libs/crypto`, `libs/domain`, `libs/queues`, so `libs/persistence` is naming-consistent with the existing libs lineup.
+- "Persistence" is more accurate than "infrastructure" for what the package contains today: it is _entirely_ TypeORM entities, migrations, repositories, and data-source. No queue infrastructure (that's `libs/queues`), no HTTP clients, no storage adapters. The current name overpromises.
 - `infra/` (deploy: compose, k8s, grafana, prometheus, db sql scripts, rmq topology) becomes unambiguous — "infra" universally means deploy/ops in industry usage. No competing meaning in the repo.
 - 7 import sites + 4 package.json entries + 4 tsconfig paths to update (exhaustive list in Section 5).
 
@@ -80,12 +84,14 @@ C runs **after B** because B removes ~70% of the `src/` content. C handles the r
 - Application code is untouched (zero changes to apps/, libs/, infrastructure/ TS sources).
 
 **Option C — Keep both names; document the convention.**
+
 - Rejected. The audit specifically called this out as a recurring confusion source. Documentation does not solve the cognitive collision; renames do.
 
 ### Recommendation: **Option A — `infrastructure/` → `libs/persistence/`.**
 
 Justification:
-1. Standards compliance: §Directory Structure says infrastructure code lives in `infrastructure/` *as a subdir of `src/`*, not as a top-level workspace called "infrastructure." Lifting it into `libs/persistence/` matches the standards' monorepo extension (consistent with `libs/common`, `libs/domain`).
+
+1. Standards compliance: §Directory Structure says infrastructure code lives in `infrastructure/` _as a subdir of `src/`_, not as a top-level workspace called "infrastructure." Lifting it into `libs/persistence/` matches the standards' monorepo extension (consistent with `libs/common`, `libs/domain`).
 2. Accurate naming: the package contains persistence concerns only. "Infrastructure" is the wrong umbrella.
 3. `infra/` retains its intuitive meaning (deploy / ops); no project-wide retraining of mental model.
 4. Touches fewer ops-side files (k8s YAMLs, shell scripts, compose bind mounts) — those reference `infra/` extensively and the diff would be enormous under Option B.
@@ -94,6 +100,7 @@ Justification:
 The remainder of this spec assumes Option A.
 
 ### Open Question Q-C1 (Section 4):
+
 User must confirm Option A or override to Option B / something else.
 
 ---
@@ -103,9 +110,11 @@ User must confirm Option A or override to Option B / something else.
 **Q-C1.** Rename direction: A (`infrastructure/` → `libs/persistence/`, default), B (`infra/` → `deploy/`), or C (keep both, just document).
 
 **Q-C2.** Workspace package name: `@dissipate/persistence` (matches new path) or keep `@dissipate/infrastructure` (preserves import string in consumer code, only the filesystem path changes)?
+
 - Recommendation: **rename to `@dissipate/persistence`** — half-renames are worse than full renames. Consumer imports change once.
 
 **Q-C3.** Top-level `tests/integration/` destination:
+
 - **(a)** Move to `tests/e2e/` (kept at repo root; reflects cross-workspace nature).
 - **(b)** Move to `apps/api/test/e2e/pipeline.e2e-spec.ts` (the integration test is API-driven and exercises full pipeline through the API).
 - **(c)** Move to a new `e2e/` workspace package (heaviest option, only worth it if more cross-workspace E2E is planned).
@@ -122,6 +131,7 @@ User must confirm Option A or override to Option B / something else.
 ### 5.1 Top-level `src/` (after B has run)
 
 B deletes:
+
 - `src/infrastructure/database/connection.ts` + `connection.test.ts` (Drizzle conn)
 - `src/infrastructure/database/privacy-invariant.test.ts` (re-implemented inside TypeORM workspace per B's plan)
 - `src/infrastructure/database/migrations/*.sql` (all 19 SQL files)
@@ -135,6 +145,7 @@ B deletes:
 - `src/infrastructure/database/migrations/hnsw-indexes.test.ts`, `retention-policies.test.ts`, `raw-payload-nulling.test.ts` (Drizzle migration tests)
 
 **After B runs, `src/` should be empty.** C verifies this empirically (`find src -type f` returns nothing) then:
+
 - `rmdir src/infrastructure/database/{schema,migrations/meta,migrations,seed,repositories,gdpr}`
 - `rmdir src/infrastructure/database src/infrastructure src/`
 - Delete root `tsconfig.json` `"include": ["src/**/*", ...]` entry (after also confirming `drizzle.config.ts` was removed by B).
@@ -143,31 +154,32 @@ B deletes:
 
 ### 5.2 Top-level `tests/`
 
-| Path | Action | Justification |
-|---|---|---|
-| `tests/unit/setup.ts` | DELETE | One-line `import 'reflect-metadata'` — co-located test setup belongs per-package in `apps/*/test/setup.ts` and `libs/*/tests/setup.ts` which already exist. |
-| `tests/unit/libs/common/database/pagination.dto.spec.ts` | DELETE, verify covered in `libs/common/src/database/pagination.dto.spec.ts` | The test belongs co-located per A's testing convention. |
-| `tests/unit/libs/common/database/drizzle.module.spec.ts` | DELETE (Drizzle test, superseded by B) | B retires `drizzle.module` itself. Test is obsolete. |
-| `tests/unit/libs/common/database/base.repository.spec.ts` | DELETE, verify covered in `libs/common/src/database/base.repository.spec.ts` | Same as pagination. |
-| `tests/unit/libs/common/cache/cache.module.spec.ts` | DELETE, verify covered in `libs/common/src/cache/cache.module.spec.ts` | Same. |
-| `tests/unit/libs/common/cache/cache.service.spec.ts` | DELETE, verify covered in `libs/common/src/cache/cache.service.spec.ts` | Same. |
-| `tests/unit/libs/common/health/redis.health.spec.ts` | DELETE, verify covered in `libs/common/src/health/redis.health.spec.ts` | Same. |
-| `tests/unit/libs/common/health/database.health.spec.ts` | DELETE, verify covered in `libs/common/src/health/database.health.spec.ts` | Same. |
-| `tests/unit/` directory | DELETE after all files moved/verified | Empty. |
-| `tests/integration/Dockerfile.testrunner` | MOVE → `tests/e2e/Dockerfile.testrunner` (per Q-C3 recommendation) | E2E harness Dockerfile. |
-| `tests/integration/setup.ts` | MOVE → `tests/e2e/setup.ts` | Cross-workspace E2E setup utilities. |
-| `tests/integration/e2e-pipeline.test.ts` | MOVE → `tests/e2e/pipeline.e2e-spec.ts` | Rename to `.e2e-spec.ts` per Nest standard. |
-| `tests/integration/docker-compose.test.yml` | MOVE → `tests/e2e/docker-compose.test.yml` | Used by the E2E run. |
-| `tests/integration/` directory | DELETE | Replaced by `tests/e2e/`. |
-| `tests/deploy-order.check.sh` | MOVE → `scripts/checks/deploy-order.check.sh` | Repo-level CI check, not per-package test. |
-| `tests/workspace.check.sh` | MOVE → `scripts/checks/workspace.check.sh` | Same. |
-| `tests/` directory | After above moves, contains only `tests/e2e/`. Keep. | Standards §Testing → `tests/e2e/` is the canonical E2E location. |
+| Path                                                      | Action                                                                       | Justification                                                                                                                                               |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/setup.ts`                                     | DELETE                                                                       | One-line `import 'reflect-metadata'` — co-located test setup belongs per-package in `apps/*/test/setup.ts` and `libs/*/tests/setup.ts` which already exist. |
+| `tests/unit/libs/common/database/pagination.dto.spec.ts`  | DELETE, verify covered in `libs/common/src/database/pagination.dto.spec.ts`  | The test belongs co-located per A's testing convention.                                                                                                     |
+| `tests/unit/libs/common/database/drizzle.module.spec.ts`  | DELETE (Drizzle test, superseded by B)                                       | B retires `drizzle.module` itself. Test is obsolete.                                                                                                        |
+| `tests/unit/libs/common/database/base.repository.spec.ts` | DELETE, verify covered in `libs/common/src/database/base.repository.spec.ts` | Same as pagination.                                                                                                                                         |
+| `tests/unit/libs/common/cache/cache.module.spec.ts`       | DELETE, verify covered in `libs/common/src/cache/cache.module.spec.ts`       | Same.                                                                                                                                                       |
+| `tests/unit/libs/common/cache/cache.service.spec.ts`      | DELETE, verify covered in `libs/common/src/cache/cache.service.spec.ts`      | Same.                                                                                                                                                       |
+| `tests/unit/libs/common/health/redis.health.spec.ts`      | DELETE, verify covered in `libs/common/src/health/redis.health.spec.ts`      | Same.                                                                                                                                                       |
+| `tests/unit/libs/common/health/database.health.spec.ts`   | DELETE, verify covered in `libs/common/src/health/database.health.spec.ts`   | Same.                                                                                                                                                       |
+| `tests/unit/` directory                                   | DELETE after all files moved/verified                                        | Empty.                                                                                                                                                      |
+| `tests/integration/Dockerfile.testrunner`                 | MOVE → `tests/e2e/Dockerfile.testrunner` (per Q-C3 recommendation)           | E2E harness Dockerfile.                                                                                                                                     |
+| `tests/integration/setup.ts`                              | MOVE → `tests/e2e/setup.ts`                                                  | Cross-workspace E2E setup utilities.                                                                                                                        |
+| `tests/integration/e2e-pipeline.test.ts`                  | MOVE → `tests/e2e/pipeline.e2e-spec.ts`                                      | Rename to `.e2e-spec.ts` per Nest standard.                                                                                                                 |
+| `tests/integration/docker-compose.test.yml`               | MOVE → `tests/e2e/docker-compose.test.yml`                                   | Used by the E2E run.                                                                                                                                        |
+| `tests/integration/` directory                            | DELETE                                                                       | Replaced by `tests/e2e/`.                                                                                                                                   |
+| `tests/deploy-order.check.sh`                             | MOVE → `scripts/checks/deploy-order.check.sh`                                | Repo-level CI check, not per-package test.                                                                                                                  |
+| `tests/workspace.check.sh`                                | MOVE → `scripts/checks/workspace.check.sh`                                   | Same.                                                                                                                                                       |
+| `tests/` directory                                        | After above moves, contains only `tests/e2e/`. Keep.                         | Standards §Testing → `tests/e2e/` is the canonical E2E location.                                                                                            |
 
 **Verification step (C-only):** for each `tests/unit/libs/common/**/*.spec.ts` file, run a content diff against the supposed co-located equivalent under `libs/common/src/`. If the co-located file does not yet exist, MOVE rather than DELETE (preserve coverage). The current grep returns zero matches for `libs/common/**/*.spec.ts`, so all 7 unit-spec files are at risk of being unique coverage. **Implementation must copy-then-delete, not delete-blind.** This becomes Step 1 of the C implementation plan.
 
 ### 5.3 Workspace package rename: `infrastructure/` → `libs/persistence/`
 
 Files moved:
+
 ```
 infrastructure/package.json              → libs/persistence/package.json
 infrastructure/tsconfig.json             → libs/persistence/tsconfig.json
@@ -183,6 +195,7 @@ infrastructure/database/**/*             → libs/persistence/database/**/*
 ```
 
 Renamed package identity:
+
 ```diff
 - "name": "@dissipate/infrastructure",
 + "name": "@dissipate/persistence",
@@ -191,6 +204,7 @@ Renamed package identity:
 Consumer-side updates (exhaustive list from the grep run):
 
 **`apps/api/package.json`** (2 lines):
+
 ```diff
 - "@dissipate/infrastructure": "workspace:*",
 + "@dissipate/persistence": "workspace:*",
@@ -199,6 +213,7 @@ Consumer-side updates (exhaustive list from the grep run):
 ```
 
 **`apps/api/tsconfig.json`** (1 line in `paths`):
+
 ```diff
 - "@dissipate/infrastructure": ["../../infrastructure/src/index.ts"],
 + "@dissipate/persistence": ["../../libs/persistence/src/index.ts"],
@@ -209,6 +224,7 @@ Consumer-side updates (exhaustive list from the grep run):
 **`apps/analysis-pipeline/tsconfig.json`** — same 1 line.
 
 **Source imports** (exhaustive grep returns):
+
 - `apps/api/src/app/modules/shield/shield.module.ts` — `@dissipate/infrastructure/database/entities/shield-audit-event.entity`
 - `apps/api/src/app/modules/shield/shield-audit.repository.ts` — `@dissipate/infrastructure/database/entities/shield-audit-event.entity`
 - `apps/api/src/app/modules/auth/auth.module.ts` — `@dissipate/infrastructure/database/entities/dashboard-user.entity`
@@ -219,6 +235,7 @@ Consumer-side updates (exhaustive list from the grep run):
 All become `@dissipate/persistence/database/entities/...`.
 
 **Relative imports to `infrastructure/database/tokens.ts`** (these use relative paths, not the workspace alias):
+
 - `libs/common/src/redis/redis.module.ts` — `../../../../infrastructure/database/tokens`
 - `libs/common/src/services/token.service.ts` — `../../../../infrastructure/database/tokens`
 - `libs/common/src/guards/jwt-auth.guard.ts` — `../../../../infrastructure/database/tokens`
@@ -236,6 +253,7 @@ All become `@dissipate/persistence/database/entities/...`.
 **Recommended fix policy for relative imports:** convert all to the workspace alias `@dissipate/persistence/...` instead of fixing the dot-counts. Standards §Directory Structure does not require this, but it is much more robust against future moves. Decision deferred to Section 4 as Q-C6 (implicit, recommend yes).
 
 **Root `package.json` script updates:**
+
 ```diff
 - "db:seed:test": "tsx src/infrastructure/database/seed/test-seed.ts",
   (DELETED — B removes the seed file, the script becomes dead. Verify
@@ -254,13 +272,16 @@ All become `@dissipate/persistence/database/entities/...`.
 ```
 
 **Root `tsconfig.json` cleanup:**
+
 ```diff
 - "include": ["src/**/*", "drizzle.config.ts", "vitest.config.ts", "scripts/**/*"]
 + "include": ["vitest.config.ts", "scripts/**/*"]
 ```
+
 (`drizzle.config.ts` deleted by B; `src/**/*` deleted by C.)
 
 **Root `vitest.unit.config.ts`:**
+
 ```diff
 - include: ['tests/unit/**/*.spec.ts'],
 - setupFiles: ['tests/unit/setup.ts'],
@@ -270,9 +291,11 @@ All become `@dissipate/persistence/database/entities/...`.
    `vitest.config.ts` files in apps/*/test and libs/*/tests handle units.
    tests/e2e/ gets its own vitest config inside that directory.)
 ```
+
 **Root `vitest.config.ts`** stays as-is — its glob is `src/**/*.test.ts` and after src/ deletion it matches nothing. C **removes** the root `vitest.config.ts` along with `vitest.unit.config.ts` because both target trees that no longer exist. (Add this as Q-C7: confirm.)
 
 **`Dockerfile.dev`:**
+
 ```diff
 - COPY infrastructure/package.json  infrastructure/package.json
 + COPY libs/persistence/package.json  libs/persistence/package.json
@@ -281,6 +304,7 @@ All become `@dissipate/persistence/database/entities/...`.
 **`docker-compose.dev.yml`:** no changes under Option A (infra/ untouched; the compose file does not reference `infrastructure/` directly — workspace deps are resolved at install time inside the container).
 
 **`pnpm-workspace.yaml`:**
+
 ```diff
   packages:
     - 'apps/*'
@@ -294,6 +318,7 @@ All become `@dissipate/persistence/database/entities/...`.
 ```
 
 **`infra/db/migrate.ts`, `infra/db/seed-dev.ts`, `infra/db/migration-generate.ts`:**
+
 ```diff
 - import dataSource from '../../infrastructure/src/database/data-source';
 + import dataSource from '../../libs/persistence/src/database/data-source';
@@ -304,12 +329,14 @@ All become `@dissipate/persistence/database/entities/...`.
 ```
 
 **`.github/workflows/privacy-invariant.yml`** — **B coordination required.** Currently runs:
+
 ```yaml
 run: DATABASE_URL="$DATABASE_URL" bash src/infrastructure/database/migrations/apply-migration.sh
 run: psql "$DATABASE_URL" -f src/infrastructure/database/migrations/0002_hnsw_indexes.sql
 run: psql "$DATABASE_URL" -f src/infrastructure/database/migrations/0003_retention_policies.sql
 run: npx vitest run src/infrastructure/database/privacy-invariant.test.ts
 ```
+
 B deletes all four referenced files. The workflow currently breaks the moment B lands. **B's spec must replace these steps with TypeORM-equivalent commands (`pnpm migration:run` plus a relocated privacy-invariant test under `libs/persistence/src/database/privacy-invariant.spec.ts`).** If B has not addressed this, C cannot fix it without re-implementing privacy-invariant logic, which is out of scope. Action: **flag in B's review.** See Section 7.
 
 ### 5.4 `docker/` directory (only one orphan file)
@@ -317,25 +344,26 @@ B deletes all four referenced files. The workflow currently breaks the moment B 
 `docker/docker-compose.analysis-dev.yml` → MOVE → `infra/docker-compose/docker-compose.analysis-dev.yml` (per Q-C5 recommendation). Then `rmdir docker/`.
 
 Update any references:
+
 - `docs/plans/2026-05-17-analysis-pipeline-plan.md` references the old path — do not edit historical plans; the doc-changelog covers this.
 - No live YAML or scripts reference it.
 
 ### 5.5 Top-level orphan audit (other dirs)
 
-| Top-level dir | Status | C action |
-|---|---|---|
-| `apps/`, `libs/`, `services/`, `extension/` | Workspaces, justified | None |
-| `infra/` | Deploy directory, kept (Option A) | None |
-| `infrastructure/` | Renamed to `libs/persistence/` | Rename per 5.3 |
-| `src/` | Legacy Drizzle remnants | Delete per 5.1 |
-| `tests/` | Mixed orphan + e2e | Restructure per 5.2 |
-| `docker/` | Single orphan compose file | Move per 5.4 |
-| `scripts/` | Justified (CI scripts + privacy checks) | None (gain new `scripts/checks/` subdir per 5.2) |
-| `docs/` | Justified | None |
-| `node_modules/`, `.pnpm-store/`, `.git/`, `.github/`, `.claude/`, `.claire/` | Justified | None |
-| `Dockerfile.dev`, root `docker-compose.*.yml`, root configs | Justified | None |
-| `drizzle.config.ts` | Deleted by B | None |
-| Root `tsconfig.json`, `vitest.config.ts`, `vitest.unit.config.ts` | Updated/removed per 5.3 | Per 5.3 |
+| Top-level dir                                                                | Status                                  | C action                                         |
+| ---------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------ |
+| `apps/`, `libs/`, `services/`, `extension/`                                  | Workspaces, justified                   | None                                             |
+| `infra/`                                                                     | Deploy directory, kept (Option A)       | None                                             |
+| `infrastructure/`                                                            | Renamed to `libs/persistence/`          | Rename per 5.3                                   |
+| `src/`                                                                       | Legacy Drizzle remnants                 | Delete per 5.1                                   |
+| `tests/`                                                                     | Mixed orphan + e2e                      | Restructure per 5.2                              |
+| `docker/`                                                                    | Single orphan compose file              | Move per 5.4                                     |
+| `scripts/`                                                                   | Justified (CI scripts + privacy checks) | None (gain new `scripts/checks/` subdir per 5.2) |
+| `docs/`                                                                      | Justified                               | None                                             |
+| `node_modules/`, `.pnpm-store/`, `.git/`, `.github/`, `.claude/`, `.claire/` | Justified                               | None                                             |
+| `Dockerfile.dev`, root `docker-compose.*.yml`, root configs                  | Justified                               | None                                             |
+| `drizzle.config.ts`                                                          | Deleted by B                            | None                                             |
+| Root `tsconfig.json`, `vitest.config.ts`, `vitest.unit.config.ts`            | Updated/removed per 5.3                 | Per 5.3                                          |
 
 No further orphans identified.
 
@@ -378,14 +406,14 @@ If B's PR fails to address any of these, C raises a blocking comment on B's PR b
 
 ## 8. Risks & rollback
 
-| Risk | Likelihood | Mitigation |
-|---|---|---|
-| `tests/unit/libs/common/**` files contain unique coverage not in `libs/common/src/` | High (grep showed zero co-located specs in libs/common) | Implementation Step 1: copy-then-delete with per-file equivalence check. If no equivalent exists, copy to `libs/common/src/<area>/<name>.spec.ts` and verify it runs there. |
-| Lockfile churn from renaming `@dissipate/infrastructure` → `@dissipate/persistence` is large | High | Expected; commit lockfile in same PR. Reviewer skips lockfile per repo convention. |
-| Some relative-path consumer of `infrastructure/` was missed by the grep (e.g. dynamic require) | Low | Build + typecheck + per-package tests catch import errors. Verification gates explicitly run all three. |
-| `.github/workflows/privacy-invariant.yml` breaks between B-merge and C-merge | High during the gap | Mitigated by B addressing it as part of B's own PR (Section 7 item 3). |
-| `docker-compose.dev.yml` rabbitmq-init / db-init containers fail because they bind-mount paths that moved | Medium | Under Option A, only `infrastructure/` moves and the compose file does not bind-mount `infrastructure/`. Verified by grep — `docker-compose.dev.yml` only references `./infra/...`. Safe under Option A. Under Option B (rejected), would be a large risk. |
-| Historical `docs/plans/` files cite old paths | Certainty (already true) | Out of scope. Add a single doc CHANGELOG entry in `docs/CHANGELOG.md` documenting the C rename and the cutoff date. Past plans stay as-is. |
+| Risk                                                                                                      | Likelihood                                              | Mitigation                                                                                                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/libs/common/**` files contain unique coverage not in `libs/common/src/`                       | High (grep showed zero co-located specs in libs/common) | Implementation Step 1: copy-then-delete with per-file equivalence check. If no equivalent exists, copy to `libs/common/src/<area>/<name>.spec.ts` and verify it runs there.                                                                                |
+| Lockfile churn from renaming `@dissipate/infrastructure` → `@dissipate/persistence` is large              | High                                                    | Expected; commit lockfile in same PR. Reviewer skips lockfile per repo convention.                                                                                                                                                                         |
+| Some relative-path consumer of `infrastructure/` was missed by the grep (e.g. dynamic require)            | Low                                                     | Build + typecheck + per-package tests catch import errors. Verification gates explicitly run all three.                                                                                                                                                    |
+| `.github/workflows/privacy-invariant.yml` breaks between B-merge and C-merge                              | High during the gap                                     | Mitigated by B addressing it as part of B's own PR (Section 7 item 3).                                                                                                                                                                                     |
+| `docker-compose.dev.yml` rabbitmq-init / db-init containers fail because they bind-mount paths that moved | Medium                                                  | Under Option A, only `infrastructure/` moves and the compose file does not bind-mount `infrastructure/`. Verified by grep — `docker-compose.dev.yml` only references `./infra/...`. Safe under Option A. Under Option B (rejected), would be a large risk. |
+| Historical `docs/plans/` files cite old paths                                                             | Certainty (already true)                                | Out of scope. Add a single doc CHANGELOG entry in `docs/CHANGELOG.md` documenting the C rename and the cutoff date. Past plans stay as-is.                                                                                                                 |
 
 **Rollback:** revert the single PR. All changes are renames + deletes; no behavior changes. Restoration is a `git revert <merge-commit>`.
 
@@ -394,6 +422,7 @@ If B's PR fails to address any of these, C raises a blocking comment on B's PR b
 ## 9. Out-of-scope confirmations
 
 For clarity on what C does **not** do:
+
 - C does not write ESLint configs. (A does.)
 - C does not delete Drizzle code. (B does — C runs after B.)
 - C does not split `rabbitmq.service.ts` or any other service. (D does, on C's final layout.)
@@ -407,6 +436,7 @@ For clarity on what C does **not** do:
 ## 10. Approval gate
 
 Per brainstorming skill, this draft is presented for user review. The user must:
+
 1. Confirm or override Q-C1 (rename direction; default Option A).
 2. Confirm or override Q-C2 (`@dissipate/persistence` package name).
 3. Confirm or override Q-C3 (e2e location; default `tests/e2e/`).
@@ -425,12 +455,15 @@ On approval, this draft is renamed to remove the "(DRAFT)" suffix, committed, an
 Cross-spec self-review surfaced contradictions with B that C must resolve. The items below take precedence over §5.3 where they conflict.
 
 ### 11.1 Top-level `infrastructure/database/` is deleted by B, NOT moved by C (BLOCKER 1 resolution)
+
 The earlier §5.3 row planning to move `infrastructure/database/` → `libs/persistence/database/` is REMOVED. B's spec §2 deletes the entire `infrastructure/database/` Drizzle schema tree wholesale. C operates only on:
+
 - `infrastructure/src/` (TS source: entities, migrations, data-source, database.config)
 - `infrastructure/tokens.ts` (post-B location is `infrastructure/src/database/tokens.ts`)
 - `infrastructure/package.json` + `tsconfig.json`
 
 The post-C target structure for the persistence package is therefore:
+
 ```
 libs/persistence/
 ├── package.json    (renamed @dissipate/persistence)
@@ -448,12 +481,16 @@ libs/persistence/
 Nothing under the old top-level `infrastructure/database/` exists by the time C runs.
 
 ### 11.2 Import alias post-rename (clarifies §5.3)
+
 All consumers of the persistence package after C MUST import via `@dissipate/persistence/...` (not `@dissipate/infrastructure/...`). C's PR includes a codemod step:
+
 ```bash
 # Across apps/*/src and libs/*/src:
 rg -l '@dissipate/infrastructure' | xargs sed -i '' 's|@dissipate/infrastructure|@dissipate/persistence|g'
 ```
+
 The codemod runs as a single commit in C's PR, separable for review.
 
 ### 11.3 Coordination with D (clarifies §7 dependency arrow)
+
 D's spec entity-import paths assume post-C aliases. C MUST land before D regardless of integration order edge cases. C's PR is therefore the "last gate" before D can branch.

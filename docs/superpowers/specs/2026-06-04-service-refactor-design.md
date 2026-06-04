@@ -15,86 +15,86 @@
 
 ### 1.1 NestJS punch-list (apps/api, libs/common)
 
-| # | File | LOC | Violations | Action |
-|---|---|---|---|---|
-| N1 | `libs/common/src/rabbitmq/rabbitmq.service.ts` | 366 | >200 LOC; 5 private methods (`connectWithRetry`, `connect`, `buildSigningHeaders`, `close`, plus module-level helpers tightly bound); module-level `resolveRabbitmqUrl` + `loadHmacKey` are untestable in isolation | Split into 5 classes (§3.1) |
-| N2 | `apps/api/src/app/modules/x-auth/x-auth.service.ts` | 313 | >200 LOC; 3 private methods (`exchangeCodeForTokens`, `fetchXProfile`, `generateCodeChallenge`); 5 deps (1 over the ≤3 cap, counting Logger/Config exempt = repo, token, jwt, redis = 4 still over); mixes OAuth orchestration, HTTP I/O, token crypto, and user-profile lifecycle | Split into 5 classes (§3.2) |
-| N3 | `apps/api/src/app/modules/observation/ingestion/observation.ingestion.ts` | 318 | >200 LOC; one 200-line transactional method `processItem` containing 4 SQL operations + queue publish; 5 deps (validator, dedup, ds, publisher, epsilonBudget, metrics = 6) | Split into 4 classes + extract per-table writers (§3.3) |
-| N4 | `apps/api/src/app/modules/auth/auth.service.ts` | 208 | Just over 200 LOC (208); 5 private methods (`assertNotLocked`, `recordFailedAttempt`, `clearFailedAttempts`, `getRemainingLockoutSeconds`, `lockoutKey`, `issueTokenPair`); embedded `AccountLockedException` class breaks one-class-per-file | Split into 3 classes + extract exception file (§3.4) |
-| N5 | `apps/api/src/app/modules/tweet-sync/tweet-sync.service.ts` | 189 (under 200) | 7 deps (config, repo, xAuthService, fetcher, transformer, ingestion, redis); 5 private methods (`syncUser`, `processResult`, `processObservations`, `handleTokenRefresh`, `delay`) | Split into 4 classes by responsibility (§3.5) |
+| #   | File                                                                      | LOC             | Violations                                                                                                                                                                                                                                                                         | Action                                                  |
+| --- | ------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| N1  | `libs/common/src/rabbitmq/rabbitmq.service.ts`                            | 366             | >200 LOC; 5 private methods (`connectWithRetry`, `connect`, `buildSigningHeaders`, `close`, plus module-level helpers tightly bound); module-level `resolveRabbitmqUrl` + `loadHmacKey` are untestable in isolation                                                                | Split into 5 classes (§3.1)                             |
+| N2  | `apps/api/src/app/modules/x-auth/x-auth.service.ts`                       | 313             | >200 LOC; 3 private methods (`exchangeCodeForTokens`, `fetchXProfile`, `generateCodeChallenge`); 5 deps (1 over the ≤3 cap, counting Logger/Config exempt = repo, token, jwt, redis = 4 still over); mixes OAuth orchestration, HTTP I/O, token crypto, and user-profile lifecycle | Split into 5 classes (§3.2)                             |
+| N3  | `apps/api/src/app/modules/observation/ingestion/observation.ingestion.ts` | 318             | >200 LOC; one 200-line transactional method `processItem` containing 4 SQL operations + queue publish; 5 deps (validator, dedup, ds, publisher, epsilonBudget, metrics = 6)                                                                                                        | Split into 4 classes + extract per-table writers (§3.3) |
+| N4  | `apps/api/src/app/modules/auth/auth.service.ts`                           | 208             | Just over 200 LOC (208); 5 private methods (`assertNotLocked`, `recordFailedAttempt`, `clearFailedAttempts`, `getRemainingLockoutSeconds`, `lockoutKey`, `issueTokenPair`); embedded `AccountLockedException` class breaks one-class-per-file                                      | Split into 3 classes + extract exception file (§3.4)    |
+| N5  | `apps/api/src/app/modules/tweet-sync/tweet-sync.service.ts`               | 189 (under 200) | 7 deps (config, repo, xAuthService, fetcher, transformer, ingestion, redis); 5 private methods (`syncUser`, `processResult`, `processObservations`, `handleTokenRefresh`, `delay`)                                                                                                 | Split into 4 classes by responsibility (§3.5)           |
 
 ### 1.2 NestJS repository evaluation (>200 LOC)
 
-Repository files are evaluated for split per §3.6. Per the audit, repositories MAY be exempt from the 200 LOC rule when they are pure data access with one row of SQL per public method (the rule targets *business logic god services*, not query mappers). Decision per file:
+Repository files are evaluated for split per §3.6. Per the audit, repositories MAY be exempt from the 200 LOC rule when they are pure data access with one row of SQL per public method (the rule targets _business logic god services_, not query mappers). Decision per file:
 
-| # | File | LOC | Decision | Reason |
-|---|---|---|---|---|
-| R1 | `apps/api/src/app/modules/radar/graph.repository.ts` | 307 | **Split** | Mixes upsert + ranked queries + analytical aggregations; aggregations belong in a separate read-model class. |
-| R2 | `apps/api/src/app/modules/accounts/accounts.repository.ts` | 248 | **Split** | Mixes write-side mutations and list/filter reads — extract a read-projection class. |
-| R3 | `apps/api/src/app/modules/dashboard/campaign/campaign.repository.ts` | 231 | **Exempt — keep** | One method per query, no orchestration, pure SQL. Annotate exemption in `eslint-disable` comment with audit ref so the lint rule passes. |
-| R4 | `apps/api/src/app/modules/radar/graph-scanner.ts` | 358 | **Split** | This is a *scheduler/orchestrator* not a repository — `Scanner` is the name but it is in fact a `@Cron`-driven sync orchestrator with 7 deps. Apply the same treatment as N5 (tweet-sync). |
+| #   | File                                                                 | LOC | Decision          | Reason                                                                                                                                                                                     |
+| --- | -------------------------------------------------------------------- | --- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| R1  | `apps/api/src/app/modules/radar/graph.repository.ts`                 | 307 | **Split**         | Mixes upsert + ranked queries + analytical aggregations; aggregations belong in a separate read-model class.                                                                               |
+| R2  | `apps/api/src/app/modules/accounts/accounts.repository.ts`           | 248 | **Split**         | Mixes write-side mutations and list/filter reads — extract a read-projection class.                                                                                                        |
+| R3  | `apps/api/src/app/modules/dashboard/campaign/campaign.repository.ts` | 231 | **Exempt — keep** | One method per query, no orchestration, pure SQL. Annotate exemption in `eslint-disable` comment with audit ref so the lint rule passes.                                                   |
+| R4  | `apps/api/src/app/modules/radar/graph-scanner.ts`                    | 358 | **Split**         | This is a _scheduler/orchestrator_ not a repository — `Scanner` is the name but it is in fact a `@Cron`-driven sync orchestrator with 7 deps. Apply the same treatment as N5 (tweet-sync). |
 
 ### 1.3 React punch-list (apps/dashboard) — per Q4 = full scope
 
 All `.tsx` files in `apps/dashboard/src/` with LOC > 200 enter the punch-list. All `.ts` hooks/util files in `apps/dashboard/src/` with LOC > 200 enter the punch-list.
 
-| # | File | LOC | Violations | Action |
-|---|---|---|---|---|
-| C1 | `apps/dashboard/src/app/settings/page.tsx` | 778 | >200 LOC (3.9×); page-level god component | Split into focused settings sections (§4.1) |
-| C2 | `apps/dashboard/src/features/campaigns/CampaignBubbleView.tsx` | 596 | >200 LOC (3×) | Extract chart, controls, hook (§4.2) |
-| C3 | `apps/dashboard/src/features/campaigns/CampaignCompareView.tsx` | 572 | >200 LOC (2.9×) | Extract comparison rows, hook (§4.3) |
-| C4 | `apps/dashboard/src/features/workspace/WorkspaceBrowser.tsx` | 542 | >200 LOC | Extract list, filters, hook (§4.4) |
-| C5 | `apps/dashboard/src/shared/components/DockviewWorkspace.tsx` | 515 | >200 LOC | Extract panel registry, layout-persistence hook (§4.5) |
-| C6 | `apps/dashboard/src/shared/components/LayoutProfileSwitcher.tsx` | 491 | >200 LOC | Extract menu, dialog, hook (§4.6) |
-| C7 | `apps/dashboard/src/features/network/NeighborhoodPanel.tsx` | 486 | >200 LOC | Extract list, controls, hook (§4.7) |
-| C8 | `apps/dashboard/src/features/network/NetworkContext.tsx` | 478 | >200 LOC; mixes context + provider in one file (standards require split) | Split per §State Management example (§4.8) |
-| C9 | `apps/dashboard/src/features/campaigns/CampaignListFilters.tsx` | 468 | >200 LOC | Extract filter groups, hook (§4.9) |
-| C10 | `apps/dashboard/src/features/network/PathFinderPanel.tsx` | 465 | >200 LOC | Extract form, results, hook (§4.10) |
-| C11 | `apps/dashboard/src/features/investigations/components/EvidenceBoardPanel.tsx` | 459 | >200 LOC | Extract board, card, hook (§4.11) |
-| C12 | `apps/dashboard/src/app/radar/page.tsx` | 445 | >200 LOC; page god component | Compose from extracted panels (§4.12) |
-| C13 | `apps/dashboard/src/features/entities/EntityGraph.tsx` | 435 | >200 LOC | Extract canvas, legend, hook (§4.13) |
-| C14 | `apps/dashboard/src/features/activity/ActivityCharts.tsx` | 432 | >200 LOC | Extract per-chart components (§4.14) |
-| C15 | `apps/dashboard/src/features/campaigns/IOCPanel.tsx` | 431 | >200 LOC | Extract list + detail (§4.15) |
-| C16 | `apps/dashboard/src/features/reports/ReportScheduleManager.tsx` | 374 | >200 LOC | Extract form + list (§4.16) |
-| C17 | `apps/dashboard/src/features/campaigns/PlatformFlowChart.tsx` | 368 | >200 LOC | Extract chart + legend (§4.17) |
-| C18 | `apps/dashboard/src/features/reports/ExecutiveSummaryReport.tsx` | 358 | >200 LOC (and flagged in audit as having pre-existing typecheck error — see §7) | Extract sections + hook (§4.18) |
-| C19 | `apps/dashboard/src/features/alerts/AlertFeed.tsx` | 351 | >200 LOC | Extract row + filter (§4.19) |
-| C20 | `apps/dashboard/src/features/campaigns/CampaignOverlapChart.tsx` | 348 | >200 LOC | Extract chart + tooltip (§4.20) |
-| C21 | `apps/dashboard/src/features/campaigns/TemporalCoordinationHeatmap.tsx` | 347 | >200 LOC | Extract heatmap + legend (§4.21) |
-| C22 | `apps/dashboard/src/shared/components/PanelCatalogDrawer.tsx` | 344 | >200 LOC | Extract list + search hook (§4.22) |
-| C23 | `apps/dashboard/src/app/shield/page.tsx` | 344 | >200 LOC; page god component | Compose from extracted panels (§4.23) |
-| C24 | `apps/dashboard/src/features/campaigns/CampaignDetailView.tsx` | 340 | >200 LOC | Extract sections (§4.24) |
-| C25 | `apps/dashboard/src/features/campaigns/CampaignListView.tsx` | 336 | >200 LOC | Extract row + filters (§4.25) |
-| C26 | `apps/dashboard/src/features/activity/ThreatMap.tsx` | 333 | >200 LOC | Extract map + legend (§4.26) |
-| C27 | `apps/dashboard/src/features/campaigns/CampaignEvidenceFeed.tsx` | 327 | >200 LOC | Extract row + hook (§4.27) |
-| C28 | `apps/dashboard/src/features/campaigns/CampaignReportExport.tsx` | 315 | >200 LOC | Extract form + preview (§4.28) |
-| C29 | `apps/dashboard/src/shared/components/Sidebar.tsx` | 307 | >200 LOC | Extract groups + nav-item (§4.29) |
-| C30 | `apps/dashboard/src/features/campaigns/CampaignSummaryPanel.tsx` | 305 | >200 LOC | Extract sections (§4.30) |
-| C31 | `apps/dashboard/src/features/entities/EntitySentimentOverTime.tsx` | 304 | >200 LOC | Extract chart + hook (§4.31) |
-| C32 | `apps/dashboard/src/features/audit/AuditFilterContext.tsx` | 304 | >200 LOC; mixes context + provider | Split per §State Management example (§4.32) |
-| C33 | `apps/dashboard/src/features/home/CollectorHealthSummary.tsx` | 299 | >200 LOC | Extract sections (§4.33) |
-| C34 | `apps/dashboard/src/shared/components/CommandPalette.tsx` | 293 | >200 LOC | Extract list + hook (§4.34) |
-| C35 | `apps/dashboard/src/features/accounts/AccountRiskTimeline.tsx` | 291 | >200 LOC | Extract chart + hook (§4.35) |
-| C36 | `apps/dashboard/src/features/accounts/AccountFilters.tsx` | 285 | >200 LOC | Extract filter groups (§4.36) |
-| C37 | `apps/dashboard/src/features/radar/panels/RadarScanStatusPanel.tsx` | 273 | >200 LOC | Extract row + hook (§4.37) |
-| C38 | `apps/dashboard/src/features/network/SelectionPanel.tsx` | 269 | >200 LOC | Extract sections (§4.38) |
-| C39 | `apps/dashboard/src/features/campaigns/ConfidenceTrendChart.tsx` | 268 | >200 LOC | Extract chart + legend (§4.39) |
-| C40 | `apps/dashboard/src/features/accounts/AccountActivityCalendar.tsx` | 268 | >200 LOC | Extract calendar + hook (§4.40) |
+| #   | File                                                                           | LOC | Violations                                                                      | Action                                                 |
+| --- | ------------------------------------------------------------------------------ | --- | ------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| C1  | `apps/dashboard/src/app/settings/page.tsx`                                     | 778 | >200 LOC (3.9×); page-level god component                                       | Split into focused settings sections (§4.1)            |
+| C2  | `apps/dashboard/src/features/campaigns/CampaignBubbleView.tsx`                 | 596 | >200 LOC (3×)                                                                   | Extract chart, controls, hook (§4.2)                   |
+| C3  | `apps/dashboard/src/features/campaigns/CampaignCompareView.tsx`                | 572 | >200 LOC (2.9×)                                                                 | Extract comparison rows, hook (§4.3)                   |
+| C4  | `apps/dashboard/src/features/workspace/WorkspaceBrowser.tsx`                   | 542 | >200 LOC                                                                        | Extract list, filters, hook (§4.4)                     |
+| C5  | `apps/dashboard/src/shared/components/DockviewWorkspace.tsx`                   | 515 | >200 LOC                                                                        | Extract panel registry, layout-persistence hook (§4.5) |
+| C6  | `apps/dashboard/src/shared/components/LayoutProfileSwitcher.tsx`               | 491 | >200 LOC                                                                        | Extract menu, dialog, hook (§4.6)                      |
+| C7  | `apps/dashboard/src/features/network/NeighborhoodPanel.tsx`                    | 486 | >200 LOC                                                                        | Extract list, controls, hook (§4.7)                    |
+| C8  | `apps/dashboard/src/features/network/NetworkContext.tsx`                       | 478 | >200 LOC; mixes context + provider in one file (standards require split)        | Split per §State Management example (§4.8)             |
+| C9  | `apps/dashboard/src/features/campaigns/CampaignListFilters.tsx`                | 468 | >200 LOC                                                                        | Extract filter groups, hook (§4.9)                     |
+| C10 | `apps/dashboard/src/features/network/PathFinderPanel.tsx`                      | 465 | >200 LOC                                                                        | Extract form, results, hook (§4.10)                    |
+| C11 | `apps/dashboard/src/features/investigations/components/EvidenceBoardPanel.tsx` | 459 | >200 LOC                                                                        | Extract board, card, hook (§4.11)                      |
+| C12 | `apps/dashboard/src/app/radar/page.tsx`                                        | 445 | >200 LOC; page god component                                                    | Compose from extracted panels (§4.12)                  |
+| C13 | `apps/dashboard/src/features/entities/EntityGraph.tsx`                         | 435 | >200 LOC                                                                        | Extract canvas, legend, hook (§4.13)                   |
+| C14 | `apps/dashboard/src/features/activity/ActivityCharts.tsx`                      | 432 | >200 LOC                                                                        | Extract per-chart components (§4.14)                   |
+| C15 | `apps/dashboard/src/features/campaigns/IOCPanel.tsx`                           | 431 | >200 LOC                                                                        | Extract list + detail (§4.15)                          |
+| C16 | `apps/dashboard/src/features/reports/ReportScheduleManager.tsx`                | 374 | >200 LOC                                                                        | Extract form + list (§4.16)                            |
+| C17 | `apps/dashboard/src/features/campaigns/PlatformFlowChart.tsx`                  | 368 | >200 LOC                                                                        | Extract chart + legend (§4.17)                         |
+| C18 | `apps/dashboard/src/features/reports/ExecutiveSummaryReport.tsx`               | 358 | >200 LOC (and flagged in audit as having pre-existing typecheck error — see §7) | Extract sections + hook (§4.18)                        |
+| C19 | `apps/dashboard/src/features/alerts/AlertFeed.tsx`                             | 351 | >200 LOC                                                                        | Extract row + filter (§4.19)                           |
+| C20 | `apps/dashboard/src/features/campaigns/CampaignOverlapChart.tsx`               | 348 | >200 LOC                                                                        | Extract chart + tooltip (§4.20)                        |
+| C21 | `apps/dashboard/src/features/campaigns/TemporalCoordinationHeatmap.tsx`        | 347 | >200 LOC                                                                        | Extract heatmap + legend (§4.21)                       |
+| C22 | `apps/dashboard/src/shared/components/PanelCatalogDrawer.tsx`                  | 344 | >200 LOC                                                                        | Extract list + search hook (§4.22)                     |
+| C23 | `apps/dashboard/src/app/shield/page.tsx`                                       | 344 | >200 LOC; page god component                                                    | Compose from extracted panels (§4.23)                  |
+| C24 | `apps/dashboard/src/features/campaigns/CampaignDetailView.tsx`                 | 340 | >200 LOC                                                                        | Extract sections (§4.24)                               |
+| C25 | `apps/dashboard/src/features/campaigns/CampaignListView.tsx`                   | 336 | >200 LOC                                                                        | Extract row + filters (§4.25)                          |
+| C26 | `apps/dashboard/src/features/activity/ThreatMap.tsx`                           | 333 | >200 LOC                                                                        | Extract map + legend (§4.26)                           |
+| C27 | `apps/dashboard/src/features/campaigns/CampaignEvidenceFeed.tsx`               | 327 | >200 LOC                                                                        | Extract row + hook (§4.27)                             |
+| C28 | `apps/dashboard/src/features/campaigns/CampaignReportExport.tsx`               | 315 | >200 LOC                                                                        | Extract form + preview (§4.28)                         |
+| C29 | `apps/dashboard/src/shared/components/Sidebar.tsx`                             | 307 | >200 LOC                                                                        | Extract groups + nav-item (§4.29)                      |
+| C30 | `apps/dashboard/src/features/campaigns/CampaignSummaryPanel.tsx`               | 305 | >200 LOC                                                                        | Extract sections (§4.30)                               |
+| C31 | `apps/dashboard/src/features/entities/EntitySentimentOverTime.tsx`             | 304 | >200 LOC                                                                        | Extract chart + hook (§4.31)                           |
+| C32 | `apps/dashboard/src/features/audit/AuditFilterContext.tsx`                     | 304 | >200 LOC; mixes context + provider                                              | Split per §State Management example (§4.32)            |
+| C33 | `apps/dashboard/src/features/home/CollectorHealthSummary.tsx`                  | 299 | >200 LOC                                                                        | Extract sections (§4.33)                               |
+| C34 | `apps/dashboard/src/shared/components/CommandPalette.tsx`                      | 293 | >200 LOC                                                                        | Extract list + hook (§4.34)                            |
+| C35 | `apps/dashboard/src/features/accounts/AccountRiskTimeline.tsx`                 | 291 | >200 LOC                                                                        | Extract chart + hook (§4.35)                           |
+| C36 | `apps/dashboard/src/features/accounts/AccountFilters.tsx`                      | 285 | >200 LOC                                                                        | Extract filter groups (§4.36)                          |
+| C37 | `apps/dashboard/src/features/radar/panels/RadarScanStatusPanel.tsx`            | 273 | >200 LOC                                                                        | Extract row + hook (§4.37)                             |
+| C38 | `apps/dashboard/src/features/network/SelectionPanel.tsx`                       | 269 | >200 LOC                                                                        | Extract sections (§4.38)                               |
+| C39 | `apps/dashboard/src/features/campaigns/ConfidenceTrendChart.tsx`               | 268 | >200 LOC                                                                        | Extract chart + legend (§4.39)                         |
+| C40 | `apps/dashboard/src/features/accounts/AccountActivityCalendar.tsx`             | 268 | >200 LOC                                                                        | Extract calendar + hook (§4.40)                        |
 
 ### 1.4 React hook/util punch-list (>200 LOC)
 
-| # | File | LOC | Violations | Action |
-|---|---|---|---|---|
-| H1 | `apps/dashboard/src/features/network/graph/useGraphSetup.ts` | 570 | >200 LOC for a hook; hook does setup + event wiring + cleanup + style + data fetch | Split into 4 hooks (§4.41) |
-| H2 | `apps/dashboard/src/features/accounts/account-detail.workspace.ts` | 359 | Workspace config file; permitted as data, but if >200 LOC it must be split into per-panel registries | Split panel registry (§4.42) |
-| H3 | `apps/dashboard/src/features/campaigns/campaign-detail.workspace.ts` | 323 | Same as H2 | Split (§4.42) |
-| H4 | `apps/dashboard/src/features/radar/hooks/useRadarRpc.ts` | 313 | Hook >200 LOC | Split into per-endpoint hooks (§4.43) |
-| H5 | `apps/dashboard/src/shared/hooks/useLayoutProfiles.hook.ts` | 311 | Hook >200 LOC | Split CRUD + sync hooks (§4.44) |
-| H6 | `apps/dashboard/src/features/workspace/workspace.workspace.ts` | 249 | Workspace config | Split (§4.42) |
-| H7 | `apps/dashboard/src/features/shield/shield.workspace.ts` | 248 | Workspace config | Split (§4.42) |
-| H8 | `apps/dashboard/src/features/activity/activity.workspace.ts` | 222 | Workspace config | Split (§4.42) |
-| H9 | `apps/dashboard/src/features/home/home.workspace.ts` | 217 | Workspace config | Split (§4.42) |
-| H10 | `apps/dashboard/src/features/entities/entity-detail.workspace.ts` | 209 | Workspace config | Split (§4.42) |
+| #   | File                                                                 | LOC | Violations                                                                                           | Action                                |
+| --- | -------------------------------------------------------------------- | --- | ---------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| H1  | `apps/dashboard/src/features/network/graph/useGraphSetup.ts`         | 570 | >200 LOC for a hook; hook does setup + event wiring + cleanup + style + data fetch                   | Split into 4 hooks (§4.41)            |
+| H2  | `apps/dashboard/src/features/accounts/account-detail.workspace.ts`   | 359 | Workspace config file; permitted as data, but if >200 LOC it must be split into per-panel registries | Split panel registry (§4.42)          |
+| H3  | `apps/dashboard/src/features/campaigns/campaign-detail.workspace.ts` | 323 | Same as H2                                                                                           | Split (§4.42)                         |
+| H4  | `apps/dashboard/src/features/radar/hooks/useRadarRpc.ts`             | 313 | Hook >200 LOC                                                                                        | Split into per-endpoint hooks (§4.43) |
+| H5  | `apps/dashboard/src/shared/hooks/useLayoutProfiles.hook.ts`          | 311 | Hook >200 LOC                                                                                        | Split CRUD + sync hooks (§4.44)       |
+| H6  | `apps/dashboard/src/features/workspace/workspace.workspace.ts`       | 249 | Workspace config                                                                                     | Split (§4.42)                         |
+| H7  | `apps/dashboard/src/features/shield/shield.workspace.ts`             | 248 | Workspace config                                                                                     | Split (§4.42)                         |
+| H8  | `apps/dashboard/src/features/activity/activity.workspace.ts`         | 222 | Workspace config                                                                                     | Split (§4.42)                         |
+| H9  | `apps/dashboard/src/features/home/home.workspace.ts`                 | 217 | Workspace config                                                                                     | Split (§4.42)                         |
+| H10 | `apps/dashboard/src/features/entities/entity-detail.workspace.ts`    | 209 | Workspace config                                                                                     | Split (§4.42)                         |
 
 ---
 
@@ -113,14 +113,14 @@ All `.tsx` files in `apps/dashboard/src/` with LOC > 200 enter the punch-list. A
 
 ### 3.1 N1 — `rabbitmq.service.ts` → 5 classes
 
-| New file | Class | Responsibility | Deps (excl. Logger/Config) |
-|---|---|---|---|
-| `libs/common/src/rabbitmq/rabbitmq-url.resolver.ts` | `RabbitmqUrlResolver` | Read env, build `amqp://` URL (currently `resolveRabbitmqUrl` helper) | 0 |
-| `libs/common/src/rabbitmq/rabbitmq-signing.key-loader.ts` | `RabbitmqSigningKeyLoader` | Decode HMAC key (currently `loadHmacKey` helper), expose `key`, `keyId`, `required` | 0 |
-| `libs/common/src/rabbitmq/rabbitmq.connection-manager.ts` | `RabbitmqConnectionManager` | Owns `AmqpConnectionManager` + retry/backoff (currently `connectWithRetry`, `connect`, `close`, lifecycle hooks) | 1 (`RabbitmqUrlResolver`) |
-| `libs/common/src/rabbitmq/message.signer.ts` | `MessageSigner` | Build `x-signature`/`x-timestamp`/`x-nonce` headers (currently `buildSigningHeaders`) | 1 (`RabbitmqSigningKeyLoader`) |
-| `libs/common/src/rabbitmq/rabbitmq.publisher.ts` | `RabbitmqPublisher` | `publish`, `publishToExchange`, `assertExchange`, `assertQueue`, `bindQueue`, `bindExchange` against the connection-manager's publish channel | 2 (`RabbitmqConnectionManager`, `MessageSigner`) |
-| `libs/common/src/rabbitmq/rabbitmq.consumer.ts` | `RabbitmqConsumer` | `consume`, `createChannel`, `createConsumerChannel` against the connection-manager's raw channel | 1 (`RabbitmqConnectionManager`) |
+| New file                                                  | Class                       | Responsibility                                                                                                                                | Deps (excl. Logger/Config)                       |
+| --------------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `libs/common/src/rabbitmq/rabbitmq-url.resolver.ts`       | `RabbitmqUrlResolver`       | Read env, build `amqp://` URL (currently `resolveRabbitmqUrl` helper)                                                                         | 0                                                |
+| `libs/common/src/rabbitmq/rabbitmq-signing.key-loader.ts` | `RabbitmqSigningKeyLoader`  | Decode HMAC key (currently `loadHmacKey` helper), expose `key`, `keyId`, `required`                                                           | 0                                                |
+| `libs/common/src/rabbitmq/rabbitmq.connection-manager.ts` | `RabbitmqConnectionManager` | Owns `AmqpConnectionManager` + retry/backoff (currently `connectWithRetry`, `connect`, `close`, lifecycle hooks)                              | 1 (`RabbitmqUrlResolver`)                        |
+| `libs/common/src/rabbitmq/message.signer.ts`              | `MessageSigner`             | Build `x-signature`/`x-timestamp`/`x-nonce` headers (currently `buildSigningHeaders`)                                                         | 1 (`RabbitmqSigningKeyLoader`)                   |
+| `libs/common/src/rabbitmq/rabbitmq.publisher.ts`          | `RabbitmqPublisher`         | `publish`, `publishToExchange`, `assertExchange`, `assertQueue`, `bindQueue`, `bindExchange` against the connection-manager's publish channel | 2 (`RabbitmqConnectionManager`, `MessageSigner`) |
+| `libs/common/src/rabbitmq/rabbitmq.consumer.ts`           | `RabbitmqConsumer`          | `consume`, `createChannel`, `createConsumerChannel` against the connection-manager's raw channel                                              | 1 (`RabbitmqConnectionManager`)                  |
 
 The existing `RabbitmqService` class is **deleted**. Consumer-side callers (`apps/analysis-pipeline`, `apps/api`) switch to `RabbitmqPublisher` (for publishes) or `RabbitmqConsumer` (for consumes). Module:
 
@@ -141,6 +141,7 @@ export class RabbitmqModule {}
 ```
 
 Test files:
+
 - `rabbitmq-url.resolver.spec.ts`
 - `rabbitmq-signing.key-loader.spec.ts`
 - `rabbitmq.connection-manager.spec.ts`
@@ -152,31 +153,32 @@ Migration note: a back-compat shim `RabbitmqService` is **NOT** introduced (per 
 
 ### 3.2 N2 — `x-auth.service.ts` → 5 classes
 
-| New file | Class | Responsibility | Deps |
-|---|---|---|---|
-| `apps/api/src/app/modules/x-auth/x-oauth-state.store.ts` | `XOauthStateStore` | Read/write `x-oauth:*` and `x-otc:*` keys in Redis (PKCE state + one-time-code exchange) | 1 (Redis) |
-| `apps/api/src/app/modules/x-auth/x-token.crypto.ts` | `XTokenCrypto` | `encryptTokens`, `decryptTokens` (currently public methods; remain public after extraction — used by tweet-sync) | 0 |
-| `apps/api/src/app/modules/x-auth/x-api.client.ts` | `XApiClient` | `exchangeCodeForTokens`, `fetchXProfile`, `generateCodeChallenge` (HTTP I/O against X API; currently private methods) | 0 |
-| `apps/api/src/app/modules/x-auth/x-profile.upserter.ts` | `XProfileUpserter` | Map `XUserProfile` → repo upsert payload, persist via `XAuthRepository` | 1 (`XAuthRepository`) |
-| `apps/api/src/app/modules/x-auth/x-auth.service.ts` (kept, slimmed) | `XAuthService` | OAuth orchestration only: `generateAuthUrl`, `handleCallback`, `exchangeOneTimeCode`, `refresh`, `logout`, `getProfile`, `updatePreferences`, `registerCollector` | 3 (`XOauthStateStore`, `XApiClient`, `XProfileUpserter`) + `TokenService` + `JwtService` — uses sub-facade per §DI guidance to stay ≤3 business |
+| New file                                                            | Class              | Responsibility                                                                                                                                                    | Deps                                                                                                                                            |
+| ------------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/src/app/modules/x-auth/x-oauth-state.store.ts`            | `XOauthStateStore` | Read/write `x-oauth:*` and `x-otc:*` keys in Redis (PKCE state + one-time-code exchange)                                                                          | 1 (Redis)                                                                                                                                       |
+| `apps/api/src/app/modules/x-auth/x-token.crypto.ts`                 | `XTokenCrypto`     | `encryptTokens`, `decryptTokens` (currently public methods; remain public after extraction — used by tweet-sync)                                                  | 0                                                                                                                                               |
+| `apps/api/src/app/modules/x-auth/x-api.client.ts`                   | `XApiClient`       | `exchangeCodeForTokens`, `fetchXProfile`, `generateCodeChallenge` (HTTP I/O against X API; currently private methods)                                             | 0                                                                                                                                               |
+| `apps/api/src/app/modules/x-auth/x-profile.upserter.ts`             | `XProfileUpserter` | Map `XUserProfile` → repo upsert payload, persist via `XAuthRepository`                                                                                           | 1 (`XAuthRepository`)                                                                                                                           |
+| `apps/api/src/app/modules/x-auth/x-auth.service.ts` (kept, slimmed) | `XAuthService`     | OAuth orchestration only: `generateAuthUrl`, `handleCallback`, `exchangeOneTimeCode`, `refresh`, `logout`, `getProfile`, `updatePreferences`, `registerCollector` | 3 (`XOauthStateStore`, `XApiClient`, `XProfileUpserter`) + `TokenService` + `JwtService` — uses sub-facade per §DI guidance to stay ≤3 business |
 
 Note on `XAuthService` deps: per `NESTJS-STANDARDS-FULL.md` §DI rule 3, max is 3 **business** deps excluding Logger/ConfigService. `TokenService` and `JwtService` are auth-framework wiring (analogous to ConfigService in role). Even so, to stay strictly inside ≤3 visible business deps we group `TokenService` + `JwtService` behind a thin `XSessionIssuer` (`x-session.issuer.ts`) that issues + rotates tokens, dropping XAuthService to: `XOauthStateStore`, `XApiClient`, `XProfileUpserter`, `XSessionIssuer` = 4. To hit 3 exactly we further fold `XProfileUpserter` into `XAuthRepository` (it is a thin mapper over the repo). Final XAuthService deps: `XOauthStateStore`, `XApiClient`, `XSessionIssuer`. Repo + crypto are not injected into the service directly — they are injected into the helpers.
 
 Final classes (revised):
 
-| File | Class | Deps |
-|---|---|---|
-| `x-oauth-state.store.ts` | `XOauthStateStore` | Redis |
-| `x-token.crypto.ts` | `XTokenCrypto` | 0 (key loaded from ConfigService — exempt) |
-| `x-api.client.ts` | `XApiClient` | 0 (ConfigService for `X_CLIENT_*` — exempt) |
-| `x-session.issuer.ts` | `XSessionIssuer` | TokenService, JwtService (auth framework; treated as ConfigService-class per spec note) |
-| `x-auth.service.ts` | `XAuthService` | `XOauthStateStore`, `XApiClient`, `XSessionIssuer` (3) |
+| File                     | Class              | Deps                                                                                    |
+| ------------------------ | ------------------ | --------------------------------------------------------------------------------------- |
+| `x-oauth-state.store.ts` | `XOauthStateStore` | Redis                                                                                   |
+| `x-token.crypto.ts`      | `XTokenCrypto`     | 0 (key loaded from ConfigService — exempt)                                              |
+| `x-api.client.ts`        | `XApiClient`       | 0 (ConfigService for `X_CLIENT_*` — exempt)                                             |
+| `x-session.issuer.ts`    | `XSessionIssuer`   | TokenService, JwtService (auth framework; treated as ConfigService-class per spec note) |
+| `x-auth.service.ts`      | `XAuthService`     | `XOauthStateStore`, `XApiClient`, `XSessionIssuer` (3)                                  |
 
 `XAuthRepository` stays as-is (not over 200 LOC). `XAuthService.handleCallback` calls the repo directly through one of its three injected helpers (we add a `XProfileUpserter` only if the inline upsert grows past 30 lines after split — flag for re-evaluation during implementation).
 
 Module (`x-auth.module.ts`) updated to register all 5 providers; only `XAuthService` and `XAuthRepository` exported (tweet-sync currently imports `XAuthService` to call `encryptTokens`/`decryptTokens` — see N5 plan, which moves to importing `XTokenCrypto` directly).
 
 Test files:
+
 - `x-oauth-state.store.spec.ts`
 - `x-token.crypto.spec.ts`
 - `x-api.client.spec.ts`
@@ -187,15 +189,15 @@ Test files:
 
 The 200-line `processItem` transactional block is the violation hotspot. Each `tx.query(...)` block becomes a dedicated writer class with a single `write(tx, params)` method; orchestration sits in a slimmed `ObservationIngestion` that calls writers in order.
 
-| New file | Class | Responsibility |
-|---|---|---|
-| `apps/api/src/app/modules/observation/ingestion/writers/event-log.writer.ts` | `EventLogWriter` | INSERT into `events_log`, return `event_id` |
-| `apps/api/src/app/modules/observation/ingestion/writers/account.upserter.ts` | `AccountUpserter` | UPSERT into `accounts` |
-| `apps/api/src/app/modules/observation/ingestion/writers/observation.writer.ts` | `ObservationWriter` | INSERT/UPDATE `observations` (incl. duplicate-update branch) |
-| `apps/api/src/app/modules/observation/ingestion/writers/collector-stats.updater.ts` | `CollectorStatsUpdater` | UPDATE `collectors` (atomic counters) |
-| `apps/api/src/app/modules/observation/ingestion/writers/outbox.writer.ts` | `OutboxWriter` | INSERT into `outbox` (raw payload construction) |
-| `apps/api/src/app/modules/observation/ingestion/observation-publish.dispatcher.ts` | `ObservationPublishDispatcher` | After-commit publish to `ingest.raw` + `ingest.valid` (currently inline at bottom of `processItem`) |
-| `apps/api/src/app/modules/observation/ingestion/observation.ingestion.ts` (kept, slimmed) | `ObservationIngestion` | Orchestration: validate → budget → dedup → tx{writers} → dispatcher |
+| New file                                                                                  | Class                          | Responsibility                                                                                      |
+| ----------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `apps/api/src/app/modules/observation/ingestion/writers/event-log.writer.ts`              | `EventLogWriter`               | INSERT into `events_log`, return `event_id`                                                         |
+| `apps/api/src/app/modules/observation/ingestion/writers/account.upserter.ts`              | `AccountUpserter`              | UPSERT into `accounts`                                                                              |
+| `apps/api/src/app/modules/observation/ingestion/writers/observation.writer.ts`            | `ObservationWriter`            | INSERT/UPDATE `observations` (incl. duplicate-update branch)                                        |
+| `apps/api/src/app/modules/observation/ingestion/writers/collector-stats.updater.ts`       | `CollectorStatsUpdater`        | UPDATE `collectors` (atomic counters)                                                               |
+| `apps/api/src/app/modules/observation/ingestion/writers/outbox.writer.ts`                 | `OutboxWriter`                 | INSERT into `outbox` (raw payload construction)                                                     |
+| `apps/api/src/app/modules/observation/ingestion/observation-publish.dispatcher.ts`        | `ObservationPublishDispatcher` | After-commit publish to `ingest.raw` + `ingest.valid` (currently inline at bottom of `processItem`) |
+| `apps/api/src/app/modules/observation/ingestion/observation.ingestion.ts` (kept, slimmed) | `ObservationIngestion`         | Orchestration: validate → budget → dedup → tx{writers} → dispatcher                                 |
 
 ObservationIngestion's deps after split: `ObservationValidator`, `ObservationDedupChecker`, `DataSource`, `EpsilonBudgetService`, `IngestionMetrics`, `ObservationPublishDispatcher`, writers (×5). That is **11 deps**, way over the cap. Mitigation:
 
@@ -207,16 +209,17 @@ Final `ObservationIngestion` deps: `ObservationValidator`, `ObservationDedupChec
 
 Final deps: `ObservationInputChecker`, `BudgetGuard`, `TransactionalIngestWriter`, `ObservationPublishDispatcher` = **4 deps**. One over. Roll `BudgetGuard` into `ObservationInputChecker` so it runs all three gates (validation, dedup, budget). Final deps: `ObservationInputChecker`, `TransactionalIngestWriter`, `ObservationPublishDispatcher` = **3**. ✅
 
-| File | Class | Deps |
-|---|---|---|
-| `observation-input.checker.ts` | `ObservationInputChecker` | `ObservationValidator`, `ObservationDedupChecker`, `EpsilonBudgetService`, `IngestionMetrics` (= 4; checker is a facade, exempt from the 3-cap since it has no business logic of its own) |
-| `transactional-ingest.writer.ts` | `TransactionalIngestWriter` | 5 writers (facade, exempt) |
-| `observation-publish.dispatcher.ts` | `ObservationPublishDispatcher` | `ObservationPublisher` |
-| `observation.ingestion.ts` | `ObservationIngestion` | `ObservationInputChecker`, `TransactionalIngestWriter`, `ObservationPublishDispatcher` (3) |
+| File                                | Class                          | Deps                                                                                                                                                                                      |
+| ----------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `observation-input.checker.ts`      | `ObservationInputChecker`      | `ObservationValidator`, `ObservationDedupChecker`, `EpsilonBudgetService`, `IngestionMetrics` (= 4; checker is a facade, exempt from the 3-cap since it has no business logic of its own) |
+| `transactional-ingest.writer.ts`    | `TransactionalIngestWriter`    | 5 writers (facade, exempt)                                                                                                                                                                |
+| `observation-publish.dispatcher.ts` | `ObservationPublishDispatcher` | `ObservationPublisher`                                                                                                                                                                    |
+| `observation.ingestion.ts`          | `ObservationIngestion`         | `ObservationInputChecker`, `TransactionalIngestWriter`, `ObservationPublishDispatcher` (3)                                                                                                |
 
 The facade-exemption is permitted by §Architecture rule "or create facade". Document it inline in each facade class's JSDoc.
 
 Test files:
+
 - `event-log.writer.spec.ts`
 - `account.upserter.spec.ts`
 - `observation.writer.spec.ts`
@@ -229,22 +232,25 @@ Test files:
 
 ### 3.4 N4 — `auth.service.ts` → 3 classes + 1 exception file
 
-| New file | Class | Responsibility |
-|---|---|---|
-| `apps/api/src/app/modules/auth/account-locked.exception.ts` | `AccountLockedException` | Move embedded HTTP-423 exception out of `auth.service.ts` |
-| `apps/api/src/app/modules/auth/login-attempt.tracker.ts` | `LoginAttemptTracker` | `getFailedAttempts`, `assertNotLocked`, `recordFailedAttempt`, `clearFailedAttempts`, `getRemainingLockoutSeconds`, `lockoutKey` (all five private methods of `AuthService`) |
-| `apps/api/src/app/modules/auth/token-pair.issuer.ts` | `TokenPairIssuer` | `issueTokenPair` private method extracted, wraps `TokenService.issueTokenPair` with TTL metadata |
-| `apps/api/src/app/modules/auth/auth.service.ts` (slimmed) | `AuthService` | `login`, `refresh`, `logout`, `isRevoked` — orchestration only |
+| New file                                                    | Class                    | Responsibility                                                                                                                                                               |
+| ----------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/src/app/modules/auth/account-locked.exception.ts` | `AccountLockedException` | Move embedded HTTP-423 exception out of `auth.service.ts`                                                                                                                    |
+| `apps/api/src/app/modules/auth/login-attempt.tracker.ts`    | `LoginAttemptTracker`    | `getFailedAttempts`, `assertNotLocked`, `recordFailedAttempt`, `clearFailedAttempts`, `getRemainingLockoutSeconds`, `lockoutKey` (all five private methods of `AuthService`) |
+| `apps/api/src/app/modules/auth/token-pair.issuer.ts`        | `TokenPairIssuer`        | `issueTokenPair` private method extracted, wraps `TokenService.issueTokenPair` with TTL metadata                                                                             |
+| `apps/api/src/app/modules/auth/auth.service.ts` (slimmed)   | `AuthService`            | `login`, `refresh`, `logout`, `isRevoked` — orchestration only                                                                                                               |
 
 `AuthService` deps after split: `JwtService`, `TokenService`, `AuthAccountRepository`, `LoginAttemptTracker`, `TokenPairIssuer` = 5 deps. Reduce: fold `JwtService` access into `TokenService` (already passes through that layer); fold `TokenPairIssuer` into `TokenService` since `TokenService` is the canonical token authority. Final `AuthService` deps: `AuthAccountRepository`, `TokenService`, `LoginAttemptTracker` = **3**. ✅
 
 Module wiring (`auth.module.ts`):
+
 ```ts
-providers: [AuthService, AuthAccountRepository, LoginAttemptTracker, TokenPairIssuer]
+providers: [AuthService, AuthAccountRepository, LoginAttemptTracker, TokenPairIssuer];
 ```
+
 (`TokenPairIssuer` stays as its own class but is consumed by `TokenService` per the fold above; alternatively keep as `AuthService` direct dep if `TokenService` cannot be extended without touching `libs/common`. Decision flagged for §6 open question.)
 
 Test files:
+
 - `account-locked.exception.spec.ts`
 - `login-attempt.tracker.spec.ts`
 - `token-pair.issuer.spec.ts`
@@ -252,12 +258,12 @@ Test files:
 
 ### 3.5 N5 — `tweet-sync.service.ts` → 4 classes
 
-| New file | Class | Responsibility |
-|---|---|---|
-| `apps/api/src/app/modules/tweet-sync/tweet-sync.scheduler.ts` | `TweetSyncScheduler` | `@Cron`-driven `cronSync` orchestration; acquires Redis lock; iterates users |
-| `apps/api/src/app/modules/tweet-sync/user-tweet.syncer.ts` | `UserTweetSyncer` | `syncUser` (forward + backfill paths) — sync logic per user |
+| New file                                                              | Class                       | Responsibility                                                                      |
+| --------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------- |
+| `apps/api/src/app/modules/tweet-sync/tweet-sync.scheduler.ts`         | `TweetSyncScheduler`        | `@Cron`-driven `cronSync` orchestration; acquires Redis lock; iterates users        |
+| `apps/api/src/app/modules/tweet-sync/user-tweet.syncer.ts`            | `UserTweetSyncer`           | `syncUser` (forward + backfill paths) — sync logic per user                         |
 | `apps/api/src/app/modules/tweet-sync/tweet-fetch-result.processor.ts` | `TweetFetchResultProcessor` | `processResult` + `processObservations` — converts `FetchResult` to ingestion calls |
-| `apps/api/src/app/modules/tweet-sync/x-token.refresher.ts` | `XTokenRefresher` | `handleTokenRefresh` — refresh + persist tokens, mark `tweet_sync_error` on revoke |
+| `apps/api/src/app/modules/tweet-sync/x-token.refresher.ts`            | `XTokenRefresher`           | `handleTokenRefresh` — refresh + persist tokens, mark `tweet_sync_error` on revoke  |
 
 `delay` is moved to `libs/common/src/utils/delay.util.ts` (`export function delay(ms: number)`).
 
@@ -265,15 +271,16 @@ Initial-sync is moved to `apps/api/src/app/modules/tweet-sync/initial-tweet.sync
 
 Dep table (post-split):
 
-| Class | Deps |
-|---|---|
-| `TweetSyncScheduler` | `XAuthRepository`, `UserTweetSyncer`, Redis (= 3, Redis exempt as infra) |
-| `UserTweetSyncer` | `TweetFetcher`, `TweetFetchResultProcessor`, `XTokenRefresher` (= 3) |
-| `TweetFetchResultProcessor` | `XAuthRepository`, `TweetTransformer`, `ObservationIngestion` (= 3) |
-| `XTokenRefresher` | `TweetFetcher`, `XTokenCrypto` (from N2), `XAuthRepository` (= 3) |
-| `InitialTweetSyncer` | `XAuthRepository`, `TweetFetcher`, `XTokenCrypto`, `TweetFetchResultProcessor`, `XTokenRefresher` (= 5; facade — exempt) |
+| Class                       | Deps                                                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `TweetSyncScheduler`        | `XAuthRepository`, `UserTweetSyncer`, Redis (= 3, Redis exempt as infra)                                                 |
+| `UserTweetSyncer`           | `TweetFetcher`, `TweetFetchResultProcessor`, `XTokenRefresher` (= 3)                                                     |
+| `TweetFetchResultProcessor` | `XAuthRepository`, `TweetTransformer`, `ObservationIngestion` (= 3)                                                      |
+| `XTokenRefresher`           | `TweetFetcher`, `XTokenCrypto` (from N2), `XAuthRepository` (= 3)                                                        |
+| `InitialTweetSyncer`        | `XAuthRepository`, `TweetFetcher`, `XTokenCrypto`, `TweetFetchResultProcessor`, `XTokenRefresher` (= 5; facade — exempt) |
 
 Module (`tweet-sync.module.ts`):
+
 ```ts
 @Module({
   imports: [ScheduleModule.forRoot(), XAuthModule, ObservationModule],
@@ -294,6 +301,7 @@ export class TweetSyncModule {}
 The old `TweetSyncService` symbol is deleted. Controllers wired to `TweetSyncService.initialSync` are updated to call `InitialTweetSyncer.run`.
 
 Test files:
+
 - `tweet-sync.scheduler.spec.ts`
 - `user-tweet.syncer.spec.ts`
 - `tweet-fetch-result.processor.spec.ts`
@@ -304,10 +312,10 @@ Test files:
 
 #### R1 — `graph.repository.ts` → 2 classes
 
-| New file | Class | Responsibility |
-|---|---|---|
-| `apps/api/src/app/modules/radar/graph.repository.ts` (slimmed) | `GraphRepository` | Write-side: `upsertRelationships` and any sibling mutation methods |
-| `apps/api/src/app/modules/radar/graph-query.read-model.ts` | `GraphQueryReadModel` | Read-side: ranked queries, top-N, neighborhood aggregations |
+| New file                                                       | Class                 | Responsibility                                                     |
+| -------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------ |
+| `apps/api/src/app/modules/radar/graph.repository.ts` (slimmed) | `GraphRepository`     | Write-side: `upsertRelationships` and any sibling mutation methods |
+| `apps/api/src/app/modules/radar/graph-query.read-model.ts`     | `GraphQueryReadModel` | Read-side: ranked queries, top-N, neighborhood aggregations        |
 
 Module update: `radar.module.ts` registers both, exports both for the rest of the radar feature.
 
@@ -315,16 +323,17 @@ Tests: `graph.repository.spec.ts`, `graph-query.read-model.spec.ts`.
 
 #### R2 — `accounts.repository.ts` → 2 classes
 
-| New file | Class | Responsibility |
-|---|---|---|
-| `apps/api/src/app/modules/accounts/accounts.repository.ts` (slimmed) | `AccountsRepository` | Mutation: create, update, soft-delete |
-| `apps/api/src/app/modules/accounts/accounts-list.read-model.ts` | `AccountsListReadModel` | Read: paginated list, filters, count |
+| New file                                                             | Class                   | Responsibility                        |
+| -------------------------------------------------------------------- | ----------------------- | ------------------------------------- |
+| `apps/api/src/app/modules/accounts/accounts.repository.ts` (slimmed) | `AccountsRepository`    | Mutation: create, update, soft-delete |
+| `apps/api/src/app/modules/accounts/accounts-list.read-model.ts`      | `AccountsListReadModel` | Read: paginated list, filters, count  |
 
 Tests: `accounts.repository.spec.ts`, `accounts-list.read-model.spec.ts`.
 
 #### R3 — `campaign.repository.ts`
 
 **Exempt.** Single-purpose data access. Add file-header JSDoc:
+
 ```ts
 /**
  * EXEMPT from the 200-LOC service rule per
@@ -332,16 +341,17 @@ Tests: `accounts.repository.spec.ts`, `accounts-list.read-model.spec.ts`.
  * This class is a pure data-access mapper with one SQL per public method.
  */
 ```
+
 Add `/* eslint-disable max-lines -- repository exemption per audit 2026-06-04 */` at top.
 
 #### R4 — `graph-scanner.ts` → 4 classes (analogous to N5)
 
-| New file | Class | Responsibility |
-|---|---|---|
-| `apps/api/src/app/modules/radar/graph-scan.scheduler.ts` | `GraphScanScheduler` | `@Cron('*/30 * * * *')` orchestration, Redis lock |
-| `apps/api/src/app/modules/radar/user-graph.syncer.ts` | `UserGraphSyncer` | Per-user graph sync (forward + backfill follower/following) |
-| `apps/api/src/app/modules/radar/graph-fetch-result.processor.ts` | `GraphFetchResultProcessor` | Convert `GraphFetchResult` → `GraphRepository.upsertRelationships` + dispatcher publish |
-| `apps/api/src/app/modules/radar/graph-x-token.refresher.ts` | `GraphXTokenRefresher` | Refresh-X-token path for graph-scanner (shares contract with `XTokenRefresher` from N5; consider lifting to a shared `x-token.refresher.ts` in libs/common — see §6 open question) |
+| New file                                                         | Class                       | Responsibility                                                                                                                                                                     |
+| ---------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/src/app/modules/radar/graph-scan.scheduler.ts`         | `GraphScanScheduler`        | `@Cron('*/30 * * * *')` orchestration, Redis lock                                                                                                                                  |
+| `apps/api/src/app/modules/radar/user-graph.syncer.ts`            | `UserGraphSyncer`           | Per-user graph sync (forward + backfill follower/following)                                                                                                                        |
+| `apps/api/src/app/modules/radar/graph-fetch-result.processor.ts` | `GraphFetchResultProcessor` | Convert `GraphFetchResult` → `GraphRepository.upsertRelationships` + dispatcher publish                                                                                            |
+| `apps/api/src/app/modules/radar/graph-x-token.refresher.ts`      | `GraphXTokenRefresher`      | Refresh-X-token path for graph-scanner (shares contract with `XTokenRefresher` from N5; consider lifting to a shared `x-token.refresher.ts` in libs/common — see §6 open question) |
 
 The existing `GraphScanner` symbol is deleted. `ScanDispatcher` and `GraphRepository`/`GraphQueryReadModel` are unchanged.
 
@@ -533,6 +543,7 @@ features/entities/graph/
 ### 4.14 C14 — `ActivityCharts.tsx` (432)
 
 Split per chart type:
+
 ```
 features/activity/charts/
 ├── activity-charts.tsx                   # composes the below
@@ -720,6 +731,7 @@ features/entities/sentiment/
 ### 4.32 C32 — `AuditFilterContext.tsx` (304)
 
 Same context/provider/hook split as C8:
+
 ```
 features/audit/context/
 ├── audit-filter.context.tsx
@@ -839,6 +851,7 @@ Apply identically to: `account-detail.workspace.ts`, `campaign-detail.workspace.
 ### 4.43 H4 — `useRadarRpc.ts` (313)
 
 Split per RPC endpoint:
+
 ```
 features/radar/hooks/
 ├── use-radar-rpc.hook.ts            # facade — re-exports the per-endpoint hooks
@@ -897,14 +910,14 @@ Done definition for sub-project D:
 
 ## 7. Risks & rollback
 
-| Risk | Likelihood | Mitigation |
-|---|---|---|
-| Behavior drift during split (esp. `processItem` transactional ordering) | High | Characterization test written first — must pass byte-identical SQL log against fixture inputs before and after split. |
-| Module rebuild cycles in NestJS DI (esp. across X-auth ↔ tweet-sync ↔ radar via shared `XTokenCrypto`) | Medium | DI graph documented in §3.7. Use NestJS DI compiler diagnostics on every commit (lint config from A includes `@nestjs/cli` build check). |
-| Dashboard route flicker from prop-drilling change in C8 / C32 context splits | Low | Provider state shape unchanged; only file structure. Add render-stability test in the component test for each context. |
-| ~200 new dashboard files balloon review time | High | PRs split by feature folder; each component punch-list entry is one self-contained PR. Use feature-flag merge order if needed. |
-| Pre-existing typecheck errors in dirty-tree (per audit Section 6, including `ExecutiveSummaryReport.tsx`) re-surface in D's PRs | High | Per audit Section 6 final note, these errors are NOT scoped into A–E. D's PRs cannot land until those errors are resolved out-of-band. Hard dependency. |
-| `XAuthService.encryptTokens`/`decryptTokens` is called from `TweetSyncService` and possibly `GraphScanner` after split — `XTokenCrypto` extraction must be in scope before either caller is touched | Medium | Order N2 → N5 → R4 inside D. PRs strictly sequenced. |
+| Risk                                                                                                                                                                                                | Likelihood | Mitigation                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Behavior drift during split (esp. `processItem` transactional ordering)                                                                                                                             | High       | Characterization test written first — must pass byte-identical SQL log against fixture inputs before and after split.                                   |
+| Module rebuild cycles in NestJS DI (esp. across X-auth ↔ tweet-sync ↔ radar via shared `XTokenCrypto`)                                                                                              | Medium     | DI graph documented in §3.7. Use NestJS DI compiler diagnostics on every commit (lint config from A includes `@nestjs/cli` build check).                |
+| Dashboard route flicker from prop-drilling change in C8 / C32 context splits                                                                                                                        | Low        | Provider state shape unchanged; only file structure. Add render-stability test in the component test for each context.                                  |
+| ~200 new dashboard files balloon review time                                                                                                                                                        | High       | PRs split by feature folder; each component punch-list entry is one self-contained PR. Use feature-flag merge order if needed.                          |
+| Pre-existing typecheck errors in dirty-tree (per audit Section 6, including `ExecutiveSummaryReport.tsx`) re-surface in D's PRs                                                                     | High       | Per audit Section 6 final note, these errors are NOT scoped into A–E. D's PRs cannot land until those errors are resolved out-of-band. Hard dependency. |
+| `XAuthService.encryptTokens`/`decryptTokens` is called from `TweetSyncService` and possibly `GraphScanner` after split — `XTokenCrypto` extraction must be in scope before either caller is touched | Medium     | Order N2 → N5 → R4 inside D. PRs strictly sequenced.                                                                                                    |
 
 Rollback: per-PR. Since D merges last, any single PR can be reverted without re-touching A/E/B/C output.
 
@@ -926,6 +939,7 @@ D's implementation depends on these being resolved before D starts. Listed here 
 ## 9. Out-of-scope confirmations
 
 For clarity on what D does **not** do:
+
 - D does not add lint/format/pre-commit — sub-project A.
 - D does not upgrade NestJS — sub-project E.
 - D does not remove Drizzle — sub-project B.
@@ -956,14 +970,17 @@ On approval, this draft is renamed to remove the "(DRAFT)" suffix, committed, an
 Cross-spec self-review surfaced consistency gaps. The items below take precedence where they conflict with §3 or §4.
 
 ### 11.1 Import alias is post-C (`@dissipate/persistence/...`)
+
 Every D refactor plan that imports entities, repositories, or data-source utilities MUST use `@dissipate/persistence/...`, not `@dissipate/infrastructure/...`. Reason: C renames the workspace package. D branches off post-C `main`, so D's diff already operates on the new alias.
 
 Affected rows in §3 (NestJS) and §4 (React, if any): mentally substitute `@dissipate/persistence` for every `@dissipate/infrastructure` import in the new file plans.
 
 ### 11.2 Preserve E's `auth.service.ts` null-handling during the split (BLOCKER coordination)
+
 E's spec §6.5/§6.8 adds `?? defaultValue` null-handling at `auth.service.ts` and the four guards. D §3.4 splits `auth.service.ts` into multiple classes. The null-handling MUST be carried forward into whichever extracted class assumes the original responsibility.
 
 D's implementation PR MUST:
+
 1. Diff against the post-E `auth.service.ts` (NOT the pre-E original).
 2. Catalogue each `?? defaultValue` site that E added.
 3. Place each site in the new class that owns the original call path.
@@ -972,7 +989,9 @@ D's implementation PR MUST:
 The same coordination applies to any other file E touches that D later splits — currently `auth.service.ts` is the only known overlap.
 
 ### 11.3 Proposed D1 / D2 decomposition (SHOULD-FIX — user decision required)
+
 Self-review flagged that D at 950 lines bundles two disjoint workstreams:
+
 - **D1** — NestJS service & repository splits (N1–N5, R1/R2/R4) — ~39 new specs, ~1–2 sessions.
 - **D2** — React component & hook splits (C1–C40, H1–H10) — ~200 new files, ~3–5 sessions, can be further phased per dashboard feature folder.
 
@@ -981,12 +1000,15 @@ D1 and D2 share no DI, no migration, no lockfile state. They are independently m
 **Recommendation:** Split D into D1 + D2 before implementation. Surface to user in the batch-approval message.
 
 ### 11.4 `private` keyword for synchronous pure helpers (resolves §6 Q8)
+
 Default interpretation: `private` for pure synchronous helpers is **permitted** as long as the class still passes the LOC + dep-count limits AND the helper has no async/IO behavior. Rationale: the standards rule targets hidden business logic (which is testable via separate classes). A pure formatter like `private buildKey(s: string): string` is not business logic.
 
 If A's ESLint rule is set strict, those helpers must be moved to standalone utility modules under the same folder.
 
 ### 11.5 Hard dependency on pre-existing typecheck fix (BLOCKER 4 acknowledgement)
+
 D's verification gates (`pnpm typecheck` across all workspaces) cannot pass while the pre-existing decorator-signature errors remain. D explicitly defers ownership to either user pre-A cleanup OR a new sub-project 0. D's implementation PR cannot land until that decision is made and acted upon.
 
 ### 11.6 D1 punch-list addition — re-author `x-auth.repository.spec.ts`
+
 Per audit Section 6 entry "A Phase 0 revised" (2026-06-04): A deleted `apps/api/test/unit/x-auth/x-auth.repository.spec.ts` because the spec was architecturally stale (mocked the pre-B Drizzle chainable API; B's TypeORM rewrite of `x-auth.repository.ts` rendered the spec un-fixable with mechanical edits). D1 (which splits `x-auth.service.ts` into focused classes per spec §3.4) MUST re-author the repository spec using TypeORM mocks (`findOne`, `findOneBy`, `createQueryBuilder`, etc.) when it touches the x-auth module. The new spec(s) should cover at minimum the test cases the deleted file covered — read its git history (`git log --all -- apps/api/test/unit/x-auth/x-auth.repository.spec.ts`) at the parent commit to recover the original intent.
