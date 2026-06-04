@@ -1,4 +1,6 @@
-/* eslint-disable max-params -- TODO: extension file split deferred from D2b. ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+/* eslint-disable max-params -- This file overrides XMLHttpRequest.prototype.open
+   which has a 5-parameter native signature (method, url, async?, user?, password?).
+   Reducing the arity would break pages that call open() with 3+ positional args. */
 // MAIN world content script — executes in the page's JavaScript context.
 // Has NO access to chrome.* extension APIs.
 // Communicates with the isolated-world bootstrap.ts bridge via window.postMessage.

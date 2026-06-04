@@ -1,4 +1,5 @@
-/* eslint-disable max-lines -- TODO: extension file split deferred from D2b. ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+/// <reference types="chrome"/>
+
 /**
  * KeyManager — HMAC installation key lifecycle.
  *
@@ -8,162 +9,32 @@
  * cannot reach the SW's IndexedDB origin; that legacy path is migrated to IDB
  * on first call after upgrade and then erased.
  *
- * This class is a thin, testable wrapper over the IDB primitives. It does not
- * depend on the legacy ConfigManager; it coexists with it during the migration
- * period (Phase 6 wires the SW to use this class instead).
+ * Decomposition:
+ *   - key-manager.constants       — DB / record / legacy-key identifiers
+ *   - key-manager.idb             — Promise-wrapped IDB primitives
+ *   - key-manager.chrome-storage  — legacy chrome.storage.local helpers
+ *   - key-manager.crypto          — WebCrypto generate / import / verify
+ *   - key-manager (this)          — lifecycle orchestration (get/rotate/clear)
  */
 
-/// <reference types="chrome"/>
-
-const DB_NAME = 'dissipate-secure-keys';
-const DB_VERSION = 1;
-const STORE_NAME = 'keys';
-const HMAC_KEY_RECORD = 'hmac-installation-key';
-const LEGACY_HMAC_BYTES_KEY = 'dissipate_hmac_key_bytes';
-
-const HMAC_ALGORITHM = { name: 'HMAC', hash: 'SHA-256' } as const;
-
-// ── IDB helpers ──────────────────────────────────────────────────────────────
-
-function openDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error('IDB open failed'));
-    request.onblocked = () => reject(new Error('IDB open blocked'));
-  });
-}
-
-function idbGet<T>(db: IDBDatabase, key: string): Promise<T | undefined> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const store = tx.objectStore(STORE_NAME);
-    const request = store.get(key);
-    request.onsuccess = () => resolve(request.result as T | undefined);
-    request.onerror = () => reject(request.error ?? new Error('IDB get failed'));
-  });
-}
-
-function idbPut<T>(db: IDBDatabase, key: string, value: T): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    const store = tx.objectStore(STORE_NAME);
-    const request = store.put(value, key);
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error ?? new Error('IDB put failed'));
-  });
-}
-
-function idbDelete(db: IDBDatabase, key: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    const store = tx.objectStore(STORE_NAME);
-    const request = store.delete(key);
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error ?? new Error('IDB delete failed'));
-  });
-}
-
-// ── chrome.storage.local helpers ─────────────────────────────────────────────
-
-interface ChromeStorageLocalLike {
-  get(keys: string[], cb: (result: Record<string, unknown>) => void): void;
-  set(items: Record<string, unknown>, cb?: () => void): void;
-  remove(keys: string | string[], cb?: () => void): void;
-}
-
-function getChromeStorageLocal(): ChromeStorageLocalLike | undefined {
-  const storage = (globalThis as { chrome?: { storage?: { local?: unknown } } }).chrome?.storage
-    ?.local;
-  if (!storage) return undefined;
-  const candidate = storage as Partial<ChromeStorageLocalLike>;
-  if (typeof candidate.get !== 'function' || typeof candidate.set !== 'function') {
-    return undefined;
-  }
-  return {
-    get: candidate.get.bind(candidate),
-    set: candidate.set.bind(candidate),
-    remove:
-      typeof candidate.remove === 'function'
-        ? candidate.remove.bind(candidate)
-        : (_keys, cb) => cb?.(),
-  };
-}
-
-function isArrayBufferLike(value: unknown): value is ArrayBuffer {
-  if (value instanceof ArrayBuffer) return true;
-  const tag = Object.prototype.toString.call(value);
-  if (tag !== '[object ArrayBuffer]' && tag !== '[object SharedArrayBuffer]') return false;
-  return typeof (value as { byteLength?: unknown }).byteLength === 'number';
-}
-
-function getLegacyHmacBytes(): Promise<ArrayBuffer | null> {
-  const storage = getChromeStorageLocal();
-  if (!storage) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    storage.get([LEGACY_HMAC_BYTES_KEY], (result) => {
-      const stored = result[LEGACY_HMAC_BYTES_KEY];
-      if (isArrayBufferLike(stored)) {
-        resolve(stored);
-      } else if (stored instanceof Uint8Array) {
-        resolve(stored.buffer.slice(stored.byteOffset, stored.byteOffset + stored.byteLength));
-      } else if (
-        stored &&
-        typeof stored === 'object' &&
-        ArrayBuffer.isView(stored as ArrayBufferView)
-      ) {
-        const view = stored as ArrayBufferView;
-        resolve(view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength));
-      } else {
-        resolve(null);
-      }
-    });
-  });
-}
-
-function deleteLegacyHmacBytes(): Promise<void> {
-  const storage = getChromeStorageLocal();
-  if (!storage) return Promise.resolve();
-  return new Promise((resolve) => {
-    storage.remove([LEGACY_HMAC_BYTES_KEY], () => resolve());
-  });
-}
-
-function getLegacyRawBytes(): Promise<number[] | null> {
-  const storage = getChromeStorageLocal();
-  if (!storage) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    storage.get([LEGACY_HMAC_BYTES_KEY], (result) => {
-      const stored = result[LEGACY_HMAC_BYTES_KEY];
-      if (Array.isArray(stored)) resolve(stored as number[]);
-      else resolve(null);
-    });
-  });
-}
-
-// ── Crypto helpers ────────────────────────────────────────────────────────────
-
-async function generateNonExtractableHmacKey(): Promise<CryptoKey> {
-  const key = await crypto.subtle.generateKey(HMAC_ALGORITHM, false, ['sign']);
-  return key as CryptoKey;
-}
-
-async function importNonExtractableHmacKey(bytes: ArrayBuffer): Promise<CryptoKey> {
-  return crypto.subtle.importKey('raw', bytes, HMAC_ALGORITHM, false, ['sign']);
-}
-
-async function verifySigns(key: CryptoKey): Promise<void> {
-  const probe = new TextEncoder().encode('dissipate.keymanager.probe');
-  await crypto.subtle.sign('HMAC', key, probe);
-}
-
-// ── KeyManager ────────────────────────────────────────────────────────────────
+import {
+  deleteLegacyHmacBytes,
+  getLegacyHmacBytes,
+  getLegacyRawBytes,
+  setLegacyRawBytes,
+} from './key-manager.chrome-storage';
+import {
+  DB_NAME,
+  HMAC_KEY_RECORD,
+  LEGACY_HMAC_BYTES_KEY,
+  STORE_NAME,
+} from './key-manager.constants';
+import {
+  generateNonExtractableHmacKey,
+  importNonExtractableHmacKey,
+  verifySigns,
+} from './key-manager.crypto';
+import { idbDelete, idbGet, idbPut, openDatabase } from './key-manager.idb';
 
 /**
  * Manages the installation-scoped HMAC CryptoKey used for pseudonymisation.
@@ -266,17 +137,7 @@ export class KeyManager {
    * callers. Converts ArrayBuffer to number[] for JSON-serialisability.
    */
   async setRawBytes(bytes: ArrayBuffer): Promise<void> {
-    const storage = getChromeStorageLocal();
-    if (!storage) return;
-    const arr = Array.from(new Uint8Array(bytes));
-    return new Promise((resolve, reject) => {
-      storage.set({ [LEGACY_HMAC_BYTES_KEY]: arr }, () => {
-        const err = (globalThis as { chrome?: { runtime?: { lastError?: { message?: string } } } })
-          .chrome?.runtime?.lastError;
-        if (err) reject(new Error(err.message ?? 'chrome.storage.local.set failed'));
-        else resolve();
-      });
-    });
+    return setLegacyRawBytes(bytes);
   }
 }
 
