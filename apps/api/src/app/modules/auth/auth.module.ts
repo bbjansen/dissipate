@@ -8,6 +8,8 @@ import { DashboardUser } from '@dissipate/persistence/database/entities/dashboar
 import { AuthAccountRepository } from './auth-account.repository';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { LoginAttemptTracker } from './login-attempt.tracker';
+import { TokenPairIssuer } from './token-pair.issuer';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
 import { TokenService, JWT_SIGNER } from '@dissipate/common/services/token.service';
@@ -51,6 +53,8 @@ function requireKey(config: ConfigService, name: string): string {
   providers: [
     AuthAccountRepository,
     AuthService,
+    LoginAttemptTracker,
+    TokenPairIssuer,
     {
       provide: JWT_SIGNER,
       useExisting: JwtService,
