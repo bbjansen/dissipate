@@ -1,10 +1,10 @@
-// vitest.unit.config.ts
+// libs/common/vitest.config.ts
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   esbuild: {
     target: 'es2022',
-    // NestJS uses experimental decorators (legacy TypeScript metadata)
+    // NestJS uses experimental decorators (legacy TypeScript metadata).
     tsconfigRaw: {
       compilerOptions: {
         experimentalDecorators: true,
@@ -15,8 +15,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    include: ['tests/unit/**/*.spec.ts'],
-    setupFiles: ['tests/unit/setup.ts'],
+    include: ['src/**/*.spec.ts'],
+    setupFiles: ['./vitest.setup.ts'],
     testTimeout: 30_000,
     hookTimeout: 30_000,
   },

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { PaginatedQuery, PaginatedResponse } from '@dissipate/common/database/pagination.dto';
+import { PaginatedQuery, PaginatedResponse } from './pagination.dto';
 
 describe('PaginatedQuery', () => {
   it('should have defaults page=1, limit=20', () => {

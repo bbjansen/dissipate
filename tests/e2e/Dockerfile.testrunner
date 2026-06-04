@@ -3,4 +3,4 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN npm install -g --save-exact pnpm@10.20.0 && pnpm install --frozen-lockfile
 COPY . .
-CMD ["pnpm", "vitest", "run", "tests/integration/e2e-pipeline.test.ts"]
+CMD ["pnpm", "vitest", "run", "tests/e2e/pipeline.e2e-spec.ts"]

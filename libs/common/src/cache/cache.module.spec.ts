@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Test } from '@nestjs/testing';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
-import { CacheModule } from '@dissipate/common/cache/cache.module';
+import { CacheModule } from './cache.module';
 
 describe('CacheModule', () => {
   it('should provide CACHE_MANAGER', async () => {
