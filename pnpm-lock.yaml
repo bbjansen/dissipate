@@ -240,6 +240,9 @@ importers:
       '@dissipate/common':
         specifier: workspace:*
         version: file:libs/common(e5a7a77ba0f60fa80b900cb3c5b43e68)
+      '@dissipate/crypto':
+        specifier: workspace:*
+        version: link:../../libs/crypto
       '@dissipate/persistence':
         specifier: workspace:*
         version: file:libs/persistence(@nestjs/config@4.0.4(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2))(@nestjs/typeorm@11.0.1(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.14.2)(typescript@5.8.3))))(dotenv@16.4.5)(pg@8.14.1)(reflect-metadata@0.2.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.14.2)(typescript@5.8.3)))

@@ -5,7 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { REDIS_AUTH_CONNECTION } from '@dissipate/persistence/database/tokens';
 import { XAuthRepository, CommunityUser } from '../x-auth/x-auth.repository';
-import { XAuthService } from '../x-auth/x-auth.service';
+import { XTokenCrypto } from '../x-auth/x-token.crypto';
 import { GraphFetcher, GraphFetchResult } from './graph-fetcher';
 import { GraphRepository } from './graph.repository';
 import { ScanDispatcher } from './scan.dispatcher';
@@ -25,7 +25,7 @@ export class GraphScanner {
   constructor(
     private readonly config: ConfigService,
     private readonly repo: XAuthRepository,
-    private readonly xAuthService: XAuthService,
+    private readonly xTokenCrypto: XTokenCrypto,
     private readonly fetcher: GraphFetcher,
     private readonly graphRepo: GraphRepository,
     private readonly dispatcher: ScanDispatcher,
@@ -94,7 +94,7 @@ export class GraphScanner {
   private async scanUserInternal(
     user: CommunityUser
   ): Promise<{ followers: number; following: number; flagged: number }> {
-    const tokens = this.xAuthService.decryptTokens(user.x_tokens_encrypted);
+    const tokens = this.xTokenCrypto.decryptTokens(user.x_tokens_encrypted);
     let accessToken = tokens.access_token;
 
     // Update dispatcher state to in_progress
@@ -303,7 +303,7 @@ export class GraphScanner {
       return null;
     }
 
-    const encrypted = this.xAuthService.encryptTokens({
+    const encrypted = this.xTokenCrypto.encryptTokens({
       access_token: newTokens.access_token,
       refresh_token: newTokens.refresh_token,
       expires_at: newTokens.expires_at,
