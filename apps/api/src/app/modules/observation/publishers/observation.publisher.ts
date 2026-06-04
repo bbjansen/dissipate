@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
-import { EXCHANGE } from '../../../../../../../infrastructure/database/tokens';
+import { EXCHANGE } from '@dissipate/infrastructure/database/tokens';
 import { IngestRawMessage } from '../../../../../../../libs/queues/src/schemas/ingest-raw.message';
 import { IngestValidMessage } from '../../../../../../../libs/queues/src/schemas/ingest-valid.message';
 

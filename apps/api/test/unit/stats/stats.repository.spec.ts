@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { StatsRepository } from '../../../src/app/modules/stats/stats.repository';
-import { DRIZZLE_CONNECTION } from '../../../../../infrastructure/database/tokens';
+import { DRIZZLE_CONNECTION } from '@dissipate/infrastructure/database/tokens';
 
 const mockExecute = vi.fn();
 

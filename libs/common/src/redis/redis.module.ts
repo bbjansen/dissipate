@@ -1,7 +1,7 @@
 import { Module, Global } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
-import { REDIS_AUTH_CONNECTION, REDIS_RATELIMIT_CONNECTION } from '../../../../infrastructure/database/tokens';
+import { REDIS_AUTH_CONNECTION, REDIS_RATELIMIT_CONNECTION } from '@dissipate/infrastructure/database/tokens';
 
 export const REDIS_EPHEMERAL = Symbol('REDIS_EPHEMERAL');
 

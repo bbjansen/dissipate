@@ -6,7 +6,7 @@ import { ObservationDedupChecker } from '../dedup/observation-dedup.checker';
 import { ObservationPublisher } from '../publishers/observation.publisher';
 import { ObservationItemDto } from '../dto/request/observation-item.dto';
 import { ObservationResultDto } from '../dto/response/batch-ingest-result.response.dto';
-import { EXCHANGE } from '../../../../../../../infrastructure/database/tokens';
+import { EXCHANGE } from '@dissipate/infrastructure/database/tokens';
 import { StegoTriage } from '../../../../../../../libs/domain/src/enums/stego-triage.enum';
 import type { IngestRawMessage } from '../../../../../../../libs/queues/src/schemas/ingest-raw.message';
 import { EpsilonBudgetService } from '../budget/epsilon-budget.service';

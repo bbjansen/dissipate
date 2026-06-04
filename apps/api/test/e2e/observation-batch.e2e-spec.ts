@@ -16,7 +16,7 @@ process.env['API_KEY_LOOKUP_PEPPER']   = process.env['API_KEY_LOOKUP_PEPPER']   
 
 import { ConfigModule } from '@nestjs/config';
 import { HealthModule } from '../../src/app/modules/health/health.module';
-import { DRIZZLE_CONNECTION, REDIS_RATELIMIT_CONNECTION } from '../../../../infrastructure/database/tokens';
+import { DRIZZLE_CONNECTION, REDIS_RATELIMIT_CONNECTION } from '@dissipate/infrastructure/database/tokens';
 import { CollectorAuthModule } from '../../src/app/modules/collector-auth/collector-auth.module';
 import { ObservationModule } from '../../src/app/modules/observation/observation.module';
 import { DeletionModule } from '../../src/app/modules/deletion/deletion.module';

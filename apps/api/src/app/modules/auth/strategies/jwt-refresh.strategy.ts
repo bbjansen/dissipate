@@ -3,7 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
-import { REDIS_AUTH_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
+import { REDIS_AUTH_CONNECTION } from '@dissipate/infrastructure/database/tokens';
 import { JwtRefreshPayload } from '../../../../../../../libs/domain/auth/jwt-payload.interface';
 
 /**
