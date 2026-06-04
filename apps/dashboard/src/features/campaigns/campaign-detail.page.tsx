@@ -1,10 +1,10 @@
 'use client';
 
 import { useMemo } from 'react';
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
-import { useCampaignDetailContext } from '@/features/campaigns/CampaignDetailContext';
-import { CampaignReportExport } from '@/features/campaigns/CampaignReportExport';
-import { StatusBadge } from '@/shared/components/StatusBadge';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/dockview-workspace';
+import { useCampaignDetailContext } from '@/features/campaigns/campaign-detail-context';
+import { CampaignReportExport } from '@/features/campaigns/campaign-report-export';
+import { StatusBadge } from '@/shared/components/status-badge';
 import {
   getThreatLevel,
   THREAT_COLORS,

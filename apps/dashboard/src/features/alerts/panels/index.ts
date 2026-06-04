@@ -1,9 +1,9 @@
-import { AlertFeedPanel } from './AlertFeedPanel';
-import { AlertStatsPanel } from './AlertStatsPanel';
-import { AlertTimelinePanel } from './AlertTimelinePanel';
-import { AlertFiltersPanel } from './AlertFiltersPanel';
-import { AlertResponsePanel } from './AlertResponsePanel';
-import { AlertGeographicPanel } from './AlertGeographicPanel';
+import { AlertFeedPanel } from './alert-feed-panel';
+import { AlertStatsPanel } from './alert-stats-panel';
+import { AlertTimelinePanel } from './alert-timeline-panel';
+import { AlertFiltersPanel } from './alert-filters-panel';
+import { AlertResponsePanel } from './alert-response-panel';
+import { AlertGeographicPanel } from './alert-geographic-panel';
 
 export const alertPanelComponents: Record<string, React.FC> = {
   'alert-feed': AlertFeedPanel,

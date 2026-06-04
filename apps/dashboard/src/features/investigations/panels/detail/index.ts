@@ -1,9 +1,9 @@
-import type { IDockviewPanelProps } from '@/shared/components/DockviewWorkspace';
-import { EvidenceBoardPanelWrapper } from './EvidenceBoardPanelWrapper';
-import { InvestigationNotesPanelWrapper } from './InvestigationNotesPanelWrapper';
-import { InvestigationTimelinePanelWrapper } from './InvestigationTimelinePanelWrapper';
-import { InvestigationSummaryPanelWrapper } from './InvestigationSummaryPanelWrapper';
-import { InvestigationActionsPanelWrapper } from './InvestigationActionsPanelWrapper';
+import type { IDockviewPanelProps } from '@/shared/components/dockview-workspace';
+import { EvidenceBoardPanelWrapper } from './evidence-board-panel-wrapper';
+import { InvestigationNotesPanelWrapper } from './investigation-notes-panel-wrapper';
+import { InvestigationTimelinePanelWrapper } from './investigation-timeline-panel-wrapper';
+import { InvestigationSummaryPanelWrapper } from './investigation-summary-panel-wrapper';
+import { InvestigationActionsPanelWrapper } from './investigation-actions-panel-wrapper';
 
 export const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
   'evidence-board': EvidenceBoardPanelWrapper,

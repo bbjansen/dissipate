@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
-import { AlertFilterProvider } from '@/features/alerts/AlertFilterContext';
+import { AlertFilterProvider } from '@/features/alerts/alert-filter-context';
 import { AlertsPageInner } from '@/features/alerts/alerts.page';
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback';
+import { WorkspaceLoadingFallback } from '@/shared/components/workspace-loading-fallback';
 
 export default function AlertsPage() {
   return (

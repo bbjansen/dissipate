@@ -1,9 +1,10 @@
 'use client';
+/* eslint-disable @typescript-eslint/no-explicit-any -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook';
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { useSocketEvent, useSocketRoom } from '@/shared/hooks/use-socket.hook';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/dockview-workspace';
 import { homePanelComponents } from './panels';
 import {
   HOME_PANELS,

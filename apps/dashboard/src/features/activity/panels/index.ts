@@ -1,14 +1,14 @@
-import { ActivityFeedPanelWrapper } from './ActivityFeedPanelWrapper';
-import { NarrativeTimelinePanelWrapper } from './NarrativeTimelinePanelWrapper';
-import { ThreatGaugePanelWrapper } from './ThreatGaugePanelWrapper';
-import { TacticHeatmapPanelWrapper } from './TacticHeatmapPanelWrapper';
-import { EntityGraphPanelWrapper } from './EntityGraphPanelWrapper';
-import { ThreatMapPanelWrapper } from './ThreatMapPanelWrapper';
-import { PipelineKanbanPanelWrapper } from './PipelineKanbanPanelWrapper';
-import { NarrativeCategoryPanelWrapper } from './NarrativeCategoryPanelWrapper';
-import { ThreatLevelPanelWrapper } from './ThreatLevelPanelWrapper';
-import { TacticFrequencyPanelWrapper } from './TacticFrequencyPanelWrapper';
-import { EmotionalValencePanelWrapper } from './EmotionalValencePanelWrapper';
+import { ActivityFeedPanelWrapper } from './activity-feed-panel-wrapper';
+import { NarrativeTimelinePanelWrapper } from './narrative-timeline-panel-wrapper';
+import { ThreatGaugePanelWrapper } from './threat-gauge-panel-wrapper';
+import { TacticHeatmapPanelWrapper } from './tactic-heatmap-panel-wrapper';
+import { EntityGraphPanelWrapper } from './entity-graph-panel-wrapper';
+import { ThreatMapPanelWrapper } from './threat-map-panel-wrapper';
+import { PipelineKanbanPanelWrapper } from './pipeline-kanban-panel-wrapper';
+import { NarrativeCategoryPanelWrapper } from './narrative-category-panel-wrapper';
+import { ThreatLevelPanelWrapper } from './threat-level-panel-wrapper';
+import { TacticFrequencyPanelWrapper } from './tactic-frequency-panel-wrapper';
+import { EmotionalValencePanelWrapper } from './emotional-valence-panel-wrapper';
 
 export const activityPanelComponents: Record<string, React.FC> = {
   'activity-feed': ActivityFeedPanelWrapper,

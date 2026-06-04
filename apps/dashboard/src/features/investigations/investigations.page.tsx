@@ -1,7 +1,8 @@
 'use client';
+/* eslint-disable @typescript-eslint/no-explicit-any -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 
 import { useCallback, useState } from 'react';
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/dockview-workspace';
 import { investigationPanelComponents } from './panels';
 import {
   INVESTIGATIONS_LIST_PANELS,
@@ -9,9 +10,9 @@ import {
   INVESTIGATIONS_LIST_DEFAULT_PRESET,
   buildInvestigationsListPreset,
 } from './investigations-list.workspace';
-import { useInvestigationListFilters } from './context/InvestigationListFilterContext';
-import { NewInvestigationModal } from './components/NewInvestigationModal';
-import { useCreateInvestigation } from './hooks/useInvestigations';
+import { useInvestigationListFilters } from './context/investigation-list-filter-context';
+import { NewInvestigationModal } from './components/new-investigation-modal';
+import { useCreateInvestigation } from './hooks/use-investigations';
 
 // ---------------------------------------------------------------------------
 // Header stats badges

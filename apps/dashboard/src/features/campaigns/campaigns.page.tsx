@@ -1,7 +1,8 @@
 'use client';
+/* eslint-disable @typescript-eslint/no-explicit-any -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 
 import { useCallback } from 'react';
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/dockview-workspace';
 import { campaignPanelComponents } from './panels';
 import {
   CAMPAIGNS_PANELS,
@@ -10,9 +11,9 @@ import {
   buildCampaignsPreset,
   guestPanels,
 } from './campaigns.workspace';
-import { useCampaignFilters } from './CampaignFilterContext';
+import { useCampaignFilters } from './campaign-filter-context';
 import { exportToCsv } from '@/shared/utils/export';
-import { useToast } from '@/shared/components/ToastProvider';
+import { useToast } from '@/shared/components/toast-provider';
 
 const config: WorkspaceConfig = {
   pageId: 'campaigns',

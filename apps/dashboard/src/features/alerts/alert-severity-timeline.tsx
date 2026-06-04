@@ -1,0 +1,193 @@
+/* eslint-disable react-hooks/purity -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
+
+import { useMemo } from 'react';
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { useAlerts, type Alert } from './hooks/use-alerts';
+
+const SEVERITY_COLORS: Record<string, string> = {
+  critical: '#ef4444',
+  high: '#f97316',
+  medium: '#eab308',
+  low: '#3b82f6',
+};
+
+const SEVERITY_ORDER = ['low', 'medium', 'high', 'critical'] as const;
+
+interface HourBucket {
+  hour: string;
+  label: string;
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+}
+
+function buildTimeline(alerts: Alert[]): HourBucket[] {
+  const now = new Date();
+  const buckets: HourBucket[] = [];
+
+  for (let i = 23; i >= 0; i--) {
+    const bucketTime = new Date(now.getTime() - i * 3_600_000);
+    const hourKey = bucketTime.toISOString().slice(0, 13);
+    const label = bucketTime.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    buckets.push({
+      hour: hourKey,
+      label,
+      critical: 0,
+      high: 0,
+      medium: 0,
+      low: 0,
+    });
+  }
+
+  for (const alert of alerts) {
+    const created = new Date(alert.created_at);
+    const hourKey = created.toISOString().slice(0, 13);
+    const bucket = buckets.find((b) => b.hour === hourKey);
+    if (bucket && alert.severity in bucket) {
+      const sev = alert.severity as keyof Pick<HourBucket, 'critical' | 'high' | 'medium' | 'low'>;
+      bucket[sev]++;
+    }
+  }
+
+  return buckets;
+}
+
+function TimelineTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: Array<{ name: string; value: number; color: string }>;
+  label?: string;
+}) {
+  if (!active || !payload?.length) return null;
+  const total = payload.reduce((sum, p) => sum + p.value, 0);
+  return (
+    <div className="rounded-md border border-border bg-gray-800 px-3 py-2 shadow-xl text-xs">
+      <p className="text-[10px] font-mono uppercase tracking-wider text-content-muted mb-1">
+        {label}
+      </p>
+      {payload
+        .slice()
+        .reverse()
+        .map((p) => (
+          <div key={p.name} className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-1.5">
+              <span
+                className="inline-block h-2 w-2 rounded-sm"
+                style={{ backgroundColor: p.color }}
+              />
+              <span className="text-[10px] text-content-secondary capitalize">{p.name}</span>
+            </div>
+            <span className="text-xs font-bold font-mono" style={{ color: p.color }}>
+              {p.value}
+            </span>
+          </div>
+        ))}
+      <div className="mt-1 border-t border-border/40 pt-1 flex items-center justify-between">
+        <span className="text-[10px] text-content-muted">Total</span>
+        <span className="text-xs font-bold font-mono text-content">{total}</span>
+      </div>
+    </div>
+  );
+}
+
+export function AlertSeverityTimeline() {
+  const since = useMemo(() => new Date(Date.now() - 86_400_000).toISOString(), []);
+  const { data, isLoading, isError } = useAlerts({
+    page: 1,
+    limit: 1000,
+    since,
+  });
+
+  const timeline = useMemo(() => buildTimeline(data?.items ?? []), [data]);
+
+  const severityLegend = (
+    <div className="mb-2 flex flex-wrap items-center gap-3 px-2">
+      {SEVERITY_ORDER.slice()
+        .reverse()
+        .map((sev) => (
+          <div key={sev} className="flex items-center gap-1">
+            <span
+              className="inline-block h-2 w-2 rounded-sm"
+              style={{ backgroundColor: SEVERITY_COLORS[sev] }}
+            />
+            <span className="text-[10px] text-content-muted capitalize">{sev}</span>
+          </div>
+        ))}
+    </div>
+  );
+
+  if (isLoading) {
+    return (
+      <div className="h-full w-full p-2">
+        {severityLegend}
+        <div className="h-48 animate-pulse rounded bg-gray-800/50" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="h-full w-full p-2">
+        {severityLegend}
+        <p className="text-xs text-red-400 font-mono">
+          OFFLINE -- Failed to load severity timeline
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full w-full p-2">
+      {severityLegend}
+      <ResponsiveContainer width="100%" height={200}>
+        <AreaChart data={timeline} margin={{ top: 4, right: 4, bottom: 0, left: -8 }}>
+          <defs>
+            {SEVERITY_ORDER.map((sev) => (
+              <linearGradient key={sev} id={`area-${sev}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={SEVERITY_COLORS[sev]} stopOpacity={0.4} />
+                <stop offset="100%" stopColor={SEVERITY_COLORS[sev]} stopOpacity={0.05} />
+              </linearGradient>
+            ))}
+          </defs>
+          <XAxis
+            dataKey="label"
+            tick={{ fill: '#6b7280', fontSize: 9, fontFamily: 'monospace' }}
+            tickLine={false}
+            axisLine={false}
+            interval={3}
+          />
+          <YAxis
+            tick={{ fill: '#6b7280', fontSize: 9, fontFamily: 'monospace' }}
+            tickLine={false}
+            axisLine={false}
+            width={30}
+            allowDecimals={false}
+          />
+          <Tooltip content={<TimelineTooltip />} />
+          {SEVERITY_ORDER.map((sev) => (
+            <Area
+              key={sev}
+              type="monotone"
+              dataKey={sev}
+              stackId="severity"
+              stroke={SEVERITY_COLORS[sev]}
+              strokeWidth={1.5}
+              fill={`url(#area-${sev})`}
+              animationDuration={600}
+              animationEasing="ease-out"
+            />
+          ))}
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

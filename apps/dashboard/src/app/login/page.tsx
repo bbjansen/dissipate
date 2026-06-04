@@ -1,6 +1,6 @@
 'use client';
 
-import { ConnectXButton } from '@/shared/components/ConnectXButton';
+import { ConnectXButton } from '@/shared/components/connect-x-button';
 
 export default function LoginPage() {
   return (

@@ -1,14 +1,14 @@
 'use client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
-import { SocketProvider } from '@/shared/providers/SocketProvider';
-import { ToastProvider, globalToast } from '@/shared/components/ToastProvider';
-import { Sidebar } from '@/shared/components/Sidebar';
-import { CommandPalette } from '@/shared/components/CommandPalette';
-import { KeyboardShortcutsProvider } from '@/shared/components/KeyboardShortcutsProvider';
-import { BottomBar } from '@/shared/components/BottomBar';
-import { NudgeProvider } from '@/shared/components/NudgeProvider';
-import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
+import { SocketProvider } from '@/shared/providers/socket-provider';
+import { ToastProvider, globalToast } from '@/shared/components/toast-provider';
+import { Sidebar } from '@/shared/components/sidebar';
+import { CommandPalette } from '@/shared/components/command-palette';
+import { KeyboardShortcutsProvider } from '@/shared/components/keyboard-shortcuts-provider';
+import { BottomBar } from '@/shared/components/bottom-bar';
+import { NudgeProvider } from '@/shared/components/nudge-provider';
+import { ErrorBoundary } from '@/shared/components/error-boundary';
 import { useAuthStore } from '@/shared/stores/auth.store';
 import '../globals.css';
 

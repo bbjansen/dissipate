@@ -1,9 +1,9 @@
 'use client';
 
 import { useMemo } from 'react';
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
-import { useInvestigationDetailContext } from '@/features/investigations/context/InvestigationDetailContext';
-import { InvestigationBanner } from '@/features/investigations/components/InvestigationBanner';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/dockview-workspace';
+import { useInvestigationDetailContext } from '@/features/investigations/context/investigation-detail-context';
+import { InvestigationBanner } from '@/features/investigations/components/investigation-banner';
 import {
   INVESTIGATION_DETAIL_PANELS,
   INVESTIGATION_DETAIL_PRESETS,

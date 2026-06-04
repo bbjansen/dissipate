@@ -2,9 +2,9 @@
 
 import { Suspense } from 'react';
 import { useParams } from 'next/navigation';
-import { InvestigationDetailProvider } from '@/features/investigations/context/InvestigationDetailContext';
+import { InvestigationDetailProvider } from '@/features/investigations/context/investigation-detail-context';
 import { InvestigationDetailPageInner } from '@/features/investigations/investigation-detail.page';
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback';
+import { WorkspaceLoadingFallback } from '@/shared/components/workspace-loading-fallback';
 
 export default function InvestigationDetailPage() {
   const { id } = useParams<{ id: string }>();

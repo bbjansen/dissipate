@@ -1,9 +1,9 @@
-import { CampaignListPanel } from './CampaignListPanel';
-import { CampaignFiltersPanel } from './CampaignFiltersPanel';
-import { CampaignBubblesPanel } from './CampaignBubblesPanel';
-import { CampaignTacticMatrixPanel } from './CampaignTacticMatrixPanel';
-import { CampaignCoordinationRadarPanel } from './CampaignCoordinationRadarPanel';
-import { DeepAnalysisPanelWrapper } from './DeepAnalysisPanel';
+import { CampaignListPanel } from './campaign-list-panel';
+import { CampaignFiltersPanel } from './campaign-filters-panel';
+import { CampaignBubblesPanel } from './campaign-bubbles-panel';
+import { CampaignTacticMatrixPanel } from './campaign-tactic-matrix-panel';
+import { CampaignCoordinationRadarPanel } from './campaign-coordination-radar-panel';
+import { DeepAnalysisPanelWrapper } from './deep-analysis-panel';
 
 export const campaignPanelComponents: Record<string, React.FC> = {
   'campaign-filters': CampaignFiltersPanel,

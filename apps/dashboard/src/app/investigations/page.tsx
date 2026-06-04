@@ -1,8 +1,8 @@
 import { Suspense } from 'react';
-import { AuthGate } from '@/shared/components/AuthGate';
-import { InvestigationListFilterProvider } from '@/features/investigations/context/InvestigationListFilterContext';
+import { AuthGate } from '@/shared/components/auth-gate';
+import { InvestigationListFilterProvider } from '@/features/investigations/context/investigation-list-filter-context';
 import { InvestigationsPageInner } from '@/features/investigations/investigations.page';
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback';
+import { WorkspaceLoadingFallback } from '@/shared/components/workspace-loading-fallback';
 
 export default function InvestigationsPage() {
   return (

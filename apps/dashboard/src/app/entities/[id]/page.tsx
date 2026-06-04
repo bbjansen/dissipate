@@ -2,9 +2,9 @@
 
 import { Suspense } from 'react';
 import { useParams } from 'next/navigation';
-import { EntityDetailProvider } from '@/features/entities/EntityDetailContext';
+import { EntityDetailProvider } from '@/features/entities/entity-detail-context';
 import { EntityDetailPageInner } from '@/features/entities/entity-detail.page';
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback';
+import { WorkspaceLoadingFallback } from '@/shared/components/workspace-loading-fallback';
 
 export default function EntityDetailPage() {
   const { id } = useParams<{ id: string }>();
