@@ -36,7 +36,7 @@ describe('GlobalExceptionFilter', () => {
 
     expect(status).toHaveBeenCalledWith(404);
     expect(header).toHaveBeenCalledWith('Content-Type', 'application/problem+json');
-    const body = send.mock.calls[0][0];
+    const body = send.mock.calls[0]![0];
     expect(body).toMatchObject({
       type: expect.stringContaining('urn:dissipate:error:'),
       title: expect.any(String),
@@ -54,7 +54,7 @@ describe('GlobalExceptionFilter', () => {
     filter.catch(new Error('DB connection lost'), host);
 
     expect(status).toHaveBeenCalledWith(500);
-    const body = send.mock.calls[0][0];
+    const body = send.mock.calls[0]![0];
     expect(body.status).toBe(500);
     expect(body.debugInformation).toBeNull(); // production — no stack trace
     expect(body.detail).toBe('An unexpected error occurred'); // no internal details
@@ -65,7 +65,7 @@ describe('GlobalExceptionFilter', () => {
     filter = new GlobalExceptionFilter(mockLogger as any, mockConfig as any);
     const { host, send } = makeHost();
     filter.catch(new Error('debug error'), host);
-    const body = send.mock.calls[0][0];
+    const body = send.mock.calls[0]![0];
     expect(body.debugInformation).not.toBeNull();
   });
 
@@ -73,14 +73,14 @@ describe('GlobalExceptionFilter', () => {
     const { host, send, request } = makeHost();
     (request as any).headers['x-request-id'] = 'req-abc-123';
     filter.catch(new NotFoundException('Not found'), host);
-    const body = send.mock.calls[0][0];
+    const body = send.mock.calls[0]![0];
     expect(body.requestId).toBe('req-abc-123');
   });
 
   it('generates URN type from error code', () => {
     const { host, send } = makeHost();
     filter.catch(new HttpException('Conflict', HttpStatus.CONFLICT), host);
-    const body = send.mock.calls[0][0];
+    const body = send.mock.calls[0]![0];
     expect(body.type).toMatch(/^urn:dissipate:error:/);
   });
 });

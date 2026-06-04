@@ -23,7 +23,8 @@ export async function registerPushSubscription(apiBaseUrl: string, token: string
 
     const subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+      // TS 5.8 lib.dom narrows applicationServerKey to BufferSource; Uint8Array is structurally compatible.
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
     });
 
     const key = subscription.getKey('p256dh');
