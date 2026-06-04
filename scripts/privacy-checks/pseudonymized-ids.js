@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 // scripts/privacy-checks/pseudonymized-ids.js
 // Fails CI if any .ts file assigns a raw (non-HMAC) author identifier to platform_author_id.
 const { spawnSync } = require('child_process');

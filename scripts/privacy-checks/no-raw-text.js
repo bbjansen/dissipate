@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 // scripts/privacy-checks/no-raw-text.js
 // Fails CI if any .ts file stores raw (un-hashed) text in a column named raw_text.
 const { spawnSync } = require('child_process');

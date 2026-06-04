@@ -76,7 +76,9 @@ export default tseslint.config(
       // Relaxed in test/repository overrides further down.
       'max-lines': [
         'error',
-        { max: 200, skipBlankLines: true, skipComments: true, skipImports: true },
+        // NB: ESLint core `max-lines` does not support `skipImports`; per
+        // brief deviation, skipImports omitted (not part of rule schema).
+        { max: 200, skipBlankLines: true, skipComments: true },
       ],
       // Per NESTJS-STANDARDS-FULL.md §DI: constructor deps ≤ 3 (excluding
       // framework-provided singletons Logger / ConfigService / DataSource /
@@ -93,18 +95,9 @@ export default tseslint.config(
 
   // 4. Test files: relax LOC + allow `any` for mocks
   {
-    files: [
-      '**/*.spec.ts',
-      '**/*.spec.tsx',
-      '**/*.test.ts',
-      '**/*.test.tsx',
-      '**/*.e2e-spec.ts',
-    ],
+    files: ['**/*.spec.ts', '**/*.spec.tsx', '**/*.test.ts', '**/*.test.tsx', '**/*.e2e-spec.ts'],
     rules: {
-      'max-lines': [
-        'error',
-        { max: 500, skipBlankLines: true, skipComments: true, skipImports: true },
-      ],
+      'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }],
       '@typescript-eslint/no-explicit-any': 'off',
     },
   },
@@ -113,10 +106,7 @@ export default tseslint.config(
   {
     files: ['**/*.repository.ts'],
     rules: {
-      'max-lines': [
-        'error',
-        { max: 500, skipBlankLines: true, skipComments: true, skipImports: true },
-      ],
+      'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }],
     },
   },
 
@@ -167,5 +157,5 @@ export default tseslint.config(
         Buffer: 'readonly',
       },
     },
-  },
+  }
 );

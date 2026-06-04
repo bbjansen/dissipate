@@ -1,3 +1,4 @@
+/* eslint-disable max-lines, react/no-unescaped-entities -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { useAuthStore } from '@/shared/stores/auth.store';

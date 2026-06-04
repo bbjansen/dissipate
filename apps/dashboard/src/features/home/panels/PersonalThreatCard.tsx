@@ -34,7 +34,6 @@ function useExtensionDetected() {
       clearTimeout(timeout);
       window.removeEventListener('message', handleMessage);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return { state, healthScore };

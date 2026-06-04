@@ -698,7 +698,7 @@ from campaign_detection.layer1.similarity import detect_co_text_paraphrase, dete
 from campaign_detection.config import load_similarity_config, SimilarityConfig
 ```
 
-- [ ] **Step 3: Add config loading to DetectionEngine.**init****
+- [ ] **Step 3: Add config loading to DetectionEngine.**init\*\*\*\*
 
 Add a `self._similarity_config` attribute initialized in the constructor:
 

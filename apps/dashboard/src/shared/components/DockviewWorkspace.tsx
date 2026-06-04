@@ -1,3 +1,4 @@
+/* eslint-disable max-lines, react-hooks/globals, react-hooks/refs -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';

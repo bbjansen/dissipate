@@ -24,18 +24,14 @@ describe('OutboxPublisherJob', () => {
     // Simulate select returning one row, then empty to stop the loop
     mockDb.select
       .mockReturnValueOnce({
-        from: vi
-          .fn()
-          .mockReturnValue({
-            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }),
-          }),
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }),
+        }),
       })
       .mockReturnValueOnce({
-        from: vi
-          .fn()
-          .mockReturnValue({
-            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }),
-          }),
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }),
+        }),
       });
     mockDb.update.mockReturnValue({
       set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }),
@@ -62,18 +58,14 @@ describe('OutboxPublisherJob', () => {
     };
     mockDb.select
       .mockReturnValueOnce({
-        from: vi
-          .fn()
-          .mockReturnValue({
-            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }),
-          }),
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }),
+        }),
       })
       .mockReturnValueOnce({
-        from: vi
-          .fn()
-          .mockReturnValue({
-            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }),
-          }),
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }),
+        }),
       });
     mockDb.update.mockReturnValue({
       set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }),

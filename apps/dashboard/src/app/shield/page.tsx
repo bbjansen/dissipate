@@ -1,3 +1,4 @@
+/* eslint-disable max-lines, react/no-unescaped-entities -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
@@ -30,7 +31,6 @@ function useExtensionDetection() {
       clearTimeout(timeout);
       window.removeEventListener('message', handleMessage);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return { state };

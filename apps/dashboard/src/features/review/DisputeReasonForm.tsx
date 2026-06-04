@@ -1,3 +1,4 @@
+/* eslint-disable jsx-a11y/label-has-associated-control -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 import { useForm } from 'react-hook-form';
 
 const DISPUTE_REASONS = [

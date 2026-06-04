@@ -33,13 +33,11 @@ describe('integration: full pipeline smoke test', () => {
       expect(obs.dp_epsilon).toBe(0.5);
     }
 
-    const mockFetch = vi
-      .fn()
-      .mockResolvedValue({
-        ok: true,
-        status: 202,
-        json: () => Promise.resolve({ accepted: observations.length }),
-      });
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 202,
+      json: () => Promise.resolve({ accepted: observations.length }),
+    });
     const uploader = new Uploader({
       baseUrl: 'http://localhost:3000',
       collectorHash: 'a'.repeat(64),

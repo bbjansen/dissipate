@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 // scripts/privacy-checks/no-hmac-keys.js
 // Fails CI if an HMAC key literal (hex string >= 32 chars) is hardcoded in production .ts source.
 // Excludes test files and seed files — test data uses deterministic pseudonyms for reproducibility.

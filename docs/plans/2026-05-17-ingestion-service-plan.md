@@ -1556,11 +1556,9 @@ describe('ObservationIngestion', () => {
       })
       .mockReturnValueOnce({
         values: vi.fn().mockReturnValue({
-          onConflictDoNothing: vi
-            .fn()
-            .mockReturnValue({
-              returning: vi.fn().mockResolvedValue([{ observation_id: 'obs-uuid' }]),
-            }),
+          onConflictDoNothing: vi.fn().mockReturnValue({
+            returning: vi.fn().mockResolvedValue([{ observation_id: 'obs-uuid' }]),
+          }),
         }),
       })
       .mockReturnValueOnce({
@@ -1944,18 +1942,14 @@ describe('OutboxPublisherJob', () => {
     // Simulate select returning one row, then empty to stop the loop
     mockDb.select
       .mockReturnValueOnce({
-        from: vi
-          .fn()
-          .mockReturnValue({
-            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }),
-          }),
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }),
+        }),
       })
       .mockReturnValueOnce({
-        from: vi
-          .fn()
-          .mockReturnValue({
-            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }),
-          }),
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }),
+        }),
       });
     mockDb.update.mockReturnValue({
       set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }),
@@ -1982,18 +1976,14 @@ describe('OutboxPublisherJob', () => {
     };
     mockDb.select
       .mockReturnValueOnce({
-        from: vi
-          .fn()
-          .mockReturnValue({
-            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }),
-          }),
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }),
+        }),
       })
       .mockReturnValueOnce({
-        from: vi
-          .fn()
-          .mockReturnValue({
-            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }),
-          }),
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }),
+        }),
       });
     mockDb.update.mockReturnValue({
       set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }),

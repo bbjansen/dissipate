@@ -1,3 +1,4 @@
+/* eslint-disable no-undef -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 self.addEventListener('push', (event) => {
   if (!event.data) return;
 

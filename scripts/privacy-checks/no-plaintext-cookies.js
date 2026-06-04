@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 // scripts/privacy-checks/no-plaintext-cookies.js
 // Fails CI if any tracked file looks like a plaintext browser-cookie jar.
 // Triggered by 2026-05-21 audit CRITICAL #12 — cookie files were committed

@@ -59,11 +59,9 @@ describe('ObservationIngestion', () => {
       })
       .mockReturnValueOnce({
         values: vi.fn().mockReturnValue({
-          onConflictDoNothing: vi
-            .fn()
-            .mockReturnValue({
-              returning: vi.fn().mockResolvedValue([{ observation_id: 'obs-uuid' }]),
-            }),
+          onConflictDoNothing: vi.fn().mockReturnValue({
+            returning: vi.fn().mockResolvedValue([{ observation_id: 'obs-uuid' }]),
+          }),
         }),
       })
       .mockReturnValueOnce({

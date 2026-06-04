@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 import type { RawObservation } from '../../shared/types/observation.types';
 import type { ObservationType } from '../../shared/types/platform.types';
 

@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/refs, react-hooks/set-state-in-effect -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -16,7 +17,7 @@ function markdownToHtml(md: string): string {
   let inList = false;
 
   for (let i = 0; i < lines.length; i++) {
-    let line = lines[i];
+    const line = lines[i];
 
     // Close list if we're in one and this line doesn't start with -
     if (inList && !line.match(/^\s*-\s/)) {

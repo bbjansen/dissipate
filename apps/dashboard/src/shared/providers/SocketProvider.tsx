@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { createContext, useEffect, useState, type ReactNode } from 'react';
