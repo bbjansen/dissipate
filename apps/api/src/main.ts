@@ -27,9 +27,13 @@ const EXTENSION_ORIGIN_PATTERN =
 
 function buildCorsOriginCheck(allowlist: readonly string[], allowLocalhost: boolean) {
   const allowed = new Set(allowlist);
+  // E §6.3 / Nest 11 + Fastify 5: @fastify/cors's OriginCallback narrowed the
+  // second arg from `allow?: boolean` to `origin: boolean | string | RegExp |
+  // arrays`. Pass `boolean` explicitly (not optional) to satisfy the strict
+  // signature.
   return (
     origin: string | undefined,
-    callback: (err: Error | null, allow?: boolean) => void
+    callback: (err: Error | null, origin: boolean) => void
   ): void => {
     // Same-origin / curl / server-to-server requests have no Origin header — let them through.
     if (!origin) {
@@ -71,11 +75,13 @@ async function bootstrap() {
 
   // Security headers first. CSP defaults to enforced; relaxed to report-only off-prod so the
   // browser doesn't block legitimate dev tooling (Vite HMR, sourcemaps, etc).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: sub-project D — strongly type the helmet plugin import once D lands
   await app.register(helmet as any, {
     contentSecurityPolicy: isProd ? undefined : { reportOnly: true },
     crossOriginEmbedderPolicy: false, // Avoid breaking embedded analytics widgets.
   });
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: sub-project D — strongly type the cookie plugin import once D lands
   await app.register(cookie as any, {
     secret: cookieSecret,
     parseOptions: {},
