@@ -1,7 +1,12 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { GenericContainer, StartedTestContainer, Wait } from 'testcontainers';
 import * as amqplib from 'amqplib';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqConnectionManager } from '@dissipate/common/rabbitmq/rabbitmq-connection.manager';
+import { RabbitmqConsumer } from '@dissipate/common/rabbitmq/rabbitmq.consumer';
+import { RabbitmqPublisher } from '@dissipate/common/rabbitmq/rabbitmq.publisher';
+import { RabbitmqUrlResolver } from '@dissipate/common/rabbitmq/rabbitmq-url.resolver';
+import { RabbitmqSigningKeyLoader } from '@dissipate/common/rabbitmq/rabbitmq-signing-key.loader';
+import { MessageSigner } from '@dissipate/common/rabbitmq/message.signer';
 import { DeduplicationWorker } from '../../src/deduplication/deduplication.worker';
 import { EXCHANGE_NAMES, QUEUE_NAMES } from '../../src/topology/topology.module';
 import { ObservationPayload } from '../../src/common/observation-payload.interface';
@@ -71,7 +76,9 @@ describe('DeduplicationWorker integration', () => {
   let rabbitMqContainer: StartedTestContainer;
   let rawConnection: amqplib.Connection;
   let rawChannel: amqplib.Channel;
-  let rabbitmq: RabbitmqService;
+  let connection: RabbitmqConnectionManager;
+  let publisher: RabbitmqPublisher;
+  let consumer: RabbitmqConsumer;
   let repo: InMemoryDedupRepo;
   let worker: DeduplicationWorker;
 
@@ -86,17 +93,22 @@ describe('DeduplicationWorker integration', () => {
     const rabbitUrl = `amqp://guest:guest@${rabbitMqContainer.getHost()}:${rabbitMqContainer.getMappedPort(5672)}`;
     process.env['RABBITMQ_URL'] = rabbitUrl;
 
-    rabbitmq = new RabbitmqService();
-    await rabbitmq.onModuleInit();
+    connection = new RabbitmqConnectionManager(new RabbitmqUrlResolver());
+    await connection.onModuleInit();
+    publisher = new RabbitmqPublisher(
+      connection,
+      new MessageSigner(new RabbitmqSigningKeyLoader())
+    );
+    consumer = new RabbitmqConsumer(connection);
 
     // Declare topology
-    await rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_FANOUT, 'fanout', { durable: false });
-    await rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_READY, 'topic', { durable: false });
-    await rabbitmq.assertQueue(QUEUE_NAMES.DEDUP, { durable: false });
-    await rabbitmq.bindQueue(QUEUE_NAMES.DEDUP, EXCHANGE_NAMES.ANALYSIS_FANOUT, '');
+    await publisher.assertExchange(EXCHANGE_NAMES.ANALYSIS_FANOUT, 'fanout', { durable: false });
+    await publisher.assertExchange(EXCHANGE_NAMES.ANALYSIS_READY, 'topic', { durable: false });
+    await publisher.assertQueue(QUEUE_NAMES.DEDUP, { durable: false });
+    await publisher.bindQueue(QUEUE_NAMES.DEDUP, EXCHANGE_NAMES.ANALYSIS_FANOUT, '');
 
     repo = new InMemoryDedupRepo();
-    worker = new DeduplicationWorker(repo, rabbitmq);
+    worker = new DeduplicationWorker(repo, consumer);
 
     // Capture messages published to analysis.ready via raw amqplib
     rawConnection = await amqplib.connect(rabbitUrl);
@@ -115,7 +127,7 @@ describe('DeduplicationWorker integration', () => {
   afterAll(async () => {
     await rawChannel?.close();
     await rawConnection?.close();
-    await rabbitmq?.beforeApplicationShutdown();
+    await connection?.beforeApplicationShutdown();
     await rabbitMqContainer?.stop();
   });
 

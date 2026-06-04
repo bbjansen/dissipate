@@ -6,7 +6,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { REDIS_EPHEMERAL } from '@dissipate/common/redis/redis.module';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqPublisher } from '@dissipate/common/rabbitmq/rabbitmq.publisher';
 import Redis from 'ioredis';
 import type { GraphScanner } from './graph-scanner';
 
@@ -44,7 +44,7 @@ export class ScanDispatcher {
     @Inject(REDIS_EPHEMERAL) private readonly redis: Redis,
     @Inject(forwardRef(() => GRAPH_SCANNER_TOKEN))
     private readonly graphScanner: GraphScanner,
-    private readonly rabbitmq: RabbitmqService
+    private readonly rabbitmq: RabbitmqPublisher
   ) {}
 
   /** Map tier to priority (higher number = higher priority). */
@@ -55,6 +55,7 @@ export class ScanDispatcher {
   }
 
   /** Request a network scan for a user. Enforces tier gate and rate limit. */
+  // eslint-disable-next-line max-params -- pre-existing API surface; out of D1 scope, see D follow-up.
   async requestScan(
     userId: string,
     handle: string,
@@ -140,6 +141,7 @@ export class ScanDispatcher {
   }
 
   /** Update scan state (called by GraphScanner when results arrive or on failure). */
+  // eslint-disable-next-line max-params -- pre-existing API surface; out of D1 scope, see D follow-up.
   async updateScanState(
     userId: string,
     status: ScanStatus,

@@ -9,7 +9,7 @@ import { XAuthService } from '../x-auth/x-auth.service';
 import { GraphFetcher, GraphFetchResult } from './graph-fetcher';
 import { GraphRepository } from './graph.repository';
 import { ScanDispatcher } from './scan.dispatcher';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqPublisher } from '@dissipate/common/rabbitmq/rabbitmq.publisher';
 
 const LOCK_KEY = 'graph-scanner:running';
 const LOCK_TTL_SECONDS = 25 * 60; // 25 minutes
@@ -29,7 +29,7 @@ export class GraphScanner {
     private readonly fetcher: GraphFetcher,
     private readonly graphRepo: GraphRepository,
     private readonly dispatcher: ScanDispatcher,
-    private readonly rmq: RabbitmqService,
+    private readonly rmq: RabbitmqPublisher,
     @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis
   ) {
     this.clientId = this.config.get<string>('X_CLIENT_ID')!;

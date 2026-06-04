@@ -2,7 +2,7 @@ import { Injectable, Inject } from '@nestjs/common';
 import { GraphRepository } from './graph.repository';
 import { ScanDispatcher } from './scan.dispatcher';
 import type { ScanResultPayloadDto } from './dto/scan-result.dto';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqPublisher } from '@dissipate/common/rabbitmq/rabbitmq.publisher';
 
 /**
  * Processes scan results received from external sources (legacy data-collector endpoint).
@@ -18,7 +18,7 @@ export class ScanIngestion {
   constructor(
     private readonly graphRepo: GraphRepository,
     private readonly dispatcher: ScanDispatcher,
-    @Inject(RabbitmqService) private readonly rmq: RabbitmqService
+    @Inject(RabbitmqPublisher) private readonly rmq: RabbitmqPublisher
   ) {}
 
   /**

@@ -3,7 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { Public } from '../decorators/public.decorator';
 import { CacheService } from '../cache/cache.service';
-import { RabbitmqService } from '../rabbitmq/rabbitmq.service';
+import { RabbitmqPublisher } from '../rabbitmq/rabbitmq.publisher';
 
 @Public()
 @Controller('health')
@@ -11,7 +11,7 @@ export class HealthController {
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
     private readonly cache: CacheService,
-    private readonly rabbitmq: RabbitmqService
+    private readonly rabbitmq: RabbitmqPublisher
   ) {}
 
   @Get('live')

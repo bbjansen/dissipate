@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqPublisher } from '@dissipate/common/rabbitmq/rabbitmq.publisher';
 import { EXCHANGE_NAMES } from '../topology/topology.module';
 import type { ScorePushGateway } from './alert-publisher.worker';
 import type { ScorePushbackDto } from '../common/score-pushback.dto';
@@ -8,7 +8,7 @@ import type { ScorePushbackDto } from '../common/score-pushback.dto';
 export class ScorePushGatewayAmqp implements ScorePushGateway {
   private readonly logger = new Logger(ScorePushGatewayAmqp.name);
 
-  constructor(private readonly rabbitmq: RabbitmqService) {}
+  constructor(private readonly rabbitmq: RabbitmqPublisher) {}
 
   async emitToRoom(room: string, dto: ScorePushbackDto): Promise<void> {
     const severity = dto.type === 'campaign_alert' ? 'high' : 'low';

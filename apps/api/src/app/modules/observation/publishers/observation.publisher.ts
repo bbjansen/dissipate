@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqPublisher } from '@dissipate/common/rabbitmq/rabbitmq.publisher';
 import { EXCHANGE } from '@dissipate/persistence/database/tokens';
 import { IngestRawMessage } from '../../../../../../../libs/queues/src/schemas/ingest-raw.message';
 import { IngestValidMessage } from '../../../../../../../libs/queues/src/schemas/ingest-valid.message';
 
 @Injectable()
 export class ObservationPublisher {
-  constructor(private readonly rabbitmq: RabbitmqService) {}
+  constructor(private readonly rabbitmq: RabbitmqPublisher) {}
 
   async publishToIngestRaw(message: IngestRawMessage): Promise<void> {
     const routingKey = `${message.platform}.${message.tier}`;

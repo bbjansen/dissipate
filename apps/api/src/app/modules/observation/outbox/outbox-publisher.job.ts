@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThan, Repository } from 'typeorm';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqPublisher } from '@dissipate/common/rabbitmq/rabbitmq.publisher';
 import { Outbox } from '@dissipate/persistence/database/entities/outbox.entity';
 
 const MAX_ATTEMPTS = 5;
@@ -15,7 +15,7 @@ export class OutboxPublisherJob {
 
   constructor(
     @InjectRepository(Outbox) private readonly outboxRepo: Repository<Outbox>,
-    private readonly rabbitmq: RabbitmqService
+    private readonly rabbitmq: RabbitmqPublisher
   ) {}
 
   @Cron('*/5 * * * * *')

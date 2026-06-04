@@ -1,11 +1,11 @@
 import { Module, OnModuleInit, Logger } from '@nestjs/common';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqPublisher } from '@dissipate/common/rabbitmq/rabbitmq.publisher';
 
 /**
  * RabbitMQ topology — the single source of truth.
  *
  * All exchanges, queues, and bindings are declared here at application
- * startup via the centralised :class:`RabbitmqService`.  No JSON
+ * startup via the centralised :class:`RabbitmqPublisher`.  No JSON
  * definition file is loaded by the broker; if a queue is referenced by
  * runtime code it must appear here, and Python workers idempotently
  * re-declare their consumer queue as a defence-in-depth measure.
@@ -54,7 +54,7 @@ export const QUEUE_NAMES = {
 export class TopologyModule implements OnModuleInit {
   private readonly logger = new Logger(TopologyModule.name);
 
-  constructor(private readonly rabbitmq: RabbitmqService) {}
+  constructor(private readonly rabbitmq: RabbitmqPublisher) {}
 
   async onModuleInit(): Promise<void> {
     await this.declareTopology();

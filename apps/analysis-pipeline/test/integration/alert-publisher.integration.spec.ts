@@ -1,12 +1,15 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { GenericContainer, StartedTestContainer, Wait } from 'testcontainers';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqConnectionManager } from '@dissipate/common/rabbitmq/rabbitmq-connection.manager';
+import { RabbitmqConsumer } from '@dissipate/common/rabbitmq/rabbitmq.consumer';
+import { RabbitmqUrlResolver } from '@dissipate/common/rabbitmq/rabbitmq-url.resolver';
 import { AlertPublisherWorker } from '../../src/alert-publisher/alert-publisher.worker';
 import { ScorePushbackDto } from '../../src/common/score-pushback.dto';
 
 describe('AlertPublisherWorker integration', () => {
   let rabbitMqContainer: StartedTestContainer;
-  let rabbitmq: RabbitmqService;
+  let connection: RabbitmqConnectionManager;
+  let consumer: RabbitmqConsumer;
 
   const emittedEvents: Array<{ room: string; dto: ScorePushbackDto }> = [];
 
@@ -30,17 +33,18 @@ describe('AlertPublisherWorker integration', () => {
     const rabbitUrl = `amqp://guest:guest@${rabbitMqContainer.getHost()}:${rabbitMqContainer.getMappedPort(5672)}`;
     process.env['RABBITMQ_URL'] = rabbitUrl;
 
-    rabbitmq = new RabbitmqService();
-    await rabbitmq.onModuleInit();
+    connection = new RabbitmqConnectionManager(new RabbitmqUrlResolver());
+    await connection.onModuleInit();
+    consumer = new RabbitmqConsumer(connection);
   }, 60_000);
 
   afterAll(async () => {
-    await rabbitmq?.beforeApplicationShutdown();
+    await connection?.beforeApplicationShutdown();
     await rabbitMqContainer?.stop();
   });
 
   it('emits ScorePushbackDto to the correct room', async () => {
-    const worker = new AlertPublisherWorker(mockRepo, mockGateway, rabbitmq);
+    const worker = new AlertPublisherWorker(mockRepo, mockGateway, consumer);
 
     const dto: ScorePushbackDto = {
       type: 'score_update',

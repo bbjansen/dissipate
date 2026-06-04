@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy, Inject } from '@nestjs/common';
 import { DEDUPLICATION_REPO } from './deduplication-repo.token';
 import type * as amqp from 'amqplib';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqConsumer } from '@dissipate/common/rabbitmq/rabbitmq.consumer';
 import { BaseWorker } from '../common/base.worker';
 import { ObservationPayload } from '../common/observation-payload.interface';
 import { EXCHANGE_NAMES, QUEUE_NAMES } from '../topology/topology.module';
@@ -57,7 +57,7 @@ export class DeduplicationWorker extends BaseWorker implements OnModuleInit, OnM
 
   constructor(
     @Inject(DEDUPLICATION_REPO) private readonly repo: DeduplicationRepository,
-    private readonly rabbitmq: RabbitmqService
+    private readonly rabbitmq: RabbitmqConsumer
   ) {
     super();
   }
