@@ -9,7 +9,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import Redis from 'ioredis';
 import { TokenService } from '@dissipate/common/services/token.service';
-import { JwtRefreshPayload } from '../../../../../../libs/domain/auth/jwt-payload.interface';
+import type { JwtRefreshPayload } from '@dissipate/domain/auth/jwt-payload.interface';
 import { REDIS_AUTH_CONNECTION } from '@dissipate/infrastructure/database/tokens';
 import { AuthAccountRepository } from './auth-account.repository';
 import { verifyPassword } from '../../../../../../libs/crypto/src/password';

@@ -633,6 +633,9 @@ importers:
 
   libs/common:
     dependencies:
+      '@dissipate/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@nestjs/cache-manager':
         specifier: 2.3.0
         version: 2.3.0(@nestjs/common@10.4.22(class-transformer@0.5.1)(class-validator@0.14.1)(reflect-metadata@0.2.2)(rxjs@7.8.1))(@nestjs/core@10.4.22)(cache-manager@5.7.6)(rxjs@7.8.1)
@@ -7018,6 +7021,7 @@ snapshots:
 
   '@dissipate/common@file:libs/common(b8db39b7723eaaa5dfe7a455f999fdf0)':
     dependencies:
+      '@dissipate/domain': link:libs/domain
       '@nestjs/cache-manager': 2.3.0(@nestjs/common@10.4.22(class-transformer@0.5.1)(class-validator@0.14.1)(reflect-metadata@0.2.2)(rxjs@7.8.1))(@nestjs/core@10.4.22)(cache-manager@5.7.6)(rxjs@7.8.1)
       '@nestjs/common': 10.4.22(class-transformer@0.5.1)(class-validator@0.14.1)(reflect-metadata@0.2.2)(rxjs@7.8.1)
       '@nestjs/config': 3.3.0(@nestjs/common@10.4.22(class-transformer@0.5.1)(class-validator@0.14.1)(reflect-metadata@0.2.2)(rxjs@7.8.1))(rxjs@7.8.1)
@@ -7044,6 +7048,7 @@ snapshots:
 
   '@dissipate/common@file:libs/common(dd824f7acfd4a4c012cb187b28b53643)':
     dependencies:
+      '@dissipate/domain': link:libs/domain
       '@nestjs/cache-manager': 2.3.0(@nestjs/common@10.4.22(class-transformer@0.5.1)(class-validator@0.14.1)(reflect-metadata@0.2.2)(rxjs@7.8.1))(@nestjs/core@10.4.22)(cache-manager@5.7.6)(rxjs@7.8.1)
       '@nestjs/common': 10.4.22(class-transformer@0.5.1)(class-validator@0.14.1)(reflect-metadata@0.2.2)(rxjs@7.8.1)
       '@nestjs/config': 3.3.0(@nestjs/common@10.4.22(class-transformer@0.5.1)(class-validator@0.14.1)(reflect-metadata@0.2.2)(rxjs@7.8.1))(rxjs@7.8.1)

@@ -31,6 +31,7 @@
     "typeorm": "0.3.30"
   },
   "dependencies": {
+    "@dissipate/domain": "workspace:*",
     "amqp-connection-manager": "5.0.0",
     "amqplib": "0.10.8",
     "cache-manager": "5.7.6",

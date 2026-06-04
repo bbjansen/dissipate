@@ -4,7 +4,13 @@
     "rootDir": "src",
     "outDir": "dist",
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true
+    "emitDecoratorMetadata": true,
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "baseUrl": ".",
+    "paths": {
+      "@dissipate/domain/*": ["./node_modules/@dissipate/domain/src/*"]
+    }
   },
   "include": ["src"]
 }

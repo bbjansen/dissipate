@@ -8,7 +8,7 @@ import { AuthAccountRepository } from './auth-account.repository';
 import { AuditService } from '../audit/audit.service';
 import { LoginDto } from './dto/login.dto';
 import { REFRESH_COOKIE_NAME } from './strategies/jwt-refresh.strategy';
-import type { JwtAccessPayload } from '../../../../../../libs/domain/auth/jwt-payload.interface';
+import type { JwtAccessPayload } from '@dissipate/domain/auth/jwt-payload.interface';
 
 const AUTH_THROTTLE = { auth: { limit: 5, ttl: 60_000 } };
 

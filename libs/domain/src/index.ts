@@ -5,3 +5,4 @@ export * from './campaign.js';
 export * from './observation.js';
 export * from './account.js';
 export * from './detection.js';
+export * from './auth/jwt-payload.interface.js';

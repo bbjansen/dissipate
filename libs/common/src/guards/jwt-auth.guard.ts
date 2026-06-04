@@ -4,7 +4,7 @@ import { AuthGuard } from '@nestjs/passport';
 import Redis from 'ioredis';
 import { REDIS_AUTH_CONNECTION } from '@dissipate/infrastructure/database/tokens';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
-import { JwtAccessPayload } from '../../../domain/auth/jwt-payload.interface';
+import type { JwtAccessPayload } from '@dissipate/domain/auth/jwt-payload.interface';
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {
