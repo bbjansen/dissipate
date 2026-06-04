@@ -19,9 +19,6 @@
       "@dissipate/infrastructure/*": ["../../infrastructure/src/*"]
     }
   },
-  "ts-node": {
-    "transpileOnly": true
-  },
   "include": ["src/**/*", "test/**/*", "../../infrastructure/**/*"],
   "exclude": ["node_modules", "dist"]
 }

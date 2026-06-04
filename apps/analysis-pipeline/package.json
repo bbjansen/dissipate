@@ -40,8 +40,6 @@
     "@types/node": "20.17.12",
     "@types/pg": "8.11.10",
     "testcontainers": "10.16.0",
-    "ts-node": "10.9.2",
-    "tsconfig-paths": "4.2.0",
     "typescript": "5.7.3",
     "vitest": "2.1.8"
   }
