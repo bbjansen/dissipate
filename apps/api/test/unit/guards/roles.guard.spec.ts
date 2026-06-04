@@ -28,7 +28,11 @@ describe('RolesGuard', () => {
     const { guard, ctx } = makeCtx({ user: { role: 'analyst' } }, ['guardian', 'staff']);
     expect(() => guard.canActivate(ctx)).toThrowError();
     let err: any;
-    try { guard.canActivate(ctx); } catch (e) { err = e; }
+    try {
+      guard.canActivate(ctx);
+    } catch (e) {
+      err = e;
+    }
     expect(err?.status).toBe(403);
   });
 
@@ -36,7 +40,11 @@ describe('RolesGuard', () => {
     const { guard, ctx } = makeCtx({}, ['analyst']);
     expect(() => guard.canActivate(ctx)).toThrowError();
     let err: any;
-    try { guard.canActivate(ctx); } catch (e) { err = e; }
+    try {
+      guard.canActivate(ctx);
+    } catch (e) {
+      err = e;
+    }
     expect(err?.status).toBe(401);
   });
 

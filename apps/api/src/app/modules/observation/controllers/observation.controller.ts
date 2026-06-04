@@ -24,7 +24,7 @@ export class ObservationController {
   constructor(
     private readonly ingestion: ObservationIngestion,
     private readonly tier3Ingestion: Tier3IngestionService,
-    private readonly auditService: AuditService,
+    private readonly auditService: AuditService
   ) {}
 
   @Post('batch')
@@ -33,7 +33,7 @@ export class ObservationController {
   async batch(
     @Body() dto: BatchObservationDto,
     @Req() req: any,
-    @Res({ passthrough: true }) res: FastifyReply,
+    @Res({ passthrough: true }) res: FastifyReply
   ): Promise<BatchIngestResultResponseDto> {
     const collector = req.collector;
     // Tier 1 is local-only and should never reach the server; default to 3 if invalid
@@ -45,20 +45,21 @@ export class ObservationController {
     // (429 + Retry-After) because the budget is a global daily ceiling — subsequent items in
     // the same batch cannot succeed either.
     const chunkSize = 10;
-    const settled: PromiseSettledResult<Awaited<ReturnType<typeof this.ingestion.processItem>>>[] = [];
+    const settled: PromiseSettledResult<Awaited<ReturnType<typeof this.ingestion.processItem>>>[] =
+      [];
     for (let i = 0; i < dto.observations.length; i += chunkSize) {
       const chunk = dto.observations.slice(i, i + chunkSize);
       const chunkResults = await Promise.allSettled(
         chunk.map((item, idx) =>
-          this.ingestion.processItem(item, collector, dto.extension_version, i + idx, tier),
-        ),
+          this.ingestion.processItem(item, collector, dto.extension_version, i + idx, tier)
+        )
       );
       settled.push(...chunkResults);
     }
 
     const budgetExhausted = settled.find(
       (s): s is PromiseRejectedResult =>
-        s.status === 'rejected' && s.reason instanceof EpsilonBudgetExhaustedException,
+        s.status === 'rejected' && s.reason instanceof EpsilonBudgetExhaustedException
     );
     if (budgetExhausted) {
       // Re-throw the original exception so the GlobalExceptionFilter renders the problem+json
@@ -70,25 +71,25 @@ export class ObservationController {
 
     // Surface any non-budget rejection (programmer error, DB down, ...) so the
     // global exception filter can map it to a 5xx with a trace code.
-    const fatal = settled.find(
-      (s): s is PromiseRejectedResult => s.status === 'rejected',
-    );
+    const fatal = settled.find((s): s is PromiseRejectedResult => s.status === 'rejected');
     if (fatal) throw fatal.reason;
 
     const results = settled.map((s) => (s as PromiseFulfilledResult<any>).value);
 
-    const accepted = results.filter(r => r.status === 'accepted').length;
-    const rejected = results.filter(r => r.status === 'rejected').length;
-    const duplicates = results.filter(r => r.status === 'duplicate').length;
+    const accepted = results.filter((r) => r.status === 'accepted').length;
+    const rejected = results.filter((r) => r.status === 'rejected').length;
+    const duplicates = results.filter((r) => r.status === 'duplicate').length;
 
-    this.auditService.log({
-      actor_id: collector.collector_id,
-      actor_role: 'collector',
-      action: 'observation.batch_ingested',
-      resource_type: 'observation',
-      details: { count: results.length, accepted, rejected, duplicates, tier },
-      ip_address: req.ip ?? null,
-    }).catch((err: unknown) => this.logger.warn(`Audit log failed for batch ingest: ${err}`));
+    this.auditService
+      .log({
+        actor_id: collector.collector_id,
+        actor_role: 'collector',
+        action: 'observation.batch_ingested',
+        resource_type: 'observation',
+        details: { count: results.length, accepted, rejected, duplicates, tier },
+        ip_address: req.ip ?? null,
+      })
+      .catch((err: unknown) => this.logger.warn(`Audit log failed for batch ingest: ${err}`));
 
     return {
       results,
@@ -106,7 +107,7 @@ export class ObservationController {
   async tier3Signal(
     @Body() dto: Tier3SignalDto,
     @Req() req: any,
-    @Res({ passthrough: true }) res: FastifyReply,
+    @Res({ passthrough: true }) res: FastifyReply
   ): Promise<Tier3IngestResultResponseDto> {
     // Delegates to Tier3IngestionService which runs semantic validation (Stage 4),
     // writes event + outbox atomically (spec §9.1), then publishes to broker.

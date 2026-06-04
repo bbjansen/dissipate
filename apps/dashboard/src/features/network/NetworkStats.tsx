@@ -1,24 +1,24 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
+import { useState } from 'react';
 
 export interface ClusterInfo {
-  id: string
-  nodeIds: Set<string>
-  nodeCount: number
-  edgeCount: number
-  avgCoordinationScore: number
-  density: number
+  id: string;
+  nodeIds: Set<string>;
+  nodeCount: number;
+  edgeCount: number;
+  avgCoordinationScore: number;
+  density: number;
 }
 
 interface Props {
-  nodeCount: number
-  edgeCount: number
-  avgWeight?: number
-  clusterCount?: number
-  clusters?: ClusterInfo[]
-  onClusterSelect?: (nodeIds: Set<string> | null) => void
-  selectedCluster?: Set<string> | null
+  nodeCount: number;
+  edgeCount: number;
+  avgWeight?: number;
+  clusterCount?: number;
+  clusters?: ClusterInfo[];
+  onClusterSelect?: (nodeIds: Set<string> | null) => void;
+  selectedCluster?: Set<string> | null;
 }
 
 function StatCell({
@@ -26,32 +26,28 @@ function StatCell({
   value,
   color = 'text-content',
 }: {
-  label: string
-  value: string
-  color?: string
+  label: string;
+  value: string;
+  color?: string;
 }) {
   return (
     <div className="flex flex-col items-center gap-0.5 px-3 first:pl-0 last:pr-0">
-      <span className={`text-xs font-semibold font-mono tabular-nums ${color}`}>
-        {value}
-      </span>
-      <span className="text-[10px] uppercase tracking-wider text-content-muted">
-        {label}
-      </span>
+      <span className={`text-xs font-semibold font-mono tabular-nums ${color}`}>{value}</span>
+      <span className="text-[10px] uppercase tracking-wider text-content-muted">{label}</span>
     </div>
-  )
+  );
 }
 
 function densityColor(density: number): string {
-  if (density >= 0.7) return 'text-red-400'
-  if (density >= 0.4) return 'text-amber-400'
-  return 'text-emerald-400'
+  if (density >= 0.7) return 'text-red-400';
+  if (density >= 0.4) return 'text-amber-400';
+  return 'text-emerald-400';
 }
 
 function coordColor(score: number): string {
-  if (score >= 0.6) return 'text-red-400'
-  if (score >= 0.3) return 'text-amber-400'
-  return 'text-emerald-400'
+  if (score >= 0.6) return 'text-red-400';
+  if (score >= 0.3) return 'text-amber-400';
+  return 'text-emerald-400';
 }
 
 export function NetworkStats({
@@ -63,10 +59,10 @@ export function NetworkStats({
   onClusterSelect,
   selectedCluster,
 }: Props) {
-  const [expanded, setExpanded] = useState(false)
-  const [minimized, setMinimized] = useState(false)
+  const [expanded, setExpanded] = useState(false);
+  const [minimized, setMinimized] = useState(false);
 
-  const hasClusterDetails = clusters && clusters.length > 0 && onClusterSelect
+  const hasClusterDetails = clusters && clusters.length > 0 && onClusterSelect;
 
   if (minimized) {
     return (
@@ -92,29 +88,17 @@ export function NetworkStats({
           <path d="M3 7.5l3-3 3 3" />
         </svg>
       </button>
-    )
+    );
   }
 
   return (
     <div className="px-4 py-2.5">
       {/* Summary row */}
       <div className="flex items-center divide-x divide-gray-700/40">
-        <StatCell
-          label="Nodes"
-          value={nodeCount.toLocaleString()}
-          color="text-accent"
-        />
-        <StatCell
-          label="Edges"
-          value={edgeCount.toLocaleString()}
-          color="text-accent"
-        />
+        <StatCell label="Nodes" value={nodeCount.toLocaleString()} color="text-accent" />
+        <StatCell label="Edges" value={edgeCount.toLocaleString()} color="text-accent" />
         {avgWeight !== undefined && (
-          <StatCell
-            label="Avg Weight"
-            value={avgWeight!.toFixed(2)}
-            color="text-amber-400"
-          />
+          <StatCell label="Avg Weight" value={avgWeight!.toFixed(2)} color="text-amber-400" />
         )}
         {clusterCount !== undefined && (
           <div className="flex items-center gap-1.5 px-3">
@@ -205,10 +189,11 @@ export function NetworkStats({
 
           <div className="max-h-48 space-y-1 overflow-y-auto pr-1">
             {clusters.map((cluster, idx) => {
-              const isSelected = selectedCluster !== null &&
+              const isSelected =
+                selectedCluster !== null &&
                 selectedCluster !== undefined &&
                 cluster.nodeIds.size === selectedCluster.size &&
-                [...cluster.nodeIds].every((n) => selectedCluster.has(n))
+                [...cluster.nodeIds].every((n) => selectedCluster.has(n));
 
               return (
                 <button
@@ -236,23 +221,27 @@ export function NetworkStats({
                     </div>
                     <div className="flex flex-col">
                       <span className="text-[10px] text-content-muted">Coord</span>
-                      <span className={`text-xs font-semibold tabular-nums ${coordColor(cluster.avgCoordinationScore)}`}>
+                      <span
+                        className={`text-xs font-semibold tabular-nums ${coordColor(cluster.avgCoordinationScore)}`}
+                      >
                         {cluster.avgCoordinationScore.toFixed(2)}
                       </span>
                     </div>
                     <div className="flex flex-col">
                       <span className="text-[10px] text-content-muted">Density</span>
-                      <span className={`text-xs font-semibold tabular-nums ${densityColor(cluster.density)}`}>
+                      <span
+                        className={`text-xs font-semibold tabular-nums ${densityColor(cluster.density)}`}
+                      >
                         {cluster.density.toFixed(2)}
                       </span>
                     </div>
                   </div>
                 </button>
-              )
+              );
             })}
           </div>
         </div>
       )}
     </div>
-  )
+  );
 }

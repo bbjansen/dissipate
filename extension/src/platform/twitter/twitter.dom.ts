@@ -22,9 +22,7 @@ export function findTweetArticle(postId: string): HTMLElement | null {
   if (!safeId || safeId !== postId) return null;
 
   // Try anchor-based lookup first (most reliable)
-  const link = document.querySelector<HTMLAnchorElement>(
-    `a[href*="/status/${safeId}"]`,
-  );
+  const link = document.querySelector<HTMLAnchorElement>(`a[href*="/status/${safeId}"]`);
   if (link) {
     const article = link.closest<HTMLElement>('article[data-testid="tweet"]');
     if (article) return article;

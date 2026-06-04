@@ -1,21 +1,24 @@
-'use client'
+'use client';
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback } from 'react';
 
 interface PanelIdPromptProps {
-  label: string
-  placeholder?: string
-  onSubmit: (id: string) => void
+  label: string;
+  placeholder?: string;
+  onSubmit: (id: string) => void;
 }
 
 export function PanelIdPrompt({ label, placeholder, onSubmit }: PanelIdPromptProps) {
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState('');
 
-  const handleSubmit = useCallback((e: React.FormEvent) => {
-    e.preventDefault()
-    const trimmed = value.trim()
-    if (trimmed) onSubmit(trimmed)
-  }, [value, onSubmit])
+  const handleSubmit = useCallback(
+    (e: React.FormEvent) => {
+      e.preventDefault();
+      const trimmed = value.trim();
+      if (trimmed) onSubmit(trimmed);
+    },
+    [value, onSubmit]
+  );
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-6">
@@ -40,5 +43,5 @@ export function PanelIdPrompt({ label, placeholder, onSubmit }: PanelIdPromptPro
         </button>
       </form>
     </div>
-  )
+  );
 }

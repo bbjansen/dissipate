@@ -51,7 +51,8 @@ function deserialise(inner: Record<string, unknown>[]): UploadJob {
     const meta = inner[0];
     return {
       batch: inner.slice(1),
-      enqueuedAt: typeof meta['enqueuedAt'] === 'string' ? meta['enqueuedAt'] : new Date().toISOString(),
+      enqueuedAt:
+        typeof meta['enqueuedAt'] === 'string' ? meta['enqueuedAt'] : new Date().toISOString(),
       attempts: typeof meta['attempts'] === 'number' ? meta['attempts'] : 0,
     };
   }

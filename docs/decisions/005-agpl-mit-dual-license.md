@@ -27,13 +27,13 @@ Beyond the two deployable components, the system also encompasses detection algo
 
 Apply the following licenses by component:
 
-| Component | License |
-|---|---|
-| Browser extension | MIT (or Apache 2.0) |
-| Server and data pipeline | AGPL-3.0 |
-| Detection algorithm code | AGPL-3.0 (same as server) |
-| Trained model weights and detection rules | Proprietary, continuously updated |
-| Curated ground truth dataset | Restricted access via research data use agreements |
+| Component                                 | License                                            |
+| ----------------------------------------- | -------------------------------------------------- |
+| Browser extension                         | MIT (or Apache 2.0)                                |
+| Server and data pipeline                  | AGPL-3.0                                           |
+| Detection algorithm code                  | AGPL-3.0 (same as server)                          |
+| Trained model weights and detection rules | Proprietary, continuously updated                  |
+| Curated ground truth dataset              | Restricted access via research data use agreements |
 
 Enterprise customers who cannot accept AGPL-3.0 copyleft terms for on-premise deployment may be offered a separate commercial license under a dual-licensing arrangement. The dual-licensing option does not affect the open-source publication; AGPL-3.0 remains the default.
 

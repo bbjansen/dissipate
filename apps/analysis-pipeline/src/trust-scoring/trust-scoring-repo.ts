@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import type { TrustScoringRepository, CollectorState, CrossValidationData } from './trust-scoring.worker';
+import type {
+  TrustScoringRepository,
+  CollectorState,
+  CrossValidationData,
+} from './trust-scoring.worker';
 import type { FeatureVector } from './fltrust.service';
 
 @Injectable()
@@ -26,7 +30,7 @@ export class TrustScoringRepo implements TrustScoringRepository {
        FROM collectors
        WHERE collector_id = $1
        LIMIT 1`,
-      [collectorId],
+      [collectorId]
     );
 
     if (rows.length === 0) {
@@ -46,9 +50,8 @@ export class TrustScoringRepo implements TrustScoringRepository {
     const row = rows[0]!;
     const totalSubmissions = row.total_submissions ?? 0;
     const uniqueObservations = row.unique_observations ?? 0;
-    const uniqueObservationRatio = totalSubmissions > 0
-      ? uniqueObservations / totalSubmissions
-      : 0.5;
+    const uniqueObservationRatio =
+      totalSubmissions > 0 ? uniqueObservations / totalSubmissions : 0.5;
 
     const lastActiveAt = row.last_active_at ? new Date(row.last_active_at) : null;
     const daysSinceLastContribution = lastActiveAt
@@ -56,31 +59,32 @@ export class TrustScoringRepo implements TrustScoringRepository {
       : 0;
 
     return {
-      acceptance_rate:           row.acceptance_rate ?? 0.5,
-      consistency_score:         row.consistency_score ?? 0.5,
-      freshness_score:           row.freshness_score ?? 0.5,
-      unique_observation_ratio:  uniqueObservationRatio,
-      cross_validation_bonus:    row.overlap_score ?? 0.5,
+      acceptance_rate: row.acceptance_rate ?? 0.5,
+      consistency_score: row.consistency_score ?? 0.5,
+      freshness_score: row.freshness_score ?? 0.5,
+      unique_observation_ratio: uniqueObservationRatio,
+      cross_validation_bonus: row.overlap_score ?? 0.5,
       days_since_last_contribution: daysSinceLastContribution,
-      consecutive_anomalies:     row.consecutive_anomalies ?? 0,
-      days_below_threshold:      row.days_below_threshold ?? 0,
-      last_active_at:            lastActiveAt,
+      consecutive_anomalies: row.consecutive_anomalies ?? 0,
+      days_below_threshold: row.days_below_threshold ?? 0,
+      last_active_at: lastActiveAt,
     };
   }
 
   async getCentroid(narrativeCluster: string | null): Promise<FeatureVector> {
-    const rows: Array<{ feature_vector: number[] }> = narrativeCluster === null
-      ? await this.ds.query(
-          `SELECT feature_vector FROM feature_centroids
+    const rows: Array<{ feature_vector: number[] }> =
+      narrativeCluster === null
+        ? await this.ds.query(
+            `SELECT feature_vector FROM feature_centroids
            WHERE narrative_cluster IS NULL
-           LIMIT 1`,
-        )
-      : await this.ds.query(
-          `SELECT feature_vector FROM feature_centroids
+           LIMIT 1`
+          )
+        : await this.ds.query(
+            `SELECT feature_vector FROM feature_centroids
            WHERE narrative_cluster = $1
            LIMIT 1`,
-          [narrativeCluster],
-        );
+            [narrativeCluster]
+          );
 
     if (rows.length === 0) {
       return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -95,7 +99,7 @@ export class TrustScoringRepo implements TrustScoringRepository {
        WHERE collector_id = $1
        ORDER BY computed_at DESC
        LIMIT 30`,
-      [collectorId],
+      [collectorId]
     );
 
     return rows.map((r) => r.trust_signal);
@@ -125,7 +129,7 @@ export class TrustScoringRepo implements TrustScoringRepository {
          ON events_log.collector_id = trust_score_history.collector_id
        WHERE events_log.collector_id <> $1
        LIMIT 1`,
-      [collectorId],
+      [collectorId]
     );
 
     const collectorAvgRows: Array<{ collector_avg: number }> = await this.ds.query(
@@ -133,7 +137,7 @@ export class TrustScoringRepo implements TrustScoringRepository {
        FROM trust_score_history
        WHERE collector_id = $1
        LIMIT 1`,
-      [collectorId],
+      [collectorId]
     );
 
     const overlapCount = overlapping[0]?.overlap_count ?? 0;
@@ -173,13 +177,13 @@ export class TrustScoringRepo implements TrustScoringRepository {
         update.freshness_score,
         update.cross_validation_bonus,
         update.consecutive_anomalies,
-      ],
+      ]
     );
 
     await this.ds.query(
       `INSERT INTO trust_score_history (collector_id, trust_signal)
        VALUES ($1, $2)`,
-      [update.collector_id, update.trust_signal],
+      [update.collector_id, update.trust_signal]
     );
   }
 
@@ -191,7 +195,7 @@ export class TrustScoringRepo implements TrustScoringRepository {
            deletion_reason = $2,
            updated_at = now()
        WHERE collector_id = $1`,
-      [collectorId, reason],
+      [collectorId, reason]
     );
   }
 }

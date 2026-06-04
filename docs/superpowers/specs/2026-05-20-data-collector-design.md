@@ -80,14 +80,14 @@ Each task has a cooldown to avoid hitting the same endpoint repeatedly.
 
 ### Endpoint Patterns
 
-| Pattern | Strategy | Response Key |
-|---------|----------|-------------|
-| `/i/api/graphql/*/SearchTimeline` | Search | `search_by_raw_query.search_timeline` |
-| `/i/api/graphql/*/UserTweets` | User Timeline | `user.result.timeline_v2.timeline` |
-| `/i/api/graphql/*/UserTweetsAndReplies` | User Timeline | `user.result.timeline_v2.timeline` |
-| `/i/api/graphql/*/HomeTimeline` | Home Feed | `home.home_timeline_urt` |
-| `/i/api/graphql/*/HomeLatestTimeline` | Home Feed | `home.home_timeline_urt` |
-| `/i/api/graphql/*/TweetDetail` | Thread | `threaded_conversation_with_injections_v2` |
+| Pattern                                 | Strategy      | Response Key                               |
+| --------------------------------------- | ------------- | ------------------------------------------ |
+| `/i/api/graphql/*/SearchTimeline`       | Search        | `search_by_raw_query.search_timeline`      |
+| `/i/api/graphql/*/UserTweets`           | User Timeline | `user.result.timeline_v2.timeline`         |
+| `/i/api/graphql/*/UserTweetsAndReplies` | User Timeline | `user.result.timeline_v2.timeline`         |
+| `/i/api/graphql/*/HomeTimeline`         | Home Feed     | `home.home_timeline_urt`                   |
+| `/i/api/graphql/*/HomeLatestTimeline`   | Home Feed     | `home.home_timeline_urt`                   |
+| `/i/api/graphql/*/TweetDetail`          | Thread        | `threaded_conversation_with_injections_v2` |
 
 ### Tweet Object Extraction
 
@@ -101,35 +101,35 @@ All endpoints return data wrapped in timeline "instructions" → "entries" → "
 
 ### Field Mapping to ObservationItemDto
 
-| X GraphQL Field | ObservationItemDto Field | Transform |
-|----------------|------------------------|-----------|
-| `rest_id` | `platform_post_id` | HMAC-SHA256 (lowercase) |
-| `core.user_results.result.rest_id` | `platform_author_id` | HMAC-SHA256 (lowercase) |
-| `legacy.full_text` / `note_tweet.text` | `text_hash` | SHA-256 (keyless) |
-| `legacy.full_text` | `text_excerpt` | First 280 chars (tier 3 only) |
-| `legacy.full_text` | `text_length` | Character count |
-| `legacy.created_at` | `observed_at` | Parse to ISO 8601 |
-| `legacy.lang` | `language` | Direct |
-| `legacy.favorite_count` | `likes` | Direct |
-| `legacy.retweet_count` | `reposts` | Direct |
-| `legacy.reply_count` | `replies` | Direct |
-| `legacy.quote_count` | `quotes` | Direct |
-| `views.count` | `views` | Parse to int |
-| `legacy.bookmark_count` | `bookmarks` | Direct |
-| `legacy.entities.hashtags[].text` | `hashtags` | Array of strings |
-| `legacy.entities.urls[].expanded_url` | `urls` | HMAC-SHA256 each |
-| `legacy.entities.media` | `media_count`, `has_media` | Count + boolean |
-| `legacy.entities.media[].media_key` | `media_keys` | Array |
-| `legacy.in_reply_to_status_id_str` | `reply_to_id` | HMAC-SHA256 if present |
-| `legacy.conversation_id_str` | `conversation_id` | Direct |
-| `legacy.possibly_sensitive` | `possibly_sensitive` | Direct |
-| `core.user_results.result.legacy.created_at` | `account_creation_date` | Parse to ISO 8601 |
-| `core.user_results.result.legacy.followers_count` | `followers` | Direct |
-| `core.user_results.result.legacy.friends_count` | `following` | Direct |
-| Derived from reply/repost/quote | `obs_type` | post/reply/repost/quote |
-| Reply chain depth | `cascade_depth` | Computed from thread |
-| `legacy.retweeted_status_result.rest_id` | `repost_of_id` | HMAC-SHA256 |
-| `legacy.source` | `source_app` | Strip HTML tags |
+| X GraphQL Field                                   | ObservationItemDto Field   | Transform                     |
+| ------------------------------------------------- | -------------------------- | ----------------------------- |
+| `rest_id`                                         | `platform_post_id`         | HMAC-SHA256 (lowercase)       |
+| `core.user_results.result.rest_id`                | `platform_author_id`       | HMAC-SHA256 (lowercase)       |
+| `legacy.full_text` / `note_tweet.text`            | `text_hash`                | SHA-256 (keyless)             |
+| `legacy.full_text`                                | `text_excerpt`             | First 280 chars (tier 3 only) |
+| `legacy.full_text`                                | `text_length`              | Character count               |
+| `legacy.created_at`                               | `observed_at`              | Parse to ISO 8601             |
+| `legacy.lang`                                     | `language`                 | Direct                        |
+| `legacy.favorite_count`                           | `likes`                    | Direct                        |
+| `legacy.retweet_count`                            | `reposts`                  | Direct                        |
+| `legacy.reply_count`                              | `replies`                  | Direct                        |
+| `legacy.quote_count`                              | `quotes`                   | Direct                        |
+| `views.count`                                     | `views`                    | Parse to int                  |
+| `legacy.bookmark_count`                           | `bookmarks`                | Direct                        |
+| `legacy.entities.hashtags[].text`                 | `hashtags`                 | Array of strings              |
+| `legacy.entities.urls[].expanded_url`             | `urls`                     | HMAC-SHA256 each              |
+| `legacy.entities.media`                           | `media_count`, `has_media` | Count + boolean               |
+| `legacy.entities.media[].media_key`               | `media_keys`               | Array                         |
+| `legacy.in_reply_to_status_id_str`                | `reply_to_id`              | HMAC-SHA256 if present        |
+| `legacy.conversation_id_str`                      | `conversation_id`          | Direct                        |
+| `legacy.possibly_sensitive`                       | `possibly_sensitive`       | Direct                        |
+| `core.user_results.result.legacy.created_at`      | `account_creation_date`    | Parse to ISO 8601             |
+| `core.user_results.result.legacy.followers_count` | `followers`                | Direct                        |
+| `core.user_results.result.legacy.friends_count`   | `following`                | Direct                        |
+| Derived from reply/repost/quote                   | `obs_type`                 | post/reply/repost/quote       |
+| Reply chain depth                                 | `cascade_depth`            | Computed from thread          |
+| `legacy.retweeted_status_result.rest_id`          | `repost_of_id`             | HMAC-SHA256                   |
+| `legacy.source`                                   | `source_app`               | Strip HTML tags               |
 
 **Constants:**
 
@@ -204,15 +204,15 @@ X-API-Key: {collectorHash}
 
 ### Self-Imposed Rate Limiting
 
-| Control | Default | Purpose |
-|---------|---------|---------|
-| Scroll delay | 2–5s random | Mimics human scroll speed |
-| Page navigation delay | 5–15s random | Gap between strategy tasks |
-| Profile rotation | 30 min | Spreads load across accounts |
-| Max scrolls per page | 50 | Avoids infinite scroll sessions |
-| Idle timeout | 10s no new responses | Detects end of available content |
-| Session duration | 2 hours max | Periodic browser restart to clear state |
-| Cooldown between same-strategy runs | 10 min | Avoids hammering the same endpoint |
+| Control                             | Default              | Purpose                                 |
+| ----------------------------------- | -------------------- | --------------------------------------- |
+| Scroll delay                        | 2–5s random          | Mimics human scroll speed               |
+| Page navigation delay               | 5–15s random         | Gap between strategy tasks              |
+| Profile rotation                    | 30 min               | Spreads load across accounts            |
+| Max scrolls per page                | 50                   | Avoids infinite scroll sessions         |
+| Idle timeout                        | 10s no new responses | Detects end of available content        |
+| Session duration                    | 2 hours max          | Periodic browser restart to clear state |
+| Cooldown between same-strategy runs | 10 min               | Avoids hammering the same endpoint      |
 
 ### Health Monitoring
 
@@ -227,38 +227,38 @@ X-API-Key: {collectorHash}
 
 ```yaml
 api:
-  baseUrl: "http://localhost:3000"
-  collectorHash: "test-collector-dev-key-hash-64chars-xxxxxxxxxxxxxxxxxxxxxxxxxx"
+  baseUrl: 'http://localhost:3000'
+  collectorHash: 'test-collector-dev-key-hash-64chars-xxxxxxxxxxxxxxxxxxxxxxxxxx'
   tier: 3
 
 profiles:
-  - name: "account-1"
-    cookies: "data/cookies/account-1.json"
-  - name: "account-2"
-    cookies: "data/cookies/account-2.json"
+  - name: 'account-1'
+    cookies: 'data/cookies/account-1.json'
+  - name: 'account-2'
+    cookies: 'data/cookies/account-2.json'
 
 strategies:
   search:
     enabled: true
     queries:
-      - "#disinformation"
-      - "#propaganda"
-      - "coordinated inauthentic behavior"
-      - "bot network"
-    mode: "live"
+      - '#disinformation'
+      - '#propaganda'
+      - 'coordinated inauthentic behavior'
+      - 'bot network'
+    mode: 'live'
     maxScrolls: 50
 
   userTimeline:
     enabled: true
     handles:
-      - "elonmusk"
-      - "BBCBreaking"
+      - 'elonmusk'
+      - 'BBCBreaking'
     includeReplies: true
     maxScrolls: 30
 
   homeFeed:
     enabled: true
-    feed: "latest"
+    feed: 'latest'
     maxScrolls: 40
 
   threadExpansion:
@@ -274,7 +274,7 @@ timing:
   idleTimeoutMs: 10000
 
 daemon:
-  healthFile: "data/health.json"
+  healthFile: 'data/health.json'
   backoffMin: 15
   maxConsecutive429: 3
 ```

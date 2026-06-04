@@ -28,7 +28,7 @@ export class ObservationIngestion {
     @InjectDataSource() private readonly ds: DataSource,
     private readonly publisher: ObservationPublisher,
     private readonly epsilonBudget: EpsilonBudgetService,
-    private readonly metrics: IngestionMetrics,
+    private readonly metrics: IngestionMetrics
   ) {}
 
   async processItem(
@@ -36,11 +36,16 @@ export class ObservationIngestion {
     collector: CollectorMeta,
     extensionVersion: string,
     index: number,
-    tier: 2 | 3 = 3,
+    tier: 2 | 3 = 3
   ): Promise<ObservationResultDto> {
     const validationResult = this.validator.validate(item);
     if (!validationResult.valid) {
-      return { index, status: 'rejected', observation_id: null, rejection_code: validationResult.rejection_code ?? null };
+      return {
+        index,
+        status: 'rejected',
+        observation_id: null,
+        rejection_code: validationResult.rejection_code ?? null,
+      };
     }
 
     // Finding #7: DP epsilon budget enforcement. Atomically spend `dp_epsilon`
@@ -58,12 +63,17 @@ export class ObservationIngestion {
       });
     }
 
-    const { isDuplicate, contentHash } = await this.dedupChecker.check(item.platform, item.platform_author_id, item.platform_post_id);
+    const { isDuplicate, contentHash } = await this.dedupChecker.check(
+      item.platform,
+      item.platform_author_id,
+      item.platform_post_id
+    );
     const receivedAt = new Date().toISOString();
 
     // Strip plaintext fields before storing in raw_payload (privacy invariant)
     const { text_excerpt, cc_citing, ...safePayload } = item;
-    void text_excerpt; void cc_citing;
+    void text_excerpt;
+    void cc_citing;
 
     // spec §9.1: event insert + observation insert + outbox insert MUST be atomic
     const { eventId, observationId } = await this.ds.transaction(async (tx: EntityManager) => {
@@ -82,7 +92,7 @@ export class ObservationIngestion {
           JSON.stringify(item).length,
           isDuplicate,
           JSON.stringify(safePayload),
-        ],
+        ]
       );
       const eventRowId = eventRows[0]?.event_id;
       if (!eventRowId) {
@@ -97,7 +107,7 @@ export class ObservationIngestion {
            last_seen_at = now(),
            observation_count = accounts.observation_count + 1,
            updated_at = now()`,
-        [item.platform_author_id, item.platform],
+        [item.platform_author_id, item.platform]
       );
 
       let obsId: string | null = null;
@@ -168,7 +178,7 @@ export class ObservationIngestion {
             item.possibly_sensitive ?? null,
             item.media_keys ?? null,
             item.platform_data != null ? JSON.stringify(item.platform_data) : null,
-          ],
+          ]
         );
         obsId = obsRows[0]?.observation_id ?? null;
       } else {
@@ -178,7 +188,7 @@ export class ObservationIngestion {
                last_seen_at = now(),
                updated_at = now()
            WHERE platform = $1 AND platform_post_id = $2`,
-          [item.platform, item.platform_post_id],
+          [item.platform, item.platform_post_id]
         );
       }
 
@@ -191,7 +201,7 @@ export class ObservationIngestion {
              last_active_at = now(),
              updated_at = now()
          WHERE collector_id = $2`,
-        [isDuplicate, collector.collector_id],
+        [isDuplicate, collector.collector_id]
       );
 
       // 4. Insert outbox row (ensures at-least-once delivery even if broker is down at publish time)
@@ -218,11 +228,7 @@ export class ObservationIngestion {
       await tx.query(
         `INSERT INTO outbox (exchange, routing_key, payload)
          VALUES ($1, $2, $3::jsonb)`,
-        [
-          EXCHANGE.INGEST_RAW,
-          `${item.platform}.tier${tier}`,
-          JSON.stringify(outboxPayload),
-        ],
+        [EXCHANGE.INGEST_RAW, `${item.platform}.tier${tier}`, JSON.stringify(outboxPayload)]
       );
 
       return { eventId: eventRowId, observationId: obsId };
@@ -263,48 +269,52 @@ export class ObservationIngestion {
           received_at: receivedAt,
           is_first_seen: true,
           dp_epsilon: item.dp_epsilon,
-          analysis_stages: tier >= 3
-            ? ['graph_edges', 'url_resolution', 'temporal', 'cognitive', 'ml_score']
-            : ['graph_edges', 'url_resolution', 'temporal', 'ml_score'],
+          analysis_stages:
+            tier >= 3
+              ? ['graph_edges', 'url_resolution', 'temporal', 'cognitive', 'ml_score']
+              : ['graph_edges', 'url_resolution', 'temporal', 'ml_score'],
 
-          platform_post_id:    item.platform_post_id,
-          platform_author_id:  item.platform_author_id,
-          observed_at:         item.observed_at,
-          obs_type:            item.obs_type,
+          platform_post_id: item.platform_post_id,
+          platform_author_id: item.platform_author_id,
+          observed_at: item.observed_at,
+          obs_type: item.obs_type,
 
-          text_hash:           item.text_hash ?? null,
-          text_length:         item.text_length ?? null,
-          text_excerpt:        item.text_excerpt ?? null,
-          language:            item.language ?? null,
+          text_hash: item.text_hash ?? null,
+          text_length: item.text_length ?? null,
+          text_excerpt: item.text_excerpt ?? null,
+          language: item.language ?? null,
 
-          likes:               item.likes ?? 0,
-          reposts:             item.reposts ?? 0,
-          replies:             item.replies ?? 0,
-          quotes:              item.quotes ?? 0,
-          views:               item.views ?? 0,
+          likes: item.likes ?? 0,
+          reposts: item.reposts ?? 0,
+          replies: item.replies ?? 0,
+          quotes: item.quotes ?? 0,
+          views: item.views ?? 0,
 
-          hashtags:            item.hashtags ?? [],
-          urls:                item.urls ?? [],
-          cascade_depth:       item.cascade_depth ?? 0,
-          cascade_root_id:     item.cascade_root_id ?? null,
-          reply_to_id:         item.reply_to_id ?? null,
-          media_count:         item.media_count ?? 0,
-          has_url:             item.has_url ?? false,
-          has_media:           item.has_media ?? false,
+          hashtags: item.hashtags ?? [],
+          urls: item.urls ?? [],
+          cascade_depth: item.cascade_depth ?? 0,
+          cascade_root_id: item.cascade_root_id ?? null,
+          reply_to_id: item.reply_to_id ?? null,
+          media_count: item.media_count ?? 0,
+          has_url: item.has_url ?? false,
+          has_media: item.has_media ?? false,
 
-          stego_flag:          item.stego_flag === StegoTriage.SUSPICIOUS || item.stego_flag === StegoTriage.CONFIRMED,
-          stego_score:         item.stego_score ?? null,
+          stego_flag:
+            item.stego_flag === StegoTriage.SUSPICIOUS || item.stego_flag === StegoTriage.CONFIRMED,
+          stego_score: item.stego_score ?? null,
 
           account_creation_date: item.account_creation_date ?? null,
-          followers:           item.followers ?? 0,
-          following:           item.following ?? 0,
-          posting_regularity:  item.posting_regularity ?? null,
+          followers: item.followers ?? 0,
+          following: item.following ?? 0,
+          posting_regularity: item.posting_regularity ?? null,
         });
       }
     } catch (err) {
       // Outbox row was already written inside the transaction above — the OutboxPublisherJob
       // will retry delivery. Log and continue so the HTTP response is not affected.
-      this.logger.warn(`Broker unavailable after transaction commit for event ${eventId} — outbox will relay`);
+      this.logger.warn(
+        `Broker unavailable after transaction commit for event ${eventId} — outbox will relay`
+      );
       void err;
     }
 

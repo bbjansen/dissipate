@@ -14,7 +14,9 @@ const mockTx = {
   execute: vi.fn().mockResolvedValue(undefined),
 };
 const mockDb = {
-  transaction: vi.fn().mockImplementation(async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx)),
+  transaction: vi
+    .fn()
+    .mockImplementation(async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx)),
 };
 
 const VALID_ITEM = {
@@ -44,16 +46,24 @@ describe('ObservationIngestion', () => {
     });
 
     // Reset transaction mock
-    mockDb.transaction.mockImplementation(async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx));
+    mockDb.transaction.mockImplementation(async (cb: (tx: typeof mockTx) => Promise<unknown>) =>
+      cb(mockTx)
+    );
 
     // Setup insert chain for: events insert, observations insert, outbox insert
     mockTx.insert
       .mockReturnValueOnce({
-        values: vi.fn().mockReturnValue({ returning: vi.fn().mockResolvedValue([{ event_id: 'evt-uuid' }]) }),
+        values: vi
+          .fn()
+          .mockReturnValue({ returning: vi.fn().mockResolvedValue([{ event_id: 'evt-uuid' }]) }),
       })
       .mockReturnValueOnce({
         values: vi.fn().mockReturnValue({
-          onConflictDoNothing: vi.fn().mockReturnValue({ returning: vi.fn().mockResolvedValue([{ observation_id: 'obs-uuid' }]) }),
+          onConflictDoNothing: vi
+            .fn()
+            .mockReturnValue({
+              returning: vi.fn().mockResolvedValue([{ observation_id: 'obs-uuid' }]),
+            }),
         }),
       })
       .mockReturnValueOnce({
@@ -70,7 +80,7 @@ describe('ObservationIngestion', () => {
       mockDb as any,
       mockPublisher as any,
       mockEpsilonBudget as any,
-      mockMetrics as any,
+      mockMetrics as any
     );
   });
 
@@ -99,7 +109,9 @@ describe('ObservationIngestion', () => {
     mockTx.insert.mockReset();
     mockTx.insert
       .mockReturnValueOnce({
-        values: vi.fn().mockReturnValue({ returning: vi.fn().mockResolvedValue([{ event_id: 'evt-uuid' }]) }),
+        values: vi
+          .fn()
+          .mockReturnValue({ returning: vi.fn().mockResolvedValue([{ event_id: 'evt-uuid' }]) }),
       })
       .mockReturnValueOnce({
         values: vi.fn().mockResolvedValue(undefined), // outbox insert

@@ -25,7 +25,7 @@ export class AnnotationRepository extends BaseRepository {
   constructor(
     @InjectRepository(ObservationAnnotation)
     private readonly repo: Repository<ObservationAnnotation>,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }

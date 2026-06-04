@@ -106,7 +106,10 @@ function parseHexKey(hex: string, label: string): Buffer {
 function normalisePrevious(prev: string | string[] | undefined): string[] {
   if (prev == null) return [];
   if (Array.isArray(prev)) return prev.filter((p) => p.trim().length > 0);
-  return prev.split(',').map((p) => p.trim()).filter((p) => p.length > 0);
+  return prev
+    .split(',')
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
 }
 
 function isHex(s: string): boolean {

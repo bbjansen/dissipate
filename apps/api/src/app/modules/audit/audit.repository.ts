@@ -34,7 +34,7 @@ export class AuditRepository extends BaseRepository {
 
   constructor(
     @InjectRepository(AuditLog) private readonly repo: Repository<AuditLog>,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }

@@ -1,9 +1,9 @@
-import type { DockviewApi } from 'dockview-react'
+import type { DockviewApi } from 'dockview-react';
 import type {
   PanelDefinition,
   LayoutPresetDefinition,
-} from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 // ---------------------------------------------------------------------------
 // Panel definitions with metadata
@@ -74,7 +74,7 @@ export const ENTITY_DETAIL_PANELS: PanelDefinition[] = [
     icon: 'pie-chart',
     size: 'small',
   },
-]
+];
 
 // ---------------------------------------------------------------------------
 // Layout presets
@@ -109,31 +109,28 @@ export const ENTITY_DETAIL_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const ENTITY_DETAIL_DEFAULT_PRESET = 'what-connected-to'
+export const ENTITY_DETAIL_DEFAULT_PRESET = 'what-connected-to';
 
 // ---------------------------------------------------------------------------
 // Preset builders
 // ---------------------------------------------------------------------------
 
-export const guestPanels = ['entity-cooccurrences', 'entity-mentions']
+export const guestPanels = ['entity-cooccurrences', 'entity-mentions'];
 
-export function buildEntityDetailPreset(
-  api: DockviewApi,
-  presetKey: string,
-) {
+export function buildEntityDetailPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'what-connected-to':
-      return buildWhatConnectedTo(api)
+      return buildWhatConnectedTo(api);
     case 'who-talks-about-this':
-      return buildWhoTalksAbout(api)
+      return buildWhoTalksAbout(api);
     case 'how-is-it-framed':
-      return buildHowFramed(api)
+      return buildHowFramed(api);
     case 'all-widgets':
-      return buildAllWidgets(api, ENTITY_DETAIL_PANELS)
+      return buildAllWidgets(api, ENTITY_DETAIL_PANELS);
     default:
-      return buildWhatConnectedTo(api)
+      return buildWhatConnectedTo(api);
   }
 }
 
@@ -144,14 +141,14 @@ function buildWhatConnectedTo(api: DockviewApi) {
     id: 'entity-graph',
     component: 'entity-graph',
     title: 'Co-occurrence Graph',
-  })
+  });
 
   const cooc = api.addPanel({
     id: 'entity-cooccurrences',
     component: 'entity-cooccurrences',
     title: 'Co-occurring Entities',
     position: { referencePanel: graph, direction: 'below' },
-  })
+  });
 
   api.addPanel({
     id: 'entity-type-distribution',
@@ -159,7 +156,7 @@ function buildWhatConnectedTo(api: DockviewApi) {
     title: 'Co-occurring Types',
     position: { referencePanel: cooc, direction: 'within' },
     inactive: true,
-  })
+  });
 }
 
 // -- Who is talking about this? — accounts + platforms top, mentions below
@@ -168,21 +165,21 @@ function buildWhoTalksAbout(api: DockviewApi) {
     id: 'entity-accounts',
     component: 'entity-accounts',
     title: 'Top Mentioning Accounts',
-  })
+  });
 
   api.addPanel({
     id: 'entity-platforms',
     component: 'entity-platforms',
     title: 'Platform Breakdown',
     position: { referencePanel: accounts, direction: 'right' },
-  })
+  });
 
   api.addPanel({
     id: 'entity-mentions',
     component: 'entity-mentions',
     title: 'Mention Distribution',
     position: { referencePanel: accounts, direction: 'below' },
-  })
+  });
 }
 
 // -- How is this being framed? — sentiment hero, tags below, cooccurrences right
@@ -191,19 +188,19 @@ function buildHowFramed(api: DockviewApi) {
     id: 'entity-sentiment',
     component: 'entity-sentiment',
     title: 'Sentiment Over Time',
-  })
+  });
 
   api.addPanel({
     id: 'entity-tags',
     component: 'entity-tags',
     title: 'Entity Tag Cloud',
     position: { referencePanel: sentiment, direction: 'below' },
-  })
+  });
 
   api.addPanel({
     id: 'entity-cooccurrences',
     component: 'entity-cooccurrences',
     title: 'Co-occurring Entities',
     position: { referencePanel: sentiment, direction: 'right' },
-  })
+  });
 }

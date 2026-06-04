@@ -1,17 +1,17 @@
-'use client'
+'use client';
 
-import { useCallback } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook'
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { homePanelComponents } from './panels'
+import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { homePanelComponents } from './panels';
 import {
   HOME_PANELS,
   HOME_PRESETS,
   HOME_DEFAULT_PRESET,
   buildHomePreset,
   guestPanels,
-} from './home.workspace'
+} from './home.workspace';
 
 const config: WorkspaceConfig = {
   pageId: 'home',
@@ -22,25 +22,25 @@ const config: WorkspaceConfig = {
   presets: HOME_PRESETS,
   buildPreset: buildHomePreset,
   defaultPreset: HOME_DEFAULT_PRESET,
-}
+};
 
 export function HomePageInner() {
-  const qc = useQueryClient()
+  const qc = useQueryClient();
 
-  useSocketRoom('dashboard:overview')
+  useSocketRoom('dashboard:overview');
 
   const handleNewAlert = useCallback(() => {
-    qc.invalidateQueries({ queryKey: ['alerts', 'recent'] })
-    qc.invalidateQueries({ queryKey: ['stats', 'overview'] })
-  }, [qc])
+    qc.invalidateQueries({ queryKey: ['alerts', 'recent'] });
+    qc.invalidateQueries({ queryKey: ['stats', 'overview'] });
+  }, [qc]);
 
   const handleScoreUpdate = useCallback(() => {
-    qc.invalidateQueries({ queryKey: ['accounts', 'top-suspicious'] })
-    qc.invalidateQueries({ queryKey: ['stats', 'score-distribution'] })
-  }, [qc])
+    qc.invalidateQueries({ queryKey: ['accounts', 'top-suspicious'] });
+    qc.invalidateQueries({ queryKey: ['stats', 'score-distribution'] });
+  }, [qc]);
 
-  useSocketEvent('new_alert', handleNewAlert)
-  useSocketEvent('score_update', handleScoreUpdate)
+  useSocketEvent('new_alert', handleNewAlert);
+  useSocketEvent('score_update', handleScoreUpdate);
 
-  return <DockviewWorkspace config={config} guestPanels={guestPanels} />
+  return <DockviewWorkspace config={config} guestPanels={guestPanels} />;
 }

@@ -1,6 +1,9 @@
-import type { DockviewApi } from 'dockview-react'
-import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+import type { DockviewApi } from 'dockview-react';
+import type {
+  PanelDefinition,
+  LayoutPresetDefinition,
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 export const ALERTS_PANELS: PanelDefinition[] = [
   {
@@ -51,7 +54,7 @@ export const ALERTS_PANELS: PanelDefinition[] = [
     icon: 'globe',
     size: 'medium',
   },
-]
+];
 
 export const ALERTS_PRESETS: LayoutPresetDefinition[] = [
   {
@@ -82,71 +85,101 @@ export const ALERTS_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const ALERTS_DEFAULT_PRESET = 'needs-attention'
+export const ALERTS_DEFAULT_PRESET = 'needs-attention';
 
-export const guestPanels: string[] = []
+export const guestPanels: string[] = [];
 
 export function buildAlertsPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'needs-attention':
-      return buildNeedsAttention(api)
+      return buildNeedsAttention(api);
     case 'alerts-trending':
-      return buildAlertsTrending(api)
+      return buildAlertsTrending(api);
     case 'response-speed':
-      return buildResponseSpeed(api)
+      return buildResponseSpeed(api);
     case 'all-widgets':
-      return buildAllWidgets(api, ALERTS_PANELS)
+      return buildAllWidgets(api, ALERTS_PANELS);
     default:
-      return buildNeedsAttention(api)
+      return buildNeedsAttention(api);
   }
 }
 
 function buildNeedsAttention(api: DockviewApi) {
-  const filters = api.addPanel({ id: 'alert-filters', component: 'alert-filters', title: 'Filters' })
+  const filters = api.addPanel({
+    id: 'alert-filters',
+    component: 'alert-filters',
+    title: 'Filters',
+  });
   const feed = api.addPanel({
-    id: 'alert-feed', component: 'alert-feed', title: 'Alert Feed',
+    id: 'alert-feed',
+    component: 'alert-feed',
+    title: 'Alert Feed',
     position: { referencePanel: filters, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'alert-stats', component: 'alert-stats', title: 'Alert Stats',
+    id: 'alert-stats',
+    component: 'alert-stats',
+    title: 'Alert Stats',
     position: { referencePanel: feed, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'alert-geographic', component: 'alert-geographic', title: 'Geographic Breakdown',
+    id: 'alert-geographic',
+    component: 'alert-geographic',
+    title: 'Geographic Breakdown',
     position: { referencePanel: feed, direction: 'below' },
-  })
+  });
 }
 
 function buildAlertsTrending(api: DockviewApi) {
-  const timeline = api.addPanel({ id: 'alert-timeline', component: 'alert-timeline', title: 'Severity Timeline' })
+  const timeline = api.addPanel({
+    id: 'alert-timeline',
+    component: 'alert-timeline',
+    title: 'Severity Timeline',
+  });
   const stats = api.addPanel({
-    id: 'alert-stats', component: 'alert-stats', title: 'Alert Stats',
+    id: 'alert-stats',
+    component: 'alert-stats',
+    title: 'Alert Stats',
     position: { referencePanel: timeline, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'alert-geographic', component: 'alert-geographic', title: 'Geographic Breakdown',
+    id: 'alert-geographic',
+    component: 'alert-geographic',
+    title: 'Geographic Breakdown',
     position: { referencePanel: stats, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'alert-response', component: 'alert-response', title: 'Response Tracker',
+    id: 'alert-response',
+    component: 'alert-response',
+    title: 'Response Tracker',
     position: { referencePanel: stats, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'alert-feed', component: 'alert-feed', title: 'Alert Feed',
+    id: 'alert-feed',
+    component: 'alert-feed',
+    title: 'Alert Feed',
     position: { referencePanel: timeline, direction: 'below' },
-  })
+  });
 }
 
 function buildResponseSpeed(api: DockviewApi) {
-  const response = api.addPanel({ id: 'alert-response', component: 'alert-response', title: 'Response Tracker' })
+  const response = api.addPanel({
+    id: 'alert-response',
+    component: 'alert-response',
+    title: 'Response Tracker',
+  });
   api.addPanel({
-    id: 'alert-stats', component: 'alert-stats', title: 'Alert Stats',
+    id: 'alert-stats',
+    component: 'alert-stats',
+    title: 'Alert Stats',
     position: { referencePanel: response, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'alert-feed', component: 'alert-feed', title: 'Alert Feed',
+    id: 'alert-feed',
+    component: 'alert-feed',
+    title: 'Alert Feed',
     position: { referencePanel: response, direction: 'right' },
-  })
+  });
 }

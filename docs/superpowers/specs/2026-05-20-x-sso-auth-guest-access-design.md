@@ -11,15 +11,16 @@
 Dissipate is entering Phase 1 (Collector Phase) — acquiring retail users, hobbyists, and crypto-native individuals to download the browser extension and become data collectors. The public dashboard must showcase the platform's value without a login wall, then convert guests into authenticated users via X (Twitter) SSO. Authenticated users can personalize their experience, and eventually install the collector extension to earn tokens by contributing data.
 
 This spec covers sub-project 1a only. Related sub-projects:
+
 - **1b:** Extension personal dashboard (Tier 1 local UI + Tier 2/3 server-enriched)
 - **1c:** Extension ↔ Dashboard bridge (identity linking, collector key auto-provisioning)
 
 ## Two User Personas (Phase 1)
 
-| Persona | Auth method | Features |
-|---|---|---|
-| **Guest** | None | Full read-only access to public data, partial access to detail pages, locked previews of premium features |
-| **Community user** | X OAuth 2.0 SSO | Full access to all features, personalization, workspaces, investigations, reports, alerts, profile |
+| Persona            | Auth method     | Features                                                                                                  |
+| ------------------ | --------------- | --------------------------------------------------------------------------------------------------------- |
+| **Guest**          | None            | Full read-only access to public data, partial access to detail pages, locked previews of premium features |
+| **Community user** | X OAuth 2.0 SSO | Full access to all features, personalization, workspaces, investigations, reports, alerts, profile        |
 
 Institutional roles (analyst, guardian, staff, admin) are Phase 2 and are not part of this spec. The existing `auth` module and `dashboard_users` table remain untouched.
 
@@ -85,6 +86,7 @@ User is authenticated — all features unlocked
 ### Returning Users
 
 On app load:
+
 1. Check localStorage for existing JWT
 2. If access token is valid (not expired) → hydrate auth store, fetch profile
 3. If access token expired but refresh token exists → call POST /v1/auth/x/refresh
@@ -179,15 +181,15 @@ x-auth/
 
 ### Endpoints
 
-| Method | Path | Auth | Purpose |
-|---|---|---|---|
-| GET | `/v1/auth/x` | Public | Generate X OAuth URL, redirect browser |
-| GET | `/v1/auth/x/callback` | Public | Exchange X auth code for tokens, upsert user, generate one-time exchange code, redirect to dashboard |
-| POST | `/v1/auth/x/token` | Public | Exchange one-time code for Dissipate JWT pair (prevents tokens in URL/browser history) |
-| POST | `/v1/auth/x/refresh` | Public | Refresh Dissipate JWT pair |
-| POST | `/v1/auth/x/logout` | Community | Revoke JWT via Redis |
-| GET | `/v1/auth/x/me` | Community | Return community user profile |
-| PATCH | `/v1/auth/x/preferences` | Community | Update user preferences |
+| Method | Path                     | Auth      | Purpose                                                                                              |
+| ------ | ------------------------ | --------- | ---------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/auth/x`             | Public    | Generate X OAuth URL, redirect browser                                                               |
+| GET    | `/v1/auth/x/callback`    | Public    | Exchange X auth code for tokens, upsert user, generate one-time exchange code, redirect to dashboard |
+| POST   | `/v1/auth/x/token`       | Public    | Exchange one-time code for Dissipate JWT pair (prevents tokens in URL/browser history)               |
+| POST   | `/v1/auth/x/refresh`     | Public    | Refresh Dissipate JWT pair                                                                           |
+| POST   | `/v1/auth/x/logout`      | Community | Revoke JWT via Redis                                                                                 |
+| GET    | `/v1/auth/x/me`          | Community | Return community user profile                                                                        |
+| PATCH  | `/v1/auth/x/preferences` | Community | Update user preferences                                                                              |
 
 ### Shared TokenService
 
@@ -205,7 +207,7 @@ type AnalystRole = 'analyst' | 'guardian' | 'staff' | 'public' | 'community';
 
 // Community JWT access payload
 interface CommunityJwtPayload {
-  sub: string;           // community_users.id
+  sub: string; // community_users.id
   role: 'community';
   trust_score_band: 'C'; // default for community, may evolve
   x_handle: string;
@@ -220,13 +222,13 @@ This extends the existing `JwtAccessPayload` shape so the current `JwtAuthGuard`
 
 ### Guard behavior
 
-| Decorator | Behavior |
-|---|---|
-| `@Public()` | No change — fully open |
-| `@Roles('community')` | Community users only |
-| `@Roles('analyst', 'guardian')` | Institutional only — community users rejected |
-| `@CommunityAuth()` | New shorthand for `@Roles('community', 'analyst', 'guardian', 'staff')` — any authenticated user |
-| No decorator (default) | Requires any valid JWT |
+| Decorator                       | Behavior                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `@Public()`                     | No change — fully open                                                                           |
+| `@Roles('community')`           | Community users only                                                                             |
+| `@Roles('analyst', 'guardian')` | Institutional only — community users rejected                                                    |
+| `@CommunityAuth()`              | New shorthand for `@Roles('community', 'analyst', 'guardian', 'staff')` — any authenticated user |
+| No decorator (default)          | Requires any valid JWT                                                                           |
 
 Existing institutional endpoints are safe by default — they don't include `'community'` in their `@Roles()` decorators, so community users cannot access them.
 
@@ -312,6 +314,7 @@ Campaign detail, account detail, and entity detail use dockview workspaces. Each
 ```
 
 The workspace loader checks `isAuthenticated`:
+
 - **Guest:** loads `guestPanels` layout, remaining panels render as locked AuthGate overlays within the dockview grid
 - **Authenticated:** loads full `panels` layout
 
@@ -320,6 +323,7 @@ The workspace loader checks `isAuthenticated`:
 New route: `/auth/x/callback`
 
 Minimal page that:
+
 1. Extracts one-time `code` from URL params
 2. Calls `authStore.handleCallback(code)` which exchanges it for JWT pair via POST /v1/auth/x/token
 3. Shows brief loading state
@@ -330,6 +334,7 @@ Minimal page that:
 The sidebar reads `isAuthenticated` from the auth store:
 
 **Guest nav (11 items):**
+
 ```
 Overview
 Campaigns
@@ -345,6 +350,7 @@ Audit Log           🔒
 ```
 
 **Authenticated nav (12 items):**
+
 ```
 Overview
 Campaigns
@@ -369,14 +375,14 @@ Profile
 
 A `NudgeProvider` context wraps the app:
 
-| Trigger | Nudge |
-|---|---|
-| Guest hits a locked panel or page | AuthGate overlay with contextual value prop |
-| 3+ page navigations | Subtle top banner: "Enjoying Dissipate? Connect with X to save your session" |
-| 30s+ dwell on network graph | Tooltip: "This is 50 of N nodes. Connect to explore the full network" |
-| Clicks locked feature | AuthGate modal with X connect + feature-specific value prop |
-| Return visitor (localStorage flag) | Welcome-back banner: "Connect with X to pick up where you left off" |
-| Scrolls deep into campaign detail | Inline CTA: "Want to track this campaign? Connect for alerts" |
+| Trigger                            | Nudge                                                                        |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| Guest hits a locked panel or page  | AuthGate overlay with contextual value prop                                  |
+| 3+ page navigations                | Subtle top banner: "Enjoying Dissipate? Connect with X to save your session" |
+| 30s+ dwell on network graph        | Tooltip: "This is 50 of N nodes. Connect to explore the full network"        |
+| Clicks locked feature              | AuthGate modal with X connect + feature-specific value prop                  |
+| Return visitor (localStorage flag) | Welcome-back banner: "Connect with X to pick up where you left off"          |
+| Scrolls deep into campaign detail  | Inline CTA: "Want to track this campaign? Connect for alerts"                |
 
 All nudges are dismissible. "Don't show again this session" flag in sessionStorage.
 
@@ -386,45 +392,45 @@ All nudges are dismissible. "Don't show again this session" flag in sessionStora
 
 ### Storefront (guest, no auth)
 
-| Feature | Access level |
-|---|---|
-| Home / TOC | Full — all KPI cards, heatmaps, risk matrix, sparklines (except LLM FinOps panels: hidden) |
-| Campaigns list | Full — browse, filter, sort |
-| Campaign detail | Partial — summary, graph, timeline visible. Evidence (3 items then blur), notes, IOCs, bot scores locked |
-| Accounts list | Full — browse, filter, sort, scatter plot |
-| Account detail | Partial — score card, network mini visible. Remaining 17 panels locked with previews |
-| Entities list | Full — browse, filter, search |
-| Entity detail | Partial — co-occurrence graph, mention chart visible. Rest locked |
-| Network graph | Limited — renders max 50 nodes. Path finder locked. Time slider locked. |
-| Campaign compare | Full |
+| Feature          | Access level                                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------------------------- |
+| Home / TOC       | Full — all KPI cards, heatmaps, risk matrix, sparklines (except LLM FinOps panels: hidden)               |
+| Campaigns list   | Full — browse, filter, sort                                                                              |
+| Campaign detail  | Partial — summary, graph, timeline visible. Evidence (3 items then blur), notes, IOCs, bot scores locked |
+| Accounts list    | Full — browse, filter, sort, scatter plot                                                                |
+| Account detail   | Partial — score card, network mini visible. Remaining 17 panels locked with previews                     |
+| Entities list    | Full — browse, filter, search                                                                            |
+| Entity detail    | Partial — co-occurrence graph, mention chart visible. Rest locked                                        |
+| Network graph    | Limited — renders max 50 nodes. Path finder locked. Time slider locked.                                  |
+| Campaign compare | Full                                                                                                     |
 
 ### Velvet Rope (visible but locked)
 
-| Feature | What guests see |
-|---|---|
-| Alerts | Locked page with live stat: "N active alerts — Connect with X to monitor threats in real-time" |
-| Live Feed | Locked page with animated preview: streaming cards blur in/out, "Connect with X for live enrichment feed" |
-| Investigations | Locked: "Build custom cases, track evidence, collaborate. Connect with X to start investigating" |
-| Reports | Locked: report template cards visible, "Generate" buttons disabled. "Connect with X to generate intelligence reports" |
-| Workspace | Locked: "Create custom dashboards tailored to your workflow. Connect with X to build your workspace" |
-| Audit Log | Locked: "N platform events logged — Connect with X to explore the full audit trail" |
+| Feature        | What guests see                                                                                                       |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Alerts         | Locked page with live stat: "N active alerts — Connect with X to monitor threats in real-time"                        |
+| Live Feed      | Locked page with animated preview: streaming cards blur in/out, "Connect with X for live enrichment feed"             |
+| Investigations | Locked: "Build custom cases, track evidence, collaborate. Connect with X to start investigating"                      |
+| Reports        | Locked: report template cards visible, "Generate" buttons disabled. "Connect with X to generate intelligence reports" |
+| Workspace      | Locked: "Create custom dashboards tailored to your workflow. Connect with X to build your workspace"                  |
+| Audit Log      | Locked: "N platform events logged — Connect with X to explore the full audit trail"                                   |
 
 ### Write features (auth required, no preview)
 
-| Feature | Notes |
-|---|---|
-| Create/save workspaces | Server-side persistence |
-| Save layout profiles | Dockview layouts per-user |
-| Create investigations | Full CRUD |
+| Feature                 | Notes                        |
+| ----------------------- | ---------------------------- |
+| Create/save workspaces  | Server-side persistence      |
+| Save layout profiles    | Dockview layouts per-user    |
+| Create investigations   | Full CRUD                    |
 | Leave notes/annotations | On campaigns, investigations |
-| Generate reports | Server-side compute |
-| Alert preferences | Per-user notifications |
-| Account watchlists | Track specific accounts |
-| Saved filters/defaults | Preference persistence |
-| Export (CSV, STIX) | Data extraction tracking |
-| Campaign bookmarks | Persistence |
-| Cmd+K saved views | Persistence |
-| Profile page | Identity management |
+| Generate reports        | Server-side compute          |
+| Alert preferences       | Per-user notifications       |
+| Account watchlists      | Track specific accounts      |
+| Saved filters/defaults  | Preference persistence       |
+| Export (CSV, STIX)      | Data extraction tracking     |
+| Campaign bookmarks      | Persistence                  |
+| Cmd+K saved views       | Persistence                  |
+| Profile page            | Identity management          |
 
 ---
 
@@ -442,16 +448,16 @@ The extension-side logic (detecting auth session, calling register, storing key,
 
 ## Security Considerations
 
-| Concern | Mitigation |
-|---|---|
-| X client secret exposure | Server-side only. Never sent to browser. Confidential client flow. |
-| CSRF on OAuth callback | State parameter validated against Redis. PKCE code_verifier prevents code interception. |
-| X token theft | Encrypted at rest (AES-256-GCM). Decrypted only in-memory for API calls. |
-| JWT theft from localStorage | Access token is short-lived (15 min). Refresh token rotation (single-use). Revocation via Redis. |
-| Replay attacks | JTI (JWT ID) tracked in Redis. Single-use refresh tokens. |
-| Community users accessing institutional endpoints | Default guard behavior rejects community role. Explicit `@Roles()` opt-in required. |
-| Rate limiting on auth endpoints | Throttler applied to `/v1/auth/x/*` endpoints (existing NestJS throttler module). |
-| OAuth state expiry | Redis TTL of 5 minutes on state + code_verifier. |
+| Concern                                           | Mitigation                                                                                       |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| X client secret exposure                          | Server-side only. Never sent to browser. Confidential client flow.                               |
+| CSRF on OAuth callback                            | State parameter validated against Redis. PKCE code_verifier prevents code interception.          |
+| X token theft                                     | Encrypted at rest (AES-256-GCM). Decrypted only in-memory for API calls.                         |
+| JWT theft from localStorage                       | Access token is short-lived (15 min). Refresh token rotation (single-use). Revocation via Redis. |
+| Replay attacks                                    | JTI (JWT ID) tracked in Redis. Single-use refresh tokens.                                        |
+| Community users accessing institutional endpoints | Default guard behavior rejects community role. Explicit `@Roles()` opt-in required.              |
+| Rate limiting on auth endpoints                   | Throttler applied to `/v1/auth/x/*` endpoints (existing NestJS throttler module).                |
+| OAuth state expiry                                | Redis TTL of 5 minutes on state + code_verifier.                                                 |
 
 ---
 

@@ -23,7 +23,7 @@ function chromeStorage() {
 function getLegacyBytes(): Promise<unknown> {
   return new Promise((resolve) => {
     chromeStorage().get([__keyManagerInternals.LEGACY_HMAC_BYTES_KEY], (result) =>
-      resolve(result[__keyManagerInternals.LEGACY_HMAC_BYTES_KEY]),
+      resolve(result[__keyManagerInternals.LEGACY_HMAC_BYTES_KEY])
     );
   });
 }
@@ -71,11 +71,9 @@ describe('KeyManager', () => {
 
     it('migrates legacy ArrayBuffer bytes from chrome.storage.local to IDB', async () => {
       // Generate a known extractable key and seed legacy storage.
-      const extractable = await crypto.subtle.generateKey(
-        { name: 'HMAC', hash: 'SHA-256' },
-        true,
-        ['sign'],
-      );
+      const extractable = await crypto.subtle.generateKey({ name: 'HMAC', hash: 'SHA-256' }, true, [
+        'sign',
+      ]);
       const bytes = await crypto.subtle.exportKey('raw', extractable);
       await setLegacyBytes(bytes);
 
@@ -89,11 +87,9 @@ describe('KeyManager', () => {
     });
 
     it('erases legacy bytes after successful migration', async () => {
-      const extractable = await crypto.subtle.generateKey(
-        { name: 'HMAC', hash: 'SHA-256' },
-        true,
-        ['sign'],
-      );
+      const extractable = await crypto.subtle.generateKey({ name: 'HMAC', hash: 'SHA-256' }, true, [
+        'sign',
+      ]);
       const bytes = await crypto.subtle.exportKey('raw', extractable);
       await setLegacyBytes(bytes);
 
@@ -157,11 +153,9 @@ describe('KeyManager', () => {
     });
 
     it('round-trips bytes through chrome.storage.local', async () => {
-      const extractable = await crypto.subtle.generateKey(
-        { name: 'HMAC', hash: 'SHA-256' },
-        true,
-        ['sign'],
-      );
+      const extractable = await crypto.subtle.generateKey({ name: 'HMAC', hash: 'SHA-256' }, true, [
+        'sign',
+      ]);
       const bytes = await crypto.subtle.exportKey('raw', extractable);
       await km.setRawBytes(bytes);
 
@@ -176,7 +170,7 @@ describe('KeyManager', () => {
         roundTripped,
         { name: 'HMAC', hash: 'SHA-256' },
         false,
-        ['sign'],
+        ['sign']
       );
       const probe = new TextEncoder().encode('roundtrip-probe');
       const s1 = new Uint8Array(await crypto.subtle.sign('HMAC', extractable, probe));

@@ -16,6 +16,7 @@ GDPR Chapter V (Arts. 44–49) restricts the transfer of personal data to countr
 Dissipate's Tier 2/3 data includes pseudonymized personal data from EU residents. The design spec targets cloud infrastructure (AWS, GCP, Azure — design spec Section 14) for the primary SaaS deployment, and enterprise on-premise deployments as a secondary model (design spec Section 2.4, Enterprise tier). The primary cloud providers operate regions within the EU/EEA (AWS eu-west-1 in Ireland, eu-central-1 in Frankfurt; GCP europe-west1 in Belgium, europe-west4 in the Netherlands; Azure West Europe in the Netherlands, North Europe in Ireland), but also offer services from non-EU regions that may be involved in control plane operations, support functions, or backup replication.
 
 The cross-border transfer risk is most acute for:
+
 - **Enterprise customers** outside the EU/EEA requesting API access to Dissipate's processed intelligence.
 - **Cloud provider sub-processors** that may process or access data from non-EU locations (support access, global control plane operations, cross-region replication).
 - **On-premise enterprise deployments** where the customer's infrastructure is located outside the EU/EEA.
@@ -40,6 +41,7 @@ The primary Dissipate SaaS deployment uses cloud infrastructure exclusively in E
 Selecting EU/EEA regions as primary deployment eliminates the cross-border transfer issue for the default SaaS product: data does not leave the EU/EEA in the ordinary course of operation, and GDPR Chapter V does not apply.
 
 **Control plane caveat**: Cloud providers' global control planes (billing, identity management, support tooling) may involve personnel and systems outside the EU/EEA accessing metadata about the deployment. This is addressed through:
+
 - Restricting support access to EU-based support teams where the cloud provider offers this option.
 - Including the cloud provider as a sub-processor in the Records of Processing Activities (Art. 30) with the provider's Standard Contractual Clauses as the transfer mechanism for any residual control plane data flows.
 - Selecting cloud provider regions with local data residency commitments where available.
@@ -51,6 +53,7 @@ For enterprise customers in non-EEA jurisdictions who receive access to Dissipat
 The 2021 SCCs replaced the older 2010/2004 SCCs and are aligned with the post-Schrems II supplementary measures framework. SCCs must be executed before any data transfer to the enterprise customer begins.
 
 **US-based enterprise customers**: The EU-US Data Privacy Framework (DPF, 2023) provides adequacy for US organizations certified under the framework. Before relying on DPF adequacy:
+
 - Verify the enterprise customer's current DPF certification at the US Department of Commerce DPF list.
 - Note that DPF certification is self-certified and must be renewed annually; verification must be repeated before each annual renewal.
 - Maintain SCCs as a contractual fallback in the enterprise agreement so that if DPF is invalidated, the transfer remains covered.
@@ -64,6 +67,7 @@ The 2021 SCCs replaced the older 2010/2004 SCCs and are aligned with the post-Sc
 Enterprise customers who deploy Dissipate's server software on their own infrastructure (design spec Section 2.4, Enterprise tier "on-premise option") process data in their own jurisdiction under their own GDPR (or equivalent) obligations. The on-premise deployment sidesteps the cross-border transfer issue: Dissipate does not transfer data to the customer; the customer runs Dissipate's open-source code on their own infrastructure.
 
 In this model:
+
 - Dissipate provides software (AGPL-3.0 licensed, research 006), not data.
 - The enterprise customer is the sole data controller for all data processed on their infrastructure.
 - Dissipate has no ongoing data processing relationship after software delivery.
@@ -76,6 +80,7 @@ This model eliminates transfer concerns entirely and is a strong argument for pr
 When sharing data with non-EU academic institutions under research data use agreements, the applicable transfer mechanism depends on the institution's jurisdiction. For US institutions, DPF or SCCs apply. For institutions in other jurisdictions, SCCs plus TIA apply.
 
 Research data shared under Art. 89 exemptions must be:
+
 - Pseudonymized or anonymized to the greatest extent possible before transfer.
 - Subject to a data use agreement that binds the recipient to use the data only for the stated research purpose and to apply equivalent pseudonymization standards.
 - Limited to the minimum necessary for the research purpose.

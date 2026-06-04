@@ -34,6 +34,7 @@ The embeddings table schema is designed with migration in mind: embeddings are s
 Start with **pgvector** for all ANN vector storage and search. Keep pgvector until the embeddings table exceeds approximately **10 million vectors** or until HNSW index rebuild times or ANN query p99 latency breach acceptable thresholds. At that point, migrate to **Qdrant** as the vector search service while retaining PostgreSQL (without pgvector indexes) for the relational embedding metadata.
 
 The migration trigger criteria are:
+
 - Embeddings table row count exceeds 10M; OR
 - HNSW index rebuild exceeds 2 hours (preventing routine maintenance windows); OR
 - ANN query p99 latency exceeds 200ms under production load.

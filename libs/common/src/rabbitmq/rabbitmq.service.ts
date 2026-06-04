@@ -68,9 +68,7 @@ export type ExchangeType = 'topic' | 'fanout' | 'direct' | 'headers';
  * definition files are loaded by the broker.
  */
 @Injectable()
-export class RabbitmqService
-  implements OnModuleInit, OnModuleDestroy, BeforeApplicationShutdown
-{
+export class RabbitmqService implements OnModuleInit, OnModuleDestroy, BeforeApplicationShutdown {
   private readonly logger = new Logger(RabbitmqService.name);
   private manager: AmqpConnectionManager | null = null;
   private publishChannel: ChannelWrapper | null = null;
@@ -94,7 +92,7 @@ export class RabbitmqService
 
     if (this.signingRequired && !this.signingKey) {
       this.logger.warn(
-        'MQ_SIGNING_REQUIRED=true but MQ_SIGNING_KEY is empty — publishes will fail.',
+        'MQ_SIGNING_REQUIRED=true but MQ_SIGNING_KEY is empty — publishes will fail.'
       );
     }
   }
@@ -133,7 +131,7 @@ export class RabbitmqService
       } catch (error) {
         lastError = error as Error;
         this.logger.warn(
-          `RabbitMQ connection attempt ${attempt}/${maxRetries} failed: ${lastError.message}`,
+          `RabbitMQ connection attempt ${attempt}/${maxRetries} failed: ${lastError.message}`
         );
         await new Promise<void>((r) => setTimeout(r, Math.min(attempt * 1000, 10_000)));
       }
@@ -150,10 +148,10 @@ export class RabbitmqService
 
     this.manager.on('connect', () => this.logger.log('Connected to RabbitMQ'));
     this.manager.on('disconnect', ({ err }) =>
-      this.logger.warn(`RabbitMQ disconnected: ${err?.message ?? 'unknown'}`),
+      this.logger.warn(`RabbitMQ disconnected: ${err?.message ?? 'unknown'}`)
     );
     this.manager.on('connectFailed', ({ err }) =>
-      this.logger.warn(`RabbitMQ connect failed: ${err.message}`),
+      this.logger.warn(`RabbitMQ connect failed: ${err.message}`)
     );
 
     // ``amqp-connection-manager`` connect() resolves on first success or
@@ -173,7 +171,7 @@ export class RabbitmqService
     });
 
     this.publishChannel.on('error', (err) =>
-      this.logger.error(`Publish channel error: ${err.message}`),
+      this.logger.error(`Publish channel error: ${err.message}`)
     );
     this.publishChannel.on('close', () => {
       // ChannelWrapper auto-reconnects underlying channel; we just log.
@@ -200,7 +198,7 @@ export class RabbitmqService
     if (this.signingKey === null) {
       if (this.signingRequired) {
         throw new Error(
-          'MQ_SIGNING_REQUIRED=true but MQ_SIGNING_KEY is missing — refusing to publish unsigned message',
+          'MQ_SIGNING_REQUIRED=true but MQ_SIGNING_KEY is missing — refusing to publish unsigned message'
         );
       }
       return null;
@@ -218,7 +216,7 @@ export class RabbitmqService
     const headers: Record<string, string> = {
       'x-signature': signature,
       'x-timestamp': timestamp,
-      'x-nonce':     nonce,
+      'x-nonce': nonce,
     };
     if (this.signingKeyId) {
       headers['x-key-id'] = this.signingKeyId;
@@ -235,7 +233,7 @@ export class RabbitmqService
     exchange: string,
     routingKey: string,
     payload: unknown,
-    options: amqp.Options.Publish = {},
+    options: amqp.Options.Publish = {}
   ): Promise<void> {
     if (!this.publishChannel) {
       throw new Error('RabbitMQ publish channel not initialized');
@@ -259,11 +257,7 @@ export class RabbitmqService
    * callers in ``apps/api`` and ``apps/analysis-pipeline`` invoke this
    * name; new code should prefer :meth:`publish`.
    */
-  async publishToExchange(
-    exchange: string,
-    routingKey: string,
-    message: unknown,
-  ): Promise<void> {
+  async publishToExchange(exchange: string, routingKey: string, message: unknown): Promise<void> {
     await this.publish(exchange, routingKey, message);
   }
 
@@ -276,7 +270,7 @@ export class RabbitmqService
   async consume(
     queue: string,
     handler: (msg: amqp.ConsumeMessage) => Promise<void> | void,
-    options: amqp.Options.Consume & { prefetch?: number } = {},
+    options: amqp.Options.Consume & { prefetch?: number } = {}
   ): Promise<ChannelWrapper> {
     if (!this.manager) {
       throw new Error('RabbitMQ connection not initialized');
@@ -297,7 +291,7 @@ export class RabbitmqService
       (msg) => {
         if (msg) void handler(msg);
       },
-      consumeOpts,
+      consumeOpts
     );
     return wrapper;
   }
@@ -330,7 +324,7 @@ export class RabbitmqService
   async assertExchange(
     exchange: string,
     type: ExchangeType,
-    options: amqp.Options.AssertExchange = { durable: true },
+    options: amqp.Options.AssertExchange = { durable: true }
   ): Promise<void> {
     if (!this.publishChannel) throw new Error('Publish channel not initialized');
     await this.publishChannel.assertExchange(exchange, type, options);
@@ -338,7 +332,7 @@ export class RabbitmqService
 
   async assertQueue(
     queue: string,
-    options: amqp.Options.AssertQueue = { durable: true },
+    options: amqp.Options.AssertQueue = { durable: true }
   ): Promise<void> {
     if (!this.publishChannel) throw new Error('Publish channel not initialized');
     await this.publishChannel.assertQueue(queue, options);

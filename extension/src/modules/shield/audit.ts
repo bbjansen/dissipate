@@ -79,10 +79,7 @@ export async function initFilterAuditTable(store: SqliteDriver): Promise<void> {
 /**
  * Batch insert audit events into the local filter_audit table.
  */
-export async function insertAuditEvents(
-  store: SqliteDriver,
-  events: AuditEvent[],
-): Promise<void> {
+export async function insertAuditEvents(store: SqliteDriver, events: AuditEvent[]): Promise<void> {
   await store.run('BEGIN');
   try {
     for (const event of events) {
@@ -96,7 +93,7 @@ export async function insertAuditEvents(
           event.action,
           event.matched_value,
           event.created_at,
-        ],
+        ]
       );
     }
     await store.run('COMMIT');
@@ -115,20 +112,20 @@ export async function getAuditStats(store: SqliteDriver): Promise<AuditStats> {
   try {
     const blockedRows = await store.query<{ cnt: number }>(
       `SELECT COUNT(*) as cnt FROM filter_audit
-       WHERE action = 'hide' AND date(created_at) = date('now')`,
+       WHERE action = 'hide' AND date(created_at) = date('now')`
     );
     const threats_blocked_today = blockedRows[0]?.cnt ?? 0;
 
     const flaggedRows = await store.query<{ cnt: number }>(
       `SELECT COUNT(DISTINCT post_id_hash) as cnt FROM filter_audit
-       WHERE action = 'flag' AND date(created_at) = date('now')`,
+       WHERE action = 'flag' AND date(created_at) = date('now')`
     );
     const accounts_flagged_today = flaggedRows[0]?.cnt ?? 0;
 
     const topRuleRows = await store.query<{ rule_type: string; cnt: number }>(
       `SELECT rule_type, COUNT(*) as cnt FROM filter_audit
        WHERE created_at > datetime('now', '-7 days')
-       GROUP BY rule_type ORDER BY cnt DESC LIMIT 1`,
+       GROUP BY rule_type ORDER BY cnt DESC LIMIT 1`
     );
     const top_rule = topRuleRows[0]
       ? { rule_type: topRuleRows[0].rule_type, count: topRuleRows[0].cnt }
@@ -136,16 +133,18 @@ export async function getAuditStats(store: SqliteDriver): Promise<AuditStats> {
 
     const totalRows = await store.query<{ cnt: number }>(
       `SELECT COUNT(*) as cnt FROM filter_audit
-       WHERE created_at > datetime('now', '-1 day')`,
+       WHERE created_at > datetime('now', '-1 day')`
     );
     const total_24h = totalRows[0]?.cnt ?? 0;
 
     const breakdownRows = await store.query<{ rule_type: string; action: string; cnt: number }>(
       `SELECT rule_type, action, COUNT(*) as cnt FROM filter_audit
        WHERE created_at > datetime('now', '-1 day')
-       GROUP BY rule_type, action ORDER BY cnt DESC`,
+       GROUP BY rule_type, action ORDER BY cnt DESC`
     );
-    const breakdown_by_type = (breakdownRows as Array<{ rule_type: string; action: string; cnt: number }>).map((r) => ({
+    const breakdown_by_type = (
+      breakdownRows as Array<{ rule_type: string; action: string; cnt: number }>
+    ).map((r) => ({
       rule_type: r.rule_type,
       action: r.action,
       count: r.cnt,
@@ -176,7 +175,7 @@ export async function getAuditStats(store: SqliteDriver): Promise<AuditStats> {
 export async function getUnsentAuditEvents(
   store: SqliteDriver,
   since: string,
-  limit = 100,
+  limit = 100
 ): Promise<AuditEvent[]> {
   return store.query<AuditEvent>(
     `SELECT post_id_hash, rule_id, rule_type, action, matched_value, created_at
@@ -184,7 +183,7 @@ export async function getUnsentAuditEvents(
      WHERE created_at > ?
      ORDER BY created_at ASC
      LIMIT ?`,
-    [since, limit],
+    [since, limit]
   );
 }
 
@@ -193,9 +192,7 @@ export async function getUnsentAuditEvents(
  */
 export async function pruneOldAuditEvents(store: SqliteDriver): Promise<void> {
   try {
-    await store.run(
-      `DELETE FROM filter_audit WHERE created_at < datetime('now', '-30 days')`,
-    );
+    await store.run(`DELETE FROM filter_audit WHERE created_at < datetime('now', '-30 days')`);
   } catch (err) {
     console.error(LOG_PREFIX, 'Failed to prune old audit events:', err);
   }

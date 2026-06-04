@@ -1,15 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
-import { apiClient } from '@/shared/api/api.client'
-import type { CampaignListItemDto } from './campaign.types'
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api/api.client';
+import type { CampaignListItemDto } from './campaign.types';
 
 export interface CampaignsListResponse {
-  items: CampaignListItemDto[]
-  total: number
-  page: number
-  limit: number
-  totalPages: number
-  hasNextPage: boolean
-  hasPreviousPage: boolean
+  items: CampaignListItemDto[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
 }
 
 /**
@@ -25,11 +25,11 @@ export function useCampaignList(options?: { enabled?: boolean }) {
     queryFn: () => apiClient<CampaignsListResponse>('/v1/campaigns'),
     staleTime: 30_000,
     enabled: options?.enabled,
-  })
+  });
 
   const sorted = [...(query.data?.items ?? [])].sort(
-    (a, b) => b.coordination_score - a.coordination_score,
-  )
+    (a, b) => b.coordination_score - a.coordination_score
+  );
 
-  return { ...query, campaigns: sorted }
+  return { ...query, campaigns: sorted };
 }

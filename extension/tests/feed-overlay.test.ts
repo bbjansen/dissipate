@@ -34,7 +34,7 @@ describe('FeedOverlayUI', () => {
 
   it('does not inject duplicate overlays on repeated calls', () => {
     overlay.setBotScore(article, POST_HASH, 0.75);
-    overlay.setBotScore(article, POST_HASH, 0.80);
+    overlay.setBotScore(article, POST_HASH, 0.8);
     expect(article.querySelectorAll('[data-dissipate]').length).toBe(1);
   });
 

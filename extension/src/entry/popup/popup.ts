@@ -199,7 +199,11 @@ async function loadDashboard(): Promise<void> {
 async function fetchDebugStats(): Promise<DebugStats | null> {
   try {
     // Delegate to the diagnostics module via the messaging router.
-    const response = await sendMessage<{ ok: boolean; value?: { data?: DebugStats }; error?: { message: string } }>('GET_DEBUG_STATS');
+    const response = await sendMessage<{
+      ok: boolean;
+      value?: { data?: DebugStats };
+      error?: { message: string };
+    }>('GET_DEBUG_STATS');
     if (!response.ok || !response.value?.data) return null;
     return response.value.data;
   } catch {
@@ -227,7 +231,11 @@ function renderDebugPanel(stats: DebugStats | null): void {
   rowsEl.textContent = '';
 
   const rows: Array<{ key: string; value: string; cls?: string }> = [
-    { key: 'HMAC Key', value: stats.hmacKeyPresent ? 'Present' : 'Missing', cls: stats.hmacKeyPresent ? 'ok' : 'err' },
+    {
+      key: 'HMAC Key',
+      value: stats.hmacKeyPresent ? 'Present' : 'Missing',
+      cls: stats.hmacKeyPresent ? 'ok' : 'err',
+    },
     { key: 'Unique Authors', value: formatNumber(stats.uniqueAuthors) },
     ...(stats.duplicateObservations > 0
       ? [{ key: 'Duplicate Obs', value: formatNumber(stats.duplicateObservations), cls: 'warn' }]
@@ -235,7 +243,11 @@ function renderDebugPanel(stats: DebugStats | null): void {
     { key: 'DB Rows', value: formatNumber(stats.dbSizeRows) },
     { key: 'Storage', value: formatBytes(stats.storageBytes) },
     { key: 'API URL', value: stats.apiBaseUrl },
-    { key: 'Collector Hash', value: stats.collectorHashFull ? 'Set' : 'Not set', cls: stats.collectorHashFull ? 'ok' : 'warn' },
+    {
+      key: 'Collector Hash',
+      value: stats.collectorHashFull ? 'Set' : 'Not set',
+      cls: stats.collectorHashFull ? 'ok' : 'warn',
+    },
   ];
 
   for (const row of rows) {
@@ -285,9 +297,8 @@ async function loadSettings(): Promise<void> {
     const hashDisplay = $('collector-hash-display');
     if (stats.collectorHash) {
       const hash = stats.collectorHash;
-      hashDisplay.textContent = hash.length > 20
-        ? `${hash.slice(0, 10)}...${hash.slice(-10)}`
-        : hash;
+      hashDisplay.textContent =
+        hash.length > 20 ? `${hash.slice(0, 10)}...${hash.slice(-10)}` : hash;
       hashDisplay.title = hash;
     } else {
       hashDisplay.textContent = 'Not configured';

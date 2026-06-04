@@ -1,31 +1,33 @@
-'use client'
+'use client';
 
-import { StatusBadge } from '@/shared/components/StatusBadge'
-import { ConfidenceRadarChart } from './ConfidenceRadarChart'
-import { PlatformDistributionChart } from './PlatformDistributionChart'
-import type { CampaignDto } from './campaign.types'
+import { StatusBadge } from '@/shared/components/StatusBadge';
+import { ConfidenceRadarChart } from './ConfidenceRadarChart';
+import { PlatformDistributionChart } from './PlatformDistributionChart';
+import type { CampaignDto } from './campaign.types';
 import {
   getThreatLevel,
   THREAT_COLORS,
   THREAT_TEXT_CLASSES,
   PLATFORM_ICONS,
   formatRelativeTime,
-} from './campaign.types'
+} from './campaign.types';
 
-interface Props { campaign: CampaignDto }
+interface Props {
+  campaign: CampaignDto;
+}
 
 export function CampaignSummaryPanel({ campaign }: Props) {
-  const threatLevel = getThreatLevel(campaign.coordination_score)
-  const scorePct = Math.round(campaign.coordination_score * 100)
-  const threatColor = THREAT_COLORS[threatLevel]
-  const scoreTextClass = THREAT_TEXT_CLASSES[threatLevel]
+  const threatLevel = getThreatLevel(campaign.coordination_score);
+  const scorePct = Math.round(campaign.coordination_score * 100);
+  const threatColor = THREAT_COLORS[threatLevel];
+  const scoreTextClass = THREAT_TEXT_CLASSES[threatLevel];
 
   const breakdown = [
     { key: 'structural', label: 'Structural', value: campaign.confidence_structural ?? 0 },
     { key: 'temporal', label: 'Temporal', value: campaign.confidence_temporal ?? 0 },
     { key: 'content', label: 'Content', value: campaign.confidence_content ?? 0 },
     { key: 'behavioral', label: 'Behavioral', value: campaign.confidence_behavioral ?? 0 },
-  ]
+  ];
 
   return (
     <section aria-label="Campaign summary" className="space-y-5">
@@ -67,9 +69,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
           </svg>
           {/* Center text */}
           <div className="absolute bottom-0 flex flex-col items-center">
-            <span className={`text-3xl font-bold tabular-nums ${scoreTextClass}`}>
-              {scorePct}
-            </span>
+            <span className={`text-3xl font-bold tabular-nums ${scoreTextClass}`}>{scorePct}</span>
             <span className="text-[10px] font-medium uppercase tracking-widest text-content-muted">
               Coordination
             </span>
@@ -83,13 +83,13 @@ export function CampaignSummaryPanel({ campaign }: Props) {
           Confidence breakdown
         </p>
         {(() => {
-          const allZero = breakdown.every(d => d.value === 0)
+          const allZero = breakdown.every((d) => d.value === 0);
           return (
             <div className="grid grid-cols-[1fr_minmax(200px,_auto)] gap-4 items-start">
               <div className="space-y-2.5">
                 {breakdown.map(({ key, label, value }) => {
-                  const pct = Math.round(value * 100)
-                  const barThreat = getThreatLevel(value)
+                  const pct = Math.round(value * 100);
+                  const barThreat = getThreatLevel(value);
                   return (
                     <div key={key} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
@@ -108,7 +108,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
                         />
                       </div>
                     </div>
-                  )
+                  );
                 })}
               </div>
               <div className="w-[220px]">
@@ -128,7 +128,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
                 )}
               </div>
             </div>
-          )
+          );
         })()}
       </div>
 
@@ -140,7 +140,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
             value={
               campaign.platforms.length > 0 ? (
                 <div className="flex flex-wrap gap-1">
-                  {campaign.platforms.map(p => (
+                  {campaign.platforms.map((p) => (
                     <span
                       key={p}
                       className="inline-flex items-center rounded bg-gray-800 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent ring-1 ring-gray-700"
@@ -198,7 +198,9 @@ export function CampaignSummaryPanel({ campaign }: Props) {
         </div>
         {campaign.platforms.length > 0 && (
           <div className="flex flex-col items-center gap-1">
-            <p className="text-[10px] font-medium uppercase tracking-wider text-content-muted">Distribution</p>
+            <p className="text-[10px] font-medium uppercase tracking-wider text-content-muted">
+              Distribution
+            </p>
             <PlatformDistributionChart platforms={campaign.platforms} />
           </div>
         )}
@@ -211,7 +213,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
             Coordination types
           </p>
           <div className="flex flex-wrap gap-1">
-            {campaign.coordination_types.map(t => (
+            {campaign.coordination_types.map((t) => (
               <span
                 key={t}
                 className="rounded-md bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-accent ring-1 ring-cyan-500/20"
@@ -247,7 +249,10 @@ export function CampaignSummaryPanel({ campaign }: Props) {
           </p>
           <div className="flex flex-wrap gap-1">
             {campaign.primary_hashtags!.map((h, i) => (
-              <span key={i} className="rounded-md bg-blue-900/30 px-2 py-0.5 text-xs font-medium text-blue-300 ring-1 ring-blue-800/40">
+              <span
+                key={i}
+                className="rounded-md bg-blue-900/30 px-2 py-0.5 text-xs font-medium text-blue-300 ring-1 ring-blue-800/40"
+              >
                 #{h}
               </span>
             ))}
@@ -263,7 +268,10 @@ export function CampaignSummaryPanel({ campaign }: Props) {
           </p>
           <div className="flex flex-wrap gap-1">
             {campaign.target_entities!.map((e, i) => (
-              <span key={i} className="rounded-md bg-red-900/20 px-2 py-0.5 text-xs font-medium text-red-300 ring-1 ring-red-800/30">
+              <span
+                key={i}
+                className="rounded-md bg-red-900/20 px-2 py-0.5 text-xs font-medium text-red-300 ring-1 ring-red-800/30"
+              >
                 {e}
               </span>
             ))}
@@ -271,7 +279,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
         </div>
       )}
     </section>
-  )
+  );
 }
 
 /** Stat cell for the grid layout */
@@ -281,7 +289,7 @@ function StatCell({ label, value }: { label: string; value: React.ReactNode }) {
       <p className="text-[10px] font-medium uppercase tracking-wider text-content-muted">{label}</p>
       <div className="mt-1">{value}</div>
     </div>
-  )
+  );
 }
 
 /**
@@ -289,17 +297,23 @@ function StatCell({ label, value }: { label: string; value: React.ReactNode }) {
  * Angles in degrees; 0 = 3 o'clock, 180 = 9 o'clock (semicircle top).
  */
 function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
-  const angleRad = ((angleDeg - 90) * Math.PI) / 180
+  const angleRad = ((angleDeg - 90) * Math.PI) / 180;
   return {
     x: cx + r * Math.cos(angleRad),
     y: cy + r * Math.sin(angleRad),
-  }
+  };
 }
 
-function describeArc(cx: number, cy: number, r: number, startAngle: number, endAngle: number): string {
-  const clampedEnd = Math.min(endAngle, startAngle + 179.99)
-  const start = polarToCartesian(cx, cy, r, clampedEnd)
-  const end = polarToCartesian(cx, cy, r, startAngle)
-  const largeArc = clampedEnd - startAngle > 180 ? 1 : 0
-  return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 0 ${end.x} ${end.y}`
+function describeArc(
+  cx: number,
+  cy: number,
+  r: number,
+  startAngle: number,
+  endAngle: number
+): string {
+  const clampedEnd = Math.min(endAngle, startAngle + 179.99);
+  const start = polarToCartesian(cx, cy, r, clampedEnd);
+  const end = polarToCartesian(cx, cy, r, startAngle);
+  const largeArc = clampedEnd - startAngle > 180 ? 1 : 0;
+  return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 0 ${end.x} ${end.y}`;
 }

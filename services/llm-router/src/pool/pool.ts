@@ -1,9 +1,9 @@
-import type { LLMProvider, Message, CompletionOptions, LLMResult } from "../providers/types.js";
-import { Slot } from "./slot.js";
-import { logger } from "../index.js";
-import type { AppConfig } from "../config.js";
-import { OpenAICompatibleProvider } from "../providers/openai-compatible.js";
-import { OllamaProvider } from "../providers/ollama.js";
+import type { LLMProvider, Message, CompletionOptions, LLMResult } from '../providers/types.js';
+import { Slot } from './slot.js';
+import { logger } from '../index.js';
+import type { AppConfig } from '../config.js';
+import { OpenAICompatibleProvider } from '../providers/openai-compatible.js';
+import { OllamaProvider } from '../providers/ollama.js';
 
 export class ProviderPool {
   private triageSlots: Slot[] = [];
@@ -22,10 +22,10 @@ export class ProviderPool {
     const { failureThreshold, probeIntervalMs } = this.config.circuitBreaker;
 
     // Separate cloud vs local providers by type
-    const cloudProviders = providers.filter(p => !p.name.includes("ollama"));
-    const localProviders = providers.filter(p => p.name.includes("ollama"));
-    const claudeProviders = cloudProviders.filter(p => p.name.includes("claude"));
-    const openaiProviders = cloudProviders.filter(p => p.name.includes("openai"));
+    const cloudProviders = providers.filter((p) => !p.name.includes('ollama'));
+    const localProviders = providers.filter((p) => p.name.includes('ollama'));
+    const claudeProviders = cloudProviders.filter((p) => p.name.includes('claude'));
+    const openaiProviders = cloudProviders.filter((p) => p.name.includes('openai'));
 
     // Triage + full → cloud providers only (Claude/OpenAI)
     const triageModel = this.config.tiers.triage.model;
@@ -45,19 +45,21 @@ export class ProviderPool {
       }
     }
     for (const provider of openaiProviders) {
-      this.fullSlots.push(new Slot(provider, "gpt-4o", failureThreshold, probeIntervalMs));
+      this.fullSlots.push(new Slot(provider, 'gpt-4o', failureThreshold, probeIntervalMs));
     }
 
     // Ollama slots (if available, for local inference tasks)
     for (const provider of localProviders) {
-      this.fullSlots.push(new Slot(provider, "llama3.1:8b", failureThreshold, probeIntervalMs));
+      this.fullSlots.push(new Slot(provider, 'llama3.1:8b', failureThreshold, probeIntervalMs));
     }
 
     // Detection → local providers (Ollama), fall back to cloud if no local available
     const detectionModel = this.config.tiers.detection.model;
     const detectionProviders = localProviders.length > 0 ? localProviders : cloudProviders;
     for (const provider of detectionProviders) {
-      this.detectionSlots.push(new Slot(provider, detectionModel, failureThreshold, probeIntervalMs));
+      this.detectionSlots.push(
+        new Slot(provider, detectionModel, failureThreshold, probeIntervalMs)
+      );
     }
 
     logger.info(
@@ -67,7 +69,7 @@ export class ProviderPool {
         detectionSlots: this.detectionSlots.length,
         localProviders: localProviders.length,
       },
-      "Provider pool initialized"
+      'Provider pool initialized'
     );
   }
 
@@ -76,12 +78,12 @@ export class ProviderPool {
 
     for (const cfg of this.config.providers) {
       switch (cfg.type) {
-        case "openai-compatible":
+        case 'openai-compatible':
           providers.push(
             new OpenAICompatibleProvider(cfg.name, cfg.baseUrl, cfg.apiKey, cfg.models)
           );
           break;
-        case "ollama":
+        case 'ollama':
           providers.push(new OllamaProvider(cfg.name, cfg.baseUrl));
           break;
       }
@@ -91,12 +93,18 @@ export class ProviderPool {
   }
 
   async complete(
-    tier: "triage" | "full" | "detection",
+    tier: 'triage' | 'full' | 'detection',
     messages: Message[],
-    options: Omit<CompletionOptions, "model">
+    options: Omit<CompletionOptions, 'model'>
   ): Promise<LLMResult> {
-    const slots = tier === "triage" ? this.triageSlots : tier === "detection" ? this.detectionSlots : this.fullSlots;
-    const indexRef = tier === "triage" ? "triageIndex" : tier === "detection" ? "detectionIndex" : "fullIndex";
+    const slots =
+      tier === 'triage'
+        ? this.triageSlots
+        : tier === 'detection'
+          ? this.detectionSlots
+          : this.fullSlots;
+    const indexRef =
+      tier === 'triage' ? 'triageIndex' : tier === 'detection' ? 'detectionIndex' : 'fullIndex';
 
     if (slots.length === 0) {
       throw new Error(`No providers configured for tier: ${tier}`);
@@ -125,22 +133,22 @@ export class ProviderPool {
         lastError = err instanceof Error ? err : new Error(String(err));
         logger.warn(
           { provider: slot.provider.name, model: slot.model, err: lastError.message },
-          "Provider call failed, trying next slot"
+          'Provider call failed, trying next slot'
         );
       }
     }
 
-    const errorMessage = lastError?.message ?? "unknown error";
+    const errorMessage = lastError?.message ?? 'unknown error';
     logger.error(
       { tier, slotsAttempted: slots.length, lastError: errorMessage },
-      "All provider slots exhausted — returning error response"
+      'All provider slots exhausted — returning error response'
     );
 
     return {
       text: `[error] All providers exhausted for tier "${tier}": ${errorMessage}`,
       inputTokens: 0,
       outputTokens: 0,
-      model: "none",
+      model: 'none',
       latencyMs: 0,
     };
   }

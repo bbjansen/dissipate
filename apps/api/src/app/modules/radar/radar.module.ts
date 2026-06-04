@@ -37,11 +37,6 @@ import { ScanIngestion } from './scan.ingestion';
       useExisting: GraphScanner,
     },
   ],
-  exports: [
-    RadarWatchlistRepository,
-    GraphRepository,
-    ScanDispatcher,
-    ScanIngestion,
-  ],
+  exports: [RadarWatchlistRepository, GraphRepository, ScanDispatcher, ScanIngestion],
 })
 export class RadarModule {}

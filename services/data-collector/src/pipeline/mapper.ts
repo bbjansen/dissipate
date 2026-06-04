@@ -45,7 +45,7 @@ function parseXDate(dateStr: string): string {
 export function mapTweetToObservation(
   tweet: RawTweet,
   hmacKey: Buffer,
-  tier: number,
+  tier: number
 ): ObservationItemDto {
   const dto: ObservationItemDto = {
     platform: 'x_twitter',

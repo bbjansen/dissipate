@@ -13,7 +13,10 @@ import { wsClient } from '../../../src/modules/sync/ws-client';
 
 // ─── Chrome storage mock (Promise-based) ─────────────────────────────────────
 
-type ChangeListener = (changes: Record<string, { newValue?: unknown; oldValue?: unknown }>, area: string) => void;
+type ChangeListener = (
+  changes: Record<string, { newValue?: unknown; oldValue?: unknown }>,
+  area: string
+) => void;
 
 function makeStorage() {
   const listeners = new Set<ChangeListener>();
@@ -52,7 +55,14 @@ const fakeSender = {} as chrome.runtime.MessageSender;
 
 /** Shorthand to call a named handler */
 async function callHandler(type: string, payload: unknown) {
-  const map = syncHandlers as Record<string, ((msg: { type: string; payload: unknown }, ctx: { sender: chrome.runtime.MessageSender }) => Promise<unknown>) | undefined>;
+  const map = syncHandlers as Record<
+    string,
+    | ((
+        msg: { type: string; payload: unknown },
+        ctx: { sender: chrome.runtime.MessageSender }
+      ) => Promise<unknown>)
+    | undefined
+  >;
   const handler = map[type];
   if (!handler) throw new Error(`No handler for ${type}`);
   return handler({ type, payload }, { sender: fakeSender });
@@ -90,31 +100,31 @@ describe('syncHandlers', () => {
 
     it('returns queued:false when upload succeeds immediately', async () => {
       vi.mocked(apiClient.uploadJob).mockResolvedValue({ ok: true });
-      const result = await callHandler('ENQUEUE_UPLOAD', {
+      const result = (await callHandler('ENQUEUE_UPLOAD', {
         batch: [{ id: 'obs-1' }],
-      }) as { queued: boolean; error: string | null };
+      })) as { queued: boolean; error: string | null };
       expect(result.queued).toBe(false);
       expect(result.error).toBeNull();
     });
 
     it('returns queued:true when upload fails', async () => {
       vi.mocked(apiClient.uploadJob).mockResolvedValue({ ok: false, error: 'network error' });
-      const result = await callHandler('ENQUEUE_UPLOAD', {
+      const result = (await callHandler('ENQUEUE_UPLOAD', {
         batch: [{ id: 'obs-1' }],
-      }) as { queued: boolean; error: string | null };
+      })) as { queued: boolean; error: string | null };
       expect(result.queued).toBe(true);
       expect(result.error).toBe('network error');
     });
 
     it('handles empty batch gracefully', async () => {
       vi.mocked(apiClient.uploadJob).mockResolvedValue({ ok: true });
-      const result = await callHandler('ENQUEUE_UPLOAD', { batch: [] }) as { queued: boolean };
+      const result = (await callHandler('ENQUEUE_UPLOAD', { batch: [] })) as { queued: boolean };
       expect(result.queued).toBe(false);
     });
 
     it('handles missing payload gracefully', async () => {
       vi.mocked(apiClient.uploadJob).mockResolvedValue({ ok: true });
-      const result = await callHandler('ENQUEUE_UPLOAD', null) as { queued: boolean };
+      const result = (await callHandler('ENQUEUE_UPLOAD', null)) as { queued: boolean };
       expect(result).toBeDefined();
     });
   });
@@ -125,14 +135,18 @@ describe('syncHandlers', () => {
     });
 
     it('returns flushed:0 when queue is empty', async () => {
-      const result = await callHandler('FORCE_FLUSH', null) as { flushed: number };
+      const result = (await callHandler('FORCE_FLUSH', null)) as { flushed: number };
       expect(result.flushed).toBe(0);
     });
 
     it('drains the queue and returns count', async () => {
       vi.mocked(apiClient.uploadJob).mockResolvedValue({ ok: true });
-      await enqueue({ batch: [{ id: 'obs-1' }], enqueuedAt: new Date().toISOString(), attempts: 0 });
-      const result = await callHandler('FORCE_FLUSH', null) as { flushed: number };
+      await enqueue({
+        batch: [{ id: 'obs-1' }],
+        enqueuedAt: new Date().toISOString(),
+        attempts: 0,
+      });
+      const result = (await callHandler('FORCE_FLUSH', null)) as { flushed: number };
       expect(result.flushed).toBe(1);
     });
   });
@@ -143,7 +157,7 @@ describe('syncHandlers', () => {
     });
 
     it('returns wsState, queueDepth, lastUploadAt, lastUploadError', async () => {
-      const result = await callHandler('GET_SYNC_STATUS', null) as {
+      const result = (await callHandler('GET_SYNC_STATUS', null)) as {
         wsState: string;
         queueDepth: number;
         lastUploadAt: string | null;
@@ -156,9 +170,17 @@ describe('syncHandlers', () => {
     });
 
     it('reflects queue depth accurately', async () => {
-      await enqueue({ batch: [{ id: 'obs-1' }], enqueuedAt: new Date().toISOString(), attempts: 0 });
-      await enqueue({ batch: [{ id: 'obs-2' }], enqueuedAt: new Date().toISOString(), attempts: 0 });
-      const result = await callHandler('GET_SYNC_STATUS', null) as { queueDepth: number };
+      await enqueue({
+        batch: [{ id: 'obs-1' }],
+        enqueuedAt: new Date().toISOString(),
+        attempts: 0,
+      });
+      await enqueue({
+        batch: [{ id: 'obs-2' }],
+        enqueuedAt: new Date().toISOString(),
+        attempts: 0,
+      });
+      const result = (await callHandler('GET_SYNC_STATUS', null)) as { queueDepth: number };
       expect(result.queueDepth).toBe(2);
     });
   });

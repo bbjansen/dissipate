@@ -29,7 +29,7 @@ export class GraphScanner {
     private readonly graphRepo: GraphRepository,
     private readonly dispatcher: ScanDispatcher,
     private readonly rmq: RabbitmqService,
-    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis,
+    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis
   ) {
     this.clientId = this.config.get<string>('X_CLIENT_ID')!;
     this.clientSecret = this.config.get<string>('X_CLIENT_SECRET')!;
@@ -70,7 +70,9 @@ export class GraphScanner {
    * On-demand scan for a single user. Bypasses the 24h cooldown check.
    * Called by ScanDispatcher.requestScan() and RadarController.
    */
-  async scanUser(userId: string): Promise<{ followers: number; following: number; flagged: number }> {
+  async scanUser(
+    userId: string
+  ): Promise<{ followers: number; following: number; flagged: number }> {
     const user = await this.repo.findById(userId);
     if (!user) {
       throw new Error(`User ${userId} not found`);
@@ -89,7 +91,7 @@ export class GraphScanner {
   }
 
   private async scanUserInternal(
-    user: CommunityUser,
+    user: CommunityUser
   ): Promise<{ followers: number; following: number; flagged: number }> {
     const tokens = this.xAuthService.decryptTokens(user.x_tokens_encrypted);
     let accessToken = tokens.access_token;
@@ -107,7 +109,7 @@ export class GraphScanner {
         accessToken,
         tokens.refresh_token,
         user,
-        'followers',
+        'followers'
       );
 
       // Re-read access token in case it was refreshed during follower fetch
@@ -122,22 +124,20 @@ export class GraphScanner {
         accessToken,
         tokens.refresh_token,
         user,
-        'following',
+        'following'
       );
 
       // If both lists are empty, the API likely failed (402 credits, rate limit, etc.)
       // Throw so the dispatcher can fall back to Playwright collector
       const allEntries = [...followerEntries, ...followingEntries];
       if (allEntries.length === 0) {
-        throw new Error('X API returned 0 followers and 0 following — likely credits depleted or rate limited');
+        throw new Error(
+          'X API returned 0 followers and 0 following — likely credits depleted or rate limited'
+        );
       }
 
       // Upsert all relationships
-      const inserted = await this.graphRepo.upsertRelationships(
-        user.id,
-        'x_twitter',
-        allEntries,
-      );
+      const inserted = await this.graphRepo.upsertRelationships(user.id, 'x_twitter', allEntries);
 
       // Cross-reference for flagged accounts
       const flagged = await this.graphRepo.getFlaggedAccounts(user.id);
@@ -154,15 +154,10 @@ export class GraphScanner {
       });
 
       // Update dispatcher state to complete
-      await this.dispatcher.updateScanState(
-        user.id,
-        'complete',
-        inserted,
-        flagged.length,
-      );
+      await this.dispatcher.updateScanState(user.id, 'complete', inserted, flagged.length);
 
       this.logger.log(
-        `Graph scan complete for user ${user.id}: ${followerEntries.length} followers, ${followingEntries.length} following, ${flagged.length} flagged`,
+        `Graph scan complete for user ${user.id}: ${followerEntries.length} followers, ${followingEntries.length} following, ${flagged.length} flagged`
       );
 
       return {
@@ -190,16 +185,18 @@ export class GraphScanner {
     accessToken: string,
     refreshToken: string,
     user: CommunityUser,
-    direction: 'followers' | 'following',
-  ): Promise<Array<{
-    target_author_id: string;
-    target_screen_name: string;
-    target_followers?: number;
-    target_following?: number;
-    target_created_at?: Date;
-    relationship: 'follows' | 'followed_by';
-    source: string;
-  }>> {
+    direction: 'followers' | 'following'
+  ): Promise<
+    Array<{
+      target_author_id: string;
+      target_screen_name: string;
+      target_followers?: number;
+      target_following?: number;
+      target_created_at?: Date;
+      relationship: 'follows' | 'followed_by';
+      source: string;
+    }>
+  > {
     const entries: Array<{
       target_author_id: string;
       target_screen_name: string;
@@ -217,9 +214,10 @@ export class GraphScanner {
 
     // Paginate through all results (safety cap at 50 pages = 50k accounts)
     for (let page = 0; page < 50; page++) {
-      const fetchFn = direction === 'followers'
-        ? this.fetcher.fetchFollowers.bind(this.fetcher)
-        : this.fetcher.fetchFollowing.bind(this.fetcher);
+      const fetchFn =
+        direction === 'followers'
+          ? this.fetcher.fetchFollowers.bind(this.fetcher)
+          : this.fetcher.fetchFollowing.bind(this.fetcher);
 
       let result: GraphFetchResult = await fetchFn(xUserId, currentToken, paginationToken);
 
@@ -237,7 +235,9 @@ export class GraphScanner {
 
       // Handle rate limiting — stop pagination, we'll resume next cycle
       if (result.status === 'rate_limited') {
-        this.logger.warn(`Rate limited during ${direction} fetch for user ${user.id}, stopping pagination`);
+        this.logger.warn(
+          `Rate limited during ${direction} fetch for user ${user.id}, stopping pagination`
+        );
         break;
       }
 
@@ -287,12 +287,12 @@ export class GraphScanner {
 
   private async handleTokenRefresh(
     user: CommunityUser,
-    refreshToken: string,
+    refreshToken: string
   ): Promise<string | null> {
     const newTokens = await this.fetcher.refreshToken(
       refreshToken,
       this.clientId,
-      this.clientSecret,
+      this.clientSecret
     );
     if (!newTokens) {
       await this.repo.updateSyncState(user.id, {
@@ -318,7 +318,7 @@ export class GraphScanner {
       screen_name: string | null;
       automation_score: number | null;
       coordination_score: number | null;
-    }>,
+    }>
   ): Promise<void> {
     const alertsToPublish = flagged.slice(0, 10);
 
@@ -326,30 +326,23 @@ export class GraphScanner {
       const autoScore = f.automation_score ?? 0;
       const coordScore = f.coordination_score ?? 0;
       const maxScore = Math.max(autoScore, coordScore);
-      const severity =
-        maxScore >= 0.95 ? 'critical' : maxScore >= 0.8 ? 'high' : 'medium';
+      const severity = maxScore >= 0.95 ? 'critical' : maxScore >= 0.8 ? 'high' : 'medium';
 
-      await this.rmq.publishToExchange(
-        'alerts.trigger',
-        `alert.score.${severity}`,
-        {
-          alert_type: 'score_update',
-          entity_type: 'account',
-          entity_id: f.target_author_id,
-          severity,
-          title: 'Threat detected in your network',
-          body: `${f.screen_name ?? f.target_author_id.slice(0, 12)} — automation: ${(autoScore * 100).toFixed(0)}%, coordination: ${(coordScore * 100).toFixed(0)}%`,
-          scores: {
-            automation_score: autoScore,
-            coordination_score: coordScore,
-          },
+      await this.rmq.publishToExchange('alerts.trigger', `alert.score.${severity}`, {
+        alert_type: 'score_update',
+        entity_type: 'account',
+        entity_id: f.target_author_id,
+        severity,
+        title: 'Threat detected in your network',
+        body: `${f.screen_name ?? f.target_author_id.slice(0, 12)} — automation: ${(autoScore * 100).toFixed(0)}%, coordination: ${(coordScore * 100).toFixed(0)}%`,
+        scores: {
+          automation_score: autoScore,
+          coordination_score: coordScore,
         },
-      );
+      });
     }
 
-    this.logger.log(
-      `Published ${alertsToPublish.length} threat alerts for user ${userId}`,
-    );
+    this.logger.log(`Published ${alertsToPublish.length} threat alerts for user ${userId}`);
   }
 
   private delay(ms: number): Promise<void> {

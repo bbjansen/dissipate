@@ -1,9 +1,24 @@
 export type PlatformType =
-  | 'x_twitter' | 'reddit' | 'reddit_old' | 'facebook'
-  | 'instagram' | 'bluesky' | 'tiktok' | 'mastodon' | 'youtube' | 'telegram';
+  | 'x_twitter'
+  | 'reddit'
+  | 'reddit_old'
+  | 'facebook'
+  | 'instagram'
+  | 'bluesky'
+  | 'tiktok'
+  | 'mastodon'
+  | 'youtube'
+  | 'telegram';
 
 export type ObservationType =
-  | 'post' | 'reply' | 'repost' | 'quote' | 'comment' | 'media' | 'thread' | 'poll';
+  | 'post'
+  | 'reply'
+  | 'repost'
+  | 'quote'
+  | 'comment'
+  | 'media'
+  | 'thread'
+  | 'poll';
 
 export interface SelectorConfig {
   platform: PlatformType;

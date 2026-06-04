@@ -22,12 +22,12 @@ TimescaleDB distributed hypertables are being phased out as of v2.13. The produc
 
 ### Performance Benchmarks
 
-| Technique | Impact |
-|---|---|
-| Batch INSERT → COPY | **5x** write throughput improvement |
+| Technique                         | Impact                                                                                                                             |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Batch INSERT → COPY               | **5x** write throughput improvement                                                                                                |
 | Direct-to-Columnstore (2024-2025) | **37x** headline figure from TigerData blog; body claims much larger figures — treat as indicative, benchmark on your own workload |
-| Continuous aggregates | Pre-computed rollups, 5-35x query speedup |
-| Compression | **33x** storage reduction vs plain PostgreSQL |
+| Continuous aggregates             | Pre-computed rollups, 5-35x query speedup                                                                                          |
+| Compression                       | **33x** storage reduction vs plain PostgreSQL                                                                                      |
 
 ### Scaling Strategy for Dissipate
 
@@ -60,13 +60,13 @@ Never insert into compressed chunks — triggers decompression-recompression cyc
 
 ### Throughput Benchmarks (2024-2026)
 
-| Configuration | Throughput |
-|---|---|
-| RabbitMQ classic queues (single node) | ~22K msg/sec |
-| RabbitMQ quorum queues (single node) | ~14K msg/sec |
-| RabbitMQ classic queues (6-broker cluster) | ~52K msg/sec |
-| **RabbitMQ Streams (6-broker)** | **~650K msg/sec** |
-| Kafka (6-broker) | ~880K msg/sec |
+| Configuration                              | Throughput        |
+| ------------------------------------------ | ----------------- |
+| RabbitMQ classic queues (single node)      | ~22K msg/sec      |
+| RabbitMQ quorum queues (single node)       | ~14K msg/sec      |
+| RabbitMQ classic queues (6-broker cluster) | ~52K msg/sec      |
+| **RabbitMQ Streams (6-broker)**            | **~650K msg/sec** |
+| Kafka (6-broker)                           | ~880K msg/sec     |
 
 ### Scaling Strategy for Dissipate
 
@@ -99,6 +99,7 @@ No published papers demonstrate CRDT sync at millions-of-clients scale with a ce
 ### Practical Architecture
 
 Fan-out model:
+
 1. Clients compute deltas since last sync point
 2. Deltas sent to central server (relay, not conflict resolver)
 3. Server stores latest merged state
@@ -213,20 +214,20 @@ Enterprise contract → custom pricing, SLA, on-premise
 
 ### Aggregation Thresholds
 
-| Group size | Privacy | Commercial value |
-|---|---|---|
-| k < 10 | Re-identification risk | Not publishable |
-| k = 10-50 | Moderate risk | Limited value |
+| Group size     | Privacy                          | Commercial value        |
+| -------------- | -------------------------------- | ----------------------- |
+| k < 10         | Re-identification risk           | Not publishable         |
+| k = 10-50      | Moderate risk                    | Limited value           |
 | **k = 50-100** | **Low risk, legally defensible** | **Commercially useful** |
-| k > 100 | Minimal risk | Strong value |
+| k > 100        | Minimal risk                     | Strong value            |
 
 ### Epsilon Budgets (NIST SP 800-226)
 
-| Epsilon | Privacy level | Use case |
-|---|---|---|
-| < 1 | Conservative | Highly sensitive data |
-| 1-5 | Standard | Data publication, commercial analytics |
-| 5-10 | Relaxed | Internal analytics, low-sensitivity |
+| Epsilon | Privacy level | Use case                               |
+| ------- | ------------- | -------------------------------------- |
+| < 1     | Conservative  | Highly sensitive data                  |
+| 1-5     | Standard      | Data publication, commercial analytics |
+| 5-10    | Relaxed       | Internal analytics, low-sensitivity    |
 
 ### What Enterprise Buyers Want (monetizable without individual data)
 

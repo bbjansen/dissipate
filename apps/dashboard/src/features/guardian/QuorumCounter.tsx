@@ -1,15 +1,23 @@
-import { computeWeightedQuorum } from './GuardianWorkflowPanel.hook'
-import type { GuardianVote } from './GuardianWorkflowPanel.hook'
+import { computeWeightedQuorum } from './GuardianWorkflowPanel.hook';
+import type { GuardianVote } from './GuardianWorkflowPanel.hook';
 
-interface Props { votes: GuardianVote[]; requiredQuorum: number }
+interface Props {
+  votes: GuardianVote[];
+  requiredQuorum: number;
+}
 
 export function QuorumCounter({ votes, requiredQuorum }: Props) {
-  const { weighted_vote, vote_count, quorum_met, progress_pct } = computeWeightedQuorum(votes, requiredQuorum)
+  const { weighted_vote, vote_count, quorum_met, progress_pct } = computeWeightedQuorum(
+    votes,
+    requiredQuorum
+  );
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-xs">
         <span className="text-content-secondary">Guardian votes</span>
-        <span className="font-mono text-content">{vote_count} / {requiredQuorum}</span>
+        <span className="font-mono text-content">
+          {vote_count} / {requiredQuorum}
+        </span>
       </div>
       <div
         role="progressbar"
@@ -28,5 +36,5 @@ export function QuorumCounter({ votes, requiredQuorum }: Props) {
         {quorum_met && <span className="font-semibold text-green-400">Quorum met</span>}
       </div>
     </div>
-  )
+  );
 }

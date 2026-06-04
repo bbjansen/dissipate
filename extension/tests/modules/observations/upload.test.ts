@@ -4,8 +4,8 @@ import type { StoredObservation } from '../../../src/modules/observations/types'
 import { enqueueUpload } from '../../../src/modules/observations/upload';
 
 const AUTHOR_HASH = 'a'.repeat(64);
-const POST_HASH   = 'b'.repeat(64);
-const TEXT_HASH   = 'c'.repeat(64);
+const POST_HASH = 'b'.repeat(64);
+const TEXT_HASH = 'c'.repeat(64);
 
 function makeStored(overrides: Partial<StoredObservation> = {}): StoredObservation {
   return {
@@ -58,7 +58,9 @@ describe('enqueueUpload', () => {
     enqueueUpload(obs);
 
     expect(sendSpy).toHaveBeenCalledOnce();
-    const firstCall = sendSpy.mock.calls[0] as unknown as [{ type: string; payload: { observations: unknown[] } }];
+    const firstCall = sendSpy.mock.calls[0] as unknown as [
+      { type: string; payload: { observations: unknown[] } },
+    ];
     const [msg] = firstCall;
     expect(msg?.type).toBe('ENQUEUE_UPLOAD');
     expect(msg?.payload.observations).toHaveLength(1);
@@ -79,7 +81,9 @@ describe('enqueueUpload', () => {
     ];
     enqueueUpload(obs);
 
-    const firstCall = sendSpy.mock.calls[0] as unknown as [{ payload: { observations: unknown[] } }];
+    const firstCall = sendSpy.mock.calls[0] as unknown as [
+      { payload: { observations: unknown[] } },
+    ];
     const [msg] = firstCall;
     expect(msg?.payload.observations).toHaveLength(3);
   });

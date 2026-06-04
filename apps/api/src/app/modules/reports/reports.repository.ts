@@ -40,7 +40,7 @@ export class ReportsRepository extends BaseRepository {
 
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }
@@ -108,7 +108,7 @@ export class ReportsRepository extends BaseRepository {
   }
 
   async findGeneratedReports(
-    pagination: PaginatedQuery,
+    pagination: PaginatedQuery
   ): Promise<PaginatedResponse<Omit<GeneratedReport, 'html_content'>>> {
     const repo = this.ds.getRepository(GeneratedReport);
 

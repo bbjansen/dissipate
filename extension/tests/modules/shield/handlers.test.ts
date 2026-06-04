@@ -11,10 +11,9 @@ const STUB_CTX = { sender: {} };
 function callHandler(type: string, payload: unknown): Promise<unknown> {
   const handler = shieldHandlers[type as keyof typeof shieldHandlers];
   if (!handler) throw new Error(`No handler for ${type}`);
-  return (handler as (msg: { type: string; payload: unknown }, ctx: typeof STUB_CTX) => Promise<unknown>)(
-    { type, payload },
-    STUB_CTX,
-  );
+  return (
+    handler as (msg: { type: string; payload: unknown }, ctx: typeof STUB_CTX) => Promise<unknown>
+  )({ type, payload }, STUB_CTX);
 }
 
 const ENTRY: FlaggedAccountCacheEntry = {
@@ -47,14 +46,19 @@ describe('shield handlers', () => {
 
     it('normalises handle to lowercase', async () => {
       set('bob', ENTRY);
-      const result = await callHandler('GET_SHIELD_DECISION', { handle: 'BOB' }) as { flagged: boolean };
+      const result = (await callHandler('GET_SHIELD_DECISION', { handle: 'BOB' })) as {
+        flagged: boolean;
+      };
       expect(result.flagged).toBe(true);
     });
   });
 
   describe('SHIELD_FEEDBACK', () => {
     it('returns ok=true', async () => {
-      const result = await callHandler('SHIELD_FEEDBACK', { handle: 'charlie', verdict: 'incorrect' });
+      const result = await callHandler('SHIELD_FEEDBACK', {
+        handle: 'charlie',
+        verdict: 'incorrect',
+      });
       expect(result).toEqual({ ok: true });
     });
 
@@ -62,7 +66,9 @@ describe('shield handlers', () => {
       set('dave', ENTRY);
       await callHandler('SHIELD_FEEDBACK', { handle: 'dave', verdict: 'incorrect' });
 
-      const afterResult = await callHandler('GET_SHIELD_DECISION', { handle: 'dave' }) as { flagged: boolean };
+      const afterResult = (await callHandler('GET_SHIELD_DECISION', { handle: 'dave' })) as {
+        flagged: boolean;
+      };
       expect(afterResult.flagged).toBe(false);
     });
   });
@@ -77,12 +83,16 @@ describe('shield handlers', () => {
       set('frank', ENTRY);
       await callHandler('INVALIDATE_SHIELD_CACHE', { handle: 'frank' });
 
-      const after = await callHandler('GET_SHIELD_DECISION', { handle: 'frank' }) as { flagged: boolean };
+      const after = (await callHandler('GET_SHIELD_DECISION', { handle: 'frank' })) as {
+        flagged: boolean;
+      };
       expect(after.flagged).toBe(false);
     });
 
     it('is a no-op for an unknown handle', async () => {
-      await expect(callHandler('INVALIDATE_SHIELD_CACHE', { handle: 'nobody' })).resolves.toEqual({ ok: true });
+      await expect(callHandler('INVALIDATE_SHIELD_CACHE', { handle: 'nobody' })).resolves.toEqual({
+        ok: true,
+      });
     });
   });
 

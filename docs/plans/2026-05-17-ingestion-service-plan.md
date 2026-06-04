@@ -92,6 +92,7 @@ tests/
 ## Task 1: NestJS module scaffold + health endpoint
 
 **Files:**
+
 - Create: `apps/api/src/main.ts`
 - Create: `apps/api/src/app.module.ts`
 - Create: `apps/api/src/config/ingestion-config.schema.ts`
@@ -120,8 +121,7 @@ describe('Health (e2e)', () => {
 
   afterAll(() => app.close());
 
-  it('GET /health/live → 200', () =>
-    request(app.getHttpServer()).get('/health/live').expect(200));
+  it('GET /health/live → 200', () => request(app.getHttpServer()).get('/health/live').expect(200));
 
   it('GET /health/ready → 200 or 503', () =>
     request(app.getHttpServer())
@@ -184,24 +184,24 @@ Expected: `Error: Cannot find module '../../src/app.module'`
 import { z } from 'zod';
 
 export const ingestionConfigSchema = z.object({
-  DATABASE_URL:               z.string().url().startsWith('postgresql://'),
-  RABBITMQ_URL:               z.string().url().startsWith('amqp://'),
-  REDIS_URL:                  z.string().url(),
-  MAX_BATCH_SIZE:             z.coerce.number().int().min(1).max(500).default(100),
-  MAX_BODY_SIZE_BYTES:        z.coerce.number().int().default(1048576),
-  MAX_OBSERVED_AT_AGE_DAYS:   z.coerce.number().int().default(30),
+  DATABASE_URL: z.string().url().startsWith('postgresql://'),
+  RABBITMQ_URL: z.string().url().startsWith('amqp://'),
+  REDIS_URL: z.string().url(),
+  MAX_BATCH_SIZE: z.coerce.number().int().min(1).max(500).default(100),
+  MAX_BODY_SIZE_BYTES: z.coerce.number().int().default(1048576),
+  MAX_OBSERVED_AT_AGE_DAYS: z.coerce.number().int().default(30),
   MAX_OBSERVED_AT_FUTURE_MINUTES: z.coerce.number().int().default(5),
-  DP_EPSILON_MIN:             z.coerce.number().default(0.1),
-  DP_EPSILON_MAX:             z.coerce.number().default(10.0),
-  TIER3_MIN_POST_COUNT:       z.coerce.number().int().default(50),
-  TIER3_MIN_AUTHOR_COUNT:     z.coerce.number().int().default(10),
-  OUTBOX_POLL_INTERVAL_MS:    z.coerce.number().int().default(5000),
-  OUTBOX_MAX_ATTEMPTS:        z.coerce.number().int().default(5),
+  DP_EPSILON_MIN: z.coerce.number().default(0.1),
+  DP_EPSILON_MAX: z.coerce.number().default(10.0),
+  TIER3_MIN_POST_COUNT: z.coerce.number().int().default(50),
+  TIER3_MIN_AUTHOR_COUNT: z.coerce.number().int().default(10),
+  OUTBOX_POLL_INTERVAL_MS: z.coerce.number().int().default(5000),
+  OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().default(5),
   CIRCUIT_BREAKER_FAILURE_THRESHOLD: z.coerce.number().int().default(5),
-  CIRCUIT_BREAKER_WINDOW_MS:  z.coerce.number().int().default(30000),
+  CIRCUIT_BREAKER_WINDOW_MS: z.coerce.number().int().default(30000),
   CIRCUIT_BREAKER_RESET_TIMEOUT_MS: z.coerce.number().int().default(30000),
-  NODE_ENV:                   z.enum(['production', 'development', 'test']).default('development'),
-  LOG_LEVEL:                  z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  NODE_ENV: z.enum(['production', 'development', 'test']).default('development'),
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 });
 
 export type IngestionConfig = z.infer<typeof ingestionConfigSchema>;
@@ -231,7 +231,7 @@ import { HealthCheck, HealthCheckService, DiskHealthIndicator } from '@nestjs/te
 export class HealthController {
   constructor(
     private readonly health: HealthCheckService,
-    private readonly disk: DiskHealthIndicator,
+    private readonly disk: DiskHealthIndicator
   ) {}
 
   @Get('live')
@@ -261,10 +261,7 @@ import { ConfigModule } from '@nestjs/config';
 import { HealthModule } from './app/modules/health/health.module';
 
 @Module({
-  imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
-    HealthModule,
-  ],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), HealthModule],
 })
 export class AppModule {}
 ```
@@ -280,9 +277,11 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter({ bodyLimit: parseInt(process.env.MAX_BODY_SIZE_BYTES ?? '1048576') }),
+    new FastifyAdapter({ bodyLimit: parseInt(process.env.MAX_BODY_SIZE_BYTES ?? '1048576') })
   );
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })
+  );
   await app.listen(3000, '0.0.0.0');
 }
 bootstrap();
@@ -308,6 +307,7 @@ git commit -m "feat(api): scaffold NestJS app with health endpoints"
 ## Task 2: Domain enums + shared message schemas
 
 **Files:**
+
 - Create: `libs/domain/src/enums/platform-type.enum.ts`
 - Create: `libs/domain/src/enums/observation-type.enum.ts`
 - Create: `libs/domain/src/enums/sentiment-label.enum.ts`
@@ -349,32 +349,32 @@ Expected: `Cannot find module '../../libs/domain/src/enums/platform-type.enum'`
 // libs/domain/src/enums/platform-type.enum.ts
 export enum PlatformType {
   X_TWITTER = 'x_twitter',
-  REDDIT    = 'reddit',
-  BLUESKY   = 'bluesky',
-  MASTODON  = 'mastodon',
-  THREADS   = 'threads',
-  FACEBOOK  = 'facebook',
+  REDDIT = 'reddit',
+  BLUESKY = 'bluesky',
+  MASTODON = 'mastodon',
+  THREADS = 'threads',
+  FACEBOOK = 'facebook',
   INSTAGRAM = 'instagram',
-  YOUTUBE   = 'youtube',
-  TIKTOK    = 'tiktok',
-  TELEGRAM  = 'telegram',
+  YOUTUBE = 'youtube',
+  TIKTOK = 'tiktok',
+  TELEGRAM = 'telegram',
 }
 ```
 
 ```typescript
 // libs/domain/src/enums/observation-type.enum.ts
 export enum ObservationTypeEnum {
-  POST    = 'post',
-  REPLY   = 'reply',
-  REPOST  = 'repost',
-  QUOTE   = 'quote',
+  POST = 'post',
+  REPLY = 'reply',
+  REPOST = 'repost',
+  QUOTE = 'quote',
   COMMENT = 'comment',
-  MEDIA   = 'media',
-  THREAD  = 'thread',
-  POLL    = 'poll',
-  LIVE    = 'live',
-  STORY   = 'story',
-  OTHER   = 'other',
+  MEDIA = 'media',
+  THREAD = 'thread',
+  POLL = 'poll',
+  LIVE = 'live',
+  STORY = 'story',
+  OTHER = 'other',
 }
 ```
 
@@ -383,9 +383,9 @@ export enum ObservationTypeEnum {
 export enum SentimentLabel {
   POSITIVE = 'positive',
   NEGATIVE = 'negative',
-  NEUTRAL  = 'neutral',
-  MIXED    = 'mixed',
-  UNKNOWN  = 'unknown',
+  NEUTRAL = 'neutral',
+  MIXED = 'mixed',
+  UNKNOWN = 'unknown',
 }
 ```
 
@@ -393,9 +393,9 @@ export enum SentimentLabel {
 // libs/domain/src/enums/stego-triage.enum.ts
 export enum StegoTriage {
   NOT_CHECKED = 'not_checked',
-  CLEAN       = 'clean',
-  SUSPICIOUS  = 'suspicious',
-  CONFIRMED   = 'confirmed',
+  CLEAN = 'clean',
+  SUSPICIOUS = 'suspicious',
+  CONFIRMED = 'confirmed',
 }
 ```
 
@@ -408,17 +408,17 @@ import type { ObservationItemDto } from '../../modules/observation/dto/request/o
 import type { Tier3SignalDto } from '../../modules/observation/dto/request/tier3-signal.dto';
 
 export interface IngestRawMessage {
-  event_id:             string;
-  collector_id:         string;
-  tier:                 'tier2' | 'tier3';
-  platform:             PlatformType;
+  event_id: string;
+  collector_id: string;
+  tier: 'tier2' | 'tier3';
+  platform: PlatformType;
   // Partial<> is used because not all fields may be populated at this ingestion stage;
   // downstream consumers should validate before treating fields as present.
-  observation:          Partial<ObservationItemDto> | Partial<Tier3SignalDto>;
-  received_at:          string;
-  extension_version:    string;
-  content_hash:         string;
-  is_duplicate:         boolean;
+  observation: Partial<ObservationItemDto> | Partial<Tier3SignalDto>;
+  received_at: string;
+  extension_version: string;
+  content_hash: string;
+  is_duplicate: boolean;
   collector_trust_score: number;
 }
 ```
@@ -428,29 +428,29 @@ export interface IngestRawMessage {
 import { PlatformType } from '../../domain/src/enums/platform-type.enum';
 
 export interface IngestValidMessage {
-  observation_id:   string;
-  event_id:         string;
-  collector_id:     string;
-  platform:         PlatformType;
-  observation:      Record<string, unknown>; // StoredObservationDto
-  received_at:      string;
-  is_first_seen:    boolean;
-  dp_epsilon:       number;
-  analysis_stages:  string[];
+  observation_id: string;
+  event_id: string;
+  collector_id: string;
+  platform: PlatformType;
+  observation: Record<string, unknown>; // StoredObservationDto
+  received_at: string;
+  is_first_seen: boolean;
+  dp_epsilon: number;
+  analysis_stages: string[];
 }
 ```
 
 ```typescript
 // libs/queues/src/schemas/deletion-event.message.ts
 export interface DeletionEventMessage {
-  deletion_audit_id:        string;
-  collector_id:             string;
-  requested_at:             string;
-  deleted_observation_ids:  string[];
-  deleted_event_count:      number;
-  affected_campaign_ids:    string[];
-  deletion_reason:          string;
-  immediate:                boolean;
+  deletion_audit_id: string;
+  collector_id: string;
+  requested_at: string;
+  deleted_observation_ids: string[];
+  deleted_event_count: number;
+  affected_campaign_ids: string[];
+  deletion_reason: string;
+  immediate: boolean;
 }
 ```
 
@@ -474,6 +474,7 @@ git commit -m "feat(libs): add domain enums and queue message schemas"
 ## Task 3: Tier 2 + Tier 3 DTOs with class-validator
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/observation/dto/request/observation-item.dto.ts`
 - Create: `apps/api/src/app/modules/observation/dto/request/batch-observation.dto.ts`
 - Create: `apps/api/src/app/modules/observation/dto/request/tier3-signal.dto.ts`
@@ -507,37 +508,40 @@ describe('Privacy Invariant: dp_epsilon required', () => {
     const { dp_epsilon, ...without } = VALID_BASE;
     const dto = plainToInstance(ObservationItemDto, without);
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'dp_epsilon')).toBe(true);
+    expect(errors.some((e) => e.property === 'dp_epsilon')).toBe(true);
   });
 
   it('rejects when dp_epsilon is 0', async () => {
     const dto = plainToInstance(ObservationItemDto, { ...VALID_BASE, dp_epsilon: 0 });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'dp_epsilon')).toBe(true);
+    expect(errors.some((e) => e.property === 'dp_epsilon')).toBe(true);
   });
 
   it('rejects when dp_epsilon is 0.05 (below 0.1 minimum)', async () => {
     const dto = plainToInstance(ObservationItemDto, { ...VALID_BASE, dp_epsilon: 0.05 });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'dp_epsilon')).toBe(true);
+    expect(errors.some((e) => e.property === 'dp_epsilon')).toBe(true);
   });
 
   it('accepts dp_epsilon = 0.1 (minimum valid)', async () => {
     const dto = plainToInstance(ObservationItemDto, { ...VALID_BASE, dp_epsilon: 0.1 });
     const errors = await validate(dto);
-    expect(errors.filter(e => e.property === 'dp_epsilon')).toHaveLength(0);
+    expect(errors.filter((e) => e.property === 'dp_epsilon')).toHaveLength(0);
   });
 
   it('rejects platform_post_id with wrong length', async () => {
     const dto = plainToInstance(ObservationItemDto, { ...VALID_BASE, platform_post_id: 'abc' });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'platform_post_id')).toBe(true);
+    expect(errors.some((e) => e.property === 'platform_post_id')).toBe(true);
   });
 
   it('rejects platform_post_id with non-hex characters', async () => {
-    const dto = plainToInstance(ObservationItemDto, { ...VALID_BASE, platform_post_id: 'Z'.repeat(64) });
+    const dto = plainToInstance(ObservationItemDto, {
+      ...VALID_BASE,
+      platform_post_id: 'Z'.repeat(64),
+    });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'platform_post_id')).toBe(true);
+    expect(errors.some((e) => e.property === 'platform_post_id')).toBe(true);
   });
 });
 ```
@@ -555,8 +559,19 @@ Expected: `Cannot find module '../../apps/api/src/app/modules/observation/dto/re
 ```typescript
 // apps/api/src/app/modules/observation/dto/request/observation-item.dto.ts
 import {
-  IsEnum, IsString, IsNumber, IsBoolean, IsArray, IsOptional,
-  IsInt, Min, Max, Length, Matches, IsISO8601, ArrayMaxSize,
+  IsEnum,
+  IsString,
+  IsNumber,
+  IsBoolean,
+  IsArray,
+  IsOptional,
+  IsInt,
+  Min,
+  Max,
+  Length,
+  Matches,
+  IsISO8601,
+  ArrayMaxSize,
 } from 'class-validator';
 import { PlatformType } from '../../../../../../libs/domain/src/enums/platform-type.enum';
 import { ObservationTypeEnum } from '../../../../../../libs/domain/src/enums/observation-type.enum';
@@ -569,10 +584,14 @@ export class ObservationItemDto {
   @IsEnum(PlatformType)
   platform: PlatformType;
 
-  @IsString() @Length(64, 64) @Matches(HEX64)
+  @IsString()
+  @Length(64, 64)
+  @Matches(HEX64)
   platform_post_id: string;
 
-  @IsString() @Length(64, 64) @Matches(HEX64)
+  @IsString()
+  @Length(64, 64)
+  @Matches(HEX64)
   platform_author_id: string;
 
   @IsISO8601()
@@ -582,43 +601,76 @@ export class ObservationItemDto {
   obs_type: ObservationTypeEnum;
 
   /** Privacy invariant: required, range [0.1, 10.0] per NIST SP 800-226 */
-  @IsNumber() @Min(0.1) @Max(10.0)
+  @IsNumber()
+  @Min(0.1)
+  @Max(10.0)
   dp_epsilon: number;
 
-  @IsOptional() @IsString() @Length(2, 12)
+  @IsOptional()
+  @IsString()
+  @Length(2, 12)
   language?: string;
 
-  @IsOptional() @IsString() @Length(0, 560)
+  @IsOptional()
+  @IsString()
+  @Length(0, 560)
   text_excerpt?: string;
 
-  @IsOptional() @IsString() @Length(64, 64) @Matches(HEX64)
+  @IsOptional()
+  @IsString()
+  @Length(64, 64)
+  @Matches(HEX64)
   text_hash?: string;
 
-  @IsOptional() @IsInt() @Min(0) @Max(100000)
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100000)
   text_length?: number;
 
-  @IsOptional() @IsString() @Length(64, 64) @Matches(HEX64)
+  @IsOptional()
+  @IsString()
+  @Length(64, 64)
+  @Matches(HEX64)
   cc_who?: string;
 
-  @IsOptional() @IsString() @Length(64, 64) @Matches(HEX64)
+  @IsOptional()
+  @IsString()
+  @Length(64, 64)
+  @Matches(HEX64)
   cc_whom?: string;
 
-  @IsOptional() @IsString() @Length(0, 2048)
+  @IsOptional()
+  @IsString()
+  @Length(0, 2048)
   cc_citing?: string;
 
-  @IsOptional() @IsEnum(SentimentLabel)
+  @IsOptional()
+  @IsEnum(SentimentLabel)
   cc_sentiment?: SentimentLabel;
 
-  @IsOptional() @IsInt() @Min(0) @Max(100)
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
   cascade_depth?: number;
 
-  @IsOptional() @IsString() @Length(64, 64) @Matches(HEX64)
+  @IsOptional()
+  @IsString()
+  @Length(64, 64)
+  @Matches(HEX64)
   cascade_root_id?: string;
 
-  @IsOptional() @IsString() @Length(64, 64) @Matches(HEX64)
+  @IsOptional()
+  @IsString()
+  @Length(64, 64)
+  @Matches(HEX64)
   reply_to_id?: string | null;
 
-  @IsOptional() @IsString() @Length(64, 64) @Matches(HEX64)
+  @IsOptional()
+  @IsString()
+  @Length(64, 64)
+  @Matches(HEX64)
   repost_of_id?: string | null;
 
   @IsOptional() @IsInt() @Min(0) likes?: number;
@@ -632,10 +684,16 @@ export class ObservationItemDto {
   @IsOptional() @IsBoolean() has_url?: boolean;
   @IsOptional() @IsBoolean() has_media?: boolean;
 
-  @IsOptional() @IsArray() @IsString({ each: true }) @ArrayMaxSize(100)
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMaxSize(100)
   hashtags?: string[];
 
-  @IsOptional() @IsArray() @IsString({ each: true }) @ArrayMaxSize(50)
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMaxSize(50)
   urls?: string[];
 
   @IsOptional() @IsEnum(StegoTriage) stego_flag?: StegoTriage;
@@ -655,27 +713,53 @@ export class ObservationItemDto {
 
 ```typescript
 // apps/api/src/app/modules/observation/dto/request/batch-observation.dto.ts
-import { IsArray, ArrayMinSize, ArrayMaxSize, ValidateNested, IsString, Length, IsOptional, IsUUID } from 'class-validator';
+import {
+  IsArray,
+  ArrayMinSize,
+  ArrayMaxSize,
+  ValidateNested,
+  IsString,
+  Length,
+  IsOptional,
+  IsUUID,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ObservationItemDto } from './observation-item.dto';
 
 export class BatchObservationDto {
-  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100)
-  @ValidateNested({ each: true }) @Type(() => ObservationItemDto)
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => ObservationItemDto)
   observations: ObservationItemDto[];
 
-  @IsString() @Length(1, 32)
+  @IsString()
+  @Length(1, 32)
   extension_version: string;
 
-  @IsOptional() @IsUUID(4)
+  @IsOptional()
+  @IsUUID(4)
   batch_id?: string;
 }
 ```
 
 ```typescript
 // apps/api/src/app/modules/observation/dto/request/tier3-signal.dto.ts
-import { IsEnum, IsISO8601, IsInt, Min, Max, IsArray, IsString,
-         ArrayMaxSize, IsNumber, IsOptional, IsObject, Length } from 'class-validator';
+import {
+  IsEnum,
+  IsISO8601,
+  IsInt,
+  Min,
+  Max,
+  IsArray,
+  IsString,
+  ArrayMaxSize,
+  IsNumber,
+  IsOptional,
+  IsObject,
+  Length,
+} from 'class-validator';
 import { PlatformType } from '../../../../../../libs/domain/src/enums/platform-type.enum';
 import { ObservationTypeEnum } from '../../../../../../libs/domain/src/enums/observation-type.enum';
 
@@ -690,25 +774,34 @@ export class Tier3SignalDto {
    * Minimum aggregate threshold: post_count >= 50 per ADR-006 §4.
    * This is a supplementary aggregation floor, NOT k-anonymity pseudonymization.
    */
-  @IsInt() @Min(50) @Max(100000)
+  @IsInt()
+  @Min(50)
+  @Max(100000)
   post_count: number;
 
-  @IsInt() @Min(10) @Max(50000)
+  @IsInt()
+  @Min(10)
+  @Max(50000)
   author_count: number;
 
   @IsObject()
   obs_type_distribution: Partial<Record<ObservationTypeEnum, number>>;
 
-  @IsArray() @IsString({ each: true }) @ArrayMaxSize(50)
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMaxSize(50)
   top_hashtags: string[];
 
   @IsOptional() @IsInt() @Min(0) co_tweet_count?: number;
   @IsOptional() @IsInt() @Min(0) co_link_count?: number;
 
-  @IsNumber() @Min(0.1) @Max(10.0)
+  @IsNumber()
+  @Min(0.1)
+  @Max(10.0)
   dp_epsilon: number;
 
-  @IsString() @Length(1, 32)
+  @IsString()
+  @Length(1, 32)
   extension_version: string;
 }
 ```
@@ -783,6 +876,7 @@ git commit -m "feat(api): add Tier 2/3 DTOs with dp_epsilon privacy invariant"
 ## Task 4: Drizzle schema + database token
 
 **Files:**
+
 - Create: `infrastructure/database/schema/events.schema.ts`
 - Create: `infrastructure/database/schema/observations.schema.ts`
 - Create: `infrastructure/database/schema/outbox.schema.ts`
@@ -803,8 +897,7 @@ describe('Drizzle schema exports', () => {
   it('events table is defined', () => expect(events).toBeDefined());
   it('observations table has dp_epsilon column', () =>
     expect(observations.dp_epsilon).toBeDefined());
-  it('outbox table has published_at column', () =>
-    expect(outbox.published_at).toBeDefined());
+  it('outbox table has published_at column', () => expect(outbox.published_at).toBeDefined());
 });
 ```
 
@@ -820,88 +913,130 @@ Expected: `Cannot find module '../../infrastructure/database/schema/events.schem
 
 ```typescript
 // infrastructure/database/schema/events.schema.ts
-import { pgTable, uuid, timestamptz, text, boolean,
-         integer, smallint, jsonb, index, primaryKey } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  timestamptz,
+  text,
+  boolean,
+  integer,
+  smallint,
+  jsonb,
+  index,
+  primaryKey,
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
-export const events = pgTable('events', {
-  event_id:          uuid('event_id').defaultRandom().notNull(),
-  received_at:       timestamptz('received_at').notNull().default(sql`now()`),
-  collector_id:      uuid('collector_id').notNull(),
-  platform:          text('platform').notNull(),
-  platform_post_id:  text('platform_post_id').notNull(),
-  event_type:        text('event_type').notNull(),
-  payload_hash:      text('payload_hash').notNull(),
-  payload_size:      integer('payload_size').notNull(),
-  deduplicated:      boolean('deduplicated').notNull().default(false),
-  observation_id:    uuid('observation_id'),
-  processing_ms:     integer('processing_ms'),
-  collector_overlap: smallint('collector_overlap').default(0),
-  raw_payload:       jsonb('raw_payload'),
-}, (table) => ({
-  pk:             primaryKey({ columns: [table.event_id, table.received_at] }),
-  collectorIdx:   index('idx_events_collector').on(table.collector_id, table.received_at),
-  payloadHashIdx: index('idx_events_payload_hash').using('hash').on(table.payload_hash),
-}));
+export const events = pgTable(
+  'events',
+  {
+    event_id: uuid('event_id').defaultRandom().notNull(),
+    received_at: timestamptz('received_at')
+      .notNull()
+      .default(sql`now()`),
+    collector_id: uuid('collector_id').notNull(),
+    platform: text('platform').notNull(),
+    platform_post_id: text('platform_post_id').notNull(),
+    event_type: text('event_type').notNull(),
+    payload_hash: text('payload_hash').notNull(),
+    payload_size: integer('payload_size').notNull(),
+    deduplicated: boolean('deduplicated').notNull().default(false),
+    observation_id: uuid('observation_id'),
+    processing_ms: integer('processing_ms'),
+    collector_overlap: smallint('collector_overlap').default(0),
+    raw_payload: jsonb('raw_payload'),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.event_id, table.received_at] }),
+    collectorIdx: index('idx_events_collector').on(table.collector_id, table.received_at),
+    payloadHashIdx: index('idx_events_payload_hash').using('hash').on(table.payload_hash),
+  })
+);
 ```
 
 ```typescript
 // infrastructure/database/schema/observations.schema.ts
-import { pgTable, uuid, timestamptz, text, boolean,
-         integer, smallint, real, jsonb, index,
-         uniqueIndex, primaryKey } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  timestamptz,
+  text,
+  boolean,
+  integer,
+  smallint,
+  real,
+  jsonb,
+  index,
+  uniqueIndex,
+  primaryKey,
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
-export const observations = pgTable('observations', {
-  observation_id:     uuid('observation_id').defaultRandom().notNull(),
-  created_at:         timestamptz('created_at').notNull().default(sql`now()`),
-  updated_at:         timestamptz('updated_at').notNull().default(sql`now()`),
-  platform:           text('platform').notNull(),
-  platform_post_id:   text('platform_post_id').notNull(),
-  platform_author_id: text('platform_author_id').notNull(),
-  observed_at:        timestamptz('observed_at').notNull(),
-  first_seen_at:      timestamptz('first_seen_at').notNull(),
-  last_seen_at:       timestamptz('last_seen_at').notNull(),
-  obs_type:           text('obs_type').notNull(),
-  language:           text('language'),
-  text_excerpt:       text('text_excerpt'),
-  text_hash:          text('text_hash'),
-  text_length:        integer('text_length'),
-  /** Privacy invariant: NOT NULL — every stored observation must record its dp_epsilon */
-  dp_epsilon:         real('dp_epsilon').notNull(),
-  cc_who:             text('cc_who'),
-  cc_whom:            text('cc_whom'),
-  cc_citing:          text('cc_citing'),
-  cc_sentiment:       text('cc_sentiment').default('unknown'),
-  cascade_depth:      smallint('cascade_depth').default(0),
-  cascade_root_id:    text('cascade_root_id'),
-  reply_to_id:        uuid('reply_to_id'),
-  repost_of_id:       uuid('repost_of_id'),
-  likes:              integer('likes'),
-  reposts:            integer('reposts'),
-  replies:            integer('replies'),
-  quotes:             integer('quotes'),
-  views:              integer('views'),
-  bookmarks:          integer('bookmarks'),
-  media_count:        smallint('media_count').default(0),
-  has_url:            boolean('has_url').default(false),
-  has_media:          boolean('has_media').default(false),
-  hashtags:           text('hashtags').array(),
-  urls:               text('urls').array(),
-  stego_flag:         text('stego_flag').default('not_checked'),
-  stego_score:        real('stego_score'),
-  stego_checked_at:   timestamptz('stego_checked_at'),
-  collector_count:    smallint('collector_count').default(1),
-  first_collector_id: uuid('first_collector_id').notNull(),
-  deleted_at:         timestamptz('deleted_at'),
-  deletion_reason:    text('deletion_reason'),
-  platform_data:      jsonb('platform_data').default(sql`'{}'`),
-}, (table) => ({
-  pk:                primaryKey({ columns: [table.observation_id, table.observed_at] }),
-  platformPostUq:    uniqueIndex('uq_observations_platform_post').on(table.platform, table.platform_post_id),
-  platformAuthorIdx: index('idx_obs_platform_author').on(table.platform, table.platform_author_id, table.observed_at),
-  textHashIdx:       index('idx_obs_text_hash').using('hash').on(table.text_hash),
-}));
+export const observations = pgTable(
+  'observations',
+  {
+    observation_id: uuid('observation_id').defaultRandom().notNull(),
+    created_at: timestamptz('created_at')
+      .notNull()
+      .default(sql`now()`),
+    updated_at: timestamptz('updated_at')
+      .notNull()
+      .default(sql`now()`),
+    platform: text('platform').notNull(),
+    platform_post_id: text('platform_post_id').notNull(),
+    platform_author_id: text('platform_author_id').notNull(),
+    observed_at: timestamptz('observed_at').notNull(),
+    first_seen_at: timestamptz('first_seen_at').notNull(),
+    last_seen_at: timestamptz('last_seen_at').notNull(),
+    obs_type: text('obs_type').notNull(),
+    language: text('language'),
+    text_excerpt: text('text_excerpt'),
+    text_hash: text('text_hash'),
+    text_length: integer('text_length'),
+    /** Privacy invariant: NOT NULL — every stored observation must record its dp_epsilon */
+    dp_epsilon: real('dp_epsilon').notNull(),
+    cc_who: text('cc_who'),
+    cc_whom: text('cc_whom'),
+    cc_citing: text('cc_citing'),
+    cc_sentiment: text('cc_sentiment').default('unknown'),
+    cascade_depth: smallint('cascade_depth').default(0),
+    cascade_root_id: text('cascade_root_id'),
+    reply_to_id: uuid('reply_to_id'),
+    repost_of_id: uuid('repost_of_id'),
+    likes: integer('likes'),
+    reposts: integer('reposts'),
+    replies: integer('replies'),
+    quotes: integer('quotes'),
+    views: integer('views'),
+    bookmarks: integer('bookmarks'),
+    media_count: smallint('media_count').default(0),
+    has_url: boolean('has_url').default(false),
+    has_media: boolean('has_media').default(false),
+    hashtags: text('hashtags').array(),
+    urls: text('urls').array(),
+    stego_flag: text('stego_flag').default('not_checked'),
+    stego_score: real('stego_score'),
+    stego_checked_at: timestamptz('stego_checked_at'),
+    collector_count: smallint('collector_count').default(1),
+    first_collector_id: uuid('first_collector_id').notNull(),
+    deleted_at: timestamptz('deleted_at'),
+    deletion_reason: text('deletion_reason'),
+    platform_data: jsonb('platform_data').default(sql`'{}'`),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.observation_id, table.observed_at] }),
+    platformPostUq: uniqueIndex('uq_observations_platform_post').on(
+      table.platform,
+      table.platform_post_id
+    ),
+    platformAuthorIdx: index('idx_obs_platform_author').on(
+      table.platform,
+      table.platform_author_id,
+      table.observed_at
+    ),
+    textHashIdx: index('idx_obs_text_hash').using('hash').on(table.text_hash),
+  })
+);
 ```
 
 ```typescript
@@ -910,14 +1045,16 @@ import { pgTable, uuid, timestamptz, text, integer, jsonb } from 'drizzle-orm/pg
 import { sql } from 'drizzle-orm';
 
 export const outbox = pgTable('outbox', {
-  outbox_id:    uuid('outbox_id').defaultRandom().primaryKey(),
-  created_at:   timestamptz('created_at').notNull().default(sql`now()`),
-  exchange:     text('exchange').notNull(),
-  routing_key:  text('routing_key').notNull(),
-  payload:      jsonb('payload').notNull(),
+  outbox_id: uuid('outbox_id').defaultRandom().primaryKey(),
+  created_at: timestamptz('created_at')
+    .notNull()
+    .default(sql`now()`),
+  exchange: text('exchange').notNull(),
+  routing_key: text('routing_key').notNull(),
+  payload: jsonb('payload').notNull(),
   published_at: timestamptz('published_at'),
-  attempts:     integer('attempts').notNull().default(0),
-  last_error:   text('last_error'),
+  attempts: integer('attempts').notNull().default(0),
+  last_error: text('last_error'),
 });
 ```
 
@@ -927,19 +1064,23 @@ import { pgTable, uuid, timestamptz, text, boolean, integer } from 'drizzle-orm/
 import { sql } from 'drizzle-orm';
 
 export const deletionAudits = pgTable('deletion_audits', {
-  deletion_audit_id:          uuid('deletion_audit_id').defaultRandom().primaryKey(),
-  requested_at:               timestamptz('requested_at').notNull().default(sql`now()`),
-  completed_at:               timestamptz('completed_at'),
-  collector_id:               uuid('collector_id').notNull(),
-  reason:                     text('reason'),
-  immediate:                  boolean('immediate').notNull().default(false),
-  regulatory_hold:            boolean('regulatory_hold').notNull().default(false),
-  observations_soft_deleted:  integer('observations_soft_deleted').notNull().default(0),
-  observations_hard_deleted:  integer('observations_hard_deleted').notNull().default(0),
-  events_tombstoned:          integer('events_tombstoned').notNull().default(0),
-  affected_campaigns:         text('affected_campaigns').array().default(sql`'{}'`),
-  status:                     text('status').notNull().default('pending'),
-  operator_notes:             text('operator_notes'),
+  deletion_audit_id: uuid('deletion_audit_id').defaultRandom().primaryKey(),
+  requested_at: timestamptz('requested_at')
+    .notNull()
+    .default(sql`now()`),
+  completed_at: timestamptz('completed_at'),
+  collector_id: uuid('collector_id').notNull(),
+  reason: text('reason'),
+  immediate: boolean('immediate').notNull().default(false),
+  regulatory_hold: boolean('regulatory_hold').notNull().default(false),
+  observations_soft_deleted: integer('observations_soft_deleted').notNull().default(0),
+  observations_hard_deleted: integer('observations_hard_deleted').notNull().default(0),
+  events_tombstoned: integer('events_tombstoned').notNull().default(0),
+  affected_campaigns: text('affected_campaigns')
+    .array()
+    .default(sql`'{}'`),
+  status: text('status').notNull().default('pending'),
+  operator_notes: text('operator_notes'),
 });
 ```
 
@@ -950,7 +1091,7 @@ export const RABBITMQ_CONNECTION = Symbol('RABBITMQ_CONNECTION');
 export const REDIS_CONNECTION = Symbol('REDIS_CONNECTION');
 
 export const EXCHANGE = {
-  INGEST_RAW:   'ingest.raw',
+  INGEST_RAW: 'ingest.raw',
   INGEST_VALID: 'ingest.valid',
 } as const;
 ```
@@ -977,6 +1118,7 @@ git commit -m "feat(db): add Drizzle schemas for events, observations, outbox, d
 > **Note:** Stages 1-3 are handled by: transport middleware (stage 1), `ApiKeyGuard` (stage 2), and class-validator decorators on the DTO (stage 3). This task implements stage 4 semantic validation in `ObservationValidator`.
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/observation/validators/observation.validator.ts`
 - Test: `tests/unit/observation.validator.spec.ts`
 
@@ -985,7 +1127,10 @@ git commit -m "feat(db): add Drizzle schemas for events, observations, outbox, d
 ```typescript
 // tests/unit/observation.validator.spec.ts
 import { describe, it, expect, beforeEach } from 'vitest';
-import { ObservationValidator, ValidationResult } from '../../apps/api/src/app/modules/observation/validators/observation.validator';
+import {
+  ObservationValidator,
+  ValidationResult,
+} from '../../apps/api/src/app/modules/observation/validators/observation.validator';
 import { ObservationItemDto } from '../../apps/api/src/app/modules/observation/dto/request/observation-item.dto';
 
 const HEX64 = 'a'.repeat(64);
@@ -1001,7 +1146,9 @@ const VALID: Partial<ObservationItemDto> = {
 describe('ObservationValidator', () => {
   let validator: ObservationValidator;
 
-  beforeEach(() => { validator = new ObservationValidator(); });
+  beforeEach(() => {
+    validator = new ObservationValidator();
+  });
 
   it('accepts a fully valid item', () => {
     const result = validator.validate(VALID as ObservationItemDto);
@@ -1016,7 +1163,10 @@ describe('ObservationValidator', () => {
   });
 
   it('rejects when platform_post_id is not 64-char hex', () => {
-    const result = validator.validate({ ...VALID, platform_post_id: 'short' } as ObservationItemDto);
+    const result = validator.validate({
+      ...VALID,
+      platform_post_id: 'short',
+    } as ObservationItemDto);
     expect(result.valid).toBe(false);
     expect(result.rejection_code).toBe('HMAC_FORMAT_INVALID');
   });
@@ -1024,14 +1174,20 @@ describe('ObservationValidator', () => {
   it('rejects observed_at older than 30 days', () => {
     const old = new Date();
     old.setDate(old.getDate() - 31);
-    const result = validator.validate({ ...VALID, observed_at: old.toISOString() } as ObservationItemDto);
+    const result = validator.validate({
+      ...VALID,
+      observed_at: old.toISOString(),
+    } as ObservationItemDto);
     expect(result.valid).toBe(false);
     expect(result.rejection_code).toBe('OBSERVED_AT_OUT_OF_RANGE');
   });
 
   it('rejects observed_at more than 5 minutes in the future', () => {
     const future = new Date(Date.now() + 10 * 60 * 1000);
-    const result = validator.validate({ ...VALID, observed_at: future.toISOString() } as ObservationItemDto);
+    const result = validator.validate({
+      ...VALID,
+      observed_at: future.toISOString(),
+    } as ObservationItemDto);
     expect(result.valid).toBe(false);
     expect(result.rejection_code).toBe('OBSERVED_AT_OUT_OF_RANGE');
   });
@@ -1080,8 +1236,14 @@ export class ObservationValidator {
 
     // Stage 4a: HMAC format check for all pseudonymized IDs
     const hmacFields: Array<keyof ObservationItemDto> = [
-      'platform_post_id', 'platform_author_id', 'cc_who', 'cc_whom',
-      'cascade_root_id', 'reply_to_id', 'repost_of_id', 'text_hash',
+      'platform_post_id',
+      'platform_author_id',
+      'cc_who',
+      'cc_whom',
+      'cascade_root_id',
+      'reply_to_id',
+      'repost_of_id',
+      'text_hash',
     ];
     for (const field of hmacFields) {
       const val = item[field] as string | undefined | null;
@@ -1132,6 +1294,7 @@ git commit -m "feat(api): implement ObservationValidator (stages 4a-4e)"
 ## Task 6: Dedup checker + repositories
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/observation/dedup/observation-dedup.checker.ts`
 - Create: `apps/api/src/app/modules/observation/repositories/event.repository.ts`
 - Create: `apps/api/src/app/modules/observation/repositories/observation.repository.ts`
@@ -1209,13 +1372,11 @@ const DEDUP_TTL_S = 86400; // 24 hours
 export class ObservationDedupChecker {
   constructor(
     @Inject(REDIS_CONNECTION) private readonly redis: Redis,
-    private readonly eventRepo: EventRepository,
+    private readonly eventRepo: EventRepository
   ) {}
 
   async check(platform: string, platformPostId: string): Promise<DedupResult> {
-    const contentHash = createHash('sha256')
-      .update(`${platform}:${platformPostId}`)
-      .digest('hex');
+    const contentHash = createHash('sha256').update(`${platform}:${platformPostId}`).digest('hex');
     const cacheKey = `dedup:${contentHash}`;
 
     const cached = await this.redis.get(cacheKey);
@@ -1298,7 +1459,9 @@ export class ObservationRepository {
         last_seen_at: sql`now()`,
         updated_at: sql`now()`,
       })
-      .where(and(eq(observations.platform, platform), eq(observations.platform_post_id, platformPostId)));
+      .where(
+        and(eq(observations.platform, platform), eq(observations.platform_post_id, platformPostId))
+      );
   }
 }
 ```
@@ -1325,6 +1488,7 @@ git commit -m "feat(api): add ObservationDedupChecker and DB repositories"
 ## Task 7: Transactional write + outbox + ObservationIngestion orchestrator
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/observation/publishers/observation.publisher.ts`
 - Create: `apps/api/src/app/modules/observation/ingestion/observation.ingestion.ts`
 - Test: `tests/unit/observation.ingestion.spec.ts`
@@ -1355,7 +1519,9 @@ const mockTx = {
   }),
 };
 const mockDb = {
-  transaction: vi.fn().mockImplementation(async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx)),
+  transaction: vi
+    .fn()
+    .mockImplementation(async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx)),
 };
 
 const VALID_ITEM = {
@@ -1379,14 +1545,22 @@ describe('ObservationIngestion', () => {
     mockPublisher.publishToIngestValid.mockResolvedValue(undefined);
 
     // Reset transaction mock
-    mockDb.transaction.mockImplementation(async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx));
+    mockDb.transaction.mockImplementation(async (cb: (tx: typeof mockTx) => Promise<unknown>) =>
+      cb(mockTx)
+    );
     mockTx.insert
       .mockReturnValueOnce({
-        values: vi.fn().mockReturnValue({ returning: vi.fn().mockResolvedValue([{ event_id: 'evt-uuid' }]) }),
+        values: vi
+          .fn()
+          .mockReturnValue({ returning: vi.fn().mockResolvedValue([{ event_id: 'evt-uuid' }]) }),
       })
       .mockReturnValueOnce({
         values: vi.fn().mockReturnValue({
-          onConflictDoNothing: vi.fn().mockReturnValue({ returning: vi.fn().mockResolvedValue([{ observation_id: 'obs-uuid' }]) }),
+          onConflictDoNothing: vi
+            .fn()
+            .mockReturnValue({
+              returning: vi.fn().mockResolvedValue([{ observation_id: 'obs-uuid' }]),
+            }),
         }),
       })
       .mockReturnValueOnce({
@@ -1397,7 +1571,7 @@ describe('ObservationIngestion', () => {
       mockValidator as any,
       mockDedupChecker as any,
       mockDb as any,
-      mockPublisher as any,
+      mockPublisher as any
     );
   });
 
@@ -1525,86 +1699,103 @@ export class ObservationIngestion {
     private readonly validator: ObservationValidator,
     private readonly dedupChecker: ObservationDedupChecker,
     @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
-    private readonly publisher: ObservationPublisher,
+    private readonly publisher: ObservationPublisher
   ) {}
 
   async processItem(
     item: ObservationItemDto,
     collector: CollectorMeta,
     extensionVersion: string,
-    index: number,
+    index: number
   ): Promise<ObservationResultDto> {
     const validationResult = this.validator.validate(item);
     if (!validationResult.valid) {
-      return { index, status: 'rejected', observation_id: null, rejection_code: validationResult.rejection_code ?? null };
+      return {
+        index,
+        status: 'rejected',
+        observation_id: null,
+        rejection_code: validationResult.rejection_code ?? null,
+      };
     }
 
-    const { isDuplicate, contentHash } = await this.dedupChecker.check(item.platform, item.platform_post_id);
+    const { isDuplicate, contentHash } = await this.dedupChecker.check(
+      item.platform,
+      item.platform_post_id
+    );
     const receivedAt = new Date().toISOString();
 
     // spec §9.1: event insert + observation insert + outbox insert MUST be atomic
     const { eventId, observationId } = await this.db.transaction(async (tx) => {
       // 1. Insert event row
-      const [eventRow] = await tx.insert(events).values({
-        collector_id: collector.collector_id,
-        platform: item.platform,
-        platform_post_id: item.platform_post_id,
-        event_type: 'observation',
-        payload_hash: contentHash,
-        payload_size: JSON.stringify(item).length,
-        deduplicated: isDuplicate,
-        raw_payload: item as unknown as Record<string, unknown>,
-      }).returning();
+      const [eventRow] = await tx
+        .insert(events)
+        .values({
+          collector_id: collector.collector_id,
+          platform: item.platform,
+          platform_post_id: item.platform_post_id,
+          event_type: 'observation',
+          payload_hash: contentHash,
+          payload_size: JSON.stringify(item).length,
+          deduplicated: isDuplicate,
+          raw_payload: item as unknown as Record<string, unknown>,
+        })
+        .returning();
 
       let obsId: string | null = null;
 
       if (!isDuplicate) {
         // 2. Insert observation row
-        const [obsRow] = await tx.insert(observations).values({
-          platform: item.platform,
-          platform_post_id: item.platform_post_id,
-          platform_author_id: item.platform_author_id,
-          observed_at: new Date(item.observed_at),
-          first_seen_at: new Date(receivedAt),
-          last_seen_at: new Date(receivedAt),
-          obs_type: item.obs_type,
-          dp_epsilon: item.dp_epsilon,
-          first_collector_id: collector.collector_id,
-          language: item.language,
-          text_excerpt: item.text_excerpt,
-          text_hash: item.text_hash,
-          text_length: item.text_length,
-          cc_who: item.cc_who,
-          cc_whom: item.cc_whom,
-          cc_citing: item.cc_citing,
-          cc_sentiment: item.cc_sentiment,
-          cascade_depth: item.cascade_depth ?? 0,
-          cascade_root_id: item.cascade_root_id,
-          likes: item.likes,
-          reposts: item.reposts,
-          replies: item.replies,
-          quotes: item.quotes,
-          views: item.views,
-          bookmarks: item.bookmarks,
-          media_count: item.media_count ?? 0,
-          has_url: item.has_url ?? false,
-          has_media: item.has_media ?? false,
-          hashtags: item.hashtags ?? [],
-          urls: item.urls ?? [],
-          stego_flag: item.stego_flag ?? 'not_checked',
-          stego_score: item.stego_score,
-          platform_data: item.platform_data ?? {},
-        }).onConflictDoNothing({ target: [observations.platform, observations.platform_post_id] })
+        const [obsRow] = await tx
+          .insert(observations)
+          .values({
+            platform: item.platform,
+            platform_post_id: item.platform_post_id,
+            platform_author_id: item.platform_author_id,
+            observed_at: new Date(item.observed_at),
+            first_seen_at: new Date(receivedAt),
+            last_seen_at: new Date(receivedAt),
+            obs_type: item.obs_type,
+            dp_epsilon: item.dp_epsilon,
+            first_collector_id: collector.collector_id,
+            language: item.language,
+            text_excerpt: item.text_excerpt,
+            text_hash: item.text_hash,
+            text_length: item.text_length,
+            cc_who: item.cc_who,
+            cc_whom: item.cc_whom,
+            cc_citing: item.cc_citing,
+            cc_sentiment: item.cc_sentiment,
+            cascade_depth: item.cascade_depth ?? 0,
+            cascade_root_id: item.cascade_root_id,
+            likes: item.likes,
+            reposts: item.reposts,
+            replies: item.replies,
+            quotes: item.quotes,
+            views: item.views,
+            bookmarks: item.bookmarks,
+            media_count: item.media_count ?? 0,
+            has_url: item.has_url ?? false,
+            has_media: item.has_media ?? false,
+            hashtags: item.hashtags ?? [],
+            urls: item.urls ?? [],
+            stego_flag: item.stego_flag ?? 'not_checked',
+            stego_score: item.stego_score,
+            platform_data: item.platform_data ?? {},
+          })
+          .onConflictDoNothing({ target: [observations.platform, observations.platform_post_id] })
           .returning();
         obsId = obsRow?.observation_id ?? null;
       } else {
-        await tx.update(observations)
+        await tx
+          .update(observations)
           .set({
             collector_count: sql`${observations.collector_count} + 1`,
             last_seen_at: sql`now()`,
             updated_at: sql`now()`,
           })
-          .where(sql`${observations.platform} = ${item.platform} AND ${observations.platform_post_id} = ${item.platform_post_id}`);
+          .where(
+            sql`${observations.platform} = ${item.platform} AND ${observations.platform_post_id} = ${item.platform_post_id}`
+          );
       }
 
       // 3. Insert outbox row (ensures at-least-once delivery even if broker is down at publish time)
@@ -1681,7 +1872,9 @@ export class ObservationIngestion {
     } catch (err) {
       // Outbox row was already written inside the transaction above — the OutboxPublisherJob
       // will retry delivery. Log and continue so the HTTP response is not affected.
-      this.logger.warn(`Broker unavailable after transaction commit for event ${eventId} — outbox will relay`);
+      this.logger.warn(
+        `Broker unavailable after transaction commit for event ${eventId} — outbox will relay`
+      );
     }
 
     return {
@@ -1717,6 +1910,7 @@ git commit -m "feat(api): implement ObservationIngestion with atomic db.transact
 ## Task 8: RabbitMQ OutboxPublisher background job
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/observation/outbox/outbox-publisher.job.ts`
 - Test: `tests/unit/outbox-publisher.job.spec.ts`
 
@@ -1741,31 +1935,69 @@ describe('OutboxPublisherJob', () => {
 
   it('publishes pending rows and marks them as published', async () => {
     const row = {
-      outbox_id: 'o1', exchange: 'ingest.raw', routing_key: 'x_twitter.tier2',
-      payload: { event_id: 'e1' }, attempts: 0,
+      outbox_id: 'o1',
+      exchange: 'ingest.raw',
+      routing_key: 'x_twitter.tier2',
+      payload: { event_id: 'e1' },
+      attempts: 0,
     };
     // Simulate select returning one row, then empty to stop the loop
     mockDb.select
-      .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }) }) })
-      .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }) }) });
-    mockDb.update.mockReturnValue({ set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }) });
+      .mockReturnValueOnce({
+        from: vi
+          .fn()
+          .mockReturnValue({
+            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }),
+          }),
+      })
+      .mockReturnValueOnce({
+        from: vi
+          .fn()
+          .mockReturnValue({
+            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }),
+          }),
+      });
+    mockDb.update.mockReturnValue({
+      set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }),
+    });
     mockRabbitmq.publishToExchange.mockResolvedValue(undefined);
 
     await job.run();
 
-    expect(mockRabbitmq.publishToExchange).toHaveBeenCalledWith('ingest.raw', 'x_twitter.tier2', row.payload);
+    expect(mockRabbitmq.publishToExchange).toHaveBeenCalledWith(
+      'ingest.raw',
+      'x_twitter.tier2',
+      row.payload
+    );
     expect(mockDb.update).toHaveBeenCalled();
   });
 
   it('increments attempts on publish failure', async () => {
     const row = {
-      outbox_id: 'o1', exchange: 'ingest.raw', routing_key: 'x_twitter.tier2',
-      payload: {}, attempts: 0,
+      outbox_id: 'o1',
+      exchange: 'ingest.raw',
+      routing_key: 'x_twitter.tier2',
+      payload: {},
+      attempts: 0,
     };
     mockDb.select
-      .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }) }) })
-      .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }) }) });
-    mockDb.update.mockReturnValue({ set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }) });
+      .mockReturnValueOnce({
+        from: vi
+          .fn()
+          .mockReturnValue({
+            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }),
+          }),
+      })
+      .mockReturnValueOnce({
+        from: vi
+          .fn()
+          .mockReturnValue({
+            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }),
+          }),
+      });
+    mockDb.update.mockReturnValue({
+      set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }),
+    });
     mockRabbitmq.publishToExchange.mockRejectedValue(new Error('broker down'));
 
     await job.run();
@@ -1805,7 +2037,7 @@ export class OutboxPublisherJob {
 
   constructor(
     @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
-    private readonly rabbitmq: RabbitmqService,
+    private readonly rabbitmq: RabbitmqService
   ) {}
 
   // Every 5 seconds (6-field cron: second minute hour dom month dow)
@@ -1828,7 +2060,9 @@ export class OutboxPublisherJob {
             .set({ published_at: sql`now()` })
             .where(sql`${outbox.outbox_id} = ${row.outbox_id}`);
         } catch (err) {
-          this.logger.warn(`Outbox publish failed for ${row.outbox_id} (attempt ${row.attempts + 1})`);
+          this.logger.warn(
+            `Outbox publish failed for ${row.outbox_id} (attempt ${row.attempts + 1})`
+          );
           await this.db
             .update(outbox)
             .set({
@@ -1864,6 +2098,7 @@ git commit -m "feat(api): implement OutboxPublisherJob for RabbitMQ retry"
 ## Task 9: CollectorAuthModule (ApiKeyGuard + rate limiter)
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/collector-auth/dto/collector-meta.dto.ts`
 - Create: `apps/api/src/app/modules/collector-auth/resolvers/api-key.resolver.ts`
 - Create: `apps/api/src/app/modules/collector-auth/rate-limiter/collector-rate-limiter.ts`
@@ -1943,14 +2178,20 @@ import type { Redis } from 'ioredis';
 import { REDIS_CONNECTION } from '../../../../../../infrastructure/database/tokens';
 import { CollectorTier } from '../dto/collector-meta.dto';
 
-interface RateLimitConfig { perMinute: number; perDayObservations: number; }
-interface CheckResult { allowed: boolean; retryAfterSeconds?: number; }
+interface RateLimitConfig {
+  perMinute: number;
+  perDayObservations: number;
+}
+interface CheckResult {
+  allowed: boolean;
+  retryAfterSeconds?: number;
+}
 
 const TIER_LIMITS: Record<CollectorTier, RateLimitConfig> = {
-  free:       { perMinute: 60,     perDayObservations: 1_000   },
-  pro:        { perMinute: 600,    perDayObservations: 50_000  },
-  analyst:    { perMinute: 3_000,  perDayObservations: 500_000 },
-  enterprise: { perMinute: 60_000, perDayObservations: -1      },
+  free: { perMinute: 60, perDayObservations: 1_000 },
+  pro: { perMinute: 600, perDayObservations: 50_000 },
+  analyst: { perMinute: 3_000, perDayObservations: 500_000 },
+  enterprise: { perMinute: 60_000, perDayObservations: -1 },
 };
 
 @Injectable()
@@ -1985,7 +2226,10 @@ import { createHash } from 'crypto';
 import type { Redis } from 'ioredis';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, and, isNull } from 'drizzle-orm';
-import { REDIS_CONNECTION, DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
+import {
+  REDIS_CONNECTION,
+  DRIZZLE_CONNECTION,
+} from '../../../../../../infrastructure/database/tokens';
 import { CollectorMetaDto } from '../dto/collector-meta.dto';
 
 const API_KEY_CACHE_TTL_S = 60;
@@ -1994,7 +2238,7 @@ const API_KEY_CACHE_TTL_S = 60;
 export class ApiKeyResolver {
   constructor(
     @Inject(REDIS_CONNECTION) private readonly redis: Redis,
-    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
+    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase
   ) {}
 
   async resolve(rawKey: string): Promise<CollectorMetaDto | null> {
@@ -2009,13 +2253,16 @@ export class ApiKeyResolver {
     // Query PostgreSQL for the hashed key
     // Assumes a `collectors` table with columns: collector_id, api_key_hash, tier, trust_score, active, deleted_at
     const rows = await this.db.execute<{
-      collector_id: string; tier: string; trust_score: number; active: boolean;
+      collector_id: string;
+      tier: string;
+      trust_score: number;
+      active: boolean;
     }>(
       // Raw SQL as Drizzle schema for collectors is defined in the data-layer component
       `SELECT collector_id, tier, trust_score, active
        FROM collectors
        WHERE api_key_hash = $1 AND deleted_at IS NULL
-       LIMIT 1`,
+       LIMIT 1`
     );
 
     const row = (rows as any).rows?.[0];
@@ -2035,7 +2282,15 @@ export class ApiKeyResolver {
 
 ```typescript
 // apps/api/src/app/modules/collector-auth/guards/api-key.guard.ts
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException, ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiKeyResolver } from '../resolvers/api-key.resolver';
 import { CollectorRateLimiter } from '../rate-limiter/collector-rate-limiter';
 
@@ -2043,7 +2298,7 @@ import { CollectorRateLimiter } from '../rate-limiter/collector-rate-limiter';
 export class ApiKeyGuard implements CanActivate {
   constructor(
     private readonly resolver: ApiKeyResolver,
-    private readonly rateLimiter: CollectorRateLimiter,
+    private readonly rateLimiter: CollectorRateLimiter
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -2058,7 +2313,7 @@ export class ApiKeyGuard implements CanActivate {
     if (!rateResult.allowed) {
       throw new HttpException(
         { message: 'Rate limit exceeded', retryAfter: rateResult.retryAfterSeconds },
-        HttpStatus.TOO_MANY_REQUESTS,
+        HttpStatus.TOO_MANY_REQUESTS
       );
     }
 
@@ -2103,6 +2358,7 @@ git commit -m "feat(api): implement CollectorAuthModule with ApiKeyGuard and rat
 ## Task 10: ObservationController + Tier 3 + GDPR deletion endpoints
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/observation/ingestion/tier3-ingestion.service.ts`
 - Create: `apps/api/src/app/modules/observation/controllers/observation.controller.ts`
 - Create: `apps/api/src/app/modules/observation/observation.module.ts`
@@ -2138,25 +2394,25 @@ describe('Tier3SignalDto - minimum aggregate threshold', () => {
   it('accepts post_count = 50 (minimum threshold)', async () => {
     const dto = plainToInstance(Tier3SignalDto, VALID_TIER3);
     const errors = await validate(dto);
-    expect(errors.filter(e => e.property === 'post_count')).toHaveLength(0);
+    expect(errors.filter((e) => e.property === 'post_count')).toHaveLength(0);
   });
 
   it('rejects post_count = 49 (below minimum aggregate threshold of 50)', async () => {
     const dto = plainToInstance(Tier3SignalDto, { ...VALID_TIER3, post_count: 49 });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'post_count')).toBe(true);
+    expect(errors.some((e) => e.property === 'post_count')).toBe(true);
   });
 
   it('rejects author_count = 9 (below minimum of 10)', async () => {
     const dto = plainToInstance(Tier3SignalDto, { ...VALID_TIER3, author_count: 9 });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'author_count')).toBe(true);
+    expect(errors.some((e) => e.property === 'author_count')).toBe(true);
   });
 
   it('rejects dp_epsilon = 0.05 (below 0.1 minimum)', async () => {
     const dto = plainToInstance(Tier3SignalDto, { ...VALID_TIER3, dp_epsilon: 0.05 });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'dp_epsilon')).toBe(true);
+    expect(errors.some((e) => e.property === 'dp_epsilon')).toBe(true);
   });
 });
 ```
@@ -2202,7 +2458,10 @@ interface CollectorMeta {
 }
 
 // Tier 3-specific semantic validation (aggregate threshold + dp_epsilon)
-interface Tier3ValidationResult { valid: boolean; rejection_code?: string; }
+interface Tier3ValidationResult {
+  valid: boolean;
+  rejection_code?: string;
+}
 
 function validateTier3(dto: Tier3SignalDto): Tier3ValidationResult {
   // Stage 4 semantic: aggregate threshold k≥50 (also enforced by class-validator @Min(50))
@@ -2229,14 +2488,21 @@ export class Tier3IngestionService {
 
   constructor(
     @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
-    private readonly publisher: ObservationPublisher,
+    private readonly publisher: ObservationPublisher
   ) {}
 
-  async process(dto: Tier3SignalDto, collector: CollectorMeta): Promise<Tier3IngestResultResponseDto> {
+  async process(
+    dto: Tier3SignalDto,
+    collector: CollectorMeta
+  ): Promise<Tier3IngestResultResponseDto> {
     // Stage 4 semantic validation (Tier 3-specific rules)
     const validation = validateTier3(dto);
     if (!validation.valid) {
-      return { status: 'rejected', event_id: null, rejection_code: validation.rejection_code ?? 'VALIDATION_ERROR' };
+      return {
+        status: 'rejected',
+        event_id: null,
+        rejection_code: validation.rejection_code ?? 'VALIDATION_ERROR',
+      };
     }
 
     const receivedAt = new Date().toISOString();
@@ -2247,16 +2513,19 @@ export class Tier3IngestionService {
     // Atomic write: event row + outbox row in one transaction (spec §9.1)
     const { eventId } = await this.db.transaction(async (tx) => {
       // 1. Insert event row
-      const [eventRow] = await tx.insert(events).values({
-        collector_id: collector.collector_id,
-        platform: dto.platform,
-        platform_post_id: contentHash, // use content hash as stable surrogate key
-        event_type: 'tier3_aggregate',
-        payload_hash: contentHash,
-        payload_size: JSON.stringify(dto).length,
-        deduplicated: false,
-        raw_payload: dto as unknown as Record<string, unknown>,
-      }).returning();
+      const [eventRow] = await tx
+        .insert(events)
+        .values({
+          collector_id: collector.collector_id,
+          platform: dto.platform,
+          platform_post_id: contentHash, // use content hash as stable surrogate key
+          event_type: 'tier3_aggregate',
+          payload_hash: contentHash,
+          payload_size: JSON.stringify(dto).length,
+          deduplicated: false,
+          raw_payload: dto as unknown as Record<string, unknown>,
+        })
+        .returning();
 
       // 2. Insert outbox row (dedup check not applicable to aggregate signals)
       await tx.insert(outbox).values({
@@ -2309,7 +2578,9 @@ export class Tier3IngestionService {
       });
     } catch (err) {
       // Outbox row written inside transaction — OutboxPublisherJob will retry delivery
-      this.logger.warn(`Broker unavailable after transaction commit for Tier 3 event ${eventId} — outbox will relay`);
+      this.logger.warn(
+        `Broker unavailable after transaction commit for Tier 3 event ${eventId} — outbox will relay`
+      );
     }
 
     return { status: 'accepted', event_id: eventId, rejection_code: null };
@@ -2334,32 +2605,38 @@ import { Tier3IngestionService } from '../ingestion/tier3-ingestion.service';
 export class ObservationController {
   constructor(
     private readonly ingestion: ObservationIngestion,
-    private readonly tier3Ingestion: Tier3IngestionService,
+    private readonly tier3Ingestion: Tier3IngestionService
   ) {}
 
   @Post('batch')
   @HttpCode(202)
-  async batch(@Body() dto: BatchObservationDto, @Req() req: any): Promise<BatchIngestResultResponseDto> {
+  async batch(
+    @Body() dto: BatchObservationDto,
+    @Req() req: any
+  ): Promise<BatchIngestResultResponseDto> {
     const collector = req.collector;
     const results = await Promise.all(
       dto.observations.map((item, index) =>
-        this.ingestion.processItem(item, collector, dto.extension_version, index),
-      ),
+        this.ingestion.processItem(item, collector, dto.extension_version, index)
+      )
     );
 
     return {
       results,
       total: results.length,
-      accepted: results.filter(r => r.status === 'accepted').length,
-      duplicates: results.filter(r => r.status === 'duplicate').length,
-      rejected: results.filter(r => r.status === 'rejected').length,
+      accepted: results.filter((r) => r.status === 'accepted').length,
+      duplicates: results.filter((r) => r.status === 'duplicate').length,
+      rejected: results.filter((r) => r.status === 'rejected').length,
       processing_id: randomUUID(),
     };
   }
 
   @Post('tier3-signal')
   @HttpCode(202)
-  async tier3Signal(@Body() dto: Tier3SignalDto, @Req() req: any): Promise<Tier3IngestResultResponseDto> {
+  async tier3Signal(
+    @Body() dto: Tier3SignalDto,
+    @Req() req: any
+  ): Promise<Tier3IngestResultResponseDto> {
     // Delegates to Tier3IngestionService which runs semantic validation (Stage 4),
     // writes event + outbox atomically (spec §9.1), then publishes to broker.
     return this.tier3Ingestion.process(dto, req.collector);
@@ -2392,7 +2669,7 @@ export class DeletionAuditRepository {
   async updateStatus(deletionAuditId: string, status: string, completedAt?: Date): Promise<void> {
     // Use Drizzle's sql tagged template so parameter values are passed safely
     await this.db.execute(
-      sql`UPDATE deletion_audits SET status = ${status}, completed_at = ${completedAt ?? null} WHERE deletion_audit_id = ${deletionAuditId}`,
+      sql`UPDATE deletion_audits SET status = ${status}, completed_at = ${completedAt ?? null} WHERE deletion_audit_id = ${deletionAuditId}`
     );
   }
 }
@@ -2438,7 +2715,7 @@ export class DeletionCascadeExecutor {
   async execute(collectorId: string, immediate: boolean): Promise<CascadeResult> {
     // Check for regulatory hold
     const holdResult = await this.db.execute<{ regulatory_hold: boolean }>(
-      `SELECT regulatory_hold FROM collectors WHERE collector_id = $1`,
+      `SELECT regulatory_hold FROM collectors WHERE collector_id = $1`
     );
     const rows = (holdResult as any).rows;
     const regulatory_hold = rows?.[0]?.regulatory_hold ?? false;
@@ -2447,20 +2724,20 @@ export class DeletionCascadeExecutor {
     const softDeleteResult = await this.db.execute<{ count: string }>(
       `UPDATE observations SET deleted_at = now(), deletion_reason = 'gdpr_erasure'
        WHERE first_collector_id = $1 AND collector_count = 1 AND deleted_at IS NULL
-       RETURNING observation_id`,
+       RETURNING observation_id`
     );
     const softCount = (softDeleteResult as any).rows?.length ?? 0;
 
     // Tombstone events: replace collector_id with zero UUID, null out raw_payload
     const tombstoneResult = await this.db.execute<{ count: string }>(
       `UPDATE events SET collector_id = '00000000-0000-0000-0000-000000000000', raw_payload = NULL
-       WHERE collector_id = $1`,
+       WHERE collector_id = $1`
     );
     const tombstoneCount = (tombstoneResult as any).rowCount ?? 0;
 
     // Soft-delete the collector record
     await this.db.execute(
-      `UPDATE collectors SET deleted_at = now(), active = false WHERE collector_id = $1`,
+      `UPDATE collectors SET deleted_at = now(), active = false WHERE collector_id = $1`
     );
 
     return {
@@ -2476,7 +2753,15 @@ export class DeletionCascadeExecutor {
 
 ```typescript
 // apps/api/src/app/modules/deletion/controllers/deletion.controller.ts
-import { Controller, Delete, Body, UseGuards, Req, HttpCode, UnauthorizedException } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Body,
+  UseGuards,
+  Req,
+  HttpCode,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ApiKeyGuard } from '../../collector-auth/guards/api-key.guard';
 import { DeletionRequestDto } from '../dto/request/deletion-request.dto';
 import { DeletionResultResponseDto } from '../dto/response/deletion-result.response.dto';
@@ -2490,16 +2775,21 @@ export class DeletionController {
   constructor(
     private readonly cascade: DeletionCascadeExecutor,
     private readonly auditRepo: DeletionAuditRepository,
-    private readonly publisher: DeletionPublisher,
+    private readonly publisher: DeletionPublisher
   ) {}
 
   @Delete('data')
   @HttpCode(202)
-  async delete(@Body() dto: DeletionRequestDto, @Req() req: any): Promise<DeletionResultResponseDto> {
+  async delete(
+    @Body() dto: DeletionRequestDto,
+    @Req() req: any
+  ): Promise<DeletionResultResponseDto> {
     const collector = req.collector;
 
     if (dto.confirm_collector_id !== collector.collector_id) {
-      throw new UnauthorizedException('confirm_collector_id does not match authenticated collector');
+      throw new UnauthorizedException(
+        'confirm_collector_id does not match authenticated collector'
+      );
     }
 
     const audit = await this.auditRepo.insert({
@@ -2510,7 +2800,11 @@ export class DeletionController {
 
     const result = await this.cascade.execute(collector.collector_id, dto.immediate ?? false);
 
-    const status = result.regulatory_hold ? 'queued' : (dto.immediate ? 'hard_deleted' : 'soft_deleted');
+    const status = result.regulatory_hold
+      ? 'queued'
+      : dto.immediate
+        ? 'hard_deleted'
+        : 'soft_deleted';
 
     // Update audit record with final status and completion timestamp
     await this.auditRepo.updateStatus(audit.deletion_audit_id, status, new Date());
@@ -2529,7 +2823,9 @@ export class DeletionController {
       status,
       deletion_audit_id: audit.deletion_audit_id,
       observation_count: result.observationsSoftDeleted,
-      ...(result.regulatory_hold ? { estimated_completion_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() } : {}),
+      ...(result.regulatory_hold
+        ? { estimated_completion_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() }
+        : {}),
     };
   }
 }
@@ -2557,9 +2853,15 @@ import { CollectorAuthModule } from '../collector-auth/collector-auth.module';
   imports: [CollectorAuthModule, ScheduleModule.forRoot()],
   controllers: [ObservationController],
   providers: [
-    ObservationIngestion, Tier3IngestionService, ObservationValidator, ObservationDedupChecker,
-    ObservationPublisher, EventRepository, ObservationRepository,
-    OutboxRepository, OutboxPublisherJob,
+    ObservationIngestion,
+    Tier3IngestionService,
+    ObservationValidator,
+    ObservationDedupChecker,
+    ObservationPublisher,
+    EventRepository,
+    ObservationRepository,
+    OutboxRepository,
+    OutboxPublisherJob,
   ],
 })
 export class ObservationModule {}
@@ -2630,6 +2932,7 @@ git commit -m "feat(api): add ObservationController with Tier3IngestionService, 
 ## Task 11: End-to-end test — POST /v1/observations/batch full flow
 
 **Files:**
+
 - Create: `tests/e2e/observation-batch.e2e-spec.ts`
 - Create: `docker-compose.test.yml`
 
@@ -2645,9 +2948,9 @@ services:
       POSTGRES_USER: dissipate
       POSTGRES_PASSWORD: dissipate_test_pw
     ports:
-      - "5433:5432"
+      - '5433:5432'
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U dissipate -d dissipate_test"]
+      test: ['CMD-SHELL', 'pg_isready -U dissipate -d dissipate_test']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -2655,9 +2958,9 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6380:6379"
+      - '6380:6379'
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -2668,9 +2971,9 @@ services:
       RABBITMQ_DEFAULT_USER: dissipate
       RABBITMQ_DEFAULT_PASS: dissipate_test_pw
     ports:
-      - "5673:5672"
+      - '5673:5672'
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      test: ['CMD', 'rabbitmq-diagnostics', 'check_running']
       interval: 10s
       timeout: 5s
       retries: 10
@@ -2686,10 +2989,10 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 
 // Set test env before importing modules that read process.env at load time
-process.env.DATABASE_URL     = 'postgresql://dissipate:dissipate_test_pw@localhost:5433/dissipate_test';
-process.env.REDIS_URL        = 'redis://localhost:6380';
-process.env.RABBITMQ_URL     = 'amqp://dissipate:dissipate_test_pw@localhost:5673';
-process.env.NODE_ENV         = 'test';
+process.env.DATABASE_URL = 'postgresql://dissipate:dissipate_test_pw@localhost:5433/dissipate_test';
+process.env.REDIS_URL = 'redis://localhost:6380';
+process.env.RABBITMQ_URL = 'amqp://dissipate:dissipate_test_pw@localhost:5673';
+process.env.NODE_ENV = 'test';
 
 import { AppModule } from '../../apps/api/src/app.module';
 
@@ -2785,6 +3088,7 @@ npx vitest run tests/e2e/observation-batch.e2e-spec.ts --timeout 30000
 ```
 
 Expected output:
+
 ```
 ✓ returns 401 without X-API-Key
 ✓ returns 400 when dp_epsilon is missing (privacy invariant)
@@ -2822,6 +3126,7 @@ git commit -m "test(api): add e2e test for POST /v1/observations/batch"
 ## Self-Review Checklist
 
 **Spec coverage:**
+
 - [x] `POST /v1/observations/batch` — Task 10 (controller), Task 7 (ingestion), Task 5 (validator), Task 6 (dedup)
 - [x] `POST /v1/observations/tier3-signal` — Task 10 (controller delegates to Tier3IngestionService; runs Stage 4 semantic validation, atomic event+outbox write, then publish)
 - [x] `DELETE /v1/collector/data` — Task 10 (DeletionController, DeletionCascadeExecutor)
@@ -2846,6 +3151,7 @@ git commit -m "test(api): add e2e test for POST /v1/observations/batch"
 **Placeholder scan:** No "TBD", "TODO", or incomplete code steps found.
 
 **Type consistency:**
+
 - `ObservationResultDto` defined in Task 3, used in Task 7 (ingestion) and Task 10 (controller). Consistent.
 - `CollectorMetaDto` defined in Task 9, `req.collector` attached by `ApiKeyGuard` in Task 9, consumed in Task 10. Consistent.
 - `DRIZZLE_CONNECTION`, `RABBITMQ_CONNECTION`, `REDIS_CONNECTION`, `EXCHANGE` defined in Task 4 (`tokens.ts`), imported consistently across Tasks 6, 7, 8, 9, 10.

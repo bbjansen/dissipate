@@ -1,6 +1,14 @@
 // libs/common/filters/http-exception.filter.ts
 import * as crypto from 'crypto';
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -21,7 +29,7 @@ export interface ProblemDetail {
 export class GlobalExceptionFilter implements ExceptionFilter {
   constructor(
     private readonly logger: Logger,
-    private readonly configService: ConfigService,
+    private readonly configService: ConfigService
   ) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -66,9 +74,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       requestId,
       timestamp: new Date().toISOString(),
       debugInformation:
-        this.configService.get('NODE_ENV') !== 'production'
-          ? this.buildDebugInfo(exception)
-          : null,
+        this.configService.get('NODE_ENV') !== 'production' ? this.buildDebugInfo(exception) : null,
     };
 
     response

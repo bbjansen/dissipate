@@ -16,10 +16,10 @@ radius of a key compromise.
 
 The HMAC keyring is two-tier:
 
-| Variable             | Purpose                                                 |
-| -------------------- | ------------------------------------------------------- |
-| `HMAC_KEY_ACTIVE`    | The signing key. Every new HMAC is produced with it.    |
-| `HMAC_KEY_PREVIOUS`  | Comma-separated list of keys accepted at verify time.   |
+| Variable            | Purpose                                               |
+| ------------------- | ----------------------------------------------------- |
+| `HMAC_KEY_ACTIVE`   | The signing key. Every new HMAC is produced with it.  |
+| `HMAC_KEY_PREVIOUS` | Comma-separated list of keys accepted at verify time. |
 
 Verification accepts a signature if it matches `HMAC_KEY_ACTIVE` **or** any
 key in `HMAC_KEY_PREVIOUS`. Comparisons are constant-time per candidate via

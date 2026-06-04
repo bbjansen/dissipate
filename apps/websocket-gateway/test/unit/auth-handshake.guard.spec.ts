@@ -5,10 +5,12 @@ import type { ApiKeyResolver, CollectorMeta } from '../../src/auth/api-key.resol
 import type { Socket } from 'socket.io';
 
 // Minimal mock of a Socket.IO client socket
-function makeSocket(overrides: Partial<{
-  authToken: string | undefined;
-  headerKey: string | undefined;
-}> = {}): Socket {
+function makeSocket(
+  overrides: Partial<{
+    authToken: string | undefined;
+    headerKey: string | undefined;
+  }> = {}
+): Socket {
   return {
     handshake: {
       auth: overrides.authToken !== undefined ? { token: overrides.authToken } : {},

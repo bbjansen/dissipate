@@ -14,7 +14,7 @@ export class OutboxRepository extends BaseRepository {
 
   constructor(
     @InjectRepository(Outbox) private readonly repo: Repository<Outbox>,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }

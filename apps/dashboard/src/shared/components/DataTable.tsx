@@ -1,31 +1,31 @@
-'use client'
+'use client';
 
-import { type ReactNode } from 'react'
+import { type ReactNode } from 'react';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 export interface ColumnDef<T> {
-  key: string
-  header: string
-  sortable?: boolean
-  render: (row: T, index: number) => ReactNode
-  width?: string
-  align?: 'left' | 'center' | 'right'
+  key: string;
+  header: string;
+  sortable?: boolean;
+  render: (row: T, index: number) => ReactNode;
+  width?: string;
+  align?: 'left' | 'center' | 'right';
 }
 
 export interface DataTableProps<T> {
-  columns: ColumnDef<T>[]
-  data: T[]
-  keyExtractor: (row: T, index: number) => string
-  sort?: string
-  order?: 'asc' | 'desc'
-  onSortChange?: (field: string) => void
-  page?: number
-  totalPages?: number
-  onPageChange?: (page: number) => void
-  onRowClick?: (row: T) => void
+  columns: ColumnDef<T>[];
+  data: T[];
+  keyExtractor: (row: T, index: number) => string;
+  sort?: string;
+  order?: 'asc' | 'desc';
+  onSortChange?: (field: string) => void;
+  page?: number;
+  totalPages?: number;
+  onPageChange?: (page: number) => void;
+  onRowClick?: (row: T) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -37,10 +37,10 @@ const SCORE_COLORS = [
   { threshold: 0.6, bg: 'bg-orange-500', text: 'text-orange-400', bar: '#f97316' },
   { threshold: 0.4, bg: 'bg-amber-500', text: 'text-amber-400', bar: '#f59e0b' },
   { threshold: 0, bg: 'bg-cyan-500', text: 'text-cyan-400', bar: '#06b6d4' },
-]
+];
 
 function scoreStyle(value: number) {
-  return SCORE_COLORS.find(c => value >= c.threshold) ?? SCORE_COLORS[SCORE_COLORS.length - 1]
+  return SCORE_COLORS.find((c) => value >= c.threshold) ?? SCORE_COLORS[SCORE_COLORS.length - 1];
 }
 
 // ---------------------------------------------------------------------------
@@ -48,8 +48,8 @@ function scoreStyle(value: number) {
 // ---------------------------------------------------------------------------
 
 export function CellScore({ value }: { value: number }) {
-  const s = scoreStyle(value)
-  const pct = Math.round(value * 100)
+  const s = scoreStyle(value);
+  const pct = Math.round(value * 100);
   return (
     <div className="flex items-center gap-2">
       <div className="h-1.5 w-16 overflow-hidden rounded-full bg-gray-800">
@@ -57,36 +57,50 @@ export function CellScore({ value }: { value: number }) {
       </div>
       <span className={`font-mono text-[10px] font-bold tabular-nums ${s.text}`}>{pct}%</span>
     </div>
-  )
+  );
 }
 
-export function CellBadge({ children, color = 'bg-gray-800/50 text-content-secondary', dotColor }: {
-  children: ReactNode
-  color?: string
-  dotColor?: string
+export function CellBadge({
+  children,
+  color = 'bg-gray-800/50 text-content-secondary',
+  dotColor,
+}: {
+  children: ReactNode;
+  color?: string;
+  dotColor?: string;
 }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${color}`}>
-      {dotColor && <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: dotColor }} />}
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${color}`}
+    >
+      {dotColor && (
+        <span
+          className="inline-block h-1.5 w-1.5 rounded-full"
+          style={{ backgroundColor: dotColor }}
+        />
+      )}
       {children}
     </span>
-  )
+  );
 }
 
 export function CellMono({ children }: { children: ReactNode }) {
-  return <span className="font-mono text-xs tabular-nums text-content">{children}</span>
+  return <span className="font-mono text-xs tabular-nums text-content">{children}</span>;
 }
 
 export function CellMuted({ children }: { children: ReactNode }) {
-  return <span className="text-xs text-content-muted">{children}</span>
+  return <span className="text-xs text-content-muted">{children}</span>;
 }
 
 export function CellLink({ children, onClick }: { children: ReactNode; onClick?: () => void }) {
   return (
-    <button onClick={onClick} className="font-mono text-xs text-cyan-400 transition-colors hover:text-cyan-300">
+    <button
+      onClick={onClick}
+      className="font-mono text-xs text-cyan-400 transition-colors hover:text-cyan-300"
+    >
       {children}
     </button>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -96,42 +110,72 @@ export function CellLink({ children, onClick }: { children: ReactNode; onClick?:
 function SortIcon({ active, order }: { active: boolean; order?: 'asc' | 'desc' }) {
   if (!active) {
     return (
-      <svg className="ml-1 inline h-3 w-3 text-content-muted/40" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9" />
+      <svg
+        className="ml-1 inline h-3 w-3 text-content-muted/40"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth={2}
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9"
+        />
       </svg>
-    )
+    );
   }
   return order === 'asc' ? (
-    <svg className="ml-1 inline h-3 w-3 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <svg
+      className="ml-1 inline h-3 w-3 text-accent"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth={2}
+    >
       <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
     </svg>
   ) : (
-    <svg className="ml-1 inline h-3 w-3 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <svg
+      className="ml-1 inline h-3 w-3 text-accent"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth={2}
+    >
       <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
     </svg>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
 // Pagination
 // ---------------------------------------------------------------------------
 
-export function Pagination({ page, totalPages, onChange }: { page: number; totalPages: number; onChange: (p: number) => void }) {
-  if (totalPages <= 1) return null
+export function Pagination({
+  page,
+  totalPages,
+  onChange,
+}: {
+  page: number;
+  totalPages: number;
+  onChange: (p: number) => void;
+}) {
+  if (totalPages <= 1) return null;
 
-  const pages: (number | '...')[] = []
-  const maxVisible = 7
+  const pages: (number | '...')[] = [];
+  const maxVisible = 7;
 
   if (totalPages <= maxVisible) {
-    for (let i = 1; i <= totalPages; i++) pages.push(i)
+    for (let i = 1; i <= totalPages; i++) pages.push(i);
   } else {
-    pages.push(1)
-    if (page > 3) pages.push('...')
-    const start = Math.max(2, page - 1)
-    const end = Math.min(totalPages - 1, page + 1)
-    for (let i = start; i <= end; i++) pages.push(i)
-    if (page < totalPages - 2) pages.push('...')
-    pages.push(totalPages)
+    pages.push(1);
+    if (page > 3) pages.push('...');
+    const start = Math.max(2, page - 1);
+    const end = Math.min(totalPages - 1, page + 1);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (page < totalPages - 2) pages.push('...');
+    pages.push(totalPages);
   }
 
   return (
@@ -145,7 +189,9 @@ export function Pagination({ page, totalPages, onChange }: { page: number; total
       </button>
       {pages.map((p, i) =>
         p === '...' ? (
-          <span key={`ellipsis-${i}`} className="px-1 text-xs text-content-muted">...</span>
+          <span key={`ellipsis-${i}`} className="px-1 text-xs text-content-muted">
+            ...
+          </span>
         ) : (
           <button
             key={p}
@@ -158,7 +204,7 @@ export function Pagination({ page, totalPages, onChange }: { page: number; total
           >
             {p}
           </button>
-        ),
+        )
       )}
       <button
         onClick={() => onChange(page + 1)}
@@ -168,7 +214,7 @@ export function Pagination({ page, totalPages, onChange }: { page: number; total
         Next
       </button>
     </div>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -177,9 +223,12 @@ export function Pagination({ page, totalPages, onChange }: { page: number; total
 
 function alignClass(align?: string) {
   switch (align) {
-    case 'center': return 'text-center'
-    case 'right': return 'text-right'
-    default: return 'text-left'
+    case 'center':
+      return 'text-center';
+    case 'right':
+      return 'text-right';
+    default:
+      return 'text-left';
   }
 }
 
@@ -210,7 +259,12 @@ export function DataTable<T>({
                   onClick={col.sortable && onSortChange ? () => onSortChange(col.key) : undefined}
                 >
                   {col.header}
-                  {col.sortable && <SortIcon active={sort === col.key} order={sort === col.key ? order : undefined} />}
+                  {col.sortable && (
+                    <SortIcon
+                      active={sort === col.key}
+                      order={sort === col.key ? order : undefined}
+                    />
+                  )}
                 </th>
               ))}
             </tr>
@@ -236,5 +290,5 @@ export function DataTable<T>({
         <Pagination page={page} totalPages={totalPages} onChange={onPageChange} />
       )}
     </div>
-  )
+  );
 }

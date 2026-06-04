@@ -32,17 +32,17 @@ scripts/security/rotate-secrets.sh --dry-run # preview only
 The script generates and writes to `.env` (gitignored) and `./secrets/`
 (gitignored):
 
-| Variable                  | Format                | Generator                       |
-|---------------------------|-----------------------|---------------------------------|
-| `POSTGRES_PASSWORD`       | URL-safe base64, 24B  | `openssl rand -base64 24`       |
-| `RABBITMQ_DEFAULT_PASS`   | URL-safe base64, 24B  | `openssl rand -base64 24`       |
-| `REDIS_AUTH_TOKEN`        | 64 hex chars (256-bit)| `openssl rand -hex 32`          |
-| `HMAC_SERVER_KEY`         | 64 hex chars (256-bit)| `openssl rand -hex 32`          |
-| `TOKEN_ENCRYPTION_KEY`    | base64, 32B (256-bit) | `openssl rand -base64 32`       |
-| `COLLECTOR_API_KEY`       | 64 hex chars (256-bit)| `openssl rand -hex 32`          |
-| `COLLECTOR_HASH`          | SHA-256(`COLLECTOR_API_KEY`) | python3 hashlib          |
-| `EXTENSION_HMAC_KEY`      | 64 hex chars (256-bit)| `openssl rand -hex 32`          |
-| RSA JWT keypair (4096-bit)| PEM                   | `openssl genpkey RSA 4096`      |
+| Variable                   | Format                       | Generator                  |
+| -------------------------- | ---------------------------- | -------------------------- |
+| `POSTGRES_PASSWORD`        | URL-safe base64, 24B         | `openssl rand -base64 24`  |
+| `RABBITMQ_DEFAULT_PASS`    | URL-safe base64, 24B         | `openssl rand -base64 24`  |
+| `REDIS_AUTH_TOKEN`         | 64 hex chars (256-bit)       | `openssl rand -hex 32`     |
+| `HMAC_SERVER_KEY`          | 64 hex chars (256-bit)       | `openssl rand -hex 32`     |
+| `TOKEN_ENCRYPTION_KEY`     | base64, 32B (256-bit)        | `openssl rand -base64 32`  |
+| `COLLECTOR_API_KEY`        | 64 hex chars (256-bit)       | `openssl rand -hex 32`     |
+| `COLLECTOR_HASH`           | SHA-256(`COLLECTOR_API_KEY`) | python3 hashlib            |
+| `EXTENSION_HMAC_KEY`       | 64 hex chars (256-bit)       | `openssl rand -hex 32`     |
+| RSA JWT keypair (4096-bit) | PEM                          | `openssl genpkey RSA 4096` |
 
 The script writes `.env` with mode `0600` and `secrets/jwt-private.pem` with
 mode `0600`.

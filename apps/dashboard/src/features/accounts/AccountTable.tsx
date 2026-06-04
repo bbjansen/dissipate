@@ -1,42 +1,51 @@
-'use client'
+'use client';
 
-import { useRouter } from 'next/navigation'
-import type { Account } from './account.types'
-import { truncateHash, formatRelativeTime, PLATFORM_BADGES } from './account.types'
-import { DataTable, CellScore, CellBadge, CellMono, CellLink, type ColumnDef } from '@/shared/components/DataTable'
+import { useRouter } from 'next/navigation';
+import type { Account } from './account.types';
+import { truncateHash, formatRelativeTime, PLATFORM_BADGES } from './account.types';
+import {
+  DataTable,
+  CellScore,
+  CellBadge,
+  CellMono,
+  CellLink,
+  type ColumnDef,
+} from '@/shared/components/DataTable';
 
 interface Props {
-  accounts: Account[]
-  page: number
-  totalPages: number
-  onPageChange: (page: number) => void
-  sort: string
-  order: 'asc' | 'desc'
-  onSortChange: (col: string) => void
+  accounts: Account[];
+  page: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+  sort: string;
+  order: 'asc' | 'desc';
+  onSortChange: (col: string) => void;
 }
 
 function formatPlatformLabel(p: string): string {
-  return p.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  return p.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 const ACCOUNT_COLUMNS: ColumnDef<Account>[] = [
   {
     key: 'pseudonym',
     header: 'Pseudonym',
-    render: (row) => (
-      <CellLink>{truncateHash(row.pseudonym ?? row.platform_author_id)}</CellLink>
-    ),
+    render: (row) => <CellLink>{truncateHash(row.pseudonym ?? row.platform_author_id)}</CellLink>,
   },
   {
     key: 'platform',
     header: 'Platform',
     render: (row) => {
-      const badge = PLATFORM_BADGES[row.platform] ?? { bg: 'bg-gray-800', text: 'text-content', dot: 'bg-gray-500' }
+      const badge = PLATFORM_BADGES[row.platform] ?? {
+        bg: 'bg-gray-800',
+        text: 'text-content',
+        dot: 'bg-gray-500',
+      };
       return (
         <CellBadge color={`${badge.bg} ${badge.text}`} dotColor={badge.dot}>
           {formatPlatformLabel(row.platform)}
         </CellBadge>
-      )
+      );
     },
   },
   {
@@ -67,7 +76,7 @@ const ACCOUNT_COLUMNS: ColumnDef<Account>[] = [
       </span>
     ),
   },
-]
+];
 
 export function AccountTable({
   accounts,
@@ -78,7 +87,7 @@ export function AccountTable({
   order,
   onSortChange,
 }: Props) {
-  const router = useRouter()
+  const router = useRouter();
 
   return (
     <DataTable<Account>
@@ -93,5 +102,5 @@ export function AccountTable({
       onPageChange={onPageChange}
       onRowClick={(row) => router.push(`/accounts/${row.platform_author_id}`)}
     />
-  )
+  );
 }

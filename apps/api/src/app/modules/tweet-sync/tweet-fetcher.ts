@@ -2,7 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { XApiTweet, XApiUser, XApiIncludes } from './tweet-transformer';
 
 const X_API_BASE = 'https://api.twitter.com';
-const TWEET_FIELDS = 'created_at,public_metrics,conversation_id,in_reply_to_user_id,referenced_tweets,source,lang,possibly_sensitive,entities,attachments';
+const TWEET_FIELDS =
+  'created_at,public_metrics,conversation_id,in_reply_to_user_id,referenced_tweets,source,lang,possibly_sensitive,entities,attachments';
 const EXPANSIONS = 'referenced_tweets.id,referenced_tweets.id.author_id,attachments.media_keys';
 const USER_FIELDS = 'id,username,created_at,public_metrics';
 const MEDIA_FIELDS = 'media_key,url,preview_image_url,type';
@@ -33,7 +34,7 @@ export class TweetFetcher {
   async fetchTweets(
     xUserId: string,
     accessToken: string,
-    options: FetchOptions,
+    options: FetchOptions
   ): Promise<FetchResult> {
     const url = this.buildUrl(xUserId, options);
 
@@ -56,7 +57,7 @@ export class TweetFetcher {
       return { status: 'error', tweets: [], authors: new Map() };
     }
 
-    const json = await res.json() as {
+    const json = (await res.json()) as {
       data?: XApiTweet[];
       includes?: XApiIncludes;
       meta?: { next_token?: string; newest_id?: string; oldest_id?: string; result_count?: number };
@@ -87,7 +88,7 @@ export class TweetFetcher {
   async refreshToken(
     refreshToken: string,
     clientId: string,
-    clientSecret: string,
+    clientSecret: string
   ): Promise<{ access_token: string; refresh_token: string; expires_at: number } | null> {
     const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
 
@@ -108,7 +109,11 @@ export class TweetFetcher {
       return null;
     }
 
-    const data = await res.json() as { access_token: string; refresh_token: string; expires_in: number };
+    const data = (await res.json()) as {
+      access_token: string;
+      refresh_token: string;
+      expires_in: number;
+    };
     return {
       access_token: data.access_token,
       refresh_token: data.refresh_token,

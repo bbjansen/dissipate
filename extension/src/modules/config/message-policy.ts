@@ -32,10 +32,7 @@ export const PRIVILEGED_MESSAGE_TYPES = new Set([
   'SET_TIER',
 ]);
 
-export const CONTENT_SCRIPT_MESSAGE_TYPES = new Set([
-  'OBSERVATION_BATCH',
-  'SELECTOR_VALIDATION',
-]);
+export const CONTENT_SCRIPT_MESSAGE_TYPES = new Set(['OBSERVATION_BATCH', 'SELECTOR_VALIDATION']);
 
 /**
  * Hosts that the extension is willing to use as the API origin. The audit
@@ -106,7 +103,7 @@ export interface AuthorisationResult {
  */
 export function authoriseMessage(
   messageType: string,
-  sender: chrome.runtime.MessageSender | undefined,
+  sender: chrome.runtime.MessageSender | undefined
 ): AuthorisationResult {
   const inspection = classifySender(sender);
   if (PRIVILEGED_MESSAGE_TYPES.has(messageType)) {
@@ -171,7 +168,12 @@ export function validateApiBaseUrl(candidate: unknown): ApiBaseUrlValidation | A
   if (!ALLOWED_API_SCHEMES.has(parsed.protocol)) {
     return { ok: false, reason: `scheme ${parsed.protocol} not allowed` };
   }
-  if (parsed.protocol === 'http:' && parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1' && parsed.hostname !== '[::1]') {
+  if (
+    parsed.protocol === 'http:' &&
+    parsed.hostname !== 'localhost' &&
+    parsed.hostname !== '127.0.0.1' &&
+    parsed.hostname !== '[::1]'
+  ) {
     return { ok: false, reason: 'http scheme only allowed for localhost' };
   }
   // Strip any auth/path/query/fragment — only the origin is meaningful.
@@ -251,10 +253,10 @@ export function validateJwtToken(candidate: unknown): JwtValidation | JwtRejecti
 
 function base64UrlDecodeToUtf8(segment: string): string {
   // Convert base64url -> base64.
-  const padded = segment.replace(/-/g, '+').replace(/_/g, '/').padEnd(
-    segment.length + ((4 - (segment.length % 4)) % 4),
-    '=',
-  );
+  const padded = segment
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .padEnd(segment.length + ((4 - (segment.length % 4)) % 4), '=');
   // atob is available in MV3 SW global scope and in jsdom.
   const binary = atob(padded);
   const bytes = new Uint8Array(binary.length);

@@ -47,7 +47,8 @@ const dataSource = new DataSource({
   type: 'postgres',
   host: fromUrl?.host ?? process.env['DB_HOST'] ?? 'localhost',
   port: fromUrl?.port ?? parseInt(process.env['DB_PORT'] ?? '5432', 10),
-  username: fromUrl?.username ?? process.env['DB_USER'] ?? process.env['DB_USERNAME'] ?? 'dissipate',
+  username:
+    fromUrl?.username ?? process.env['DB_USER'] ?? process.env['DB_USERNAME'] ?? 'dissipate',
   password: fromUrl?.password ?? process.env['DB_PASSWORD'] ?? '',
   database: fromUrl?.database ?? process.env['DB_NAME'] ?? 'dissipate',
   synchronize: false,

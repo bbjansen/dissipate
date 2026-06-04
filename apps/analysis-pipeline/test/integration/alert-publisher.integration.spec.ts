@@ -1,9 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import {
-  GenericContainer,
-  StartedTestContainer,
-  Wait,
-} from 'testcontainers';
+import { GenericContainer, StartedTestContainer, Wait } from 'testcontainers';
 import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
 import { AlertPublisherWorker } from '../../src/alert-publisher/alert-publisher.worker';
 import { ScorePushbackDto } from '../../src/common/score-pushback.dto';
@@ -47,11 +43,11 @@ describe('AlertPublisherWorker integration', () => {
     const worker = new AlertPublisherWorker(mockRepo, mockGateway, rabbitmq);
 
     const dto: ScorePushbackDto = {
-      type:        'score_update',
+      type: 'score_update',
       entity_type: 'account',
-      entity_id:   'collector-xyz',
-      scores:      { automation: 0.95, coordination: 0.8 },
-      timestamp:   new Date().toISOString(),
+      entity_id: 'collector-xyz',
+      scores: { automation: 0.95, coordination: 0.8 },
+      timestamp: new Date().toISOString(),
     };
 
     await worker.handleAlertPush(dto);

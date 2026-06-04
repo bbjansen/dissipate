@@ -64,6 +64,7 @@ infra/docker-compose/init/rabbitmq/
 ## Task 1: Database Schema -- `user_graph` Table
 
 **Files:**
+
 - Create: `infrastructure/database/schema/user-graph.schema.ts`
 - Modify: `infrastructure/database/schema/index.ts`
 
@@ -78,27 +79,37 @@ import { pgTable, uuid, text, timestamp, smallint, uniqueIndex, index } from 'dr
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum } from './enums.schema';
 
-export const userGraph = pgTable('user_graph', {
-  id:                uuid('id').primaryKey().defaultRandom(),
-  user_id:           uuid('user_id').notNull(),
-  platform:          platformTypeEnum('platform').notNull(),
-  target_author_id:  text('target_author_id').notNull(),
-  target_screen_name: text('target_screen_name'),
-  target_followers:  text('target_followers'),
-  target_following:  text('target_following'),
-  target_created_at: text('target_created_at'),
-  relationship:      text('relationship').notNull(),
-  discovered_at:     timestamp('discovered_at', { withTimezone: true }).notNull().default(sql`now()`),
-  hop_depth:         smallint('hop_depth').notNull().default(0),
-  source:            text('source').notNull().default('graph_sync'),
-}, (table) => ({
-  userTargetUniq:    uniqueIndex('uq_user_graph_user_target').on(table.user_id, table.target_author_id),
-  targetAuthorIdx:   index('idx_user_graph_target_author').on(table.target_author_id),
-  userRelIdx:        index('idx_user_graph_user_rel').on(table.user_id, table.relationship),
-}));
+export const userGraph = pgTable(
+  'user_graph',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    user_id: uuid('user_id').notNull(),
+    platform: platformTypeEnum('platform').notNull(),
+    target_author_id: text('target_author_id').notNull(),
+    target_screen_name: text('target_screen_name'),
+    target_followers: text('target_followers'),
+    target_following: text('target_following'),
+    target_created_at: text('target_created_at'),
+    relationship: text('relationship').notNull(),
+    discovered_at: timestamp('discovered_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    hop_depth: smallint('hop_depth').notNull().default(0),
+    source: text('source').notNull().default('graph_sync'),
+  },
+  (table) => ({
+    userTargetUniq: uniqueIndex('uq_user_graph_user_target').on(
+      table.user_id,
+      table.target_author_id
+    ),
+    targetAuthorIdx: index('idx_user_graph_target_author').on(table.target_author_id),
+    userRelIdx: index('idx_user_graph_user_rel').on(table.user_id, table.relationship),
+  })
+);
 ```
 
 **Key decisions:**
+
 - `target_author_id` stores HMAC-hashed author IDs (consistent with existing `accounts.platform_author_id`)
 - `target_screen_name`, `target_followers`, `target_following`, `target_created_at` stored as text to preserve raw metadata from the crawl without type coercion issues
 - `relationship` is `'follows'` (user follows target) or `'followed_by'` (target follows user)
@@ -144,6 +155,7 @@ git commit -m "feat(schema): add user_graph table for Shield graph sync"
 ## Task 2: RabbitMQ Queue -- `q.graph.sync`
 
 **Files:**
+
 - Modify: `infra/docker-compose/init/rabbitmq/definitions.json`
 
 - [ ] **Step 1: Add `q.graph.sync` priority queue and DLQ**
@@ -173,6 +185,7 @@ In the `"queues"` array of `definitions.json`, add two new entries:
 ```
 
 **Priority levels (RabbitMQ higher number = higher priority):**
+
 - `3` = token purchases (immediate, preempts regular collection)
 - `2` = tier 3 (weekly refresh)
 - `1` = tier 2 (monthly, best-effort)
@@ -215,6 +228,7 @@ git commit -m "feat(infra): add q.graph.sync priority queue for Shield graph cra
 ## Task 3: Graph Parser -- Extract Accounts from Follower/Following Responses
 
 **Files:**
+
 - Create: `services/data-collector/src/parser/graph.parser.ts`
 - Create: `services/data-collector/tests/graph-parser.test.ts`
 - Create: `services/data-collector/tests/fixtures/followers-timeline.json`
@@ -231,6 +245,7 @@ data.user.result.timeline.timeline.instructions[].entries[].content.itemContent.
 ```
 
 Each `user_results.result` contains:
+
 - `__typename`: `"User"`
 - `rest_id`: the account's numeric ID
 - `legacy`: `{ screen_name, followers_count, friends_count, created_at, ... }`
@@ -597,7 +612,7 @@ function parseOneUser(result: any): RawGraphAccount | null {
 
 export function parseGraphAccountsFromResponse(
   responseJson: unknown,
-  endpoint: GraphEndpoint,
+  endpoint: GraphEndpoint
 ): RawGraphAccount[] {
   const resolver = GRAPH_RESOLVERS[endpoint];
   if (!resolver) return [];
@@ -631,10 +646,7 @@ export function parseGraphAccountsFromResponse(
   return accounts;
 }
 
-export function extractBottomCursor(
-  responseJson: unknown,
-  endpoint: GraphEndpoint,
-): string | null {
+export function extractBottomCursor(responseJson: unknown, endpoint: GraphEndpoint): string | null {
   const resolver = GRAPH_RESOLVERS[endpoint];
   if (!resolver) return null;
 
@@ -682,6 +694,7 @@ git commit -m "feat(data-collector): add graph parser for follower/following tim
 ## Task 4: Interceptor Updates -- Add Graph Endpoints
 
 **Files:**
+
 - Modify: `services/data-collector/src/browser/interceptor.ts`
 - Modify: `services/data-collector/src/parser/tweet.parser.ts`
 - Modify: `services/data-collector/tests/interceptor.test.ts`
@@ -694,11 +707,15 @@ Append to `services/data-collector/tests/interceptor.test.ts`:
 
 ```typescript
 it('matches FollowersTimeline', () => {
-  expect(matchEndpoint('https://x.com/i/api/graphql/abc/FollowersTimeline?v=1')!.endpoint).toBe('FollowersTimeline');
+  expect(matchEndpoint('https://x.com/i/api/graphql/abc/FollowersTimeline?v=1')!.endpoint).toBe(
+    'FollowersTimeline'
+  );
 });
 
 it('matches FollowingTimeline', () => {
-  expect(matchEndpoint('https://x.com/i/api/graphql/def/FollowingTimeline?v=1')!.endpoint).toBe('FollowingTimeline');
+  expect(matchEndpoint('https://x.com/i/api/graphql/def/FollowingTimeline?v=1')!.endpoint).toBe(
+    'FollowingTimeline'
+  );
 });
 ```
 
@@ -774,6 +791,7 @@ git commit -m "feat(data-collector): add FollowersTimeline and FollowingTimeline
 ## Task 5: Graph Sync Strategy -- Navigate Follower/Following Pages
 
 **Files:**
+
 - Create: `services/data-collector/src/strategies/graph-sync.strategy.ts`
 - Create: `services/data-collector/tests/graph-sync-strategy.test.ts`
 
@@ -852,17 +870,14 @@ export class GraphSyncStrategy implements Strategy {
   constructor(
     handle: string,
     private readonly maxScrolls: number,
-    private readonly timing: TimingConfig,
+    private readonly timing: TimingConfig
   ) {
     // Strip leading @ if present
     this.handle = handle.startsWith('@') ? handle.slice(1) : handle;
   }
 
   buildGraphUrls(): string[] {
-    return [
-      `https://x.com/${this.handle}/followers`,
-      `https://x.com/${this.handle}/following`,
-    ];
+    return [`https://x.com/${this.handle}/followers`, `https://x.com/${this.handle}/following`];
   }
 
   async execute(page: Page, _ctx: StrategyContext): Promise<void> {
@@ -904,6 +919,7 @@ export class GraphSyncStrategy implements Strategy {
 ```
 
 **Key design decisions:**
+
 - Uses `[data-testid="UserCell"]` as the scroll progress indicator -- this is the DOM element X uses for user list items in follower/following pages
 - Same scroll/idle detection pattern as `SearchStrategy` and `TimelineStrategy`
 - `maxScrolls` is configurable per job (large accounts may need more scrolls)
@@ -930,6 +946,7 @@ git commit -m "feat(data-collector): add graph sync strategy for follower/follow
 ## Task 6: Graph Uploader -- POST Results to API
 
 **Files:**
+
 - Create: `services/data-collector/src/pipeline/graph-uploader.ts`
 - Create: `services/data-collector/tests/graph-uploader.test.ts`
 
@@ -991,7 +1008,8 @@ describe('GraphUploader', () => {
   });
 
   it('retries on 500 errors', async () => {
-    const fetchFn = vi.fn()
+    const fetchFn = vi
+      .fn()
       .mockResolvedValueOnce({ ok: false, status: 500, text: () => Promise.resolve('fail') })
       .mockResolvedValueOnce({ ok: true, status: 201, text: () => Promise.resolve('{}') });
 
@@ -1019,7 +1037,8 @@ describe('GraphUploader', () => {
   });
 
   it('retries on 429', async () => {
-    const fetchFn = vi.fn()
+    const fetchFn = vi
+      .fn()
       .mockResolvedValueOnce({ ok: false, status: 429, text: () => Promise.resolve('rate limit') })
       .mockResolvedValueOnce({ ok: true, status: 201, text: () => Promise.resolve('{}') });
 
@@ -1145,6 +1164,7 @@ git commit -m "feat(data-collector): add graph uploader for posting sync results
 ## Task 7: Graph Sync Job Consumer -- RabbitMQ Consumer in Data Collector
 
 **Files:**
+
 - Create: `services/data-collector/src/graph-sync-consumer.ts`
 - Create: `services/data-collector/tests/graph-sync-consumer.test.ts`
 - Modify: `services/data-collector/package.json` (add `amqplib` dependency)
@@ -1194,7 +1214,7 @@ describe('GraphSyncJobHandler', () => {
         handle: 'testhandle',
         tier: 2,
         priority: 1,
-      }),
+      })
     ).toBe(false);
   });
 
@@ -1205,7 +1225,7 @@ describe('GraphSyncJobHandler', () => {
         platform: 'x_twitter',
         tier: 2,
         priority: 1,
-      }),
+      })
     ).toBe(false);
   });
 
@@ -1217,7 +1237,7 @@ describe('GraphSyncJobHandler', () => {
         handle: '',
         tier: 2,
         priority: 1,
-      }),
+      })
     ).toBe(false);
   });
 
@@ -1369,7 +1389,7 @@ export class GraphSyncConsumer {
     const maxScrolls = GraphSyncJobHandler.maxScrollsForTier(job.tier);
 
     console.log(
-      `[graph-sync] Processing: user=${job.user_id} handle=${job.handle} tier=${job.tier} maxScrolls=${maxScrolls}`,
+      `[graph-sync] Processing: user=${job.user_id} handle=${job.handle} tier=${job.tier} maxScrolls=${maxScrolls}`
     );
 
     const sessionManager = new SessionManager();
@@ -1403,15 +1423,14 @@ export class GraphSyncConsumer {
           .json()
           .then((json) => {
             const accounts = parseGraphAccountsFromResponse(json, endpoint);
-            const relationship =
-              endpoint === 'FollowersTimeline' ? 'followed_by' : 'follows';
+            const relationship = endpoint === 'FollowersTimeline' ? 'followed_by' : 'follows';
 
             for (const account of accounts) {
               collectedAccounts.push({ account, relationship });
             }
 
             console.log(
-              `[graph-sync] ${endpoint}: +${accounts.length} accounts (total: ${collectedAccounts.length})`,
+              `[graph-sync] ${endpoint}: +${accounts.length} accounts (total: ${collectedAccounts.length})`
             );
           })
           .catch(() => {});
@@ -1495,6 +1514,7 @@ export class GraphSyncConsumer {
 ```
 
 **Key design decisions:**
+
 - Prefetch = 1: one graph sync at a time per consumer (browser-heavy operation)
 - HMAC-hashes rest_ids before upload to match the `platform_author_id` convention in the `accounts` table
 - Requeues on first failure, dead-letters on second failure (via `redelivered` check)
@@ -1522,6 +1542,7 @@ git commit -m "feat(data-collector): add graph sync RabbitMQ consumer"
 ## Task 8: CLI Entry Point -- `graph-sync` Command
 
 **Files:**
+
 - Modify: `services/data-collector/src/main.ts`
 
 - [ ] **Step 1: Add `graph-sync` command to CLI**
@@ -1571,8 +1592,7 @@ program
     }
 
     const amqpUrl =
-      process.env.RABBITMQ_URL ??
-      'amqp://dissipate_dev:dissipate_dev@localhost:5672/dissipate';
+      process.env.RABBITMQ_URL ?? 'amqp://dissipate_dev:dissipate_dev@localhost:5672/dissipate';
     const apiBaseUrl = config.api.baseUrl;
     const collectorHash = profile.collectorHash ?? config.api.collectorHash;
 
@@ -1620,6 +1640,7 @@ git commit -m "feat(data-collector): add graph-sync CLI command for RabbitMQ con
 ## Task 9: API Module -- Shield Module Scaffolding
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/shield/shield.module.ts`
 - Create: `apps/api/src/app/modules/shield/dto/request-graph-sync.dto.ts`
 - Create: `apps/api/src/app/modules/shield/dto/graph-sync-result.dto.ts`
@@ -1748,6 +1769,7 @@ git commit -m "feat(api): scaffold Shield module with DTOs"
 ## Task 10: API -- Graph Repository
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/shield/graph.repository.ts`
 
 - [ ] **Step 1: Implement graph repository**
@@ -1763,9 +1785,7 @@ import { accounts } from '@dissipate/database/schema';
 
 @Injectable()
 export class GraphRepository {
-  constructor(
-    @Inject('DATABASE') private readonly db: NodePgDatabase,
-  ) {}
+  constructor(@Inject('DATABASE') private readonly db: NodePgDatabase) {}
 
   /**
    * Insert or update graph relationships for a user.
@@ -1782,7 +1802,7 @@ export class GraphRepository {
       target_created_at?: string;
       relationship: 'follows' | 'followed_by';
       source?: string;
-    }>,
+    }>
   ): Promise<number> {
     if (entries.length === 0) return 0;
 
@@ -1857,14 +1877,16 @@ export class GraphRepository {
    * Returns accounts that exist in both user_graph and accounts tables
    * where the account has high automation or coordination scores.
    */
-  async getFlaggedAccounts(userId: string): Promise<Array<{
-    target_author_id: string;
-    screen_name: string | null;
-    relationship: string;
-    automation_score: number | null;
-    coordination_score: number | null;
-    discovered_at: Date;
-  }>> {
+  async getFlaggedAccounts(userId: string): Promise<
+    Array<{
+      target_author_id: string;
+      screen_name: string | null;
+      relationship: string;
+      automation_score: number | null;
+      coordination_score: number | null;
+      discovered_at: Date;
+    }>
+  > {
     const result = await this.db.execute(sql`
       SELECT
         ug.target_author_id,
@@ -1920,6 +1942,7 @@ git commit -m "feat(api): add graph repository for user_graph queries"
 ## Task 11: API -- Graph Sync Dispatcher
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/shield/graph-sync.dispatcher.ts`
 
 - [ ] **Step 1: Implement dispatcher**
@@ -1958,7 +1981,7 @@ export interface SyncState {
 export class GraphSyncDispatcher {
   constructor(
     @Inject('AMQP_CHANNEL') private readonly channel: Channel,
-    @Inject('REDIS_EPHEMERAL') private readonly redis: Redis,
+    @Inject('REDIS_EPHEMERAL') private readonly redis: Redis
   ) {}
 
   /** Map tier to RabbitMQ priority (higher number = higher priority). */
@@ -1973,7 +1996,7 @@ export class GraphSyncDispatcher {
     userId: string,
     handle: string,
     tier: number,
-    isTokenPurchase = false,
+    isTokenPurchase = false
   ): Promise<void> {
     // Check tier gate -- tier 2+ required
     if (tier < 2 && !isTokenPurchase) {
@@ -2020,17 +2043,13 @@ export class GraphSyncDispatcher {
       priority,
     };
 
-    this.channel.sendToQueue(
-      QUEUE_NAME,
-      Buffer.from(JSON.stringify(payload)),
-      {
-        persistent: true,
-        priority,
-      },
-    );
+    this.channel.sendToQueue(QUEUE_NAME, Buffer.from(JSON.stringify(payload)), {
+      persistent: true,
+      priority,
+    });
 
     console.log(
-      `[graph-sync-dispatcher] Queued sync for ${handle} (user: ${userId}, priority: ${priority})`,
+      `[graph-sync-dispatcher] Queued sync for ${handle} (user: ${userId}, priority: ${priority})`
     );
   }
 
@@ -2055,7 +2074,7 @@ export class GraphSyncDispatcher {
     userId: string,
     status: SyncStatus,
     accountsDiscovered?: number,
-    flaggedAccounts?: number,
+    flaggedAccounts?: number
   ): Promise<void> {
     const stateKey = `${SYNC_STATE_PREFIX}${userId}`;
     const raw = await this.redis.get(stateKey);
@@ -2101,6 +2120,7 @@ git commit -m "feat(api): add graph sync dispatcher with priority queue and rate
 ## Task 12: API -- Graph Sync Ingestion
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/shield/graph-sync.ingestion.ts`
 
 - [ ] **Step 1: Implement ingestion service**
@@ -2117,7 +2137,7 @@ import type { GraphSyncResultPayloadDto } from './dto/graph-sync-result.dto';
 export class GraphSyncIngestion {
   constructor(
     private readonly graphRepo: GraphRepository,
-    private readonly dispatcher: GraphSyncDispatcher,
+    private readonly dispatcher: GraphSyncDispatcher
   ) {}
 
   /**
@@ -2152,22 +2172,17 @@ export class GraphSyncIngestion {
       const inserted = await this.graphRepo.upsertRelationships(
         user_id,
         platform as 'x_twitter',
-        entries,
+        entries
       );
 
       // Cross-reference for flagged accounts
       const flagged = await this.graphRepo.getFlaggedAccounts(user_id);
 
       // Update state to complete
-      await this.dispatcher.updateSyncState(
-        user_id,
-        'complete',
-        inserted,
-        flagged.length,
-      );
+      await this.dispatcher.updateSyncState(user_id, 'complete', inserted, flagged.length);
 
       console.log(
-        `[graph-sync-ingestion] Ingested ${inserted} relationships for user ${user_id}, ${flagged.length} flagged`,
+        `[graph-sync-ingestion] Ingested ${inserted} relationships for user ${user_id}, ${flagged.length} flagged`
       );
 
       return { inserted, flagged: flagged.length };
@@ -2191,6 +2206,7 @@ git commit -m "feat(api): add graph sync ingestion service"
 ## Task 13: API -- Shield Controller
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/shield/shield.controller.ts`
 
 - [ ] **Step 1: Implement shield controller**
@@ -2198,16 +2214,7 @@ git commit -m "feat(api): add graph sync ingestion service"
 Create `apps/api/src/app/modules/shield/shield.controller.ts`:
 
 ```typescript
-import {
-  Controller,
-  Post,
-  Get,
-  Body,
-  Req,
-  HttpCode,
-  HttpStatus,
-  Headers,
-} from '@nestjs/common';
+import { Controller, Post, Get, Body, Req, HttpCode, HttpStatus, Headers } from '@nestjs/common';
 import { GraphSyncDispatcher } from './graph-sync.dispatcher';
 import { GraphSyncIngestion } from './graph-sync.ingestion';
 import { GraphRepository } from './graph.repository';
@@ -2224,7 +2231,7 @@ export class ShieldController {
   constructor(
     private readonly dispatcher: GraphSyncDispatcher,
     private readonly ingestion: GraphSyncIngestion,
-    private readonly graphRepo: GraphRepository,
+    private readonly graphRepo: GraphRepository
   ) {}
 
   /**
@@ -2236,7 +2243,7 @@ export class ShieldController {
   @HttpCode(HttpStatus.ACCEPTED)
   async requestGraphSync(
     @Body() dto: RequestGraphSyncDto,
-    @Req() req: any,
+    @Req() req: any
   ): Promise<{ message: string }> {
     const userId = req.user.sub ?? req.user.id;
     const handle = dto.handle ?? req.user.x_handle;
@@ -2255,9 +2262,7 @@ export class ShieldController {
    * Check the current sync status for the authenticated user.
    */
   @Get('graph-sync/status')
-  async getGraphSyncStatus(
-    @Req() req: any,
-  ): Promise<GraphSyncStatusResponse> {
+  async getGraphSyncStatus(@Req() req: any): Promise<GraphSyncStatusResponse> {
     const userId = req.user.sub ?? req.user.id;
     return this.dispatcher.getSyncStatus(userId);
   }
@@ -2267,9 +2272,7 @@ export class ShieldController {
    * Get the authenticated user's social graph summary.
    */
   @Get('graph')
-  async getGraphSummary(
-    @Req() req: any,
-  ): Promise<GraphSummaryResponse> {
+  async getGraphSummary(@Req() req: any): Promise<GraphSummaryResponse> {
     const userId = req.user.sub ?? req.user.id;
     const summary = await this.graphRepo.getGraphSummary(userId);
     const status = await this.dispatcher.getSyncStatus(userId);
@@ -2289,9 +2292,7 @@ export class ShieldController {
    * Get flagged accounts in the user's graph (for extension cache sync).
    */
   @Get('flagged-accounts')
-  async getFlaggedAccounts(
-    @Req() req: any,
-  ): Promise<FlaggedAccountResponse[]> {
+  async getFlaggedAccounts(@Req() req: any): Promise<FlaggedAccountResponse[]> {
     const userId = req.user.sub ?? req.user.id;
     const flagged = await this.graphRepo.getFlaggedAccounts(userId);
 
@@ -2314,7 +2315,7 @@ export class ShieldController {
   @HttpCode(HttpStatus.CREATED)
   async ingestGraphSyncResults(
     @Body() dto: GraphSyncResultPayloadDto,
-    @Headers('x-api-key') _apiKey: string,
+    @Headers('x-api-key') _apiKey: string
   ): Promise<{ inserted: number; flagged: number }> {
     return this.ingestion.ingest(dto);
   }
@@ -2327,10 +2328,12 @@ export class ShieldController {
 2. `apps/api/src/app/modules/collector-auth/` -- for collector API key guard
 
 Apply guards as follows:
+
 - `requestGraphSync`, `getGraphSyncStatus`, `getGraphSummary`, `getFlaggedAccounts` -> JWT auth guard for community users
 - `ingestGraphSyncResults` -> Collector auth guard (validates X-API-Key header)
 
 Additionally, verify the `req.user` shape matches the JWT payload structure. The fields used are:
+
 - `req.user.sub` or `req.user.id` -- user UUID
 - `req.user.x_handle` -- user's X handle
 - `req.user.collector_tier` -- tier level
@@ -2349,6 +2352,7 @@ git commit -m "feat(api): add Shield controller with graph sync endpoints"
 ## Task 14: Docker Compose -- Data Collector Graph Sync Mode
 
 **Files:**
+
 - Modify: `docker-compose.dev.yml`
 
 - [ ] **Step 1: Add data-collector-graph-sync service**
@@ -2356,25 +2360,25 @@ git commit -m "feat(api): add Shield controller with graph sync endpoints"
 Add a new service to `docker-compose.dev.yml` alongside the other worker services:
 
 ```yaml
-  data-collector-graph-sync:
-    build:
-      context: .
-      dockerfile: services/data-collector/Dockerfile
-    container_name: dissipate-data-collector-graph-sync
-    restart: on-failure
-    command: ["node", "dist/main.js", "graph-sync", "--config", "/app/config.yaml"]
-    environment:
-      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
-    volumes:
-      - ./services/data-collector/config.yaml:/app/config.yaml:ro
-      - ./services/data-collector/data:/app/data
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-      api:
-        condition: service_started
-    networks:
-      - dissipate-dev
+data-collector-graph-sync:
+  build:
+    context: .
+    dockerfile: services/data-collector/Dockerfile
+  container_name: dissipate-data-collector-graph-sync
+  restart: on-failure
+  command: ['node', 'dist/main.js', 'graph-sync', '--config', '/app/config.yaml']
+  environment:
+    RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+  volumes:
+    - ./services/data-collector/config.yaml:/app/config.yaml:ro
+    - ./services/data-collector/data:/app/data
+  depends_on:
+    rabbitmq:
+      condition: service_healthy
+    api:
+      condition: service_started
+  networks:
+    - dissipate-dev
 ```
 
 - [ ] **Step 2: Commit**
@@ -2389,6 +2393,7 @@ git commit -m "feat(infra): add data-collector-graph-sync service to docker-comp
 ## Task 15: Integration Test -- End-to-End Graph Sync Flow
 
 **Files:**
+
 - Create: `services/data-collector/tests/integration/graph-sync.integration.test.ts`
 
 This test verifies the full data-collector-side flow: fixture parsing -> strategy URL building -> uploader request shape. It uses mocked fetch but real parser and strategy logic.
@@ -2399,16 +2404,10 @@ Create `services/data-collector/tests/integration/graph-sync.integration.test.ts
 
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
-import {
-  GraphSyncJobHandler,
-  type GraphSyncJob,
-} from '../../src/graph-sync-consumer.js';
+import { GraphSyncJobHandler, type GraphSyncJob } from '../../src/graph-sync-consumer.js';
 import { parseGraphAccountsFromResponse } from '../../src/parser/graph.parser.js';
 import { GraphSyncStrategy } from '../../src/strategies/graph-sync.strategy.js';
-import {
-  GraphUploader,
-  type GraphSyncResultDto,
-} from '../../src/pipeline/graph-uploader.js';
+import { GraphUploader, type GraphSyncResultDto } from '../../src/pipeline/graph-uploader.js';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -2437,14 +2436,8 @@ describe('Graph Sync Integration', () => {
     const followingData = loadFixture('following-timeline.json');
     if (!followersData || !followingData) return;
 
-    const followers = parseGraphAccountsFromResponse(
-      followersData,
-      'FollowersTimeline',
-    );
-    const following = parseGraphAccountsFromResponse(
-      followingData,
-      'FollowingTimeline',
-    );
+    const followers = parseGraphAccountsFromResponse(followersData, 'FollowersTimeline');
+    const following = parseGraphAccountsFromResponse(followingData, 'FollowingTimeline');
 
     expect(followers.length).toBeGreaterThan(0);
     expect(following.length).toBeGreaterThan(0);
@@ -2478,11 +2471,9 @@ describe('Graph Sync Integration', () => {
 
     expect(result.accounts.length).toBe(followers.length + following.length);
     expect(result.accounts.every((a) => a.rest_id)).toBe(true);
-    expect(
-      result.accounts.every((a) =>
-        ['follows', 'followed_by'].includes(a.relationship),
-      ),
-    ).toBe(true);
+    expect(result.accounts.every((a) => ['follows', 'followed_by'].includes(a.relationship))).toBe(
+      true
+    );
   });
 
   it('strategy builds correct follower and following URLs', () => {
@@ -2579,23 +2570,23 @@ git commit -m "test(data-collector): add graph sync integration tests"
 
 ## Summary
 
-| Task | Component | Files | Tests |
-|------|-----------|-------|-------|
-| 1 | DB Schema | `user-graph.schema.ts` | Migration verification |
-| 2 | RabbitMQ | `definitions.json` | Management UI verification |
-| 3 | Graph Parser | `graph.parser.ts` | `graph-parser.test.ts` |
-| 4 | Interceptor | `interceptor.ts`, `tweet.parser.ts` | `interceptor.test.ts` |
-| 5 | Strategy | `graph-sync.strategy.ts` | `graph-sync-strategy.test.ts` |
-| 6 | Uploader | `graph-uploader.ts` | `graph-uploader.test.ts` |
-| 7 | Consumer | `graph-sync-consumer.ts` | `graph-sync-consumer.test.ts` |
-| 8 | CLI | `main.ts` | CLI help verification |
-| 9 | API Module | `shield.module.ts`, DTOs | Scaffold only |
-| 10 | Repository | `graph.repository.ts` | Via integration |
-| 11 | Dispatcher | `graph-sync.dispatcher.ts` | Via integration |
-| 12 | Ingestion | `graph-sync.ingestion.ts` | Via integration |
-| 13 | Controller | `shield.controller.ts` | Via integration |
-| 14 | Docker | `docker-compose.dev.yml` | Container start verification |
-| 15 | Integration | Integration test file | Full flow test |
+| Task | Component    | Files                               | Tests                         |
+| ---- | ------------ | ----------------------------------- | ----------------------------- |
+| 1    | DB Schema    | `user-graph.schema.ts`              | Migration verification        |
+| 2    | RabbitMQ     | `definitions.json`                  | Management UI verification    |
+| 3    | Graph Parser | `graph.parser.ts`                   | `graph-parser.test.ts`        |
+| 4    | Interceptor  | `interceptor.ts`, `tweet.parser.ts` | `interceptor.test.ts`         |
+| 5    | Strategy     | `graph-sync.strategy.ts`            | `graph-sync-strategy.test.ts` |
+| 6    | Uploader     | `graph-uploader.ts`                 | `graph-uploader.test.ts`      |
+| 7    | Consumer     | `graph-sync-consumer.ts`            | `graph-sync-consumer.test.ts` |
+| 8    | CLI          | `main.ts`                           | CLI help verification         |
+| 9    | API Module   | `shield.module.ts`, DTOs            | Scaffold only                 |
+| 10   | Repository   | `graph.repository.ts`               | Via integration               |
+| 11   | Dispatcher   | `graph-sync.dispatcher.ts`          | Via integration               |
+| 12   | Ingestion    | `graph-sync.ingestion.ts`           | Via integration               |
+| 13   | Controller   | `shield.controller.ts`              | Via integration               |
+| 14   | Docker       | `docker-compose.dev.yml`            | Container start verification  |
+| 15   | Integration  | Integration test file               | Full flow test                |
 
 **Execution order:** Tasks are designed to be implemented sequentially (1 through 15). Tasks 1-2 are infrastructure prerequisites. Tasks 3-8 build the data collector components (parser, interceptor, strategy, uploader, consumer, CLI). Tasks 9-13 build the API components (module scaffold, repository, dispatcher, ingestion, controller). Task 14 wires up Docker. Task 15 validates the full flow.
 

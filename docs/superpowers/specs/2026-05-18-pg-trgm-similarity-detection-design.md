@@ -24,6 +24,7 @@ pg_trgm is already enabled (`0001_extensions.sql`) and a GIN trigram index exist
 ### Extension Decision
 
 **pg_trgm only.** smlar was evaluated for array-level similarity but rejected:
+
 - No confirmed PostgreSQL 16 compatibility
 - Not shipped in `timescale/timescaledb-ha:pg16` image
 - Maintained on a personal git server, not a contrib extension
@@ -78,6 +79,7 @@ CAMPAIGN CANDIDATE (state: candidate | detected)
 **Trigger:** 3+ distinct `platform_author_id`s post text with trigram similarity above threshold within a sliding time window on the same platform.
 
 **Query:**
+
 ```sql
 SELECT o2.platform_author_id,
        similarity(o2.text_excerpt, $1) AS sim_score
@@ -92,6 +94,7 @@ WHERE o2.platform = $2
 ```
 
 **Parameters:**
+
 - `$1`: `text_excerpt` of incoming observation
 - `$2`: platform
 - `$3`: `observed_at` minus window offset
@@ -99,6 +102,7 @@ WHERE o2.platform = $2
 - `$5`: `platform_author_id` of incoming observation
 
 **Confidence calculation:**
+
 ```python
 avg_similarity = mean(sim_scores)
 peer_scale = min(1.0, len(peers) / 8)
@@ -108,6 +112,7 @@ confidence = avg_similarity * peer_scale
 Rationale: confidence scales with both text similarity strength and number of coordinated accounts. 8 peers = maximum confidence contribution from this signal.
 
 **Output:**
+
 ```python
 SuspicionFlag(
     type="co_text_paraphrase",
@@ -126,6 +131,7 @@ SuspicionFlag(
 **Purpose:** Detect coordinated use of hashtag variants (typos, obfuscation, localization).
 
 **Query:**
+
 ```sql
 WITH recent_hashtags AS (
   SELECT DISTINCT
@@ -154,6 +160,7 @@ HAVING count(DISTINCT h1.platform_author_id) +
 ```
 
 **Parameters:**
+
 - `$1`: platform
 - `$2`: window start
 - `$3`: similarity threshold (default 0.8, configurable)
@@ -163,6 +170,7 @@ HAVING count(DISTINCT h1.platform_author_id) +
 **Confidence:** 0.5 (fixed). Hashtag variant detection is inherently probabilistic — variant patterns could be organic typos. The fixed confidence prevents this signal from dominating campaign scoring.
 
 **Output:**
+
 ```python
 SuspicionFlag(
     type="co_hashtag_variant",
@@ -199,6 +207,7 @@ $$;
 **Properties:** `IMMUTABLE` (deterministic), `STRICT` (returns NULL on NULL input), `PARALLEL SAFE` (can run in parallel queries).
 
 **Usage in consolidation:**
+
 - Existing: `array_jaccard(member_account_ids_a, member_account_ids_b) > 0.4` → merge
 - New: `array_jaccard(primary_hashtags_a, primary_hashtags_b) > 0.5 AND temporal_overlap` → merge
 - New: `array_jaccard(primary_urls_a, primary_urls_b) > 0.5 AND temporal_overlap` → merge
@@ -240,6 +249,7 @@ Temporal overlap is defined as: the two campaigns' `[first_seen, last_seen]` int
 **Purpose:** Link related campaigns by narrative theme similarity. Not a merge — a "related campaigns" association for analyst context.
 
 **Query:**
+
 ```sql
 SELECT c2.campaign_id,
        MAX(similarity(n1, n2)) AS best_narrative_sim
@@ -300,18 +310,18 @@ ALTER TYPE edge_type ADD VALUE IF NOT EXISTS 'co_hashtag_variant';
 
 ### Configuration: `selector_configs` Rows
 
-| Key | Default | Description |
-|-----|---------|-------------|
-| `similarity.text_detection_threshold` | `0.6` | Minimum trigram similarity for `co_text_paraphrase` signal |
-| `similarity.text_retrieval_threshold` | `0.4` | Minimum trigram similarity for analyst lexical retrieval (Phase 2) |
-| `similarity.hashtag_variant_threshold` | `0.8` | Minimum trigram similarity for `co_hashtag_variant` signal |
-| `similarity.hashtag_jaccard_merge` | `0.5` | Minimum Jaccard for hashtag-based campaign merge |
-| `similarity.url_jaccard_merge` | `0.5` | Minimum Jaccard for URL-based campaign merge |
-| `similarity.narrative_link_threshold` | `0.5` | Minimum trigram similarity for narrative-based campaign linking |
-| `similarity.min_text_length` | `30` | Minimum `text_excerpt` length for paraphrase detection |
-| `similarity.paraphrase_window_hours` | `1` | Time window for paraphrase co-occurrence |
-| `similarity.hashtag_window_hours` | `1` | Time window for hashtag variant co-occurrence |
-| `similarity.min_authors` | `3` | Minimum distinct authors to trigger signal |
+| Key                                    | Default | Description                                                        |
+| -------------------------------------- | ------- | ------------------------------------------------------------------ |
+| `similarity.text_detection_threshold`  | `0.6`   | Minimum trigram similarity for `co_text_paraphrase` signal         |
+| `similarity.text_retrieval_threshold`  | `0.4`   | Minimum trigram similarity for analyst lexical retrieval (Phase 2) |
+| `similarity.hashtag_variant_threshold` | `0.8`   | Minimum trigram similarity for `co_hashtag_variant` signal         |
+| `similarity.hashtag_jaccard_merge`     | `0.5`   | Minimum Jaccard for hashtag-based campaign merge                   |
+| `similarity.url_jaccard_merge`         | `0.5`   | Minimum Jaccard for URL-based campaign merge                       |
+| `similarity.narrative_link_threshold`  | `0.5`   | Minimum trigram similarity for narrative-based campaign linking    |
+| `similarity.min_text_length`           | `30`    | Minimum `text_excerpt` length for paraphrase detection             |
+| `similarity.paraphrase_window_hours`   | `1`     | Time window for paraphrase co-occurrence                           |
+| `similarity.hashtag_window_hours`      | `1`     | Time window for hashtag variant co-occurrence                      |
+| `similarity.min_authors`               | `3`     | Minimum distinct authors to trigger signal                         |
 
 All thresholds are runtime-configurable via the `selector_configs` table. No redeployment needed to tune.
 
@@ -319,24 +329,24 @@ All thresholds are runtime-configurable via the `selector_configs` table. No red
 
 ### Python (Campaign Detection Service)
 
-| File | Change |
-|------|--------|
+| File                                                                      | Change                                                                        |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `services/campaign-detection/src/campaign_detection/layer1/co_signals.py` | Add `detect_co_text_paraphrase()` and `detect_co_hashtag_variant()` functions |
-| `services/campaign-detection/src/campaign_detection/layer1/main.py` | Wire new signals into the Layer 1 signal loop |
-| `services/campaign-detection/src/campaign_detection/candidate.py` | Add hashtag/URL Jaccard merge conditions |
-| `services/campaign-detection/src/campaign_detection/scoring.py` | Include new signal types in `confidence_content` calculation |
-| `services/campaign-detection/src/campaign_detection/config.py` | Add similarity config keys with defaults |
+| `services/campaign-detection/src/campaign_detection/layer1/main.py`       | Wire new signals into the Layer 1 signal loop                                 |
+| `services/campaign-detection/src/campaign_detection/candidate.py`         | Add hashtag/URL Jaccard merge conditions                                      |
+| `services/campaign-detection/src/campaign_detection/scoring.py`           | Include new signal types in `confidence_content` calculation                  |
+| `services/campaign-detection/src/campaign_detection/config.py`            | Add similarity config keys with defaults                                      |
 
 ### SQL (Migrations)
 
-| File | Change |
-|------|--------|
+| File                                           | Change                                                                      |
+| ---------------------------------------------- | --------------------------------------------------------------------------- |
 | New migration: `XXXX_similarity_functions.sql` | `array_jaccard()` function, edge type additions, trigram index (idempotent) |
 
 ### TypeScript (API — optional, for narrative linking)
 
-| File | Change |
-|------|--------|
+| File                                                                 | Change                                                               |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `apps/api/src/app/modules/dashboard/campaign/campaign.repository.ts` | Add `findRelatedCampaigns()` method using narrative similarity query |
 
 ## Testing

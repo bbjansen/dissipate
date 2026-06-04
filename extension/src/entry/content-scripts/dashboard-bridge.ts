@@ -13,11 +13,14 @@ window.addEventListener('message', (event: MessageEvent) => {
 
   // Legacy ping — respond immediately
   if (event.data.type === 'dissipate:ping') {
-    window.postMessage({
-      type: 'dissipate:pong',
-      version: '0.2.0',
-      capabilities: ['rpc', 'observations', 'stats', 'settings'],
-    }, '*');
+    window.postMessage(
+      {
+        type: 'dissipate:pong',
+        version: '0.2.0',
+        capabilities: ['rpc', 'observations', 'stats', 'settings'],
+      },
+      '*'
+    );
     return;
   }
 
@@ -25,18 +28,18 @@ window.addEventListener('message', (event: MessageEvent) => {
   if (event.data.type === 'dissipate:rpc') {
     const { method, params, callId } = event.data;
 
-    chrome.runtime.sendMessage(
-      { type: 'RPC', payload: { method, params } },
-      (response) => {
-        window.postMessage({
+    chrome.runtime.sendMessage({ type: 'RPC', payload: { method, params } }, (response) => {
+      window.postMessage(
+        {
           type: 'dissipate:rpc-response',
           callId,
           method,
           data: response?.data ?? null,
           error: response?.error ?? chrome.runtime.lastError?.message ?? null,
-        }, '*');
-      },
-    );
+        },
+        '*'
+      );
+    });
   }
 });
 

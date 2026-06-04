@@ -33,7 +33,7 @@ export class CampaignGraphRepository extends BaseRepository {
 
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }
@@ -52,7 +52,7 @@ export class CampaignGraphRepository extends BaseRepository {
         JOIN accounts a ON a.platform_author_id = o.platform_author_id
         WHERE co.campaign_id = $1::uuid
         LIMIT 200`,
-        [campaignId],
+        [campaignId]
       );
 
       if (nodes.length === 0) {
@@ -73,7 +73,7 @@ export class CampaignGraphRepository extends BaseRepository {
           AND e.target_platform_author_id = ANY($1)
         ORDER BY e.weight DESC
         LIMIT 500`,
-        [authorIds],
+        [authorIds]
       );
 
       return { nodes, edges };

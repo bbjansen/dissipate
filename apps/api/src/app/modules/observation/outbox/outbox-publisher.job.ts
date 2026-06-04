@@ -15,7 +15,7 @@ export class OutboxPublisherJob {
 
   constructor(
     @InjectRepository(Outbox) private readonly outboxRepo: Repository<Outbox>,
-    private readonly rabbitmq: RabbitmqService,
+    private readonly rabbitmq: RabbitmqService
   ) {}
 
   @Cron('*/5 * * * * *')
@@ -40,7 +40,9 @@ export class OutboxPublisherJob {
             .where('outbox_id = :id', { id: row.outbox_id })
             .execute();
         } catch (err) {
-          this.logger.warn(`Outbox publish failed for ${row.outbox_id} (attempt ${row.attempts + 1})`);
+          this.logger.warn(
+            `Outbox publish failed for ${row.outbox_id} (attempt ${row.attempts + 1})`
+          );
           await this.outboxRepo
             .createQueryBuilder()
             .update(Outbox)
@@ -66,7 +68,9 @@ export class OutboxPublisherJob {
 
     const count = result.affected ?? 0;
     if (count > 0) {
-      this.logger.log(`Pruned ${count} published outbox entries older than ${PRUNE_RETENTION_HOURS}h`);
+      this.logger.log(
+        `Pruned ${count} published outbox entries older than ${PRUNE_RETENTION_HOURS}h`
+      );
     }
   }
 }

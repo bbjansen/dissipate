@@ -14,12 +14,13 @@ export class ScorePushGatewayAmqp implements ScorePushGateway {
     const severity = dto.type === 'campaign_alert' ? 'high' : 'low';
     const routingKey = `alert.${dto.type}.${severity}`;
 
-    await this.rabbitmq.publishToExchange(
-      EXCHANGE_NAMES.ALERTS_TRIGGER,
-      routingKey,
-      { room, ...dto },
-    );
+    await this.rabbitmq.publishToExchange(EXCHANGE_NAMES.ALERTS_TRIGGER, routingKey, {
+      room,
+      ...dto,
+    });
 
-    this.logger.debug(`Published alert to ${EXCHANGE_NAMES.ALERTS_TRIGGER}/${routingKey} for room=${room}`);
+    this.logger.debug(
+      `Published alert to ${EXCHANGE_NAMES.ALERTS_TRIGGER}/${routingKey} for room=${room}`
+    );
   }
 }

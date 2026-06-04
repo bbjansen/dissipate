@@ -2,13 +2,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 const STALE_TIMES: Record<string, number> = {
-  getStats: 10_000,       // 10s
+  getStats: 10_000, // 10s
   getObservations: 15_000, // 15s
-  getAccounts: 30_000,     // 30s
+  getAccounts: 30_000, // 30s
   getNarratives: 30_000,
   getCoActionAlerts: 15_000,
-  getAuditStats: 10_000,   // 10s — Shield Insights real-time
-  getSettings: 60_000,     // 1min
+  getAuditStats: 10_000, // 10s — Shield Insights real-time
+  getSettings: 60_000, // 1min
   getSourceBreakdown: 30_000,
 };
 
@@ -40,19 +40,22 @@ function rpc<T>(method: string, params?: Record<string, unknown>): Promise<T> {
       reject(new Error(`RPC timeout: ${method}`));
     }, 10_000);
 
-    window.postMessage({
-      type: 'dissipate:rpc',
-      callId,
-      method,
-      params: params ?? {},
-    }, '*');
+    window.postMessage(
+      {
+        type: 'dissipate:rpc',
+        callId,
+        method,
+        params: params ?? {},
+      },
+      '*'
+    );
   });
 }
 
 export function useShieldRpc<T = unknown>(
   method: string,
   params?: Record<string, unknown>,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean }
 ) {
   return useQuery<T>({
     queryKey: ['shield', method, params],

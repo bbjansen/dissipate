@@ -1,11 +1,4 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  Index,
-  PrimaryColumn,
-  UpdateDateColumn,
-} from 'typeorm';
+import { Column, CreateDateColumn, Entity, Index, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
 import {
   OBSERVATION_TYPE_VALUES,
@@ -30,7 +23,9 @@ import {
  * TypeORM cannot model the `vector` type or HNSW/GIN access methods.
  */
 @Entity({ name: 'observations' })
-@Index('uq_observations_platform_post', ['platform', 'platform_post_id', 'observed_at'], { unique: true })
+@Index('uq_observations_platform_post', ['platform', 'platform_post_id', 'observed_at'], {
+  unique: true,
+})
 @Index('idx_obs_platform_author', ['platform', 'platform_author_id', 'observed_at'])
 @Index('idx_obs_type_time', ['obs_type', 'observed_at'])
 @Index('idx_obs_author_time', ['platform_author_id', 'observed_at'])

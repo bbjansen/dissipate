@@ -1,9 +1,9 @@
-import type { DockviewApi } from 'dockview-react'
+import type { DockviewApi } from 'dockview-react';
 import type {
   PanelDefinition,
   LayoutPresetDefinition,
-} from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 // ---------------------------------------------------------------------------
 // Panel definitions with metadata
@@ -130,7 +130,7 @@ export const CAMPAIGN_DETAIL_PANELS: PanelDefinition[] = [
     icon: 'bar-chart-3',
     size: 'small',
   },
-]
+];
 
 // ---------------------------------------------------------------------------
 // Layout presets
@@ -172,30 +172,30 @@ export const CAMPAIGN_DETAIL_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const CAMPAIGN_DETAIL_DEFAULT_PRESET = 'what-is-this-campaign'
+export const CAMPAIGN_DETAIL_DEFAULT_PRESET = 'what-is-this-campaign';
 
 // ---------------------------------------------------------------------------
 // Preset builders
 // ---------------------------------------------------------------------------
 
-export const guestPanels = ['campaign-summary', 'campaign-network', 'campaign-threat']
+export const guestPanels = ['campaign-summary', 'campaign-network', 'campaign-threat'];
 
 export function buildCampaignDetailPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'what-is-this-campaign':
-      return buildWhatIsThis(api)
+      return buildWhatIsThis(api);
     case 'how-serious':
-      return buildHowSerious(api)
+      return buildHowSerious(api);
     case 'who-is-involved':
-      return buildWhoInvolved(api)
+      return buildWhoInvolved(api);
     case 'what-to-do':
-      return buildWhatToDo(api)
+      return buildWhatToDo(api);
     case 'all-widgets':
-      return buildAllWidgets(api, CAMPAIGN_DETAIL_PANELS)
+      return buildAllWidgets(api, CAMPAIGN_DETAIL_PANELS);
     default:
-      return buildWhatIsThis(api)
+      return buildWhatIsThis(api);
   }
 }
 
@@ -206,21 +206,21 @@ function buildWhatIsThis(api: DockviewApi) {
     id: 'campaign-summary',
     component: 'campaign-summary',
     title: 'Campaign Summary',
-  })
+  });
 
   api.addPanel({
     id: 'campaign-threat',
     component: 'campaign-threat',
     title: 'Threat Assessment',
     position: { referencePanel: summary, direction: 'right' },
-  })
+  });
 
   const evidence = api.addPanel({
     id: 'campaign-evidence',
     component: 'campaign-evidence',
     title: 'Evidence Feed',
     position: { referencePanel: summary, direction: 'below' },
-  })
+  });
 
   api.addPanel({
     id: 'campaign-network',
@@ -228,7 +228,7 @@ function buildWhatIsThis(api: DockviewApi) {
     title: 'Coordination Network',
     position: { referencePanel: evidence, direction: 'within' },
     inactive: true,
-  })
+  });
 }
 
 // -- How serious is this? — threat + confidence top, tactics + signals tabbed below
@@ -237,21 +237,21 @@ function buildHowSerious(api: DockviewApi) {
     id: 'campaign-threat',
     component: 'campaign-threat',
     title: 'Threat Assessment',
-  })
+  });
 
   api.addPanel({
     id: 'campaign-confidence',
     component: 'campaign-confidence',
     title: 'Confidence Trend',
     position: { referencePanel: threat, direction: 'right' },
-  })
+  });
 
   const tactics = api.addPanel({
     id: 'campaign-tactics',
     component: 'campaign-tactics',
     title: 'Tactic Mapping',
     position: { referencePanel: threat, direction: 'below' },
-  })
+  });
 
   api.addPanel({
     id: 'campaign-signals',
@@ -259,7 +259,7 @@ function buildHowSerious(api: DockviewApi) {
     title: 'Signals',
     position: { referencePanel: tactics, direction: 'within' },
     inactive: true,
-  })
+  });
 }
 
 // -- Who is involved? — network hero, evidence + related + overlap below
@@ -268,28 +268,28 @@ function buildWhoInvolved(api: DockviewApi) {
     id: 'campaign-network',
     component: 'campaign-network',
     title: 'Coordination Network',
-  })
+  });
 
   const evidence = api.addPanel({
     id: 'campaign-evidence',
     component: 'campaign-evidence',
     title: 'Evidence Feed',
     position: { referencePanel: network, direction: 'below' },
-  })
+  });
 
   api.addPanel({
     id: 'campaign-related',
     component: 'campaign-related',
     title: 'Related Campaigns',
     position: { referencePanel: evidence, direction: 'right' },
-  })
+  });
 
   api.addPanel({
     id: 'campaign-overlap',
     component: 'campaign-overlap',
     title: 'Campaign Overlap',
     position: { referencePanel: evidence, direction: 'right' },
-  })
+  });
 }
 
 // -- What should we do about it? — workflow + ioc top, summary below, evidence below
@@ -298,26 +298,26 @@ function buildWhatToDo(api: DockviewApi) {
     id: 'campaign-workflow',
     component: 'campaign-workflow',
     title: 'Workflow',
-  })
+  });
 
   api.addPanel({
     id: 'campaign-ioc',
     component: 'campaign-ioc',
     title: 'Indicators of Compromise',
     position: { referencePanel: workflow, direction: 'right' },
-  })
+  });
 
   const summary = api.addPanel({
     id: 'campaign-summary',
     component: 'campaign-summary',
     title: 'Campaign Summary',
     position: { referencePanel: workflow, direction: 'below' },
-  })
+  });
 
   api.addPanel({
     id: 'campaign-evidence',
     component: 'campaign-evidence',
     title: 'Evidence Feed',
     position: { referencePanel: summary, direction: 'below' },
-  })
+  });
 }

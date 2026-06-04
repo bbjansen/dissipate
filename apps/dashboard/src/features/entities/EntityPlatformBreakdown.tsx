@@ -1,14 +1,8 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts'
-import type { EntityAccount } from './hooks/useEntities'
+import { useMemo } from 'react';
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
+import type { EntityAccount } from './hooks/useEntities';
 
 const PLATFORM_COLORS: Record<string, string> = {
   twitter: '#38bdf8',
@@ -21,32 +15,32 @@ const PLATFORM_COLORS: Record<string, string> = {
   youtube: '#ef4444',
   mastodon: '#818cf8',
   threads: '#a1a1aa',
-}
+};
 
 function platformColor(platform: string): string {
-  return PLATFORM_COLORS[platform.toLowerCase()] ?? '#6b7280'
+  return PLATFORM_COLORS[platform.toLowerCase()] ?? '#6b7280';
 }
 
 function formatPlatformLabel(platform: string): string {
-  return platform.charAt(0).toUpperCase() + platform.slice(1)
+  return platform.charAt(0).toUpperCase() + platform.slice(1);
 }
 
 interface PlatformDatum {
-  name: string
-  value: number
-  color: string
+  name: string;
+  value: number;
+  color: string;
 }
 
 interface Props {
-  accounts: EntityAccount[]
+  accounts: EntityAccount[];
 }
 
 export function EntityPlatformBreakdown({ accounts }: Props) {
   const chartData = useMemo<PlatformDatum[]>(() => {
-    const counts = new Map<string, number>()
+    const counts = new Map<string, number>();
     for (const acct of accounts) {
-      const key = acct.platform.toLowerCase()
-      counts.set(key, (counts.get(key) ?? 0) + 1)
+      const key = acct.platform.toLowerCase();
+      counts.set(key, (counts.get(key) ?? 0) + 1);
     }
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
@@ -54,14 +48,14 @@ export function EntityPlatformBreakdown({ accounts }: Props) {
         name: formatPlatformLabel(platform),
         value: count,
         color: platformColor(platform),
-      }))
-  }, [accounts])
+      }));
+  }, [accounts]);
 
   if (chartData.length === 0) {
-    return null
+    return null;
   }
 
-  const total = chartData.reduce((sum, d) => sum + d.value, 0)
+  const total = chartData.reduce((sum, d) => sum + d.value, 0);
 
   return (
     <div className="h-full w-full">
@@ -118,5 +112,5 @@ export function EntityPlatformBreakdown({ accounts }: Props) {
         </div>
       </div>
     </div>
-  )
+  );
 }

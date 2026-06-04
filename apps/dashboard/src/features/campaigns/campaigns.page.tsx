@@ -1,18 +1,18 @@
-'use client'
+'use client';
 
-import { useCallback } from 'react'
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { campaignPanelComponents } from './panels'
+import { useCallback } from 'react';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { campaignPanelComponents } from './panels';
 import {
   CAMPAIGNS_PANELS,
   CAMPAIGNS_PRESETS,
   CAMPAIGNS_DEFAULT_PRESET,
   buildCampaignsPreset,
   guestPanels,
-} from './campaigns.workspace'
-import { useCampaignFilters } from './CampaignFilterContext'
-import { exportToCsv } from '@/shared/utils/export'
-import { useToast } from '@/shared/components/ToastProvider'
+} from './campaigns.workspace';
+import { useCampaignFilters } from './CampaignFilterContext';
+import { exportToCsv } from '@/shared/utils/export';
+import { useToast } from '@/shared/components/ToastProvider';
 
 const config: WorkspaceConfig = {
   pageId: 'campaigns',
@@ -23,15 +23,15 @@ const config: WorkspaceConfig = {
   presets: CAMPAIGNS_PRESETS,
   buildPreset: buildCampaignsPreset,
   defaultPreset: CAMPAIGNS_DEFAULT_PRESET,
-}
+};
 
 // ---------------------------------------------------------------------------
 // Header widgets (reactive — use filter context)
 // ---------------------------------------------------------------------------
 
 function CampaignStatsBadges() {
-  const { data, isLoading } = useCampaignFilters()
-  if (isLoading || data.length === 0) return null
+  const { data, isLoading } = useCampaignFilters();
+  if (isLoading || data.length === 0) return null;
 
   return (
     <>
@@ -43,26 +43,39 @@ function CampaignStatsBadges() {
       </div>
       <div className="flex items-center gap-3 text-xs text-content-muted">
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-red-500" />High
+          <span className="h-2 w-2 rounded-full bg-red-500" />
+          High
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-amber-500" />Med
+          <span className="h-2 w-2 rounded-full bg-amber-500" />
+          Med
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-green-500" />Low
+          <span className="h-2 w-2 rounded-full bg-green-500" />
+          Low
         </span>
       </div>
     </>
-  )
+  );
 }
 
 function CampaignActionButtons() {
-  const { data, isLoading } = useCampaignFilters()
-  const { toast } = useToast()
+  const { data, isLoading } = useCampaignFilters();
+  const { toast } = useToast();
 
   const handleExport = useCallback(() => {
-    const headers = ['Name', 'Slug', 'Status', 'Coordination Score', 'Platforms', 'Accounts', 'Observations', 'First Activity', 'Last Activity']
-    const rows = data.map(c => [
+    const headers = [
+      'Name',
+      'Slug',
+      'Status',
+      'Coordination Score',
+      'Platforms',
+      'Accounts',
+      'Observations',
+      'First Activity',
+      'Last Activity',
+    ];
+    const rows = data.map((c) => [
       c.name ?? '',
       c.slug,
       c.status,
@@ -72,24 +85,34 @@ function CampaignActionButtons() {
       c.observation_count ?? '',
       c.first_activity_at,
       c.last_activity_at,
-    ])
-    exportToCsv('campaigns.csv', headers, rows)
-    toast('CSV exported', 'success')
-  }, [data, toast])
+    ]);
+    exportToCsv('campaigns.csv', headers, rows);
+    toast('CSV exported', 'success');
+  }, [data, toast]);
 
-  if (isLoading || data.length === 0) return null
+  if (isLoading || data.length === 0) return null;
 
   return (
     <button
       onClick={handleExport}
       className="flex items-center gap-1.5 rounded border border-border bg-gray-800/60 px-2 py-0.5 text-[10px] font-medium text-content transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
     >
-      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+      <svg
+        className="h-3 w-3"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth={2}
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
+        />
       </svg>
       Export
     </button>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -104,5 +127,5 @@ export function CampaignsPageInner() {
       actions={<CampaignActionButtons />}
       guestPanels={guestPanels}
     />
-  )
+  );
 }

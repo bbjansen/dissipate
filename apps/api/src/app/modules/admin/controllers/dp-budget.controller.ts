@@ -7,7 +7,10 @@ import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '@dissipate/common/guards/jwt-auth.guard';
 import { RolesGuard } from '@dissipate/common/guards/roles.guard';
 import { Roles } from '@dissipate/common/decorators/roles.decorator';
-import { EpsilonBudgetService, BudgetSnapshot } from '../../observation/budget/epsilon-budget.service';
+import {
+  EpsilonBudgetService,
+  BudgetSnapshot,
+} from '../../observation/budget/epsilon-budget.service';
 import { IngestionMetrics } from '../../observation/metrics/ingestion.metrics';
 
 @Controller('v1/admin')
@@ -16,7 +19,7 @@ import { IngestionMetrics } from '../../observation/metrics/ingestion.metrics';
 export class DpBudgetController {
   constructor(
     private readonly epsilonBudget: EpsilonBudgetService,
-    private readonly metrics: IngestionMetrics,
+    private readonly metrics: IngestionMetrics
   ) {}
 
   /**
@@ -27,7 +30,7 @@ export class DpBudgetController {
   @Get('dp-budget/:collectorId')
   async getBudget(
     @Param('collectorId') collectorId: string,
-    @Query('day') day?: string,
+    @Query('day') day?: string
   ): Promise<BudgetSnapshot> {
     const isoDay = day != null && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined;
     return this.epsilonBudget.getSnapshot(collectorId, isoDay);
@@ -35,7 +38,9 @@ export class DpBudgetController {
 
   /** Prometheus-style scrape endpoint for in-process counters. */
   @Get('metrics/ingestion')
-  getMetrics(): { counters: Array<{ name: string; labels: Record<string, string>; value: number }> } {
+  getMetrics(): {
+    counters: Array<{ name: string; labels: Record<string, string>; value: number }>;
+  } {
     return { counters: this.metrics.getSnapshot() };
   }
 }

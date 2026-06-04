@@ -29,8 +29,18 @@ export function RadarTrendChartPanel() {
   if (!activeItems.length) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
-        <svg className="h-8 w-8 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" />
+        <svg
+          className="h-8 w-8 text-[var(--text-muted)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941"
+          />
         </svg>
         <p className="text-xs text-[var(--text-muted)] text-center">No active watchlist items</p>
         <p className="text-[10px] text-[var(--text-muted)] text-center max-w-[200px]">
@@ -91,13 +101,14 @@ export function RadarTrendChartPanel() {
           <div className="flex-1 flex items-end gap-px">
             {dataPoints.map((point, i) => {
               const heightPct = Math.max((point.volume / maxVolume) * 100, 2);
-              const sentimentColor = point.sentiment != null
-                ? point.sentiment > 0.2
-                  ? 'bg-emerald-400'
-                  : point.sentiment < -0.2
-                    ? 'bg-red-400'
-                    : 'bg-blue-400'
-                : 'bg-blue-400';
+              const sentimentColor =
+                point.sentiment != null
+                  ? point.sentiment > 0.2
+                    ? 'bg-emerald-400'
+                    : point.sentiment < -0.2
+                      ? 'bg-red-400'
+                      : 'bg-blue-400'
+                  : 'bg-blue-400';
 
               return (
                 <div

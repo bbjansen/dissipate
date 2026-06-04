@@ -27,20 +27,40 @@ export default tseslint.config(
     },
     rules: {
       'unicorn/filename-case': ['error', { case: 'kebabCase' }],
-      'boundaries/element-types': ['error', {
-        default: 'disallow',
-        rules: [
-          { from: 'shared', allow: ['shared'] },
-          { from: 'messaging-contract', allow: ['shared'] },
-          { from: 'messaging', allow: ['shared', 'messaging-contract'] },
-          { from: 'storage', allow: ['shared'] },
-          { from: 'platform', allow: ['shared'] },
-          { from: 'module', allow: ['shared', 'storage', 'platform', 'messaging', 'messaging-contract', ['module', { name: '${from.name}' }]] },
-          { from: 'entry', allow: ['shared', 'storage', 'platform', 'messaging', 'messaging-contract', 'module'] },
-        ],
-      }],
-      'no-restricted-syntax': ['error',
-        { selector: "Literal[value=/\\.service\\.ts$/]", message: 'Avoid .service.ts suffix; name files by role (e.g., score-cache.ts).' },
+      'boundaries/element-types': [
+        'error',
+        {
+          default: 'disallow',
+          rules: [
+            { from: 'shared', allow: ['shared'] },
+            { from: 'messaging-contract', allow: ['shared'] },
+            { from: 'messaging', allow: ['shared', 'messaging-contract'] },
+            { from: 'storage', allow: ['shared'] },
+            { from: 'platform', allow: ['shared'] },
+            {
+              from: 'module',
+              allow: [
+                'shared',
+                'storage',
+                'platform',
+                'messaging',
+                'messaging-contract',
+                ['module', { name: '${from.name}' }],
+              ],
+            },
+            {
+              from: 'entry',
+              allow: ['shared', 'storage', 'platform', 'messaging', 'messaging-contract', 'module'],
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value=/\\.service\\.ts$/]',
+          message: 'Avoid .service.ts suffix; name files by role (e.g., score-cache.ts).',
+        },
       ],
       'import/order': ['error', { 'newlines-between': 'always', alphabetize: { order: 'asc' } }],
     },
@@ -49,10 +69,15 @@ export default tseslint.config(
     files: ['src/**/*.ts'],
     ignores: ['src/storage/kv/**'],
     rules: {
-      'no-restricted-syntax': ['error', {
-        selector: "MemberExpression[object.object.object.name='chrome'][object.object.property.name='storage']",
-        message: 'Use a typed KV namespace from src/storage/kv/namespaces/ instead of raw chrome.storage.',
-      }],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "MemberExpression[object.object.object.name='chrome'][object.object.property.name='storage']",
+          message:
+            'Use a typed KV namespace from src/storage/kv/namespaces/ instead of raw chrome.storage.',
+        },
+      ],
     },
-  },
+  }
 );

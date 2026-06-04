@@ -12,7 +12,10 @@
  * content-scripts/shield-overlay.ts.
  */
 
-import { TWITTER_FEED_ROOT_SELECTOR, TWITTER_ARTICLE_SELECTOR } from '../../platform/twitter/twitter.selectors';
+import {
+  TWITTER_FEED_ROOT_SELECTOR,
+  TWITTER_ARTICLE_SELECTOR,
+} from '../../platform/twitter/twitter.selectors';
 
 import type { PostVisibleCallback } from './types';
 
@@ -128,10 +131,7 @@ function _attachFeedObserver(): void {
     for (const mutation of mutations) {
       for (const node of mutation.addedNodes) {
         if (!(node instanceof Element)) continue;
-        if (
-          node.matches(TWEET_SELECTOR) ||
-          node.querySelector(TWEET_SELECTOR)
-        ) {
+        if (node.matches(TWEET_SELECTOR) || node.querySelector(TWEET_SELECTOR)) {
           hasNew = true;
           break;
         }

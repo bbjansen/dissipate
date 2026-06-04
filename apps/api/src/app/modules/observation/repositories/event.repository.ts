@@ -14,7 +14,7 @@ export class EventRepository extends BaseRepository {
 
   constructor(
     @InjectRepository(Event) private readonly repo: Repository<Event>,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }

@@ -100,7 +100,7 @@ function makeInMemoryStore() {
       // COUNT(*) for action='hide' today
       if (s.includes("action = 'hide'") && s.includes("date('now')")) {
         const cnt = rows.filter(
-          (r) => r.action === 'hide' && r.created_at.startsWith(todayStart),
+          (r) => r.action === 'hide' && r.created_at.startsWith(todayStart)
         ).length;
         return [{ cnt }] as unknown as T[];
       }
@@ -109,7 +109,7 @@ function makeInMemoryStore() {
         const distinct = new Set(
           rows
             .filter((r) => r.action === 'flag' && r.created_at.startsWith(todayStart))
-            .map((r) => r.post_id_hash),
+            .map((r) => r.post_id_hash)
         );
         return [{ cnt: distinct.size }] as unknown as T[];
       }

@@ -15,6 +15,7 @@
 ### Task 1: Database Migration — `llm_calls` table
 
 **Files:**
+
 - Create: `src/infrastructure/database/migrations/0009_llm_calls.sql`
 
 - [ ] **Step 1: Write the migration**
@@ -98,6 +99,7 @@ git commit -m "feat(db): add llm_calls table and daily cost materialized view"
 ### Task 2: Pricing config and LLMResult dataclass
 
 **Files:**
+
 - Create: `services/cognitive-enrichment/src/cognitive_worker/llm/pricing.py`
 
 - [ ] **Step 1: Create pricing module**
@@ -171,6 +173,7 @@ git commit -m "feat(llm): add pricing config and LLMResult dataclass"
 ### Task 3: Update providers to return LLMResult
 
 **Files:**
+
 - Modify: `services/cognitive-enrichment/src/cognitive_worker/llm/openai_provider.py`
 - Modify: `services/cognitive-enrichment/src/cognitive_worker/llm/ollama_provider.py`
 - Modify: `services/cognitive-enrichment/src/cognitive_worker/llm/provider.py`
@@ -321,6 +324,7 @@ git commit -m "feat(llm): return LLMResult with token counts from all providers"
 ### Task 4: Update ProviderPool to capture metrics and write to DB
 
 **Files:**
+
 - Modify: `services/cognitive-enrichment/src/cognitive_worker/llm/pool.py`
 
 - [ ] **Step 1: Add imports and call logger**
@@ -508,6 +512,7 @@ git commit -m "feat(llm): capture token usage, latency, and costs per LLM call"
 ### Task 5: Wire DB pool and observation_id in cognitive worker
 
 **Files:**
+
 - Modify: `services/cognitive-enrichment/src/cognitive_worker/worker.py`
 
 - [ ] **Step 1: Pass DB pool to LLM pool on startup**
@@ -632,13 +637,14 @@ git commit -m "feat(cognitive): wire LLM call tracking for enrichment, cache hit
 ### Task 6: Track LLM calls in deep analysis worker
 
 **Files:**
+
 - Modify: `services/deep-analysis/src/deep_analysis/worker.py`
 
 - [ ] **Step 1: Update `call_llm` to capture metrics**
 
 Replace the `call_llm` function (lines 37-63):
 
-```python
+````python
 async def call_llm(prompt: str, db_pool=None, campaign_id: str | None = None) -> dict:
     """Call the LLM via Claude proxy with metrics tracking."""
     import time
@@ -710,7 +716,7 @@ async def call_llm(prompt: str, db_pool=None, campaign_id: str | None = None) ->
             except Exception:
                 pass
         raise
-```
+````
 
 - [ ] **Step 2: Update call sites to pass db_pool and campaign_id**
 
@@ -734,6 +740,7 @@ git commit -m "feat(deep-analysis): track LLM call metrics for campaign analysis
 ### Task 7: API endpoints — LLM stats
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/stats/stats.controller.ts`
 - Modify: `apps/api/src/app/modules/stats/stats.repository.ts`
 
@@ -894,57 +901,58 @@ git commit -m "feat(api): add LLM FinOps stats endpoints"
 ### Task 8: Dashboard hooks for LLM stats
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/llm-finops/hooks/useLlmStats.ts`
 
 - [ ] **Step 1: Create hooks**
 
 ```typescript
-import { useQuery } from '@tanstack/react-query'
-import { apiClient } from '@/shared/api/api.client'
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api/api.client';
 
 export interface LlmSummary {
-  total_calls: number
-  total_input_tokens: number
-  total_output_tokens: number
-  total_tokens: number
-  real_cost_usd: number
-  imputed_cost_usd: number
-  savings_usd: number
-  avg_latency_ms: number
-  cache_hits: number
-  errors: number
-  cache_hit_pct: number
+  total_calls: number;
+  total_input_tokens: number;
+  total_output_tokens: number;
+  total_tokens: number;
+  real_cost_usd: number;
+  imputed_cost_usd: number;
+  savings_usd: number;
+  avg_latency_ms: number;
+  cache_hits: number;
+  errors: number;
+  cache_hit_pct: number;
 }
 
 export interface LlmTimeseriesPoint {
-  bucket: string
-  calls: number
-  input_tokens: number
-  output_tokens: number
-  real_cost: number
-  imputed_cost: number
-  errors: number
+  bucket: string;
+  calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  real_cost: number;
+  imputed_cost: number;
+  errors: number;
 }
 
 export interface LlmModelStats {
-  provider: string
-  model: string
-  calls: number
-  input_tokens: number
-  output_tokens: number
-  real_cost: number
-  imputed_cost: number
-  avg_latency_ms: number
-  errors: number
-  error_rate_pct: number
+  provider: string;
+  model: string;
+  calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  real_cost: number;
+  imputed_cost: number;
+  avg_latency_ms: number;
+  errors: number;
+  error_rate_pct: number;
 }
 
 export interface LlmTierStats {
-  tier: string
-  calls: number
-  total_tokens: number
-  real_cost: number
-  imputed_cost: number
+  tier: string;
+  calls: number;
+  total_tokens: number;
+  real_cost: number;
+  imputed_cost: number;
 }
 
 export function useLlmSummary(period = '24h') {
@@ -952,7 +960,7 @@ export function useLlmSummary(period = '24h') {
     queryKey: ['stats', 'llm', 'summary', period],
     queryFn: () => apiClient<LlmSummary>(`/stats/llm/summary?period=${period}`),
     staleTime: 30_000,
-  })
+  });
 }
 
 export function useLlmTimeseries(period = '24h') {
@@ -960,7 +968,7 @@ export function useLlmTimeseries(period = '24h') {
     queryKey: ['stats', 'llm', 'timeseries', period],
     queryFn: () => apiClient<LlmTimeseriesPoint[]>(`/stats/llm/timeseries?period=${period}`),
     staleTime: 30_000,
-  })
+  });
 }
 
 export function useLlmByModel(period = '24h') {
@@ -968,7 +976,7 @@ export function useLlmByModel(period = '24h') {
     queryKey: ['stats', 'llm', 'by-model', period],
     queryFn: () => apiClient<LlmModelStats[]>(`/stats/llm/by-model?period=${period}`),
     staleTime: 30_000,
-  })
+  });
 }
 
 export function useLlmByTier(period = '24h') {
@@ -976,7 +984,7 @@ export function useLlmByTier(period = '24h') {
     queryKey: ['stats', 'llm', 'by-tier', period],
     queryFn: () => apiClient<LlmTierStats[]>(`/stats/llm/by-tier?period=${period}`),
     staleTime: 30_000,
-  })
+  });
 }
 ```
 
@@ -992,6 +1000,7 @@ git commit -m "feat(dashboard): add React Query hooks for LLM FinOps data"
 ### Task 9: Dashboard widgets — KPI cards
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/llm-finops/LlmCostKpi.tsx`
 - Create: `apps/dashboard/src/features/llm-finops/LlmTokenKpi.tsx`
 - Create: `apps/dashboard/src/features/llm-finops/LlmCacheKpi.tsx`
@@ -999,137 +1008,179 @@ git commit -m "feat(dashboard): add React Query hooks for LLM FinOps data"
 - [ ] **Step 1: Create LlmCostKpi**
 
 ```tsx
-'use client'
+'use client';
 
-import { useLlmSummary } from './hooks/useLlmStats'
+import { useLlmSummary } from './hooks/useLlmStats';
 
 function fmt(n: number): string {
-  if (n >= 1000) return `$${(n / 1000).toFixed(1)}K`
-  if (n >= 1) return `$${n.toFixed(2)}`
-  return `$${n.toFixed(4)}`
+  if (n >= 1000) return `$${(n / 1000).toFixed(1)}K`;
+  if (n >= 1) return `$${n.toFixed(2)}`;
+  return `$${n.toFixed(4)}`;
 }
 
 export function LlmCostKpi({ period = '24h' }: { period?: string }) {
-  const { data, isLoading } = useLlmSummary(period)
+  const { data, isLoading } = useLlmSummary(period);
 
   if (isLoading || !data) {
     return (
       <div className="grid grid-cols-3 gap-3">
-        {[1, 2, 3].map(i => (
-          <div key={i} className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4 animate-pulse h-20" />
+        {[1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4 animate-pulse h-20"
+          />
         ))}
       </div>
-    )
+    );
   }
 
-  const savingsPct = data.imputed_cost_usd > 0
-    ? ((data.savings_usd / data.imputed_cost_usd) * 100).toFixed(0)
-    : '0'
+  const savingsPct =
+    data.imputed_cost_usd > 0 ? ((data.savings_usd / data.imputed_cost_usd) * 100).toFixed(0) : '0';
 
   return (
     <div className="grid grid-cols-3 gap-3">
       <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4">
-        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Real Spend</p>
-        <p className="text-xl font-bold font-mono text-[var(--accent-danger)]">{fmt(data.real_cost_usd)}</p>
+        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">
+          Real Spend
+        </p>
+        <p className="text-xl font-bold font-mono text-[var(--accent-danger)]">
+          {fmt(data.real_cost_usd)}
+        </p>
         <p className="text-[10px] text-[var(--text-muted)]">OpenAI fallback only</p>
       </div>
       <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4">
-        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Imputed Cost</p>
-        <p className="text-xl font-bold font-mono text-[var(--text-secondary)]">{fmt(data.imputed_cost_usd)}</p>
+        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">
+          Imputed Cost
+        </p>
+        <p className="text-xl font-bold font-mono text-[var(--text-secondary)]">
+          {fmt(data.imputed_cost_usd)}
+        </p>
         <p className="text-[10px] text-[var(--text-muted)]">At API rates</p>
       </div>
       <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4">
-        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Max Savings</p>
-        <p className="text-xl font-bold font-mono text-[var(--accent-success)]">{fmt(data.savings_usd)}</p>
+        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">
+          Max Savings
+        </p>
+        <p className="text-xl font-bold font-mono text-[var(--accent-success)]">
+          {fmt(data.savings_usd)}
+        </p>
         <p className="text-[10px] text-[var(--accent-success)]">{savingsPct}% saved</p>
       </div>
     </div>
-  )
+  );
 }
 ```
 
 - [ ] **Step 2: Create LlmTokenKpi**
 
 ```tsx
-'use client'
+'use client';
 
-import { useLlmSummary } from './hooks/useLlmStats'
+import { useLlmSummary } from './hooks/useLlmStats';
 
 function fmtTokens(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
-  return String(n)
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return String(n);
 }
 
 export function LlmTokenKpi({ period = '24h' }: { period?: string }) {
-  const { data, isLoading } = useLlmSummary(period)
+  const { data, isLoading } = useLlmSummary(period);
 
   if (isLoading || !data) {
     return (
       <div className="grid grid-cols-3 gap-3">
-        {[1, 2, 3].map(i => (
-          <div key={i} className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4 animate-pulse h-20" />
+        {[1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4 animate-pulse h-20"
+          />
         ))}
       </div>
-    )
+    );
   }
 
   return (
     <div className="grid grid-cols-3 gap-3">
       <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4">
-        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Total Tokens</p>
-        <p className="text-xl font-bold font-mono text-[var(--text-primary)]">{fmtTokens(data.total_tokens)}</p>
+        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">
+          Total Tokens
+        </p>
+        <p className="text-xl font-bold font-mono text-[var(--text-primary)]">
+          {fmtTokens(data.total_tokens)}
+        </p>
         <p className="text-[10px] text-[var(--text-muted)]">{data.total_calls} calls</p>
       </div>
       <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4">
-        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Input</p>
-        <p className="text-xl font-bold font-mono text-[var(--accent-primary)]">{fmtTokens(data.total_input_tokens)}</p>
+        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">
+          Input
+        </p>
+        <p className="text-xl font-bold font-mono text-[var(--accent-primary)]">
+          {fmtTokens(data.total_input_tokens)}
+        </p>
       </div>
       <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4">
-        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Output</p>
-        <p className="text-xl font-bold font-mono text-[var(--accent-warning)]">{fmtTokens(data.total_output_tokens)}</p>
+        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">
+          Output
+        </p>
+        <p className="text-xl font-bold font-mono text-[var(--accent-warning)]">
+          {fmtTokens(data.total_output_tokens)}
+        </p>
       </div>
     </div>
-  )
+  );
 }
 ```
 
 - [ ] **Step 3: Create LlmCacheKpi**
 
 ```tsx
-'use client'
+'use client';
 
-import { useLlmSummary } from './hooks/useLlmStats'
+import { useLlmSummary } from './hooks/useLlmStats';
 
 export function LlmCacheKpi({ period = '24h' }: { period?: string }) {
-  const { data, isLoading } = useLlmSummary(period)
+  const { data, isLoading } = useLlmSummary(period);
 
   if (isLoading || !data) {
     return (
       <div className="grid grid-cols-3 gap-3">
-        {[1, 2, 3].map(i => (
-          <div key={i} className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4 animate-pulse h-20" />
+        {[1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4 animate-pulse h-20"
+          />
         ))}
       </div>
-    )
+    );
   }
 
   return (
     <div className="grid grid-cols-3 gap-3">
       <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4">
-        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Cache Hit Rate</p>
-        <p className="text-xl font-bold font-mono text-[var(--accent-success)]">{data.cache_hit_pct}%</p>
+        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">
+          Cache Hit Rate
+        </p>
+        <p className="text-xl font-bold font-mono text-[var(--accent-success)]">
+          {data.cache_hit_pct}%
+        </p>
       </div>
       <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4">
-        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Avg Latency</p>
-        <p className="text-xl font-bold font-mono text-[var(--text-primary)]">{data.avg_latency_ms}ms</p>
+        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">
+          Avg Latency
+        </p>
+        <p className="text-xl font-bold font-mono text-[var(--text-primary)]">
+          {data.avg_latency_ms}ms
+        </p>
       </div>
       <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-primary)] p-4">
-        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">Errors</p>
+        <p className="text-[10px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">
+          Errors
+        </p>
         <p className="text-xl font-bold font-mono text-[var(--accent-danger)]">{data.errors}</p>
       </div>
     </div>
-  )
+  );
 }
 ```
 
@@ -1145,6 +1196,7 @@ git commit -m "feat(dashboard): add LLM FinOps KPI card widgets"
 ### Task 10: Dashboard widgets — charts
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/llm-finops/LlmCostTimeline.tsx`
 - Create: `apps/dashboard/src/features/llm-finops/LlmModelDistribution.tsx`
 - Create: `apps/dashboard/src/features/llm-finops/LlmModelPerformance.tsx`
@@ -1153,29 +1205,30 @@ git commit -m "feat(dashboard): add LLM FinOps KPI card widgets"
 - [ ] **Step 1: Create LlmCostTimeline (line chart)**
 
 ```tsx
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts'
-import { useLlmTimeseries } from './hooks/useLlmStats'
+import { useMemo } from 'react';
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { useLlmTimeseries } from './hooks/useLlmStats';
 
 export function LlmCostTimeline({ period = '24h' }: { period?: string }) {
-  const { data, isLoading } = useLlmTimeseries(period)
+  const { data, isLoading } = useLlmTimeseries(period);
 
   const chartData = useMemo(() => {
-    if (!data) return []
-    return data.map(d => ({
+    if (!data) return [];
+    return data.map((d) => ({
       time: new Date(d.bucket).toLocaleString(undefined, {
-        month: 'short', day: 'numeric',
+        month: 'short',
+        day: 'numeric',
         ...(period === '24h' ? { hour: '2-digit', minute: '2-digit' } : {}),
       }),
       real: Number(d.real_cost),
       imputed: Number(d.imputed_cost),
-    }))
-  }, [data, period])
+    }));
+  }, [data, period]);
 
   if (isLoading) {
-    return <div className="h-64 bg-[var(--bg-card)] rounded-lg animate-pulse" />
+    return <div className="h-64 bg-[var(--bg-card)] rounded-lg animate-pulse" />;
   }
 
   return (
@@ -1183,81 +1236,120 @@ export function LlmCostTimeline({ period = '24h' }: { period?: string }) {
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={chartData}>
           <XAxis dataKey="time" tick={{ fill: 'var(--text-muted)', fontSize: 10 }} />
-          <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 10 }} tickFormatter={v => `$${v}`} />
+          <YAxis
+            tick={{ fill: 'var(--text-muted)', fontSize: 10 }}
+            tickFormatter={(v) => `$${v}`}
+          />
           <Tooltip
-            contentStyle={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-primary)', borderRadius: 8 }}
+            contentStyle={{
+              background: 'var(--bg-secondary)',
+              border: '1px solid var(--border-primary)',
+              borderRadius: 8,
+            }}
             labelStyle={{ color: 'var(--text-primary)' }}
             formatter={(v: number) => [`$${v.toFixed(4)}`, '']}
           />
           <Legend />
-          <Line type="monotone" dataKey="imputed" stroke="var(--text-muted)" strokeWidth={1.5} dot={false} name="Imputed" />
-          <Line type="monotone" dataKey="real" stroke="var(--accent-danger)" strokeWidth={2} dot={false} name="Real Spend" />
+          <Line
+            type="monotone"
+            dataKey="imputed"
+            stroke="var(--text-muted)"
+            strokeWidth={1.5}
+            dot={false}
+            name="Imputed"
+          />
+          <Line
+            type="monotone"
+            dataKey="real"
+            stroke="var(--accent-danger)"
+            strokeWidth={2}
+            dot={false}
+            name="Real Spend"
+          />
         </LineChart>
       </ResponsiveContainer>
     </div>
-  )
+  );
 }
 ```
 
 - [ ] **Step 2: Create LlmModelDistribution (donut chart)**
 
 ```tsx
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts'
-import { useLlmByModel } from './hooks/useLlmStats'
+import { useMemo } from 'react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import { useLlmByModel } from './hooks/useLlmStats';
 
-const COLORS = ['#06b6d4', '#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6']
+const COLORS = ['#06b6d4', '#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6'];
 
 export function LlmModelDistribution({ period = '24h' }: { period?: string }) {
-  const { data, isLoading } = useLlmByModel(period)
+  const { data, isLoading } = useLlmByModel(period);
 
   const chartData = useMemo(() => {
-    if (!data) return []
-    return data.map(d => ({ name: d.model, value: d.calls }))
-  }, [data])
+    if (!data) return [];
+    return data.map((d) => ({ name: d.model, value: d.calls }));
+  }, [data]);
 
   if (isLoading) {
-    return <div className="h-64 bg-[var(--bg-card)] rounded-lg animate-pulse" />
+    return <div className="h-64 bg-[var(--bg-card)] rounded-lg animate-pulse" />;
   }
 
   return (
     <div className="h-64">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
-          <Pie data={chartData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius="55%" outerRadius="80%">
+          <Pie
+            data={chartData}
+            dataKey="value"
+            nameKey="name"
+            cx="50%"
+            cy="50%"
+            innerRadius="55%"
+            outerRadius="80%"
+          >
             {chartData.map((_, i) => (
               <Cell key={i} fill={COLORS[i % COLORS.length]} />
             ))}
           </Pie>
-          <Tooltip contentStyle={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-primary)', borderRadius: 8 }} />
-          <Legend formatter={v => <span style={{ color: 'var(--text-secondary)', fontSize: 11 }}>{v}</span>} />
+          <Tooltip
+            contentStyle={{
+              background: 'var(--bg-secondary)',
+              border: '1px solid var(--border-primary)',
+              borderRadius: 8,
+            }}
+          />
+          <Legend
+            formatter={(v) => (
+              <span style={{ color: 'var(--text-secondary)', fontSize: 11 }}>{v}</span>
+            )}
+          />
         </PieChart>
       </ResponsiveContainer>
     </div>
-  )
+  );
 }
 ```
 
 - [ ] **Step 3: Create LlmModelPerformance (table)**
 
 ```tsx
-'use client'
+'use client';
 
-import { useLlmByModel } from './hooks/useLlmStats'
+import { useLlmByModel } from './hooks/useLlmStats';
 
 function fmtCost(n: number): string {
-  if (n >= 1) return `$${n.toFixed(2)}`
-  if (n > 0) return `$${n.toFixed(4)}`
-  return '$0'
+  if (n >= 1) return `$${n.toFixed(2)}`;
+  if (n > 0) return `$${n.toFixed(4)}`;
+  return '$0';
 }
 
 export function LlmModelPerformance({ period = '24h' }: { period?: string }) {
-  const { data, isLoading } = useLlmByModel(period)
+  const { data, isLoading } = useLlmByModel(period);
 
   if (isLoading) {
-    return <div className="h-48 bg-[var(--bg-card)] rounded-lg animate-pulse" />
+    return <div className="h-48 bg-[var(--bg-card)] rounded-lg animate-pulse" />;
   }
 
   return (
@@ -1274,50 +1366,67 @@ export function LlmModelPerformance({ period = '24h' }: { period?: string }) {
           </tr>
         </thead>
         <tbody>
-          {(data || []).map(row => (
-            <tr key={`${row.provider}-${row.model}`} className="border-b border-[var(--border-primary)]/30 hover:bg-[var(--bg-card-hover)]">
+          {(data || []).map((row) => (
+            <tr
+              key={`${row.provider}-${row.model}`}
+              className="border-b border-[var(--border-primary)]/30 hover:bg-[var(--bg-card-hover)]"
+            >
               <td className="py-1.5 px-2 text-[var(--text-primary)] font-mono">{row.provider}</td>
-              <td className="py-1.5 px-2 text-right text-[var(--text-secondary)] font-mono">{row.calls}</td>
-              <td className="py-1.5 px-2 text-right text-[var(--text-secondary)] font-mono">{row.avg_latency_ms}ms</td>
+              <td className="py-1.5 px-2 text-right text-[var(--text-secondary)] font-mono">
+                {row.calls}
+              </td>
+              <td className="py-1.5 px-2 text-right text-[var(--text-secondary)] font-mono">
+                {row.avg_latency_ms}ms
+              </td>
               <td className="py-1.5 px-2 text-right font-mono">
-                <span className={row.error_rate_pct > 5 ? 'text-[var(--accent-danger)]' : 'text-[var(--text-muted)]'}>
+                <span
+                  className={
+                    row.error_rate_pct > 5
+                      ? 'text-[var(--accent-danger)]'
+                      : 'text-[var(--text-muted)]'
+                  }
+                >
                   {row.error_rate_pct}%
                 </span>
               </td>
-              <td className="py-1.5 px-2 text-right text-[var(--accent-danger)] font-mono">{fmtCost(Number(row.real_cost))}</td>
-              <td className="py-1.5 px-2 text-right text-[var(--text-muted)] font-mono">{fmtCost(Number(row.imputed_cost))}</td>
+              <td className="py-1.5 px-2 text-right text-[var(--accent-danger)] font-mono">
+                {fmtCost(Number(row.real_cost))}
+              </td>
+              <td className="py-1.5 px-2 text-right text-[var(--text-muted)] font-mono">
+                {fmtCost(Number(row.imputed_cost))}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
-  )
+  );
 }
 ```
 
 - [ ] **Step 4: Create LlmCostByTier (stacked bar)**
 
 ```tsx
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
-import { useLlmByTier } from './hooks/useLlmStats'
+import { useMemo } from 'react';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { useLlmByTier } from './hooks/useLlmStats';
 
 export function LlmCostByTier({ period = '24h' }: { period?: string }) {
-  const { data, isLoading } = useLlmByTier(period)
+  const { data, isLoading } = useLlmByTier(period);
 
   const chartData = useMemo(() => {
-    if (!data) return []
-    return data.map(d => ({
+    if (!data) return [];
+    return data.map((d) => ({
       tier: d.tier,
       real: Number(d.real_cost),
       imputed: Number(d.imputed_cost),
-    }))
-  }, [data])
+    }));
+  }, [data]);
 
   if (isLoading) {
-    return <div className="h-48 bg-[var(--bg-card)] rounded-lg animate-pulse" />
+    return <div className="h-48 bg-[var(--bg-card)] rounded-lg animate-pulse" />;
   }
 
   return (
@@ -1325,14 +1434,23 @@ export function LlmCostByTier({ period = '24h' }: { period?: string }) {
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={chartData}>
           <XAxis dataKey="tier" tick={{ fill: 'var(--text-muted)', fontSize: 10 }} />
-          <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 10 }} tickFormatter={v => `$${v}`} />
-          <Tooltip contentStyle={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-primary)', borderRadius: 8 }} />
+          <YAxis
+            tick={{ fill: 'var(--text-muted)', fontSize: 10 }}
+            tickFormatter={(v) => `$${v}`}
+          />
+          <Tooltip
+            contentStyle={{
+              background: 'var(--bg-secondary)',
+              border: '1px solid var(--border-primary)',
+              borderRadius: 8,
+            }}
+          />
           <Bar dataKey="imputed" fill="var(--text-muted)" name="Imputed" radius={[4, 4, 0, 0]} />
           <Bar dataKey="real" fill="var(--accent-danger)" name="Real" radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
-  )
+  );
 }
 ```
 
@@ -1348,6 +1466,7 @@ git commit -m "feat(dashboard): add LLM FinOps chart widgets"
 ### Task 11: Register widgets in the panel system
 
 **Files:**
+
 - Modify: `apps/dashboard/src/app/page.tsx`
 - Modify: `apps/dashboard/src/features/home/home.workspace.ts`
 
@@ -1356,13 +1475,13 @@ git commit -m "feat(dashboard): add LLM FinOps chart widgets"
 Add imports at the top of `page.tsx`:
 
 ```tsx
-import { LlmCostKpi } from '@/features/llm-finops/LlmCostKpi'
-import { LlmTokenKpi } from '@/features/llm-finops/LlmTokenKpi'
-import { LlmCacheKpi } from '@/features/llm-finops/LlmCacheKpi'
-import { LlmCostTimeline } from '@/features/llm-finops/LlmCostTimeline'
-import { LlmModelDistribution } from '@/features/llm-finops/LlmModelDistribution'
-import { LlmModelPerformance } from '@/features/llm-finops/LlmModelPerformance'
-import { LlmCostByTier } from '@/features/llm-finops/LlmCostByTier'
+import { LlmCostKpi } from '@/features/llm-finops/LlmCostKpi';
+import { LlmTokenKpi } from '@/features/llm-finops/LlmTokenKpi';
+import { LlmCacheKpi } from '@/features/llm-finops/LlmCacheKpi';
+import { LlmCostTimeline } from '@/features/llm-finops/LlmCostTimeline';
+import { LlmModelDistribution } from '@/features/llm-finops/LlmModelDistribution';
+import { LlmModelPerformance } from '@/features/llm-finops/LlmModelPerformance';
+import { LlmCostByTier } from '@/features/llm-finops/LlmCostByTier';
 ```
 
 Add to the `panelComponents` record:
@@ -1451,6 +1570,7 @@ git commit -m "feat(dashboard): register LLM FinOps widgets in panel system"
 ### Task 12: Update tests
 
 **Files:**
+
 - Modify: `services/cognitive-enrichment/tests/test_openai_provider.py`
 
 - [ ] **Step 1: Update test fake provider to return LLMResult**

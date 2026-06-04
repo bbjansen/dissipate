@@ -71,11 +71,9 @@ export function applyDecision(node: Element, decision: ShieldDecision): void {
 
   node.setAttribute(SHIELD_ATTR, 'checked');
 
-  const avatarEl = (
-    node.querySelector('[data-testid="Tweet-User-Avatar"]') as HTMLElement | null
-  ) ?? (
-    (node.querySelector('img[src*="profile_images"]')?.parentElement) as HTMLElement | null
-  );
+  const avatarEl =
+    (node.querySelector('[data-testid="Tweet-User-Avatar"]') as HTMLElement | null) ??
+    (node.querySelector('img[src*="profile_images"]')?.parentElement as HTMLElement | null);
 
   if (avatarEl) {
     applyAvatarRing(avatarEl, decision.entry);
@@ -165,9 +163,9 @@ function applyAvatarRing(avatarEl: HTMLElement, entry: FlaggedAccountCacheEntry)
   const color = severityColor(entry.s);
   const alwaysShow = isAlwaysVisible(entry.s);
 
-  const container = (
-    avatarEl.closest('[data-testid="Tweet-User-Avatar"]') as HTMLElement
-  ) ?? avatarEl.parentElement;
+  const container =
+    (avatarEl.closest('[data-testid="Tweet-User-Avatar"]') as HTMLElement) ??
+    avatarEl.parentElement;
   if (!container) return;
 
   const ac = new AbortController();
@@ -180,12 +178,20 @@ function applyAvatarRing(avatarEl: HTMLElement, entry: FlaggedAccountCacheEntry)
     container.style.outline = `3px solid ${color}`;
   } else {
     container.style.outline = 'none';
-    container.addEventListener('mouseenter', () => {
-      container.style.outline = `3px solid ${color}`;
-    }, { signal: ac.signal });
-    container.addEventListener('mouseleave', () => {
-      container.style.outline = 'none';
-    }, { signal: ac.signal });
+    container.addEventListener(
+      'mouseenter',
+      () => {
+        container.style.outline = `3px solid ${color}`;
+      },
+      { signal: ac.signal }
+    );
+    container.addEventListener(
+      'mouseleave',
+      () => {
+        container.style.outline = 'none';
+      },
+      { signal: ac.signal }
+    );
   }
 
   if (alwaysShow && !container.querySelector(`.${SHIELD_BADGE_CLASS}`)) {
@@ -222,56 +228,64 @@ function applyAvatarRing(avatarEl: HTMLElement, entry: FlaggedAccountCacheEntry)
 function addTooltip(
   targetEl: HTMLElement,
   entry: FlaggedAccountCacheEntry,
-  signal: AbortSignal,
+  signal: AbortSignal
 ): void {
   let tooltipEl: HTMLElement | null = null;
 
-  targetEl.addEventListener('mouseenter', () => {
-    tooltipEl = document.createElement('div');
-    tooltipEl.className = SHIELD_TOOLTIP_CLASS;
+  targetEl.addEventListener(
+    'mouseenter',
+    () => {
+      tooltipEl = document.createElement('div');
+      tooltipEl.className = SHIELD_TOOLTIP_CLASS;
 
-    const lines: string[] = [
-      `Shield Alert (${entry.s.toUpperCase()})`,
-      `Automation: ${(entry.a * 100).toFixed(0)}%`,
-      `Coordination: ${(entry.c * 100).toFixed(0)}%`,
-    ];
-    if (entry.cam.length > 0) lines.push(`Campaigns: ${entry.cam.length}`);
-    if (entry.r) lines.push(entry.r);
+      const lines: string[] = [
+        `Shield Alert (${entry.s.toUpperCase()})`,
+        `Automation: ${(entry.a * 100).toFixed(0)}%`,
+        `Coordination: ${(entry.c * 100).toFixed(0)}%`,
+      ];
+      if (entry.cam.length > 0) lines.push(`Campaigns: ${entry.cam.length}`);
+      if (entry.r) lines.push(entry.r);
 
-    tooltipEl.textContent = lines.join(' | ');
+      tooltipEl.textContent = lines.join(' | ');
 
-    Object.assign(tooltipEl.style, {
-      position: 'absolute',
-      bottom: 'calc(100% + 8px)',
-      left: '50%',
-      transform: 'translateX(-50%)',
-      background: 'rgba(15, 15, 20, 0.95)',
-      color: '#e5e7eb',
-      padding: '6px 10px',
-      borderRadius: '6px',
-      fontSize: '11px',
-      fontFamily: 'system-ui, -apple-system, sans-serif',
-      lineHeight: '1.4',
-      whiteSpace: 'nowrap',
-      zIndex: '2147483647',
-      pointerEvents: 'none',
-      maxWidth: '350px',
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
-      borderLeft: `3px solid ${severityColor(entry.s)}`,
-    });
+      Object.assign(tooltipEl.style, {
+        position: 'absolute',
+        bottom: 'calc(100% + 8px)',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        background: 'rgba(15, 15, 20, 0.95)',
+        color: '#e5e7eb',
+        padding: '6px 10px',
+        borderRadius: '6px',
+        fontSize: '11px',
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        lineHeight: '1.4',
+        whiteSpace: 'nowrap',
+        zIndex: '2147483647',
+        pointerEvents: 'none',
+        maxWidth: '350px',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
+        borderLeft: `3px solid ${severityColor(entry.s)}`,
+      });
 
-    if (!targetEl.style.position || targetEl.style.position === 'static') {
-      targetEl.style.position = 'relative';
-    }
-    targetEl.appendChild(tooltipEl);
-  }, { signal });
+      if (!targetEl.style.position || targetEl.style.position === 'static') {
+        targetEl.style.position = 'relative';
+      }
+      targetEl.appendChild(tooltipEl);
+    },
+    { signal }
+  );
 
-  targetEl.addEventListener('mouseleave', () => {
-    if (tooltipEl) {
-      tooltipEl.remove();
-      tooltipEl = null;
-    }
-  }, { signal });
+  targetEl.addEventListener(
+    'mouseleave',
+    () => {
+      if (tooltipEl) {
+        tooltipEl.remove();
+        tooltipEl = null;
+      }
+    },
+    { signal }
+  );
 }

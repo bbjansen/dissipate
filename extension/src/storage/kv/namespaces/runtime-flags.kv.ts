@@ -10,10 +10,7 @@ import { localKv } from '../local-area';
 
 const DebugEnabledSchema = z.boolean();
 export type DebugEnabled = z.infer<typeof DebugEnabledSchema>;
-export const debugEnabledStore = localKv<DebugEnabled>(
-  'flags:debug',
-  DebugEnabledSchema,
-);
+export const debugEnabledStore = localKv<DebugEnabled>('flags:debug', DebugEnabledSchema);
 
 // ─── Tier upgrade prompt dismissal ───────────────────────────────────────────
 // Set to true when the user dismisses the tier-upgrade prompt in the feed
@@ -25,5 +22,5 @@ const UpgradeDismissedSchema = z.boolean();
 export type UpgradeDismissed = z.infer<typeof UpgradeDismissedSchema>;
 export const upgradeDismissedStore = localKv<UpgradeDismissed>(
   'flags:upgrade-dismissed',
-  UpgradeDismissedSchema,
+  UpgradeDismissedSchema
 );

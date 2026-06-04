@@ -1,55 +1,55 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { apiClient } from '@/shared/api/api.client'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api/api.client';
 
 export interface ReportSchedule {
-  id: string
-  name: string
-  template: string
-  schedule: string
-  enabled: boolean
-  last_run_at: string | null
-  next_run_at: string | null
-  created_by: string | null
-  filters: Record<string, unknown>
-  created_at: string
-  updated_at: string
+  id: string;
+  name: string;
+  template: string;
+  schedule: string;
+  enabled: boolean;
+  last_run_at: string | null;
+  next_run_at: string | null;
+  created_by: string | null;
+  filters: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface GeneratedReport {
-  id: string
-  schedule_id: string | null
-  template: string
-  title: string
-  html_content?: string
-  metadata: Record<string, unknown>
-  generated_by: string | null
-  created_at: string
+  id: string;
+  schedule_id: string | null;
+  template: string;
+  title: string;
+  html_content?: string;
+  metadata: Record<string, unknown>;
+  generated_by: string | null;
+  created_at: string;
 }
 
 export interface GeneratedReportsResponse {
-  items: GeneratedReport[]
-  total: number
-  page: number
-  limit: number
-  totalPages: number
-  hasNextPage: boolean
-  hasPreviousPage: boolean
+  items: GeneratedReport[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
 }
 
 export interface CreateScheduleData {
-  name: string
-  template: string
-  schedule: string
-  enabled?: boolean
-  filters?: Record<string, unknown>
+  name: string;
+  template: string;
+  schedule: string;
+  enabled?: boolean;
+  filters?: Record<string, unknown>;
 }
 
 export interface UpdateScheduleData {
-  name?: string
-  template?: string
-  schedule?: string
-  enabled?: boolean
-  filters?: Record<string, unknown>
+  name?: string;
+  template?: string;
+  schedule?: string;
+  enabled?: boolean;
+  filters?: Record<string, unknown>;
 }
 
 export function useSchedules() {
@@ -57,11 +57,11 @@ export function useSchedules() {
     queryKey: ['reports', 'schedules'],
     queryFn: () => apiClient<ReportSchedule[]>('/reports/schedules'),
     staleTime: 30_000,
-  })
+  });
 }
 
 export function useCreateSchedule() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (data: CreateScheduleData) =>
@@ -70,13 +70,13 @@ export function useCreateSchedule() {
         body: data,
       }),
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['reports', 'schedules'] })
+      queryClient.invalidateQueries({ queryKey: ['reports', 'schedules'] });
     },
-  })
+  });
 }
 
 export function useUpdateSchedule() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateScheduleData }) =>
@@ -85,13 +85,13 @@ export function useUpdateSchedule() {
         body: data,
       }),
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['reports', 'schedules'] })
+      queryClient.invalidateQueries({ queryKey: ['reports', 'schedules'] });
     },
-  })
+  });
 }
 
 export function useDeleteSchedule() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (id: string) =>
@@ -99,22 +99,22 @@ export function useDeleteSchedule() {
         method: 'DELETE',
       }),
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['reports', 'schedules'] })
+      queryClient.invalidateQueries({ queryKey: ['reports', 'schedules'] });
     },
-  })
+  });
 }
 
 export function useGeneratedReports(params: { page: number; limit: number }) {
   const qs = new URLSearchParams({
     page: String(params.page),
     limit: String(params.limit),
-  }).toString()
+  }).toString();
 
   return useQuery<GeneratedReportsResponse>({
     queryKey: ['reports', 'generated', params],
     queryFn: () => apiClient<GeneratedReportsResponse>(`/reports/generated?${qs}`),
     staleTime: 30_000,
-  })
+  });
 }
 
 export function useGeneratedReport(id: string | null) {
@@ -123,5 +123,5 @@ export function useGeneratedReport(id: string | null) {
     queryFn: () => apiClient<GeneratedReport>(`/reports/generated/${id}`),
     enabled: !!id,
     staleTime: 60_000,
-  })
+  });
 }

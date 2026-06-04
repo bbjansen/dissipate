@@ -1,9 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { HttpException, UnauthorizedException } from '@nestjs/common';
-import {
-  AuthService,
-  MAX_LOGIN_ATTEMPTS,
-} from '../../../src/app/modules/auth/auth.service';
+import { AuthService, MAX_LOGIN_ATTEMPTS } from '../../../src/app/modules/auth/auth.service';
 
 /**
  * Minimal in-memory ioredis facade. We only implement the calls the
@@ -67,10 +64,12 @@ function makeTokenService(redis: FakeRedis) {
   };
 }
 
-function makeAccountRepo(overrides: Partial<{
-  account: any;
-  verify: (id: string, password: string) => Promise<boolean>;
-}> = {}) {
+function makeAccountRepo(
+  overrides: Partial<{
+    account: any;
+    verify: (id: string, password: string) => Promise<boolean>;
+  }> = {}
+) {
   const account = overrides.account ?? {
     id: 'acct-1',
     email: 'user@example.com',
@@ -78,13 +77,9 @@ function makeAccountRepo(overrides: Partial<{
     trust_score_band: 'B',
   };
   return {
-    findByEmail: vi.fn(async (email: string) =>
-      email === account.email ? account : null,
-    ),
+    findByEmail: vi.fn(async (email: string) => (email === account.email ? account : null)),
     findById: vi.fn(async (id: string) => (id === account.id ? account : null)),
-    verifyPassword: overrides.verify
-      ? vi.fn(overrides.verify)
-      : vi.fn(async () => true),
+    verifyPassword: overrides.verify ? vi.fn(overrides.verify) : vi.fn(async () => true),
   };
 }
 
@@ -102,9 +97,9 @@ describe('AuthService', () => {
   it('rejects unknown emails with UnauthorizedException', async () => {
     const repo = makeAccountRepo();
     const service = new AuthService(jwt as any, tokenService as any, repo as any, redis as any);
-    await expect(
-      service.login('nope@example.com', 'whatever'),
-    ).rejects.toThrow(UnauthorizedException);
+    await expect(service.login('nope@example.com', 'whatever')).rejects.toThrow(
+      UnauthorizedException
+    );
     // No counter touched for unknown accounts — we don't want to leak account existence.
     const count = await service.getFailedAttempts('acct-1');
     expect(count).toBe(0);
@@ -127,14 +122,10 @@ describe('AuthService', () => {
     const repo = makeAccountRepo({ verify: async () => false });
     const service = new AuthService(jwt as any, tokenService as any, repo as any, redis as any);
 
-    await expect(service.login('user@example.com', 'bad')).rejects.toThrow(
-      UnauthorizedException,
-    );
+    await expect(service.login('user@example.com', 'bad')).rejects.toThrow(UnauthorizedException);
     expect(await service.getFailedAttempts('acct-1')).toBe(1);
 
-    await expect(service.login('user@example.com', 'bad')).rejects.toThrow(
-      UnauthorizedException,
-    );
+    await expect(service.login('user@example.com', 'bad')).rejects.toThrow(UnauthorizedException);
     expect(await service.getFailedAttempts('acct-1')).toBe(2);
   });
 
@@ -143,9 +134,7 @@ describe('AuthService', () => {
     const service = new AuthService(jwt as any, tokenService as any, repo as any, redis as any);
 
     for (let i = 0; i < MAX_LOGIN_ATTEMPTS; i++) {
-      await expect(service.login('user@example.com', 'bad')).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await expect(service.login('user@example.com', 'bad')).rejects.toThrow(UnauthorizedException);
     }
 
     // 6th attempt — even with correct password — is locked out.

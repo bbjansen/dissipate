@@ -7,7 +7,10 @@ import {
   type FilterRules,
 } from '../../../src/storage/kv/namespaces/notifications.kv';
 
-type ChangeListener = (changes: Record<string, { newValue?: unknown; oldValue?: unknown }>, area: string) => void;
+type ChangeListener = (
+  changes: Record<string, { newValue?: unknown; oldValue?: unknown }>,
+  area: string
+) => void;
 
 function makeStorage() {
   const listeners = new Set<ChangeListener>();
@@ -41,7 +44,7 @@ function makeStorage() {
 
 beforeEach(() => {
   (globalThis as Record<string, unknown>).chrome = {
-    ...((globalThis as Record<string, unknown>).chrome as Record<string, unknown> ?? {}),
+    ...(((globalThis as Record<string, unknown>).chrome as Record<string, unknown>) ?? {}),
     storage: makeStorage(),
   };
 });
@@ -62,7 +65,9 @@ describe('broadcastStore', () => {
     expect(await broadcastStore.get()).toBeNull();
   });
   it('invalid shape returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.local.get.mockResolvedValueOnce({ 'notifications:broadcast': 'bad' });
     expect(await broadcastStore.get()).toBeNull();
   });
@@ -70,7 +75,14 @@ describe('broadcastStore', () => {
 
 describe('filterRulesStore', () => {
   const rules: FilterRules = [
-    { id: 'r1', type: 'automation_score', operator: '>', value: '0.8', action: 'flag', enabled: true },
+    {
+      id: 'r1',
+      type: 'automation_score',
+      operator: '>',
+      value: '0.8',
+      action: 'flag',
+      enabled: true,
+    },
   ];
 
   it('get returns null on missing key', async () => {
@@ -86,8 +98,12 @@ describe('filterRulesStore', () => {
     expect(await filterRulesStore.get()).toBeNull();
   });
   it('invalid rule shape returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
-    chrome.storage.local.get.mockResolvedValueOnce({ 'notifications:filter-rules': [{ broken: true }] });
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
+    chrome.storage.local.get.mockResolvedValueOnce({
+      'notifications:filter-rules': [{ broken: true }],
+    });
     expect(await filterRulesStore.get()).toBeNull();
   });
 });

@@ -42,7 +42,7 @@ function binByHour(items: Observation[]): { hour: string; count: number; isCurre
 export function ObservationTimelinePanel() {
   const { data, isLoading, error } = useShieldRpc<{ items: Observation[]; total: number }>(
     'getObservations',
-    { limit: 500 },
+    { limit: 500 }
   );
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
@@ -57,8 +57,18 @@ export function ObservationTimelinePanel() {
   if (error) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
-        <svg className="h-8 w-8 text-[var(--accent-danger)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+        <svg
+          className="h-8 w-8 text-[var(--accent-danger)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+          />
         </svg>
         <p className="text-xs text-[var(--accent-danger)] text-center">Failed to load timeline</p>
         <p className="text-[10px] text-[var(--text-muted)] text-center">{error.message}</p>
@@ -71,8 +81,18 @@ export function ObservationTimelinePanel() {
   if (items.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
-        <svg className="h-8 w-8 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        <svg
+          className="h-8 w-8 text-[var(--text-muted)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+          />
         </svg>
         <p className="text-xs text-[var(--text-muted)] text-center">No timeline data yet</p>
         <p className="text-[10px] text-[var(--text-muted)] text-center max-w-[200px]">
@@ -83,12 +103,14 @@ export function ObservationTimelinePanel() {
   }
 
   const bins = binByHour(items);
-  const maxCount = Math.max(...bins.map(b => b.count), 1);
+  const maxCount = Math.max(...bins.map((b) => b.count), 1);
 
   return (
     <div className="h-full flex flex-col p-4">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Last 24 Hours</span>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+          Last 24 Hours
+        </span>
         {/* Live indicator */}
         <div className="flex items-center gap-1" title="Auto-refreshing">
           <div className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />

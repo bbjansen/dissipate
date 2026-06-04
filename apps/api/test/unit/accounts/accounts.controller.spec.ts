@@ -22,7 +22,15 @@ describe('AccountsController', () => {
     const response = { data: [{ account_id: 'a1' }], meta: { total: 1, page: 1, limit: 25 } };
     mockRepo.findAll.mockResolvedValue(response);
 
-    const result = await controller.findAll(1, 25, 'bot_score', 'desc', '0.5', undefined, undefined);
+    const result = await controller.findAll(
+      1,
+      25,
+      'bot_score',
+      'desc',
+      '0.5',
+      undefined,
+      undefined
+    );
 
     expect(mockRepo.findAll).toHaveBeenCalledWith({
       page: 1,
@@ -52,7 +60,15 @@ describe('AccountsController', () => {
     const response = { data: [], meta: { total: 0, page: 1, limit: 25 } };
     mockRepo.findAll.mockResolvedValue(response);
 
-    const result = await controller.findAll(1, 25, 'automation_score', 'desc', '0.5', '0.3', 'x_twitter');
+    const result = await controller.findAll(
+      1,
+      25,
+      'automation_score',
+      'desc',
+      '0.5',
+      '0.3',
+      'x_twitter'
+    );
 
     expect(mockRepo.findAll).toHaveBeenCalledWith({
       page: 1,

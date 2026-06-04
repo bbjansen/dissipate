@@ -1,12 +1,12 @@
-'use client'
+'use client';
 
-import { useOptionalContext } from '@/shared/hooks/useOptionalContext'
-import { AccountFilterContext } from '../AccountFilterContext'
-import { AccountFilters } from '../AccountFilters'
-import { PanelShellBasic } from '@/shared/components/PanelShell'
+import { useOptionalContext } from '@/shared/hooks/useOptionalContext';
+import { AccountFilterContext } from '../AccountFilterContext';
+import { AccountFilters } from '../AccountFilters';
+import { PanelShellBasic } from '@/shared/components/PanelShell';
 
 export function AccountFiltersPanel() {
-  const ctx = useOptionalContext(AccountFilterContext)
+  const ctx = useOptionalContext(AccountFilterContext);
 
   if (!ctx) {
     return (
@@ -15,7 +15,7 @@ export function AccountFiltersPanel() {
           <p className="text-xs">Use the Accounts page for full filter controls</p>
         </div>
       </PanelShellBasic>
-    )
+    );
   }
 
   return (
@@ -35,5 +35,5 @@ export function AccountFiltersPanel() {
         onSearchChange={ctx.setSearch}
       />
     </PanelShellBasic>
-  )
+  );
 }

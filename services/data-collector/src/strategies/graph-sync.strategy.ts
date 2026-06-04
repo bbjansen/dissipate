@@ -10,17 +10,14 @@ export class GraphSyncStrategy implements Strategy {
   constructor(
     handle: string,
     private readonly maxScrolls: number,
-    private readonly timing: TimingConfig,
+    private readonly timing: TimingConfig
   ) {
     // Strip leading @ if present
     this.handle = handle.startsWith('@') ? handle.slice(1) : handle;
   }
 
   buildGraphUrls(): string[] {
-    return [
-      `https://x.com/${this.handle}/followers`,
-      `https://x.com/${this.handle}/following`,
-    ];
+    return [`https://x.com/${this.handle}/followers`, `https://x.com/${this.handle}/following`];
   }
 
   async execute(page: Page, _ctx: StrategyContext): Promise<void> {

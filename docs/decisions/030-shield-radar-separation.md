@@ -14,6 +14,7 @@ Shield and Radar are two distinct products with different responsibilities. Duri
 Shield protects the user in real-time while they browse. It modifies the DOM, blocks content, and actively defends against threats.
 
 **Responsibilities:**
+
 - Feed filter rules engine (hide/flag tweets matching user-defined rules)
 - In-page overlays (visual warnings on flagged accounts in the X DOM)
 - Threat blocking (malware links, phishing URLs, scam content)
@@ -22,11 +23,13 @@ Shield protects the user in real-time while they browse. It modifies the DOM, bl
 - Interaction reporting (track which accounts the user interacts with)
 
 **API Endpoints (Shield owns):**
+
 - `POST /v1/shield/interactions` — report user interactions
 - `POST /v1/shield/audit` — upload filter audit events
 - `GET /v1/shield/account-scores` — pull enriched scores for filter engine
 
 **Extension (Shield owns):**
+
 - `feed-filter.ts` — rule evaluation engine
 - `dom-filter.ts` — DOM manipulation (hide/flag)
 - `shield-overlay.ts` — in-page visual indicators on flagged accounts
@@ -41,6 +44,7 @@ Shield protects the user in real-time while they browse. It modifies the DOM, bl
 Radar proactively scans the user's social network for threats and collects their timeline data for the CIB detection pipeline. It is passive — it observes, analyzes, and reports. It never modifies the DOM or blocks content.
 
 **Responsibilities:**
+
 - Network scanning (crawl user's followers/following via graph sync)
 - Timeline collection (grab user's feed every 30 minutes)
 - Threat detection (cross-reference network against flagged accounts)
@@ -50,6 +54,7 @@ Radar proactively scans the user's social network for threats and collects their
 - Scan result notifications (push alerts when threats found)
 
 **API Endpoints (Radar owns):**
+
 - `POST /v1/radar/scan` — trigger network scan
 - `GET /v1/radar/scan/status` — scan progress
 - `GET /v1/radar/scan/report` — scan history
@@ -59,6 +64,7 @@ Radar proactively scans the user's social network for threats and collects their
 - Watchlist CRUD, events, event stats, trends
 
 **Extension (Radar owns):**
+
 - `radar-scrape.ts` — periodic timeline scrape every 30 minutes via chrome.alarms
 - Collects observations from user's timeline and feeds them into the pipeline
 - Tier 1: local SQLite only
@@ -76,6 +82,7 @@ Radar proactively scans the user's social network for threats and collects their
 ### Data Collection Value Proposition
 
 Radar users pay with their data. By allowing Radar to scan their timeline every 30 minutes, users contribute observations to the collective CIB detection pipeline. This benefits all users:
+
 - More observations = better campaign detection
 - More accounts scored = more accurate bot detection
 - More graph data = stronger coordination signal
@@ -85,6 +92,7 @@ This is the incentive for Tier 2/3 — users get network scanning and threat det
 ## File Ownership
 
 ### Shield Module (`apps/api/src/app/modules/shield/`)
+
 ```
 shield.controller.ts        — interactions, audit, account-scores
 shield.module.ts
@@ -94,6 +102,7 @@ dto/shield-audit.dto.ts
 ```
 
 ### Radar Module (`apps/api/src/app/modules/radar/`)
+
 ```
 radar.controller.ts          — scan, threats, network, watchlists, events, trends
 radar.module.ts

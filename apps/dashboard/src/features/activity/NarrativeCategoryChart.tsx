@@ -1,15 +1,8 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  Legend,
-} from 'recharts'
-import type { ActivityFeedItem } from '@/features/home/hooks/useStats'
+import { useMemo } from 'react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import type { ActivityFeedItem } from '@/features/home/hooks/useStats';
 
 const CATEGORY_COLORS: Record<string, string> = {
   health: '#22c55e',
@@ -24,23 +17,23 @@ const CATEGORY_COLORS: Record<string, string> = {
   media: '#0ea5e9',
   governance: '#8b5cf6',
   other: '#6b7280',
-}
+};
 
 function label(s: string): string {
-  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 interface Props {
-  items: ActivityFeedItem[]
+  items: ActivityFeedItem[];
 }
 
 export function NarrativeCategoryChart({ items }: Props) {
   const data = useMemo(() => {
-    const counts: Record<string, number> = {}
+    const counts: Record<string, number> = {};
 
     for (const item of items) {
-      const cat = item.narrative_domain ?? 'other'
-      counts[cat] = (counts[cat] ?? 0) + 1
+      const cat = item.narrative_domain ?? 'other';
+      counts[cat] = (counts[cat] ?? 0) + 1;
     }
 
     return Object.entries(counts)
@@ -49,18 +42,18 @@ export function NarrativeCategoryChart({ items }: Props) {
         value,
         color: CATEGORY_COLORS[name] ?? '#6b7280',
       }))
-      .sort((a, b) => b.value - a.value)
-  }, [items])
+      .sort((a, b) => b.value - a.value);
+  }, [items]);
 
   if (data.length === 0) {
     return (
       <div className="flex h-full items-center justify-center">
         <p className="text-xs text-content-muted">No category data</p>
       </div>
-    )
+    );
   }
 
-  const total = data.reduce((s, d) => s + d.value, 0)
+  const total = data.reduce((s, d) => s + d.value, 0);
 
   return (
     <div className="flex h-full flex-col">
@@ -106,5 +99,5 @@ export function NarrativeCategoryChart({ items }: Props) {
         </ResponsiveContainer>
       </div>
     </div>
-  )
+  );
 }

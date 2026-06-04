@@ -1,8 +1,8 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import { useInvestigationDetailContext } from '../context/InvestigationDetailContext'
-import type { InvestigationItem, InvestigationNote } from '../hooks/useInvestigations'
+import { useMemo } from 'react';
+import { useInvestigationDetailContext } from '../context/InvestigationDetailContext';
+import type { InvestigationItem, InvestigationNote } from '../hooks/useInvestigations';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -14,22 +14,22 @@ const ITEM_TYPE_STYLES: Record<string, string> = {
   campaign: 'bg-purple-500/15 text-purple-400',
   entity: 'bg-amber-500/15 text-amber-400',
   alert: 'bg-red-500/15 text-red-400',
-}
+};
 
 const SEVERITY_STYLES: Record<string, string> = {
   low: 'bg-green-500/15 text-green-400',
   medium: 'bg-amber-500/15 text-amber-400',
   high: 'bg-orange-500/15 text-orange-400',
   critical: 'bg-red-500/15 text-red-400',
-}
+};
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
 function formatDate(iso: string): string {
-  const d = new Date(iso)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 // ---------------------------------------------------------------------------
@@ -41,40 +41,40 @@ function SummaryView({
   notes,
   severity,
 }: {
-  items: InvestigationItem[]
-  notes: InvestigationNote[]
-  severity: string
+  items: InvestigationItem[];
+  notes: InvestigationNote[];
+  severity: string;
 }) {
   const typeCounts = useMemo(() => {
-    const counts: Record<string, number> = {}
+    const counts: Record<string, number> = {};
     for (const item of items) {
-      counts[item.item_type] = (counts[item.item_type] ?? 0) + 1
+      counts[item.item_type] = (counts[item.item_type] ?? 0) + 1;
     }
-    return counts
-  }, [items])
+    return counts;
+  }, [items]);
 
   const dateRange = useMemo(() => {
-    if (items.length === 0) return null
-    const timestamps = items.map((i) => new Date(i.added_at).getTime())
+    if (items.length === 0) return null;
+    const timestamps = items.map((i) => new Date(i.added_at).getTime());
     return {
       earliest: new Date(Math.min(...timestamps)),
       latest: new Date(Math.max(...timestamps)),
-    }
-  }, [items])
+    };
+  }, [items]);
 
   const topEntities = useMemo(() => {
-    const labelCounts: Record<string, number> = {}
+    const labelCounts: Record<string, number> = {};
     for (const item of items) {
       if (item.label) {
-        labelCounts[item.label] = (labelCounts[item.label] ?? 0) + 1
+        labelCounts[item.label] = (labelCounts[item.label] ?? 0) + 1;
       }
     }
     return Object.entries(labelCounts)
       .sort(([, a], [, b]) => b - a)
-      .slice(0, 5)
-  }, [items])
+      .slice(0, 5);
+  }, [items]);
 
-  const typeOrder = ['observation', 'account', 'campaign', 'entity', 'alert']
+  const typeOrder = ['observation', 'account', 'campaign', 'entity', 'alert'];
 
   return (
     <div className="space-y-4">
@@ -102,9 +102,9 @@ function SummaryView({
             {typeOrder
               .filter((t) => typeCounts[t])
               .map((type) => {
-                const count = typeCounts[type]
-                const maxCount = Math.max(...Object.values(typeCounts))
-                const pct = maxCount > 0 ? (count / maxCount) * 100 : 0
+                const count = typeCounts[type];
+                const maxCount = Math.max(...Object.values(typeCounts));
+                const pct = maxCount > 0 ? (count / maxCount) * 100 : 0;
 
                 return (
                   <div key={type} className="flex items-center gap-2">
@@ -115,7 +115,12 @@ function SummaryView({
                     </span>
                     <div className="flex-1 h-[1.5px] rounded-full bg-white/[0.04] overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all ${ITEM_TYPE_STYLES[type]?.split(' ').find((c) => c.startsWith('bg-'))?.replace('/15', '/40') ?? 'bg-gray-500/40'}`}
+                        className={`h-full rounded-full transition-all ${
+                          ITEM_TYPE_STYLES[type]
+                            ?.split(' ')
+                            .find((c) => c.startsWith('bg-'))
+                            ?.replace('/15', '/40') ?? 'bg-gray-500/40'
+                        }`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -123,7 +128,7 @@ function SummaryView({
                       {count}
                     </span>
                   </div>
-                )
+                );
               })}
           </div>
         )}
@@ -173,11 +178,13 @@ function SummaryView({
         </div>
         <div className="flex items-center gap-4 text-xs text-content-secondary">
           <span className="font-mono tabular-nums">{notes.length} notes</span>
-          <span className="font-mono tabular-nums">{items.filter((i) => i.pinned).length} pinned</span>
+          <span className="font-mono tabular-nums">
+            {items.filter((i) => i.pinned).length} pinned
+          </span>
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -185,8 +192,8 @@ function SummaryView({
 // ---------------------------------------------------------------------------
 
 export function InvestigationSummaryPanel() {
-  const { investigation } = useInvestigationDetailContext()
-  if (!investigation) return null
+  const { investigation } = useInvestigationDetailContext();
+  if (!investigation) return null;
 
   return (
     <SummaryView
@@ -194,5 +201,5 @@ export function InvestigationSummaryPanel() {
       notes={investigation.notes}
       severity={investigation.severity}
     />
-  )
+  );
 }

@@ -80,7 +80,7 @@ export class ApiKeyGuard implements CanActivate {
   constructor(
     private readonly apiKeyRepository: ApiKeyRepository,
     private readonly redis: RedisService,
-    private readonly logger: Logger,
+    private readonly logger: Logger
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -141,7 +141,7 @@ export class ApiKeyGuard implements CanActivate {
 
   private async enforceDeviceBinding(
     record: ApiKeyRecord,
-    incomingFingerprint: string | undefined,
+    incomingFingerprint: string | undefined
   ): Promise<void> {
     if (!record.deviceFingerprint && incomingFingerprint) {
       // First use — bind to this device
@@ -198,17 +198,17 @@ Band D: score < 0.50  — low trust / likely inauthentic
 // libs/domain/auth/jwt-payload.interface.ts
 
 export interface JwtAccessPayload {
-  sub: string;              // analyst user UUID
-  role: AnalystRole;        // 'analyst' | 'guardian' | 'staff'
-  trust_score_band: 'A' | 'B' | 'C' | 'D';  // reviewer trust band
+  sub: string; // analyst user UUID
+  role: AnalystRole; // 'analyst' | 'guardian' | 'staff'
+  trust_score_band: 'A' | 'B' | 'C' | 'D'; // reviewer trust band
   iat: number;
   exp: number;
-  jti: string;              // JWT ID — used for revocation checks
+  jti: string; // JWT ID — used for revocation checks
 }
 
 export interface JwtRefreshPayload {
   sub: string;
-  jti: string;              // must match refresh_tokens.token_id in DB
+  jti: string; // must match refresh_tokens.token_id in DB
   iat: number;
   exp: number;
 }
@@ -225,7 +225,7 @@ export type AnalystRole = 'analyst' | 'guardian' | 'staff';
 export class JwtAuthGuard extends AuthGuard('jwt') {
   constructor(
     private readonly reflector: Reflector,
-    private readonly tokenRevocationService: TokenRevocationService,
+    private readonly tokenRevocationService: TokenRevocationService
   ) {
     super();
   }
@@ -325,23 +325,19 @@ The `dsp_ent_` prefix creates a distinct namespace, allowing the ingestion guard
 export interface EnterpriseApiKeyPayload {
   subscriberId: string;
   tier: 'enterprise';
-  scopes: EnterpriseScope[];      // e.g. ['campaigns:read', 'stix:read', 'taxii:read']
+  scopes: EnterpriseScope[]; // e.g. ['campaigns:read', 'stix:read', 'taxii:read']
   rateLimit: EnterpriseRateLimit;
-  dataAgreementVersion: string;   // must match current ToS version
+  dataAgreementVersion: string; // must match current ToS version
 }
 
-export type EnterpriseScope =
-  | 'campaigns:read'
-  | 'stix:read'
-  | 'taxii:read'
-  | 'indicators:read';
+export type EnterpriseScope = 'campaigns:read' | 'stix:read' | 'taxii:read' | 'indicators:read';
 
 @Injectable()
 export class EnterpriseApiKeyGuard implements CanActivate {
   constructor(
     private readonly enterpriseKeyRepository: EnterpriseKeyRepository,
     private readonly redis: RedisService,
-    private readonly logger: Logger,
+    private readonly logger: Logger
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -400,13 +396,13 @@ export class EnterpriseApiKeyGuard implements CanActivate {
 
 ### 3.1 Role definitions
 
-| Role | Who | Permissions |
-|---|---|---|
-| `collector` | Browser extension users (Tier 2/3) | Submit observations, view own trust score, request own data deletion |
-| `analyst` | Dashboard analysts | All collector permissions + read campaigns, confirm/dispute campaigns, view evidence chains, generate permalinks |
-| `guardian` | Elevated dashboard users | All analyst permissions + retract campaigns, cast Guardian vote, escalate to staff |
-| `staff` | Dissipate team members | All guardian permissions + staff arbitration of disputed campaigns, access immutable audit trail, manage collector accounts |
-| `enterprise` | Enterprise API subscribers | Read-only campaign intelligence, STIX bundle export, TAXII polling; no dashboard access |
+| Role         | Who                                | Permissions                                                                                                                 |
+| ------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `collector`  | Browser extension users (Tier 2/3) | Submit observations, view own trust score, request own data deletion                                                        |
+| `analyst`    | Dashboard analysts                 | All collector permissions + read campaigns, confirm/dispute campaigns, view evidence chains, generate permalinks            |
+| `guardian`   | Elevated dashboard users           | All analyst permissions + retract campaigns, cast Guardian vote, escalate to staff                                          |
+| `staff`      | Dissipate team members             | All guardian permissions + staff arbitration of disputed campaigns, access immutable audit trail, manage collector accounts |
+| `enterprise` | Enterprise API subscribers         | Read-only campaign intelligence, STIX bundle export, TAXII polling; no dashboard access                                     |
 
 Roles are not additive at the DB level — each user has exactly one role. The permission model above describes the capability ceiling for each role; specific route restrictions are enforced via `@Roles()` on each controller method.
 
@@ -510,11 +506,16 @@ export class TierAwareThrottlerGuard extends ThrottlerGuard {
     const tier = req.collectorPayload?.tier ?? req.enterprisePayload?.tier ?? 'free';
 
     switch (tier) {
-      case 'free':       return [{ name: 'free',       ttl: 1000, limit: 1    }];
-      case 'pro':        return [{ name: 'pro',         ttl: 1000, limit: 10   }];
-      case 'analyst':    return [{ name: 'analyst',     ttl: 1000, limit: 50   }];
-      case 'enterprise': return [{ name: 'enterprise',  ttl: 1000, limit: 1000 }];
-      default:           return [{ name: 'default',     ttl: 1000, limit: 1    }];
+      case 'free':
+        return [{ name: 'free', ttl: 1000, limit: 1 }];
+      case 'pro':
+        return [{ name: 'pro', ttl: 1000, limit: 10 }];
+      case 'analyst':
+        return [{ name: 'analyst', ttl: 1000, limit: 50 }];
+      case 'enterprise':
+        return [{ name: 'enterprise', ttl: 1000, limit: 1000 }];
+      default:
+        return [{ name: 'default', ttl: 1000, limit: 1 }];
     }
   }
 }
@@ -522,28 +523,28 @@ export class TierAwareThrottlerGuard extends ThrottlerGuard {
 
 ### 4.2 Per-route rate limit table
 
-| Endpoint | Applies to | Limit | Window | Notes |
-|---|---|---|---|---|
-| `POST /v1/observations/batch` | All collector tiers | free: 1 req/s; pro: 10 req/s; analyst: 50 req/s | 1 second | Batch size also capped: free 50 obs, pro 500 obs, analyst 5000 obs |
-| `POST /v1/observations/tier3-signal` | Tier 3 collectors | 1 req/5 min | 5 minutes | Aggregate-only batches; lower frequency enforced |
-| `GET /v1/collector/trust-score` | All collector tiers | free: 60 req/hr; pro: 600 req/hr | 1 hour | Score reads; cached in Redis (60s TTL) |
-| `DELETE /v1/collector/data` | All collector tiers | 1 req/24 hr | 24 hours | GDPR erasure; prevent abuse of deletion pipeline |
-| `GET /v1/campaigns` | analyst, guardian, staff | 600 req/hr | 1 hour | Dashboard list; paginated |
-| `GET /v1/campaigns/:id` | analyst, guardian, staff | 600 req/hr | 1 hour | Single campaign detail |
-| `POST /v1/campaigns/:id/confirm` | analyst, guardian, staff | 30 req/hr | 1 hour | State transition; debounced to prevent duplicate confirms |
-| `POST /v1/campaigns/:id/dispute` | analyst, guardian, staff | 30 req/hr | 1 hour | State transition |
-| `POST /v1/campaigns/:id/retract` | guardian, staff | 10 req/hr | 1 hour | Retract is higher-impact; tighter limit |
-| `POST /v1/guardian/vote` | guardian, staff | 60 req/hr | 1 hour | Vote actions |
-| `POST /v1/guardian/escalate` | guardian, staff | 10 req/hr | 1 hour | Escalation to staff is a rare operation |
-| `GET /v1/enterprise/campaigns` | enterprise | 3,600 req/hr | 1 hour | Paginated list; enterprise quotas are daily-allocated |
-| `GET /v1/enterprise/campaigns/:id/stix` | enterprise | 600 req/hr | 1 hour | Per-campaign STIX bundle generation |
-| `GET /v1/enterprise/taxii/collections` | enterprise | TAXII 2.1 polling | 5 minutes | Clients should poll no faster than every 5 minutes |
-| `GET /taxii2/roots/dissipate/collections/:id/objects` | enterprise | 12 req/hr | 1 hour | Standard TAXII polling interval |
-| `POST /v1/privacy/objection` | Unauthenticated public | 5 req/hr per IP | 1 hour | DSAR intake; strict limit to prevent flooding |
-| `GET /v1/privacy/score-info/:account_pseudonym` | Unauthenticated public | 3 req/hr per IP | 1 hour | Art. 15 transparency; key is account pseudonym |
-| `POST /v1/auth/login` | Unauthenticated | 10 req/15 min per IP | 15 minutes | Brute-force protection; exponential backoff on repeated failure |
-| `POST /v1/auth/logout` | Authenticated (JWT) | 20/min per IP | N/A | Prevent logout flooding |
-| `POST /v1/auth/refresh` | Authenticated (cookie) | 60 req/hr | 1 hour | Token refresh |
+| Endpoint                                              | Applies to               | Limit                                           | Window     | Notes                                                              |
+| ----------------------------------------------------- | ------------------------ | ----------------------------------------------- | ---------- | ------------------------------------------------------------------ |
+| `POST /v1/observations/batch`                         | All collector tiers      | free: 1 req/s; pro: 10 req/s; analyst: 50 req/s | 1 second   | Batch size also capped: free 50 obs, pro 500 obs, analyst 5000 obs |
+| `POST /v1/observations/tier3-signal`                  | Tier 3 collectors        | 1 req/5 min                                     | 5 minutes  | Aggregate-only batches; lower frequency enforced                   |
+| `GET /v1/collector/trust-score`                       | All collector tiers      | free: 60 req/hr; pro: 600 req/hr                | 1 hour     | Score reads; cached in Redis (60s TTL)                             |
+| `DELETE /v1/collector/data`                           | All collector tiers      | 1 req/24 hr                                     | 24 hours   | GDPR erasure; prevent abuse of deletion pipeline                   |
+| `GET /v1/campaigns`                                   | analyst, guardian, staff | 600 req/hr                                      | 1 hour     | Dashboard list; paginated                                          |
+| `GET /v1/campaigns/:id`                               | analyst, guardian, staff | 600 req/hr                                      | 1 hour     | Single campaign detail                                             |
+| `POST /v1/campaigns/:id/confirm`                      | analyst, guardian, staff | 30 req/hr                                       | 1 hour     | State transition; debounced to prevent duplicate confirms          |
+| `POST /v1/campaigns/:id/dispute`                      | analyst, guardian, staff | 30 req/hr                                       | 1 hour     | State transition                                                   |
+| `POST /v1/campaigns/:id/retract`                      | guardian, staff          | 10 req/hr                                       | 1 hour     | Retract is higher-impact; tighter limit                            |
+| `POST /v1/guardian/vote`                              | guardian, staff          | 60 req/hr                                       | 1 hour     | Vote actions                                                       |
+| `POST /v1/guardian/escalate`                          | guardian, staff          | 10 req/hr                                       | 1 hour     | Escalation to staff is a rare operation                            |
+| `GET /v1/enterprise/campaigns`                        | enterprise               | 3,600 req/hr                                    | 1 hour     | Paginated list; enterprise quotas are daily-allocated              |
+| `GET /v1/enterprise/campaigns/:id/stix`               | enterprise               | 600 req/hr                                      | 1 hour     | Per-campaign STIX bundle generation                                |
+| `GET /v1/enterprise/taxii/collections`                | enterprise               | TAXII 2.1 polling                               | 5 minutes  | Clients should poll no faster than every 5 minutes                 |
+| `GET /taxii2/roots/dissipate/collections/:id/objects` | enterprise               | 12 req/hr                                       | 1 hour     | Standard TAXII polling interval                                    |
+| `POST /v1/privacy/objection`                          | Unauthenticated public   | 5 req/hr per IP                                 | 1 hour     | DSAR intake; strict limit to prevent flooding                      |
+| `GET /v1/privacy/score-info/:account_pseudonym`       | Unauthenticated public   | 3 req/hr per IP                                 | 1 hour     | Art. 15 transparency; key is account pseudonym                     |
+| `POST /v1/auth/login`                                 | Unauthenticated          | 10 req/15 min per IP                            | 15 minutes | Brute-force protection; exponential backoff on repeated failure    |
+| `POST /v1/auth/logout`                                | Authenticated (JWT)      | 20/min per IP                                   | N/A        | Prevent logout flooding                                            |
+| `POST /v1/auth/refresh`                               | Authenticated (cookie)   | 60 req/hr                                       | 1 hour     | Token refresh                                                      |
 
 Rate limit exceeded responses use HTTP 429 with a `Retry-After` header (seconds until window resets) and a `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` header set.
 
@@ -569,6 +570,7 @@ All endpoints are prefixed `/v1/`. The version is part of the URL path, not a he
 ### 5.2 Introducing breaking changes
 
 A breaking change is defined as any of:
+
 - Removing a field from a response DTO
 - Renaming a field in a request or response DTO
 - Changing the type of a field
@@ -579,6 +581,7 @@ A breaking change is defined as any of:
 Non-breaking additions (new optional response fields, new optional query parameters) do not require a version increment.
 
 When a breaking change is required:
+
 1. Implement the new behavior under `/v2/` while leaving `/v1/` unchanged.
 2. Deploy both versions simultaneously.
 3. Notify all registered API consumers via the developer portal and email.
@@ -586,11 +589,11 @@ When a breaking change is required:
 
 ### 5.3 Sunset policy
 
-| Phase | Duration | Behavior |
-|---|---|---|
-| **Dual-serve** | 0–6 months after `/v2/` launch | Both `/v1/` and `/v2/` fully operational. `/v1/` responses include `Deprecation: true` and `Sunset: {date}` HTTP headers. |
-| **Degraded** | 6–9 months | `/v1/` responds with HTTP 299 Warning header on every response: `299 - "This version is deprecated and will be removed on {date}. Migrate to /v2/"` |
-| **Sunset** | Month 9 | `/v1/` returns HTTP 410 Gone with a pointer to the migration guide. |
+| Phase          | Duration                       | Behavior                                                                                                                                            |
+| -------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dual-serve** | 0–6 months after `/v2/` launch | Both `/v1/` and `/v2/` fully operational. `/v1/` responses include `Deprecation: true` and `Sunset: {date}` HTTP headers.                           |
+| **Degraded**   | 6–9 months                     | `/v1/` responds with HTTP 299 Warning header on every response: `299 - "This version is deprecated and will be removed on {date}. Migrate to /v2/"` |
+| **Sunset**     | Month 9                        | `/v1/` returns HTTP 410 Gone with a pointer to the migration guide.                                                                                 |
 
 Enterprise contracts may negotiate extended support windows beyond the standard 9-month sunset.
 
@@ -610,20 +613,21 @@ These endpoints are consumed by the browser extension. Auth is Collector API Key
 
 Submit a batch of pseudonymized observations from a Tier 2 extension sync.
 
-| Attribute | Value |
-|---|---|
-| **Method** | POST |
-| **Path** | `/v1/observations/batch` |
-| **Auth** | Collector API Key |
-| **NestJS module** | `IngestionModule` — `IngestionController` |
-| **Rate limit** | free: 1 req/s, 50 obs/batch; pro: 10 req/s, 500 obs/batch; analyst: 50 req/s, 5000 obs/batch |
+| Attribute         | Value                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| **Method**        | POST                                                                                         |
+| **Path**          | `/v1/observations/batch`                                                                     |
+| **Auth**          | Collector API Key                                                                            |
+| **NestJS module** | `IngestionModule` — `IngestionController`                                                    |
+| **Rate limit**    | free: 1 req/s, 50 obs/batch; pro: 10 req/s, 500 obs/batch; analyst: 50 req/s, 5000 obs/batch |
 
 **Request DTO** (`BatchObservationDto`):
 
 ```typescript
 export class BatchObservationDto {
-  @IsString() @IsNotEmpty()
-  idempotency_key: string;          // Idempotency-Key header also accepted
+  @IsString()
+  @IsNotEmpty()
+  idempotency_key: string; // Idempotency-Key header also accepted
 
   @IsEnum(PlatformType)
   platform: PlatformType;
@@ -645,8 +649,8 @@ export class BatchObservationDto {
 }
 
 export class ObservationDto {
-  @IsUUID() platform_post_id_hash: string;     // HMAC-pseudonymized
-  @IsUUID() platform_author_id_hash: string;   // HMAC-pseudonymized
+  @IsUUID() platform_post_id_hash: string; // HMAC-pseudonymized
+  @IsUUID() platform_author_id_hash: string; // HMAC-pseudonymized
   @IsISO8601() observed_at: string;
   @IsEnum(ObsType) obs_type: ObsType;
   @IsString() @Length(64, 64) text_hash: string;
@@ -664,22 +668,22 @@ export class BatchIngestResultDto {
   accepted: number;
   rejected: number;
   duplicate: number;
-  batch_id: string;           // UUID assigned to this batch event
-  score_pushback: ScorePushbackPayload | null;  // Optional: updated account detection scores
+  batch_id: string; // UUID assigned to this batch event
+  score_pushback: ScorePushbackPayload | null; // Optional: updated account detection scores
 }
 
 // Payload for the 'score_update' WebSocket event (server → extension)
 interface ScorePushbackPayload {
-  pushed_at: string;              // ISO 8601 timestamp when batch was pushed
-  scores: ScorePushbackItem[];    // One or more account score updates
+  pushed_at: string; // ISO 8601 timestamp when batch was pushed
+  scores: ScorePushbackItem[]; // One or more account score updates
 }
 
 interface ScorePushbackItem {
-  account_pseudonym: string;      // 64-char hex HMAC-SHA256
-  automation_score: number;       // Bot probability [0.0, 1.0]
-  coordination_score: number;     // CIB involvement probability [0.0, 1.0]
-  model_version: string;          // e.g. "ensemble-v1.2.0"
-  updated_at: string;             // ISO 8601 when scores last computed
+  account_pseudonym: string; // 64-char hex HMAC-SHA256
+  automation_score: number; // Bot probability [0.0, 1.0]
+  coordination_score: number; // CIB involvement probability [0.0, 1.0]
+  model_version: string; // e.g. "ensemble-v1.2.0"
+  updated_at: string; // ISO 8601 when scores last computed
 }
 ```
 
@@ -693,13 +697,13 @@ interface ScorePushbackItem {
 
 Submit aggregated signals from a Tier 3 (anonymous contribution) sync.
 
-| Attribute | Value |
-|---|---|
-| **Method** | POST |
-| **Path** | `/v1/observations/tier3-signal` |
-| **Auth** | Collector API Key |
+| Attribute         | Value                                     |
+| ----------------- | ----------------------------------------- |
+| **Method**        | POST                                      |
+| **Path**          | `/v1/observations/tier3-signal`           |
+| **Auth**          | Collector API Key                         |
 | **NestJS module** | `IngestionModule` — `IngestionController` |
-| **Rate limit** | 1 req/5 min (all tiers) |
+| **Rate limit**    | 1 req/5 min (all tiers)                   |
 
 **Request DTO** (`Tier3SignalBatchDto`):
 
@@ -711,8 +715,9 @@ export class Tier3SignalBatchDto {
   @IsEnum(PlatformType)
   platform: PlatformType;
 
-  @IsInt() @Min(1)
-  observation_count: number;        // Count only — no individual observations
+  @IsInt()
+  @Min(1)
+  observation_count: number; // Count only — no individual observations
 
   @IsObject()
   aggregated_signals: AggregatedSignalsDto;
@@ -726,7 +731,7 @@ export class AggregatedSignalsDto {
   co_timing_events: number;
   co_url_events: number;
   co_text_hash_events: number;
-  narrative_vector_centroid: number[];  // Aggregate embedding, not per-post
+  narrative_vector_centroid: number[]; // Aggregate embedding, not per-post
   hashtag_frequency: Record<string, number>;
 }
 ```
@@ -746,20 +751,20 @@ export class Tier3IngestResultDto {
 
 Returns the current trust score for the authenticated collector's account pseudonym.
 
-| Attribute | Value |
-|---|---|
-| **Method** | GET |
-| **Path** | `/v1/collector/trust-score` |
-| **Auth** | Collector API Key |
+| Attribute         | Value                                     |
+| ----------------- | ----------------------------------------- |
+| **Method**        | GET                                       |
+| **Path**          | `/v1/collector/trust-score`               |
+| **Auth**          | Collector API Key                         |
 | **NestJS module** | `IngestionModule` — `CollectorController` |
-| **Rate limit** | free: 60 req/hr; pro: 600 req/hr |
+| **Rate limit**    | free: 60 req/hr; pro: 600 req/hr          |
 
 **Response DTO** (`TrustScoreResponseDto`):
 
 ```typescript
 export class TrustScoreResponseDto {
   account_pseudonym: string;
-  trust_score: number;           // 0.0–1.0
+  trust_score: number; // 0.0–1.0
   score_band: 'A' | 'B' | 'C' | 'D';
   components: {
     consistency: number;
@@ -780,13 +785,13 @@ Result is served from Redis cache (60-second TTL). Cache miss triggers a synchro
 
 Initiates GDPR erasure for the authenticated collector's own data. Logs the request and triggers the deletion cascade defined in design spec §6.9 and §9.10.
 
-| Attribute | Value |
-|---|---|
-| **Method** | DELETE |
-| **Path** | `/v1/collector/data` |
-| **Auth** | Collector API Key |
+| Attribute         | Value                                     |
+| ----------------- | ----------------------------------------- |
+| **Method**        | DELETE                                    |
+| **Path**          | `/v1/collector/data`                      |
+| **Auth**          | Collector API Key                         |
 | **NestJS module** | `IngestionModule` — `CollectorController` |
-| **Rate limit** | 1 req/24 hr |
+| **Rate limit**    | 1 req/24 hr                               |
 
 **Request body**: None required. The collector identity is derived from the API key.
 
@@ -794,10 +799,10 @@ Initiates GDPR erasure for the authenticated collector's own data. Logs the requ
 
 ```typescript
 export class ErasureRequestResponseDto {
-  dsar_case_id: string;          // UUID of the DSAR case created
+  dsar_case_id: string; // UUID of the DSAR case created
   status: 'accepted';
-  sla_deadline: string;          // ISO 8601 — 30 calendar days from request
-  message: string;               // Human-readable confirmation
+  sla_deadline: string; // ISO 8601 — 30 calendar days from request
+  message: string; // Human-readable confirmation
 }
 ```
 
@@ -815,13 +820,13 @@ These endpoints are consumed by the analyst dashboard. Auth is JWT access token 
 
 Authenticates an analyst with email/password credentials. Returns an access token and sets the refresh token cookie.
 
-| Attribute | Value |
-|---|---|
-| **Method** | POST |
-| **Path** | `/v1/auth/login` |
-| **Auth** | None (public) |
+| Attribute         | Value                           |
+| ----------------- | ------------------------------- |
+| **Method**        | POST                            |
+| **Path**          | `/v1/auth/login`                |
+| **Auth**          | None (public)                   |
 | **NestJS module** | `AuthModule` — `AuthController` |
-| **Rate limit** | 10 req/15 min per IP |
+| **Rate limit**    | 10 req/15 min per IP            |
 
 **Request DTO** (`LoginDto`):
 
@@ -838,7 +843,7 @@ export class LoginDto {
 export class LoginResponseDto {
   access_token: string;
   token_type: 'Bearer';
-  expires_in: number;    // seconds (900 = 15 min)
+  expires_in: number; // seconds (900 = 15 min)
   role: AnalystRole;
   // Refresh token is set as HttpOnly Secure SameSite=Strict cookie, not in body
 }
@@ -852,13 +857,13 @@ Password comparison uses `bcrypt` with cost factor 12. Failed logins are counted
 
 Exchanges a valid refresh token cookie for a new access token. Issues a new refresh token (token rotation).
 
-| Attribute | Value |
-|---|---|
-| **Method** | POST |
-| **Path** | `/v1/auth/refresh` |
-| **Auth** | HttpOnly refresh token cookie |
+| Attribute         | Value                           |
+| ----------------- | ------------------------------- |
+| **Method**        | POST                            |
+| **Path**          | `/v1/auth/refresh`              |
+| **Auth**          | HttpOnly refresh token cookie   |
 | **NestJS module** | `AuthModule` — `AuthController` |
-| **Rate limit** | 60 req/hr |
+| **Rate limit**    | 60 req/hr                       |
 
 **Request body**: Empty. Refresh token is read from the cookie.
 
@@ -881,11 +886,11 @@ Refresh token rotation: the old `jti` is immediately invalidated in the `refresh
 
 Revokes the current access token and refresh token.
 
-| Attribute | Value |
-|---|---|
-| **Method** | POST |
-| **Path** | `/v1/auth/logout` |
-| **Auth** | JWT access token |
+| Attribute         | Value                           |
+| ----------------- | ------------------------------- |
+| **Method**        | POST                            |
+| **Path**          | `/v1/auth/logout`               |
+| **Auth**          | JWT access token                |
 | **NestJS module** | `AuthModule` — `AuthController` |
 
 **Request body**: Empty.
@@ -898,13 +903,13 @@ Revokes the current access token and refresh token.
 
 Returns a paginated list of campaigns. Supports filtering and sorting.
 
-| Attribute | Value |
-|---|---|
-| **Method** | GET |
-| **Path** | `/v1/campaigns` |
-| **Auth** | JWT — analyst, guardian, staff |
+| Attribute         | Value                                    |
+| ----------------- | ---------------------------------------- |
+| **Method**        | GET                                      |
+| **Path**          | `/v1/campaigns`                          |
+| **Auth**          | JWT — analyst, guardian, staff           |
 | **NestJS module** | `DashboardModule` — `CampaignController` |
-| **Rate limit** | 600 req/hr |
+| **Rate limit**    | 600 req/hr                               |
 
 **Query parameters**:
 
@@ -915,8 +920,8 @@ export class CampaignListQueryDto {
   @IsOptional() @IsISO8601() created_after?: string;
   @IsOptional() @IsISO8601() created_before?: string;
   @IsOptional() @IsNumber() @Min(0) @Max(1) min_confidence?: number;
-  @IsOptional() @IsInt() @Min(1) @Max(100) page_size?: number;   // default 20
-  @IsOptional() @IsInt() @Min(1) page?: number;                  // default 1
+  @IsOptional() @IsInt() @Min(1) @Max(100) page_size?: number; // default 20
+  @IsOptional() @IsInt() @Min(1) page?: number; // default 1
   @IsOptional() @IsEnum(['confidence', 'created_at', 'updated_at']) sort_by?: string;
   @IsOptional() @IsEnum(['asc', 'desc']) sort_dir?: string;
 }
@@ -935,7 +940,7 @@ export class CampaignListResponseDto {
   first_seen: string;
   last_seen: string;
   confirmed_at: string | null;
-  confirmed_by: string | null;   // analyst display name
+  confirmed_by: string | null; // analyst display name
 }
 ```
 
@@ -947,13 +952,13 @@ Wrapped in pagination envelope: `{ data: CampaignListResponseDto[], meta: { tota
 
 Returns full detail for a single campaign.
 
-| Attribute | Value |
-|---|---|
-| **Method** | GET |
-| **Path** | `/v1/campaigns/:id` |
-| **Auth** | JWT — analyst, guardian, staff |
+| Attribute         | Value                                    |
+| ----------------- | ---------------------------------------- |
+| **Method**        | GET                                      |
+| **Path**          | `/v1/campaigns/:id`                      |
+| **Auth**          | JWT — analyst, guardian, staff           |
 | **NestJS module** | `DashboardModule` — `CampaignController` |
-| **Rate limit** | 600 req/hr |
+| **Rate limit**    | 600 req/hr                               |
 
 **Response DTO** (`CampaignDetailResponseDto`):
 
@@ -974,7 +979,7 @@ export class CampaignDetailResponseDto {
   observation_count: number;
   first_seen: string;
   last_seen: string;
-  narrative_summary: string;      // LLM-generated; no raw post content
+  narrative_summary: string; // LLM-generated; no raw post content
   evidence_chain_summary: string; // e.g. "47 co-link events, 12 burst windows"
   primary_narratives: string[];
   primary_hashtags: string[];
@@ -983,7 +988,7 @@ export class CampaignDetailResponseDto {
   state_history: CampaignStateEventDto[];
   confirmed_at: string | null;
   confirmed_by: string | null;
-  permalink: string | null;       // null if not yet confirmed
+  permalink: string | null; // null if not yet confirmed
   human_review_status: 'pending' | 'confirmed' | 'disputed' | 'retracted';
 }
 ```
@@ -994,22 +999,26 @@ export class CampaignDetailResponseDto {
 
 Transitions a campaign from `under_review` to `confirmed`. Requires analyst role or above.
 
-| Attribute | Value |
-|---|---|
-| **Method** | POST |
-| **Path** | `/v1/campaigns/:id/confirm` |
-| **Auth** | JWT — analyst, guardian, staff |
+| Attribute         | Value                                    |
+| ----------------- | ---------------------------------------- |
+| **Method**        | POST                                     |
+| **Path**          | `/v1/campaigns/:id/confirm`              |
+| **Auth**          | JWT — analyst, guardian, staff           |
 | **NestJS module** | `DashboardModule` — `CampaignController` |
-| **Rate limit** | 30 req/hr |
+| **Rate limit**    | 30 req/hr                                |
 
 **Request DTO** (`CampaignConfirmDto`):
 
 ```typescript
 export class CampaignConfirmDto {
-  @IsString() @MinLength(10) @MaxLength(2000)
+  @IsString()
+  @MinLength(10)
+  @MaxLength(2000)
   review_notes: string;
 
-  @IsOptional() @IsArray() @IsString({ each: true })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
   supporting_evidence_ids?: string[];
 }
 ```
@@ -1021,8 +1030,8 @@ export class CampaignActionResponseDto {
   campaign_id: string;
   new_status: CampaignStatus;
   transitioned_at: string;
-  transitioned_by: string;      // analyst display name
-  permalink: string | null;     // set on confirm if Pro/Analyst tier
+  transitioned_by: string; // analyst display name
+  permalink: string | null; // set on confirm if Pro/Analyst tier
 }
 ```
 
@@ -1034,23 +1043,26 @@ export class CampaignActionResponseDto {
 
 Transitions a campaign to `disputed`. Marks associated bot scores for suppression in API responses.
 
-| Attribute | Value |
-|---|---|
-| **Method** | POST |
-| **Path** | `/v1/campaigns/:id/dispute` |
-| **Auth** | JWT — analyst, guardian, staff |
+| Attribute         | Value                                    |
+| ----------------- | ---------------------------------------- |
+| **Method**        | POST                                     |
+| **Path**          | `/v1/campaigns/:id/dispute`              |
+| **Auth**          | JWT — analyst, guardian, staff           |
 | **NestJS module** | `DashboardModule` — `CampaignController` |
-| **Rate limit** | 30 req/hr |
+| **Rate limit**    | 30 req/hr                                |
 
 **Request DTO** (`CampaignDisputeDto`):
 
 ```typescript
 export class CampaignDisputeDto {
-  @IsString() @MinLength(10) @MaxLength(2000)
+  @IsString()
+  @MinLength(10)
+  @MaxLength(2000)
   dispute_reason: string;
 
-  @IsOptional() @IsString()
-  dsar_case_id?: string;     // Link to DSAR objection that triggered this dispute
+  @IsOptional()
+  @IsString()
+  dsar_case_id?: string; // Link to DSAR objection that triggered this dispute
 }
 ```
 
@@ -1064,26 +1076,30 @@ export class CampaignDisputeDto {
 
 Transitions a campaign to `retracted`. Guardian role or above required. This is the primary Art. 22 correction mechanism.
 
-| Attribute | Value |
-|---|---|
-| **Method** | POST |
-| **Path** | `/v1/campaigns/:id/retract` |
-| **Auth** | JWT — guardian, staff |
+| Attribute         | Value                                    |
+| ----------------- | ---------------------------------------- |
+| **Method**        | POST                                     |
+| **Path**          | `/v1/campaigns/:id/retract`              |
+| **Auth**          | JWT — guardian, staff                    |
 | **NestJS module** | `DashboardModule` — `CampaignController` |
-| **Rate limit** | 10 req/hr |
+| **Rate limit**    | 10 req/hr                                |
 
 **Request DTO** (`CampaignRetractDto`):
 
 ```typescript
 export class CampaignRetractDto {
-  @IsString() @MinLength(10) @MaxLength(2000)
+  @IsString()
+  @MinLength(10)
+  @MaxLength(2000)
   retraction_reason: string;
 
-  @IsOptional() @IsUUID()
-  superseded_by_campaign_id?: string;  // Link to replacement campaign if applicable
+  @IsOptional()
+  @IsUUID()
+  superseded_by_campaign_id?: string; // Link to replacement campaign if applicable
 
-  @IsOptional() @IsUUID()
-  dsar_case_id?: string;               // Link to DSAR objection that triggered retraction
+  @IsOptional()
+  @IsUUID()
+  dsar_case_id?: string; // Link to DSAR objection that triggered retraction
 }
 ```
 
@@ -1097,20 +1113,20 @@ export class CampaignRetractDto {
 
 Returns the signed permalink URL and snapshot metadata for a confirmed campaign. Requires Pro or Analyst tier account.
 
-| Attribute | Value |
-|---|---|
-| **Method** | GET |
-| **Path** | `/v1/campaigns/:id/permalink` |
-| **Auth** | JWT — analyst, guardian, staff (Pro/Analyst tier accounts only) |
-| **NestJS module** | `DashboardModule` — `CampaignController` |
+| Attribute         | Value                                                           |
+| ----------------- | --------------------------------------------------------------- |
+| **Method**        | GET                                                             |
+| **Path**          | `/v1/campaigns/:id/permalink`                                   |
+| **Auth**          | JWT — analyst, guardian, staff (Pro/Analyst tier accounts only) |
+| **NestJS module** | `DashboardModule` — `CampaignController`                        |
 
 **Response DTO** (`CampaignPermalinkResponseDto`):
 
 ```typescript
 export class CampaignPermalinkResponseDto {
   campaign_id: string;
-  permalink_url: string;         // https://dissipate.io/c/{campaign_id}
-  verify_url: string;            // https://dissipate.io/c/{campaign_id}/verify
+  permalink_url: string; // https://dissipate.io/c/{campaign_id}
+  verify_url: string; // https://dissipate.io/c/{campaign_id}/verify
   signed_at: string;
   algorithm: 'HMAC-SHA256';
   snapshot: {
@@ -1130,11 +1146,11 @@ export class CampaignPermalinkResponseDto {
 
 Returns aggregated trust score statistics for analyst dashboard views. Not per-account; returns distribution and summary statistics.
 
-| Attribute | Value |
-|---|---|
-| **Method** | GET |
-| **Path** | `/v1/trust-scores` |
-| **Auth** | JWT — analyst, guardian, staff |
+| Attribute         | Value                                   |
+| ----------------- | --------------------------------------- |
+| **Method**        | GET                                     |
+| **Path**          | `/v1/trust-scores`                      |
+| **Auth**          | JWT — analyst, guardian, staff          |
 | **NestJS module** | `DashboardModule` — `AccountController` |
 
 **Response DTO** (`TrustScoreStatsResponseDto`):
@@ -1160,13 +1176,13 @@ Guardian-specific actions. Requires `guardian` or `staff` role in addition to JW
 
 Returns campaigns in the Guardian review queue awaiting Guardian vote.
 
-| Attribute | Value |
-|---|---|
-| **Method** | GET |
-| **Path** | `/v1/guardian/queue` |
-| **Auth** | JWT — guardian, staff |
+| Attribute         | Value                                    |
+| ----------------- | ---------------------------------------- |
+| **Method**        | GET                                      |
+| **Path**          | `/v1/guardian/queue`                     |
+| **Auth**          | JWT — guardian, staff                    |
 | **NestJS module** | `DashboardModule` — `GuardianController` |
-| **Rate limit** | 600 req/hr |
+| **Rate limit**    | 600 req/hr                               |
 
 **Response DTO** (`GuardianQueueItemDto[]`):
 
@@ -1191,13 +1207,13 @@ export class GuardianQueueItemDto {
 
 Casts a Guardian vote on a campaign (confirm or reject).
 
-| Attribute | Value |
-|---|---|
-| **Method** | POST |
-| **Path** | `/v1/guardian/vote` |
-| **Auth** | JWT — guardian, staff |
+| Attribute         | Value                                    |
+| ----------------- | ---------------------------------------- |
+| **Method**        | POST                                     |
+| **Path**          | `/v1/guardian/vote`                      |
+| **Auth**          | JWT — guardian, staff                    |
 | **NestJS module** | `DashboardModule` — `GuardianController` |
-| **Rate limit** | 60 req/hr |
+| **Rate limit**    | 60 req/hr                                |
 
 **Request DTO** (`GuardianVoteDto`):
 
@@ -1209,7 +1225,9 @@ export class GuardianVoteDto {
   @IsEnum(['confirm', 'reject'])
   vote: 'confirm' | 'reject';
 
-  @IsString() @MinLength(10) @MaxLength(1000)
+  @IsString()
+  @MinLength(10)
+  @MaxLength(1000)
   rationale: string;
 }
 ```
@@ -1224,7 +1242,7 @@ export class GuardianVoteResponseDto {
   votes_recorded: number;
   votes_required: number;
   consensus_reached: boolean;
-  new_campaign_status: CampaignStatus | null;  // null if consensus not yet reached
+  new_campaign_status: CampaignStatus | null; // null if consensus not yet reached
 }
 ```
 
@@ -1234,13 +1252,13 @@ export class GuardianVoteResponseDto {
 
 Escalates a campaign to staff arbitration.
 
-| Attribute | Value |
-|---|---|
-| **Method** | POST |
-| **Path** | `/v1/guardian/escalate` |
-| **Auth** | JWT — guardian, staff |
+| Attribute         | Value                                    |
+| ----------------- | ---------------------------------------- |
+| **Method**        | POST                                     |
+| **Path**          | `/v1/guardian/escalate`                  |
+| **Auth**          | JWT — guardian, staff                    |
 | **NestJS module** | `DashboardModule` — `GuardianController` |
-| **Rate limit** | 10 req/hr |
+| **Rate limit**    | 10 req/hr                                |
 
 **Request DTO** (`GuardianEscalateDto`):
 
@@ -1249,7 +1267,9 @@ export class GuardianEscalateDto {
   @IsUUID()
   campaign_id: string;
 
-  @IsString() @MinLength(20) @MaxLength(2000)
+  @IsString()
+  @MinLength(20)
+  @MaxLength(2000)
   escalation_reason: string;
 }
 ```
@@ -1261,7 +1281,7 @@ export class GuardianEscalateResponseDto {
   campaign_id: string;
   arbitration_case_id: string;
   escalated_at: string;
-  expected_response_by: string;   // 72 hours from escalation
+  expected_response_by: string; // 72 hours from escalation
 }
 ```
 
@@ -1277,13 +1297,13 @@ These endpoints are publicly accessible (no auth required) to ensure data subjec
 
 Receives a GDPR Art. 21/22 objection from a data subject. Creates a DSAR case and triggers score suppression investigation.
 
-| Attribute | Value |
-|---|---|
-| **Method** | POST |
-| **Path** | `/v1/privacy/objection` |
-| **Auth** | None (public endpoint) |
+| Attribute         | Value                                 |
+| ----------------- | ------------------------------------- |
+| **Method**        | POST                                  |
+| **Path**          | `/v1/privacy/objection`               |
+| **Auth**          | None (public endpoint)                |
 | **NestJS module** | `PrivacyModule` — `PrivacyController` |
-| **Rate limit** | 5 req/hr per IP |
+| **Rate limit**    | 5 req/hr per IP                       |
 
 **Request DTO** (`PrivacyObjectionDto`):
 
@@ -1293,18 +1313,23 @@ export class PrivacyObjectionDto {
   request_type: string;
 
   @IsEmail()
-  contact_email: string;             // For DSAR response delivery
+  contact_email: string; // For DSAR response delivery
 
-  @IsString() @MinLength(10) @MaxLength(5000)
-  description: string;               // Data subject's description of the objection
+  @IsString()
+  @MinLength(10)
+  @MaxLength(5000)
+  description: string; // Data subject's description of the objection
 
-  @IsOptional() @IsString()
-  account_pseudonym?: string;        // If the data subject knows their pseudonym
-                                     // (they would need to provide their HMAC key
-                                     //  to verify — see §9 for procedure)
+  @IsOptional()
+  @IsString()
+  account_pseudonym?: string; // If the data subject knows their pseudonym
+  // (they would need to provide their HMAC key
+  //  to verify — see §9 for procedure)
 
-  @IsOptional() @IsArray() @IsString({ each: true })
-  platform_usernames?: string[];     // Platform usernames to assist lookup
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  platform_usernames?: string[]; // Platform usernames to assist lookup
 
   @IsBoolean()
   @IsTrue({ message: 'Privacy notice acknowledgement is required' })
@@ -1313,6 +1338,7 @@ export class PrivacyObjectionDto {
 ```
 
 **Processing**:
+
 1. Log the objection in the `dsar_cases` table with `status = 'received'` and a timestamp.
 2. If `account_pseudonym` is provided, flag it in Redis: `dsar:pending:{pseudonym} = true` (TTL 90 days). This flag is checked by all score-serving endpoints; matching pseudonyms are excluded from responses until the case is resolved.
 3. Create a DSAR case record linked to the analyst review queue.
@@ -1323,13 +1349,13 @@ export class PrivacyObjectionDto {
 
 ```typescript
 export class PrivacyObjectionResponseDto {
-  dsar_case_id: string;           // UUID
+  dsar_case_id: string; // UUID
   status: 'received';
-  sla_deadline: string;           // ISO 8601 — 30 calendar days from submission
-  sla_extension_available: boolean;  // true — Art. 12(3) allows 90-day extension
-  case_reference: string;         // Human-readable reference e.g. "DSAR-2026-00042"
-  next_steps: string;             // Description of what happens next
-  supervisory_authority_info: string;  // Name and URL of lead DPA
+  sla_deadline: string; // ISO 8601 — 30 calendar days from submission
+  sla_extension_available: boolean; // true — Art. 12(3) allows 90-day extension
+  case_reference: string; // Human-readable reference e.g. "DSAR-2026-00042"
+  next_steps: string; // Description of what happens next
+  supervisory_authority_info: string; // Name and URL of lead DPA
 }
 ```
 
@@ -1339,13 +1365,13 @@ export class PrivacyObjectionResponseDto {
 
 Returns transparency information about what data Dissipate holds for a given account pseudonym. Implements GDPR Art. 15 right of access in the context of the pseudonymized architecture.
 
-| Attribute | Value |
-|---|---|
-| **Method** | GET |
-| **Path** | `/v1/privacy/score-info/:account_pseudonym` |
-| **Auth** | None (public endpoint) |
-| **NestJS module** | `PrivacyModule` — `PrivacyController` |
-| **Rate limit** | 3 req/hr per IP |
+| Attribute         | Value                                       |
+| ----------------- | ------------------------------------------- |
+| **Method**        | GET                                         |
+| **Path**          | `/v1/privacy/score-info/:account_pseudonym` |
+| **Auth**          | None (public endpoint)                      |
+| **NestJS module** | `PrivacyModule` — `PrivacyController`       |
+| **Rate limit**    | 3 req/hr per IP                             |
 
 **Path parameter**: `account_pseudonym` — the HMAC-SHA-256 pseudonym of the account. The data subject must know this value (derived from their account's HMAC key, which is held locally in the extension). Without the HMAC key, the data subject cannot compute the pseudonym and cannot query this endpoint — by design.
 
@@ -1356,14 +1382,14 @@ export class ScoreInfoResponseDto {
   pseudonym: string;
   record_exists: boolean;
   // If record_exists is false, all fields below are null
-  earliest_observation: string | null;     // ISO 8601 date only, not time
+  earliest_observation: string | null; // ISO 8601 date only, not time
   latest_observation: string | null;
-  observation_count_band: string | null;   // "1-10", "11-100", "101-1000", ">1000"
-                                           // Banded to prevent exact count leakage
+  observation_count_band: string | null; // "1-10", "11-100", "101-1000", ">1000"
+  // Banded to prevent exact count leakage
   campaign_membership: 'none' | 'disputed' | 'retracted' | 'under_review' | 'confirmed' | null;
-  score_suppressed: boolean | null;        // true if a DSAR objection is pending
-  data_categories: string[] | null;        // e.g. ["behavioral_metadata", "temporal_patterns"]
-  lawful_basis: string | null;             // "legitimate_interest (Art. 6(1)(f))"
+  score_suppressed: boolean | null; // true if a DSAR objection is pending
+  data_categories: string[] | null; // e.g. ["behavioral_metadata", "temporal_patterns"]
+  lawful_basis: string | null; // "legitimate_interest (Art. 6(1)(f))"
   retention_policy_url: string | null;
 }
 ```
@@ -1382,13 +1408,13 @@ Read-only endpoints for enterprise subscribers. Auth is Enterprise API Key (`Aut
 
 Returns a paginated list of confirmed CIB campaigns available to the enterprise subscriber.
 
-| Attribute | Value |
-|---|---|
-| **Method** | GET |
-| **Path** | `/v1/enterprise/campaigns` |
-| **Auth** | Enterprise API Key (scope: `campaigns:read`) |
+| Attribute         | Value                                               |
+| ----------------- | --------------------------------------------------- |
+| **Method**        | GET                                                 |
+| **Path**          | `/v1/enterprise/campaigns`                          |
+| **Auth**          | Enterprise API Key (scope: `campaigns:read`)        |
 | **NestJS module** | `EnterpriseModule` — `EnterpriseCampaignController` |
-| **Rate limit** | 3,600 req/hr |
+| **Rate limit**    | 3,600 req/hr                                        |
 
 Only campaigns with `status = 'confirmed'` and `coordination_score >= 0.7` are included. Disputed and retracted campaigns are excluded. All response fields are aggregate-level; no per-account pseudonymized identifiers are exposed.
 
@@ -1396,11 +1422,11 @@ Only campaigns with `status = 'confirmed'` and `coordination_score >= 0.7` are i
 
 ```typescript
 export class EnterpriseCampaignListQueryDto {
-  @IsOptional() @IsISO8601() added_after?: string;    // For incremental polling
+  @IsOptional() @IsISO8601() added_after?: string; // For incremental polling
   @IsOptional() @IsEnum(PlatformType) platform?: PlatformType;
   @IsOptional() @IsNumber() @Min(0.7) @Max(1) min_confidence?: number;
-  @IsOptional() @IsInt() @Min(1) @Max(1000) limit?: number;   // default 100
-  @IsOptional() @IsString() cursor?: string;                   // Cursor-based pagination
+  @IsOptional() @IsInt() @Min(1) @Max(1000) limit?: number; // default 100
+  @IsOptional() @IsString() cursor?: string; // Cursor-based pagination
 }
 ```
 
@@ -1420,7 +1446,7 @@ export class EnterpriseCampaignSummaryDto {
   confirmed_at: string;
   coordination_types: CoordinationType[];
   primary_narratives: string[];
-  stix_bundle_url: string;    // Link to GET /v1/enterprise/campaigns/:id/stix
+  stix_bundle_url: string; // Link to GET /v1/enterprise/campaigns/:id/stix
   tlp_marking: 'TLP:WHITE' | 'TLP:GREEN' | 'TLP:AMBER';
 }
 ```
@@ -1433,17 +1459,18 @@ Pagination uses cursor-based pagination (not page/offset) for consistent results
 
 Returns a STIX 2.1 bundle for a single confirmed campaign.
 
-| Attribute | Value |
-|---|---|
-| **Method** | GET |
-| **Path** | `/v1/enterprise/campaigns/:id/stix` |
-| **Auth** | Enterprise API Key (scope: `stix:read`) |
+| Attribute         | Value                                       |
+| ----------------- | ------------------------------------------- |
+| **Method**        | GET                                         |
+| **Path**          | `/v1/enterprise/campaigns/:id/stix`         |
+| **Auth**          | Enterprise API Key (scope: `stix:read`)     |
 | **NestJS module** | `EnterpriseModule` — `StixExportController` |
-| **Rate limit** | 600 req/hr |
+| **Rate limit**    | 600 req/hr                                  |
 
 **Response**: `application/json` — a STIX 2.1 Bundle object. See §7 for the full serialization specification.
 
 **Response headers**:
+
 ```
 Content-Type: application/json
 X-STIX-Version: 2.1
@@ -1457,11 +1484,11 @@ Cache-Control: max-age=300
 
 Returns the TAXII 2.1 collections list. This is a redirect to the TAXII server endpoint and is included here for documentation completeness.
 
-| Attribute | Value |
-|---|---|
-| **Method** | GET |
-| **Path** | `/v1/enterprise/taxii/collections` |
-| **Auth** | Enterprise API Key |
+| Attribute         | Value                                  |
+| ----------------- | -------------------------------------- |
+| **Method**        | GET                                    |
+| **Path**          | `/v1/enterprise/taxii/collections`     |
+| **Auth**          | Enterprise API Key                     |
 | **NestJS module** | `EnterpriseModule` — `TaxiiController` |
 
 Returns HTTP 307 redirect to `/taxii2/roots/dissipate/collections/`. See §7.3 for the full TAXII endpoint specification.
@@ -1478,18 +1505,18 @@ These endpoints manage selector configurations for the self-healing selector mec
 
 Retrieve the current selector config for a platform.
 
-| Attribute | Value |
-|---|---|
-| **Method** | GET |
-| **Path** | `/v1/platform-configs/{platform}/current` |
-| **Auth** | Collector API Key or Enterprise API Key |
-| **NestJS module** | `PlatformConfigModule` — `PlatformConfigController` |
-| **Guards** | `@Roles('analyst', 'guardian', 'staff', 'collector')` |
+| Attribute         | Value                                                 |
+| ----------------- | ----------------------------------------------------- |
+| **Method**        | GET                                                   |
+| **Path**          | `/v1/platform-configs/{platform}/current`             |
+| **Auth**          | Collector API Key or Enterprise API Key               |
+| **NestJS module** | `PlatformConfigModule` — `PlatformConfigController`   |
+| **Guards**        | `@Roles('analyst', 'guardian', 'staff', 'collector')` |
 
 **Path parameters**:
 
-| Parameter | Type | Description |
-|---|---|---|
+| Parameter  | Type           | Description                                          |
+| ---------- | -------------- | ---------------------------------------------------- |
 | `platform` | `PlatformType` | The platform identifier (e.g. `twitter`, `facebook`) |
 
 **Response**: Current selector configuration object for the specified platform. Used by the extension to update its DOM selectors without a full release cycle.
@@ -1500,13 +1527,13 @@ Retrieve the current selector config for a platform.
 
 Upload a corrected selector config for a platform. Requires staff role.
 
-| Attribute | Value |
-|---|---|
-| **Method** | POST |
-| **Path** | `/v1/platform-configs` |
-| **Auth** | Collector API Key or Enterprise API Key |
+| Attribute         | Value                                               |
+| ----------------- | --------------------------------------------------- |
+| **Method**        | POST                                                |
+| **Path**          | `/v1/platform-configs`                              |
+| **Auth**          | Collector API Key or Enterprise API Key             |
 | **NestJS module** | `PlatformConfigModule` — `PlatformConfigController` |
-| **Guards** | `@Roles('staff')` |
+| **Guards**        | `@Roles('staff')`                                   |
 
 **Request body**: Selector configuration payload for the target platform. Once accepted, the gateway broadcasts a `config_push` WebSocket event to all connected extensions for the affected platform.
 
@@ -1523,14 +1550,14 @@ Each confirmed campaign is serialized as a self-contained STIX 2.1 Bundle. The `
 
 export interface StixBundle {
   type: 'bundle';
-  id: string;           // bundle--{uuid}
+  id: string; // bundle--{uuid}
   objects: StixObject[];
 }
 
 export interface StixCampaign {
   type: 'campaign';
   spec_version: '2.1';
-  id: string;           // campaign--{uuid v5, deterministic from dissipate campaign_id}
+  id: string; // campaign--{uuid v5, deterministic from dissipate campaign_id}
   created: string;
   modified: string;
   name: string;
@@ -1539,7 +1566,7 @@ export interface StixCampaign {
   last_seen: string;
   objective: string;
   aliases: string[];
-  object_marking_refs: string[];   // TLP marking definition ID
+  object_marking_refs: string[]; // TLP marking definition ID
 
   // Dissipate custom extension properties (x_ prefix, STIX 2.1 §2.9)
   x_dissipate_coordination_score: number;
@@ -1563,11 +1590,11 @@ export interface StixCampaign {
 export interface StixThreatActor {
   type: 'threat-actor';
   spec_version: '2.1';
-  id: string;           // threat-actor--{uuid}
+  id: string; // threat-actor--{uuid}
   created: string;
   modified: string;
-  name: string;         // e.g. "Cluster-2026-05-A"
-  description: string;  // e.g. "342 coordinated accounts — aggregate cluster"
+  name: string; // e.g. "Cluster-2026-05-A"
+  description: string; // e.g. "342 coordinated accounts — aggregate cluster"
   sophistication: 'minimal' | 'intermediate' | 'advanced';
   resource_level: 'individual' | 'club' | 'organization' | 'government';
   object_marking_refs: string[];
@@ -1590,11 +1617,15 @@ export interface StixIndicator {
   name: string;
   description: string;
   pattern_type: 'stix';
-  pattern: string;       // SPL placeholder for behavioral patterns (see §7.2)
+  pattern: string; // SPL placeholder for behavioral patterns (see §7.2)
   valid_from: string;
   object_marking_refs: string[];
 
-  x_dissipate_pattern_type: 'temporal_co_action' | 'text_co_occurrence' | 'url_co_share' | 'media_co_hash';
+  x_dissipate_pattern_type:
+    | 'temporal_co_action'
+    | 'text_co_occurrence'
+    | 'url_co_share'
+    | 'media_co_hash';
   x_dissipate_detection_method: string;
   x_dissipate_window_size_s: number;
   x_dissipate_min_account_count: number;
@@ -1607,10 +1638,10 @@ export interface StixSighting {
   id: string;
   created: string;
   modified: string;
-  sighting_of_ref: string;    // indicator-- ID
+  sighting_of_ref: string; // indicator-- ID
   first_seen: string;
   last_seen: string;
-  count: number;              // Aggregate sighting count, not individual observations
+  count: number; // Aggregate sighting count, not individual observations
   object_marking_refs: string[];
 
   x_dissipate_platform: string;
@@ -1664,11 +1695,11 @@ When a campaign's `coordination_score` or `status` changes, a new STIX object ve
 
 ### 7.4 TLP marking
 
-| Campaign state | TLP marking | Rationale |
-|---|---|---|
-| `confirmed` (coordination_score >= 0.85) | `TLP:WHITE` | High confidence; suitable for public distribution |
-| `confirmed` (coordination_score 0.70–0.84) | `TLP:GREEN` | Confirmed but lower confidence; share within community |
-| Unconfirmed / auto-detected | `TLP:AMBER` | Human review not yet complete; restrict to known recipients |
+| Campaign state                             | TLP marking | Rationale                                                   |
+| ------------------------------------------ | ----------- | ----------------------------------------------------------- |
+| `confirmed` (coordination_score >= 0.85)   | `TLP:WHITE` | High confidence; suitable for public distribution           |
+| `confirmed` (coordination_score 0.70–0.84) | `TLP:GREEN` | Confirmed but lower confidence; share within community      |
+| Unconfirmed / auto-detected                | `TLP:AMBER` | Human review not yet complete; restrict to known recipients |
 
 TLP marking definitions are included as `marking-definition` objects in every bundle and referenced in each SDO's `object_marking_refs` field.
 
@@ -1761,10 +1792,10 @@ Per ADR-013 (Enterprise API Customers section), STIX output must not expose indi
 
 Keys are issued in two contexts:
 
-| Key type | Trigger | Format | Namespace prefix |
-|---|---|---|---|
-| Collector API key | Account creation (Tier 2/3) | `dsp_col_{base62(32 bytes)}` | `dsp_col_` |
-| Enterprise API key | Enterprise contract activation | `dsp_ent_{base62(32 bytes)}` | `dsp_ent_` |
+| Key type           | Trigger                        | Format                       | Namespace prefix |
+| ------------------ | ------------------------------ | ---------------------------- | ---------------- |
+| Collector API key  | Account creation (Tier 2/3)    | `dsp_col_{base62(32 bytes)}` | `dsp_col_`       |
+| Enterprise API key | Enterprise contract activation | `dsp_ent_{base62(32 bytes)}` | `dsp_ent_`       |
 
 The plaintext key is generated server-side using `crypto.randomBytes(32)` encoded in base62. It is transmitted to the user exactly once (at creation, in the response body over TLS). Dissipate stores only the SHA-256 hash.
 
@@ -1772,27 +1803,27 @@ The plaintext key is generated server-side using `crypto.randomBytes(32)` encode
 
 The key's capabilities are resolved from the database record on each request by `ApiKeyGuard` (collector keys) or `EnterpriseApiKeyGuard` (enterprise keys). The key itself carries no capability claims — it is a lookup token only.
 
-| Key type | Unlocked capabilities |
-|---|---|
-| Collector `free` | Observation submission (50 obs/batch), trust score read, score pushback |
-| Collector `pro` | Observation submission (500 obs/batch), trust score read, real-time WebSocket channel, 1-year history |
-| Collector `analyst` | Observation submission (5000 obs/batch), full dashboard access, campaign export |
-| Enterprise | Enterprise campaign API, STIX bundle export, TAXII polling; no dashboard login |
+| Key type            | Unlocked capabilities                                                                                 |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| Collector `free`    | Observation submission (50 obs/batch), trust score read, score pushback                               |
+| Collector `pro`     | Observation submission (500 obs/batch), trust score read, real-time WebSocket channel, 1-year history |
+| Collector `analyst` | Observation submission (5000 obs/batch), full dashboard access, campaign export                       |
+| Enterprise          | Enterprise campaign API, STIX bundle export, TAXII polling; no dashboard login                        |
 
 ### 8.3 Key security controls
 
-| Control | Implementation |
-|---|---|
-| **Hash storage** | SHA-256 hash in `api_keys.key_hash` column. Plaintext never persisted. |
-| **Constant-time comparison** | Hash equality is inherently constant-time (fixed-length byte comparison). The guard compares hashes, not raw keys. |
+| Control                        | Implementation                                                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Hash storage**               | SHA-256 hash in `api_keys.key_hash` column. Plaintext never persisted.                                                                                                               |
+| **Constant-time comparison**   | Hash equality is inherently constant-time (fixed-length byte comparison). The guard compares hashes, not raw keys.                                                                   |
 | **Device fingerprint binding** | First use binds the key to a device fingerprint (extension UUID + browser fingerprint hash). Mismatches are logged; >3 distinct fingerprints within 1 hour triggers auto-suspension. |
-| **Revocation** | Instant revocation via dashboard. Redis cache entry deleted immediately; cache TTL (5 min) is the maximum propagation delay. |
-| **Rotation** | User-initiated. New key issued; old key enters 24-hour grace period before revocation. Both keys are valid during grace period. |
-| **Compromise detection** | Automated: `>3 distinct device fingerprints within 1 hour` → key auto-suspended + owner email notification. |
-| **Secret scanning** | `dsp_col_` and `dsp_ent_` prefixes enable GitHub Advanced Security and truffleHog to detect accidental commits. |
-| **Namespace isolation** | `dsp_ent_` keys are rejected by `ApiKeyGuard` (collector guard) and vice versa. Wrong-namespace keys fail before any DB lookup. |
-| **Key format signing** (§15.9) | Keys are not JWTs and carry no self-contained claims. All authorization is performed server-side against the database record. A compromised key cannot be self-elevated. |
-| **TAXII key reuse** | Enterprise TAXII endpoints accept the same `dsp_ent_` key as the REST API. No separate TAXII credential needed. |
+| **Revocation**                 | Instant revocation via dashboard. Redis cache entry deleted immediately; cache TTL (5 min) is the maximum propagation delay.                                                         |
+| **Rotation**                   | User-initiated. New key issued; old key enters 24-hour grace period before revocation. Both keys are valid during grace period.                                                      |
+| **Compromise detection**       | Automated: `>3 distinct device fingerprints within 1 hour` → key auto-suspended + owner email notification.                                                                          |
+| **Secret scanning**            | `dsp_col_` and `dsp_ent_` prefixes enable GitHub Advanced Security and truffleHog to detect accidental commits.                                                                      |
+| **Namespace isolation**        | `dsp_ent_` keys are rejected by `ApiKeyGuard` (collector guard) and vice versa. Wrong-namespace keys fail before any DB lookup.                                                      |
+| **Key format signing** (§15.9) | Keys are not JWTs and carry no self-contained claims. All authorization is performed server-side against the database record. A compromised key cannot be self-elevated.             |
+| **TAXII key reuse**            | Enterprise TAXII endpoints accept the same `dsp_ent_` key as the REST API. No separate TAXII credential needed.                                                                      |
 
 ### 8.4 Key rotation procedure
 
@@ -1836,6 +1867,7 @@ Per design spec §9.11, Dissipate's primary Art. 22 compliance mechanism is the 
 **Score suppression behavior**:
 
 When `dsar:pending:{pseudonym}` is set in Redis, the following API responses exclude that pseudonym's data:
+
 - `GET /v1/collector/trust-score` — returns suppressed score band
 - `GET /v1/campaigns/:id` — account count excludes suppressed pseudonyms
 - `GET /v1/enterprise/campaigns` — same exclusion
@@ -1856,6 +1888,7 @@ The suppression is conservative (exclude while pending) to ensure the Art. 12(3)
 **Response to data subject on outcome**:
 
 The notification email includes:
+
 - The decision (upheld / not upheld)
 - If upheld: confirmation that scores/campaign membership have been suppressed and the relevant campaign retracted
 - If not upheld: the documented rationale and information on the right to complain to the supervisory authority
@@ -1872,6 +1905,7 @@ The endpoint returns the categories and extent of processing, not the underlying
 ### 9.3 GDPR Art. 30 Records of Processing Activities linkage
 
 Each DSAR case record in `dsar_cases` references:
+
 - The applicable lawful basis for the processing being objected to (`legitimate_interest` for third-party accounts, `consent` for collector self-data)
 - The processing activity category from the RoPA
 - The retention period for the DSAR case itself (5 years for regulatory inspection purposes)
@@ -1893,7 +1927,7 @@ All error responses use `Content-Type: application/problem+json` per RFC 9457 (P
 export class GlobalExceptionFilter implements ExceptionFilter {
   constructor(
     private readonly logger: Logger,
-    private readonly configService: ConfigService,
+    private readonly configService: ConfigService
   ) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -1901,7 +1935,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const response = ctx.getResponse<FastifyReply>();
     const request = ctx.getRequest<FastifyRequest>();
 
-    const requestId = request.headers['x-request-id'] as string ?? uuidv4();
+    const requestId = (request.headers['x-request-id'] as string) ?? uuidv4();
     const correlationId = request.headers['x-correlation-id'] as string;
 
     let statusCode: number;
@@ -1942,9 +1976,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       requestId,
       timestamp: new Date().toISOString(),
       debugInformation:
-        this.configService.get('NODE_ENV') !== 'production'
-          ? this.buildDebugInfo(exception)
-          : null,
+        this.configService.get('NODE_ENV') !== 'production' ? this.buildDebugInfo(exception) : null,
     };
 
     response
@@ -1972,42 +2004,42 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
 ```typescript
 export interface ProblemDetail {
-  type: string;         // URN — e.g. "urn:dissipate:error:not-found"
-  title: string;        // Short description — e.g. "Not Found"
-  status: number;       // HTTP status code
-  detail: string;       // Human-readable detail — safe to display to users
-  instance: string;     // Request path — e.g. "/v1/campaigns/abc123"
-  traceCode: string;    // Opaque reference for support — e.g. "ERR_1715423400000_A1B2C3"
-  requestId: string;    // X-Request-ID
-  timestamp: string;    // ISO 8601
-  debugInformation: DebugInfo | null;  // null in production; stack trace in dev/staging only
+  type: string; // URN — e.g. "urn:dissipate:error:not-found"
+  title: string; // Short description — e.g. "Not Found"
+  status: number; // HTTP status code
+  detail: string; // Human-readable detail — safe to display to users
+  instance: string; // Request path — e.g. "/v1/campaigns/abc123"
+  traceCode: string; // Opaque reference for support — e.g. "ERR_1715423400000_A1B2C3"
+  requestId: string; // X-Request-ID
+  timestamp: string; // ISO 8601
+  debugInformation: DebugInfo | null; // null in production; stack trace in dev/staging only
 }
 ```
 
 ### 10.3 Standard error codes
 
-| HTTP Status | errorCode | Scenario |
-|---|---|---|
-| 400 | `VALIDATION_ERROR` | DTO validation failure |
-| 400 | `INVALID_BATCH_SIZE` | Observation batch exceeds tier limit |
-| 400 | `INVALID_IDEMPOTENCY_KEY` | Idempotency key is not a valid UUID |
-| 401 | `MISSING_API_KEY` | No API key or JWT provided |
-| 401 | `INVALID_API_KEY` | Key not found or hash mismatch |
-| 401 | `REVOKED_API_KEY` | Key has been revoked |
-| 401 | `INVALID_TOKEN` | JWT signature invalid or expired |
-| 401 | `TOKEN_REVOKED` | JWT jti is in revocation set |
-| 403 | `INSUFFICIENT_ROLE` | Authenticated but role does not permit action |
-| 403 | `TIER_UPGRADE_REQUIRED` | Feature requires higher subscription tier |
-| 403 | `DATA_AGREEMENT_REQUIRED` | Enterprise data agreement must be re-accepted |
-| 404 | `CAMPAIGN_NOT_FOUND` | Campaign ID does not exist |
-| 404 | `COLLECTOR_NOT_FOUND` | Collector account does not exist |
-| 409 | `INVALID_STATE_TRANSITION` | Campaign state machine constraint violated |
-| 409 | `IDEMPOTENT_REPLAY` | Idempotency key already used (returns original response, not 409) |
-| 422 | `PSEUDONYM_NOT_FOUND` | Account pseudonym not in system (privacy endpoint) |
-| 429 | `RATE_LIMIT_EXCEEDED` | Throttler limit hit |
-| 500 | `INTERNAL_SERVER_ERROR` | Unhandled exception |
-| 502 | `UPSTREAM_ERROR` | External dependency (RabbitMQ, Redis) unavailable |
-| 503 | `SERVICE_UNAVAILABLE` | Health check failing; Kubernetes liveness probe |
+| HTTP Status | errorCode                  | Scenario                                                          |
+| ----------- | -------------------------- | ----------------------------------------------------------------- |
+| 400         | `VALIDATION_ERROR`         | DTO validation failure                                            |
+| 400         | `INVALID_BATCH_SIZE`       | Observation batch exceeds tier limit                              |
+| 400         | `INVALID_IDEMPOTENCY_KEY`  | Idempotency key is not a valid UUID                               |
+| 401         | `MISSING_API_KEY`          | No API key or JWT provided                                        |
+| 401         | `INVALID_API_KEY`          | Key not found or hash mismatch                                    |
+| 401         | `REVOKED_API_KEY`          | Key has been revoked                                              |
+| 401         | `INVALID_TOKEN`            | JWT signature invalid or expired                                  |
+| 401         | `TOKEN_REVOKED`            | JWT jti is in revocation set                                      |
+| 403         | `INSUFFICIENT_ROLE`        | Authenticated but role does not permit action                     |
+| 403         | `TIER_UPGRADE_REQUIRED`    | Feature requires higher subscription tier                         |
+| 403         | `DATA_AGREEMENT_REQUIRED`  | Enterprise data agreement must be re-accepted                     |
+| 404         | `CAMPAIGN_NOT_FOUND`       | Campaign ID does not exist                                        |
+| 404         | `COLLECTOR_NOT_FOUND`      | Collector account does not exist                                  |
+| 409         | `INVALID_STATE_TRANSITION` | Campaign state machine constraint violated                        |
+| 409         | `IDEMPOTENT_REPLAY`        | Idempotency key already used (returns original response, not 409) |
+| 422         | `PSEUDONYM_NOT_FOUND`      | Account pseudonym not in system (privacy endpoint)                |
+| 429         | `RATE_LIMIT_EXCEEDED`      | Throttler limit hit                                               |
+| 500         | `INTERNAL_SERVER_ERROR`    | Unhandled exception                                               |
+| 502         | `UPSTREAM_ERROR`           | External dependency (RabbitMQ, Redis) unavailable                 |
+| 503         | `SERVICE_UNAVAILABLE`      | Health check failing; Kubernetes liveness probe                   |
 
 ### 10.4 No stack traces to clients
 
@@ -2040,30 +2072,35 @@ All 2xx responses are wrapped via `ResponseInterceptor`:
 Location: `tests/unit/` in each module. Timeout: 5 seconds. All dependencies mocked.
 
 **Guards (per guard):**
+
 - Valid key → returns true, attaches payload
 - Missing key → throws `UnauthorizedException`
 - Revoked key → throws `UnauthorizedException`
 - Wrong namespace key (`dsp_ent_` presented to `ApiKeyGuard`) → throws `UnauthorizedException` before DB lookup
 - Enterprise key with expired data agreement → throws `ForbiddenException`
 - Device fingerprint mismatch → logs and flags (does not throw on first mismatch)
-- >3 fingerprints in 1 hour → triggers auto-suspension side effect
+- > 3 fingerprints in 1 hour → triggers auto-suspension side effect
 
 **RolesGuard:**
+
 - Correct role present → returns true
 - Role missing from payload → throws `ForbiddenException`
 - No auth context on request → throws `UnauthorizedException`
 
 **TierAwareThrottlerGuard:**
+
 - Free tier: 2nd request within 1 second → throws `ThrottlerException`
 - Pro tier: 11th request within 1 second → throws `ThrottlerException`
 - Rate limit key is API key hash, not IP
 
 **Validators (per DTO):**
+
 - BatchObservationDto: valid payload → passes; missing required fields → ValidationPipe throws 400; batch size exceeds tier limit → `InvalidBatchSizeError`
 - LoginDto: invalid email format → ValidationPipe throws 400; password under 12 chars → throws 400
 - PrivacyObjectionDto: `privacy_notice_acknowledged: false` → throws 400
 
 **StixExporter:**
+
 - STIX ID is deterministic (same input → same UUID)
 - Campaign with `coordination_score < 0.7` → throws `ExportThresholdError`
 - TLP marking assignment: score >= 0.85 → TLP:WHITE; 0.70–0.84 → TLP:GREEN
@@ -2092,6 +2129,7 @@ Location: `tests/integration/`. Timeout: 30 seconds. Real PostgreSQL, Redis, and
 - TAXII `GET /taxii2/roots/dissipate/collections/confirmed-campaigns/objects` → HTTP 200 with `application/taxii+json` content-type and `X-TAXII-Date-Added-*` headers
 
 **Privacy invariant tests** (block CI on failure):
+
 - No observation batch response body contains raw text content
 - No STIX bundle contains `x_dissipate_account_pseudonyms` array
 - No enterprise API response contains `platform_author_id` or `platform_post_id` fields
@@ -2136,6 +2174,7 @@ describe('TAXII 2.1 Provider Contract', () => {
 ```
 
 **Contract tests cover:**
+
 - TAXII Discovery endpoint response structure
 - Collections list response structure
 - Objects endpoint response structure (STIX bundle format)
@@ -2154,15 +2193,15 @@ Pact contracts are stored in `tests/contract/pacts/` and verified on every CI ru
 
 ### 12.1 This layer depends on
 
-| Component | Dependency type | What it provides |
-|---|---|---|
-| **Data Layer** (PostgreSQL via Drizzle) | Synchronous (direct DB call) | User/collector account lookups, API key hash lookups, campaign reads, DSAR case writes |
-| **Redis** | Synchronous (cache-aside) | API key positive/negative cache, JWT revocation set, idempotency key store, DSAR pending pseudonym flags, trust score cache |
-| **Ingestion Service** | Asynchronous (RabbitMQ publish) | Observation batches published to `ingest.raw` exchange; ingestion service picks up from queue |
-| **Campaign Detection Engine** | Synchronous (direct DB read via repository) | Campaign list and detail read endpoints query PostgreSQL views populated by the detection engine |
-| **DSAR Worker** | Asynchronous (RabbitMQ publish) | DSAR cases published to `dsar.cases` exchange; DSAR worker handles deletion cascade |
-| **Notification Service** | Asynchronous (RabbitMQ publish) | Acknowledgement and outcome emails to data subjects |
-| **Auth Module (internal)** | Synchronous (module import) | JWT signing/verification, refresh token rotation |
+| Component                               | Dependency type                             | What it provides                                                                                                            |
+| --------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **Data Layer** (PostgreSQL via Drizzle) | Synchronous (direct DB call)                | User/collector account lookups, API key hash lookups, campaign reads, DSAR case writes                                      |
+| **Redis**                               | Synchronous (cache-aside)                   | API key positive/negative cache, JWT revocation set, idempotency key store, DSAR pending pseudonym flags, trust score cache |
+| **Ingestion Service**                   | Asynchronous (RabbitMQ publish)             | Observation batches published to `ingest.raw` exchange; ingestion service picks up from queue                               |
+| **Campaign Detection Engine**           | Synchronous (direct DB read via repository) | Campaign list and detail read endpoints query PostgreSQL views populated by the detection engine                            |
+| **DSAR Worker**                         | Asynchronous (RabbitMQ publish)             | DSAR cases published to `dsar.cases` exchange; DSAR worker handles deletion cascade                                         |
+| **Notification Service**                | Asynchronous (RabbitMQ publish)             | Acknowledgement and outcome emails to data subjects                                                                         |
+| **Auth Module (internal)**              | Synchronous (module import)                 | JWT signing/verification, refresh token rotation                                                                            |
 
 ### 12.2 Consumers of this layer
 
@@ -2206,12 +2245,12 @@ export class AppModule {}
 
 ### 12.4 NestJS module ownership
 
-| Module | Owns | Routes |
-|---|---|---|
-| `AuthModule` | JWT strategy, refresh strategy, login/logout/refresh controllers, `ApiKeyService`, `TokenRevocationService` | `/v1/auth/*` |
-| `IngestionModule` | `IngestionController`, `CollectorController`, `DeduplicationService`, `IngestionService` | `/v1/observations/*`, `/v1/signals/*`, `/v1/collector/*` |
-| `DashboardModule` | `CampaignController`, `GuardianController`, `AccountController` | `/v1/campaigns/*`, `/v1/guardian/*`, `/v1/trust-scores` |
-| `EnterpriseModule` | `EnterpriseCampaignController`, `StixExportController`, `TaxiiController`, `StixExporter` | `/v1/enterprise/*`, `/taxii2/*` |
-| `PrivacyModule` | `PrivacyController`, `DsarService` | `/v1/privacy/*` |
-| `HealthModule` | `HealthController` | `/health/*` |
-| `WebSocketModule` | `ScorePushbackGateway`, `AlertGateway` | WebSocket (Socket.IO) |
+| Module             | Owns                                                                                                        | Routes                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `AuthModule`       | JWT strategy, refresh strategy, login/logout/refresh controllers, `ApiKeyService`, `TokenRevocationService` | `/v1/auth/*`                                             |
+| `IngestionModule`  | `IngestionController`, `CollectorController`, `DeduplicationService`, `IngestionService`                    | `/v1/observations/*`, `/v1/signals/*`, `/v1/collector/*` |
+| `DashboardModule`  | `CampaignController`, `GuardianController`, `AccountController`                                             | `/v1/campaigns/*`, `/v1/guardian/*`, `/v1/trust-scores`  |
+| `EnterpriseModule` | `EnterpriseCampaignController`, `StixExportController`, `TaxiiController`, `StixExporter`                   | `/v1/enterprise/*`, `/taxii2/*`                          |
+| `PrivacyModule`    | `PrivacyController`, `DsarService`                                                                          | `/v1/privacy/*`                                          |
+| `HealthModule`     | `HealthController`                                                                                          | `/health/*`                                              |
+| `WebSocketModule`  | `ScorePushbackGateway`, `AlertGateway`                                                                      | WebSocket (Socket.IO)                                    |

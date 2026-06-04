@@ -9,5 +9,8 @@ import { DatabaseModule } from '../../infrastructure/src/database/database.modul
 class AppModule {}
 
 NestFactory.create(AppModule, { logger: ['error'] })
-  .then(app => { console.log('CROSS-PKG BOOT OK'); return app.close(); })
-  .catch(e => console.log('FAIL:', e.message));
+  .then((app) => {
+    console.log('CROSS-PKG BOOT OK');
+    return app.close();
+  })
+  .catch((e) => console.log('FAIL:', e.message));

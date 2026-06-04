@@ -14,10 +14,12 @@
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 1 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT date_trunc('hour', created_at) AS time, service AS metric, COUNT(*) AS value FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY 1, 2 ORDER BY 1",
-        "format": "time_series"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT date_trunc('hour', created_at) AS time, service AS metric, COUNT(*) AS value FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY 1, 2 ORDER BY 1",
+          "format": "time_series"
+        }
+      ]
     },
     {
       "title": "Success vs Failure Rate",
@@ -32,8 +34,14 @@
       ],
       "fieldConfig": {
         "overrides": [
-          { "matcher": { "id": "byName", "options": "Failure" }, "properties": [{ "id": "color", "value": { "fixedColor": "red", "mode": "fixed" } }] },
-          { "matcher": { "id": "byName", "options": "Success" }, "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }] }
+          {
+            "matcher": { "id": "byName", "options": "Failure" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "red", "mode": "fixed" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Success" },
+            "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }]
+          }
         ]
       }
     },
@@ -42,10 +50,12 @@
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 9 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT date_trunc('hour', created_at) AS time, service AS metric, ROUND(AVG(latency_ms)) AS value FROM llm_calls WHERE $__timeFilter(created_at) AND success = true GROUP BY 1, 2 ORDER BY 1",
-        "format": "time_series"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT date_trunc('hour', created_at) AS time, service AS metric, ROUND(AVG(latency_ms)) AS value FROM llm_calls WHERE $__timeFilter(created_at) AND success = true GROUP BY 1, 2 ORDER BY 1",
+          "format": "time_series"
+        }
+      ],
       "fieldConfig": { "defaults": { "unit": "ms" } }
     },
     {
@@ -53,10 +63,12 @@
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 9 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT date_trunc('hour', created_at) AS time, tier AS metric, SUM(total_tokens) AS value FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY 1, 2 ORDER BY 1",
-        "format": "time_series"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT date_trunc('hour', created_at) AS time, tier AS metric, SUM(total_tokens) AS value FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY 1, 2 ORDER BY 1",
+          "format": "time_series"
+        }
+      ]
     },
     {
       "title": "Observation Pipeline",
@@ -69,20 +81,24 @@
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 18 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT date_trunc('hour', observed_at) AS time, platform, COUNT(*) AS value FROM observations WHERE $__timeFilter(observed_at) GROUP BY 1, 2 ORDER BY 1",
-        "format": "time_series"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT date_trunc('hour', observed_at) AS time, platform, COUNT(*) AS value FROM observations WHERE $__timeFilter(observed_at) GROUP BY 1, 2 ORDER BY 1",
+          "format": "time_series"
+        }
+      ]
     },
     {
       "title": "Unique Authors (hourly)",
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 18 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT date_trunc('hour', observed_at) AS time, COUNT(DISTINCT platform_author_id) AS \"Unique Authors\" FROM observations WHERE $__timeFilter(observed_at) GROUP BY 1 ORDER BY 1",
-        "format": "time_series"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT date_trunc('hour', observed_at) AS time, COUNT(DISTINCT platform_author_id) AS \"Unique Authors\" FROM observations WHERE $__timeFilter(observed_at) GROUP BY 1 ORDER BY 1",
+          "format": "time_series"
+        }
+      ]
     },
     {
       "title": "Accounts Table",
@@ -95,10 +111,12 @@
       "type": "histogram",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 27 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT automation_score AS value FROM accounts WHERE automation_score IS NOT NULL",
-        "format": "table"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT automation_score AS value FROM accounts WHERE automation_score IS NOT NULL",
+          "format": "table"
+        }
+      ],
       "options": { "bucketCount": 20 },
       "fieldConfig": { "defaults": { "color": { "fixedColor": "orange", "mode": "fixed" } } }
     },
@@ -107,10 +125,12 @@
       "type": "table",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 27 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT platform_author_id AS \"Author (HMAC)\", platform, observation_count AS \"Observations\", ROUND(automation_score::numeric, 3) AS \"Auto Score\", ROUND(coordination_score::numeric, 3) AS \"Coord Score\", last_seen_at AS \"Last Seen\" FROM accounts ORDER BY observation_count DESC LIMIT 20",
-        "format": "table"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT platform_author_id AS \"Author (HMAC)\", platform, observation_count AS \"Observations\", ROUND(automation_score::numeric, 3) AS \"Auto Score\", ROUND(coordination_score::numeric, 3) AS \"Coord Score\", last_seen_at AS \"Last Seen\" FROM accounts ORDER BY observation_count DESC LIMIT 20",
+          "format": "table"
+        }
+      ]
     },
     {
       "title": "Campaigns & Alerts",
@@ -123,10 +143,12 @@
       "type": "barchart",
       "gridPos": { "h": 8, "w": 8, "x": 0, "y": 36 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT status AS \"Status\", COUNT(*) AS \"Count\" FROM campaigns GROUP BY status ORDER BY \"Count\" DESC",
-        "format": "table"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT status AS \"Status\", COUNT(*) AS \"Count\" FROM campaigns GROUP BY status ORDER BY \"Count\" DESC",
+          "format": "table"
+        }
+      ],
       "options": { "orientation": "horizontal" }
     },
     {
@@ -134,10 +156,12 @@
       "type": "barchart",
       "gridPos": { "h": 8, "w": 8, "x": 8, "y": 36 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT severity AS \"Severity\", COUNT(*) AS \"Count\" FROM alerts WHERE $__timeFilter(created_at) GROUP BY severity ORDER BY \"Count\" DESC",
-        "format": "table"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT severity AS \"Severity\", COUNT(*) AS \"Count\" FROM alerts WHERE $__timeFilter(created_at) GROUP BY severity ORDER BY \"Count\" DESC",
+          "format": "table"
+        }
+      ],
       "options": { "orientation": "horizontal" }
     },
     {
@@ -145,10 +169,12 @@
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 8, "x": 16, "y": 36 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT date_trunc('hour', created_at) AS time, severity AS metric, COUNT(*) AS value FROM alerts WHERE $__timeFilter(created_at) GROUP BY 1, 2 ORDER BY 1",
-        "format": "time_series"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT date_trunc('hour', created_at) AS time, severity AS metric, COUNT(*) AS value FROM alerts WHERE $__timeFilter(created_at) GROUP BY 1, 2 ORDER BY 1",
+          "format": "time_series"
+        }
+      ]
     },
     {
       "title": "Community Users",
@@ -161,21 +187,27 @@
       "type": "stat",
       "gridPos": { "h": 4, "w": 6, "x": 0, "y": 45 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT COUNT(*) AS value FROM community_users",
-        "format": "table"
-      }],
-      "fieldConfig": { "defaults": { "thresholds": { "steps": [{ "color": "green", "value": null }] } } }
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(*) AS value FROM community_users",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "thresholds": { "steps": [{ "color": "green", "value": null }] } }
+      }
     },
     {
       "title": "Users by Tier",
       "type": "barchart",
       "gridPos": { "h": 4, "w": 6, "x": 6, "y": 45 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT 'Tier ' || collector_tier AS \"Tier\", COUNT(*) AS \"Users\" FROM community_users GROUP BY collector_tier ORDER BY collector_tier",
-        "format": "table"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT 'Tier ' || collector_tier AS \"Tier\", COUNT(*) AS \"Users\" FROM community_users GROUP BY collector_tier ORDER BY collector_tier",
+          "format": "table"
+        }
+      ],
       "options": { "orientation": "horizontal" }
     },
     {
@@ -183,10 +215,12 @@
       "type": "timeseries",
       "gridPos": { "h": 4, "w": 12, "x": 12, "y": 45 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT date_trunc('day', created_at) AS time, COUNT(*) AS \"Signups\" FROM community_users WHERE $__timeFilter(created_at) GROUP BY 1 ORDER BY 1",
-        "format": "time_series"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT date_trunc('day', created_at) AS time, COUNT(*) AS \"Signups\" FROM community_users WHERE $__timeFilter(created_at) GROUP BY 1 ORDER BY 1",
+          "format": "time_series"
+        }
+      ]
     }
   ],
   "refresh": "5m",

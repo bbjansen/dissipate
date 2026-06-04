@@ -49,7 +49,8 @@ describe('GraphUploader', () => {
   });
 
   it('retries on 500 errors', async () => {
-    const fetchFn = vi.fn()
+    const fetchFn = vi
+      .fn()
       .mockResolvedValueOnce({ ok: false, status: 500, text: () => Promise.resolve('fail') })
       .mockResolvedValueOnce({ ok: true, status: 201, text: () => Promise.resolve('{}') });
 
@@ -77,7 +78,8 @@ describe('GraphUploader', () => {
   });
 
   it('retries on 429', async () => {
-    const fetchFn = vi.fn()
+    const fetchFn = vi
+      .fn()
       .mockResolvedValueOnce({ ok: false, status: 429, text: () => Promise.resolve('rate limit') })
       .mockResolvedValueOnce({ ok: true, status: 201, text: () => Promise.resolve('{}') });
 

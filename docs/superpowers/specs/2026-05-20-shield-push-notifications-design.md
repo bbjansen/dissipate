@@ -9,6 +9,7 @@
 Shield is a personal protection system that warns authenticated users when accounts in their social graph are flagged as suspicious, coordinated, or part of a detected campaign. It delivers alerts via Web Push (dashboard browser notifications) and chrome.notifications (extension native OS notifications), with in-page overlays on X for contextual warnings.
 
 This spec covers:
+
 1. Push notification infrastructure (VAPID, subscriptions, delivery)
 2. Shield worker (alert matching against user social graphs)
 3. Graph sync (follower/following crawl via the data collector)
@@ -26,22 +27,22 @@ This spec covers:
 
 ### New Components
 
-| Component | Type | Purpose |
-|---|---|---|
-| `services/shield` | Python worker | Consumes alerts, matches against user graphs, produces push messages |
-| `services/push-notification` | Python worker | Consumes push messages, delivers via Web Push API + extension relay |
-| Graph Sync Dispatcher | Module in API | Queues and prioritizes graph crawl jobs |
-| Graph Sync Strategy | New strategy in data collector | Crawls follower/following lists for authenticated users |
+| Component                    | Type                           | Purpose                                                              |
+| ---------------------------- | ------------------------------ | -------------------------------------------------------------------- |
+| `services/shield`            | Python worker                  | Consumes alerts, matches against user graphs, produces push messages |
+| `services/push-notification` | Python worker                  | Consumes push messages, delivers via Web Push API + extension relay  |
+| Graph Sync Dispatcher        | Module in API                  | Queues and prioritizes graph crawl jobs                              |
+| Graph Sync Strategy          | New strategy in data collector | Crawls follower/following lists for authenticated users              |
 
 ### New Infrastructure
 
-| Resource | Type | Purpose |
-|---|---|---|
-| `q.push.deliver` | RabbitMQ queue | Push notification delivery queue |
-| `q.graph.sync` | RabbitMQ priority queue | Graph crawl job queue |
-| `user_subscriptions` | Postgres table | Web Push endpoints, notification preferences |
-| `user_graph` | Postgres table | Follower/following relationships per user |
-| VAPID key pair | Environment variable | Web Push authentication |
+| Resource             | Type                    | Purpose                                      |
+| -------------------- | ----------------------- | -------------------------------------------- |
+| `q.push.deliver`     | RabbitMQ queue          | Push notification delivery queue             |
+| `q.graph.sync`       | RabbitMQ priority queue | Graph crawl job queue                        |
+| `user_subscriptions` | Postgres table          | Web Push endpoints, notification preferences |
+| `user_graph`         | Postgres table          | Follower/following relationships per user    |
+| VAPID key pair       | Environment variable    | Web Push authentication                      |
 
 ### Data Flow
 
@@ -81,21 +82,21 @@ Trigger Sources (existing)
 
 For each incoming alert from `q.alert.push`:
 
-| Alert Type | Match Against | Alert Template |
-|---|---|---|
-| `score_update` (account flagged) | `user_graph.target_author_id` | "An account you follow was flagged — automation: {score}" |
-| `campaign_alert` (campaign detected) | Campaign member IDs cross-referenced against `user_graph` | "{N} accounts you follow are part of a detected campaign" |
-| New follower flagged | `user_graph` entries with `relationship = 'followed_by'` | "A suspicious account just followed you — coordination: {score}" |
+| Alert Type                           | Match Against                                             | Alert Template                                                   |
+| ------------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------------- |
+| `score_update` (account flagged)     | `user_graph.target_author_id`                             | "An account you follow was flagged — automation: {score}"        |
+| `campaign_alert` (campaign detected) | Campaign member IDs cross-referenced against `user_graph` | "{N} accounts you follow are part of a detected campaign"        |
+| New follower flagged                 | `user_graph` entries with `relationship = 'followed_by'`  | "A suspicious account just followed you — coordination: {score}" |
 
 ### Shield Alert Types
 
-| Alert Type Enum | Description | Min Severity |
-|---|---|---|
-| `shield_bot_follower` | A follower/following is flagged as automated | medium |
-| `shield_campaign_exposure` | Accounts in user's graph are in a campaign | high |
-| `shield_suspicious_interaction` | An account the user interacted with is flagged | medium |
-| `shield_new_threat_follower` | A newly discovered follower is already flagged | high |
-| `shield_graph_scan_complete` | Periodic graph scan finished, summary of findings | low |
+| Alert Type Enum                 | Description                                       | Min Severity |
+| ------------------------------- | ------------------------------------------------- | ------------ |
+| `shield_bot_follower`           | A follower/following is flagged as automated      | medium       |
+| `shield_campaign_exposure`      | Accounts in user's graph are in a campaign        | high         |
+| `shield_suspicious_interaction` | An account the user interacted with is flagged    | medium       |
+| `shield_new_threat_follower`    | A newly discovered follower is already flagged    | high         |
+| `shield_graph_scan_complete`    | Periodic graph scan finished, summary of findings | low          |
 
 ### Output Message Schema
 
@@ -164,12 +165,12 @@ Separate from push — runs in the content script on X:
 
 ### Delivery Matrix
 
-| Severity | Web Push (Dashboard) | Extension Notification | In-Page Overlay |
-|---|---|---|---|
-| Critical | Immediate | Immediate + sound | Always shown (red) |
-| High | Immediate | Immediate | Always shown (red) |
-| Medium | Batched (5 min digest) | Silent | Shown on hover (amber) |
-| Low | Dashboard inbox only | None | Shown on hover (subtle) |
+| Severity | Web Push (Dashboard)   | Extension Notification | In-Page Overlay         |
+| -------- | ---------------------- | ---------------------- | ----------------------- |
+| Critical | Immediate              | Immediate + sound      | Always shown (red)      |
+| High     | Immediate              | Immediate              | Always shown (red)      |
+| Medium   | Batched (5 min digest) | Silent                 | Shown on hover (amber)  |
+| Low      | Dashboard inbox only   | None                   | Shown on hover (subtle) |
 
 ## Graph Sync
 
@@ -188,17 +189,18 @@ Separate from push — runs in the content script on X:
 
 ### Tier Structure
 
-| Tier | Shield Alerts | Graph Sync | One-Hop | Refresh |
-|---|---|---|---|---|
-| Free (no auth) | None — browse-only dashboard | None | None | N/A |
-| Tier 1 (X SSO, no extension) | Passive only — alerts if a flagged account appears in publicly collected data | None | None | N/A |
-| Tier 2 (X SSO + extension) | Passive + extension-reported interactions | Followers + following crawl (queued, best-effort) | Flagged accounts only (collective benefit) | Monthly |
-| Tier 3 (active contributor) | Full Shield — all alert types | Priority queue — followers + following | Auto-expand flagged | Weekly |
-| Token purchase | Full Shield + one-hop | Immediate priority — full one-hop crawl | All accounts | On-demand |
+| Tier                         | Shield Alerts                                                                 | Graph Sync                                        | One-Hop                                    | Refresh   |
+| ---------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------ | --------- |
+| Free (no auth)               | None — browse-only dashboard                                                  | None                                              | None                                       | N/A       |
+| Tier 1 (X SSO, no extension) | Passive only — alerts if a flagged account appears in publicly collected data | None                                              | None                                       | N/A       |
+| Tier 2 (X SSO + extension)   | Passive + extension-reported interactions                                     | Followers + following crawl (queued, best-effort) | Flagged accounts only (collective benefit) | Monthly   |
+| Tier 3 (active contributor)  | Full Shield — all alert types                                                 | Priority queue — followers + following            | Auto-expand flagged                        | Weekly    |
+| Token purchase               | Full Shield + one-hop                                                         | Immediate priority — full one-hop crawl           | All accounts                               | On-demand |
 
 ### Collective Intelligence (Free Benefit)
 
 Even without a personal graph crawl:
+
 - Every observation collected by any user feeds the accounts/edges/campaigns tables
 - If a flagged account appears in publicly collected data, any authenticated user who follows that account gets alerted (matched via X SSO handle → known follower relationship from other users' crawls)
 - The extension passively reports which accounts appear in the user's feed — Shield matches those against flagged accounts at zero crawler cost
@@ -220,13 +222,13 @@ API: POST /v1/shield/graph-sync
 
 ### Capacity Planning
 
-| Resource | Current | Scalable to |
-|---|---|---|
-| Collector profiles | 3 | ~10 (more X accounts) |
-| Concurrent browsers | 3 | ~10 |
-| Avg graph sync time | 5-10 min per user | - |
-| Throughput | ~18-36 syncs/day (3 profiles) | ~100/day (10 profiles) |
-| Max users at tier 3 (weekly) | ~100-250 | ~700 |
+| Resource                     | Current                       | Scalable to            |
+| ---------------------------- | ----------------------------- | ---------------------- |
+| Collector profiles           | 3                             | ~10 (more X accounts)  |
+| Concurrent browsers          | 3                             | ~10                    |
+| Avg graph sync time          | 5-10 min per user             | -                      |
+| Throughput                   | ~18-36 syncs/day (3 profiles) | ~100/day (10 profiles) |
+| Max users at tier 3 (weekly) | ~100-250                      | ~700                   |
 
 ## Database Schema
 
@@ -265,6 +267,7 @@ source            TEXT NOT NULL DEFAULT 'graph_sync'  -- 'graph_sync' | 'extensi
 ```
 
 **Indexes:**
+
 - `(user_id, target_author_id)` — Shield lookup: "does this user have this account in their graph?"
 - `(target_author_id)` — reverse lookup: "which users have this flagged account?"
 - `(user_id, relationship)` — filtered queries per relationship type
@@ -288,23 +291,23 @@ created_at        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 
 ### Push Subscription Management
 
-| Method | Path | Auth | Purpose |
-|---|---|---|---|
-| POST | `/v1/notifications/subscribe` | JWT | Register Web Push or extension subscription |
-| DELETE | `/v1/notifications/subscribe` | JWT | Unsubscribe |
-| GET | `/v1/notifications/preferences` | JWT | Get notification preferences |
-| PUT | `/v1/notifications/preferences` | JWT | Update category toggles, severity thresholds |
-| GET | `/v1/notifications/history` | JWT | Get push notification log |
+| Method | Path                            | Auth | Purpose                                      |
+| ------ | ------------------------------- | ---- | -------------------------------------------- |
+| POST   | `/v1/notifications/subscribe`   | JWT  | Register Web Push or extension subscription  |
+| DELETE | `/v1/notifications/subscribe`   | JWT  | Unsubscribe                                  |
+| GET    | `/v1/notifications/preferences` | JWT  | Get notification preferences                 |
+| PUT    | `/v1/notifications/preferences` | JWT  | Update category toggles, severity thresholds |
+| GET    | `/v1/notifications/history`     | JWT  | Get push notification log                    |
 
 ### Shield
 
-| Method | Path | Auth | Purpose |
-|---|---|---|---|
-| POST | `/v1/shield/graph-sync` | JWT (tier 2+) | Request a graph crawl |
-| GET | `/v1/shield/graph-sync/status` | JWT | Check sync status (pending/in-progress/complete) |
-| GET | `/v1/shield/graph` | JWT | Get user's social graph summary |
-| GET | `/v1/shield/flagged-accounts` | JWT | Get flagged accounts in user's graph (for extension cache) |
-| GET | `/v1/shield/alerts` | JWT | Get Shield-specific alerts for the user |
+| Method | Path                           | Auth          | Purpose                                                    |
+| ------ | ------------------------------ | ------------- | ---------------------------------------------------------- |
+| POST   | `/v1/shield/graph-sync`        | JWT (tier 2+) | Request a graph crawl                                      |
+| GET    | `/v1/shield/graph-sync/status` | JWT           | Check sync status (pending/in-progress/complete)           |
+| GET    | `/v1/shield/graph`             | JWT           | Get user's social graph summary                            |
+| GET    | `/v1/shield/flagged-accounts`  | JWT           | Get flagged accounts in user's graph (for extension cache) |
+| GET    | `/v1/shield/alerts`            | JWT           | Get Shield-specific alerts for the user                    |
 
 ## Extension Changes
 
@@ -359,6 +362,7 @@ services/push-notification/
 ## Phase 2: Radar (separate spec)
 
 Radar covers broader situational awareness — not tied to a user's personal graph:
+
 - Narrative tracking: push when a tracked hashtag/topic spikes
 - Coordination spikes: push when burst detection fires
 - Trend alerts: push when sentiment shifts on tracked topics

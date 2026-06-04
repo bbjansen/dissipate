@@ -6,7 +6,10 @@ import {
   type FlaggedAccountCache,
 } from '../../../src/storage/kv/namespaces/shield-cache.kv';
 
-type ChangeListener = (changes: Record<string, { newValue?: unknown; oldValue?: unknown }>, area: string) => void;
+type ChangeListener = (
+  changes: Record<string, { newValue?: unknown; oldValue?: unknown }>,
+  area: string
+) => void;
 
 function makeStorage() {
   const listeners = new Set<ChangeListener>();
@@ -40,15 +43,15 @@ function makeStorage() {
 
 beforeEach(() => {
   (globalThis as Record<string, unknown>).chrome = {
-    ...((globalThis as Record<string, unknown>).chrome as Record<string, unknown> ?? {}),
+    ...(((globalThis as Record<string, unknown>).chrome as Record<string, unknown>) ?? {}),
     storage: makeStorage(),
   };
 });
 afterEach(() => vi.restoreAllMocks());
 
 const sampleCache: FlaggedAccountCache = {
-  'alice': { s: 'high', a: 0.8, c: 0.6, r: 'coordinated', cam: ['camp-1'] },
-  'bob': { s: 'critical', a: 0.95, c: 0.9, r: 'bot', cam: [] },
+  alice: { s: 'high', a: 0.8, c: 0.6, r: 'coordinated', cam: ['camp-1'] },
+  bob: { s: 'critical', a: 0.95, c: 0.9, r: 'bot', cam: [] },
 };
 
 describe('flaggedAccountsStore', () => {
@@ -65,7 +68,9 @@ describe('flaggedAccountsStore', () => {
     expect(await flaggedAccountsStore.get()).toBeNull();
   });
   it('invalid shape returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.local.get.mockResolvedValueOnce({ 'shield:cache': { alice: 'not-an-entry' } });
     expect(await flaggedAccountsStore.get()).toBeNull();
   });
@@ -86,7 +91,9 @@ describe('cacheLastSyncStore', () => {
     expect(await cacheLastSyncStore.get()).toBeNull();
   });
   it('invalid timestamp returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.local.get.mockResolvedValueOnce({ 'shield:cache-last-sync': 'not-a-date' });
     expect(await cacheLastSyncStore.get()).toBeNull();
   });

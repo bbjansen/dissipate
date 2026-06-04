@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { _resetForTest, initHandleResolver, registerMapping } from '../../../src/modules/diagnostics/handle-resolver';
+import {
+  _resetForTest,
+  initHandleResolver,
+  registerMapping,
+} from '../../../src/modules/diagnostics/handle-resolver';
 import {
   handleGetDebugStats,
   handleGetAuditLog,
@@ -171,7 +175,10 @@ describe('handleUpdateBadge', () => {
     expect(result.error).toBeUndefined();
     expect(result.data).toMatchObject({ count: 0 });
 
-    const action = (globalThis.chrome as Record<string, unknown>)['action'] as Record<string, ReturnType<typeof vi.fn>>;
+    const action = (globalThis.chrome as Record<string, unknown>)['action'] as Record<
+      string,
+      ReturnType<typeof vi.fn>
+    >;
     expect(action['setBadgeText']).toHaveBeenCalledWith({ text: '' });
     expect(action['setBadgeBackgroundColor']).not.toHaveBeenCalled();
   });
@@ -181,7 +188,10 @@ describe('handleUpdateBadge', () => {
 
     expect(result.data).toMatchObject({ count: 5, color: '#f59e0b' });
 
-    const action = (globalThis.chrome as Record<string, unknown>)['action'] as Record<string, ReturnType<typeof vi.fn>>;
+    const action = (globalThis.chrome as Record<string, unknown>)['action'] as Record<
+      string,
+      ReturnType<typeof vi.fn>
+    >;
     expect(action['setBadgeText']).toHaveBeenCalledWith({ text: '5' });
     expect(action['setBadgeBackgroundColor']).toHaveBeenCalled();
   });
@@ -189,7 +199,10 @@ describe('handleUpdateBadge', () => {
   it('shows 99+ for counts above 99', async () => {
     await handleUpdateBadge({ count: 200 });
 
-    const action = (globalThis.chrome as Record<string, unknown>)['action'] as Record<string, ReturnType<typeof vi.fn>>;
+    const action = (globalThis.chrome as Record<string, unknown>)['action'] as Record<
+      string,
+      ReturnType<typeof vi.fn>
+    >;
     expect(action['setBadgeText']).toHaveBeenCalledWith({ text: '99+' });
   });
 });
@@ -208,4 +221,3 @@ describe('diagnosticsHandlers', () => {
     expect(keys).toContain('UPDATE_BADGE');
   });
 });
-

@@ -14,7 +14,7 @@ import type { FlaggedAccountCacheEntry } from '../../../src/modules/shield/types
 
 function makeDecision(
   flagged: boolean,
-  entry: FlaggedAccountCacheEntry | null = null,
+  entry: FlaggedAccountCacheEntry | null = null
 ): ShieldDecision {
   return { flagged, entry };
 }

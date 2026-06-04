@@ -11,14 +11,22 @@
       "type": "stat",
       "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT SUM(real_cost_usd) AS value FROM llm_calls WHERE $__timeFilter(created_at)",
-        "format": "table"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT SUM(real_cost_usd) AS value FROM llm_calls WHERE $__timeFilter(created_at)",
+          "format": "table"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "unit": "currencyUSD",
-          "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 1 }, { "color": "red", "value": 5 }] }
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1 },
+              { "color": "red", "value": 5 }
+            ]
+          }
         }
       }
     },
@@ -27,14 +35,22 @@
       "type": "stat",
       "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT SUM(imputed_cost_usd) AS value FROM llm_calls WHERE $__timeFilter(created_at)",
-        "format": "table"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT SUM(imputed_cost_usd) AS value FROM llm_calls WHERE $__timeFilter(created_at)",
+          "format": "table"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "unit": "currencyUSD",
-          "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 10 }, { "color": "red", "value": 50 }] }
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 10 },
+              { "color": "red", "value": 50 }
+            ]
+          }
         }
       }
     },
@@ -43,14 +59,22 @@
       "type": "stat",
       "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT SUM(total_tokens) AS value FROM llm_calls WHERE $__timeFilter(created_at)",
-        "format": "table"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT SUM(total_tokens) AS value FROM llm_calls WHERE $__timeFilter(created_at)",
+          "format": "table"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 100000 }, { "color": "red", "value": 500000 }] }
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 100000 },
+              { "color": "red", "value": 500000 }
+            ]
+          }
         }
       }
     },
@@ -59,15 +83,24 @@
       "type": "gauge",
       "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT CASE WHEN COUNT(*) = 0 THEN 0 ELSE ROUND(100.0 * SUM(CASE WHEN cache_hit THEN 1 ELSE 0 END) / COUNT(*), 1) END AS value FROM llm_calls WHERE $__timeFilter(created_at)",
-        "format": "table"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT CASE WHEN COUNT(*) = 0 THEN 0 ELSE ROUND(100.0 * SUM(CASE WHEN cache_hit THEN 1 ELSE 0 END) / COUNT(*), 1) END AS value FROM llm_calls WHERE $__timeFilter(created_at)",
+          "format": "table"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
-          "min": 0, "max": 100,
-          "thresholds": { "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 30 }, { "color": "green", "value": 60 }] }
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 30 },
+              { "color": "green", "value": 60 }
+            ]
+          }
         }
       }
     },
@@ -76,14 +109,22 @@
       "type": "stat",
       "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT ROUND(AVG(latency_ms)) AS value FROM llm_calls WHERE $__timeFilter(created_at) AND success = true",
-        "format": "table"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT ROUND(AVG(latency_ms)) AS value FROM llm_calls WHERE $__timeFilter(created_at) AND success = true",
+          "format": "table"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "unit": "ms",
-          "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5000 }, { "color": "red", "value": 15000 }] }
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 5000 },
+              { "color": "red", "value": 15000 }
+            ]
+          }
         }
       }
     },
@@ -92,14 +133,22 @@
       "type": "stat",
       "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT CASE WHEN COUNT(*) = 0 THEN 0 ELSE ROUND(100.0 * SUM(CASE WHEN NOT success THEN 1 ELSE 0 END) / COUNT(*), 1) END AS value FROM llm_calls WHERE $__timeFilter(created_at)",
-        "format": "table"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT CASE WHEN COUNT(*) = 0 THEN 0 ELSE ROUND(100.0 * SUM(CASE WHEN NOT success THEN 1 ELSE 0 END) / COUNT(*), 1) END AS value FROM llm_calls WHERE $__timeFilter(created_at)",
+          "format": "table"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
-          "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5 }, { "color": "red", "value": 15 }] }
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 5 },
+              { "color": "red", "value": 15 }
+            ]
+          }
         }
       }
     },
@@ -127,10 +176,12 @@
       "type": "barchart",
       "gridPos": { "h": 8, "w": 6, "x": 12, "y": 4 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT model AS \"Model\", COUNT(*) AS \"Calls\", ROUND(SUM(real_cost_usd)::numeric, 4) AS \"Cost\" FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY model ORDER BY \"Calls\" DESC",
-        "format": "table"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT model AS \"Model\", COUNT(*) AS \"Calls\", ROUND(SUM(real_cost_usd)::numeric, 4) AS \"Cost\" FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY model ORDER BY \"Calls\" DESC",
+          "format": "table"
+        }
+      ],
       "options": {
         "orientation": "horizontal",
         "showValue": "always",
@@ -138,7 +189,10 @@
       },
       "fieldConfig": {
         "overrides": [
-          { "matcher": { "id": "byName", "options": "Model" }, "properties": [{ "id": "custom.axisPlacement", "value": "hidden" }] }
+          {
+            "matcher": { "id": "byName", "options": "Model" },
+            "properties": [{ "id": "custom.axisPlacement", "value": "hidden" }]
+          }
         ]
       }
     },
@@ -147,10 +201,12 @@
       "type": "barchart",
       "gridPos": { "h": 8, "w": 6, "x": 18, "y": 4 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT provider AS \"Provider\", COUNT(*) AS \"Calls\", ROUND(SUM(real_cost_usd)::numeric, 4) AS \"Cost\" FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY provider ORDER BY \"Calls\" DESC",
-        "format": "table"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT provider AS \"Provider\", COUNT(*) AS \"Calls\", ROUND(SUM(real_cost_usd)::numeric, 4) AS \"Cost\" FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY provider ORDER BY \"Calls\" DESC",
+          "format": "table"
+        }
+      ],
       "options": {
         "orientation": "horizontal",
         "showValue": "always",
@@ -174,40 +230,48 @@
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT date_trunc('hour', created_at) AS time, model, ROUND(AVG(latency_ms)) AS \"Avg Latency\" FROM llm_calls WHERE $__timeFilter(created_at) AND success = true GROUP BY 1, 2 ORDER BY 1",
-        "format": "time_series"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT date_trunc('hour', created_at) AS time, model, ROUND(AVG(latency_ms)) AS \"Avg Latency\" FROM llm_calls WHERE $__timeFilter(created_at) AND success = true GROUP BY 1, 2 ORDER BY 1",
+          "format": "time_series"
+        }
+      ]
     },
     {
       "title": "Model Performance Table",
       "type": "table",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT model, provider, COUNT(*) AS calls, SUM(total_tokens) AS total_tokens, ROUND(AVG(latency_ms)) AS avg_latency_ms, SUM(CASE WHEN NOT success THEN 1 ELSE 0 END) AS errors, ROUND(SUM(real_cost_usd)::numeric, 4) AS real_cost, ROUND(SUM(imputed_cost_usd)::numeric, 4) AS imputed_cost, ROUND(100.0 * SUM(CASE WHEN cache_hit THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 1) AS cache_hit_pct FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY model, provider ORDER BY calls DESC",
-        "format": "table"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT model, provider, COUNT(*) AS calls, SUM(total_tokens) AS total_tokens, ROUND(AVG(latency_ms)) AS avg_latency_ms, SUM(CASE WHEN NOT success THEN 1 ELSE 0 END) AS errors, ROUND(SUM(real_cost_usd)::numeric, 4) AS real_cost, ROUND(SUM(imputed_cost_usd)::numeric, 4) AS imputed_cost, ROUND(100.0 * SUM(CASE WHEN cache_hit THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 1) AS cache_hit_pct FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY model, provider ORDER BY calls DESC",
+          "format": "table"
+        }
+      ]
     },
     {
       "title": "Cost by Tier (Triage vs Full vs Embedding)",
       "type": "barchart",
       "gridPos": { "h": 8, "w": 6, "x": 12, "y": 20 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT tier, ROUND(SUM(real_cost_usd)::numeric, 4) AS \"Real Cost\", ROUND(SUM(imputed_cost_usd)::numeric, 4) AS \"Imputed Cost\" FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY tier ORDER BY \"Real Cost\" DESC",
-        "format": "table"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT tier, ROUND(SUM(real_cost_usd)::numeric, 4) AS \"Real Cost\", ROUND(SUM(imputed_cost_usd)::numeric, 4) AS \"Imputed Cost\" FROM llm_calls WHERE $__timeFilter(created_at) GROUP BY tier ORDER BY \"Real Cost\" DESC",
+          "format": "table"
+        }
+      ]
     },
     {
       "title": "Errors Over Time",
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 6, "x": 18, "y": 20 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT date_trunc('hour', created_at) AS time, COUNT(*) AS \"Errors\" FROM llm_calls WHERE $__timeFilter(created_at) AND success = false GROUP BY 1 ORDER BY 1",
-        "format": "time_series"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT date_trunc('hour', created_at) AS time, COUNT(*) AS \"Errors\" FROM llm_calls WHERE $__timeFilter(created_at) AND success = false GROUP BY 1 ORDER BY 1",
+          "format": "time_series"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "color": { "fixedColor": "red", "mode": "fixed" }

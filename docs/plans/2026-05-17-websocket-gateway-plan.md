@@ -74,6 +74,7 @@ AppModule
 ## Task 1: NestJS App Scaffold
 
 **Files:**
+
 - Create: `apps/websocket-gateway/package.json`
 - Create: `apps/websocket-gateway/tsconfig.json`
 - Create: `apps/websocket-gateway/vitest.config.ts`
@@ -240,6 +241,7 @@ git commit -m "feat(websocket-gateway): scaffold NestJS app with package.json an
 ## Task 2: Environment Configuration (Zod)
 
 **Files:**
+
 - Create: `apps/websocket-gateway/src/config/gateway.config.ts`
 - Modify: `apps/websocket-gateway/src/app.module.ts`
 
@@ -383,6 +385,7 @@ git commit -m "feat(websocket-gateway): add Zod config schema with startup valid
 ## Task 3: DTO Classes
 
 **Files:**
+
 - Create: `apps/websocket-gateway/src/dto/alert-envelope.dto.ts`
 - Create: `apps/websocket-gateway/src/dto/score-pushback.dto.ts`
 - Create: `apps/websocket-gateway/src/dto/campaign-alert.dto.ts`
@@ -444,7 +447,7 @@ export interface ScorePushbackDto {
   entity_type: 'account' | 'observation';
   entity_id: string;
   scores: {
-    automation: number;   // 0.0–1.0
+    automation: number; // 0.0–1.0
     coordination: number; // 0.0–1.0
   };
   confidence: number;
@@ -531,6 +534,7 @@ git commit -m "feat(websocket-gateway): add typed DTO interfaces and AlertEnvelo
 ## Task 4: AlertMessageParser
 
 **Files:**
+
 - Create: `apps/websocket-gateway/src/rabbitmq-consumer/alert-message.parser.ts`
 - Test: `apps/websocket-gateway/test/unit/alert-message.parser.spec.ts`
 
@@ -609,19 +613,19 @@ describe('AlertMessageParser', () => {
 
     it('throws on invalid alert_type value', () => {
       expect(() =>
-        parser.parse(JSON.stringify({ ...baseScoreEnvelope, alert_type: 'unknown_type' })),
+        parser.parse(JSON.stringify({ ...baseScoreEnvelope, alert_type: 'unknown_type' }))
       ).toThrow();
     });
 
     it('throws when collector_id is not a valid UUID', () => {
       expect(() =>
-        parser.parse(JSON.stringify({ ...baseScoreEnvelope, collector_id: 'not-a-uuid' })),
+        parser.parse(JSON.stringify({ ...baseScoreEnvelope, collector_id: 'not-a-uuid' }))
       ).toThrow();
     });
 
     it('throws when published_at is not ISO-8601', () => {
       expect(() =>
-        parser.parse(JSON.stringify({ ...baseScoreEnvelope, published_at: '17/05/2026' })),
+        parser.parse(JSON.stringify({ ...baseScoreEnvelope, published_at: '17/05/2026' }))
       ).toThrow();
     });
 
@@ -692,7 +696,7 @@ export class AlertMessageParser {
 
   private buildDto(
     alertType: AlertType,
-    payload: unknown,
+    payload: unknown
   ): ScorePushbackDto | CampaignAlertDto | ConfigPushDto | ModelUpdateDto {
     if (typeof payload !== 'object' || payload === null) {
       throw new Error(`AlertMessageParser: payload is not an object for alert_type=${alertType}`);
@@ -736,9 +740,11 @@ export class AlertMessageParser {
           status: p['status'] as CampaignAlertDto['status'],
           confidence: typeof p['confidence'] === 'number' ? p['confidence'] : 0,
           account_count: typeof p['account_count'] === 'number' ? p['account_count'] : 0,
-          observation_count: typeof p['observation_count'] === 'number' ? p['observation_count'] : 0,
+          observation_count:
+            typeof p['observation_count'] === 'number' ? p['observation_count'] : 0,
           platforms: Array.isArray(p['platforms']) ? (p['platforms'] as string[]) : [],
-          narrative_category: typeof p['narrative_category'] === 'string' ? p['narrative_category'] : undefined,
+          narrative_category:
+            typeof p['narrative_category'] === 'string' ? p['narrative_category'] : undefined,
           timestamp: p['timestamp'] as string,
         };
       }
@@ -753,7 +759,10 @@ export class AlertMessageParser {
           platform: p['platform'] as string,
           version: typeof p['version'] === 'number' ? p['version'] : 0,
           selectors: p['selectors'] as ConfigPushDto['selectors'],
-          effective_from: typeof p['effective_from'] === 'string' ? p['effective_from'] : new Date().toISOString(),
+          effective_from:
+            typeof p['effective_from'] === 'string'
+              ? p['effective_from']
+              : new Date().toISOString(),
           changelog: typeof p['changelog'] === 'string' ? p['changelog'] : '',
         };
       }
@@ -781,19 +790,25 @@ export class AlertMessageParser {
 
   private assertString(obj: Record<string, unknown>, key: string, context: string): void {
     if (typeof obj[key] !== 'string' || (obj[key] as string).length === 0) {
-      throw new Error(`AlertMessageParser: missing or invalid field '${key}' in ${context} payload`);
+      throw new Error(
+        `AlertMessageParser: missing or invalid field '${key}' in ${context} payload`
+      );
     }
   }
 
   private assertNumber(obj: Record<string, unknown>, key: string, context: string): void {
     if (typeof obj[key] !== 'number') {
-      throw new Error(`AlertMessageParser: missing or invalid numeric field '${key}' in ${context} payload`);
+      throw new Error(
+        `AlertMessageParser: missing or invalid numeric field '${key}' in ${context} payload`
+      );
     }
   }
 
   private assertObject(obj: Record<string, unknown>, key: string, context: string): void {
     if (typeof obj[key] !== 'object' || obj[key] === null) {
-      throw new Error(`AlertMessageParser: missing or invalid object field '${key}' in ${context} payload`);
+      throw new Error(
+        `AlertMessageParser: missing or invalid object field '${key}' in ${context} payload`
+      );
     }
   }
 }
@@ -829,6 +844,7 @@ git commit -m "feat(websocket-gateway): implement AlertMessageParser with class-
 ## Task 5: Redis Adapter Module
 
 **Files:**
+
 - Create: `apps/websocket-gateway/src/redis-adapter/redis-adapter.factory.ts`
 - Create: `apps/websocket-gateway/src/redis-adapter/redis-adapter.module.ts`
 - Modify: `apps/websocket-gateway/src/app.module.ts`
@@ -919,6 +935,7 @@ git commit -m "feat(websocket-gateway): add Redis adapter factory and module for
 ## Task 6: ApiKeyResolver
 
 **Files:**
+
 - Create: `apps/websocket-gateway/src/auth/api-key.resolver.ts`
 - Create: `apps/websocket-gateway/src/auth/auth.module.ts`
 
@@ -955,7 +972,11 @@ export class ApiKeyResolver implements OnModuleInit {
   // db is injected so tests can substitute a mock
   constructor(
     private readonly options: ApiKeyResolverOptions,
-    private readonly db: { queryCollectorByKeyHash: (hash: string) => Promise<{ collector_id: string; tier: string; is_active: boolean } | undefined> },
+    private readonly db: {
+      queryCollectorByKeyHash: (
+        hash: string
+      ) => Promise<{ collector_id: string; tier: string; is_active: boolean } | undefined>;
+    }
   ) {
     this.cache = new LRUCache<string, CollectorMeta | null>({
       max: options.cacheMaxSize,
@@ -966,7 +987,7 @@ export class ApiKeyResolver implements OnModuleInit {
   async onModuleInit() {
     this.redisClient = createClient({ url: this.options.redisUrl }) as RedisClientType;
     this.redisClient.on('error', (err: Error) =>
-      this.logger.error({ event: 'redis_revocation_error', message: err.message }),
+      this.logger.error({ event: 'redis_revocation_error', message: err.message })
     );
     await this.redisClient.connect();
   }
@@ -1074,6 +1095,7 @@ git commit -m "feat(websocket-gateway): add ApiKeyResolver with LRU cache and Re
 ## Task 7: AuthHandshakeGuard
 
 **Files:**
+
 - Create: `apps/websocket-gateway/src/auth/auth-handshake.guard.ts`
 - Test: `apps/websocket-gateway/test/unit/auth-handshake.guard.spec.ts`
 - Commit: `apps/websocket-gateway/src/auth/auth.module.ts` (from Task 6)
@@ -1089,10 +1111,12 @@ import type { ApiKeyResolver, CollectorMeta } from '../../src/auth/api-key.resol
 import type { Socket } from 'socket.io';
 
 // Minimal mock of a Socket.IO client socket
-function makeSocket(overrides: Partial<{
-  authToken: string | undefined;
-  headerKey: string | undefined;
-}> = {}): Socket {
+function makeSocket(
+  overrides: Partial<{
+    authToken: string | undefined;
+    headerKey: string | undefined;
+  }> = {}
+): Socket {
   return {
     handshake: {
       auth: overrides.authToken !== undefined ? { token: overrides.authToken } : {},
@@ -1198,13 +1222,18 @@ export class AuthHandshakeGuard {
 
   async handleConnection(client: Socket): Promise<void> {
     const rawKey: string | undefined =
-      (client.handshake.auth as Record<string, unknown>)?.['token'] as string | undefined ??
-      client.handshake.headers['x-api-key'] as string | undefined;
+      ((client.handshake.auth as Record<string, unknown>)?.['token'] as string | undefined) ??
+      (client.handshake.headers['x-api-key'] as string | undefined);
 
     const ip = client.handshake.address;
 
     if (!rawKey) {
-      this.logger.warn({ event: 'auth_failure', reason: 'key_missing', ip, timestamp: new Date().toISOString() });
+      this.logger.warn({
+        event: 'auth_failure',
+        reason: 'key_missing',
+        ip,
+        timestamp: new Date().toISOString(),
+      });
       client.disconnect(true);
       return;
     }
@@ -1212,7 +1241,12 @@ export class AuthHandshakeGuard {
     try {
       const meta = await this.resolver.resolve(rawKey);
       if (!meta) {
-        this.logger.warn({ event: 'auth_failure', reason: 'key_not_found', ip, timestamp: new Date().toISOString() });
+        this.logger.warn({
+          event: 'auth_failure',
+          reason: 'key_not_found',
+          ip,
+          timestamp: new Date().toISOString(),
+        });
         client.disconnect(true);
         return;
       }
@@ -1222,7 +1256,13 @@ export class AuthHandshakeGuard {
       await client.join(`analyst:${meta.collectorId}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      this.logger.warn({ event: 'auth_failure', reason: 'resolver_error', ip, message, timestamp: new Date().toISOString() });
+      this.logger.warn({
+        event: 'auth_failure',
+        reason: 'resolver_error',
+        ip,
+        message,
+        timestamp: new Date().toISOString(),
+      });
       client.disconnect(true);
     }
   }
@@ -1259,6 +1299,7 @@ git commit -m "feat(websocket-gateway): implement AuthHandshakeGuard with API ke
 ## Task 8: FanOutEmitter and ScorePushbackGateway
 
 **Files:**
+
 - Create: `apps/websocket-gateway/src/gateway/fan-out.emitter.ts`
 - Create: `apps/websocket-gateway/src/gateway/score-pushback.gateway.ts`
 - Create: `apps/websocket-gateway/src/gateway/gateway.module.ts`
@@ -1289,9 +1330,8 @@ export class FanOutEmitter {
   emit(room: string, eventName: string, dto: EmittableDto, traceId: string): void {
     const start = Date.now();
     // score_update must be emitted using the canonical ScoreUpdatePayload shape (spec §7)
-    const payload = eventName === 'score_update'
-      ? this.toScoreUpdatePayload(dto as ScorePushbackDto)
-      : dto;
+    const payload =
+      eventName === 'score_update' ? this.toScoreUpdatePayload(dto as ScorePushbackDto) : dto;
     this.server.to(room).emit(eventName, payload);
     const latencyMs = Date.now() - start;
     this.logger.debug({
@@ -1358,7 +1398,7 @@ export class ScorePushbackGateway
 
   constructor(
     private readonly authGuard: AuthHandshakeGuard,
-    private readonly emitter: FanOutEmitter,
+    private readonly emitter: FanOutEmitter
   ) {}
 
   afterInit(server: Server): void {
@@ -1371,14 +1411,22 @@ export class ScorePushbackGateway
     // If disconnect was called by guard, client.connected will be false — no room was joined
     if (client.connected) {
       this.connectedClients += 1;
-      this.logger.debug({ event: 'client_connected', collectorId: client.data['collectorId'], total: this.connectedClients });
+      this.logger.debug({
+        event: 'client_connected',
+        collectorId: client.data['collectorId'],
+        total: this.connectedClients,
+      });
     }
   }
 
   handleDisconnect(client: Socket): void {
     if (client.data['collectorId']) {
       this.connectedClients = Math.max(0, this.connectedClients - 1);
-      this.logger.debug({ event: 'client_disconnected', collectorId: client.data['collectorId'], total: this.connectedClients });
+      this.logger.debug({
+        event: 'client_disconnected',
+        collectorId: client.data['collectorId'],
+        total: this.connectedClients,
+      });
     }
   }
 
@@ -1454,6 +1502,7 @@ git commit -m "feat(websocket-gateway): implement ScorePushbackGateway and FanOu
 ## Task 9: RabbitMQ Consumer
 
 **Files:**
+
 - Create: `apps/websocket-gateway/src/rabbitmq-consumer/alert-consumer.ts`
 - Create: `apps/websocket-gateway/src/rabbitmq-consumer/rabbitmq-consumer.module.ts`
 - Modify: `apps/websocket-gateway/src/app.module.ts`
@@ -1474,22 +1523,19 @@ export class AlertConsumer {
 
   constructor(
     private readonly parser: AlertMessageParser,
-    private readonly gateway: ScorePushbackGateway,
+    private readonly gateway: ScorePushbackGateway
   ) {}
 
   @MessagePattern('q.alert.push')
-  async handleAlertPush(
-    @Payload() data: unknown,
-    @Ctx() context: RmqContext,
-  ): Promise<void> {
+  async handleAlertPush(@Payload() data: unknown, @Ctx() context: RmqContext): Promise<void> {
     const channel = context.getChannelRef();
     const originalMsg = context.getMessage();
 
     const rawMessage = Buffer.isBuffer(data)
       ? data.toString('utf-8')
       : typeof data === 'string'
-      ? data
-      : JSON.stringify(data);
+        ? data
+        : JSON.stringify(data);
 
     let parsed;
     try {
@@ -1625,6 +1671,7 @@ git commit -m "feat(websocket-gateway): implement AlertConsumer with RabbitMQ tr
 ## Task 10: Integration Test — Multi-Pod Fan-Out
 
 **Files:**
+
 - Test: `apps/websocket-gateway/test/integration/gateway.integration.spec.ts`
 
 This test starts real RabbitMQ and Redis containers, boots the full NestJS app, connects Socket.IO test clients, publishes messages to `q.alert.push`, and asserts delivery.
@@ -1643,10 +1690,7 @@ import { AppModule } from '../../src/app.module';
 import { buildRedisAdapter } from '../../src/redis-adapter/redis-adapter.factory';
 
 // Helper: publish a message to q.alert.push
-async function publishAlert(
-  channel: amqplib.Channel,
-  payload: object,
-): Promise<void> {
+async function publishAlert(channel: amqplib.Channel, payload: object): Promise<void> {
   const message = JSON.stringify(payload);
   channel.publish('alerts.trigger', 'alert.score.low', Buffer.from(message), {
     persistent: true,
@@ -1657,7 +1701,10 @@ async function publishAlert(
 // Helper: wait for a Socket.IO event with timeout
 function waitForEvent<T>(client: ClientSocket, eventName: string, timeoutMs = 3000): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`Timeout waiting for event '${eventName}'`)), timeoutMs);
+    const timer = setTimeout(
+      () => reject(new Error(`Timeout waiting for event '${eventName}'`)),
+      timeoutMs
+    );
     client.once(eventName, (data: T) => {
       clearTimeout(timer);
       resolve(data);
@@ -1694,12 +1741,8 @@ describe('WebSocket Gateway Integration', () => {
   beforeAll(async () => {
     // Start infrastructure containers
     [rabbitContainer, redisContainer] = await Promise.all([
-      new GenericContainer('rabbitmq:3.13-management')
-        .withExposedPorts(5672)
-        .start(),
-      new GenericContainer('redis:7.4-alpine')
-        .withExposedPorts(6379)
-        .start(),
+      new GenericContainer('rabbitmq:3.13-management').withExposedPorts(5672).start(),
+      new GenericContainer('redis:7.4-alpine').withExposedPorts(6379).start(),
     ]);
 
     const rabbitUrl = `amqp://guest:guest@localhost:${rabbitContainer.getMappedPort(5672)}`;
@@ -1784,7 +1827,9 @@ describe('WebSocket Gateway Integration', () => {
 
     // B should NOT receive collector A's event
     let bReceived = false;
-    clientB.on('score_update', () => { bReceived = true; });
+    clientB.on('score_update', () => {
+      bReceived = true;
+    });
 
     const [received] = await Promise.all([
       waitForEvent(clientA, 'score_update', 3000),
@@ -2015,6 +2060,7 @@ git commit -m "feat(websocket-gateway): add integration tests with testcontainer
 ## Task 11: Wire Full main.ts and Final Smoke Test
 
 **Files:**
+
 - Modify: `apps/websocket-gateway/src/gateway/score-pushback.gateway.ts` (attach Redis adapter in `afterInit`)
 - Modify: `apps/websocket-gateway/src/main.ts` (finalise bootstrap without adapter call)
 
@@ -2062,9 +2108,11 @@ export class ScorePushbackGateway
     private readonly authGuard: AuthHandshakeGuard,
     private readonly emitter: FanOutEmitter,
     @Inject(REDIS_ADAPTER_FACTORY)
-    private readonly redisAdapterFactory: (redisUrl: string) => Promise<ReturnType<typeof import('@socket.io/redis-adapter').createAdapter>>,
+    private readonly redisAdapterFactory: (
+      redisUrl: string
+    ) => Promise<ReturnType<typeof import('@socket.io/redis-adapter').createAdapter>>,
     @Inject('GATEWAY_CONFIG')
-    private readonly config: GatewayConfig,
+    private readonly config: GatewayConfig
   ) {}
 
   // afterInit fires after app.listen() resolves; this.server is fully initialised here.
@@ -2074,21 +2122,32 @@ export class ScorePushbackGateway
     server.adapter(adapter);
 
     this.emitter.setServer(server);
-    this.logger.log({ event: 'gateway_init', message: 'ScorePushbackGateway initialised with Redis adapter' });
+    this.logger.log({
+      event: 'gateway_init',
+      message: 'ScorePushbackGateway initialised with Redis adapter',
+    });
   }
 
   async handleConnection(client: Socket): Promise<void> {
     await this.authGuard.handleConnection(client);
     if (client.connected) {
       this.connectedClients += 1;
-      this.logger.debug({ event: 'client_connected', collectorId: client.data['collectorId'], total: this.connectedClients });
+      this.logger.debug({
+        event: 'client_connected',
+        collectorId: client.data['collectorId'],
+        total: this.connectedClients,
+      });
     }
   }
 
   handleDisconnect(client: Socket): void {
     if (client.data['collectorId']) {
       this.connectedClients = Math.max(0, this.connectedClients - 1);
-      this.logger.debug({ event: 'client_disconnected', collectorId: client.data['collectorId'], total: this.connectedClients });
+      this.logger.debug({
+        event: 'client_disconnected',
+        collectorId: client.data['collectorId'],
+        total: this.connectedClients,
+      });
     }
   }
 
@@ -2220,35 +2279,36 @@ git commit -m "feat(websocket-gateway): finalise main.ts bootstrap with Redis ad
 
 **Spec coverage check:**
 
-| Spec requirement | Task that covers it |
-|---|---|
-| `q.alert.push` consumer, prefetch 10, manual ACK | Task 9 (`alert-consumer.ts`, `main.ts`) |
-| `score_update` fan-out | Tasks 4, 8, 10 |
-| `campaign_alert` fan-out | Tasks 3, 4, 8, 10 |
-| `config_push` fan-out | Tasks 3, 4, 8, 10 |
-| `model_update` fan-out | Tasks 3, 4, 8, 10 |
-| `@socket.io/redis-adapter` on `redis-ephemeral` | Tasks 5, 11 |
-| `analyst:{analyst_id}` and `campaign:{campaign_id}` room naming | Tasks 7, 8, 11 |
-| API key from `auth.token` OR `x-api-key` header | Task 7 |
-| LRU in-process cache (1-min TTL, 10k max) | Task 6 (`api-key.resolver.ts`) |
-| Redis revocation cache (`revoked:{collector_id}`) | Task 6 |
-| `client.disconnect(true)` on invalid/missing key | Task 7 |
-| WARN log on auth failure with reason | Task 7 |
-| Malformed message: NACK without requeue | Task 9 |
-| Fan-out error: NACK with requeue (DLQ on 3rd attempt) | Task 9 |
-| Zod config validation, crash on startup if invalid | Task 2 |
-| `subscribe` event accepted, no-op | Task 8 |
-| Multi-pod fan-out integration test | Task 10 |
-| Empty room: message ACK'd, no error | Task 10 |
-| Auth rejection: connection closed < 500ms | Task 10 |
-| All four DTO shapes match spec §5 | Task 3 |
-| No DB writes anywhere | Enforced by design — no TypeORM/Drizzle writes in any task |
-| No REST endpoints | `main.ts` has no HTTP controllers; only WebSocket and microservice |
-| Transports: `['websocket']` only | Task 8 (`score-pushback.gateway.ts` `@WebSocketGateway` options) |
-| `campaign_state_reset` emit to `campaign:{id}` rooms (spec §7) | Task 11 (`ScorePushbackGateway.emitCampaignStateReset`) |
+| Spec requirement                                                       | Task that covers it                                                |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `q.alert.push` consumer, prefetch 10, manual ACK                       | Task 9 (`alert-consumer.ts`, `main.ts`)                            |
+| `score_update` fan-out                                                 | Tasks 4, 8, 10                                                     |
+| `campaign_alert` fan-out                                               | Tasks 3, 4, 8, 10                                                  |
+| `config_push` fan-out                                                  | Tasks 3, 4, 8, 10                                                  |
+| `model_update` fan-out                                                 | Tasks 3, 4, 8, 10                                                  |
+| `@socket.io/redis-adapter` on `redis-ephemeral`                        | Tasks 5, 11                                                        |
+| `analyst:{analyst_id}` and `campaign:{campaign_id}` room naming        | Tasks 7, 8, 11                                                     |
+| API key from `auth.token` OR `x-api-key` header                        | Task 7                                                             |
+| LRU in-process cache (1-min TTL, 10k max)                              | Task 6 (`api-key.resolver.ts`)                                     |
+| Redis revocation cache (`revoked:{collector_id}`)                      | Task 6                                                             |
+| `client.disconnect(true)` on invalid/missing key                       | Task 7                                                             |
+| WARN log on auth failure with reason                                   | Task 7                                                             |
+| Malformed message: NACK without requeue                                | Task 9                                                             |
+| Fan-out error: NACK with requeue (DLQ on 3rd attempt)                  | Task 9                                                             |
+| Zod config validation, crash on startup if invalid                     | Task 2                                                             |
+| `subscribe` event accepted, no-op                                      | Task 8                                                             |
+| Multi-pod fan-out integration test                                     | Task 10                                                            |
+| Empty room: message ACK'd, no error                                    | Task 10                                                            |
+| Auth rejection: connection closed < 500ms                              | Task 10                                                            |
+| All four DTO shapes match spec §5                                      | Task 3                                                             |
+| No DB writes anywhere                                                  | Enforced by design — no TypeORM/Drizzle writes in any task         |
+| No REST endpoints                                                      | `main.ts` has no HTTP controllers; only WebSocket and microservice |
+| Transports: `['websocket']` only                                       | Task 8 (`score-pushback.gateway.ts` `@WebSocketGateway` options)   |
+| `campaign_state_reset` emit to `campaign:{id}` rooms (spec §7)         | Task 11 (`ScorePushbackGateway.emitCampaignStateReset`)            |
 | `score_update` canonical payload shape (`pushed_at`, `scores[]` array) | Task 3 (`ScoreUpdatePayload` interface in `score-pushback.dto.ts`) |
 
 **Gaps fixed during review:**
+
 - `campaign_state_reset` (spec §7) is implemented as `emitCampaignStateReset(campaignIds, reason, modelVersion)` on `ScorePushbackGateway` (Task 11). It emits to each `campaign:{id}` room with payload `{campaign_ids, reason, model_version}`. It is triggered by a service (e.g. a model-retrain pipeline) calling this method directly on the injected gateway; it is not a RabbitMQ consumer event type.
 - The `subscribe` event (spec §10.2) is implemented as a no-op `@SubscribeMessage` handler in Task 8.
 - Redis error event handling (spec §6.4) is implemented in Task 5 (`redis-adapter.factory.ts` `.on('error', ...)` handlers).

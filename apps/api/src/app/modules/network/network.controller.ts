@@ -1,4 +1,11 @@
-import { Controller, Get, Query, DefaultValuePipe, ParseIntPipe, ParseFloatPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  DefaultValuePipe,
+  ParseIntPipe,
+  ParseFloatPipe,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '@dissipate/common/decorators/public.decorator';
 import { NetworkRepository } from './network.repository';
@@ -21,7 +28,7 @@ export class NetworkController {
     @Query('hours', new DefaultValuePipe(24), ParseIntPipe) hours: number,
     @Query('limit', new DefaultValuePipe(500), ParseIntPipe) limit: number,
     @Query('from_date') fromDate?: string,
-    @Query('to_date') toDate?: string,
+    @Query('to_date') toDate?: string
   ) {
     return this.repo.getGraph({
       min_weight: minWeight,

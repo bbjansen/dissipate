@@ -1,30 +1,30 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { apiClient } from '@/shared/api/api.client'
-import type { CampaignListItemDto } from '@/features/campaigns/campaign.types'
-import { useTopSuspiciousAccounts, useOverviewStats } from './hooks/useStats'
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api/api.client';
+import type { CampaignListItemDto } from '@/features/campaigns/campaign.types';
+import { useTopSuspiciousAccounts, useOverviewStats } from './hooks/useStats';
 
 interface Insight {
-  id: string
-  icon: string
-  iconColor: string
-  bgColor: string
-  label: string
-  value: string
-  detail: string
-  trend: 'up' | 'down' | 'neutral'
+  id: string;
+  icon: string;
+  iconColor: string;
+  bgColor: string;
+  label: string;
+  value: string;
+  detail: string;
+  trend: 'up' | 'down' | 'neutral';
 }
 
 interface CampaignsListResponse {
-  items: CampaignListItemDto[]
-  total: number
-  page: number
-  limit: number
-  totalPages: number
-  hasNextPage: boolean
-  hasPreviousPage: boolean
+  items: CampaignListItemDto[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
 }
 
 function useCampaignsForInsights() {
@@ -32,94 +32,125 @@ function useCampaignsForInsights() {
     queryKey: ['campaigns', 'insights-all'],
     queryFn: () => apiClient<CampaignsListResponse>('/v1/campaigns'),
     staleTime: 60_000,
-  })
+  });
 }
 
 function formatLabel(s: string): string {
-  return s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function TrendArrow({ trend }: { trend: 'up' | 'down' | 'neutral' }) {
   if (trend === 'neutral') {
     return (
       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-surface-secondary text-content-muted">
-        <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+        <svg
+          className="h-3 w-3"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2.5}
+        >
           <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
         </svg>
       </span>
-    )
+    );
   }
   if (trend === 'up') {
     return (
       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500/15 text-red-400">
-        <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
+        <svg
+          className="h-3 w-3"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"
+          />
         </svg>
       </span>
-    )
+    );
   }
   return (
     <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
-      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 4.5l15 15m0 0V8.25m0 11.25H8.25" />
+      <svg
+        className="h-3 w-3"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth={2.5}
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M4.5 4.5l15 15m0 0V8.25m0 11.25H8.25"
+        />
       </svg>
     </span>
-  )
+  );
 }
 
 export function InsightsPanel() {
-  const { data: campaignsData, isLoading: loadingCampaigns } = useCampaignsForInsights()
-  const { data: topAccountsResult, isLoading: loadingAccounts } = useTopSuspiciousAccounts()
-  const topAccounts = topAccountsResult?.items ?? []
-  const { data: stats, isLoading: loadingStats } = useOverviewStats()
+  const { data: campaignsData, isLoading: loadingCampaigns } = useCampaignsForInsights();
+  const { data: topAccountsResult, isLoading: loadingAccounts } = useTopSuspiciousAccounts();
+  const topAccounts = topAccountsResult?.items ?? [];
+  const { data: stats, isLoading: loadingStats } = useOverviewStats();
 
-  const isLoading = loadingCampaigns || loadingAccounts || loadingStats
+  const isLoading = loadingCampaigns || loadingAccounts || loadingStats;
 
   const insights = useMemo<Insight[]>(() => {
-    if (!campaignsData || !stats) return []
+    if (!campaignsData || !stats) return [];
 
-    const campaigns = campaignsData.items
-    const now = Date.now()
-    const h24 = 24 * 60 * 60 * 1000
-    const weekMs = 7 * 24 * 60 * 60 * 1000
+    const campaigns = campaignsData.items;
+    const now = Date.now();
+    const h24 = 24 * 60 * 60 * 1000;
+    const weekMs = 7 * 24 * 60 * 60 * 1000;
 
     // Campaigns detected in last 24h
-    const recent24h = campaigns.filter(c => {
-      const created = new Date(c.first_activity_at).getTime()
-      return now - created < h24
-    })
+    const recent24h = campaigns.filter((c) => {
+      const created = new Date(c.first_activity_at).getTime();
+      return now - created < h24;
+    });
 
     // Top coordination type this week
-    const weekCampaigns = campaigns.filter(c => {
-      const created = new Date(c.first_activity_at).getTime()
-      return now - created < weekMs
-    })
-    const typeCounts: Record<string, number> = {}
+    const weekCampaigns = campaigns.filter((c) => {
+      const created = new Date(c.first_activity_at).getTime();
+      return now - created < weekMs;
+    });
+    const typeCounts: Record<string, number> = {};
     for (const c of weekCampaigns) {
       for (const t of c.coordination_types ?? []) {
-        typeCounts[t] = (typeCounts[t] ?? 0) + 1
+        typeCounts[t] = (typeCounts[t] ?? 0) + 1;
       }
     }
-    const topType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0]
-    const topTypeName = topType ? formatLabel(topType[0]) : 'None'
-    const topTypeCount = topType ? topType[1] : 0
+    const topType = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0];
+    const topTypeName = topType ? formatLabel(topType[0]) : 'None';
+    const topTypeCount = topType ? topType[1] : 0;
 
     // Platform with most activity (by observation count)
-    const platformObs: Record<string, number> = {}
+    const platformObs: Record<string, number> = {};
     for (const c of campaigns) {
       for (const p of c.platforms) {
-        platformObs[p] = (platformObs[p] ?? 0) + (c.observation_count ?? 0)
+        platformObs[p] = (platformObs[p] ?? 0) + (c.observation_count ?? 0);
       }
     }
-    const topPlatform = Object.entries(platformObs).sort((a, b) => b[1] - a[1])[0]
-    const topPlatformName = topPlatform ? topPlatform[0].charAt(0).toUpperCase() + topPlatform[0].slice(1) : 'None'
-    const topPlatformObs = topPlatform ? topPlatform[1] : 0
+    const topPlatform = Object.entries(platformObs).sort((a, b) => b[1] - a[1])[0];
+    const topPlatformName = topPlatform
+      ? topPlatform[0].charAt(0).toUpperCase() + topPlatform[0].slice(1)
+      : 'None';
+    const topPlatformObs = topPlatform ? topPlatform[1] : 0;
 
     // Highest-scoring campaign
-    const highestCampaign = [...campaigns].sort((a, b) => b.coordination_score - a.coordination_score)[0]
+    const highestCampaign = [...campaigns].sort(
+      (a, b) => b.coordination_score - a.coordination_score
+    )[0];
 
     // Accounts scored above 0.7 automation
-    const highAutoAccounts = topAccounts?.filter(a => (a.automation_score ?? 0) > 0.7).length ?? 0
+    const highAutoAccounts =
+      topAccounts?.filter((a) => (a.automation_score ?? 0) > 0.7).length ?? 0;
 
     const result: Insight[] = [
       {
@@ -129,7 +160,10 @@ export function InsightsPanel() {
         bgColor: 'bg-red-500/10',
         label: 'Recent Campaigns (24h)',
         value: String(recent24h.length),
-        detail: recent24h.length === 0 ? 'No new campaigns' : `${recent24h.length} campaign${recent24h.length !== 1 ? 's' : ''} detected`,
+        detail:
+          recent24h.length === 0
+            ? 'No new campaigns'
+            : `${recent24h.length} campaign${recent24h.length !== 1 ? 's' : ''} detected`,
         trend: recent24h.length > 0 ? 'up' : 'neutral',
       },
       {
@@ -139,7 +173,10 @@ export function InsightsPanel() {
         bgColor: 'bg-violet-500/10',
         label: 'Top Coordination Type (week)',
         value: topTypeName,
-        detail: topTypeCount > 0 ? `${topTypeCount} campaign${topTypeCount !== 1 ? 's' : ''} this week` : 'No coordination data',
+        detail:
+          topTypeCount > 0
+            ? `${topTypeCount} campaign${topTypeCount !== 1 ? 's' : ''} this week`
+            : 'No coordination data',
         trend: topTypeCount > 2 ? 'up' : 'neutral',
       },
       {
@@ -158,12 +195,8 @@ export function InsightsPanel() {
         iconColor: 'text-amber-400',
         bgColor: 'bg-amber-500/10',
         label: 'Highest-Scoring Campaign',
-        value: highestCampaign
-          ? `${Math.round(highestCampaign.coordination_score * 100)}%`
-          : '--',
-        detail: highestCampaign
-          ? (highestCampaign.name ?? highestCampaign.slug)
-          : 'No campaigns',
+        value: highestCampaign ? `${Math.round(highestCampaign.coordination_score * 100)}%` : '--',
+        detail: highestCampaign ? (highestCampaign.name ?? highestCampaign.slug) : 'No campaigns',
         trend: highestCampaign && highestCampaign.coordination_score >= 0.7 ? 'up' : 'neutral',
       },
       {
@@ -173,13 +206,14 @@ export function InsightsPanel() {
         bgColor: 'bg-orange-500/10',
         label: 'High Automation Accounts',
         value: String(highAutoAccounts),
-        detail: highAutoAccounts > 0 ? `${highAutoAccounts} scored above 0.7` : 'None above threshold',
+        detail:
+          highAutoAccounts > 0 ? `${highAutoAccounts} scored above 0.7` : 'None above threshold',
         trend: highAutoAccounts > 3 ? 'up' : highAutoAccounts > 0 ? 'neutral' : 'down',
       },
-    ]
+    ];
 
-    return result
-  }, [campaignsData, topAccounts, stats])
+    return result;
+  }, [campaignsData, topAccounts, stats]);
 
   return (
     <section aria-label="Automated insights">
@@ -200,20 +234,22 @@ export function InsightsPanel() {
       ) : (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {(() => {
-            const numericValues = insights.map(ins => {
-              const n = parseFloat(ins.value.replace(/[^0-9.]/g, ''))
-              return isNaN(n) ? 0 : n
-            })
-            const maxVal = Math.max(...numericValues, 1)
+            const numericValues = insights.map((ins) => {
+              const n = parseFloat(ins.value.replace(/[^0-9.]/g, ''));
+              return isNaN(n) ? 0 : n;
+            });
+            const maxVal = Math.max(...numericValues, 1);
             return insights.map((insight, idx) => {
-              const barFraction = numericValues[idx] / maxVal
+              const barFraction = numericValues[idx] / maxVal;
               return (
                 <div
                   key={insight.id}
                   className="group relative flex flex-col gap-2 rounded-lg bg-white/[0.02] p-3 transition-all hover:bg-white/[0.04]"
                 >
                   <div className="flex items-center justify-between">
-                    <div className={`flex h-7 w-7 items-center justify-center rounded-lg ${insight.bgColor}`}>
+                    <div
+                      className={`flex h-7 w-7 items-center justify-center rounded-lg ${insight.bgColor}`}
+                    >
                       <svg
                         className={`h-3.5 w-3.5 ${insight.iconColor}`}
                         fill="none"
@@ -236,12 +272,18 @@ export function InsightsPanel() {
                         style={{
                           width: `${Math.round(barFraction * 60)}px`,
                           maxWidth: '60px',
-                          backgroundColor: insight.iconColor === 'text-red-400' ? '#ef4444'
-                            : insight.iconColor === 'text-violet-400' ? '#8b5cf6'
-                            : insight.iconColor === 'text-cyan-400' ? '#06b6d4'
-                            : insight.iconColor === 'text-amber-400' ? '#f59e0b'
-                            : insight.iconColor === 'text-orange-400' ? '#f97316'
-                            : '#6b7280',
+                          backgroundColor:
+                            insight.iconColor === 'text-red-400'
+                              ? '#ef4444'
+                              : insight.iconColor === 'text-violet-400'
+                                ? '#8b5cf6'
+                                : insight.iconColor === 'text-cyan-400'
+                                  ? '#06b6d4'
+                                  : insight.iconColor === 'text-amber-400'
+                                    ? '#f59e0b'
+                                    : insight.iconColor === 'text-orange-400'
+                                      ? '#f97316'
+                                      : '#6b7280',
                         }}
                       />
                     </div>
@@ -253,11 +295,11 @@ export function InsightsPanel() {
                     {insight.detail}
                   </span>
                 </div>
-              )
-            })
+              );
+            });
           })()}
         </div>
       )}
     </section>
-  )
+  );
 }

@@ -8,8 +8,10 @@ export async function waitForApi(url: string, maxWaitMs = 30_000): Promise<void>
     try {
       const res = await fetch(`${url}/health`);
       if (res.ok) return;
-    } catch { /* not ready yet */ }
-    await new Promise(r => setTimeout(r, 500));
+    } catch {
+      /* not ready yet */
+    }
+    await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error(`API at ${url} did not become healthy within ${maxWaitMs}ms`);
 }
@@ -30,22 +32,24 @@ export async function ensureExtensions(databaseUrl: string): Promise<void> {
  */
 export async function seedTestData(pool: Pool): Promise<void> {
   const collectorHash = createHash('sha256').update('test-api-key-tier2').digest('hex');
-  await pool.query(`
+  await pool.query(
+    `
     INSERT INTO collectors (collector_id, collector_hash, trust_tier, trust_score, active)
     VALUES ('00000000-0000-0000-0000-000000000001', $1, 'trusted', 1.0, true)
     ON CONFLICT (collector_hash) DO NOTHING
-  `, [collectorHash]);
+  `,
+    [collectorHash]
+  );
 }
 
 export async function assertObservationStored(
   databaseUrl: string,
-  platformPostId: string,
+  platformPostId: string
 ): Promise<boolean> {
   const pool = new Pool({ connectionString: databaseUrl });
-  const res = await pool.query(
-    `SELECT 1 FROM observations WHERE platform_post_id = $1 LIMIT 1`,
-    [platformPostId],
-  );
+  const res = await pool.query(`SELECT 1 FROM observations WHERE platform_post_id = $1 LIMIT 1`, [
+    platformPostId,
+  ]);
   await pool.end();
   return res.rowCount !== null && res.rowCount > 0;
 }

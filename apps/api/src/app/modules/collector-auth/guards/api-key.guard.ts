@@ -1,4 +1,11 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiKeyResolver } from '../resolvers/api-key.resolver';
 import { CollectorRateLimiter } from '../rate-limiter/collector-rate-limiter';
 
@@ -9,13 +16,14 @@ const MAX_API_KEY_LENGTH = 128;
 export class ApiKeyGuard implements CanActivate {
   constructor(
     private readonly resolver: ApiKeyResolver,
-    private readonly rateLimiter: CollectorRateLimiter,
+    private readonly rateLimiter: CollectorRateLimiter
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
     const rawKey = request.headers['x-api-key'];
-    if (!rawKey || typeof rawKey !== 'string') throw new UnauthorizedException('X-API-Key header required');
+    if (!rawKey || typeof rawKey !== 'string')
+      throw new UnauthorizedException('X-API-Key header required');
     if (rawKey.length > MAX_API_KEY_LENGTH) throw new UnauthorizedException('Invalid API key');
 
     const meta = await this.resolver.resolve(rawKey);
@@ -25,7 +33,7 @@ export class ApiKeyGuard implements CanActivate {
     if (!rateResult.allowed) {
       throw new HttpException(
         { message: 'Rate limit exceeded', retryAfter: rateResult.retryAfterSeconds },
-        HttpStatus.TOO_MANY_REQUESTS,
+        HttpStatus.TOO_MANY_REQUESTS
       );
     }
 

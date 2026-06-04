@@ -19,14 +19,14 @@ Partial STIX compliance — using STIX-like JSON structures without conforming t
 
 The `StixExporterService` (`apps/api/src/app/modules/enterprise/stix/stix-exporter.service.ts`) converts Dissipate campaign data into STIX 2.1 bundles. Each bundle contains:
 
-| STIX Object Type | Source Data | Identifier |
-|---|---|---|
-| `campaign` | Dissipate campaign record | Deterministic UUID v5 from campaign ID + namespace |
-| `threat-actor` | Coordinating accounts in the campaign | Deterministic UUID v5 from account pseudonym + namespace |
-| `indicator` | Coordination signals (co-timing, co-URL, text-hash) | Deterministic UUID v5 from signal type + parameters |
-| `sighting` | Individual observations linked to the campaign | Deterministic UUID v5 from observation ID + namespace |
-| `report` | Campaign summary aggregating all objects | Deterministic UUID v5 from campaign ID + "report" |
-| `marking-definition` | TLP marking (default: TLP:AMBER) | Standard TLP object ID |
+| STIX Object Type     | Source Data                                         | Identifier                                               |
+| -------------------- | --------------------------------------------------- | -------------------------------------------------------- |
+| `campaign`           | Dissipate campaign record                           | Deterministic UUID v5 from campaign ID + namespace       |
+| `threat-actor`       | Coordinating accounts in the campaign               | Deterministic UUID v5 from account pseudonym + namespace |
+| `indicator`          | Coordination signals (co-timing, co-URL, text-hash) | Deterministic UUID v5 from signal type + parameters      |
+| `sighting`           | Individual observations linked to the campaign      | Deterministic UUID v5 from observation ID + namespace    |
+| `report`             | Campaign summary aggregating all objects            | Deterministic UUID v5 from campaign ID + "report"        |
+| `marking-definition` | TLP marking (default: TLP:AMBER)                    | Standard TLP object ID                                   |
 
 STIX object IDs use deterministic UUID v5 generation with a fixed Dissipate namespace UUID, per OASIS STIX 2.1 Section 2.9. This ensures the same campaign produces the same STIX IDs on repeated export, enabling consumers to detect updates to previously-ingested intelligence.
 
@@ -34,12 +34,12 @@ STIX object IDs use deterministic UUID v5 generation with a fixed Dissipate name
 
 The `TaxiiController` (`apps/api/src/app/modules/enterprise/taxii/taxii.controller.ts`) implements TAXII 2.1 compliant endpoints:
 
-| Endpoint | Method | Purpose |
-|---|---|---|
-| `/taxii2` | GET | Server discovery |
-| `/taxii2/roots` | GET | API root listing |
-| `/taxii2/roots/dissipate/collections` | GET | Collection listing |
-| `/taxii2/roots/dissipate/collections/:id/objects` | GET | Object retrieval with pagination |
+| Endpoint                                          | Method | Purpose                          |
+| ------------------------------------------------- | ------ | -------------------------------- |
+| `/taxii2`                                         | GET    | Server discovery                 |
+| `/taxii2/roots`                                   | GET    | API root listing                 |
+| `/taxii2/roots/dissipate/collections`             | GET    | Collection listing               |
+| `/taxii2/roots/dissipate/collections/:id/objects` | GET    | Object retrieval with pagination |
 
 All TAXII responses use `Content-Type: application/taxii+json;version=2.1`. The objects endpoint supports `added_after` filtering and includes `X-TAXII-Date-Added-First` and `X-TAXII-Date-Added-Last` response headers for polling-based consumers.
 

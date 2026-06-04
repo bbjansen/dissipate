@@ -15,31 +15,69 @@ describe('OutboxPublisherJob', () => {
 
   it('publishes pending rows and marks them as published', async () => {
     const row = {
-      outbox_id: 'o1', exchange: 'ingest.raw', routing_key: 'x_twitter.tier2',
-      payload: { event_id: 'e1' }, attempts: 0,
+      outbox_id: 'o1',
+      exchange: 'ingest.raw',
+      routing_key: 'x_twitter.tier2',
+      payload: { event_id: 'e1' },
+      attempts: 0,
     };
     // Simulate select returning one row, then empty to stop the loop
     mockDb.select
-      .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }) }) })
-      .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }) }) });
-    mockDb.update.mockReturnValue({ set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }) });
+      .mockReturnValueOnce({
+        from: vi
+          .fn()
+          .mockReturnValue({
+            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }),
+          }),
+      })
+      .mockReturnValueOnce({
+        from: vi
+          .fn()
+          .mockReturnValue({
+            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }),
+          }),
+      });
+    mockDb.update.mockReturnValue({
+      set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }),
+    });
     mockRabbitmq.publishToExchange.mockResolvedValue(undefined);
 
     await job.run();
 
-    expect(mockRabbitmq.publishToExchange).toHaveBeenCalledWith('ingest.raw', 'x_twitter.tier2', row.payload);
+    expect(mockRabbitmq.publishToExchange).toHaveBeenCalledWith(
+      'ingest.raw',
+      'x_twitter.tier2',
+      row.payload
+    );
     expect(mockDb.update).toHaveBeenCalled();
   });
 
   it('increments attempts on publish failure', async () => {
     const row = {
-      outbox_id: 'o1', exchange: 'ingest.raw', routing_key: 'x_twitter.tier2',
-      payload: {}, attempts: 0,
+      outbox_id: 'o1',
+      exchange: 'ingest.raw',
+      routing_key: 'x_twitter.tier2',
+      payload: {},
+      attempts: 0,
     };
     mockDb.select
-      .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }) }) })
-      .mockReturnValueOnce({ from: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }) }) });
-    mockDb.update.mockReturnValue({ set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }) });
+      .mockReturnValueOnce({
+        from: vi
+          .fn()
+          .mockReturnValue({
+            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([row]) }),
+          }),
+      })
+      .mockReturnValueOnce({
+        from: vi
+          .fn()
+          .mockReturnValue({
+            where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }),
+          }),
+      });
+    mockDb.update.mockReturnValue({
+      set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }),
+    });
     mockRabbitmq.publishToExchange.mockRejectedValue(new Error('broker down'));
 
     await job.run();

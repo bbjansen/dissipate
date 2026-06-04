@@ -8,29 +8,29 @@ and **HIGH-24** (hardcoded RabbitMQ credentials across 8+ files).
 
 ## Goal state
 
-| User                              | Reads                                         | Writes                                                                   | Configures                              |
-| --------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------- |
-| `dissipate_api`                   | (none)                                        | `ingest.raw`, `ingest.valid`, `dissipate.deletion`, `analysis.ready`     | (none)                                  |
-| `dissipate_analysis_pipeline`     | `q.validate`, `q.dedup`, `q.trust_score`      | `ingest.valid`, `analysis.ready`, `analysis.deep`, `alerts.trigger`, DLQ | (none)                                  |
-| `dissipate_campaign_detection`    | `q.dedup`                                     | `alerts.trigger`, `analysis.deep`, DLQ                                   | `alerts.trigger`                        |
-| `dissipate_graph`                 | `q.feature.graph`                             | `analysis.complete`, DLQ                                                 | `analysis.complete`                     |
-| `dissipate_temporal`              | `q.feature.temporal`                          | `analysis.complete`, DLQ                                                 | `analysis.complete`                     |
-| `dissipate_cognitive`             | `q.feature.cognitive`                         | `analysis.complete`, DLQ                                                 | `analysis.complete`                     |
-| `dissipate_clip`                  | `q.feature.clip`                              | `analysis.complete`, DLQ                                                 | `analysis.complete`                     |
-| `dissipate_stego`                 | `q.feature.stego`                             | `analysis.complete`, DLQ                                                 | `analysis.complete`                     |
-| `dissipate_ml_score`              | `q.feature.ml_score`                          | `analysis.complete`, `alerts.trigger`, `model.events`, DLQ               | `analysis.complete`, `alerts.trigger`, `model.events` |
-| `dissipate_deep_analysis`         | `q.deep_analysis`                             | DLQ                                                                      | (none)                                  |
-| `dissipate_radar`                 | `q.radar.evaluate`                            | `push.deliver`, DLQ                                                      | `alerts.trigger`, `push.deliver`        |
-| `dissipate_shield`                | `q.alert.push`                                | `push.deliver`, DLQ                                                      | `push.deliver`                          |
-| `dissipate_push_notification`     | `q.push.deliver`                              | DLQ                                                                      | (none)                                  |
-| `dissipate_data_collector`        | `q.graph.sync`                                | DLQ                                                                      | (none)                                  |
-| `dissipate_websocket`             | `alerts.trigger`, `amq.gen-*`                 | `amq.gen-*`, `ws.*`                                                      | `amq.gen-*`, `ws.*`                     |
+| User                           | Reads                                    | Writes                                                                   | Configures                                            |
+| ------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `dissipate_api`                | (none)                                   | `ingest.raw`, `ingest.valid`, `dissipate.deletion`, `analysis.ready`     | (none)                                                |
+| `dissipate_analysis_pipeline`  | `q.validate`, `q.dedup`, `q.trust_score` | `ingest.valid`, `analysis.ready`, `analysis.deep`, `alerts.trigger`, DLQ | (none)                                                |
+| `dissipate_campaign_detection` | `q.dedup`                                | `alerts.trigger`, `analysis.deep`, DLQ                                   | `alerts.trigger`                                      |
+| `dissipate_graph`              | `q.feature.graph`                        | `analysis.complete`, DLQ                                                 | `analysis.complete`                                   |
+| `dissipate_temporal`           | `q.feature.temporal`                     | `analysis.complete`, DLQ                                                 | `analysis.complete`                                   |
+| `dissipate_cognitive`          | `q.feature.cognitive`                    | `analysis.complete`, DLQ                                                 | `analysis.complete`                                   |
+| `dissipate_clip`               | `q.feature.clip`                         | `analysis.complete`, DLQ                                                 | `analysis.complete`                                   |
+| `dissipate_stego`              | `q.feature.stego`                        | `analysis.complete`, DLQ                                                 | `analysis.complete`                                   |
+| `dissipate_ml_score`           | `q.feature.ml_score`                     | `analysis.complete`, `alerts.trigger`, `model.events`, DLQ               | `analysis.complete`, `alerts.trigger`, `model.events` |
+| `dissipate_deep_analysis`      | `q.deep_analysis`                        | DLQ                                                                      | (none)                                                |
+| `dissipate_radar`              | `q.radar.evaluate`                       | `push.deliver`, DLQ                                                      | `alerts.trigger`, `push.deliver`                      |
+| `dissipate_shield`             | `q.alert.push`                           | `push.deliver`, DLQ                                                      | `push.deliver`                                        |
+| `dissipate_push_notification`  | `q.push.deliver`                         | DLQ                                                                      | (none)                                                |
+| `dissipate_data_collector`     | `q.graph.sync`                           | DLQ                                                                      | (none)                                                |
+| `dissipate_websocket`          | `alerts.trigger`, `amq.gen-*`            | `amq.gen-*`, `ws.*`                                                      | `amq.gen-*`, `ws.*`                                   |
 
 `dissipate_dev` keeps the `administrator` tag and `.*` on everything so
 the management UI continues to work for human operators.
 
 Configure permission is granted only on exchange names that the worker
-already attempts to declare at start-up.  No worker has configure on any
+already attempts to declare at start-up. No worker has configure on any
 queue — those are defined declaratively in `definitions.json`.
 
 ## Rollout (zero-downtime)
@@ -42,7 +42,7 @@ strictly additive.
 
 1.  **Provision** — apply the updated
     `infra/docker-compose/init/rabbitmq/definitions.json` (already
-    contains the user list).  For a running cluster:
+    contains the user list). For a running cluster:
 
     ```sh
     rabbitmqctl import_definitions /etc/rabbitmq/definitions.json
@@ -53,10 +53,10 @@ strictly additive.
 
 2.  **Set the per-service secrets** — populate the `RABBITMQ_<SERVICE>_USER`
     and `RABBITMQ_<SERVICE>_PASSWORD` env vars (or the equivalent
-    `RABBITMQ_<SERVICE>_URL`) on each workload.  The `.env.example`
+    `RABBITMQ_<SERVICE>_URL`) on each workload. The `.env.example`
     files list the defaults.
 
-3.  **Roll restart** — bounce each worker.  On boot it logs
+3.  **Roll restart** — bounce each worker. On boot it logs
     `worker.starting` with the resolved AMQP URL; check that the
     publisher line is gone for the legacy user.
 
@@ -94,9 +94,9 @@ the workload env vars to the legacy `RABBITMQ_URL` and re-deploying.
 ## HMAC signing dependency
 
 Per-service users are necessary but not sufficient — RabbitMQ does not
-verify the publisher identity on individual messages.  The HMAC signing
+verify the publisher identity on individual messages. The HMAC signing
 layer (audit findings HIGH-25, HIGH-26) closes the remaining gap so a
 compromised user with `write` permission can't forge messages from
-another user's queue.  See `services/worker-shared/signing.py` for the
+another user's queue. See `services/worker-shared/signing.py` for the
 contract and `MQ_SIGNING_KEY` / `MQ_SIGNING_KEYS_OLD` for the rotation
 procedure.

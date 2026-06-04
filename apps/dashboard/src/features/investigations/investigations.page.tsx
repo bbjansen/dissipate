@@ -1,33 +1,35 @@
-'use client'
+'use client';
 
-import { useCallback, useState } from 'react'
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { investigationPanelComponents } from './panels'
+import { useCallback, useState } from 'react';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { investigationPanelComponents } from './panels';
 import {
   INVESTIGATIONS_LIST_PANELS,
   INVESTIGATIONS_LIST_PRESETS,
   INVESTIGATIONS_LIST_DEFAULT_PRESET,
   buildInvestigationsListPreset,
-} from './investigations-list.workspace'
-import { useInvestigationListFilters } from './context/InvestigationListFilterContext'
-import { NewInvestigationModal } from './components/NewInvestigationModal'
-import { useCreateInvestigation } from './hooks/useInvestigations'
+} from './investigations-list.workspace';
+import { useInvestigationListFilters } from './context/InvestigationListFilterContext';
+import { NewInvestigationModal } from './components/NewInvestigationModal';
+import { useCreateInvestigation } from './hooks/useInvestigations';
 
 // ---------------------------------------------------------------------------
 // Header stats badges
 // ---------------------------------------------------------------------------
 
 function InvestigationStatsBadges() {
-  const { allInvestigations, isLoading } = useInvestigationListFilters()
+  const { allInvestigations, isLoading } = useInvestigationListFilters();
 
-  if (isLoading) return null
+  if (isLoading) return null;
 
-  const openCount = allInvestigations.filter((i) => i.status === 'open').length
+  const openCount = allInvestigations.filter((i) => i.status === 'open').length;
 
   return (
     <>
       <div className="rounded bg-surface-card px-2 py-0.5 text-center">
-        <span className="font-mono tabular-nums text-xs font-bold text-content">{allInvestigations.length}</span>
+        <span className="font-mono tabular-nums text-xs font-bold text-content">
+          {allInvestigations.length}
+        </span>
         <span className="ml-1 text-[9px] uppercase tracking-wider text-content-muted">total</span>
       </div>
       <div className="rounded bg-surface-card px-2 py-0.5 text-center">
@@ -35,7 +37,7 @@ function InvestigationStatsBadges() {
         <span className="ml-1 text-[9px] uppercase tracking-wider text-content-muted">open</span>
       </div>
     </>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -49,12 +51,18 @@ function InvestigationActionButtons({ onNewClick }: { onNewClick: () => void }) 
       onClick={onNewClick}
       className="flex items-center gap-1 rounded border border-border bg-gray-800/60 px-2 py-0.5 text-[10px] font-medium text-content transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white"
     >
-      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <svg
+        className="h-3 w-3"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth={2}
+      >
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
       </svg>
       New
     </button>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -62,17 +70,17 @@ function InvestigationActionButtons({ onNewClick }: { onNewClick: () => void }) 
 // ---------------------------------------------------------------------------
 
 export function InvestigationsPageInner() {
-  const [showModal, setShowModal] = useState(false)
-  const createMutation = useCreateInvestigation()
+  const [showModal, setShowModal] = useState(false);
+  const createMutation = useCreateInvestigation();
 
   const handleCreate = useCallback(
     (data: { name: string; description?: string; severity?: string; tags?: string[] }) => {
       createMutation.mutate(data, {
         onSuccess: () => setShowModal(false),
-      })
+      });
     },
-    [createMutation],
-  )
+    [createMutation]
+  );
 
   const config: WorkspaceConfig = {
     pageId: 'investigations',
@@ -83,14 +91,21 @@ export function InvestigationsPageInner() {
     presets: INVESTIGATIONS_LIST_PRESETS,
     buildPreset: buildInvestigationsListPreset,
     defaultPreset: INVESTIGATIONS_LIST_DEFAULT_PRESET,
-  }
+  };
 
   return (
     <>
       <DockviewWorkspace
         config={config}
         stats={<InvestigationStatsBadges />}
-        actions={<InvestigationActionButtons onNewClick={() => { createMutation.reset(); setShowModal(true) }} />}
+        actions={
+          <InvestigationActionButtons
+            onNewClick={() => {
+              createMutation.reset();
+              setShowModal(true);
+            }}
+          />
+        }
       />
       {showModal && (
         <NewInvestigationModal
@@ -101,5 +116,5 @@ export function InvestigationsPageInner() {
         />
       )}
     </>
-  )
+  );
 }

@@ -1,11 +1,11 @@
-'use client'
+'use client';
 
-import { forwardRef } from 'react'
-import { GraphRenderer } from './graph/GraphRenderer'
-import type { GlobalNetworkGraphHandle, GraphProps } from './graph/types'
+import { forwardRef } from 'react';
+import { GraphRenderer } from './graph/GraphRenderer';
+import type { GlobalNetworkGraphHandle, GraphProps } from './graph/types';
 
 // Re-export types for consumers
-export type { GlobalNetworkGraphHandle } from './graph/types'
+export type { GlobalNetworkGraphHandle } from './graph/types';
 
 /**
  * Main network graph component — thin wrapper that delegates to GraphRenderer.
@@ -13,8 +13,8 @@ export type { GlobalNetworkGraphHandle } from './graph/types'
  */
 export const GlobalNetworkGraph = forwardRef<GlobalNetworkGraphHandle, GraphProps>(
   function GlobalNetworkGraphInner(props, ref) {
-    return <GraphRenderer ref={ref} {...props} />
-  },
-)
+    return <GraphRenderer ref={ref} {...props} />;
+  }
+);
 
-GlobalNetworkGraph.displayName = 'GlobalNetworkGraph'
+GlobalNetworkGraph.displayName = 'GlobalNetworkGraph';

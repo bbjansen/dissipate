@@ -72,7 +72,7 @@ describe('createObservationHandlers', () => {
       const handlers = createObservationHandlers(deps);
       const result = await handlers.COLLECT_OBSERVATION(
         { type: 'COLLECT_OBSERVATION', payload: makeRaw() },
-        { sender: {} as chrome.runtime.MessageSender },
+        { sender: {} as chrome.runtime.MessageSender }
       );
 
       expect(upsertObs).toHaveBeenCalledOnce();
@@ -94,8 +94,8 @@ describe('createObservationHandlers', () => {
       await expect(
         handlers.COLLECT_OBSERVATION(
           { type: 'COLLECT_OBSERVATION', payload: makeRaw() },
-          { sender: {} as chrome.runtime.MessageSender },
-        ),
+          { sender: {} as chrome.runtime.MessageSender }
+        )
       ).rejects.toThrow(/hmac key not available/i);
     });
   });
@@ -110,7 +110,7 @@ describe('createObservationHandlers', () => {
       const handlers = createObservationHandlers(deps);
       const result = await handlers.GET_OBSERVATION_STATS(
         { type: 'GET_OBSERVATION_STATS', payload: undefined },
-        { sender: {} as chrome.runtime.MessageSender },
+        { sender: {} as chrome.runtime.MessageSender }
       );
 
       expect(result).toEqual({ totalObservations: 100, totalAccounts: 25 });
@@ -120,9 +120,10 @@ describe('createObservationHandlers', () => {
   describe('handler map shape', () => {
     it('has COLLECT_OBSERVATION and GET_OBSERVATION_STATS keys', () => {
       const handlers = createObservationHandlers(makeDeps());
-      expect(Object.keys(handlers).sort()).toEqual(
-        ['COLLECT_OBSERVATION', 'GET_OBSERVATION_STATS'],
-      );
+      expect(Object.keys(handlers).sort()).toEqual([
+        'COLLECT_OBSERVATION',
+        'GET_OBSERVATION_STATS',
+      ]);
     });
 
     it('all handlers are async functions', () => {

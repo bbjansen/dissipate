@@ -1,60 +1,60 @@
-'use client'
+'use client';
 
-import { useMemo, useState } from 'react'
-import { useAccountObservations } from './hooks/useAccounts'
-import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
+import { useMemo, useState } from 'react';
+import { useAccountObservations } from './hooks/useAccounts';
+import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton';
 
 interface Props {
-  accountId: string
+  accountId: string;
 }
 
 interface TagEntry {
-  tag: string
-  count: number
-  size: number
+  tag: string;
+  count: number;
+  size: number;
 }
 
-const MIN_FONT = 11
-const MAX_FONT = 28
-const MAX_TAGS = 20
+const MIN_FONT = 11;
+const MAX_FONT = 28;
+const MAX_TAGS = 20;
 
 export function AccountHashtagCloud({ accountId }: Props) {
-  const { data, isLoading, isError, refetch } = useAccountObservations(accountId)
-  const [selectedTag, setSelectedTag] = useState<string | null>(null)
+  const { data, isLoading, isError, refetch } = useAccountObservations(accountId);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
 
   const tags = useMemo<TagEntry[]>(() => {
-    const observations = data?.items ?? []
-    const counts: Record<string, number> = {}
+    const observations = data?.items ?? [];
+    const counts: Record<string, number> = {};
 
     for (const obs of observations) {
-      const hashtags = obs.hashtags ?? []
+      const hashtags = obs.hashtags ?? [];
       for (const tag of hashtags) {
-        const normalized = tag.toLowerCase().replace(/^#/, '')
+        const normalized = tag.toLowerCase().replace(/^#/, '');
         if (normalized) {
-          counts[normalized] = (counts[normalized] ?? 0) + 1
+          counts[normalized] = (counts[normalized] ?? 0) + 1;
         }
       }
     }
 
     const sorted = Object.entries(counts)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, MAX_TAGS)
+      .slice(0, MAX_TAGS);
 
-    if (sorted.length === 0) return []
+    if (sorted.length === 0) return [];
 
-    const maxCount = sorted[0][1]
-    const minCount = sorted[sorted.length - 1][1]
-    const range = maxCount - minCount || 1
+    const maxCount = sorted[0][1];
+    const minCount = sorted[sorted.length - 1][1];
+    const range = maxCount - minCount || 1;
 
     return sorted.map(([tag, count]) => ({
       tag,
       count,
       size: MIN_FONT + ((count - minCount) / range) * (MAX_FONT - MIN_FONT),
-    }))
-  }, [data])
+    }));
+  }, [data]);
 
   if (isLoading) {
-    return <LoadingSkeleton count={1} className="h-36" />
+    return <LoadingSkeleton count={1} className="h-36" />;
   }
 
   if (isError) {
@@ -68,7 +68,7 @@ export function AccountHashtagCloud({ accountId }: Props) {
           Retry
         </button>
       </div>
-    )
+    );
   }
 
   if (tags.length === 0) {
@@ -76,7 +76,7 @@ export function AccountHashtagCloud({ accountId }: Props) {
       <p className="py-8 text-center text-xs text-content-muted">
         No hashtags found for this account.
       </p>
-    )
+    );
   }
 
   return (
@@ -86,8 +86,8 @@ export function AccountHashtagCloud({ accountId }: Props) {
       </h3>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {tags.map((entry) => {
-          const isSelected = selectedTag === entry.tag
-          const isDimmed = selectedTag !== null && !isSelected
+          const isSelected = selectedTag === entry.tag;
+          const isDimmed = selectedTag !== null && !isSelected;
           return (
             <button
               key={entry.tag}
@@ -96,11 +96,7 @@ export function AccountHashtagCloud({ accountId }: Props) {
               style={{
                 fontSize: `${entry.size}px`,
                 lineHeight: 1.2,
-                color: isSelected
-                  ? '#22d3ee'
-                  : isDimmed
-                    ? '#374151'
-                    : '#9ca3af',
+                color: isSelected ? '#22d3ee' : isDimmed ? '#374151' : '#9ca3af',
                 fontWeight: entry.size >= 20 ? 600 : 400,
                 opacity: isDimmed ? 0.4 : 1,
               }}
@@ -108,14 +104,13 @@ export function AccountHashtagCloud({ accountId }: Props) {
             >
               #{entry.tag}
             </button>
-          )
+          );
         })}
       </div>
       {selectedTag !== null && (
         <div className="mt-3 border-t border-border pt-2">
           <span className="text-[10px] text-content-muted">
-            <span className="font-semibold text-cyan-400">#{selectedTag}</span>
-            {' '}appeared{' '}
+            <span className="font-semibold text-cyan-400">#{selectedTag}</span> appeared{' '}
             <span className="font-mono tabular-nums font-semibold text-content">
               {tags.find((t) => t.tag === selectedTag)?.count ?? 0}
             </span>{' '}
@@ -124,5 +119,5 @@ export function AccountHashtagCloud({ accountId }: Props) {
         </div>
       )}
     </div>
-  )
+  );
 }

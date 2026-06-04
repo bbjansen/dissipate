@@ -1,22 +1,22 @@
-'use client'
+'use client';
 
-import { useCallback } from 'react'
-import { useAuthStore } from '@/shared/stores/auth.store'
-import type { CampaignDto, RelatedCampaignDto, SignalFlag } from './campaign.types'
-import { getThreatLevel } from './campaign.types'
-import { getStoredNotes } from './CampaignNotesPanel'
+import { useCallback } from 'react';
+import { useAuthStore } from '@/shared/stores/auth.store';
+import type { CampaignDto, RelatedCampaignDto, SignalFlag } from './campaign.types';
+import { getThreatLevel } from './campaign.types';
+import { getStoredNotes } from './CampaignNotesPanel';
 
 interface Props {
-  campaign: CampaignDto
-  campaignId: string
-  relatedCampaigns: RelatedCampaignDto[]
+  campaign: CampaignDto;
+  campaignId: string;
+  relatedCampaigns: RelatedCampaignDto[];
 }
 
 const THREAT_LABELS: Record<string, string> = {
   high: 'High',
   medium: 'Medium',
   low: 'Low',
-}
+};
 
 const SIGNAL_LABELS: Record<string, string> = {
   co_tweet: 'Co-Tweet',
@@ -27,39 +27,39 @@ const SIGNAL_LABELS: Record<string, string> = {
   burst: 'Burst',
   temporal_co_action: 'Temporal Co-Action',
   leiden_community: 'Leiden Community',
-}
+};
 
 function formatDate(iso: string | null): string {
-  if (!iso) return '--'
+  if (!iso) return '--';
   return new Date(iso).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  })
+  });
 }
 
 function PrintableReport({ campaign, campaignId, relatedCampaigns }: Props) {
-  const displayName = campaign.name ?? `Campaign ${campaign.slug}`
-  const threatLevel = getThreatLevel(campaign.coordination_score)
-  const scorePct = Math.round(campaign.coordination_score * 100)
-  const notes = getStoredNotes(campaignId)
+  const displayName = campaign.name ?? `Campaign ${campaign.slug}`;
+  const threatLevel = getThreatLevel(campaign.coordination_score);
+  const scorePct = Math.round(campaign.coordination_score * 100);
+  const notes = getStoredNotes(campaignId);
 
   const breakdown = [
     { label: 'Structural', value: campaign.confidence_structural },
     { label: 'Temporal', value: campaign.confidence_temporal },
     { label: 'Content', value: campaign.confidence_content },
     { label: 'Behavioral', value: campaign.confidence_behavioral },
-  ]
+  ];
 
   // Group signals by type
-  const signals = campaign.signal_flags ?? []
+  const signals = campaign.signal_flags ?? [];
   const groupedSignals = signals.reduce<Record<string, SignalFlag[]>>((acc, sig) => {
-    if (!acc[sig.type]) acc[sig.type] = []
-    acc[sig.type].push(sig)
-    return acc
-  }, {})
+    if (!acc[sig.type]) acc[sig.type] = [];
+    acc[sig.type].push(sig);
+    return acc;
+  }, {});
 
   return (
     <div className="print-report hidden print:block">
@@ -69,7 +69,9 @@ function PrintableReport({ campaign, campaignId, relatedCampaigns }: Props) {
         <div className="print-meta">
           <span className="print-status">Status: {campaign.status.replace(/_/g, ' ')}</span>
           <span className="print-separator">|</span>
-          <span>Coordination Score: {scorePct}% ({THREAT_LABELS[threatLevel] ?? threatLevel})</span>
+          <span>
+            Coordination Score: {scorePct}% ({THREAT_LABELS[threatLevel] ?? threatLevel})
+          </span>
           <span className="print-separator">|</span>
           <span>Detected by: {campaign.detected_by}</span>
         </div>
@@ -91,7 +93,9 @@ function PrintableReport({ campaign, campaignId, relatedCampaigns }: Props) {
           <span className="print-separator">|</span>
           <span>Observations: {(campaign.observation_count ?? 0).toLocaleString()}</span>
           <span className="print-separator">|</span>
-          <span>Platforms: {campaign.platforms.length > 0 ? campaign.platforms.join(', ') : 'None'}</span>
+          <span>
+            Platforms: {campaign.platforms.length > 0 ? campaign.platforms.join(', ') : 'None'}
+          </span>
         </div>
       </div>
 
@@ -108,21 +112,27 @@ function PrintableReport({ campaign, campaignId, relatedCampaigns }: Props) {
           </thead>
           <tbody>
             {breakdown.map(({ label, value }) => {
-              const v = value ?? 0
-              const pct = Math.round(v * 100)
-              const level = getThreatLevel(v)
+              const v = value ?? 0;
+              const pct = Math.round(v * 100);
+              const level = getThreatLevel(v);
               return (
                 <tr key={label}>
                   <td>{label}</td>
                   <td>{pct}%</td>
                   <td>{THREAT_LABELS[level]}</td>
                 </tr>
-              )
+              );
             })}
             <tr className="print-total-row">
-              <td><strong>Overall Coordination</strong></td>
-              <td><strong>{scorePct}%</strong></td>
-              <td><strong>{THREAT_LABELS[threatLevel]}</strong></td>
+              <td>
+                <strong>Overall Coordination</strong>
+              </td>
+              <td>
+                <strong>{scorePct}%</strong>
+              </td>
+              <td>
+                <strong>{THREAT_LABELS[threatLevel]}</strong>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -133,7 +143,7 @@ function PrintableReport({ campaign, campaignId, relatedCampaigns }: Props) {
         <div className="print-section">
           <h2 className="print-section-title">Coordination Types</h2>
           <ul className="print-list">
-            {campaign.coordination_types.map(t => (
+            {campaign.coordination_types.map((t) => (
               <li key={t}>{t.replace(/_/g, ' ')}</li>
             ))}
           </ul>
@@ -155,9 +165,12 @@ function PrintableReport({ campaign, campaignId, relatedCampaigns }: Props) {
             </thead>
             <tbody>
               {Object.entries(groupedSignals).map(([type, flags]) => {
-                const label = SIGNAL_LABELS[type] ?? type.replace(/_/g, ' ')
-                const bestConf = Math.max(...flags.map(f => f.confidence))
-                const totalPeers = flags.reduce((sum, f) => sum + (f.peer_count ?? f.peer_ids?.length ?? 0), 0)
+                const label = SIGNAL_LABELS[type] ?? type.replace(/_/g, ' ');
+                const bestConf = Math.max(...flags.map((f) => f.confidence));
+                const totalPeers = flags.reduce(
+                  (sum, f) => sum + (f.peer_count ?? f.peer_ids?.length ?? 0),
+                  0
+                );
                 return (
                   <tr key={type}>
                     <td>{label}</td>
@@ -165,7 +178,7 @@ function PrintableReport({ campaign, campaignId, relatedCampaigns }: Props) {
                     <td>{Math.round(bestConf * 100)}%</td>
                     <td>{totalPeers}</td>
                   </tr>
-                )
+                );
               })}
             </tbody>
           </table>
@@ -223,7 +236,7 @@ function PrintableReport({ campaign, campaignId, relatedCampaigns }: Props) {
               </tr>
             </thead>
             <tbody>
-              {relatedCampaigns.map(r => (
+              {relatedCampaigns.map((r) => (
                 <tr key={r.campaign_id}>
                   <td>{r.name ?? `Campaign ${r.slug}`}</td>
                   <td>{r.status.replace(/_/g, ' ')}</td>
@@ -252,54 +265,71 @@ function PrintableReport({ campaign, campaignId, relatedCampaigns }: Props) {
       {/* Footer */}
       <div className="print-footer">
         <p>Generated by Dissipate</p>
-        <p>{new Date().toLocaleString('en-US', {
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        })}</p>
+        <p>
+          {new Date().toLocaleString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
+        </p>
       </div>
     </div>
-  )
+  );
 }
 
 export function CampaignReportExport({ campaign, campaignId, relatedCampaigns }: Props) {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const handleGenerate = useCallback(() => {
     // Render the PrintableReport into a hidden div, extract its HTML, open in new tab
-    const container = document.createElement('div')
-    document.body.appendChild(container)
+    const container = document.createElement('div');
+    document.body.appendChild(container);
 
     // Use the existing PrintableReport by temporarily showing it
-    const reportEl = document.querySelector('.print-report')
+    const reportEl = document.querySelector('.print-report');
     if (reportEl) {
-      const clone = reportEl.cloneNode(true) as HTMLElement
-      clone.style.display = 'block'
+      const clone = reportEl.cloneNode(true) as HTMLElement;
+      clone.style.display = 'block';
 
-      const win = window.open('', '_blank')
-      if (!win) { document.body.removeChild(container); return }
+      const win = window.open('', '_blank');
+      if (!win) {
+        document.body.removeChild(container);
+        return;
+      }
 
-      const style = win.document.createElement('style')
-      style.textContent = `body{font-family:Georgia,'Times New Roman',serif;font-size:11pt;line-height:1.6;color:#111;max-width:800px;margin:0 auto;padding:40px}h1{font-size:22pt}h2{font-size:14pt;border-bottom:1px solid #ddd;padding-bottom:4px;margin-top:24px}table{width:100%;border-collapse:collapse;margin-top:8px;font-size:10pt}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eee}th{background:#f5f5f5}`
-      win.document.head.appendChild(style)
-      win.document.title = `${campaign.name ?? campaign.slug} — Report`
-      win.document.body.appendChild(clone)
-      setTimeout(() => win.print(), 300)
+      const style = win.document.createElement('style');
+      style.textContent = `body{font-family:Georgia,'Times New Roman',serif;font-size:11pt;line-height:1.6;color:#111;max-width:800px;margin:0 auto;padding:40px}h1{font-size:22pt}h2{font-size:14pt;border-bottom:1px solid #ddd;padding-bottom:4px;margin-top:24px}table{width:100%;border-collapse:collapse;margin-top:8px;font-size:10pt}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eee}th{background:#f5f5f5}`;
+      win.document.head.appendChild(style);
+      win.document.title = `${campaign.name ?? campaign.slug} — Report`;
+      win.document.body.appendChild(clone);
+      setTimeout(() => win.print(), 300);
     }
-    document.body.removeChild(container)
-  }, [campaign])
+    document.body.removeChild(container);
+  }, [campaign]);
 
   return (
     <>
       <button
         onClick={handleGenerate}
         disabled={!isAuthenticated}
-        title={!isAuthenticated ? 'Connect with X to use this feature' : 'Generate printable report'}
+        title={
+          !isAuthenticated ? 'Connect with X to use this feature' : 'Generate printable report'
+        }
         className={`flex items-center gap-1.5 rounded-lg border border-border bg-gray-800/60 px-3 py-1.5 text-xs font-medium text-content transition-colors ${!isAuthenticated ? 'opacity-50 cursor-not-allowed' : 'hover:border-gray-600 hover:bg-gray-700 hover:text-white'}`}
       >
-        <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+        <svg
+          className="h-3.5 w-3.5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"
+          />
         </svg>
         Generate Report
       </button>
@@ -311,5 +341,5 @@ export function CampaignReportExport({ campaign, campaignId, relatedCampaigns }:
         relatedCampaigns={relatedCampaigns}
       />
     </>
-  )
+  );
 }

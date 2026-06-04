@@ -62,8 +62,7 @@ function stripHtml(html: string): string {
 /** Extract the tweet rest_id from an entry without fully parsing it. */
 function peekRestId(entry: any): string | null {
   const result =
-    entry?.content?.itemContent?.tweet_results?.result ??
-    entry?.content?.tweetResult?.result;
+    entry?.content?.itemContent?.tweet_results?.result ?? entry?.content?.tweetResult?.result;
   if (!result) return null;
   // Handle TweetWithVisibilityResults wrapper
   const tweet = result.__typename === 'TweetWithVisibilityResults' ? result.tweet : result;
@@ -116,7 +115,7 @@ function parseOneTweet(
   promoted: boolean,
   promotedMeta: Record<string, unknown> | null,
   aboveId: string | null,
-  belowId: string | null,
+  belowId: string | null
 ): RawTweet | null {
   if (result.__typename === 'TweetWithVisibilityResults') {
     result = result.tweet;
@@ -139,8 +138,7 @@ function parseOneTweet(
   const media = entities.media ?? [];
   const mediaKeys = media.map((m: any) => m.media_key).filter(Boolean);
 
-  const fullText =
-    result.note_tweet?.note_tweet_results?.result?.text ?? legacy.full_text ?? '';
+  const fullText = result.note_tweet?.note_tweet_results?.result?.text ?? legacy.full_text ?? '';
 
   const retweetedResult = legacy.retweeted_status_result?.result;
   const quotedResult = result.quoted_status_result?.result;
@@ -198,7 +196,7 @@ function parseOneTweet(
 
 export function parseTweetsFromResponse(
   responseJson: unknown,
-  endpoint: GraphQLEndpoint,
+  endpoint: GraphQLEndpoint
 ): RawTweet[] {
   const resolver = TIMELINE_RESOLVERS[endpoint];
   const timeline = resolver(responseJson);

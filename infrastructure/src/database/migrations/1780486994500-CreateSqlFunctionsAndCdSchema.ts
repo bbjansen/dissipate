@@ -70,7 +70,9 @@ export class CreateSqlFunctionsAndCdSchema1780486994500 implements MigrationInte
       )
     `);
     await queryRunner.query(`CREATE INDEX idx_cd_campaigns_state ON cd_campaigns (state)`);
-    await queryRunner.query(`CREATE INDEX idx_cd_campaigns_confidence ON cd_campaigns (confidence_score)`);
+    await queryRunner.query(
+      `CREATE INDEX idx_cd_campaigns_confidence ON cd_campaigns (confidence_score)`
+    );
 
     // ── sync_detected_campaign trigger function ─────────────────────────
     await queryRunner.query(`
@@ -228,7 +230,9 @@ export class CreateSqlFunctionsAndCdSchema1780486994500 implements MigrationInte
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DROP FUNCTION IF EXISTS refresh_embedding_similarity_edges(float, int, int)`);
+    await queryRunner.query(
+      `DROP FUNCTION IF EXISTS refresh_embedding_similarity_edges(float, int, int)`
+    );
     await queryRunner.query(`DROP FUNCTION IF EXISTS refresh_text_similarity_edges()`);
     await queryRunner.query(`DROP TRIGGER IF EXISTS trg_sync_detected_campaign ON cd_campaigns`);
     await queryRunner.query(`DROP FUNCTION IF EXISTS sync_detected_campaign()`);

@@ -35,7 +35,7 @@ export class TierGuard implements CanActivate {
 
   constructor(
     @Inject(Reflector) private readonly reflector: Reflector,
-    @InjectDataSource() private readonly ds: DataSource,
+    @InjectDataSource() private readonly ds: DataSource
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -46,10 +46,10 @@ export class TierGuard implements CanActivate {
     ]);
     if (isPublic) return true;
 
-    const requiredTier = this.reflector.getAllAndOverride<RankTier | undefined>(
-      REQUIRED_TIER_KEY,
-      [context.getHandler(), context.getClass()],
-    );
+    const requiredTier = this.reflector.getAllAndOverride<RankTier | undefined>(REQUIRED_TIER_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
 
     // No @RequiredTier decorator — endpoint is open to all authenticated users
     if (!requiredTier) return true;
@@ -66,10 +66,10 @@ export class TierGuard implements CanActivate {
 
     if (trustScore < threshold) {
       this.logger.debug(
-        `Tier gate denied: user=${user.sub} score=${trustScore} required=${requiredTier} (>=${threshold})`,
+        `Tier gate denied: user=${user.sub} score=${trustScore} required=${requiredTier} (>=${threshold})`
       );
       throw new ForbiddenException(
-        `Insufficient rank: requires ${requiredTier} (score >= ${threshold}), current score is ${trustScore.toFixed(3)}`,
+        `Insufficient rank: requires ${requiredTier} (score >= ${threshold}), current score is ${trustScore.toFixed(3)}`
       );
     }
 
@@ -110,7 +110,7 @@ export class TierGuard implements CanActivate {
          AND c.active = true
          AND c.deleted_at IS NULL
        LIMIT 1`,
-      [userId],
+      [userId]
     );
 
     const row = rows[0];

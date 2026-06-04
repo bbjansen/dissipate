@@ -7,13 +7,7 @@ import { RabbitmqModule } from '@dissipate/common/rabbitmq/rabbitmq.module';
 
 @Global()
 @Module({
-  imports: [
-    DatabaseModule,
-    CacheModule.forRoot(),
-    RedisModule,
-    HealthModule,
-    RabbitmqModule,
-  ],
+  imports: [DatabaseModule, CacheModule.forRoot(), RedisModule, HealthModule, RabbitmqModule],
   exports: [RabbitmqModule],
 })
 export class InfrastructureModule {}

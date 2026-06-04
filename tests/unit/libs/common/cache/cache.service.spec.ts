@@ -15,10 +15,7 @@ describe('CacheService', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     const module = await Test.createTestingModule({
-      providers: [
-        CacheService,
-        { provide: CACHE_MANAGER, useValue: mockCacheManager },
-      ],
+      providers: [CacheService, { provide: CACHE_MANAGER, useValue: mockCacheManager }],
     }).compile();
     service = module.get(CacheService);
   });

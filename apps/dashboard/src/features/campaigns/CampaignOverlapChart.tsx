@@ -1,39 +1,39 @@
-'use client'
+'use client';
 
-import { useMemo, useState } from 'react'
-import type { RelatedCampaignDto } from './campaign.types'
-import { getThreatLevel, THREAT_COLORS } from './campaign.types'
+import { useMemo, useState } from 'react';
+import type { RelatedCampaignDto } from './campaign.types';
+import { getThreatLevel, THREAT_COLORS } from './campaign.types';
 
 interface OverlapPair {
-  campaignA: string
-  campaignB: string
-  nameA: string
-  nameB: string
-  sharedCount: number
+  campaignA: string;
+  campaignB: string;
+  nameA: string;
+  nameB: string;
+  sharedCount: number;
 }
 
 interface BubbleData {
-  id: string
-  name: string
-  accountCount: number
-  coordinationScore: number
-  x: number
-  y: number
-  radius: number
+  id: string;
+  name: string;
+  accountCount: number;
+  coordinationScore: number;
+  x: number;
+  y: number;
+  radius: number;
 }
 
 interface Props {
   currentCampaign: {
-    campaign_id: string
-    name: string | null
-    slug: string
-    account_count: number
-    coordination_score: number
-    platforms: string[]
-    primary_narratives: string[] | null
-    primary_hashtags: string[] | null
-  }
-  relatedCampaigns: RelatedCampaignDto[]
+    campaign_id: string;
+    name: string | null;
+    slug: string;
+    account_count: number;
+    coordination_score: number;
+    platforms: string[];
+    primary_narratives: string[] | null;
+    primary_hashtags: string[] | null;
+  };
+  relatedCampaigns: RelatedCampaignDto[];
 }
 
 /**
@@ -41,25 +41,21 @@ interface Props {
  * similarity score and account counts. In production this would come
  * from a dedicated overlap API endpoint.
  */
-function estimateSharedAccounts(
-  countA: number,
-  countB: number,
-  similarityScore: number,
-): number {
-  const minCount = Math.min(countA, countB)
-  return Math.round(minCount * similarityScore * 0.6)
+function estimateSharedAccounts(countA: number, countB: number, similarityScore: number): number {
+  const minCount = Math.min(countA, countB);
+  return Math.round(minCount * similarityScore * 0.6);
 }
 
 function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value))
+  return Math.max(min, Math.min(max, value));
 }
 
 export function CampaignOverlapChart({ currentCampaign, relatedCampaigns }: Props) {
-  const [hoveredPair, setHoveredPair] = useState<OverlapPair | null>(null)
-  const [hoveredBubble, setHoveredBubble] = useState<string | null>(null)
+  const [hoveredPair, setHoveredPair] = useState<OverlapPair | null>(null);
+  const [hoveredBubble, setHoveredBubble] = useState<string | null>(null);
 
   const { bubbles, overlaps } = useMemo(() => {
-    if (relatedCampaigns.length === 0) return { bubbles: [], overlaps: [] }
+    if (relatedCampaigns.length === 0) return { bubbles: [], overlaps: [] };
 
     // Include current campaign + up to 6 related for readability
     const campaigns = [
@@ -73,35 +69,38 @@ export function CampaignOverlapChart({ currentCampaign, relatedCampaigns }: Prop
       ...relatedCampaigns.slice(0, 6).map((r) => ({
         id: r.campaign_id,
         name: r.name ?? `Campaign ${r.slug}`,
-        accountCount: Math.max(5, Math.round(currentCampaign.account_count * r.similarity_score * 0.8)),
+        accountCount: Math.max(
+          5,
+          Math.round(currentCampaign.account_count * r.similarity_score * 0.8)
+        ),
         coordinationScore: r.coordination_score,
         similarityScore: r.similarity_score,
       })),
-    ]
+    ];
 
-    const svgW = 560
-    const svgH = 320
-    const centerX = svgW / 2
-    const centerY = svgH / 2
-    const maxRadius = 55
-    const minRadius = 18
-    const maxAccounts = Math.max(...campaigns.map((c) => c.accountCount))
+    const svgW = 560;
+    const svgH = 320;
+    const centerX = svgW / 2;
+    const centerY = svgH / 2;
+    const maxRadius = 55;
+    const minRadius = 18;
+    const maxAccounts = Math.max(...campaigns.map((c) => c.accountCount));
 
     // Arrange in a circle around center, with the current campaign at center
     const bubbleData: BubbleData[] = campaigns.map((c, i) => {
-      const ratio = maxAccounts > 0 ? c.accountCount / maxAccounts : 0.5
-      const radius = minRadius + ratio * (maxRadius - minRadius)
+      const ratio = maxAccounts > 0 ? c.accountCount / maxAccounts : 0.5;
+      const radius = minRadius + ratio * (maxRadius - minRadius);
 
-      let x: number
-      let y: number
+      let x: number;
+      let y: number;
       if (i === 0) {
-        x = centerX
-        y = centerY
+        x = centerX;
+        y = centerY;
       } else {
-        const angle = ((i - 1) / (campaigns.length - 1)) * Math.PI * 2 - Math.PI / 2
-        const orbitRadius = 100 + radius * 0.5
-        x = centerX + Math.cos(angle) * orbitRadius
-        y = centerY + Math.sin(angle) * orbitRadius
+        const angle = ((i - 1) / (campaigns.length - 1)) * Math.PI * 2 - Math.PI / 2;
+        const orbitRadius = 100 + radius * 0.5;
+        x = centerX + Math.cos(angle) * orbitRadius;
+        y = centerY + Math.sin(angle) * orbitRadius;
       }
 
       return {
@@ -112,17 +111,17 @@ export function CampaignOverlapChart({ currentCampaign, relatedCampaigns }: Prop
         x: clamp(x, radius + 10, svgW - radius - 10),
         y: clamp(y, radius + 10, svgH - radius - 10),
         radius,
-      }
-    })
+      };
+    });
 
     // Compute overlaps between current campaign and each related
-    const overlapPairs: OverlapPair[] = []
+    const overlapPairs: OverlapPair[] = [];
     for (let i = 1; i < campaigns.length; i++) {
       const shared = estimateSharedAccounts(
         campaigns[0].accountCount,
         campaigns[i].accountCount,
-        campaigns[i].similarityScore,
-      )
+        campaigns[i].similarityScore
+      );
       if (shared > 0) {
         overlapPairs.push({
           campaignA: campaigns[0].id,
@@ -130,19 +129,19 @@ export function CampaignOverlapChart({ currentCampaign, relatedCampaigns }: Prop
           nameA: campaigns[0].name,
           nameB: campaigns[i].name,
           sharedCount: shared,
-        })
+        });
       }
     }
 
     // Also check overlap between related campaigns
     for (let i = 1; i < campaigns.length; i++) {
       for (let j = i + 1; j < campaigns.length; j++) {
-        const sim = Math.min(campaigns[i].similarityScore, campaigns[j].similarityScore)
+        const sim = Math.min(campaigns[i].similarityScore, campaigns[j].similarityScore);
         const shared = estimateSharedAccounts(
           campaigns[i].accountCount,
           campaigns[j].accountCount,
-          sim * 0.5,
-        )
+          sim * 0.5
+        );
         if (shared > 0) {
           overlapPairs.push({
             campaignA: campaigns[i].id,
@@ -150,40 +149,32 @@ export function CampaignOverlapChart({ currentCampaign, relatedCampaigns }: Prop
             nameA: campaigns[i].name,
             nameB: campaigns[j].name,
             sharedCount: shared,
-          })
+          });
         }
       }
     }
 
-    return { bubbles: bubbleData, overlaps: overlapPairs }
-  }, [currentCampaign, relatedCampaigns])
+    return { bubbles: bubbleData, overlaps: overlapPairs };
+  }, [currentCampaign, relatedCampaigns]);
 
   if (relatedCampaigns.length === 0) {
-    return null
+    return null;
   }
 
-  const svgW = 560
-  const svgH = 320
+  const svgW = 560;
+  const svgH = 320;
 
-  const bubbleMap = new Map(bubbles.map((b) => [b.id, b]))
+  const bubbleMap = new Map(bubbles.map((b) => [b.id, b]));
 
   return (
-    <section
-      aria-label="Campaign account overlap"
-      className="space-y-3"
-    >
+    <section aria-label="Campaign account overlap" className="space-y-3">
       <div className="flex items-center justify-end">
         <span className="text-[10px] text-content-muted">
           Bubble size = account count, lines = shared accounts
         </span>
       </div>
 
-      <svg
-        width="100%"
-        height={svgH}
-        viewBox={`0 0 ${svgW} ${svgH}`}
-        className="overflow-visible"
-      >
+      <svg width="100%" height={svgH} viewBox={`0 0 ${svgW} ${svgH}`} className="overflow-visible">
         <defs>
           <filter id="overlap-glow">
             <feGaussianBlur stdDeviation="3" result="blur" />
@@ -196,23 +187,20 @@ export function CampaignOverlapChart({ currentCampaign, relatedCampaigns }: Prop
 
         {/* Connection lines with shared count labels */}
         {overlaps.map((overlap) => {
-          const a = bubbleMap.get(overlap.campaignA)
-          const b = bubbleMap.get(overlap.campaignB)
-          if (!a || !b) return null
+          const a = bubbleMap.get(overlap.campaignA);
+          const b = bubbleMap.get(overlap.campaignB);
+          if (!a || !b) return null;
 
           const isHovered =
             hoveredPair?.campaignA === overlap.campaignA &&
-            hoveredPair?.campaignB === overlap.campaignB
+            hoveredPair?.campaignB === overlap.campaignB;
           const isBubbleHovered =
-            hoveredBubble === overlap.campaignA ||
-            hoveredBubble === overlap.campaignB
+            hoveredBubble === overlap.campaignA || hoveredBubble === overlap.campaignB;
 
-          const midX = (a.x + b.x) / 2
-          const midY = (a.y + b.y) / 2
-          const maxShared = Math.max(...overlaps.map((o) => o.sharedCount))
-          const thickness = maxShared > 0
-            ? 1 + (overlap.sharedCount / maxShared) * 4
-            : 2
+          const midX = (a.x + b.x) / 2;
+          const midY = (a.y + b.y) / 2;
+          const maxShared = Math.max(...overlaps.map((o) => o.sharedCount));
+          const thickness = maxShared > 0 ? 1 + (overlap.sharedCount / maxShared) * 4 : 2;
 
           return (
             <g
@@ -251,15 +239,15 @@ export function CampaignOverlapChart({ currentCampaign, relatedCampaigns }: Prop
                 {overlap.sharedCount}
               </text>
             </g>
-          )
+          );
         })}
 
         {/* Campaign bubbles */}
         {bubbles.map((bubble, idx) => {
-          const threatLevel = getThreatLevel(bubble.coordinationScore)
-          const color = THREAT_COLORS[threatLevel]
-          const isCenter = idx === 0
-          const isHovered = hoveredBubble === bubble.id
+          const threatLevel = getThreatLevel(bubble.coordinationScore);
+          const color = THREAT_COLORS[threatLevel];
+          const isCenter = idx === 0;
+          const isHovered = hoveredBubble === bubble.id;
 
           return (
             <g
@@ -327,7 +315,7 @@ export function CampaignOverlapChart({ currentCampaign, relatedCampaigns }: Prop
                 {Math.round(bubble.coordinationScore * 100)}% coord
               </text>
             </g>
-          )
+          );
         })}
       </svg>
 
@@ -344,5 +332,5 @@ export function CampaignOverlapChart({ currentCampaign, relatedCampaigns }: Prop
         </div>
       )}
     </section>
-  )
+  );
 }

@@ -89,6 +89,12 @@ export class Collector {
    * numeric value caps this collector's daily epsilon spend at that
    * amount instead.
    */
-  @Column({ name: 'dp_epsilon_daily_cap', type: 'numeric', precision: 14, scale: 6, nullable: true })
+  @Column({
+    name: 'dp_epsilon_daily_cap',
+    type: 'numeric',
+    precision: 14,
+    scale: 6,
+    nullable: true,
+  })
   dp_epsilon_daily_cap: string | null;
 }

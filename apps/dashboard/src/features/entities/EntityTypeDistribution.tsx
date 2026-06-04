@@ -1,36 +1,30 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts'
-import type { CoOccurrence } from './hooks/useEntities'
-import { ENTITY_TYPE_COLORS } from './EntityGraph'
+import { useMemo } from 'react';
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
+import type { CoOccurrence } from './hooks/useEntities';
+import { ENTITY_TYPE_COLORS } from './EntityGraph';
 
 interface TypeDatum {
-  name: string
-  value: number
-  color: string
+  name: string;
+  value: number;
+  color: string;
 }
 
 function formatTypeLabel(type: string): string {
-  return type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  return type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 interface Props {
-  coOccurrences: CoOccurrence[]
+  coOccurrences: CoOccurrence[];
 }
 
 export function EntityTypeDistribution({ coOccurrences }: Props) {
   const chartData = useMemo<TypeDatum[]>(() => {
-    const counts = new Map<string, number>()
+    const counts = new Map<string, number>();
     for (const cooc of coOccurrences) {
-      const type = cooc.entity_type ?? 'unknown'
-      counts.set(type, (counts.get(type) ?? 0) + cooc.co_occurrence_count)
+      const type = cooc.entity_type ?? 'unknown';
+      counts.set(type, (counts.get(type) ?? 0) + cooc.co_occurrence_count);
     }
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
@@ -38,8 +32,8 @@ export function EntityTypeDistribution({ coOccurrences }: Props) {
         name: formatTypeLabel(type),
         value: count,
         color: ENTITY_TYPE_COLORS[type] ?? '#6b7280',
-      }))
-  }, [coOccurrences])
+      }));
+  }, [coOccurrences]);
 
   if (chartData.length === 0) {
     return (
@@ -63,15 +57,13 @@ export function EntityTypeDistribution({ coOccurrences }: Props) {
               d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z"
             />
           </svg>
-          <p className="text-xs text-content-muted">
-            No co-occurring entity types to display
-          </p>
+          <p className="text-xs text-content-muted">No co-occurring entity types to display</p>
         </div>
       </div>
-    )
+    );
   }
 
-  const total = chartData.reduce((sum, d) => sum + d.value, 0)
+  const total = chartData.reduce((sum, d) => sum + d.value, 0);
 
   return (
     <div className="h-full w-full p-4">
@@ -119,9 +111,7 @@ export function EntityTypeDistribution({ coOccurrences }: Props) {
                 className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                 style={{ backgroundColor: entry.color }}
               />
-              <span className="flex-1 truncate text-xs text-content">
-                {entry.name}
-              </span>
+              <span className="flex-1 truncate text-xs text-content">{entry.name}</span>
               <span className="font-mono text-xs font-medium text-content-secondary">
                 {entry.value.toLocaleString()}
               </span>
@@ -138,5 +128,5 @@ export function EntityTypeDistribution({ coOccurrences }: Props) {
         </div>
       </div>
     </div>
-  )
+  );
 }

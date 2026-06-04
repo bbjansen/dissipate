@@ -21,15 +21,15 @@ Extend the existing Next.js 14 analyst dashboard with new pages (home overview, 
 
 ## 1. Page Structure & Role Gating
 
-| Route | Purpose | Analyst | Public |
-|---|---|---|---|
-| `/` | Overview dashboard — KPIs, live activity, top threats | Full scores, raw counts | Aggregated stats, no raw IDs |
-| `/accounts` | Account explorer — sortable table, risk heatmap | All accounts, full scores, actions | Only flagged accounts (automation_score > 0.5) |
-| `/accounts/[id]` | Account deep-dive — score history, timeline, edges | Full detail, observation list | Score summary, no raw observations |
-| `/campaigns` | (existing) Campaign list | Full workflow | Read-only, confirmed campaigns only |
-| `/campaigns/[id]` | (existing) Campaign detail | Guardian voting, actions | Read-only evidence, no voting |
-| `/alerts` | CIB alert feed — threshold crossings, new clusters | All alerts, acknowledge/dismiss | High-severity only, read-only |
-| `/network` | Global coordination graph — Sigma.js visualization | Filter by score/type/time, click-through | Same graph, no account detail links |
+| Route             | Purpose                                               | Analyst                                  | Public                                         |
+| ----------------- | ----------------------------------------------------- | ---------------------------------------- | ---------------------------------------------- |
+| `/`               | Overview dashboard — KPIs, live activity, top threats | Full scores, raw counts                  | Aggregated stats, no raw IDs                   |
+| `/accounts`       | Account explorer — sortable table, risk heatmap       | All accounts, full scores, actions       | Only flagged accounts (automation_score > 0.5) |
+| `/accounts/[id]`  | Account deep-dive — score history, timeline, edges    | Full detail, observation list            | Score summary, no raw observations             |
+| `/campaigns`      | (existing) Campaign list                              | Full workflow                            | Read-only, confirmed campaigns only            |
+| `/campaigns/[id]` | (existing) Campaign detail                            | Guardian voting, actions                 | Read-only evidence, no voting                  |
+| `/alerts`         | CIB alert feed — threshold crossings, new clusters    | All alerts, acknowledge/dismiss          | High-severity only, read-only                  |
+| `/network`        | Global coordination graph — Sigma.js visualization    | Filter by score/type/time, click-through | Same graph, no account detail links            |
 
 Auth model: existing JWT auth with role claim. New middleware checks role per route segment. Public users get restricted API responses (fields omitted server-side).
 
@@ -71,56 +71,56 @@ Auth model: existing JWT auth with role claim. New middleware checks role per ro
 
 ### Home Page (`/`)
 
-| Component | Visualization | Data Source |
-|---|---|---|
-| `KpiCardRow` | 4 cards: observations, accounts, edges, active campaigns | `GET /stats/overview` |
-| `ThroughputSparkline` | Recharts area chart, obs/hour, 24h window, auto-refreshes 30s | `GET /stats/throughput` |
-| `ScoreDistributionChart` | Recharts histogram — automation score buckets (0.0-1.0 in 0.1 steps), red above 0.5 | `GET /stats/score-distribution` |
-| `RecentAlertsFeed` | Scrollable list, severity-colored left border, timestamp + title + link. Max 20. Live via WebSocket | `GET /alerts?limit=20` + Socket.IO |
-| `TopSuspiciousAccounts` | Mini table — top 5 by coordination_score, score trend sparkline, click-through | `GET /accounts?sort=coordination_score&order=desc&limit=5` |
-| `CollectorHealthSummary` | Trust score band distribution as stacked bar (A/B/C/D) | `GET /trust-scores` |
+| Component                | Visualization                                                                                       | Data Source                                                |
+| ------------------------ | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `KpiCardRow`             | 4 cards: observations, accounts, edges, active campaigns                                            | `GET /stats/overview`                                      |
+| `ThroughputSparkline`    | Recharts area chart, obs/hour, 24h window, auto-refreshes 30s                                       | `GET /stats/throughput`                                    |
+| `ScoreDistributionChart` | Recharts histogram — automation score buckets (0.0-1.0 in 0.1 steps), red above 0.5                 | `GET /stats/score-distribution`                            |
+| `RecentAlertsFeed`       | Scrollable list, severity-colored left border, timestamp + title + link. Max 20. Live via WebSocket | `GET /alerts?limit=20` + Socket.IO                         |
+| `TopSuspiciousAccounts`  | Mini table — top 5 by coordination_score, score trend sparkline, click-through                      | `GET /accounts?sort=coordination_score&order=desc&limit=5` |
+| `CollectorHealthSummary` | Trust score band distribution as stacked bar (A/B/C/D)                                              | `GET /trust-scores`                                        |
 
 ### Account Explorer (`/accounts`)
 
-| Component | Details |
-|---|---|
-| `AccountTable` | Paginated, columns: pseudonym (truncated hash), platform icon, automation_score, coordination_score, observation_count, first_seen, last_seen. Sortable. Client-side search by hash prefix. |
-| `ScoreHeatmap` | Recharts scatter plot — x=automation, y=coordination, color intensity by observation_count. Click to navigate. |
-| `AccountFilters` | Score range sliders, platform dropdown, date range picker |
+| Component        | Details                                                                                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AccountTable`   | Paginated, columns: pseudonym (truncated hash), platform icon, automation_score, coordination_score, observation_count, first_seen, last_seen. Sortable. Client-side search by hash prefix. |
+| `ScoreHeatmap`   | Recharts scatter plot — x=automation, y=coordination, color intensity by observation_count. Click to navigate.                                                                              |
+| `AccountFilters` | Score range sliders, platform dropdown, date range picker                                                                                                                                   |
 
 ### Account Detail (`/accounts/[id]`)
 
-| Component | Details |
-|---|---|
-| `AccountScoreCard` | Large gauges — automation + coordination (Recharts radial bar), rank badge per spec tier table |
-| `ScoreHistoryChart` | Recharts line chart — automation (red) + coordination (blue) over time |
-| `AccountObservationTimeline` | Bar chart — observation count per hour, click to filter |
-| `AccountEdgeList` | Table — peer hash, edge type, weight, window timestamp. Color-coded per spec edge type table |
-| `AccountNetworkMini` | Small Sigma.js graph — this account centered, 1-hop neighbors |
+| Component                    | Details                                                                                        |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| `AccountScoreCard`           | Large gauges — automation + coordination (Recharts radial bar), rank badge per spec tier table |
+| `ScoreHistoryChart`          | Recharts line chart — automation (red) + coordination (blue) over time                         |
+| `AccountObservationTimeline` | Bar chart — observation count per hour, click to filter                                        |
+| `AccountEdgeList`            | Table — peer hash, edge type, weight, window timestamp. Color-coded per spec edge type table   |
+| `AccountNetworkMini`         | Small Sigma.js graph — this account centered, 1-hop neighbors                                  |
 
 ### Alert Center (`/alerts`)
 
-| Component | Details |
-|---|---|
-| `AlertFeed` | Full-page scrollable feed. Severity badge, type icon, title, body, timestamp, linked entity. Analyst: acknowledge/dismiss. |
-| `AlertFilters` | Severity toggle buttons, type dropdown, date range |
-| `AlertStats` | Top bar — counts by severity over last 24h, trend arrow |
+| Component      | Details                                                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `AlertFeed`    | Full-page scrollable feed. Severity badge, type icon, title, body, timestamp, linked entity. Analyst: acknowledge/dismiss. |
+| `AlertFilters` | Severity toggle buttons, type dropdown, date range                                                                         |
+| `AlertStats`   | Top bar — counts by severity over last 24h, trend arrow                                                                    |
 
 ### Network View (`/network`)
 
-| Component | Details |
-|---|---|
+| Component            | Details                                                                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `GlobalNetworkGraph` | Full-page Sigma.js + Graphology. Force-atlas2 layout. Node size = coordination_score, color = community, edge style per spec (8 types). |
-| `NetworkLegend` | Edge type legend matching spec color/style table |
-| `NetworkFilters` | Time window slider, min edge weight, platform filter, score threshold |
+| `NetworkLegend`      | Edge type legend matching spec color/style table                                                                                        |
+| `NetworkFilters`     | Time window slider, min edge weight, platform filter, score threshold                                                                   |
 
 ### Shared/Updated
 
-| Component | Details |
-|---|---|
-| `ConnectionStatusIndicator` | Green/amber/red dot in top nav (live/reconnecting/disconnected) |
-| `ToastNotifications` | High-confidence (>=0.8) = persistent toast with action link. Lower = 8s auto-dismiss. |
-| `RoleGate` | Wrapper — renders children only if user role matches |
+| Component                   | Details                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------- |
+| `ConnectionStatusIndicator` | Green/amber/red dot in top nav (live/reconnecting/disconnected)                       |
+| `ToastNotifications`        | High-confidence (>=0.8) = persistent toast with action link. Lower = 8s auto-dismiss. |
+| `RoleGate`                  | Wrapper — renders children only if user role matches                                  |
 
 ---
 
@@ -128,12 +128,12 @@ Auth model: existing JWT auth with role claim. New middleware checks role per ro
 
 ### Event routing to components
 
-| Event | Source | Dashboard Effect |
-|---|---|---|
-| `score_update` | ML worker -> alert-publisher -> WS gateway | Invalidate account query cache. If `/accounts/[id]` open, animate score gauges. Home `TopSuspiciousAccounts` re-sorts. |
-| `campaign_alert` | Campaign detection -> WS gateway | Prepend to `RecentAlertsFeed`. Persistent toast if confidence >= 0.8. New row in `/alerts`. |
-| `guardian_vote_recorded` | Guardian vote -> WS gateway | `QuorumCounter` updates live in campaign detail. |
-| `campaign_state_reset` | FedRecover rollback -> WS gateway | Toast warning. All caches invalidated. |
+| Event                    | Source                                     | Dashboard Effect                                                                                                       |
+| ------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `score_update`           | ML worker -> alert-publisher -> WS gateway | Invalidate account query cache. If `/accounts/[id]` open, animate score gauges. Home `TopSuspiciousAccounts` re-sorts. |
+| `campaign_alert`         | Campaign detection -> WS gateway           | Prepend to `RecentAlertsFeed`. Persistent toast if confidence >= 0.8. New row in `/alerts`.                            |
+| `guardian_vote_recorded` | Guardian vote -> WS gateway                | `QuorumCounter` updates live in campaign detail.                                                                       |
+| `campaign_state_reset`   | FedRecover rollback -> WS gateway          | Toast warning. All caches invalidated.                                                                                 |
 
 ### Room subscriptions
 
@@ -152,21 +152,21 @@ TanStack Query with `staleTime: 30_000`. Socket events call `queryClient.invalid
 
 ### New containers
 
-| Service | Image | Port | Purpose |
-|---|---|---|---|
-| `prometheus` | prom/prometheus:v2.53.0 | 9090 | Scrapes all services every 15s |
-| `grafana` | grafana/grafana:11.1.0 | 3003 | Dashboards, anonymous auth in dev |
-| `postgres-exporter` | prometheuscommunity/postgres-exporter:v0.15.0 | internal | Postgres metrics |
-| `redis-exporter` | oliver006/redis_exporter:v1.61.0 | internal | Redis metrics |
+| Service             | Image                                         | Port     | Purpose                           |
+| ------------------- | --------------------------------------------- | -------- | --------------------------------- |
+| `prometheus`        | prom/prometheus:v2.53.0                       | 9090     | Scrapes all services every 15s    |
+| `grafana`           | grafana/grafana:11.1.0                        | 3003     | Dashboards, anonymous auth in dev |
+| `postgres-exporter` | prometheuscommunity/postgres-exporter:v0.15.0 | internal | Postgres metrics                  |
+| `redis-exporter`    | oliver006/redis_exporter:v1.61.0              | internal | Redis metrics                     |
 
 ### Metrics instrumentation
 
-| Service | Library | Key Metrics |
-|---|---|---|
-| API (NestJS) | `prom-client` | `http_requests_total`, `http_request_duration_seconds`, `observations_ingested_total`, `dedup_hit_rate` |
-| Analysis pipeline | `prom-client` | `messages_processed_total{queue}`, `message_processing_duration_seconds{queue}` |
-| Python workers | `prometheus_client` | `messages_processed_total{worker}`, `message_processing_duration_seconds{worker}`, `errors_total{worker}` |
-| WebSocket gateway | `prom-client` | `ws_connections_active`, `ws_events_emitted_total{event_type}` |
+| Service           | Library             | Key Metrics                                                                                               |
+| ----------------- | ------------------- | --------------------------------------------------------------------------------------------------------- |
+| API (NestJS)      | `prom-client`       | `http_requests_total`, `http_request_duration_seconds`, `observations_ingested_total`, `dedup_hit_rate`   |
+| Analysis pipeline | `prom-client`       | `messages_processed_total{queue}`, `message_processing_duration_seconds{queue}`                           |
+| Python workers    | `prometheus_client` | `messages_processed_total{worker}`, `message_processing_duration_seconds{worker}`, `errors_total{worker}` |
+| WebSocket gateway | `prom-client`       | `ws_connections_active`, `ws_events_emitted_total{event_type}`                                            |
 
 ### External (no code changes)
 
@@ -195,17 +195,17 @@ TanStack Query with `staleTime: 30_000`. Socket events call `queryClient.invalid
 
 ### Port map (full system)
 
-| Port | Service |
-|---|---|
-| 3000 | API |
-| 3001 | WebSocket gateway |
-| 3002 | Dashboard (Next.js) |
-| 3003 | Grafana |
-| 5432 | PostgreSQL |
-| 5672 | RabbitMQ (AMQP) |
-| 6379 | Redis ephemeral |
-| 6380 | Redis auth |
-| 9090 | Prometheus |
+| Port  | Service                |
+| ----- | ---------------------- |
+| 3000  | API                    |
+| 3001  | WebSocket gateway      |
+| 3002  | Dashboard (Next.js)    |
+| 3003  | Grafana                |
+| 5432  | PostgreSQL             |
+| 5672  | RabbitMQ (AMQP)        |
+| 6379  | Redis ephemeral        |
+| 6380  | Redis auth             |
+| 9090  | Prometheus             |
 | 15672 | RabbitMQ management UI |
 
 ### Dashboard container

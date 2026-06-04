@@ -45,14 +45,16 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 async function ensureInterceptorRegistered(): Promise<void> {
   try {
-    await chrome.scripting.registerContentScripts([{
-      id: 'dissipate-main-world-interceptor',
-      matches: ['*://x.com/*', '*://twitter.com/*'],
-      js: ['content-scripts/interceptor.js'],
-      world: 'MAIN',
-      runAt: 'document_start',
-      persistAcrossSessions: true,
-    }]);
+    await chrome.scripting.registerContentScripts([
+      {
+        id: 'dissipate-main-world-interceptor',
+        matches: ['*://x.com/*', '*://twitter.com/*'],
+        js: ['content-scripts/interceptor.js'],
+        world: 'MAIN',
+        runAt: 'document_start',
+        persistAcrossSessions: true,
+      },
+    ]);
     console.log('[Dissipate SW] Main world interceptor registered');
   } catch (err) {
     const msg = String(err);
@@ -94,7 +96,8 @@ async function countRows(db: SqliteDriver, table: string): Promise<number> {
       return nums ? new Uint8Array(nums).buffer : null;
     },
     upsertObservation: (obs) => obsRepo.upsert(obs),
-    upsertAccount: (account) => accRepo.upsert(account as import('../modules/observations').StoredAccount),
+    upsertAccount: (account) =>
+      accRepo.upsert(account as import('../modules/observations').StoredAccount),
     incrementObsCount: (hash) => accRepo.incrementObsCount(hash),
     countObservations: () => countRows(db, 'observations'),
     countAccounts: () => countRows(db, 'accounts'),
@@ -110,7 +113,7 @@ async function countRows(db: SqliteDriver, table: string): Promise<number> {
     syncHandlers,
     observationHandlers,
     shieldHandlers,
-    diagnosticsHandlers,
+    diagnosticsHandlers
   );
   router.listen();
 

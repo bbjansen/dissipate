@@ -181,42 +181,42 @@ type PlatformType =
 interface SelectorConfig {
   platform: PlatformType;
   version: number;
-  feed_container: string;      // CSS selector for the scrollable feed wrapper
-  post_item: string;           // CSS selector for individual post elements within feed
-  author_handle: string;       // Selector/attribute path for author @handle or display name
-  author_id_attr?: string;     // Optional: data attribute containing numeric user ID
-  timestamp: string;           // Selector for <time datetime="..."> or equivalent
-  text_body: string;           // Selector for post text content
+  feed_container: string; // CSS selector for the scrollable feed wrapper
+  post_item: string; // CSS selector for individual post elements within feed
+  author_handle: string; // Selector/attribute path for author @handle or display name
+  author_id_attr?: string; // Optional: data attribute containing numeric user ID
+  timestamp: string; // Selector for <time datetime="..."> or equivalent
+  text_body: string; // Selector for post text content
   like_count: string;
   repost_count: string;
   reply_count: string;
   view_count?: string;
   quote_count?: string;
   bookmark_count?: string;
-  media_container?: string;    // Selector for image/video container
-  social_context?: string;     // Selector for "X reposted" / "X liked" social context label
-  nested_quote?: string;       // Selector for embedded quote tweet within a post
-  hashtag_links?: string;      // Selector for hashtag anchor elements
-  url_links?: string;          // Selector for external URL anchor elements
+  media_container?: string; // Selector for image/video container
+  social_context?: string; // Selector for "X reposted" / "X liked" social context label
+  nested_quote?: string; // Selector for embedded quote tweet within a post
+  hashtag_links?: string; // Selector for hashtag anchor elements
+  url_links?: string; // Selector for external URL anchor elements
 }
 
 interface SelectorValidationResult {
   platform: PlatformType;
   selector_version: number;
   feed_found: boolean;
-  posts_found_count: number;   // 0 indicates full breakage
+  posts_found_count: number; // 0 indicates full breakage
   fields_matched: Record<string, boolean>;
-  first_failure?: string;      // Name of first field that returned null/empty
-  validated_at: string;        // ISO 8601
+  first_failure?: string; // Name of first field that returned null/empty
+  validated_at: string; // ISO 8601
 }
 
 interface RawObservation {
   platform: PlatformType;
-  platform_post_id: string;    // Raw, before pseudonymization
-  platform_author_id: string;  // Raw handle or ID, before pseudonymization
-  observed_at: string;         // ISO 8601 from DOM timestamp
+  platform_post_id: string; // Raw, before pseudonymization
+  platform_author_id: string; // Raw handle or ID, before pseudonymization
+  observed_at: string; // ISO 8601 from DOM timestamp
   obs_type: ObservationType;
-  raw_text: string;            // Temporary: present only in-flight, never persisted
+  raw_text: string; // Temporary: present only in-flight, never persisted
   text_length: number;
   language?: string;
   likes: number;
@@ -238,7 +238,15 @@ interface RawObservation {
   collector_session_id: string; // Local session UUID, not synced in Tier 1
 }
 
-type ObservationType = 'post' | 'reply' | 'repost' | 'quote' | 'comment' | 'media' | 'thread' | 'poll';
+type ObservationType =
+  | 'post'
+  | 'reply'
+  | 'repost'
+  | 'quote'
+  | 'comment'
+  | 'media'
+  | 'thread'
+  | 'poll';
 
 interface PlatformAdapter {
   readonly platform: PlatformType;
@@ -275,7 +283,13 @@ interface PlatformAdapter {
 **File**: `src/content-scripts/adapters/twitter.adapter.ts`
 
 ```typescript
-import type { PlatformAdapter, PlatformType, RawObservation, SelectorConfig, SelectorValidationResult } from './platform-adapter.interface';
+import type {
+  PlatformAdapter,
+  PlatformType,
+  RawObservation,
+  SelectorConfig,
+  SelectorValidationResult,
+} from './platform-adapter.interface';
 
 // Default selectors targeting data-testid attributes, which are stable across Twitter builds
 // (Twitter's own test suite relies on these attributes). Class names are NOT used.
@@ -328,10 +342,10 @@ export class TwitterAdapter implements PlatformAdapter {
     const rawText = textEl?.textContent?.trim() ?? '';
 
     const hashtagEls = Array.from(article.querySelectorAll(this.selectors.hashtag_links ?? ''));
-    const hashtags = hashtagEls.map(a => a.textContent?.trim() ?? '').filter(Boolean);
+    const hashtags = hashtagEls.map((a) => a.textContent?.trim() ?? '').filter(Boolean);
 
     const urlEls = Array.from(article.querySelectorAll(this.selectors.url_links ?? ''));
-    const urls = urlEls.map(a => (a as HTMLAnchorElement).href).filter(Boolean);
+    const urls = urlEls.map((a) => (a as HTMLAnchorElement).href).filter(Boolean);
 
     // Detect obs_type from social context and nested quote indicators
     const socialContextEl = article.querySelector(this.selectors.social_context ?? '');
@@ -389,10 +403,10 @@ export class TwitterAdapter implements PlatformAdapter {
     const fields: Record<string, boolean> = {
       feed_container: !!feedEl,
       post_item: postEls.length > 0,
-      author_handle: postEls.some(el => !!el.querySelector(this.selectors.author_handle)),
-      timestamp: postEls.some(el => !!el.querySelector(this.selectors.timestamp)),
-      text_body: postEls.some(el => !!el.querySelector(this.selectors.text_body)),
-      like_count: postEls.some(el => !!el.querySelector(this.selectors.like_count)),
+      author_handle: postEls.some((el) => !!el.querySelector(this.selectors.author_handle)),
+      timestamp: postEls.some((el) => !!el.querySelector(this.selectors.timestamp)),
+      text_body: postEls.some((el) => !!el.querySelector(this.selectors.text_body)),
+      like_count: postEls.some((el) => !!el.querySelector(this.selectors.like_count)),
     };
 
     const firstFailure = Object.entries(fields).find(([, v]) => !v)?.[0];
@@ -435,9 +449,9 @@ export class TwitterAdapter implements PlatformAdapter {
 interface CollectorConfig {
   adapter: PlatformAdapter;
   sessionId: string;
-  dedupeWindowMs: number;       // Default: 5000ms — do not send same post_id twice within this window
-  batchMaxSize: number;          // Default: 10 — send batch when this many observations queued
-  batchFlushIntervalMs: number;  // Default: 2000ms — flush queue after this interval regardless of size
+  dedupeWindowMs: number; // Default: 5000ms — do not send same post_id twice within this window
+  batchMaxSize: number; // Default: 10 — send batch when this many observations queued
+  batchFlushIntervalMs: number; // Default: 2000ms — flush queue after this interval regardless of size
 }
 
 interface ObservationMessage {
@@ -550,19 +564,19 @@ interface PseudonymizationInput {
 
 interface PseudonymizedObservation {
   platform: PlatformType;
-  platform_post_id_hash: string;    // HMAC-SHA256(platform_post_id, hmacKey), hex
-  platform_author_id_hash: string;  // HMAC-SHA256(platform_author_id, hmacKey), hex
+  platform_post_id_hash: string; // HMAC-SHA256(platform_post_id, hmacKey), hex
+  platform_author_id_hash: string; // HMAC-SHA256(platform_author_id, hmacKey), hex
   observed_at: string;
   obs_type: ObservationType;
-  text_hash: string;                // SHA-256(raw_text), hex — no key, public hash
+  text_hash: string; // SHA-256(raw_text), hex — no key, public hash
   text_length: number;
-  text_excerpt: string | null;      // First 280 chars; null if DP noise configured to suppress
+  text_excerpt: string | null; // First 280 chars; null if DP noise configured to suppress
   language?: string;
-  cc_who: string;                   // HMAC of author — same as platform_author_id_hash
-  cc_what: string;                  // Extracted locally from text, stored as plain label
-  cc_whom: string | null;           // HMAC of mentioned target if present
-  cc_citing: string | null;         // URL or hashtag (public signal, not pseudonymized)
-  cc_sentiment: string;             // Sentiment label: positive | negative | neutral | mixed
+  cc_who: string; // HMAC of author — same as platform_author_id_hash
+  cc_what: string; // Extracted locally from text, stored as plain label
+  cc_whom: string | null; // HMAC of mentioned target if present
+  cc_citing: string | null; // URL or hashtag (public signal, not pseudonymized)
+  cc_sentiment: string; // Sentiment label: positive | negative | neutral | mixed
   likes: number;
   reposts: number;
   replies: number;
@@ -570,13 +584,13 @@ interface PseudonymizedObservation {
   views: number;
   bookmarks: number;
   hashtags: string[];
-  urls_hashed: string[];            // HMAC of each URL when URL pseudonymization enabled
+  urls_hashed: string[]; // HMAC of each URL when URL pseudonymization enabled
   media_count: number;
   has_url: boolean;
   has_media: boolean;
   cascade_depth: number;
   cascade_root_id?: string;
-  posting_regularity?: number;      // With Laplace noise applied
+  posting_regularity?: number; // With Laplace noise applied
   phash?: string;
   dhash?: string;
   stego_flag: boolean;
@@ -590,7 +604,7 @@ interface PseudonymizedObservation {
  */
 async function pseudonymize(
   input: PseudonymizationInput,
-  hmacKey: CryptoKey,
+  hmacKey: CryptoKey
 ): Promise<PseudonymizedObservation> {
   const [postIdHash, authorIdHash, textHash] = await Promise.all([
     hmacHex(input.platform_post_id, hmacKey),
@@ -598,7 +612,7 @@ async function pseudonymize(
     sha256Hex(input.raw_text),
   ]);
 
-  const urlsHashed = await Promise.all(input.urls.map(url => hmacHex(url, hmacKey)));
+  const urlsHashed = await Promise.all(input.urls.map((url) => hmacHex(url, hmacKey)));
 
   // raw_text is not returned — it dies here
   return {
@@ -629,8 +643,8 @@ async function pseudonymize(
     has_media: input.has_media,
     cascade_depth: input.cascade_depth,
     posting_regularity: undefined, // Populated by LocalMLWorker
-    phash: undefined,              // Populated by LocalMLWorker
-    dhash: undefined,              // Populated by LocalMLWorker
+    phash: undefined, // Populated by LocalMLWorker
+    dhash: undefined, // Populated by LocalMLWorker
     stego_flag: false,
     stego_score: undefined,
   };
@@ -639,33 +653,33 @@ async function pseudonymize(
 async function hmacHex(data: string, key: CryptoKey): Promise<string> {
   const encoded = new TextEncoder().encode(data);
   const signature = await crypto.subtle.sign('HMAC', key, encoded);
-  return Array.from(new Uint8Array(signature)).map(b => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(new Uint8Array(signature))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
 async function sha256Hex(data: string): Promise<string> {
   const encoded = new TextEncoder().encode(data);
   const digest = await crypto.subtle.digest('SHA-256', encoded);
-  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
 /** Generates a new HMAC-SHA256 CryptoKey. Called once on first install. */
 async function generateHmacKey(): Promise<CryptoKey> {
   return crypto.subtle.generateKey(
     { name: 'HMAC', hash: 'SHA-256' },
-    false,  // NOT extractable — key cannot be exported or transmitted
-    ['sign'],
+    false, // NOT extractable — key cannot be exported or transmitted
+    ['sign']
   );
 }
 
 /** Imports a stored raw key bytes as a non-extractable CryptoKey. */
 async function importHmacKey(rawKeyBytes: ArrayBuffer): Promise<CryptoKey> {
-  return crypto.subtle.importKey(
-    'raw',
-    rawKeyBytes,
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
+  return crypto.subtle.importKey('raw', rawKeyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, [
+    'sign',
+  ]);
 }
 ```
 
@@ -690,10 +704,10 @@ interface MLInput {
 }
 
 interface MLOutput {
-  embedding: number[];           // 384-dim float, DP-noised before storage
-  bot_score: number;             // [0.0, 1.0]
-  sentiment: string;             // positive | negative | neutral | mixed
-  posting_regularity: number;    // With Laplace noise
+  embedding: number[]; // 384-dim float, DP-noised before storage
+  bot_score: number; // [0.0, 1.0]
+  sentiment: string; // positive | negative | neutral | mixed
+  posting_regularity: number; // With Laplace noise
   phash?: string;
   dhash?: string;
 }
@@ -706,11 +720,9 @@ class LocalMLWorker {
 
   async initialize(): Promise<void> {
     // Transformers.js caches models in OPFS automatically on first load
-    this.embedder = await pipeline(
-      'feature-extraction',
-      'mixedbread-ai/mxbai-embed-xsmall-v1',
-      { quantized: true },
-    );
+    this.embedder = await pipeline('feature-extraction', 'mixedbread-ai/mxbai-embed-xsmall-v1', {
+      quantized: true,
+    });
 
     ort.env.wasm.numThreads = navigator.hardwareConcurrency ?? 4;
     ort.env.wasm.simd = true;
@@ -722,14 +734,10 @@ class LocalMLWorker {
 
     // Text embedding — text_excerpt used here only; raw_text is already gone
     const excerpt = pseudonymizedObs.text_excerpt ?? '';
-    const rawEmbedding = excerpt
-      ? await this.computeEmbedding(excerpt)
-      : new Array(384).fill(0);
+    const rawEmbedding = excerpt ? await this.computeEmbedding(excerpt) : new Array(384).fill(0);
 
     // Apply Laplace noise to embedding before storage (DP guarantee)
-    const noisedEmbedding = rawEmbedding.map(v =>
-      addLaplaceNoise(v, this.embeddingDpEpsilon),
-    );
+    const noisedEmbedding = rawEmbedding.map((v) => addLaplaceNoise(v, this.embeddingDpEpsilon));
 
     // Bot scoring via ONNX
     const botScore = await this.computeBotScore(pseudonymizedObs);
@@ -741,7 +749,7 @@ class LocalMLWorker {
     // Behavioral feature noise
     const postingRegularity = addLaplaceNoise(
       pseudonymizedObs.posting_regularity ?? 0,
-      this.dpEpsilon,
+      this.dpEpsilon
     );
 
     // Perceptual hashes (if media present)
@@ -784,9 +792,7 @@ class LocalMLWorker {
   private buildFeatureVector(obs: PseudonymizedObservation): number[] {
     const followersLog = Math.log1p(obs.followers ?? 0);
     const followingLog = Math.log1p(obs.following ?? 0);
-    const followerRatio = obs.followers && obs.following
-      ? obs.followers / (obs.following + 1)
-      : 0;
+    const followerRatio = obs.followers && obs.following ? obs.followers / (obs.following + 1) : 0;
     return [
       followersLog,
       followingLog,
@@ -806,10 +812,19 @@ class LocalMLWorker {
     if (!excerpt) return 'neutral';
     // Heuristic MVP: lexicon-based until server-pushed sentiment model arrives
     const lower = excerpt.toLowerCase();
-    const negativeTokens = ['outrag', 'disgust', 'terrible', 'horrif', 'wrong', 'evil', 'lie', 'hoax'];
+    const negativeTokens = [
+      'outrag',
+      'disgust',
+      'terrible',
+      'horrif',
+      'wrong',
+      'evil',
+      'lie',
+      'hoax',
+    ];
     const positiveTokens = ['great', 'excell', 'amaz', 'love', 'wonder', 'best', 'proud'];
-    const negScore = negativeTokens.filter(t => lower.includes(t)).length;
-    const posScore = positiveTokens.filter(t => lower.includes(t)).length;
+    const negScore = negativeTokens.filter((t) => lower.includes(t)).length;
+    const posScore = positiveTokens.filter((t) => lower.includes(t)).length;
     if (negScore > posScore) return 'negative';
     if (posScore > negScore) return 'positive';
     return 'neutral';
@@ -978,14 +993,14 @@ interface LocalSQLiteStore {
 interface CoordinationAlert {
   alert_type: 'co_timing' | 'co_url' | 'text_hash_collision';
   platform_post_id_hash: string;
-  involved_authors: string[];   // Array of pseudonymized author IDs
-  signal_strength: number;      // Count of involved accounts or matching observations
+  involved_authors: string[]; // Array of pseudonymized author IDs
+  signal_strength: number; // Count of involved accounts or matching observations
   detected_at: string;
 }
 
 interface FeedHealthSummary {
   total_observations_30d: number;
-  high_bot_score_count: number;   // bot_score > 0.7
+  high_bot_score_count: number; // bot_score > 0.7
   coordination_alerts_24h: number;
   top_suspicious_accounts: Array<{ account_id: string; bot_score: number }>;
   last_updated: string;
@@ -1029,16 +1044,16 @@ interface SyncConfig {
   tier: 2 | 3;
   apiBaseUrl: string;
   apiKey: string;
-  batchSize: number;           // Default: 100 observations per batch
-  maxRetries: number;          // Default: 3
-  baseRetryDelayMs: number;    // Default: 5000ms
+  batchSize: number; // Default: 100 observations per batch
+  maxRetries: number; // Default: 3
+  baseRetryDelayMs: number; // Default: 5000ms
   syncIntervalMinutes: number; // Default: 15 (Tier 2), 60 (Tier 3)
 }
 
 class SyncManager {
   constructor(
     private config: SyncConfig,
-    private store: LocalSQLiteStore,
+    private store: LocalSQLiteStore
   ) {}
 
   /** Entry point called by the service worker alarm handler. */
@@ -1064,11 +1079,11 @@ class SyncManager {
 
     const result = await this.uploadWithRetry(
       `${this.config.apiBaseUrl}/v1/observations/batch`,
-      batch,
+      batch
     );
 
     if (result.success) {
-      await this.store.markSynced(observations.map(o => o.observation_id));
+      await this.store.markSynced(observations.map((o) => o.observation_id));
       // Apply any score updates or config pushes from sync response
       await this.applyServerResponse(result.response);
     }
@@ -1082,11 +1097,14 @@ class SyncManager {
     const windowEnd = new Date();
     const windowStart = new Date(windowEnd.getTime() - (this.config.tier3WindowMs ?? 3_600_000));
 
-    const obs = await this.store.getObservationsInWindow(windowStart.toISOString(), windowEnd.toISOString());
+    const obs = await this.store.getObservationsInWindow(
+      windowStart.toISOString(),
+      windowEnd.toISOString()
+    );
     if (obs.length === 0) return { uploaded: 0, errors: [] };
 
     // Aggregate over the window
-    const authorSet = new Set(obs.map(o => o.platform_author_id));
+    const authorSet = new Set(obs.map((o) => o.platform_author_id));
     const obsTypeDist: Record<string, number> = {};
     const hashtagFreq: Record<string, number> = {};
     let coTweetCount = 0;
@@ -1127,14 +1145,16 @@ class SyncManager {
       selector_validations: await this.collectSelectorValidations(),
       signal,
     };
-    return this.uploadWithRetry(`${this.config.apiBaseUrl}/v1/observations/tier3-signal`, batch)
-      .then(r => ({ uploaded: 0, errors: r.errors }));
+    return this.uploadWithRetry(
+      `${this.config.apiBaseUrl}/v1/observations/tier3-signal`,
+      batch
+    ).then((r) => ({ uploaded: 0, errors: r.errors }));
   }
 
   private async uploadWithRetry(
     url: string,
     body: unknown,
-    attempt = 0,
+    attempt = 0
   ): Promise<{ success: boolean; response?: ConfigPushDto & ScorePushbackDto; errors: string[] }> {
     try {
       const response = await fetch(url, {
@@ -1152,12 +1172,15 @@ class SyncManager {
 
       if (!response.ok && attempt < this.config.maxRetries) {
         const delayMs = this.config.baseRetryDelayMs * Math.pow(2, attempt);
-        await new Promise(resolve => setTimeout(resolve, delayMs));
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
         return this.uploadWithRetry(url, body, attempt + 1);
       }
 
       if (!response.ok) {
-        return { success: false, errors: [`HTTP ${response.status} after ${attempt + 1} attempts`] };
+        return {
+          success: false,
+          errors: [`HTTP ${response.status} after ${attempt + 1} attempts`],
+        };
       }
 
       const data = await response.json();
@@ -1165,14 +1188,16 @@ class SyncManager {
     } catch (networkError) {
       if (attempt < this.config.maxRetries) {
         const delayMs = this.config.baseRetryDelayMs * Math.pow(2, attempt);
-        await new Promise(resolve => setTimeout(resolve, delayMs));
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
         return this.uploadWithRetry(url, body, attempt + 1);
       }
       return { success: false, errors: [String(networkError)] };
     }
   }
 
-  private async applyServerResponse(response?: ConfigPushDto & ScorePushbackPayload): Promise<void> {
+  private async applyServerResponse(
+    response?: ConfigPushDto & ScorePushbackPayload
+  ): Promise<void> {
     if (!response) return;
 
     // Apply updated selector configs
@@ -1185,7 +1210,7 @@ class SyncManager {
       await this.store.upsertAccountScore(
         item.account_pseudonym,
         item.automation_score,
-        item.coordination_score,
+        item.coordination_score
       );
       await this.overlay.rerenderForAccount(item.account_pseudonym);
     }
@@ -1204,19 +1229,19 @@ class SyncManager {
 ```typescript
 interface ExtensionConfig {
   tier: 1 | 2 | 3;
-  apiKey?: string;               // Present only for Tier 2/3
+  apiKey?: string; // Present only for Tier 2/3
   apiBaseUrl: string;
   wsBaseUrl: string;
   syncIntervalMinutes: number;
   retentionDays: 7 | 14 | 30 | 60 | 90;
   storageBackend: 'opfs' | 'indexeddb';
   modelVersions: {
-    embedder: string;            // e.g. 'mixedbread-ai/mxbai-embed-xsmall-v1'
-    botClassifier: string;       // e.g. '1.2.0'
+    embedder: string; // e.g. 'mixedbread-ai/mxbai-embed-xsmall-v1'
+    botClassifier: string; // e.g. '1.2.0'
   };
   urlPseudonymizationEnabled: boolean;
-  dpEpsilon: number;             // Laplace noise budget; configurable for research use
-  installedAt: string;           // ISO 8601
+  dpEpsilon: number; // Laplace noise budget; configurable for research use
+  installedAt: string; // ISO 8601
   lastSyncAt?: string;
 }
 
@@ -1247,7 +1272,7 @@ class ConfigManager {
     const key = await crypto.subtle.generateKey(
       { name: 'HMAC', hash: 'SHA-256' },
       true, // Extractable here only for storage; imported as non-extractable in worker
-      ['sign'],
+      ['sign']
     );
     const rawBytes = await crypto.subtle.exportKey('raw', key);
     await chrome.storage.local.set({ [ConfigManager.HMAC_KEY_STORAGE_KEY]: rawBytes });
@@ -1284,9 +1309,9 @@ class ConfigManager {
 
 ```typescript
 interface OverlayData {
-  botScore: number | null;           // null if not yet scored
+  botScore: number | null; // null if not yet scored
   coordinationAlert: CoordinationAlert | null;
-  showTierUpgradePrompt: boolean;    // True when Tier 1 and global data would help
+  showTierUpgradePrompt: boolean; // True when Tier 1 and global data would help
 }
 
 class FeedOverlayUI {
@@ -1361,9 +1386,12 @@ class FeedOverlayUI {
 
   private alertLabel(alert: CoordinationAlert): string {
     switch (alert.alert_type) {
-      case 'co_timing': return `Coordinated: ${alert.involved_authors.length} accounts posted within 30s`;
-      case 'co_url': return `Coordinated: URL shared by ${alert.involved_authors.length} accounts within 1h`;
-      case 'text_hash_collision': return `Coordinated: Identical text from ${alert.involved_authors.length} accounts`;
+      case 'co_timing':
+        return `Coordinated: ${alert.involved_authors.length} accounts posted within 30s`;
+      case 'co_url':
+        return `Coordinated: URL shared by ${alert.involved_authors.length} accounts within 1h`;
+      case 'text_hash_collision':
+        return `Coordinated: Identical text from ${alert.involved_authors.length} accounts`;
     }
   }
 
@@ -1482,17 +1510,17 @@ Step 9 — WebSocket Score Pushback (Tier 2/3, real-time)
 
 The following data items are categorically forbidden from appearing in any network payload, log, or message that crosses the device boundary:
 
-| Data item | Reason | Enforcement mechanism |
-|---|---|---|
-| Raw post text | Contains PII; GDPR personal data if attributable to author | Zeroed in pseudonymization step before any storage; never written to SQLite |
-| HMAC key bytes | Leaking the key would enable re-identification of all pseudonymized observations | `CryptoKey` with `extractable: false` in worker runtime; raw bytes stored only in `chrome.storage.local` which is extension-origin sandboxed |
-| Author's platform handle (raw) | Directly identifies the user | Replaced by HMAC(handle, key) before SQLite write; raw value never stored |
-| Numeric platform user IDs (raw) | Directly identifies the user | Same as above |
-| Images and video | Not required for analysis; storage is disproportionate to need | Never captured by adapter; pHash/dHash computed from in-memory canvas render, image discarded |
-| Direct messages | Not a public signal; collecting would violate user trust | Content scripts are only injected on public feed pages; DM pages explicitly excluded via manifest `matches` patterns |
-| Unnoised embeddings | Without DP noise, embedding similarity could reconstruct approximate text | Laplace noise applied in LocalMLWorker before any storage or transmission |
-| Unnoised behavioral features | Same reconstruction risk | Laplace noise applied to posting_regularity before SQLite write |
-| Browsing history outside supported platforms | Not relevant to CIB detection | Host permissions declared only for supported platform domains; content scripts only injected on those domains |
+| Data item                                    | Reason                                                                           | Enforcement mechanism                                                                                                                        |
+| -------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Raw post text                                | Contains PII; GDPR personal data if attributable to author                       | Zeroed in pseudonymization step before any storage; never written to SQLite                                                                  |
+| HMAC key bytes                               | Leaking the key would enable re-identification of all pseudonymized observations | `CryptoKey` with `extractable: false` in worker runtime; raw bytes stored only in `chrome.storage.local` which is extension-origin sandboxed |
+| Author's platform handle (raw)               | Directly identifies the user                                                     | Replaced by HMAC(handle, key) before SQLite write; raw value never stored                                                                    |
+| Numeric platform user IDs (raw)              | Directly identifies the user                                                     | Same as above                                                                                                                                |
+| Images and video                             | Not required for analysis; storage is disproportionate to need                   | Never captured by adapter; pHash/dHash computed from in-memory canvas render, image discarded                                                |
+| Direct messages                              | Not a public signal; collecting would violate user trust                         | Content scripts are only injected on public feed pages; DM pages explicitly excluded via manifest `matches` patterns                         |
+| Unnoised embeddings                          | Without DP noise, embedding similarity could reconstruct approximate text        | Laplace noise applied in LocalMLWorker before any storage or transmission                                                                    |
+| Unnoised behavioral features                 | Same reconstruction risk                                                         | Laplace noise applied to posting_regularity before SQLite write                                                                              |
+| Browsing history outside supported platforms | Not relevant to CIB detection                                                    | Host permissions declared only for supported platform domains; content scripts only injected on those domains                                |
 
 ### Web Worker Privacy Boundary
 
@@ -1522,16 +1550,16 @@ The MV3 service worker is ephemeral. Chrome terminates it approximately 30 secon
 
 All state that must survive termination is stored in `chrome.storage.local` (small key-value config) or OPFS via the pipeline Web Worker (large structured data).
 
-| State | Storage | Survives SW termination? |
-|---|---|---|
-| Extension config (tier, API key, intervals) | `chrome.storage.local` | Yes |
-| HMAC key bytes | `chrome.storage.local` | Yes |
-| Observations, accounts, edges, embeddings | SQLite via OPFS (pipeline worker) | Yes — pipeline worker persists |
-| Unsynced observation queue | SQLite `synced_at IS NULL` index | Yes |
-| Selector configs | SQLite `selector_configs` table | Yes |
-| Sync cursor (last synced timestamp) | SQLite `sync_cursors` table | Yes |
+| State                                       | Storage                                                 | Survives SW termination?                                 |
+| ------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------- |
+| Extension config (tier, API key, intervals) | `chrome.storage.local`                                  | Yes                                                      |
+| HMAC key bytes                              | `chrome.storage.local`                                  | Yes                                                      |
+| Observations, accounts, edges, embeddings   | SQLite via OPFS (pipeline worker)                       | Yes — pipeline worker persists                           |
+| Unsynced observation queue                  | SQLite `synced_at IS NULL` index                        | Yes                                                      |
+| Selector configs                            | SQLite `selector_configs` table                         | Yes                                                      |
+| Sync cursor (last synced timestamp)         | SQLite `sync_cursors` table                             | Yes                                                      |
 | In-flight observation batch (during upload) | Held in memory during upload; SQLite is source of truth | Batch re-queried from SQLite if SW terminates mid-upload |
-| WebSocket subscriptions | Re-established on SW wake via `websocket.client.ts` | No — reconnects on each SW activation |
+| WebSocket subscriptions                     | Re-established on SW wake via `websocket.client.ts`     | No — reconnects on each SW activation                    |
 
 ### Pipeline Web Worker Persistence
 
@@ -1544,7 +1572,9 @@ let pipelinePort: chrome.runtime.Port | null = null;
 function getPipelinePort(): chrome.runtime.Port {
   if (!pipelinePort) {
     pipelinePort = chrome.runtime.connect({ name: 'pipeline-worker' });
-    pipelinePort.onDisconnect.addListener(() => { pipelinePort = null; });
+    pipelinePort.onDisconnect.addListener(() => {
+      pipelinePort = null;
+    });
   }
   return pipelinePort;
 }
@@ -1673,31 +1703,31 @@ Represents one pseudonymized observation in a Tier 2 sync batch. Raw text, HMAC 
 
 ```typescript
 interface ObservationSyncDto {
-  observation_id: string;           // HMAC(platform + post_id + author_id, key), hex — local dedup key
+  observation_id: string; // HMAC(platform + post_id + author_id, key), hex — local dedup key
   platform: PlatformType;
-  platform_post_id: string;         // HMAC-pseudonymized
-  platform_author_id: string;       // HMAC-pseudonymized
-  observed_at: string;              // ISO 8601
+  platform_post_id: string; // HMAC-pseudonymized
+  platform_author_id: string; // HMAC-pseudonymized
+  observed_at: string; // ISO 8601
   obs_type: ObservationType;
-  text_hash: string;                // SHA-256 of raw text (no key)
+  text_hash: string; // SHA-256 of raw text (no key)
   text_length: number;
-  text_excerpt: string | null;      // First 280 chars; null if DP suppressed
+  text_excerpt: string | null; // First 280 chars; null if DP suppressed
   language?: string;
-  cc_who: string;                   // = platform_author_id (pseudonymized)
-  cc_what: string;                  // Subject/action label extracted locally
-  cc_whom: string | null;           // HMAC of mentioned target if present
-  cc_citing: string | null;         // Public URL or hashtag
+  cc_who: string; // = platform_author_id (pseudonymized)
+  cc_what: string; // Subject/action label extracted locally
+  cc_whom: string | null; // HMAC of mentioned target if present
+  cc_citing: string | null; // Public URL or hashtag
   cc_sentiment: string;
   cascade_depth: number;
-  cascade_root_id?: string;         // HMAC-pseudonymized
+  cascade_root_id?: string; // HMAC-pseudonymized
   likes: number;
   reposts: number;
   replies: number;
   quotes: number;
   views: number;
   bookmarks: number;
-  hashtags: string[];               // Plain text (public signals)
-  urls: string[];                   // HMAC-pseudonymized if urlPseudonymizationEnabled
+  hashtags: string[]; // Plain text (public signals)
+  urls: string[]; // HMAC-pseudonymized if urlPseudonymizationEnabled
   media_count: number;
   has_url: boolean;
   has_media: boolean;
@@ -1705,10 +1735,10 @@ interface ObservationSyncDto {
   dhash?: string;
   stego_flag: boolean;
   stego_score?: number;
-  bot_score: number;                // Local ML score (server may override)
-  posting_regularity: number;       // With Laplace noise applied
-  local_embedding_version: string;  // Model version used for local embedding
-  dp_epsilon: number;               // Laplace noise scale applied (must match server's expected range)
+  bot_score: number; // Local ML score (server may override)
+  posting_regularity: number; // With Laplace noise applied
+  local_embedding_version: string; // Model version used for local embedding
+  dp_epsilon: number; // Laplace noise scale applied (must match server's expected range)
   // embedding is NOT included — DP-noised embeddings are too large for sync batches;
   // server generates its own embeddings from text_excerpt
 }
@@ -1720,11 +1750,11 @@ The top-level payload for a Tier 2 or Tier 3 sync request.
 
 ```typescript
 interface SyncBatchDto {
-  batch_id: string;                              // UUID; idempotency key
+  batch_id: string; // UUID; idempotency key
   tier: 'tier2' | 'tier3';
-  submitted_at: string;                          // ISO 8601
-  extension_version: string;                     // semver
-  selector_validations: SelectorValidationResult[];  // One per active platform
+  submitted_at: string; // ISO 8601
+  extension_version: string; // semver
+  selector_validations: SelectorValidationResult[]; // One per active platform
   // Tier 2 only:
   observations?: ObservationSyncDto[];
   // Tier 3 only:
@@ -1733,15 +1763,15 @@ interface SyncBatchDto {
 
 interface Tier3SignalDto {
   platform: string;
-  window_start: string;       // ISO8601
-  window_end: string;         // ISO8601
-  post_count: number;              // total posts observed in window
-  author_count: number;            // distinct pseudonymized authors
-  obs_type_distribution: Record<string, number>;  // breakdown by obs_type
-  top_hashtags: string[];          // top 10 hashtags max (raw text is acceptable at aggregate level)
-  co_tweet_count: number;          // count of co-occurring tweets
-  co_link_count: number;           // count of co-occurring shared links
-  dp_epsilon: number;              // required, privacy budget applied
+  window_start: string; // ISO8601
+  window_end: string; // ISO8601
+  post_count: number; // total posts observed in window
+  author_count: number; // distinct pseudonymized authors
+  obs_type_distribution: Record<string, number>; // breakdown by obs_type
+  top_hashtags: string[]; // top 10 hashtags max (raw text is acceptable at aggregate level)
+  co_tweet_count: number; // count of co-occurring tweets
+  co_link_count: number; // count of co-occurring shared links
+  dp_epsilon: number; // required, privacy budget applied
 }
 ```
 
@@ -1751,17 +1781,17 @@ Sent by the server in response to a sync batch, or pushed via WebSocket. Contain
 
 ```typescript
 interface ConfigPushDto {
-  pushed_at: string;                       // ISO 8601
-  selector_configs: SelectorConfig[];      // Updated configs; empty if no changes
-  model_updates: ModelUpdateDto[];         // New model versions to download; empty if no changes
-  campaign_alerts: CampaignAlertDto[];     // Active campaigns matching locally observed accounts
+  pushed_at: string; // ISO 8601
+  selector_configs: SelectorConfig[]; // Updated configs; empty if no changes
+  model_updates: ModelUpdateDto[]; // New model versions to download; empty if no changes
+  campaign_alerts: CampaignAlertDto[]; // Active campaigns matching locally observed accounts
 }
 
 interface ModelUpdateDto {
   model_type: 'bot_classifier' | 'embedder' | 'sentiment';
   version: string;
-  download_url: string;  // HTTPS URL to the new ONNX or quantized model file
-  sha256: string;        // Expected SHA-256 of the downloaded file; verified before use
+  download_url: string; // HTTPS URL to the new ONNX or quantized model file
+  sha256: string; // Expected SHA-256 of the downloaded file; verified before use
   size_bytes: number;
 }
 
@@ -1772,7 +1802,7 @@ interface CampaignAlertDto {
   confidence: number;
   account_count: number;
   platforms: PlatformType[];
-  involved_pseudonyms: string[];  // Pseudonymized author IDs matching locally observed accounts
+  involved_pseudonyms: string[]; // Pseudonymized author IDs matching locally observed accounts
   detected_at: string;
 }
 ```
@@ -1783,16 +1813,16 @@ Delivered via WebSocket (`score_update` event) when the server updates scores fo
 
 ```typescript
 interface ScorePushbackPayload {
-  pushed_at: string;              // ISO 8601 timestamp when batch was pushed
-  scores: ScorePushbackItem[];    // One or more account score updates
+  pushed_at: string; // ISO 8601 timestamp when batch was pushed
+  scores: ScorePushbackItem[]; // One or more account score updates
 }
 
 interface ScorePushbackItem {
-  account_pseudonym: string;      // 64-char hex HMAC-SHA256
-  automation_score: number;       // Bot probability [0.0, 1.0]
-  coordination_score: number;     // CIB involvement probability [0.0, 1.0]
-  model_version: string;          // e.g. "ensemble-v1.2.0"
-  updated_at: string;             // ISO 8601 when scores last computed
+  account_pseudonym: string; // 64-char hex HMAC-SHA256
+  automation_score: number; // Bot probability [0.0, 1.0]
+  coordination_score: number; // CIB involvement probability [0.0, 1.0]
+  model_version: string; // e.g. "ensemble-v1.2.0"
+  updated_at: string; // ISO 8601 when scores last computed
 }
 ```
 
@@ -1820,6 +1850,7 @@ class IDBFallbackStore implements LocalSQLiteStore {
 ```
 
 The storage backend is detected once at pipeline worker startup:
+
 ```
 try OPFSCoopSyncVFS.create() -> success -> storageBackend = 'opfs'
 catch -> try IDBFallbackStore.open() -> storageBackend = 'indexeddb'
@@ -1886,6 +1917,7 @@ Network offline (navigator.onLine === false):
 ### Tier 2 API Auth Failure
 
 When the API key is rejected (HTTP 401) during a sync cycle:
+
 1. Sync cycle is aborted immediately without retry.
 2. `chrome.storage.local['sync_auth_error']` is set to `true`.
 3. The `'sync'` alarm is cleared — no further sync attempts until resolved.
@@ -1926,6 +1958,7 @@ tests/
 ```
 
 Unit test constraints:
+
 - `extractObservation()` tests must run in a jsdom environment (no real browser DOM required).
 - HMAC tests use a fixed test key (never the production key) to produce deterministic outputs.
 - ONNX inference is mocked in unit tests; actual model inference tested at integration level.
@@ -1945,6 +1978,7 @@ tests/
 ```
 
 Integration test constraints:
+
 - `OPFSCoopSyncVFS` is not available in Node.js test environments. Tests use `IDBBatchAtomicVFS` (IndexedDB-backed) or the official SQLite WASM in-memory VFS for schema/query correctness.
 - The full embedding model (~30MB) is not loaded in CI. Integration tests mock `LocalMLWorker.process()` to return a fixed 384-dim zero vector with a known bot score.
 - Chrome extension APIs (`chrome.storage`, `chrome.runtime`, `chrome.alarms`) are mocked via `jest-chrome` or a compatible mock library.
@@ -1963,20 +1997,21 @@ tests/
 ```
 
 E2E test approach:
+
 - Mock platform HTML pages are served by a local Express server on `localhost:3000`. The extension's `host_permissions` in the test build include `http://localhost:3000/*`.
 - A local mock ingestion server (also Express) captures sync batches and verifies `ObservationSyncDto` structure.
 - OPFS is available in Playwright's Chrome instance — SQLite storage can be tested at full fidelity in E2E.
 
 ### What Cannot Be Unit Tested and Why
 
-| Capability | Why unit tests are insufficient |
-|---|---|
-| OPFS + OPFSCoopSyncVFS | Requires a real browser environment with full File System Access API; not available in Node.js or jsdom |
-| ONNX Runtime Web inference with real models | Model files are large (~30-45MB total); loading in CI is slow and requires WASM support; mocked at unit level |
-| MutationObserver feed detection | Requires a real browser rendering engine; DOM mutation timing is non-deterministic in jsdom |
-| chrome.alarms scheduling | Chrome's alarm API requires a real extension context; even `jest-chrome` mocks do not simulate actual alarm firing intervals |
-| Shadow DOM style isolation | jsdom has incomplete Shadow DOM support; tested in Playwright only |
-| WebSocket reconnection behavior | Socket.IO reconnection logic interacts with Chrome's network stack; requires real network context |
+| Capability                                  | Why unit tests are insufficient                                                                                              |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| OPFS + OPFSCoopSyncVFS                      | Requires a real browser environment with full File System Access API; not available in Node.js or jsdom                      |
+| ONNX Runtime Web inference with real models | Model files are large (~30-45MB total); loading in CI is slow and requires WASM support; mocked at unit level                |
+| MutationObserver feed detection             | Requires a real browser rendering engine; DOM mutation timing is non-deterministic in jsdom                                  |
+| chrome.alarms scheduling                    | Chrome's alarm API requires a real extension context; even `jest-chrome` mocks do not simulate actual alarm firing intervals |
+| Shadow DOM style isolation                  | jsdom has incomplete Shadow DOM support; tested in Playwright only                                                           |
+| WebSocket reconnection behavior             | Socket.IO reconnection logic interacts with Chrome's network stack; requires real network context                            |
 
 ---
 
@@ -1985,6 +2020,7 @@ E2E test approach:
 ### Ingestion Service
 
 The extension submits `SyncBatchDto` to `POST /v1/observations/batch` (Tier 2) or `POST /v1/observations/tier3-signal` (Tier 3). This endpoint is implemented in the Dissipate Ingestion NestJS microservice. The extension depends on:
+
 - The endpoint being reachable at the configured `apiBaseUrl`.
 - `ApiKeyGuard` correctly resolving the tier from the API key and enforcing rate limits.
 - The ingestion service returning a `ConfigPushDto` response body on each successful batch (even if empty).
@@ -1995,6 +2031,7 @@ If the ingestion service is unreachable, the extension degrades gracefully: obse
 ### WebSocket Gateway
 
 The extension maintains a Socket.IO connection to the NestJS WebSocket Gateway for real-time score pushback (Tier 2/3). The extension depends on:
+
 - The WebSocket Gateway accepting connections at the configured `wsBaseUrl`.
 - Authentication via API key at handshake (Socket.IO `auth: { apiKey }` in the connection handshake).
 - The gateway delivering `ScorePushbackDto` messages to the correct collector room when the server computes updated scores.
@@ -2010,15 +2047,15 @@ Schema migration is handled by the pipeline worker on startup: the SQLite store 
 
 ### Research and ADR References
 
-| Reference | Relevance |
-|---|---|
+| Reference                                     | Relevance                                                                            |
+| --------------------------------------------- | ------------------------------------------------------------------------------------ |
 | Research 013 (Browser Extension Architecture) | MV3 constraints, OPFS patterns, Transformers.js, ONNX Runtime Web, CSP configuration |
-| Research 014 (Platform Adapter Design) | Per-platform DOM structures, ToS risk landscape, selector stability hierarchy |
-| ADR-006 (Pseudonymization Design) | HMAC-SHA256 key design, non-extractable CryptoKey requirement |
-| ADR-010 (Three-Tier Consent Model) | Tier architecture, privacy invariants, sync activation conditions |
-| Design Spec §4 (Collection Layer) | PlatformAdapter interface, self-healing selector flow, field extraction schema |
-| Design Spec §5 (Local Pipeline) | SQLite WASM + OPFS architecture, local processing pipeline, retention policy |
-| Design Spec §6.1 (Sync Layer) | Tier 2/3 sync mechanics, conflict resolution, score pushback |
-| Design Spec §6.12 (Score Pushback) | WebSocket delivery path, ScorePushbackDto structure |
-| Design Spec §15.6 (Message Schemas) | IngestMessage, AlertMessage, WebSocket subscription contract |
-| Operational Flows Diagram §05 | Self-healing selector flow, score pushback path (database → extension) |
+| Research 014 (Platform Adapter Design)        | Per-platform DOM structures, ToS risk landscape, selector stability hierarchy        |
+| ADR-006 (Pseudonymization Design)             | HMAC-SHA256 key design, non-extractable CryptoKey requirement                        |
+| ADR-010 (Three-Tier Consent Model)            | Tier architecture, privacy invariants, sync activation conditions                    |
+| Design Spec §4 (Collection Layer)             | PlatformAdapter interface, self-healing selector flow, field extraction schema       |
+| Design Spec §5 (Local Pipeline)               | SQLite WASM + OPFS architecture, local processing pipeline, retention policy         |
+| Design Spec §6.1 (Sync Layer)                 | Tier 2/3 sync mechanics, conflict resolution, score pushback                         |
+| Design Spec §6.12 (Score Pushback)            | WebSocket delivery path, ScorePushbackDto structure                                  |
+| Design Spec §15.6 (Message Schemas)           | IngestMessage, AlertMessage, WebSocket subscription contract                         |
+| Operational Flows Diagram §05                 | Self-healing selector flow, score pushback path (database → extension)               |

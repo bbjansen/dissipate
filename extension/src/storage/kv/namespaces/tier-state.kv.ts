@@ -18,7 +18,7 @@ const ShieldEnabledSchema = z.boolean();
 export type ShieldEnabled = z.infer<typeof ShieldEnabledSchema>;
 export const shieldEnabledStore = localKv<ShieldEnabled>(
   'tier:shield-enabled',
-  ShieldEnabledSchema,
+  ShieldEnabledSchema
 );
 
 // ─── Shield overlay enabled flag ──────────────────────────────────────────────
@@ -29,7 +29,7 @@ const OverlayEnabledSchema = z.boolean();
 export type OverlayEnabled = z.infer<typeof OverlayEnabledSchema>;
 export const overlayEnabledStore = localKv<OverlayEnabled>(
   'tier:overlay-enabled',
-  OverlayEnabledSchema,
+  OverlayEnabledSchema
 );
 
 // ─── Shield overlay minimum severity ─────────────────────────────────────────
@@ -40,5 +40,5 @@ const SeveritySchema = z.enum(['low', 'medium', 'high', 'critical']);
 export type Severity = z.infer<typeof SeveritySchema>;
 export const overlayMinSeverityStore = localKv<Severity>(
   'tier:overlay-min-severity',
-  SeveritySchema,
+  SeveritySchema
 );

@@ -33,7 +33,7 @@ export class TierAwareThrottlerGuard extends ThrottlerGuard {
     _ttl: number,
     throttler: ThrottlerOptions,
     getTracker: ThrottlerGetTrackerFunction,
-    generateKey: ThrottlerGenerateKeyFunction,
+    generateKey: ThrottlerGenerateKeyFunction
   ): Promise<boolean> {
     const req = context.switchToHttp().getRequest<any>();
     const payload = req.collectorPayload as CollectorApiKeyPayload | undefined;
@@ -41,6 +41,13 @@ export class TierAwareThrottlerGuard extends ThrottlerGuard {
     const tier = payload?.tier ?? 'free';
     const effectiveLimit = TIER_LIMITS[tier] ?? TIER_LIMITS['free'] ?? 1;
 
-    return super.handleRequest(context, effectiveLimit, TIER_TTL_SECONDS, throttler, getTracker, generateKey);
+    return super.handleRequest(
+      context,
+      effectiveLimit,
+      TIER_TTL_SECONDS,
+      throttler,
+      getTracker,
+      generateKey
+    );
   }
 }

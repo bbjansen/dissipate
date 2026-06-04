@@ -13,6 +13,7 @@
 ## Plan B Scope (Python Workers — separate plan)
 
 The following workers are **not** covered in this plan and require a separate Plan B:
+
 - GraphFeatureWorker (`services/python-workers/graph/`)
 - TemporalFeatureWorker (`services/python-workers/temporal/`)
 - CognitiveWorker (`services/python-workers/cognitive/`)
@@ -74,6 +75,7 @@ docker/
 ## Task 1: Project Scaffold and Docker Compose
 
 **Files:**
+
 - Create: `apps/analysis-pipeline/package.json`
 - Create: `apps/analysis-pipeline/tsconfig.json`
 - Create: `apps/analysis-pipeline/src/main.ts`
@@ -218,13 +220,13 @@ services:
   rabbitmq:
     image: rabbitmq:4.0-management
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - '5672:5672'
+      - '15672:15672'
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      test: ['CMD', 'rabbitmq-diagnostics', 'ping']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -232,13 +234,13 @@ services:
   postgres:
     image: timescale/timescaledb-ha:pg16-latest
     ports:
-      - "5432:5432"
+      - '5432:5432'
     environment:
       POSTGRES_USER: dissipate
       POSTGRES_PASSWORD: dissipate
       POSTGRES_DB: dissipate_dev
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U dissipate"]
+      test: ['CMD-SHELL', 'pg_isready -U dissipate']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -246,9 +248,9 @@ services:
   redis:
     image: redis:7.4-alpine
     ports:
-      - "6379:6379"
+      - '6379:6379'
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ['CMD', 'redis-cli', 'ping']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -263,6 +265,7 @@ npx vitest run test/unit/app.spec.ts
 ```
 
 Expected output:
+
 ```
 ✓ test/unit/app.spec.ts (1)
   ✓ AnalysisPipelineModule > should compile the module
@@ -281,6 +284,7 @@ git commit -m "feat(analysis-pipeline): scaffold NestJS app with docker-compose 
 ## Task 2: Common Types and Base Worker
 
 **Files:**
+
 - Create: `apps/analysis-pipeline/src/common/observation-payload.interface.ts`
 - Create: `apps/analysis-pipeline/src/common/score-pushback.dto.ts`
 - Create: `apps/analysis-pipeline/src/common/base.worker.ts`
@@ -450,12 +454,11 @@ export abstract class BaseWorker {
     return {
       'x-dead-letter-exchange': 'dlq.quarantine',
       'x-dead-letter-routing-key': `${this.queueName}.dead`,
-      'x-message-ttl': 86400000,    // 24 hours
+      'x-message-ttl': 86400000, // 24 hours
       'x-delivery-limit': 3,
       'x-queue-type': 'quorum',
     };
   }
-
 }
 ```
 
@@ -511,6 +514,7 @@ npx vitest run test/unit/base.worker.spec.ts
 ```
 
 Expected output:
+
 ```
 ✓ test/unit/base.worker.spec.ts (3)
   ✓ BaseWorker > buildDlqArgs returns quorum queue config with correct DLQ routing key
@@ -531,6 +535,7 @@ git commit -m "feat(analysis-pipeline): add ObservationPayload interface, ScoreP
 ## Task 3: RabbitMQ Topology Module
 
 **Files:**
+
 - Create: `apps/analysis-pipeline/src/topology/topology.module.ts`
 - Modify: `apps/analysis-pipeline/src/analysis-pipeline.module.ts`
 
@@ -593,20 +598,20 @@ import { RabbitmqModule } from '../../../../libs/common/rabbitmq/rabbitmq.module
 import { RabbitmqService } from '../../../../libs/common/rabbitmq/rabbitmq.service';
 
 export const EXCHANGE_NAMES = {
-  INGEST_RAW:        'ingest.raw',
-  INGEST_VALID:      'ingest.valid',
-  ANALYSIS_READY:    'analysis.ready',
+  INGEST_RAW: 'ingest.raw',
+  INGEST_VALID: 'ingest.valid',
+  ANALYSIS_READY: 'analysis.ready',
   ANALYSIS_COMPLETE: 'analysis.complete',
-  ALERTS_TRIGGER:    'alerts.trigger',
-  DLQ_QUARANTINE:    'dlq.quarantine',
-  MODEL_EVENTS:      'model.events',
+  ALERTS_TRIGGER: 'alerts.trigger',
+  DLQ_QUARANTINE: 'dlq.quarantine',
+  MODEL_EVENTS: 'model.events',
 } as const;
 
 export const QUEUE_NAMES = {
-  DEDUP:         'q.dedup',
-  TRUST_SCORE:   'q.trust_score',
-  ALERT_PUSH:    'q.alert.push',
-  QUARANTINE:    'q.quarantine',
+  DEDUP: 'q.dedup',
+  TRUST_SCORE: 'q.trust_score',
+  ALERT_PUSH: 'q.alert.push',
+  QUARANTINE: 'q.quarantine',
 } as const;
 
 /**
@@ -629,13 +634,15 @@ export class TopologyModule implements OnModuleInit {
 
   async onModuleInit() {
     // Exchanges
-    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.INGEST_RAW,        'topic',  { durable: true });
-    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.INGEST_VALID,       'topic',  { durable: true });
-    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_READY,     'topic',  { durable: true });
-    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_COMPLETE,  'topic',  { durable: true });
-    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ALERTS_TRIGGER,     'topic',  { durable: true });
-    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.DLQ_QUARANTINE,     'fanout', { durable: true });
-    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.MODEL_EVENTS,       'topic',  { durable: true });
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.INGEST_RAW, 'topic', { durable: true });
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.INGEST_VALID, 'topic', { durable: true });
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_READY, 'topic', { durable: true });
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_COMPLETE, 'topic', {
+      durable: true,
+    });
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.ALERTS_TRIGGER, 'topic', { durable: true });
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.DLQ_QUARANTINE, 'fanout', { durable: true });
+    await this.rabbitmq.assertExchange(EXCHANGE_NAMES.MODEL_EVENTS, 'topic', { durable: true });
 
     // Queues with DLQ arguments
     const dlqArgs = (queueName: string) => ({
@@ -649,16 +656,19 @@ export class TopologyModule implements OnModuleInit {
       },
     });
 
-    await this.rabbitmq.assertQueue(QUEUE_NAMES.DEDUP,       dlqArgs(QUEUE_NAMES.DEDUP));
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.DEDUP, dlqArgs(QUEUE_NAMES.DEDUP));
     await this.rabbitmq.assertQueue(QUEUE_NAMES.TRUST_SCORE, dlqArgs(QUEUE_NAMES.TRUST_SCORE));
-    await this.rabbitmq.assertQueue(QUEUE_NAMES.ALERT_PUSH,  dlqArgs(QUEUE_NAMES.ALERT_PUSH));
-    await this.rabbitmq.assertQueue(QUEUE_NAMES.QUARANTINE,  { durable: true, arguments: { 'x-queue-type': 'quorum' } });
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.ALERT_PUSH, dlqArgs(QUEUE_NAMES.ALERT_PUSH));
+    await this.rabbitmq.assertQueue(QUEUE_NAMES.QUARANTINE, {
+      durable: true,
+      arguments: { 'x-queue-type': 'quorum' },
+    });
 
     // Bindings
-    await this.rabbitmq.bindQueue(QUEUE_NAMES.DEDUP,       EXCHANGE_NAMES.INGEST_VALID,   '#');
-    await this.rabbitmq.bindQueue(QUEUE_NAMES.TRUST_SCORE, EXCHANGE_NAMES.INGEST_VALID,   '#');
-    await this.rabbitmq.bindQueue(QUEUE_NAMES.ALERT_PUSH,  EXCHANGE_NAMES.ALERTS_TRIGGER, '#');
-    await this.rabbitmq.bindQueue(QUEUE_NAMES.QUARANTINE,  EXCHANGE_NAMES.DLQ_QUARANTINE, '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.DEDUP, EXCHANGE_NAMES.INGEST_VALID, '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.TRUST_SCORE, EXCHANGE_NAMES.INGEST_VALID, '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.ALERT_PUSH, EXCHANGE_NAMES.ALERTS_TRIGGER, '#');
+    await this.rabbitmq.bindQueue(QUEUE_NAMES.QUARANTINE, EXCHANGE_NAMES.DLQ_QUARANTINE, '#');
   }
 }
 ```
@@ -671,6 +681,7 @@ npx vitest run test/unit/topology.spec.ts
 ```
 
 Expected output:
+
 ```
 ✓ test/unit/topology.spec.ts (7)
 Test Files  1 passed (1)
@@ -711,11 +722,13 @@ git commit -m "feat(analysis-pipeline): declare RabbitMQ exchange and queue topo
 ## Task 4: DeduplicationWorker — Unit Tests and Implementation
 
 **Files:**
+
 - Create: `apps/analysis-pipeline/src/deduplication/deduplication.worker.ts`
 - Create: `apps/analysis-pipeline/src/deduplication/deduplication.module.ts`
 - Create: `apps/analysis-pipeline/test/unit/deduplication.worker.spec.ts`
 
 The deduplication worker:
+
 1. Receives `ObservationPayload` from `q.dedup`.
 2. Issues a PostgreSQL UPSERT on `(platform, platform_post_id)`.
 3. If the row was newly inserted (`isNew = true`): publishes `ObservationCreatedEvent` to `analysis.ready` with routing key `{platform}.{tier}`.
@@ -758,13 +771,26 @@ function makePayload(overrides: Partial<ObservationPayload> = {}): ObservationPa
     text_length: 120,
     text_excerpt: 'Some post text',
     language: 'en',
-    likes: 10, reposts: 5, replies: 2, quotes: 1, views: 500,
-    hashtags: ['#news'], urls: [],
-    cascade_depth: 0, cascade_root_id: null, reply_to_id: null,
-    media_count: 0, has_url: false, has_media: false,
-    phash: null, dhash: null,
-    stego_flag: false, stego_score: null,
-    account_creation_date: null, followers: 1000, following: 200,
+    likes: 10,
+    reposts: 5,
+    replies: 2,
+    quotes: 1,
+    views: 500,
+    hashtags: ['#news'],
+    urls: [],
+    cascade_depth: 0,
+    cascade_root_id: null,
+    reply_to_id: null,
+    media_count: 0,
+    has_url: false,
+    has_media: false,
+    phash: null,
+    dhash: null,
+    stego_flag: false,
+    stego_score: null,
+    account_creation_date: null,
+    followers: 1000,
+    following: 200,
     posting_regularity: null,
     ...overrides,
   };
@@ -804,7 +830,7 @@ describe('DeduplicationWorker', () => {
         collector_id: 'collector-789',
         collector_trust_score: 0.8,
         dp_epsilon: 0.5,
-      }),
+      })
     );
   });
 
@@ -829,7 +855,7 @@ describe('DeduplicationWorker', () => {
         observation_id: 'obs-uuid-1',
         event_type: 'received',
         deduplicated: false,
-      }),
+      })
     );
   });
 
@@ -844,7 +870,7 @@ describe('DeduplicationWorker', () => {
         observation_id: 'obs-uuid-1',
         event_type: 'received',
         deduplicated: true,
-      }),
+      })
     );
   });
 });
@@ -919,7 +945,7 @@ export class DeduplicationWorker extends BaseWorker implements OnModuleInit, OnM
 
   constructor(
     private readonly repo: DeduplicationRepository,
-    private readonly rabbitmq: RabbitmqService,
+    private readonly rabbitmq: RabbitmqService
   ) {
     super();
   }
@@ -970,17 +996,17 @@ export class DeduplicationWorker extends BaseWorker implements OnModuleInit, OnM
         urls: payload.urls,
         // media
         has_media: payload.has_media,
-        media_urls: [],  // populated by CollectorService when media is present
+        media_urls: [], // populated by CollectorService when media is present
         // collector
         collector_id: payload.collector_id,
         collector_trust_score: payload.collector_trust_score,
-        dp_epsilon: 0.5,  // default DP epsilon per spec §2.5; overridden by tier config
+        dp_epsilon: 0.5, // default DP epsilon per spec §2.5; overridden by tier config
       };
 
       await this.rabbitmq.publishToExchange(
         EXCHANGE_NAMES.ANALYSIS_READY,
         `${payload.platform}.${payload.tier}`,
-        event,
+        event
       );
     }
   }
@@ -995,6 +1021,7 @@ npx vitest run test/unit/deduplication.worker.spec.ts
 ```
 
 Expected output:
+
 ```
 ✓ test/unit/deduplication.worker.spec.ts (4)
 Test Files  1 passed (1)
@@ -1032,6 +1059,7 @@ git commit -m "feat(analysis-pipeline): implement DeduplicationWorker with UPSER
 ## Task 5: FLTrustService — Unit Tests and Implementation
 
 **Files:**
+
 - Create: `apps/analysis-pipeline/src/trust-scoring/fltrust.service.ts`
 - Create: `apps/analysis-pipeline/test/unit/fltrust.service.spec.ts`
 
@@ -1043,7 +1071,11 @@ Create `apps/analysis-pipeline/test/unit/fltrust.service.spec.ts`:
 
 ```typescript
 import { describe, it, expect } from 'vitest';
-import { FLTrustService, FeatureVector, TrustComponents } from '../../src/trust-scoring/fltrust.service';
+import {
+  FLTrustService,
+  FeatureVector,
+  TrustComponents,
+} from '../../src/trust-scoring/fltrust.service';
 
 function vec(components: number[]): FeatureVector {
   return components as FeatureVector;
@@ -1074,13 +1106,13 @@ describe('FLTrustService', () => {
   describe('computeTrustSignal', () => {
     it('applies ReLU: returns 0 for negative cosine similarity', () => {
       // antiparallel vectors have cosine = -1
-      const v  = vec([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+      const v = vec([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
       const ck = vec([-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
       expect(service.computeTrustSignal(v, ck)).toBe(0.0);
     });
 
     it('returns positive cosine for aligned vectors', () => {
-      const v  = vec([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+      const v = vec([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
       const ck = vec([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
       expect(service.computeTrustSignal(v, ck)).toBeCloseTo(1.0);
     });
@@ -1113,13 +1145,7 @@ describe('FLTrustService', () => {
       const score = service.computeTrustScore(components);
 
       // w1=0.35, w2=0.25, w3=0.15, w4=0.15, w5=0.10, decay=0.01
-      const expected =
-        0.35 * 0.8
-        + 0.25 * 0.7
-        + 0.15 * 0.9
-        + 0.15 * 0.6
-        + 0.10 * 0.5
-        - 0.01 * 0;
+      const expected = 0.35 * 0.8 + 0.25 * 0.7 + 0.15 * 0.9 + 0.15 * 0.6 + 0.1 * 0.5 - 0.01 * 0;
 
       expect(score).toBeCloseTo(expected);
     });
@@ -1197,7 +1223,7 @@ const W1 = 0.35;
 const W2 = 0.25;
 const W3 = 0.15;
 const W4 = 0.15;
-const W5 = 0.10;
+const W5 = 0.1;
 const DECAY = 0.01;
 const ALPHA = 0.1; // EMA smoothing factor
 
@@ -1212,8 +1238,8 @@ export class FLTrustService {
     let normV = 0;
     let normC = 0;
     for (let i = 0; i < 12; i++) {
-      dot   += v[i]  * ck[i];
-      normV += v[i]  * v[i];
+      dot += v[i] * ck[i];
+      normV += v[i] * v[i];
       normC += ck[i] * ck[i];
     }
     if (normV === 0 || normC === 0) return 0.0;
@@ -1242,12 +1268,12 @@ export class FLTrustService {
    */
   computeTrustScore(components: TrustComponents): number {
     const raw =
-      W1 * components.acceptance_rate
-      + W2 * components.consistency_score
-      + W3 * components.freshness_score
-      + W4 * components.unique_observation_ratio
-      + W5 * components.cross_validation_bonus
-      - DECAY * components.days_since_last_contribution;
+      W1 * components.acceptance_rate +
+      W2 * components.consistency_score +
+      W3 * components.freshness_score +
+      W4 * components.unique_observation_ratio +
+      W5 * components.cross_validation_bonus -
+      DECAY * components.days_since_last_contribution;
 
     return Math.min(1.0, Math.max(0.0, raw));
   }
@@ -1272,20 +1298,17 @@ export class FLTrustService {
     stego_flag: boolean;
     cc_sentiment: 'positive' | 'negative' | 'neutral' | 'mixed' | null;
   }): FeatureVector {
-    const followerRatio = opts.following > 0
-      ? opts.followers / opts.following
-      : opts.followers;
+    const followerRatio = opts.following > 0 ? opts.followers / opts.following : opts.followers;
 
-    const engagementRatio = opts.followers > 0
-      ? (opts.likes + opts.reposts) / opts.followers
-      : 0;
+    const engagementRatio = opts.followers > 0 ? (opts.likes + opts.reposts) / opts.followers : 0;
 
     const sentimentMap: Record<string, number> = {
-      negative: -1, neutral: 0, positive: 1, mixed: 0.5,
+      negative: -1,
+      neutral: 0,
+      positive: 1,
+      mixed: 0.5,
     };
-    const sentimentEncoded = opts.cc_sentiment
-      ? (sentimentMap[opts.cc_sentiment] ?? 0)
-      : 0;
+    const sentimentEncoded = opts.cc_sentiment ? (sentimentMap[opts.cc_sentiment] ?? 0) : 0;
 
     return [
       opts.posting_regularity,
@@ -1313,6 +1336,7 @@ npx vitest run test/unit/fltrust.service.spec.ts
 ```
 
 Expected output:
+
 ```
 ✓ test/unit/fltrust.service.spec.ts (8)
 Test Files  1 passed (1)
@@ -1330,6 +1354,7 @@ git commit -m "feat(analysis-pipeline): implement FLTrustService with cosine sim
 ## Task 6: FLDetectorService — Unit Tests and Implementation
 
 **Files:**
+
 - Create: `apps/analysis-pipeline/src/trust-scoring/fldetector.service.ts`
 - Create: `apps/analysis-pipeline/test/unit/fldetector.service.spec.ts`
 
@@ -1359,7 +1384,7 @@ describe('FLDetectorService', () => {
 
     it('returns true when the current signal deviates > 3 sigma', () => {
       // History: mean ~0.8, std ~0.05; current=0.1 is > 3 sigma away
-      const history = makeHistory([0.75, 0.80, 0.82, 0.78, 0.79, 0.81, 0.77, 0.83]);
+      const history = makeHistory([0.75, 0.8, 0.82, 0.78, 0.79, 0.81, 0.77, 0.83]);
       expect(service.isAnomaly(0.1, history)).toBe(true);
     });
 
@@ -1388,48 +1413,58 @@ describe('FLDetectorService', () => {
 
   describe('shouldQuarantine', () => {
     it('returns true when trust_score < 0.05 sustained for > 7 days', () => {
-      expect(service.shouldQuarantine({
-        trust_score: 0.04,
-        days_below_threshold: 8,
-        consecutive_anomalies: 0,
-        acceptance_rate: 0.5,
-      })).toBe(true);
+      expect(
+        service.shouldQuarantine({
+          trust_score: 0.04,
+          days_below_threshold: 8,
+          consecutive_anomalies: 0,
+          acceptance_rate: 0.5,
+        })
+      ).toBe(true);
     });
 
     it('returns false when trust_score < 0.05 but only sustained 5 days', () => {
-      expect(service.shouldQuarantine({
-        trust_score: 0.04,
-        days_below_threshold: 5,
-        consecutive_anomalies: 0,
-        acceptance_rate: 0.5,
-      })).toBe(false);
+      expect(
+        service.shouldQuarantine({
+          trust_score: 0.04,
+          days_below_threshold: 5,
+          consecutive_anomalies: 0,
+          acceptance_rate: 0.5,
+        })
+      ).toBe(false);
     });
 
     it('returns true when 3+ consecutive anomalies with no recovery', () => {
-      expect(service.shouldQuarantine({
-        trust_score: 0.3,
-        days_below_threshold: 0,
-        consecutive_anomalies: 3,
-        acceptance_rate: 0.5,
-      })).toBe(true);
+      expect(
+        service.shouldQuarantine({
+          trust_score: 0.3,
+          days_below_threshold: 0,
+          consecutive_anomalies: 3,
+          acceptance_rate: 0.5,
+        })
+      ).toBe(true);
     });
 
     it('returns true when acceptance_rate < 0.02', () => {
-      expect(service.shouldQuarantine({
-        trust_score: 0.3,
-        days_below_threshold: 0,
-        consecutive_anomalies: 0,
-        acceptance_rate: 0.01,
-      })).toBe(true);
+      expect(
+        service.shouldQuarantine({
+          trust_score: 0.3,
+          days_below_threshold: 0,
+          consecutive_anomalies: 0,
+          acceptance_rate: 0.01,
+        })
+      ).toBe(true);
     });
 
     it('returns false when no quarantine condition is met', () => {
-      expect(service.shouldQuarantine({
-        trust_score: 0.5,
-        days_below_threshold: 0,
-        consecutive_anomalies: 1,
-        acceptance_rate: 0.5,
-      })).toBe(false);
+      expect(
+        service.shouldQuarantine({
+          trust_score: 0.5,
+          days_below_threshold: 0,
+          consecutive_anomalies: 1,
+          acceptance_rate: 0.5,
+        })
+      ).toBe(false);
     });
   });
 });
@@ -1453,8 +1488,8 @@ import { Injectable } from '@nestjs/common';
 
 export interface QuarantineCheckInput {
   trust_score: number;
-  days_below_threshold: number;   // days collector has been at trust_score < 0.05
-  consecutive_anomalies: number;  // FLDetector consecutive anomaly count
+  days_below_threshold: number; // days collector has been at trust_score < 0.05
+  consecutive_anomalies: number; // FLDetector consecutive anomaly count
   acceptance_rate: number;
 }
 
@@ -1507,8 +1542,8 @@ export class FLDetectorService {
    */
   shouldQuarantine(input: QuarantineCheckInput): boolean {
     if (
-      input.trust_score < TRUST_QUARANTINE_THRESHOLD
-      && input.days_below_threshold > TRUST_QUARANTINE_DAYS
+      input.trust_score < TRUST_QUARANTINE_THRESHOLD &&
+      input.days_below_threshold > TRUST_QUARANTINE_DAYS
     ) {
       return true;
     }
@@ -1534,6 +1569,7 @@ npx vitest run test/unit/fldetector.service.spec.ts
 ```
 
 Expected output:
+
 ```
 ✓ test/unit/fldetector.service.spec.ts (8)
 Test Files  1 passed (1)
@@ -1551,11 +1587,13 @@ git commit -m "feat(analysis-pipeline): implement FLDetectorService with anomaly
 ## Task 7: TrustScoringWorker — Unit Tests and Implementation
 
 **Files:**
+
 - Create: `apps/analysis-pipeline/src/trust-scoring/trust-scoring.worker.ts`
 - Create: `apps/analysis-pipeline/src/trust-scoring/trust-scoring.module.ts`
 - Create: `apps/analysis-pipeline/test/unit/trust-scoring.worker.spec.ts`
 
 The worker:
+
 1. Loads the collector's current component scores from Redis (fast-path) or DB.
 2. Loads the narrative cluster centroid for this observation from Redis.
 3. Builds the feature vector from the observation payload.
@@ -1601,14 +1639,30 @@ function makePayload(): ObservationPayload {
     collector_trust_score: 0.7,
     tier: 'tier2',
     observed_at: '2026-05-17T10:00:00Z',
-    text_hash: null, text_length: 100, text_excerpt: 'hello', language: 'en',
-    likes: 10, reposts: 2, replies: 1, quotes: 0, views: 200,
-    hashtags: [], urls: [],
-    cascade_depth: 0, cascade_root_id: null, reply_to_id: null,
-    media_count: 0, has_url: false, has_media: false,
-    phash: null, dhash: null,
-    stego_flag: false, stego_score: null,
-    account_creation_date: null, followers: 500, following: 100,
+    text_hash: null,
+    text_length: 100,
+    text_excerpt: 'hello',
+    language: 'en',
+    likes: 10,
+    reposts: 2,
+    replies: 1,
+    quotes: 0,
+    views: 200,
+    hashtags: [],
+    urls: [],
+    cascade_depth: 0,
+    cascade_root_id: null,
+    reply_to_id: null,
+    media_count: 0,
+    has_url: false,
+    has_media: false,
+    phash: null,
+    dhash: null,
+    stego_flag: false,
+    stego_score: null,
+    account_creation_date: null,
+    followers: 500,
+    following: 100,
     posting_regularity: 0.6,
   };
 }
@@ -1657,7 +1711,7 @@ describe('TrustScoringWorker', () => {
       cross_validation_bonus: 0.0,
       days_since_last_contribution: 10,
       consecutive_anomalies: 0,
-      days_below_threshold: 8,      // > 7 days
+      days_below_threshold: 8, // > 7 days
     });
     mockGetCentroid.mockResolvedValue(makeCentroid());
     mockGetHistory.mockResolvedValue([0.8, 0.8, 0.8]); // no anomaly from FLDetector
@@ -1742,7 +1796,7 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
     private readonly repo: TrustScoringRepository,
     private readonly flTrust: FLTrustService,
     private readonly flDetector: FLDetectorService,
-    private readonly rabbitmq: RabbitmqService,
+    private readonly rabbitmq: RabbitmqService
   ) {
     super();
   }
@@ -1776,7 +1830,7 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
 
     const v = this.flTrust.buildFeatureVector({
       posting_regularity: payload.posting_regularity ?? 0,
-      burst_score: 0,           // TemporalFeatureWorker has not run yet; use 0 as default
+      burst_score: 0, // TemporalFeatureWorker has not run yet; use 0 as default
       followers: payload.followers,
       following: payload.following,
       account_age_days: accountAgeDays,
@@ -1788,7 +1842,7 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
       text_length: payload.text_length ?? 0,
       has_media: payload.has_media,
       stego_flag: payload.stego_flag,
-      cc_sentiment: null,       // CognitiveWorker has not run yet
+      cc_sentiment: null, // CognitiveWorker has not run yet
     });
 
     // Fetch centroid — falls back to global centroid when narrative_category is unknown
@@ -1796,17 +1850,12 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
 
     // FLTrust: compute trust signal and update acceptance_rate
     const trustSignal = this.flTrust.computeTrustSignal(v, centroid);
-    const newAcceptanceRate = this.flTrust.updateAcceptanceRate(
-      state.acceptance_rate,
-      trustSignal,
-    );
+    const newAcceptanceRate = this.flTrust.updateAcceptanceRate(state.acceptance_rate, trustSignal);
 
     // FLDetector: check historical consistency
     const history = await this.repo.getHistory(payload.collector_id);
     const isAnomaly = this.flDetector.isAnomaly(trustSignal, history);
-    const newConsecutiveAnomalies = isAnomaly
-      ? state.consecutive_anomalies + 1
-      : 0;
+    const newConsecutiveAnomalies = isAnomaly ? state.consecutive_anomalies + 1 : 0;
 
     let newConsistencyScore = state.consistency_score;
     if (this.flDetector.shouldDecrementConsistency(newConsecutiveAnomalies)) {
@@ -1832,15 +1881,18 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
     });
 
     // Quarantine check
-    if (this.flDetector.shouldQuarantine({
-      trust_score: newTrustScore,
-      days_below_threshold: state.days_below_threshold,
-      consecutive_anomalies: newConsecutiveAnomalies,
-      acceptance_rate: newAcceptanceRate,
-    })) {
-      const reason = newTrustScore < 0.05
-        ? `trust_score ${newTrustScore.toFixed(3)} below 0.05 for ${state.days_below_threshold} days`
-        : `acceptance_rate ${newAcceptanceRate.toFixed(3)} below 0.02 or ${newConsecutiveAnomalies} consecutive anomalies`;
+    if (
+      this.flDetector.shouldQuarantine({
+        trust_score: newTrustScore,
+        days_below_threshold: state.days_below_threshold,
+        consecutive_anomalies: newConsecutiveAnomalies,
+        acceptance_rate: newAcceptanceRate,
+      })
+    ) {
+      const reason =
+        newTrustScore < 0.05
+          ? `trust_score ${newTrustScore.toFixed(3)} below 0.05 for ${state.days_below_threshold} days`
+          : `acceptance_rate ${newAcceptanceRate.toFixed(3)} below 0.02 or ${newConsecutiveAnomalies} consecutive anomalies`;
 
       await this.repo.quarantineCollector(payload.collector_id, reason);
     }
@@ -1873,6 +1925,7 @@ npx vitest run test/unit/trust-scoring.worker.spec.ts
 ```
 
 Expected output:
+
 ```
 ✓ test/unit/trust-scoring.worker.spec.ts (3)
 Test Files  1 passed (1)
@@ -1899,6 +1952,7 @@ git commit -m "feat(analysis-pipeline): implement TrustScoringWorker orchestrati
 ## Task 8: FedRecoverService — Unit Tests and Implementation
 
 **Files:**
+
 - Create: `apps/analysis-pipeline/src/fed-recover/fed-recover.service.ts`
 - Create: `apps/analysis-pipeline/src/fed-recover/fed-recover.module.ts`
 - Create: `apps/analysis-pipeline/test/unit/fed-recover.service.spec.ts`
@@ -1948,7 +2002,7 @@ describe('FedRecoverService', () => {
     });
 
     expect(mockSaveSnapshot).toHaveBeenCalledWith(
-      expect.objectContaining({ model_type: 'bot_scorer' }),
+      expect.objectContaining({ model_type: 'bot_scorer' })
     );
     expect(result.snapshot_id).toBe('snap-1');
   });
@@ -1970,8 +2024,9 @@ describe('FedRecoverService', () => {
       'model.rollback.bot_scorer',
       expect.objectContaining({
         snapshot_id: 'snap-prev',
-        weights_location: 'dissipate-ml-checkpoints/weights/bot_scorer/v1.1.0/checkpoint.safetensors',
-      }),
+        weights_location:
+          'dissipate-ml-checkpoints/weights/bot_scorer/v1.1.0/checkpoint.safetensors',
+      })
     );
   });
 
@@ -1979,7 +2034,7 @@ describe('FedRecoverService', () => {
     mockGetSnapshot.mockResolvedValue(null);
 
     await expect(service.triggerRollback('nonexistent')).rejects.toThrow(
-      'Snapshot nonexistent not found for rollback',
+      'Snapshot nonexistent not found for rollback'
     );
   });
 });
@@ -2016,7 +2071,9 @@ export interface ModelSnapshot {
 }
 
 export interface FedRecoverRepository {
-  saveSnapshot(snapshot: Omit<ModelSnapshot, 'snapshot_id'>): Promise<Pick<ModelSnapshot, 'snapshot_id'>>;
+  saveSnapshot(
+    snapshot: Omit<ModelSnapshot, 'snapshot_id'>
+  ): Promise<Pick<ModelSnapshot, 'snapshot_id'>>;
   getSnapshot(snapshotId: string): Promise<ModelSnapshot | null>;
   markSnapshotActive(snapshotId: string): Promise<void>;
 }
@@ -2029,7 +2086,7 @@ export interface FedRecoverAmqp {
 export class FedRecoverService {
   constructor(
     private readonly repo: FedRecoverRepository,
-    private readonly amqp: FedRecoverAmqp,
+    private readonly amqp: FedRecoverAmqp
   ) {}
 
   /**
@@ -2037,7 +2094,7 @@ export class FedRecoverService {
    * Called when the Retraining Pipeline produces a new validated checkpoint.
    */
   async saveSnapshot(
-    snapshot: Omit<ModelSnapshot, 'snapshot_id'>,
+    snapshot: Omit<ModelSnapshot, 'snapshot_id'>
   ): Promise<Pick<ModelSnapshot, 'snapshot_id'>> {
     return this.repo.saveSnapshot(snapshot);
   }
@@ -2060,16 +2117,12 @@ export class FedRecoverService {
 
     await this.repo.markSnapshotActive(snapshotId);
 
-    await this.amqp.publish(
-      'model.events',
-      `model.rollback.${snapshot.model_type}`,
-      {
-        snapshot_id: snapshot.snapshot_id,
-        model_type: snapshot.model_type,
-        weights_location: snapshot.weights_location,
-        rolled_back_at: new Date().toISOString(),
-      },
-    );
+    await this.amqp.publish('model.events', `model.rollback.${snapshot.model_type}`, {
+      snapshot_id: snapshot.snapshot_id,
+      model_type: snapshot.model_type,
+      weights_location: snapshot.weights_location,
+      rolled_back_at: new Date().toISOString(),
+    });
   }
 }
 ```
@@ -2097,6 +2150,7 @@ npx vitest run test/unit/fed-recover.service.spec.ts
 ```
 
 Expected output:
+
 ```
 ✓ test/unit/fed-recover.service.spec.ts (3)
 Test Files  1 passed (1)
@@ -2114,11 +2168,13 @@ git commit -m "feat(analysis-pipeline): implement FedRecoverService for model sn
 ## Task 9: AlertPublisherWorker — Unit Tests and Implementation
 
 **Files:**
+
 - Create: `apps/analysis-pipeline/src/alert-publisher/alert-publisher.worker.ts`
 - Create: `apps/analysis-pipeline/src/alert-publisher/alert-publisher.module.ts`
 - Create: `apps/analysis-pipeline/test/unit/alert-publisher.worker.spec.ts`
 
 The alert publisher:
+
 1. Consumes `ScorePushbackDto` from `q.alert.push`.
 2. Looks up the collector's socket.io room by `entity_id`.
 3. Emits the DTO to the room via the Socket.IO server (which uses `@socket.io/redis-adapter` for multi-pod fan-out).
@@ -2222,7 +2278,7 @@ export class AlertPublisherWorker extends BaseWorker implements OnModuleInit, On
   constructor(
     private readonly repo: AlertPublisherRepository,
     private readonly gateway: ScorePushGateway,
-    private readonly rabbitmq: RabbitmqService,
+    private readonly rabbitmq: RabbitmqService
   ) {
     super();
   }
@@ -2251,7 +2307,7 @@ export class AlertPublisherWorker extends BaseWorker implements OnModuleInit, On
 
     if (!room) {
       this.logger.warn(
-        `No socket room found for entity ${dto.entity_id} (${dto.entity_type}) — collector may be disconnected`,
+        `No socket room found for entity ${dto.entity_id} (${dto.entity_type}) — collector may be disconnected`
       );
       return;
     }
@@ -2284,6 +2340,7 @@ npx vitest run test/unit/alert-publisher.worker.spec.ts
 ```
 
 Expected output:
+
 ```
 ✓ test/unit/alert-publisher.worker.spec.ts (2)
 Test Files  1 passed (1)
@@ -2301,6 +2358,7 @@ git commit -m "feat(analysis-pipeline): implement AlertPublisherWorker consuming
 ## Task 10: Wire All Modules into Root and Run Full Unit Test Suite
 
 **Files:**
+
 - Modify: `apps/analysis-pipeline/src/analysis-pipeline.module.ts`
 
 - [ ] **Step 1: Update the root module**
@@ -2335,6 +2393,7 @@ npx vitest run test/unit/
 ```
 
 Expected output (all files and tests passing):
+
 ```
 ✓ test/unit/app.spec.ts (1)
 ✓ test/unit/base.worker.spec.ts (3)
@@ -2362,6 +2421,7 @@ git commit -m "feat(analysis-pipeline): wire all worker modules into root Analys
 ## Task 11: Integration Test — DeduplicationWorker
 
 **Files:**
+
 - Create: `apps/analysis-pipeline/test/integration/deduplication.integration.spec.ts`
 
 This test uses `testcontainers` to spin up RabbitMQ and PostgreSQL, publishes two identical observations to `ingest.valid`, and asserts the dedup behavior described in spec §10.2.
@@ -2373,11 +2433,7 @@ Create `apps/analysis-pipeline/test/integration/deduplication.integration.spec.t
 ```typescript
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Test } from '@nestjs/testing';
-import {
-  GenericContainer,
-  StartedTestContainer,
-  Wait,
-} from 'testcontainers';
+import { GenericContainer, StartedTestContainer, Wait } from 'testcontainers';
 import * as amqplib from 'amqplib';
 import { RabbitmqModule } from '../../../../libs/common/rabbitmq/rabbitmq.module';
 import { DeduplicationWorker } from '../../src/deduplication/deduplication.worker';
@@ -2409,20 +2465,36 @@ function makePayload(id: string): ObservationPayload {
   return {
     observation_id: id,
     platform: 'x_twitter',
-    platform_post_id: 'post-shared-123',  // same post_id for both messages
+    platform_post_id: 'post-shared-123', // same post_id for both messages
     platform_author_id: 'author-1',
     collector_id: 'collector-1',
     collector_trust_score: 0.7,
     tier: 'tier2',
     observed_at: '2026-05-17T10:00:00Z',
-    text_hash: 'abc', text_length: 100, text_excerpt: 'hello', language: 'en',
-    likes: 0, reposts: 0, replies: 0, quotes: 0, views: 0,
-    hashtags: [], urls: [],
-    cascade_depth: 0, cascade_root_id: null, reply_to_id: null,
-    media_count: 0, has_url: false, has_media: false,
-    phash: null, dhash: null,
-    stego_flag: false, stego_score: null,
-    account_creation_date: null, followers: 100, following: 50,
+    text_hash: 'abc',
+    text_length: 100,
+    text_excerpt: 'hello',
+    language: 'en',
+    likes: 0,
+    reposts: 0,
+    replies: 0,
+    quotes: 0,
+    views: 0,
+    hashtags: [],
+    urls: [],
+    cascade_depth: 0,
+    cascade_root_id: null,
+    reply_to_id: null,
+    media_count: 0,
+    has_url: false,
+    has_media: false,
+    phash: null,
+    dhash: null,
+    stego_flag: false,
+    stego_score: null,
+    account_creation_date: null,
+    followers: 100,
+    following: 50,
     posting_regularity: null,
   };
 }
@@ -2448,10 +2520,7 @@ describe('DeduplicationWorker integration', () => {
 
     const moduleRef = await Test.createTestingModule({
       imports: [RabbitmqModule],
-      providers: [
-        DeduplicationWorker,
-        { provide: 'DeduplicationRepository', useValue: repo },
-      ],
+      providers: [DeduplicationWorker, { provide: 'DeduplicationRepository', useValue: repo }],
     }).compile();
 
     worker = moduleRef.get(DeduplicationWorker);
@@ -2487,13 +2556,15 @@ describe('DeduplicationWorker integration', () => {
     await new Promise((r) => setTimeout(r, 500));
 
     expect(receivedOnAnalysisReady).toHaveLength(1);
-    expect(receivedOnAnalysisReady[0]).toMatchObject({ platform_post_id: payload1.platform_post_id });
+    expect(receivedOnAnalysisReady[0]).toMatchObject({
+      platform_post_id: payload1.platform_post_id,
+    });
   });
 
   it('records two event rows total (one per submission)', () => {
     expect(repo.events).toHaveLength(2);
     expect(repo.events[0].deduplicated).toBe(false); // first — new
-    expect(repo.events[1].deduplicated).toBe(true);  // second — duplicate
+    expect(repo.events[1].deduplicated).toBe(true); // second — duplicate
   });
 }, 120_000);
 ```
@@ -2506,6 +2577,7 @@ npx vitest run test/integration/deduplication.integration.spec.ts --timeout 1200
 ```
 
 Expected output:
+
 ```
 ✓ test/integration/deduplication.integration.spec.ts (2)
   ✓ DeduplicationWorker integration > publishes exactly one ObservationCreatedEvent when two identical observations arrive
@@ -2525,6 +2597,7 @@ git commit -m "test(analysis-pipeline): add DeduplicationWorker integration test
 ## Task 12.5: FedRecoverMonitor — Automatic Rollback Condition Evaluator
 
 **Files:**
+
 - Create: `apps/analysis-pipeline/src/fed-recover/fed-recover.monitor.ts`
 - Create: `apps/analysis-pipeline/test/unit/fed-recover.monitor.spec.ts`
 
@@ -2626,8 +2699,8 @@ import { FedRecoverService } from './fed-recover.service';
  * - Quarantine rate must exceed 15% sustained over the last 48 hours
  * Both conditions must hold simultaneously before automatic rollback fires.
  */
-const F1_DROP_THRESHOLD = 0.05;          // 5% relative drop
-const QUARANTINE_RATE_THRESHOLD = 0.15;  // 15%
+const F1_DROP_THRESHOLD = 0.05; // 5% relative drop
+const QUARANTINE_RATE_THRESHOLD = 0.15; // 15%
 
 export interface RollbackEvaluationInput {
   /** Current model F1 score on the validation set */
@@ -2659,9 +2732,7 @@ export class FedRecoverMonitor {
    * If conditions are met, triggers rollback via FedRecoverService and returns
    * `{ should_rollback: true, reason }`. Otherwise returns `{ should_rollback: false }`.
    */
-  async evaluateRollback(
-    input: RollbackEvaluationInput,
-  ): Promise<RollbackEvaluationResult> {
+  async evaluateRollback(input: RollbackEvaluationInput): Promise<RollbackEvaluationResult> {
     const f1Drop = input.baseline_f1 - input.f1_score;
     const f1DropExceeded = f1Drop > F1_DROP_THRESHOLD;
     const quarantineRateExceeded = input.quarantine_rate_48h > QUARANTINE_RATE_THRESHOLD;
@@ -2695,6 +2766,7 @@ npx vitest run test/unit/fed-recover.monitor.spec.ts
 ```
 
 Expected output:
+
 ```
 ✓ test/unit/fed-recover.monitor.spec.ts (3)
   ✓ FedRecoverMonitor > evaluateRollback > returns should_rollback=true and triggers rollback when F1 drops >5% AND quarantine rate >15%
@@ -2740,6 +2812,7 @@ git commit -m "feat(analysis-pipeline): add FedRecoverMonitor with automatic rol
 ## Task 12: Integration Test — AlertPublisherWorker
 
 **Files:**
+
 - Create: `apps/analysis-pipeline/test/integration/alert-publisher.integration.spec.ts`
 
 Spec §10.2: Publish a `ScorePushbackDto` to `alerts.trigger`; assert that a connected test subscriber receives the event within 2 seconds.
@@ -2752,11 +2825,7 @@ Create `apps/analysis-pipeline/test/integration/alert-publisher.integration.spec
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
-import {
-  GenericContainer,
-  StartedTestContainer,
-  Wait,
-} from 'testcontainers';
+import { GenericContainer, StartedTestContainer, Wait } from 'testcontainers';
 import { RabbitmqModule } from '../../../../libs/common/rabbitmq/rabbitmq.module';
 import { AlertPublisherWorker } from '../../src/alert-publisher/alert-publisher.worker';
 import { EXCHANGE_NAMES, QUEUE_NAMES } from '../../src/topology/topology.module';
@@ -2791,7 +2860,7 @@ describe('AlertPublisherWorker integration', () => {
       providers: [
         AlertPublisherWorker,
         { provide: 'AlertPublisherRepository', useValue: mockRepo },
-        { provide: 'ScorePushGateway',          useValue: mockGateway },
+        { provide: 'ScorePushGateway', useValue: mockGateway },
       ],
     }).compile();
 
@@ -2833,6 +2902,7 @@ npx vitest run test/integration/alert-publisher.integration.spec.ts --timeout 12
 ```
 
 Expected output:
+
 ```
 ✓ test/integration/alert-publisher.integration.spec.ts (1)
   ✓ AlertPublisherWorker integration > emits ScorePushbackDto to the correct room within 2 seconds
@@ -2861,37 +2931,38 @@ git commit -m "test(analysis-pipeline): add AlertPublisherWorker integration tes
 
 **Spec coverage verification:**
 
-| Spec requirement | Covered by task |
-|---|---|
-| DeduplicationWorker: UPSERT on `(platform, platform_post_id)`, increment `collector_count` | Task 4 |
-| DeduplicationWorker: publish to `analysis.ready` only on new insert (`xmax = 0` / `isNew`) | Task 4 |
-| DeduplicationWorker: write `events` row with `deduplicated` flag | Task 4 |
-| DeduplicationWorker: prefetch 50 | Task 3 (topology args) |
-| TrustScoringWorker: 12-dimensional feature vector (spec §4.2) | Task 5 (`buildFeatureVector`) |
-| TrustScoringWorker: cosine similarity against ground truth centroid | Task 5 |
-| TrustScoringWorker: ReLU clip on trust signal | Task 5 |
-| TrustScoringWorker: EMA update for `acceptance_rate` (α=0.1) | Task 5 |
-| TrustScoringWorker: weighted formula with correct weights (w1–w5, decay) | Task 5 |
-| TrustScoringWorker: clamp trust score to [0, 1] | Task 5 |
-| FLDetector: 30-day history, 3σ threshold, 3 consecutive anomaly trigger | Task 6 |
-| FLDetector: `consistency_score` decrement by 0.2 | Task 6 |
-| Quarantine: trust_score < 0.05 for > 7 days | Task 6 |
-| Quarantine: 3+ consecutive anomalies | Task 6 |
-| Quarantine: acceptance_rate < 0.02 | Task 6 |
-| FedRecover: snapshot storage | Task 8 |
-| FedRecover: rollback trigger publishes event | Task 8 |
-| FedRecover: automatic rollback when F1 drops >5% AND quarantine rate >15% for 48h | Task 12.5 |
-| FedRecover: `model.events` exchange declared in topology | Task 3 |
-| DeduplicationWorker: full ObservationCreatedEvent payload (spec §6.1) | Task 4 |
-| Worker prefetch counts: dedup=50, trust=20, alert=100 (named channels) | Task 3 |
-| AlertPublisherWorker: consume from `q.alert.push` bound to `alerts.trigger.#` | Task 3, Task 9 |
-| AlertPublisherWorker: emit to socket.io room | Task 9 |
-| AlertPublisherWorker: no DB writes (read-only) | Task 9 (repo has read method only) |
-| DLQ: 3 attempts, 24h TTL, quorum type, dlq.quarantine exchange | Tasks 2, 3 |
-| Integration test: dedup sends 1 event for 2 identical observations | Task 11 |
-| Integration test: alert publisher emits within 2 seconds | Task 12 |
+| Spec requirement                                                                           | Covered by task                    |
+| ------------------------------------------------------------------------------------------ | ---------------------------------- |
+| DeduplicationWorker: UPSERT on `(platform, platform_post_id)`, increment `collector_count` | Task 4                             |
+| DeduplicationWorker: publish to `analysis.ready` only on new insert (`xmax = 0` / `isNew`) | Task 4                             |
+| DeduplicationWorker: write `events` row with `deduplicated` flag                           | Task 4                             |
+| DeduplicationWorker: prefetch 50                                                           | Task 3 (topology args)             |
+| TrustScoringWorker: 12-dimensional feature vector (spec §4.2)                              | Task 5 (`buildFeatureVector`)      |
+| TrustScoringWorker: cosine similarity against ground truth centroid                        | Task 5                             |
+| TrustScoringWorker: ReLU clip on trust signal                                              | Task 5                             |
+| TrustScoringWorker: EMA update for `acceptance_rate` (α=0.1)                               | Task 5                             |
+| TrustScoringWorker: weighted formula with correct weights (w1–w5, decay)                   | Task 5                             |
+| TrustScoringWorker: clamp trust score to [0, 1]                                            | Task 5                             |
+| FLDetector: 30-day history, 3σ threshold, 3 consecutive anomaly trigger                    | Task 6                             |
+| FLDetector: `consistency_score` decrement by 0.2                                           | Task 6                             |
+| Quarantine: trust_score < 0.05 for > 7 days                                                | Task 6                             |
+| Quarantine: 3+ consecutive anomalies                                                       | Task 6                             |
+| Quarantine: acceptance_rate < 0.02                                                         | Task 6                             |
+| FedRecover: snapshot storage                                                               | Task 8                             |
+| FedRecover: rollback trigger publishes event                                               | Task 8                             |
+| FedRecover: automatic rollback when F1 drops >5% AND quarantine rate >15% for 48h          | Task 12.5                          |
+| FedRecover: `model.events` exchange declared in topology                                   | Task 3                             |
+| DeduplicationWorker: full ObservationCreatedEvent payload (spec §6.1)                      | Task 4                             |
+| Worker prefetch counts: dedup=50, trust=20, alert=100 (named channels)                     | Task 3                             |
+| AlertPublisherWorker: consume from `q.alert.push` bound to `alerts.trigger.#`              | Task 3, Task 9                     |
+| AlertPublisherWorker: emit to socket.io room                                               | Task 9                             |
+| AlertPublisherWorker: no DB writes (read-only)                                             | Task 9 (repo has read method only) |
+| DLQ: 3 attempts, 24h TTL, quorum type, dlq.quarantine exchange                             | Tasks 2, 3                         |
+| Integration test: dedup sends 1 event for 2 identical observations                         | Task 11                            |
+| Integration test: alert publisher emits within 2 seconds                                   | Task 12                            |
 
 **Gaps (items deferred to Plan B — Python workers):**
+
 - GraphFeatureWorker, TemporalFeatureWorker, CognitiveWorker (LLM enrichment + DP noise), CLIPWorker, SteganalysisWorker, MLEnsembleWorker
 - Sybil behavioral fingerprinting (cross-validation bonus anti-Sybil check noted in spec §10.3)
 - DP embedding noise pipeline (spec §2.5 — CognitiveWorker scope)
@@ -2900,4 +2971,5 @@ git commit -m "test(analysis-pipeline): add AlertPublisherWorker integration tes
 - `q.feature.*` queue declarations (Python workers declare their own at startup)
 
 **Items within Plan A scope not fully integration-tested due to external DB dependency:**
+
 - TrustScoringWorker integration: requires real PostgreSQL with `collectors` and `ground_truth_records` tables. A full integration test requires the Data Layer migrations to be applied first. This is a dependency ordering issue — the Data Layer plan must be executed before the TrustScoringWorker integration test can run. The unit tests cover the full algorithm logic; the integration test is documented as a prerequisite for the Data Layer plan.

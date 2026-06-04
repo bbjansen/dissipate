@@ -35,7 +35,7 @@ export class NetworkRepository extends BaseRepository {
 
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }
@@ -47,59 +47,58 @@ export class NetworkRepository extends BaseRepository {
     const fromDate = params.from_date ?? null;
     const toDate = params.to_date ?? null;
 
-    const cacheKey = fromDate && toDate
-      ? `graph:w${minWeight}:f${fromDate}:t${toDate}:l${limit}`
-      : `graph:w${minWeight}:h${hours}:l${limit}`;
+    const cacheKey =
+      fromDate && toDate
+        ? `graph:w${minWeight}:f${fromDate}:t${toDate}:l${limit}`
+        : `graph:w${minWeight}:h${hours}:l${limit}`;
 
-    return this.cached<GraphResult>(
-      cacheKey,
-      CACHE_TTL_MS,
-      async () => {
-        const edgeRepo = this.ds.getRepository(Edge);
-        const accountRepo = this.ds.getRepository(Account);
+    return this.cached<GraphResult>(cacheKey, CACHE_TTL_MS, async () => {
+      const edgeRepo = this.ds.getRepository(Edge);
+      const accountRepo = this.ds.getRepository(Account);
 
-        const qb = edgeRepo
-          .createQueryBuilder('e')
-          .where('e.weight >= :minWeight', { minWeight: String(minWeight) });
+      const qb = edgeRepo
+        .createQueryBuilder('e')
+        .where('e.weight >= :minWeight', { minWeight: String(minWeight) });
 
-        if (fromDate && toDate) {
-          qb.andWhere('e.window_start >= :fromDate::timestamptz', { fromDate })
-            .andWhere('e.window_end <= :toDate::timestamptz', { toDate });
-        } else {
-          qb.andWhere(`e.window_start >= now() - (:hours || ' hours')::interval`, { hours });
-        }
+      if (fromDate && toDate) {
+        qb.andWhere('e.window_start >= :fromDate::timestamptz', { fromDate }).andWhere(
+          'e.window_end <= :toDate::timestamptz',
+          { toDate }
+        );
+      } else {
+        qb.andWhere(`e.window_start >= now() - (:hours || ' hours')::interval`, { hours });
+      }
 
-        const edgeRows = await qb.limit(limit).getMany();
+      const edgeRows = await qb.limit(limit).getMany();
 
-        if (edgeRows.length === 0) {
-          return {
-            nodes: [],
-            edges: [],
-            meta: { edgeCount: 0, nodeCount: 0, limit, hasMore: false },
-          };
-        }
-
-        const authorIds = new Set<string>();
-        for (const edge of edgeRows) {
-          authorIds.add(edge.source_platform_author_id);
-          authorIds.add(edge.target_platform_author_id);
-        }
-
-        const nodeRows = await accountRepo.find({
-          where: { platform_author_id: In([...authorIds]) },
-        });
-
+      if (edgeRows.length === 0) {
         return {
-          nodes: nodeRows,
-          edges: edgeRows,
-          meta: {
-            edgeCount: edgeRows.length,
-            nodeCount: nodeRows.length,
-            limit,
-            hasMore: edgeRows.length === limit,
-          },
+          nodes: [],
+          edges: [],
+          meta: { edgeCount: 0, nodeCount: 0, limit, hasMore: false },
         };
-      },
-    );
+      }
+
+      const authorIds = new Set<string>();
+      for (const edge of edgeRows) {
+        authorIds.add(edge.source_platform_author_id);
+        authorIds.add(edge.target_platform_author_id);
+      }
+
+      const nodeRows = await accountRepo.find({
+        where: { platform_author_id: In([...authorIds]) },
+      });
+
+      return {
+        nodes: nodeRows,
+        edges: edgeRows,
+        meta: {
+          edgeCount: edgeRows.length,
+          nodeCount: nodeRows.length,
+          limit,
+          hasMore: edgeRows.length === limit,
+        },
+      };
+    });
   }
 }

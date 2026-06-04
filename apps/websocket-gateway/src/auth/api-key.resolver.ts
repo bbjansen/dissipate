@@ -29,7 +29,11 @@ export class ApiKeyResolver implements OnModuleInit {
   // db is injected so tests can substitute a mock
   constructor(
     private readonly options: ApiKeyResolverOptions,
-    private readonly db: { queryCollectorByKeyHash: (hash: string) => Promise<{ collector_id: string; tier: string; is_active: boolean } | undefined> },
+    private readonly db: {
+      queryCollectorByKeyHash: (
+        hash: string
+      ) => Promise<{ collector_id: string; tier: string; is_active: boolean } | undefined>;
+    }
   ) {
     this.cache = new LRUCache<string, CacheEntry>({
       max: options.cacheMaxSize,
@@ -40,7 +44,7 @@ export class ApiKeyResolver implements OnModuleInit {
   async onModuleInit() {
     this.redisClient = createClient({ url: this.options.redisUrl }) as RedisClientType;
     this.redisClient.on('error', (err: Error) =>
-      this.logger.error({ event: 'redis_revocation_error', message: err.message }),
+      this.logger.error({ event: 'redis_revocation_error', message: err.message })
     );
     await this.redisClient.connect();
   }

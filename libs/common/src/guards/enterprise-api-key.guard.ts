@@ -1,6 +1,13 @@
 // libs/common/guards/enterprise-api-key.guard.ts
 import * as crypto from 'crypto';
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 
 export type EnterpriseScope = 'campaigns:read' | 'stix:read' | 'taxii:read' | 'indicators:read';
 
@@ -19,7 +26,7 @@ export class EnterpriseApiKeyGuard implements CanActivate {
   constructor(
     private readonly enterpriseKeyRepository: any,
     private readonly redis: any,
-    private readonly logger: Logger,
+    private readonly logger: Logger
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {

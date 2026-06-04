@@ -11,7 +11,9 @@ function makeWsClient(): { client: WsClient; emit: (raw: string) => void } {
   const client: WsClient = {
     onMessage(cb) {
       handler = cb;
-      return () => { handler = null; };
+      return () => {
+        handler = null;
+      };
     },
   };
   return {

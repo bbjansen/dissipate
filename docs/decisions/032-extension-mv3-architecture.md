@@ -28,6 +28,7 @@ When OPFS is unavailable, the database falls back to an in-memory VFS. This degr
 ### Service Worker Lifecycle
 
 All periodic operations use `chrome.alarms`:
+
 - Shield score sync: `chrome.alarms.create('shield-score-sync', { periodInMinutes: 15 })`
 - Radar timeline scrape: `chrome.alarms.create('radar-scrape', { periodInMinutes: 30 })`
 - Upload queue flush: `chrome.alarms.create('upload-flush', { periodInMinutes: 5 })`
@@ -36,10 +37,10 @@ The service worker re-initializes in-memory state (shield cache, WebSocket conne
 
 ### chrome.storage Split
 
-| Storage area | Contents | Rationale |
-|---|---|---|
-| `chrome.storage.local` | Filter rules, notification settings, shield cache, upload queue, HMAC key material, tier preference | Persistent across restarts, no size limit (with `unlimitedStorage` permission) |
-| `chrome.storage.session` | JWT access token, WebSocket session state | Cleared on browser close; sensitive auth material does not persist to disk |
+| Storage area             | Contents                                                                                            | Rationale                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `chrome.storage.local`   | Filter rules, notification settings, shield cache, upload queue, HMAC key material, tier preference | Persistent across restarts, no size limit (with `unlimitedStorage` permission) |
+| `chrome.storage.session` | JWT access token, WebSocket session state                                                           | Cleared on browser close; sensitive auth material does not persist to disk     |
 
 ### Content Script Strategy
 

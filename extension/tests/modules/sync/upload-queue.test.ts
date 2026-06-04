@@ -1,18 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { UploadJob, JobResult } from '../../../src/modules/sync/types';
-import {
-  clear,
-  drain,
-  enqueue,
-  peek,
-  size,
-} from '../../../src/modules/sync/upload-queue';
+import { clear, drain, enqueue, peek, size } from '../../../src/modules/sync/upload-queue';
 import { uploadQueueStore } from '../../../src/storage/kv/namespaces/upload-queue.kv';
 
 // ─── Chrome storage mock (Promise-based, required by local-area.ts) ──────────
 
-type ChangeListener = (changes: Record<string, { newValue?: unknown; oldValue?: unknown }>, area: string) => void;
+type ChangeListener = (
+  changes: Record<string, { newValue?: unknown; oldValue?: unknown }>,
+  area: string
+) => void;
 
 function makeStorage() {
   const listeners = new Set<ChangeListener>();
@@ -192,9 +189,7 @@ describe('UploadQueue', () => {
   describe('idempotency — legacy bare-batch format', () => {
     it('handles legacy format (bare observation arrays without envelope)', async () => {
       // Simulate old format: array of bare observation arrays (no __meta slot)
-      const legacyQueue = [
-        [{ platform_post_id: 'abc', platform_author_id: 'def' }],
-      ];
+      const legacyQueue = [[{ platform_post_id: 'abc', platform_author_id: 'def' }]];
       await uploadQueueStore.set(legacyQueue);
       // Should be readable as a job
       const job = await peek();

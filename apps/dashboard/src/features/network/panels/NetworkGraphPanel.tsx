@@ -1,12 +1,12 @@
-'use client'
+'use client';
 
-import { PanelShell, type PanelDataState } from '@/shared/components/PanelShell'
-import { GlobalNetworkGraph } from '@/features/network/GlobalNetworkGraph'
-import { useNetworkContext } from '../NetworkContext'
-import type { NetworkGraphResponse } from '../hooks/useNetworkGraph'
+import { PanelShell, type PanelDataState } from '@/shared/components/PanelShell';
+import { GlobalNetworkGraph } from '@/features/network/GlobalNetworkGraph';
+import { useNetworkContext } from '../NetworkContext';
+import type { NetworkGraphResponse } from '../hooks/useNetworkGraph';
 
 function useNetworkGraphData(): PanelDataState<NetworkGraphResponse> {
-  const { data, filteredData, isLoading, isError, error } = useNetworkContext()
+  const { data, filteredData, isLoading, isError, error } = useNetworkContext();
   return {
     data: data ?? undefined,
     isLoading: isLoading && !filteredData,
@@ -14,11 +14,11 @@ function useNetworkGraphData(): PanelDataState<NetworkGraphResponse> {
     isError,
     error: error instanceof Error ? error : undefined,
     retry: undefined,
-  }
+  };
 }
 
 export function NetworkGraphPanel() {
-  const state = useNetworkGraphData()
+  const state = useNetworkGraphData();
   const {
     filteredData,
     isLoading,
@@ -36,7 +36,7 @@ export function NetworkGraphPanel() {
     handleGraphReady,
     handleToggleNodeSelection,
     handleBoxSelect,
-  } = useNetworkContext()
+  } = useNetworkContext();
 
   return (
     <PanelShell state={state} emptyMessage="No network data available">
@@ -63,8 +63,19 @@ export function NetworkGraphPanel() {
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface/40 backdrop-blur-[1px]">
               <div className="flex items-center gap-2 rounded-lg bg-surface-card px-4 py-2">
                 <svg className="h-4 w-4 animate-spin text-accent" viewBox="0 0 24 24" fill="none">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                  />
                 </svg>
                 <span className="text-xs text-content">Refreshing...</span>
               </div>
@@ -73,5 +84,5 @@ export function NetworkGraphPanel() {
         </div>
       )}
     </PanelShell>
-  )
+  );
 }

@@ -132,14 +132,14 @@ extension/
 
 Enforced by `eslint-plugin-boundaries`. Violations are compile-time errors.
 
-| Layer | May import from |
-|---|---|
-| `shared/`, `messaging/envelope.ts` | Nothing else in `src/` |
-| `storage/` | `shared/` only |
-| `platform/` | `shared/` only |
-| `messaging/router.ts`, `handler-registry.ts` | `shared/`, `messaging/envelope.ts` |
-| `modules/<X>/` | `shared/`, `storage/`, `platform/`, `messaging/`, internals of `modules/<X>/` — **not other modules** |
-| `entry/` | Everything (composition root) |
+| Layer                                        | May import from                                                                                       |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `shared/`, `messaging/envelope.ts`           | Nothing else in `src/`                                                                                |
+| `storage/`                                   | `shared/` only                                                                                        |
+| `platform/`                                  | `shared/` only                                                                                        |
+| `messaging/router.ts`, `handler-registry.ts` | `shared/`, `messaging/envelope.ts`                                                                    |
+| `modules/<X>/`                               | `shared/`, `storage/`, `platform/`, `messaging/`, internals of `modules/<X>/` — **not other modules** |
+| `entry/`                                     | Everything (composition root)                                                                         |
 
 Cross-module communication uses the message router — not direct imports between modules.
 
@@ -152,13 +152,19 @@ Cross-module communication uses the message router — not direct imports betwee
 ```ts
 // entry/service-worker.ts — composition root
 import { router } from './messaging/router';
-import { configHandlers }      from './modules/config';
+import { configHandlers } from './modules/config';
 import { observationHandlers } from './modules/observations';
-import { syncHandlers }        from './modules/sync';
-import { shieldHandlers }      from './modules/shield';
+import { syncHandlers } from './modules/sync';
+import { shieldHandlers } from './modules/shield';
 import { diagnosticsHandlers } from './modules/diagnostics';
 
-router.register(configHandlers, observationHandlers, syncHandlers, shieldHandlers, diagnosticsHandlers);
+router.register(
+  configHandlers,
+  observationHandlers,
+  syncHandlers,
+  shieldHandlers,
+  diagnosticsHandlers
+);
 router.listen();
 ```
 
@@ -171,8 +177,12 @@ Each module defines its handlers with `defineHandlers()` from `messaging/handler
 import { defineHandlers } from '../../messaging/handler-registry';
 
 export const shieldHandlers = defineHandlers({
-  GET_SHIELD_DECISION: async (msg, ctx) => { /* ... */ },
-  SHIELD_FEEDBACK:     async (msg, ctx) => { /* ... */ },
+  GET_SHIELD_DECISION: async (msg, ctx) => {
+    /* ... */
+  },
+  SHIELD_FEEDBACK: async (msg, ctx) => {
+    /* ... */
+  },
 });
 ```
 
@@ -247,24 +257,24 @@ Storage key format: `<module>:<concept>` (e.g., `shield:cache`, `sync:upload-que
 
 ## Naming Conventions
 
-| Kind | Convention | Example |
-|---|---|---|
-| Folders | kebab-case, singular for modules | `modules/shield/`, `platform/twitter/` |
-| Files | kebab-case, descriptive noun(-suffix) | `score-cache.ts`, `ws-client.ts` |
-| `.repo.ts` | SQLite repository | `observation.repo.ts` |
-| `.kv.ts` | `chrome.storage` namespace | `auth-keys.kv.ts` |
-| `.adapter.ts` | Platform adapter implementation | `twitter.adapter.ts` |
-| `.contract.ts` | Interface-only file | `kv.contract.ts`, `platform.contract.ts` |
-| `.sql` | Schema declaration or migration | `0001_baseline.sql`, `accounts.sql` |
-| Reserved (do not use) | `.service.ts`, `.manager.ts` as generic suffix, `.util.ts` (use `shared/util/<specific>.ts` instead) | — |
-| Classes | PascalCase; no `Service` suffix; `Manager` only if the class genuinely manages a lifecycle | `ScoreCache`, `WsClient`, `KeyManager` |
-| Functions | camelCase, verb-first | `collectObservation()`, `applyDpNoise()` |
-| Constants | `SCREAMING_SNAKE` for module-level immutables | `SHIELD_CACHE_TTL_MS` |
-| Message types | `SCREAMING_SNAKE`, verb-noun | `GET_SHIELD_DECISION`, `ENQUEUE_UPLOAD` |
-| `chrome.storage` keys | `<module>:<concept>` | `config:auth-keys`, `sync:upload-queue` |
-| SQL tables | snake_case, plural | `observations`, `accounts` |
-| SQL columns | snake_case | `author_id_hash`, `first_seen_at` |
-| Migration files | `NNNN_snake_case_description.sql` | `0001_baseline.sql`, `0002_add_cascade_columns.sql` |
+| Kind                  | Convention                                                                                           | Example                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Folders               | kebab-case, singular for modules                                                                     | `modules/shield/`, `platform/twitter/`              |
+| Files                 | kebab-case, descriptive noun(-suffix)                                                                | `score-cache.ts`, `ws-client.ts`                    |
+| `.repo.ts`            | SQLite repository                                                                                    | `observation.repo.ts`                               |
+| `.kv.ts`              | `chrome.storage` namespace                                                                           | `auth-keys.kv.ts`                                   |
+| `.adapter.ts`         | Platform adapter implementation                                                                      | `twitter.adapter.ts`                                |
+| `.contract.ts`        | Interface-only file                                                                                  | `kv.contract.ts`, `platform.contract.ts`            |
+| `.sql`                | Schema declaration or migration                                                                      | `0001_baseline.sql`, `accounts.sql`                 |
+| Reserved (do not use) | `.service.ts`, `.manager.ts` as generic suffix, `.util.ts` (use `shared/util/<specific>.ts` instead) | —                                                   |
+| Classes               | PascalCase; no `Service` suffix; `Manager` only if the class genuinely manages a lifecycle           | `ScoreCache`, `WsClient`, `KeyManager`              |
+| Functions             | camelCase, verb-first                                                                                | `collectObservation()`, `applyDpNoise()`            |
+| Constants             | `SCREAMING_SNAKE` for module-level immutables                                                        | `SHIELD_CACHE_TTL_MS`                               |
+| Message types         | `SCREAMING_SNAKE`, verb-noun                                                                         | `GET_SHIELD_DECISION`, `ENQUEUE_UPLOAD`             |
+| `chrome.storage` keys | `<module>:<concept>`                                                                                 | `config:auth-keys`, `sync:upload-queue`             |
+| SQL tables            | snake_case, plural                                                                                   | `observations`, `accounts`                          |
+| SQL columns           | snake_case                                                                                           | `author_id_hash`, `first_seen_at`                   |
+| Migration files       | `NNNN_snake_case_description.sql`                                                                    | `0001_baseline.sql`, `0002_add_cascade_columns.sql` |
 
 ESLint enforcement (`eslint.config.ts`): `unicorn/filename-case` (kebab-case), `eslint-plugin-boundaries` (import rules above), `no-restricted-syntax` (raw `chrome.storage` outside `storage/kv/`), `import/order` (enforced grouping). All rules run as errors.
 
@@ -290,14 +300,16 @@ ESLint enforcement (`eslint.config.ts`): `unicorn/filename-case` (kebab-case), `
 ### Add a new KV namespace
 
 1. Create `src/storage/kv/namespaces/<module>-<concept>.kv.ts`:
+
    ```ts
    import { z } from 'zod';
-   import { localKv } from '../local-area';  // or session-area for session-scoped data
+   import { localKv } from '../local-area'; // or session-area for session-scoped data
 
    const MySchema = z.object({ value: z.number() });
    export type MyData = z.infer<typeof MySchema>;
    export const myStore = localKv<MyData>('module:concept', MySchema);
    ```
+
 2. Import and use `myStore` from the owning module. Do not call `chrome.storage` directly.
 3. Add a test under `tests/storage/kv/` verifying round-trip and schema rejection.
 

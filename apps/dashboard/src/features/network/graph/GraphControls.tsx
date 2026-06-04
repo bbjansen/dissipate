@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 export function GraphControls() {
   return (
@@ -18,9 +18,7 @@ export function GraphControls() {
         <span className="text-[10px] text-content-muted">|</span>
         <span className="text-[10px] text-content-muted">drag node to reposition</span>
         <span className="text-[10px] text-content-muted">|</span>
-        <span className="text-[10px] text-content-muted">
-          click node to inspect
-        </span>
+        <span className="text-[10px] text-content-muted">click node to inspect</span>
         <span className="text-[10px] text-content-muted">|</span>
         <span className="text-[10px] text-content-muted">right-click for menu</span>
         <span className="text-[10px] text-content-muted">|</span>
@@ -32,5 +30,5 @@ export function GraphControls() {
         </span>
       </div>
     </div>
-  )
+  );
 }

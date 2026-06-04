@@ -21,7 +21,9 @@ export class PlatformConfigController {
 
   @Post()
   @Roles('staff')
-  saveConfig(@Body() dto: { platform: string; version: string; selectors: Record<string, string> }) {
+  saveConfig(
+    @Body() dto: { platform: string; version: string; selectors: Record<string, string> }
+  ) {
     return this.configService.saveConfig(dto);
   }
 }

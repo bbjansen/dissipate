@@ -17,7 +17,10 @@ interface CollectorMeta {
 }
 
 // Tier 3-specific semantic validation (aggregate threshold + dp_epsilon)
-interface Tier3ValidationResult { valid: boolean; rejection_code?: string; }
+interface Tier3ValidationResult {
+  valid: boolean;
+  rejection_code?: string;
+}
 
 function validateTier3(dto: Tier3SignalDto): Tier3ValidationResult {
   // Stage 4 semantic: aggregate threshold k>=50 (also enforced by class-validator @Min(50))
@@ -46,14 +49,21 @@ export class Tier3IngestionService {
     @InjectDataSource() private readonly ds: DataSource,
     private readonly publisher: ObservationPublisher,
     private readonly epsilonBudget: EpsilonBudgetService,
-    private readonly metrics: IngestionMetrics,
+    private readonly metrics: IngestionMetrics
   ) {}
 
-  async process(dto: Tier3SignalDto, collector: CollectorMeta): Promise<Tier3IngestResultResponseDto> {
+  async process(
+    dto: Tier3SignalDto,
+    collector: CollectorMeta
+  ): Promise<Tier3IngestResultResponseDto> {
     // Stage 4 semantic validation (Tier 3-specific rules)
     const validation = validateTier3(dto);
     if (!validation.valid) {
-      return { status: 'rejected', event_id: null, rejection_code: validation.rejection_code ?? 'VALIDATION_ERROR' };
+      return {
+        status: 'rejected',
+        event_id: null,
+        rejection_code: validation.rejection_code ?? 'VALIDATION_ERROR',
+      };
     }
 
     // Finding #7: enforce per-collector daily epsilon budget. Tier 3 aggregate
@@ -92,7 +102,7 @@ export class Tier3IngestionService {
           JSON.stringify(dto).length,
           false,
           JSON.stringify(dto),
-        ],
+        ]
       );
       const eventRowId = eventRows[0]?.event_id;
       if (!eventRowId) {
@@ -122,11 +132,7 @@ export class Tier3IngestionService {
       await tx.query(
         `INSERT INTO outbox (exchange, routing_key, payload)
          VALUES ($1, $2, $3::jsonb)`,
-        [
-          EXCHANGE.INGEST_RAW,
-          `${dto.platform}.tier3`,
-          JSON.stringify(outboxPayload),
-        ],
+        [EXCHANGE.INGEST_RAW, `${dto.platform}.tier3`, JSON.stringify(outboxPayload)]
       );
 
       return { eventId: eventRowId };
@@ -155,7 +161,9 @@ export class Tier3IngestionService {
       });
     } catch (err) {
       // Outbox row written inside transaction — OutboxPublisherJob will retry delivery
-      this.logger.warn(`Broker unavailable after transaction commit for Tier 3 event ${eventId} — outbox will relay`);
+      this.logger.warn(
+        `Broker unavailable after transaction commit for Tier 3 event ${eventId} — outbox will relay`
+      );
       void err;
     }
 

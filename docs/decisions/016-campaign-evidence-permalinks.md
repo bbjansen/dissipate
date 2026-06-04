@@ -21,23 +21,23 @@ Three approaches were considered.
 
 **Content tiering.** The public snapshot exposes aggregate campaign intelligence with no individual-level detail. The following fields are served without authentication:
 
-| Field | Rationale for public exposure |
-|---|---|
-| Campaign name | Identifies the campaign for citation; no PII |
-| Date range (first observed / last observed / confirmed) | Establishes temporal scope for the journalist's reference |
-| Narrative category | High-level label (e.g., "health disinfo", "election interference") |
-| Coordination type summary | Behavioural signal types in aggregate (e.g., "co-link amplification, burst posting") |
-| Platform list | Which platforms the campaign operated on; no account-level detail |
-| Confidence score at confirmation | Numeric quality signal for the reader |
-| Confirming analyst display name | Attribution for the confirmation decision |
+| Field                                                   | Rationale for public exposure                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Campaign name                                           | Identifies the campaign for citation; no PII                                         |
+| Date range (first observed / last observed / confirmed) | Establishes temporal scope for the journalist's reference                            |
+| Narrative category                                      | High-level label (e.g., "health disinfo", "election interference")                   |
+| Coordination type summary                               | Behavioural signal types in aggregate (e.g., "co-link amplification, burst posting") |
+| Platform list                                           | Which platforms the campaign operated on; no account-level detail                    |
+| Confidence score at confirmation                        | Numeric quality signal for the reader                                                |
+| Confirming analyst display name                         | Attribution for the confirmation decision                                            |
 
 The following fields require authentication (Pro or Analyst tier):
 
-| Field | Rationale for restricted access |
-|---|---|
+| Field                           | Rationale for restricted access                                        |
+| ------------------------------- | ---------------------------------------------------------------------- |
 | Contributing account pseudonyms | HMAC pseudonyms are still structured re-identification starting points |
-| Full observation evidence | Reveals detection signatures; enables evasion tuning |
-| Analyst review notes | Internal reasoning; may reference investigation strategy |
+| Full observation evidence       | Reveals detection signatures; enables evasion tuning                   |
+| Analyst review notes            | Internal reasoning; may reference investigation strategy               |
 
 **Tombstone policy.** When a campaign is retracted or superseded, returning HTTP 404 or 410 breaks every citation that links to the campaign URL. Published reports, academic papers, and news articles reference permanent URLs — a 404 response is indistinguishable to a reader from a server error or a moved resource, and it silently invalidates the evidentiary basis of the citing work. The tombstone policy addresses this by returning HTTP 200 with a tombstone response body that explains the retraction. The tombstone includes the reason for retraction, the date, and a link to any superseding campaign. This pattern is consistent with how archival and legal databases handle retracted records and is the approach taken by CrossRef for retracted academic papers.
 

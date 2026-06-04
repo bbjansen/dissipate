@@ -68,6 +68,7 @@ services/data-collector/
 ## Task 1: Project Scaffolding
 
 **Files:**
+
 - Create: `services/data-collector/package.json`
 - Create: `services/data-collector/tsconfig.json`
 - Create: `services/data-collector/vitest.config.ts`
@@ -146,33 +147,33 @@ node_modules/
 
 ```yaml
 api:
-  baseUrl: "http://localhost:3000"
-  collectorHash: "test-collector-dev-key-hash-64chars-xxxxxxxxxxxxxxxxxxxxxxxxxx"
+  baseUrl: 'http://localhost:3000'
+  collectorHash: 'test-collector-dev-key-hash-64chars-xxxxxxxxxxxxxxxxxxxxxxxxxx'
   tier: 3
 
 profiles:
-  - name: "account-1"
-    cookies: "data/cookies/account-1.json"
+  - name: 'account-1'
+    cookies: 'data/cookies/account-1.json'
 
 strategies:
   search:
     enabled: true
     queries:
-      - "#disinformation"
-      - "#propaganda"
-    mode: "live"
+      - '#disinformation'
+      - '#propaganda'
+    mode: 'live'
     maxScrolls: 50
 
   userTimeline:
     enabled: true
     handles:
-      - "BBCBreaking"
+      - 'BBCBreaking'
     includeReplies: true
     maxScrolls: 30
 
   homeFeed:
     enabled: true
-    feed: "latest"
+    feed: 'latest'
     maxScrolls: 40
 
   threadExpansion:
@@ -188,7 +189,7 @@ timing:
   idleTimeoutMs: 10000
 
 daemon:
-  healthFile: "data/health.json"
+  healthFile: 'data/health.json'
   backoffMin: 15
   maxConsecutive429: 3
 ```
@@ -219,6 +220,7 @@ git commit -m "chore: scaffold data-collector service"
 ## Task 2: Configuration Loader
 
 **Files:**
+
 - Create: `services/data-collector/src/config/config.ts`
 - Create: `services/data-collector/tests/config.test.ts`
 
@@ -506,6 +508,7 @@ git commit -m "feat(data-collector): add YAML config loader with validation"
 ## Task 3: Pseudonymizer (Crypto Module)
 
 **Files:**
+
 - Create: `services/data-collector/src/pipeline/pseudonymizer.ts`
 - Create: `services/data-collector/tests/pseudonymizer.test.ts`
 
@@ -540,7 +543,7 @@ describe('pseudonymizer', () => {
     it('matches known SHA-256 output', () => {
       // SHA-256 of empty string
       expect(sha256Hex('')).toBe(
-        'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+        'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
       );
     });
   });
@@ -613,9 +616,7 @@ import { createHmac, createHash, randomBytes } from 'node:crypto';
  * Input is lowercased before hashing to match extension behavior.
  */
 export function hmacHex(data: string, key: Buffer): string {
-  return createHmac('sha256', key)
-    .update(data.toLowerCase())
-    .digest('hex');
+  return createHmac('sha256', key).update(data.toLowerCase()).digest('hex');
 }
 
 /**
@@ -663,6 +664,7 @@ git commit -m "feat(data-collector): add pseudonymizer module mirroring extensio
 ## Task 4: GraphQL Response Parser
 
 **Files:**
+
 - Create: `services/data-collector/src/parser/tweet.parser.ts`
 - Create: `services/data-collector/tests/tweet-parser.test.ts`
 - Create: `services/data-collector/tests/fixtures/search-timeline.json`
@@ -723,9 +725,7 @@ Create `services/data-collector/tests/fixtures/search-timeline.json`. This repre
                             "bookmark_count": 3,
                             "possibly_sensitive": false,
                             "entities": {
-                              "hashtags": [
-                                { "text": "hashtag" }
-                              ],
+                              "hashtags": [{ "text": "hashtag" }],
                               "urls": [
                                 {
                                   "url": "https://t.co/abc123",
@@ -856,7 +856,7 @@ describe('parseTweetsFromResponse', () => {
     expect(first.restId).toBe('1234567890123456789');
     expect(first.authorRestId).toBe('9876543210');
     expect(first.fullText).toBe(
-      'This is a test tweet with #hashtag and a link https://t.co/abc123',
+      'This is a test tweet with #hashtag and a link https://t.co/abc123'
     );
     expect(first.createdAt).toBe('Mon May 19 12:00:00 +0000 2025');
     expect(first.lang).toBe('en');
@@ -970,14 +970,12 @@ export interface RawTweet {
 
 /** Response path resolvers for each endpoint type. */
 const TIMELINE_RESOLVERS: Record<GraphQLEndpoint, (data: any) => any> = {
-  SearchTimeline: (d) =>
-    d?.data?.search_by_raw_query?.search_timeline?.timeline,
+  SearchTimeline: (d) => d?.data?.search_by_raw_query?.search_timeline?.timeline,
   UserTweets: (d) => d?.data?.user?.result?.timeline_v2?.timeline,
   UserTweetsAndReplies: (d) => d?.data?.user?.result?.timeline_v2?.timeline,
   HomeTimeline: (d) => d?.data?.home?.home_timeline_urt,
   HomeLatestTimeline: (d) => d?.data?.home?.home_timeline_urt,
-  TweetDetail: (d) =>
-    d?.data?.threaded_conversation_with_injections_v2,
+  TweetDetail: (d) => d?.data?.threaded_conversation_with_injections_v2,
 };
 
 function stripHtml(html: string): string {
@@ -1023,8 +1021,7 @@ function parseOneTweet(result: any): RawTweet | null {
   const mediaKeys = media.map((m: any) => m.media_key).filter(Boolean);
 
   // Get full text — prefer note_tweet for long-form posts
-  const fullText =
-    result.note_tweet?.note_tweet_results?.result?.text ?? legacy.full_text ?? '';
+  const fullText = result.note_tweet?.note_tweet_results?.result?.text ?? legacy.full_text ?? '';
 
   // Determine obs_type
   const retweetedResult = legacy.retweeted_status_result?.result;
@@ -1076,7 +1073,7 @@ function parseOneTweet(result: any): RawTweet | null {
  */
 export function parseTweetsFromResponse(
   responseJson: unknown,
-  endpoint: GraphQLEndpoint,
+  endpoint: GraphQLEndpoint
 ): RawTweet[] {
   const resolver = TIMELINE_RESOLVERS[endpoint];
   const timeline = resolver(responseJson);
@@ -1135,6 +1132,7 @@ git commit -m "feat(data-collector): add GraphQL response parser for tweet extra
 ## Task 5: Observation Mapper
 
 **Files:**
+
 - Create: `services/data-collector/src/pipeline/mapper.ts`
 - Create: `services/data-collector/tests/mapper.test.ts`
 
@@ -1340,7 +1338,7 @@ function parseXDate(dateStr: string): string {
 export function mapTweetToObservation(
   tweet: RawTweet,
   hmacKey: Buffer,
-  tier: number,
+  tier: number
 ): ObservationItemDto {
   const dto: ObservationItemDto = {
     platform: 'x_twitter',
@@ -1425,6 +1423,7 @@ git commit -m "feat(data-collector): add observation mapper with pseudonymizatio
 ## Task 6: API Uploader
 
 **Files:**
+
 - Create: `services/data-collector/src/pipeline/uploader.ts`
 - Create: `services/data-collector/tests/uploader.test.ts`
 
@@ -1713,6 +1712,7 @@ git commit -m "feat(data-collector): add API uploader with batching and retry"
 ## Task 7: Browser Session Manager
 
 **Files:**
+
 - Create: `services/data-collector/src/browser/session.ts`
 - Create: `services/data-collector/tests/session.test.ts`
 
@@ -1882,14 +1882,10 @@ export class SessionManager {
 
     for (const cookie of parsed) {
       if (!cookie.name || !cookie.value) {
-        throw new Error(
-          `Cookie missing required fields (name, value): ${JSON.stringify(cookie)}`,
-        );
+        throw new Error(`Cookie missing required fields (name, value): ${JSON.stringify(cookie)}`);
       }
       if (!cookie.domain) {
-        throw new Error(
-          `Cookie missing required field (domain): ${JSON.stringify(cookie)}`,
-        );
+        throw new Error(`Cookie missing required field (domain): ${JSON.stringify(cookie)}`);
       }
     }
 
@@ -1898,8 +1894,7 @@ export class SessionManager {
 
   /** Generate a random viewport within the given width range. */
   randomViewport(minWidth: number, maxWidth: number): Viewport {
-    const width =
-      minWidth + Math.floor(Math.random() * (maxWidth - minWidth + 1));
+    const width = minWidth + Math.floor(Math.random() * (maxWidth - minWidth + 1));
     // Derive height from common aspect ratios (16:9 to 16:10)
     const aspectRatio = 0.5625 + Math.random() * 0.0625; // 9/16 to 10/16
     const height = Math.round(width * aspectRatio);
@@ -1926,7 +1921,7 @@ export class SessionManager {
   async createContext(
     browser: Browser,
     cookies: Cookie[],
-    viewport: Viewport,
+    viewport: Viewport
   ): Promise<BrowserContext> {
     const context = await browser.newContext({
       viewport,
@@ -1959,6 +1954,7 @@ git commit -m "feat(data-collector): add browser session manager with cookie inj
 ## Task 8: Response Interceptor
 
 **Files:**
+
 - Create: `services/data-collector/src/browser/interceptor.ts`
 - Create: `services/data-collector/tests/interceptor.test.ts`
 
@@ -1970,10 +1966,7 @@ Create `services/data-collector/tests/interceptor.test.ts`:
 
 ```typescript
 import { describe, it, expect } from 'vitest';
-import {
-  matchEndpoint,
-  type EndpointMatch,
-} from '../src/browser/interceptor.js';
+import { matchEndpoint, type EndpointMatch } from '../src/browser/interceptor.js';
 
 describe('matchEndpoint', () => {
   it('matches SearchTimeline URLs', () => {
@@ -1985,16 +1978,14 @@ describe('matchEndpoint', () => {
   });
 
   it('matches UserTweets URLs', () => {
-    const url =
-      'https://x.com/i/api/graphql/def456/UserTweets?variables=%7B%7D';
+    const url = 'https://x.com/i/api/graphql/def456/UserTweets?variables=%7B%7D';
     const match = matchEndpoint(url);
     expect(match).not.toBeNull();
     expect(match!.endpoint).toBe('UserTweets');
   });
 
   it('matches UserTweetsAndReplies URLs', () => {
-    const url =
-      'https://x.com/i/api/graphql/ghi789/UserTweetsAndReplies?variables=%7B%7D';
+    const url = 'https://x.com/i/api/graphql/ghi789/UserTweetsAndReplies?variables=%7B%7D';
     const match = matchEndpoint(url);
     expect(match).not.toBeNull();
     expect(match!.endpoint).toBe('UserTweetsAndReplies');
@@ -2008,16 +1999,14 @@ describe('matchEndpoint', () => {
   });
 
   it('matches HomeLatestTimeline URLs', () => {
-    const url =
-      'https://x.com/i/api/graphql/mno345/HomeLatestTimeline?variables=%7B%7D';
+    const url = 'https://x.com/i/api/graphql/mno345/HomeLatestTimeline?variables=%7B%7D';
     const match = matchEndpoint(url);
     expect(match).not.toBeNull();
     expect(match!.endpoint).toBe('HomeLatestTimeline');
   });
 
   it('matches TweetDetail URLs', () => {
-    const url =
-      'https://x.com/i/api/graphql/pqr678/TweetDetail?variables=%7B%7D';
+    const url = 'https://x.com/i/api/graphql/pqr678/TweetDetail?variables=%7B%7D';
     const match = matchEndpoint(url);
     expect(match).not.toBeNull();
     expect(match!.endpoint).toBe('TweetDetail');
@@ -2030,8 +2019,7 @@ describe('matchEndpoint', () => {
   });
 
   it('handles twitter.com domain', () => {
-    const url =
-      'https://twitter.com/i/api/graphql/abc/SearchTimeline?variables=%7B%7D';
+    const url = 'https://twitter.com/i/api/graphql/abc/SearchTimeline?variables=%7B%7D';
     const match = matchEndpoint(url);
     expect(match).not.toBeNull();
     expect(match!.endpoint).toBe('SearchTimeline');
@@ -2062,8 +2050,7 @@ const ENDPOINT_NAMES: GraphQLEndpoint[] = [
   'TweetDetail',
 ];
 
-const GRAPHQL_PATH_RE =
-  /^https:\/\/(?:x|twitter)\.com\/i\/api\/graphql\/[^/]+\/(\w+)/;
+const GRAPHQL_PATH_RE = /^https:\/\/(?:x|twitter)\.com\/i\/api\/graphql\/[^/]+\/(\w+)/;
 
 export interface EndpointMatch {
   endpoint: GraphQLEndpoint;
@@ -2081,19 +2068,13 @@ export function matchEndpoint(url: string): EndpointMatch | null {
   return { endpoint: name as GraphQLEndpoint, url };
 }
 
-export type TweetHandler = (
-  responseJson: unknown,
-  endpoint: GraphQLEndpoint,
-) => void;
+export type TweetHandler = (responseJson: unknown, endpoint: GraphQLEndpoint) => void;
 
 /**
  * Attach a response interceptor to a Playwright page.
  * Calls handler whenever a matching GraphQL response is received.
  */
-export function attachInterceptor(
-  page: Page,
-  handler: TweetHandler,
-): void {
+export function attachInterceptor(page: Page, handler: TweetHandler): void {
   page.on('response', async (response: PlaywrightResponse) => {
     const url = response.url();
     const match = matchEndpoint(url);
@@ -2130,6 +2111,7 @@ git commit -m "feat(data-collector): add GraphQL response interceptor"
 ## Task 9: Strategy Interface + Search Strategy
 
 **Files:**
+
 - Create: `services/data-collector/src/strategies/strategy.ts`
 - Create: `services/data-collector/src/strategies/search.strategy.ts`
 - Create: `services/data-collector/tests/search.strategy.test.ts`
@@ -2197,12 +2179,8 @@ describe('SearchStrategy', () => {
     const urls = strategy.buildSearchUrls();
 
     expect(urls).toHaveLength(2);
-    expect(urls[0]).toBe(
-      'https://x.com/search?q=%23test&src=typed_query&f=live',
-    );
-    expect(urls[1]).toBe(
-      'https://x.com/search?q=%23disinfo&src=typed_query&f=live',
-    );
+    expect(urls[0]).toBe('https://x.com/search?q=%23test&src=typed_query&f=live');
+    expect(urls[1]).toBe('https://x.com/search?q=%23disinfo&src=typed_query&f=live');
   });
 
   it('uses top mode when configured', () => {
@@ -2210,9 +2188,7 @@ describe('SearchStrategy', () => {
     const strategy = new SearchStrategy(topConfig, timing);
     const urls = strategy.buildSearchUrls();
 
-    expect(urls[0]).toBe(
-      'https://x.com/search?q=%23test&src=typed_query&f=top',
-    );
+    expect(urls[0]).toBe('https://x.com/search?q=%23test&src=typed_query&f=top');
   });
 });
 ```
@@ -2238,7 +2214,7 @@ export class SearchStrategy implements Strategy {
 
   constructor(
     private readonly config: SearchStrategyConfig,
-    private readonly timing: TimingConfig,
+    private readonly timing: TimingConfig
   ) {}
 
   /** Build the full search URLs for all configured queries. */
@@ -2268,10 +2244,7 @@ export class SearchStrategy implements Strategy {
           window.scrollBy(0, window.innerHeight);
         });
 
-        await randomDelay(
-          this.timing.scrollDelayMs[0],
-          this.timing.scrollDelayMs[1],
-        );
+        await randomDelay(this.timing.scrollDelayMs[0], this.timing.scrollDelayMs[1]);
 
         scrollCount++;
 
@@ -2291,10 +2264,7 @@ export class SearchStrategy implements Strategy {
       }
 
       // Delay between search queries
-      await randomDelay(
-        this.timing.navigationDelayMs[0],
-        this.timing.navigationDelayMs[1],
-      );
+      await randomDelay(this.timing.navigationDelayMs[0], this.timing.navigationDelayMs[1]);
     }
   }
 }
@@ -2318,6 +2288,7 @@ git commit -m "feat(data-collector): add strategy interface and search strategy"
 ## Task 10: Timeline, Feed, and Thread Strategies
 
 **Files:**
+
 - Create: `services/data-collector/src/strategies/timeline.strategy.ts`
 - Create: `services/data-collector/src/strategies/feed.strategy.ts`
 - Create: `services/data-collector/src/strategies/thread.strategy.ts`
@@ -2339,7 +2310,7 @@ export class TimelineStrategy implements Strategy {
 
   constructor(
     private readonly config: UserTimelineStrategyConfig,
-    private readonly timing: TimingConfig,
+    private readonly timing: TimingConfig
   ) {}
 
   /** Build URLs for each configured handle. */
@@ -2401,7 +2372,7 @@ export class FeedStrategy implements Strategy {
 
   constructor(
     private readonly config: HomeFeedStrategyConfig,
-    private readonly timing: TimingConfig,
+    private readonly timing: TimingConfig
   ) {}
 
   async execute(page: Page, ctx: StrategyContext): Promise<void> {
@@ -2464,7 +2435,7 @@ export class ThreadStrategy implements Strategy {
 
   constructor(
     private readonly config: ThreadExpansionStrategyConfig,
-    private readonly timing: TimingConfig,
+    private readonly timing: TimingConfig
   ) {}
 
   /** Queue a thread URL for expansion. */
@@ -2537,6 +2508,7 @@ git commit -m "feat(data-collector): add timeline, feed, and thread strategies"
 ## Task 11: Collector Orchestrator
 
 **Files:**
+
 - Create: `services/data-collector/src/collector.ts`
 - Create: `services/data-collector/tests/collector.test.ts`
 
@@ -2594,7 +2566,11 @@ Create `services/data-collector/src/collector.ts`:
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { SessionManager, type SessionProfile } from './browser/session.js';
 import { attachInterceptor } from './browser/interceptor.js';
-import { parseTweetsFromResponse, type RawTweet, type GraphQLEndpoint } from './parser/tweet.parser.js';
+import {
+  parseTweetsFromResponse,
+  type RawTweet,
+  type GraphQLEndpoint,
+} from './parser/tweet.parser.js';
 import { mapTweetToObservation } from './pipeline/mapper.js';
 import { generateHmacKey, importHmacKey } from './pipeline/pseudonymizer.js';
 import { Uploader } from './pipeline/uploader.js';
@@ -2718,14 +2694,8 @@ export class Collector {
       this.pendingTweets.push(tweet);
 
       // Queue thread expansion for reply chains
-      if (
-        this.threadStrategy &&
-        tweet.conversationId &&
-        tweet.conversationId !== tweet.restId
-      ) {
-        this.threadStrategy.enqueue(
-          `https://x.com/i/status/${tweet.conversationId}`,
-        );
+      if (this.threadStrategy && tweet.conversationId && tweet.conversationId !== tweet.restId) {
+        this.threadStrategy.enqueue(`https://x.com/i/status/${tweet.conversationId}`);
       }
     }
   }
@@ -2735,7 +2705,7 @@ export class Collector {
     if (this.pendingTweets.length === 0) return;
 
     const observations = this.pendingTweets.map((tweet) =>
-      mapTweetToObservation(tweet, this.hmacKey, this.config.api.tier),
+      mapTweetToObservation(tweet, this.hmacKey, this.config.api.tier)
     );
 
     this.pendingTweets = [];
@@ -2745,7 +2715,7 @@ export class Collector {
       this.stats.tweetsUploaded += observations.length;
       this.stats.batchesSent++;
       console.log(
-        `[collector] Uploaded ${observations.length} observations (total: ${this.stats.tweetsUploaded})`,
+        `[collector] Uploaded ${observations.length} observations (total: ${this.stats.tweetsUploaded})`
       );
     } catch (err) {
       this.stats.errors++;
@@ -2754,10 +2724,7 @@ export class Collector {
   }
 
   /** Run a single collection pass through the given strategies. */
-  async collect(
-    strategyFilter?: string[],
-    dataDir = 'data',
-  ): Promise<CollectorStats> {
+  async collect(strategyFilter?: string[], dataDir = 'data'): Promise<CollectorStats> {
     this.initHmacKey(dataDir);
 
     // Initialize profiles
@@ -2778,10 +2745,7 @@ export class Collector {
     }
 
     // Pick first available profile
-    this.currentProfileIndex = this.sessionManager.nextProfile(
-      this.profiles,
-      -1,
-    );
+    this.currentProfileIndex = this.sessionManager.nextProfile(this.profiles, -1);
     if (this.currentProfileIndex === -1) {
       console.error('[collector] All profiles are stale');
       return this.stats;
@@ -2797,18 +2761,12 @@ export class Collector {
       const profile = this.profiles[this.currentProfileIndex];
       const cookies = this.sessionManager.loadCookies(profile.cookies);
       const viewport = this.sessionManager.randomViewport(1280, 1920);
-      const context = await this.sessionManager.createContext(
-        this.browser,
-        cookies,
-        viewport,
-      );
+      const context = await this.sessionManager.createContext(this.browser, cookies, viewport);
 
       const page = await context.newPage();
 
       // Attach response interceptor
-      attachInterceptor(page, (json, endpoint) =>
-        this.handleResponse(json, endpoint),
-      );
+      attachInterceptor(page, (json, endpoint) => this.handleResponse(json, endpoint));
 
       // Run each strategy
       for (const strategy of strategies) {
@@ -2820,19 +2778,14 @@ export class Collector {
             await new Promise((r) => setTimeout(r, ms));
           },
           onTweetsCollected: (count: number) => {
-            console.log(
-              `[collector] ${strategy.name}: ${count} tweets in view`,
-            );
+            console.log(`[collector] ${strategy.name}: ${count} tweets in view`);
           },
         };
 
         try {
           await strategy.execute(page, ctx);
         } catch (err) {
-          console.error(
-            `[collector] Strategy ${strategy.name} failed:`,
-            err,
-          );
+          console.error(`[collector] Strategy ${strategy.name} failed:`, err);
           this.stats.errors++;
         }
 
@@ -2850,7 +2803,7 @@ export class Collector {
     await this.flushPending();
 
     console.log(
-      `[collector] Done. Collected: ${this.stats.tweetsCollected}, Uploaded: ${this.stats.tweetsUploaded}, Dupes: ${this.stats.duplicatesSkipped}, Errors: ${this.stats.errors}`,
+      `[collector] Done. Collected: ${this.stats.tweetsCollected}, Uploaded: ${this.stats.tweetsUploaded}, Dupes: ${this.stats.duplicatesSkipped}, Errors: ${this.stats.errors}`
     );
 
     return this.stats;
@@ -2888,9 +2841,7 @@ export class Collector {
 
       // Cooldown between cycles
       const cooldownMs = this.config.timing.cooldownMin * 60_000;
-      console.log(
-        `[collector] Cooldown: ${this.config.timing.cooldownMin} minutes`,
-      );
+      console.log(`[collector] Cooldown: ${this.config.timing.cooldownMin} minutes`);
       await new Promise((r) => setTimeout(r, cooldownMs));
     }
   }
@@ -2921,6 +2872,7 @@ git commit -m "feat(data-collector): add collector orchestrator with dedup and h
 ## Task 12: CLI Entry Point
 
 **Files:**
+
 - Create: `services/data-collector/src/main.ts`
 
 - [ ] **Step 1: Write the CLI entry point**
@@ -2944,13 +2896,9 @@ program
   .description('Run a single collection pass and exit')
   .option(
     '-s, --strategies <strategies>',
-    'Comma-separated strategy names to run (search,userTimeline,homeFeed,threadExpansion)',
+    'Comma-separated strategy names to run (search,userTimeline,homeFeed,threadExpansion)'
   )
-  .option(
-    '-c, --config <path>',
-    'Path to config.yaml',
-    'config.yaml',
-  )
+  .option('-c, --config <path>', 'Path to config.yaml', 'config.yaml')
   .option('-d, --data-dir <path>', 'Path to data directory', 'data')
   .action(async (opts) => {
     const config = loadConfig(opts.config);
@@ -2967,11 +2915,7 @@ program
 program
   .command('daemon')
   .description('Run continuously, rotating through strategies')
-  .option(
-    '-c, --config <path>',
-    'Path to config.yaml',
-    'config.yaml',
-  )
+  .option('-c, --config <path>', 'Path to config.yaml', 'config.yaml')
   .option('-d, --data-dir <path>', 'Path to data directory', 'data')
   .action(async (opts) => {
     const config = loadConfig(opts.config);
@@ -3000,6 +2944,7 @@ git commit -m "feat(data-collector): add CLI entry point with collect and daemon
 ## Task 13: Dockerfile and Docker Compose
 
 **Files:**
+
 - Create: `services/data-collector/Dockerfile`
 - Modify: `docker-compose.dev.yml`
 
@@ -3041,24 +2986,24 @@ CMD ["node", "dist/main.js", "daemon"]
 Add the following service block to `docker-compose.dev.yml` alongside the existing services:
 
 ```yaml
-  data-collector:
-    build:
-      context: .
-      dockerfile: services/data-collector/Dockerfile
-    container_name: dissipate-data-collector
-    restart: on-failure
-    volumes:
-      - ./services/data-collector/data:/app/data
-      - ./services/data-collector/config.yaml:/app/config.yaml:ro
-    environment:
-      - API_BASE_URL=http://api:3000
-    depends_on:
-      api:
-        condition: service_started
-    networks:
-      - dissipate-dev
-    profiles:
-      - collector
+data-collector:
+  build:
+    context: .
+    dockerfile: services/data-collector/Dockerfile
+  container_name: dissipate-data-collector
+  restart: on-failure
+  volumes:
+    - ./services/data-collector/data:/app/data
+    - ./services/data-collector/config.yaml:/app/config.yaml:ro
+  environment:
+    - API_BASE_URL=http://api:3000
+  depends_on:
+    api:
+      condition: service_started
+  networks:
+    - dissipate-dev
+  profiles:
+    - collector
 ```
 
 Note the `profiles: [collector]` — this means the service won't start with a regular `docker compose up` unless you explicitly include it: `docker compose --profile collector up data-collector`.
@@ -3081,6 +3026,7 @@ git commit -m "feat(data-collector): add Dockerfile and docker-compose integrati
 ## Task 14: Integration Smoke Test
 
 **Files:**
+
 - Create: `services/data-collector/tests/integration/smoke.test.ts`
 
 End-to-end test that verifies the full pipeline works with a mocked API.
@@ -3103,10 +3049,7 @@ describe('integration: full pipeline smoke test', () => {
   it('parses fixture then maps then pseudonymizes then uploads', async () => {
     // 1. Parse GraphQL response
     const fixture = JSON.parse(
-      readFileSync(
-        join(__dirname, '../fixtures/search-timeline.json'),
-        'utf-8',
-      ),
+      readFileSync(join(__dirname, '../fixtures/search-timeline.json'), 'utf-8')
     );
     const tweets = parseTweetsFromResponse(fixture, 'SearchTimeline');
     expect(tweets.length).toBeGreaterThan(0);
@@ -3122,9 +3065,7 @@ describe('integration: full pipeline smoke test', () => {
 
     // 3. Map to observations with pseudonymization
     const hmacKey = generateHmacKey();
-    const observations = newTweets.map((t) =>
-      mapTweetToObservation(t, hmacKey, 3),
-    );
+    const observations = newTweets.map((t) => mapTweetToObservation(t, hmacKey, 3));
 
     // Verify pseudonymization
     for (const obs of observations) {

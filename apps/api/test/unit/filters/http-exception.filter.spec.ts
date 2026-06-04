@@ -10,7 +10,11 @@ function makeHost(url = '/v1/test') {
   const response = { status, header, send };
   const request = { headers: {}, url };
   return {
-    send, header, status, response, request,
+    send,
+    header,
+    status,
+    response,
+    request,
     host: {
       switchToHttp: () => ({
         getResponse: () => response,

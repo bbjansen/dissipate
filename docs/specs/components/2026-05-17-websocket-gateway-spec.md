@@ -104,15 +104,14 @@ The browser extension passes its API key in the Socket.IO handshake `auth` objec
 ```typescript
 // Extension client (browser)
 const socket = io('wss://ws.dissipate.io', {
-  auth: { token: '<api_key>' }
+  auth: { token: '<api_key>' },
 });
 ```
 
 As a fallback for environments where the `auth` object is unavailable, the gateway also accepts the key in the `x-api-key` HTTP header during the upgrade request:
 
 ```typescript
-const apiKey = client.handshake.auth?.token
-  ?? client.handshake.headers['x-api-key'];
+const apiKey = client.handshake.auth?.token ?? client.handshake.headers['x-api-key'];
 ```
 
 ### 3.2 Key validation — `AuthHandshakeGuard`
@@ -209,11 +208,11 @@ All DTOs are plain TypeScript interfaces used for type safety. Runtime validatio
 // The raw message consumed from q.alert.push
 interface AlertEnvelope {
   alert_type: 'score_update' | 'campaign_alert' | 'config_push' | 'model_update';
-  collector_id: string;           // UUID — determines the target Socket.IO room
+  collector_id: string; // UUID — determines the target Socket.IO room
   severity: 'low' | 'medium' | 'high' | 'critical';
-  payload: unknown;               // Parsed according to alert_type
-  published_at: string;           // ISO-8601
-  trace_id: string;               // For distributed tracing correlation
+  payload: unknown; // Parsed according to alert_type
+  published_at: string; // ISO-8601
+  trace_id: string; // For distributed tracing correlation
 }
 ```
 
@@ -225,14 +224,14 @@ Sent when an analysis worker updates the bot or coordination score for an accoun
 interface ScorePushbackDto {
   event: 'score_update';
   entity_type: 'account' | 'observation';
-  entity_id: string;              // pseudonym_id or observation_id (UUID)
+  entity_id: string; // pseudonym_id or observation_id (UUID)
   scores: {
-    automation: number;           // 0.0 – 1.0: likelihood of automated/bot behaviour
-    coordination: number;         // 0.0 – 1.0: likelihood of coordinated behaviour
+    automation: number; // 0.0 – 1.0: likelihood of automated/bot behaviour
+    coordination: number; // 0.0 – 1.0: likelihood of coordinated behaviour
   };
-  confidence: number;             // 0.0 – 1.0: model confidence in the score
-  model_version: string;          // semver string of scoring model that produced result
-  timestamp: string;              // ISO-8601
+  confidence: number; // 0.0 – 1.0: model confidence in the score
+  model_version: string; // semver string of scoring model that produced result
+  timestamp: string; // ISO-8601
 }
 ```
 
@@ -243,15 +242,15 @@ Sent when a campaign is newly detected, confirmed, escalated, or resolved.
 ```typescript
 interface CampaignAlertDto {
   event: 'campaign_alert';
-  campaign_id: string;            // UUID
-  name: string;                   // Human-readable campaign label (e.g. "2026-05 Pro-X bot wave")
+  campaign_id: string; // UUID
+  name: string; // Human-readable campaign label (e.g. "2026-05 Pro-X bot wave")
   status: 'detected' | 'confirmed' | 'escalated' | 'resolved';
-  confidence: number;             // 0.0 – 1.0
-  account_count: number;          // Number of accounts in campaign cluster
-  observation_count: number;      // Number of linked observations
-  platforms: string[];            // e.g. ['x_twitter', 'telegram']
-  narrative_category?: string;    // Top-level narrative taxonomy label
-  timestamp: string;              // ISO-8601
+  confidence: number; // 0.0 – 1.0
+  account_count: number; // Number of accounts in campaign cluster
+  observation_count: number; // Number of linked observations
+  platforms: string[]; // e.g. ['x_twitter', 'telegram']
+  narrative_category?: string; // Top-level narrative taxonomy label
+  timestamp: string; // ISO-8601
 }
 ```
 
@@ -263,8 +262,8 @@ Sent when the server has updated CSS selectors for a platform adapter after sele
 interface ConfigPushDto {
   event: 'config_push';
   config_type: 'selectors';
-  platform: string;               // e.g. 'x_twitter', 'facebook', 'telegram'
-  version: number;                // Monotonically increasing config version
+  platform: string; // e.g. 'x_twitter', 'facebook', 'telegram'
+  version: number; // Monotonically increasing config version
   selectors: {
     feed_container: string;
     post_item: string;
@@ -274,8 +273,8 @@ interface ConfigPushDto {
     engagement_counts?: string;
     [key: string]: string | undefined;
   };
-  effective_from: string;         // ISO-8601: extension should apply after this time
-  changelog: string;              // Brief human-readable description of what changed
+  effective_from: string; // ISO-8601: extension should apply after this time
+  changelog: string; // Brief human-readable description of what changed
 }
 ```
 
@@ -287,13 +286,13 @@ Sent when new ML model weights are available for the extension's on-device infer
 interface ModelUpdateDto {
   event: 'model_update';
   model_type: 'bot_scorer' | 'embedding' | 'narrative_classifier';
-  version: string;                // semver
-  download_url: string;           // HTTPS URL to signed model asset (CDN or S3 presigned)
-  checksum_sha256: string;        // Hex-encoded SHA-256 of the model file
+  version: string; // semver
+  download_url: string; // HTTPS URL to signed model asset (CDN or S3 presigned)
+  checksum_sha256: string; // Hex-encoded SHA-256 of the model file
   size_bytes: number;
-  changelog: string;              // What changed in this model version
-  mandatory: boolean;             // If true, extension must update before continuing analysis
-  expires_at?: string;            // ISO-8601: if set, old version stops being accepted after this
+  changelog: string; // What changed in this model version
+  mandatory: boolean; // If true, extension must update before continuing analysis
+  expires_at?: string; // ISO-8601: if set, old version stops being accepted after this
 }
 ```
 
@@ -336,18 +335,18 @@ export class RedisAdapterModule implements NestModule {
 In `main.ts`, the adapter is installed before `app.listen()`:
 
 ```typescript
-const io = app.get(Server);      // Socket.IO server instance
+const io = app.get(Server); // Socket.IO server instance
 const adapter = await buildRedisAdapter(config.REDIS_URL);
 io.adapter(adapter);
 ```
 
 ### 6.3 Standalone vs. Redis Cluster
 
-| Deployment | `REDIS_URL` format | Notes |
-|---|---|---|
-| Standalone (dev / staging) | `redis://localhost:6379` | Single node, no auth required in dev |
-| Standalone with auth | `redis://:password@host:6379` | Production single-node |
-| Redis Cluster | Use `ioredis` cluster client instead of `redis` | `@socket.io/redis-adapter` supports both; swap client construction in factory |
+| Deployment                 | `REDIS_URL` format                              | Notes                                                                         |
+| -------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------- |
+| Standalone (dev / staging) | `redis://localhost:6379`                        | Single node, no auth required in dev                                          |
+| Standalone with auth       | `redis://:password@host:6379`                   | Production single-node                                                        |
+| Redis Cluster              | Use `ioredis` cluster client instead of `redis` | `@socket.io/redis-adapter` supports both; swap client construction in factory |
 
 For Redis Cluster, replace `createClient` from the `redis` package with `new Cluster([...nodes])` from `ioredis` and use `@socket.io/redis-adapter`'s cluster-compatible overload.
 
@@ -368,17 +367,17 @@ The gateway does not implement replay of missed cross-pod deliveries after Redis
 
 ### 7.1 Queue binding
 
-| Property | Value |
-|---|---|
-| Exchange | `alerts.trigger` (topic) |
-| Routing key binding | `alert.#` |
-| Queue name | `q.alert.push` |
-| Durability | Durable |
-| Dead-letter exchange | `alerts.dlx` |
-| Dead-letter queue | `q.alert.push.dlq` |
-| Max delivery attempts | 3 |
-| Prefetch (per channel) | 10 |
-| Ack mode | Manual |
+| Property               | Value                    |
+| ---------------------- | ------------------------ |
+| Exchange               | `alerts.trigger` (topic) |
+| Routing key binding    | `alert.#`                |
+| Queue name             | `q.alert.push`           |
+| Durability             | Durable                  |
+| Dead-letter exchange   | `alerts.dlx`             |
+| Dead-letter queue      | `q.alert.push.dlq`       |
+| Max delivery attempts  | 3                        |
+| Prefetch (per channel) | 10                       |
+| Ack mode               | Manual                   |
 
 ### 7.2 Consumer configuration in NestJS
 
@@ -397,7 +396,7 @@ app.connectMicroservice<MicroserviceOptions>({
       },
     },
     prefetchCount: 10,
-    noAck: false,   // manual ack
+    noAck: false, // manual ack
   },
 });
 ```
@@ -454,7 +453,7 @@ metrics:
         name: websocket_connected_clients
       target:
         type: AverageValue
-        averageValue: "5000"   # Scale up when avg >5000 clients/pod
+        averageValue: '5000' # Scale up when avg >5000 clients/pod
 minReplicas: 2
 maxReplicas: 20
 ```
@@ -529,9 +528,9 @@ The browser extension's Socket.IO client must implement the following contract t
 import { io, Socket } from 'socket.io-client';
 
 const socket: Socket = io('wss://ws.dissipate.io', {
-  transports: ['websocket'],      // WebSocket only — no polling fallback
+  transports: ['websocket'], // WebSocket only — no polling fallback
   auth: {
-    token: apiKey,                // Plaintext API key — transmitted over TLS
+    token: apiKey, // Plaintext API key — transmitted over TLS
   },
   reconnection: true,
   reconnectionDelay: 1000,
@@ -574,10 +573,10 @@ socket.on('score_update', (data: ScorePushbackDto) => {
   // Update local SQLite: upsert scores for data.entity_id
   localDb.upsertScore({
     entityType: data.entity_type,
-    entityId:   data.entity_id,
+    entityId: data.entity_id,
     automation: data.scores.automation,
     coordination: data.scores.coordination,
-    updatedAt:  data.timestamp,
+    updatedAt: data.timestamp,
   });
   // Re-render the feed overlay badge for this entity
   feedOverlay.refresh(data.entity_id);
@@ -589,13 +588,13 @@ socket.on('score_update', (data: ScorePushbackDto) => {
 ```typescript
 socket.on('campaign_alert', (data: CampaignAlertDto) => {
   localDb.upsertCampaign({
-    campaignId:   data.campaign_id,
-    name:         data.name,
-    status:       data.status,
-    confidence:   data.confidence,
+    campaignId: data.campaign_id,
+    name: data.name,
+    status: data.status,
+    confidence: data.confidence,
     accountCount: data.account_count,
-    platforms:    data.platforms,
-    updatedAt:    data.timestamp,
+    platforms: data.platforms,
+    updatedAt: data.timestamp,
   });
   if (data.status === 'confirmed' || data.status === 'escalated') {
     ui.showCampaignAlert(data);
@@ -621,12 +620,12 @@ socket.on('config_push', (data: ConfigPushDto) => {
 ```typescript
 socket.on('model_update', (data: ModelUpdateDto) => {
   modelManager.scheduleUpdate({
-    modelType:    data.model_type,
-    version:      data.version,
-    downloadUrl:  data.download_url,
-    checksum:     data.checksum_sha256,
-    sizeBytes:    data.size_bytes,
-    mandatory:    data.mandatory,
+    modelType: data.model_type,
+    version: data.version,
+    downloadUrl: data.download_url,
+    checksum: data.checksum_sha256,
+    sizeBytes: data.size_bytes,
+    mandatory: data.mandatory,
   });
   // If mandatory === true, suspend analysis until update is downloaded and verified
 });
@@ -648,6 +647,7 @@ The extension must handle reconnect transparently:
 ### 11.1 Unit tests
 
 **`auth-handshake.guard.spec.ts`**
+
 - Valid API key → socket joined to `device:{collector_id}`, `client.data` populated
 - Missing API key → `client.disconnect(true)` called, no room join
 - Invalid API key (hash mismatch) → `client.disconnect(true)` called
@@ -656,6 +656,7 @@ The extension must handle reconnect transparently:
 - Uses `jest.spyOn` on `client.disconnect` and `client.join`; mocks `ApiKeyResolver`
 
 **`alert-message.parser.spec.ts`**
+
 - Parses valid `score_update` envelope correctly
 - Parses valid `campaign_alert` envelope correctly
 - Throws on missing required fields
@@ -679,6 +680,7 @@ Uses real infrastructure via `testcontainers`:
 ```
 
 Test cases:
+
 - Score update fan-out: publish `score_update` for collector A → only collector A's socket receives it
 - Campaign alert fan-out: publish `campaign_alert` → client receives `campaign_alert` event with correct payload
 - Config push delivery: publish `config_push` → client receives with correct platform and version
@@ -705,6 +707,7 @@ Metrics:
 ```
 
 Acceptance criteria:
+
 - p99 delivery latency < 500ms at 10 000 connections
 - Zero message loss (all published messages ACK'd and delivered to connected sockets)
 - Pod memory < 2 GiB
@@ -716,20 +719,20 @@ Acceptance criteria:
 
 ### 12.1 Upstream
 
-| Dependency | Details |
-|---|---|
+| Dependency   | Details                                                                                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **RabbitMQ** | Exchange `alerts.trigger` (topic), queue `q.alert.push` (durable). The gateway is a pure consumer — it never publishes. Any worker in the analysis pipeline that produces score or campaign results publishes to `alerts.trigger`. |
 
 ### 12.2 Lateral (infrastructure)
 
-| Dependency | Purpose | Failure mode |
-|---|---|---|
-| **Redis** | `@socket.io/redis-adapter` pub/sub for multi-pod room fan-out | Unavailability degrades to single-pod fan-out; no business data loss (see §6.4) |
+| Dependency | Purpose                                                       | Failure mode                                                                    |
+| ---------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Redis**  | `@socket.io/redis-adapter` pub/sub for multi-pod room fan-out | Unavailability degrades to single-pod fan-out; no business data loss (see §6.4) |
 
 ### 12.3 Downstream
 
-| Dependency | Details |
-|---|---|
+| Dependency            | Details                                                                                                                                                               |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Browser Extension** | Socket.IO client consuming `score_update`, `campaign_alert`, `config_push`, `model_update` events. The gateway pushes; the extension pulls via persistent connection. |
 
 ### 12.4 No PostgreSQL dependency
@@ -756,17 +759,17 @@ Validated at startup via Zod; missing or malformed values crash the process befo
 import { z } from 'zod';
 
 export const GatewayConfigSchema = z.object({
-  NODE_ENV:       z.enum(['development', 'staging', 'production']),
-  PORT:           z.coerce.number().default(3001),
-  RABBITMQ_URL:   z.string().url(),
-  REDIS_URL:      z.string().url(),
-  DATABASE_URL:   z.string().url(),           // API key lookups only
-  CORS_ORIGINS:   z.string(),                 // Comma-separated list of allowed origins
-  LOG_LEVEL:      z.enum(['debug', 'info', 'warn', 'error']).default('info'),
-  API_KEY_CACHE_TTL_MS:     z.coerce.number().default(60_000),
-  API_KEY_CACHE_MAX_SIZE:   z.coerce.number().default(10_000),
-  SOCKET_PING_TIMEOUT_MS:   z.coerce.number().default(20_000),
-  SOCKET_PING_INTERVAL_MS:  z.coerce.number().default(25_000),
+  NODE_ENV: z.enum(['development', 'staging', 'production']),
+  PORT: z.coerce.number().default(3001),
+  RABBITMQ_URL: z.string().url(),
+  REDIS_URL: z.string().url(),
+  DATABASE_URL: z.string().url(), // API key lookups only
+  CORS_ORIGINS: z.string(), // Comma-separated list of allowed origins
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  API_KEY_CACHE_TTL_MS: z.coerce.number().default(60_000),
+  API_KEY_CACHE_MAX_SIZE: z.coerce.number().default(10_000),
+  SOCKET_PING_TIMEOUT_MS: z.coerce.number().default(20_000),
+  SOCKET_PING_INTERVAL_MS: z.coerce.number().default(25_000),
 });
 
 export type GatewayConfig = z.infer<typeof GatewayConfigSchema>;
@@ -778,16 +781,16 @@ export type GatewayConfig = z.infer<typeof GatewayConfigSchema>;
 
 ### Prometheus metrics (exposed at `GET /metrics`)
 
-| Metric | Type | Description |
-|---|---|---|
-| `websocket_connected_clients` | Gauge | Current number of connected Socket.IO clients on this pod |
-| `websocket_connections_total` | Counter | Total connections accepted since pod start |
-| `websocket_auth_failures_total` | Counter | Handshake auth rejections (invalid/missing key) |
-| `rabbitmq_messages_consumed_total` | Counter | Messages consumed from `q.alert.push` |
-| `rabbitmq_messages_acked_total` | Counter | Messages successfully ACK'd |
-| `rabbitmq_messages_nacked_total` | Counter | Messages NACK'd (parse error or fan-out error) |
-| `rabbitmq_parse_errors_total` | Counter | Messages rejected due to invalid payload |
-| `fan_out_duration_seconds` | Histogram | Time from message received to `server.to(room).emit()` call |
+| Metric                             | Type      | Description                                                 |
+| ---------------------------------- | --------- | ----------------------------------------------------------- |
+| `websocket_connected_clients`      | Gauge     | Current number of connected Socket.IO clients on this pod   |
+| `websocket_connections_total`      | Counter   | Total connections accepted since pod start                  |
+| `websocket_auth_failures_total`    | Counter   | Handshake auth rejections (invalid/missing key)             |
+| `rabbitmq_messages_consumed_total` | Counter   | Messages consumed from `q.alert.push`                       |
+| `rabbitmq_messages_acked_total`    | Counter   | Messages successfully ACK'd                                 |
+| `rabbitmq_messages_nacked_total`   | Counter   | Messages NACK'd (parse error or fan-out error)              |
+| `rabbitmq_parse_errors_total`      | Counter   | Messages rejected due to invalid payload                    |
+| `fan_out_duration_seconds`         | Histogram | Time from message received to `server.to(room).emit()` call |
 
 ### Structured log fields
 

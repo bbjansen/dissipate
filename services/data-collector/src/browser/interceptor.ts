@@ -12,8 +12,7 @@ const ENDPOINT_NAMES: GraphQLEndpoint[] = [
   'Following',
 ];
 
-const GRAPHQL_PATH_RE =
-  /^https:\/\/(?:x|twitter)\.com\/i\/api\/graphql\/[^/]+\/(\w+)/;
+const GRAPHQL_PATH_RE = /^https:\/\/(?:x|twitter)\.com\/i\/api\/graphql\/[^/]+\/(\w+)/;
 
 export interface EndpointMatch {
   endpoint: GraphQLEndpoint;
@@ -30,19 +29,13 @@ export function matchEndpoint(url: string): EndpointMatch | null {
   return { endpoint: name as GraphQLEndpoint, url };
 }
 
-export type TweetHandler = (
-  responseJson: unknown,
-  endpoint: GraphQLEndpoint,
-) => void;
+export type TweetHandler = (responseJson: unknown, endpoint: GraphQLEndpoint) => void;
 
 /**
  * Attach a response interceptor to a Playwright page.
  * Returns a drain function that waits for all pending response handlers to complete.
  */
-export function attachInterceptor(
-  page: Page,
-  handler: TweetHandler,
-): () => Promise<void> {
+export function attachInterceptor(page: Page, handler: TweetHandler): () => Promise<void> {
   const pending: Promise<void>[] = [];
 
   page.on('response', (response: PlaywrightResponse) => {
@@ -52,7 +45,8 @@ export function attachInterceptor(
 
     if (response.status() !== 200) return;
 
-    const p = response.json()
+    const p = response
+      .json()
       .then((json) => {
         handler(json, match.endpoint);
       })

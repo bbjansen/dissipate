@@ -7,7 +7,7 @@ import type { WatchlistItemResponse } from './dto/watchlist-item.dto';
 @Injectable()
 export class RadarWatchlistRepository {
   constructor(
-    @InjectRepository(RadarWatchlist) private readonly repo: Repository<RadarWatchlist>,
+    @InjectRepository(RadarWatchlist) private readonly repo: Repository<RadarWatchlist>
   ) {}
 
   async findAllForUser(userId: string): Promise<WatchlistItemResponse[]> {
@@ -27,7 +27,7 @@ export class RadarWatchlistRepository {
       track_sentiment?: boolean;
       volume_threshold?: number;
       min_severity?: string;
-    },
+    }
   ): Promise<WatchlistItemResponse> {
     const entity = this.repo.create({
       user_id: userId,
@@ -51,14 +51,17 @@ export class RadarWatchlistRepository {
       track_sentiment?: boolean;
       volume_threshold?: number;
       min_severity?: string;
-    },
+    }
   ): Promise<WatchlistItemResponse | null> {
     const updates: Partial<RadarWatchlist> = {};
     if (dto.label !== undefined) updates.label = dto.label;
     if (dto.enabled !== undefined) (updates as Record<string, unknown>)['enabled'] = dto.enabled;
-    if (dto.track_sentiment !== undefined) (updates as Record<string, unknown>)['track_sentiment'] = dto.track_sentiment;
-    if (dto.volume_threshold !== undefined) (updates as Record<string, unknown>)['volume_threshold'] = dto.volume_threshold;
-    if (dto.min_severity !== undefined) (updates as Record<string, unknown>)['min_severity'] = dto.min_severity;
+    if (dto.track_sentiment !== undefined)
+      (updates as Record<string, unknown>)['track_sentiment'] = dto.track_sentiment;
+    if (dto.volume_threshold !== undefined)
+      (updates as Record<string, unknown>)['volume_threshold'] = dto.volume_threshold;
+    if (dto.min_severity !== undefined)
+      (updates as Record<string, unknown>)['min_severity'] = dto.min_severity;
 
     if (Object.keys(updates).length === 0) return this.findById(userId, itemId);
 

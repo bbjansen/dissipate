@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 
 export interface QuarantineCheckInput {
   trust_score: number;
-  days_below_threshold: number;   // days collector has been at trust_score < 0.05
-  consecutive_anomalies: number;  // FLDetector consecutive anomaly count
+  days_below_threshold: number; // days collector has been at trust_score < 0.05
+  consecutive_anomalies: number; // FLDetector consecutive anomaly count
   acceptance_rate: number;
 }
 
@@ -62,16 +62,16 @@ export class FLDetectorService {
   shouldQuarantine(input: QuarantineCheckInput): boolean {
     // Sustained low trust score (e.g. poisoning attack)
     if (
-      input.trust_score < TRUST_QUARANTINE_THRESHOLD
-      && input.days_below_threshold > TRUST_QUARANTINE_DAYS
+      input.trust_score < TRUST_QUARANTINE_THRESHOLD &&
+      input.days_below_threshold > TRUST_QUARANTINE_DAYS
     ) {
       return true;
     }
 
     // Consecutive anomalies with degraded trust — confirms pattern is adversarial
     if (
-      input.consecutive_anomalies >= CONSECUTIVE_ANOMALY_QUARANTINE
-      && input.trust_score < TRUST_QUARANTINE_THRESHOLD
+      input.consecutive_anomalies >= CONSECUTIVE_ANOMALY_QUARANTINE &&
+      input.trust_score < TRUST_QUARANTINE_THRESHOLD
     ) {
       return true;
     }

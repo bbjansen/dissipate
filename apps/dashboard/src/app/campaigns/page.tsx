@@ -1,7 +1,7 @@
-import { Suspense } from 'react'
-import { CampaignFilterProvider } from '@/features/campaigns/CampaignFilterContext'
-import { CampaignsPageInner } from '@/features/campaigns/campaigns.page'
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
+import { Suspense } from 'react';
+import { CampaignFilterProvider } from '@/features/campaigns/CampaignFilterContext';
+import { CampaignsPageInner } from '@/features/campaigns/campaigns.page';
+import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback';
 
 export default function CampaignsPage() {
   return (
@@ -10,5 +10,5 @@ export default function CampaignsPage() {
         <CampaignsPageInner />
       </CampaignFilterProvider>
     </Suspense>
-  )
+  );
 }

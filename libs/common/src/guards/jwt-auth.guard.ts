@@ -10,7 +10,7 @@ import type { JwtAccessPayload } from '@dissipate/domain/auth/jwt-payload.interf
 export class JwtAuthGuard extends AuthGuard('jwt') {
   constructor(
     @Inject(Reflector) private readonly reflector: Reflector,
-    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis,
+    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis
   ) {
     super();
   }

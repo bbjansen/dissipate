@@ -1,113 +1,132 @@
-'use client'
+'use client';
 
-import type { CampaignDto } from './campaign.types'
+import type { CampaignDto } from './campaign.types';
 import {
   getThreatLevel,
   THREAT_COLORS,
   THREAT_TEXT_CLASSES,
   THREAT_BG_CLASSES,
-} from './campaign.types'
+} from './campaign.types';
 
 interface Props {
-  campaign: CampaignDto
+  campaign: CampaignDto;
 }
 
-type SophisticationLevel = 'Low' | 'Medium' | 'High'
-type PersistenceLevel = 'Transient' | 'Short-lived' | 'Sustained' | 'Persistent'
-type ScaleLevel = 'Micro' | 'Small' | 'Medium' | 'Large'
+type SophisticationLevel = 'Low' | 'Medium' | 'High';
+type PersistenceLevel = 'Transient' | 'Short-lived' | 'Sustained' | 'Persistent';
+type ScaleLevel = 'Micro' | 'Small' | 'Medium' | 'Large';
 
 interface AssessmentMetric {
-  label: string
-  value: string
-  level: 'low' | 'medium' | 'high'
+  label: string;
+  value: string;
+  level: 'low' | 'medium' | 'high';
   /** 0-1 indicator fill */
-  fill: number
+  fill: number;
 }
 
 function computeSophistication(campaign: CampaignDto): SophisticationLevel {
-  const platformCount = campaign.platforms.length
-  const coordTypes = campaign.coordination_types ?? []
-  const signals = campaign.signal_flags ?? []
+  const platformCount = campaign.platforms.length;
+  const coordTypes = campaign.coordination_types ?? [];
+  const signals = campaign.signal_flags ?? [];
 
-  const hasTextParaphrase = coordTypes.includes('co_posts_text') ||
+  const hasTextParaphrase =
+    coordTypes.includes('co_posts_text') ||
     coordTypes.includes('co_text_paraphrase') ||
-    signals.some(s => s.type === 'co_text_paraphrase')
-  const hasTemporal = coordTypes.includes('co_timing') ||
+    signals.some((s) => s.type === 'co_text_paraphrase');
+  const hasTemporal =
+    coordTypes.includes('co_timing') ||
     coordTypes.includes('temporal_co_action') ||
-    signals.some(s => s.type === 'temporal_co_action')
-  const hasStructural = coordTypes.includes('identity_match') ||
+    signals.some((s) => s.type === 'temporal_co_action');
+  const hasStructural =
+    coordTypes.includes('identity_match') ||
     coordTypes.includes('leiden_community') ||
-    signals.some(s => s.type === 'leiden_community')
+    signals.some((s) => s.type === 'leiden_community');
 
-  const signalDiversity = [hasTextParaphrase, hasTemporal, hasStructural].filter(Boolean).length
+  const signalDiversity = [hasTextParaphrase, hasTemporal, hasStructural].filter(Boolean).length;
 
-  if (platformCount >= 3 && signalDiversity >= 2) return 'High'
-  if (platformCount >= 2 || signalDiversity >= 1) return 'Medium'
-  return 'Low'
+  if (platformCount >= 3 && signalDiversity >= 2) return 'High';
+  if (platformCount >= 2 || signalDiversity >= 1) return 'Medium';
+  return 'Low';
 }
 
 function computePersistence(campaign: CampaignDto): PersistenceLevel {
-  const first = new Date(campaign.first_activity_at).getTime()
-  const last = new Date(campaign.last_activity_at).getTime()
-  const durationHours = (last - first) / (1000 * 60 * 60)
+  const first = new Date(campaign.first_activity_at).getTime();
+  const last = new Date(campaign.last_activity_at).getTime();
+  const durationHours = (last - first) / (1000 * 60 * 60);
 
-  if (durationHours < 1) return 'Transient'
-  if (durationHours < 24) return 'Short-lived'
-  if (durationHours < 168) return 'Sustained'
-  return 'Persistent'
+  if (durationHours < 1) return 'Transient';
+  if (durationHours < 24) return 'Short-lived';
+  if (durationHours < 168) return 'Sustained';
+  return 'Persistent';
 }
 
 function computeScale(accountCount: number): ScaleLevel {
-  if (accountCount > 200) return 'Large'
-  if (accountCount > 50) return 'Medium'
-  if (accountCount >= 10) return 'Small'
-  return 'Micro'
+  if (accountCount > 200) return 'Large';
+  if (accountCount > 50) return 'Medium';
+  if (accountCount >= 10) return 'Small';
+  return 'Micro';
 }
 
 function getLevelThreat(level: string): 'low' | 'medium' | 'high' {
-  const highValues = ['High', 'Persistent', 'Large']
-  const mediumValues = ['Medium', 'Sustained', 'Small']
-  if (highValues.includes(level)) return 'high'
-  if (mediumValues.includes(level)) return 'medium'
-  return 'low'
+  const highValues = ['High', 'Persistent', 'Large'];
+  const mediumValues = ['Medium', 'Sustained', 'Small'];
+  if (highValues.includes(level)) return 'high';
+  if (mediumValues.includes(level)) return 'medium';
+  return 'low';
 }
 
 function getLevelFill(level: string): number {
   const map: Record<string, number> = {
-    Low: 0.2, Medium: 0.55, High: 0.9,
-    Transient: 0.15, 'Short-lived': 0.35, Sustained: 0.65, Persistent: 0.95,
-    Micro: 0.1, Small: 0.4, Large: 0.95,
-  }
-  return map[level] ?? 0.5
+    Low: 0.2,
+    Medium: 0.55,
+    High: 0.9,
+    Transient: 0.15,
+    'Short-lived': 0.35,
+    Sustained: 0.65,
+    Persistent: 0.95,
+    Micro: 0.1,
+    Small: 0.4,
+    Large: 0.95,
+  };
+  return map[level] ?? 0.5;
 }
 
 function computeImpactStars(
   threatLevel: 'low' | 'medium' | 'high',
   sophistication: SophisticationLevel,
   persistence: PersistenceLevel,
-  scale: ScaleLevel,
+  scale: ScaleLevel
 ): number {
   const scores: Record<string, number> = {
-    low: 1, medium: 2, high: 3,
-    Low: 1, Medium: 2, High: 3,
-    Transient: 0.5, 'Short-lived': 1, Sustained: 2, Persistent: 3,
-    Micro: 0.5, Small: 1, Large: 3,
-  }
+    low: 1,
+    medium: 2,
+    high: 3,
+    Low: 1,
+    Medium: 2,
+    High: 3,
+    Transient: 0.5,
+    'Short-lived': 1,
+    Sustained: 2,
+    Persistent: 3,
+    Micro: 0.5,
+    Small: 1,
+    Large: 3,
+  };
   const raw =
     (scores[threatLevel] ?? 1) +
     (scores[sophistication] ?? 1) +
     (scores[persistence] ?? 1) +
-    (scores[scale] ?? 1)
+    (scores[scale] ?? 1);
   // Map from range [3, 12] to [1, 5]
-  return Math.max(1, Math.min(5, Math.round(((raw - 3) / 9) * 4 + 1)))
+  return Math.max(1, Math.min(5, Math.round(((raw - 3) / 9) * 4 + 1)));
 }
 
 export function ThreatAssessmentPanel({ campaign }: Props) {
-  const threatLevel = getThreatLevel(campaign.coordination_score)
-  const sophistication = computeSophistication(campaign)
-  const persistence = computePersistence(campaign)
-  const scale = computeScale(campaign.account_count ?? 0)
-  const impactStars = computeImpactStars(threatLevel, sophistication, persistence, scale)
+  const threatLevel = getThreatLevel(campaign.coordination_score);
+  const sophistication = computeSophistication(campaign);
+  const persistence = computePersistence(campaign);
+  const scale = computeScale(campaign.account_count ?? 0);
+  const impactStars = computeImpactStars(threatLevel, sophistication, persistence, scale);
 
   const metrics: AssessmentMetric[] = [
     {
@@ -134,13 +153,10 @@ export function ThreatAssessmentPanel({ campaign }: Props) {
       level: getLevelThreat(scale),
       fill: getLevelFill(scale),
     },
-  ]
+  ];
 
   return (
-    <section
-      aria-label="Threat assessment"
-      className="space-y-4"
-    >
+    <section aria-label="Threat assessment" className="space-y-4">
       <div className="flex items-center justify-end">
         <span
           className={`rounded-md px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${THREAT_BG_CLASSES[threatLevel]}/15 ${THREAT_TEXT_CLASSES[threatLevel]}`}
@@ -199,5 +215,5 @@ export function ThreatAssessmentPanel({ campaign }: Props) {
         </div>
       </div>
     </section>
-  )
+  );
 }

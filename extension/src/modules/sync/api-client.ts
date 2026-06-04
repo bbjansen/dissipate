@@ -30,17 +30,16 @@ interface ConfigSnapshot {
  */
 async function getConfig(): Promise<ConfigSnapshot> {
   try {
-    const response = await chrome.runtime.sendMessage({ type: 'GET_CONFIG', payload: null }) as unknown;
-    if (
-      response &&
-      typeof response === 'object' &&
-      'apiBaseUrl' in response
-    ) {
+    const response = (await chrome.runtime.sendMessage({
+      type: 'GET_CONFIG',
+      payload: null,
+    })) as unknown;
+    if (response && typeof response === 'object' && 'apiBaseUrl' in response) {
       const r = response as Record<string, unknown>;
       return {
         apiBaseUrl: typeof r['apiBaseUrl'] === 'string' ? r['apiBaseUrl'] : '',
         collectorHash: typeof r['collectorHash'] === 'string' ? r['collectorHash'] : null,
-        tier: (r['tier'] === 2 || r['tier'] === 3) ? r['tier'] : 1,
+        tier: r['tier'] === 2 || r['tier'] === 3 ? r['tier'] : 1,
       };
     }
   } catch (err) {
@@ -127,9 +126,7 @@ export interface ScoreEntry {
  * Fetch shield scores for a set of handles.
  * Returns a map of handle → ScoreEntry, or null on error.
  */
-export async function fetchScores(
-  handles: string[],
-): Promise<Map<string, ScoreEntry> | null> {
+export async function fetchScores(handles: string[]): Promise<Map<string, ScoreEntry> | null> {
   const config = await getConfig();
   if (!config.apiBaseUrl || !config.collectorHash || config.tier < 2) {
     return null;
@@ -150,7 +147,7 @@ export async function fetchScores(
       return null;
     }
 
-    const data = await response.json() as { scores?: Record<string, ScoreEntry> };
+    const data = (await response.json()) as { scores?: Record<string, ScoreEntry> };
     const map = new Map<string, ScoreEntry>();
     for (const [handle, entry] of Object.entries(data.scores ?? {})) {
       map.set(handle, entry);

@@ -13,17 +13,18 @@ Dissipate exposes the operations of state-affiliated and criminal CIB campaigns.
 ## 1. Threat Model
 
 ### Key Finding
+
 **The most likely attacks against Dissipate are not technically sophisticated exploits — they are availability attacks (DDoS), legal and regulatory harassment, and platform-side disruption (account bans, domain blocks). Sophisticated actors may also attempt to corrupt the detection pipeline through Sybil contributor networks.**
 
 ### Threat Actor Categories
 
-| Category | Motivation | Capabilities | Likely attacks |
-|---|---|---|---|
-| State-affiliated APT groups | Suppress exposure of influence operations | High (nation-state resources) | DDoS, legal pressure, infrastructure compromise, platform lobbying for removal |
-| Criminal CIB-as-a-service operators | Protect commercial revenue | Medium (professional criminal tools) | DDoS, Sybil contributor poisoning, domain abuse reports |
-| Political campaign operators | Suppress exposure of coordination | Low-Medium (hired technical help) | Legal threats, platform complaints, social engineering |
-| Hacktivists aligned with CIB actors | Ideological disruption | Variable | DDoS, defacement attempts, data leak claims |
-| Platform actors (indirect) | Limit data collection | High (legal teams, technical controls) | ToS enforcement, API blocking, legal notices |
+| Category                            | Motivation                                | Capabilities                           | Likely attacks                                                                 |
+| ----------------------------------- | ----------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------ |
+| State-affiliated APT groups         | Suppress exposure of influence operations | High (nation-state resources)          | DDoS, legal pressure, infrastructure compromise, platform lobbying for removal |
+| Criminal CIB-as-a-service operators | Protect commercial revenue                | Medium (professional criminal tools)   | DDoS, Sybil contributor poisoning, domain abuse reports                        |
+| Political campaign operators        | Suppress exposure of coordination         | Low-Medium (hired technical help)      | Legal threats, platform complaints, social engineering                         |
+| Hacktivists aligned with CIB actors | Ideological disruption                    | Variable                               | DDoS, defacement attempts, data leak claims                                    |
+| Platform actors (indirect)          | Limit data collection                     | High (legal teams, technical controls) | ToS enforcement, API blocking, legal notices                                   |
 
 ### Documented Precedent: Attacks on CIB Researchers
 
@@ -38,6 +39,7 @@ Dissipate exposes the operations of state-affiliated and criminal CIB campaigns.
 ## 2. Infrastructure Attack Surface
 
 ### Key Finding
+
 **Dissipate's highest-risk attack surface is availability (DDoS against the ingestion API) and data integrity (poisoning of the contributor trust system). Authentication and encryption vulnerabilities are standard risks managed through best practices; they are less distinctive than the platform-specific risks.**
 
 ### Attack Surface Map
@@ -88,6 +90,7 @@ Counter:
 ## 3. Availability Defense
 
 ### Key Finding
+
 **DDoS protection via CDN/WAF is a prerequisite, not an afterthought. The ingestion API must be behind a CDN with rate limiting before any data reaches the NestJS application layer.**
 
 ### CDN and WAF Layer
@@ -118,13 +121,13 @@ The database and message queue must never be directly accessible from the public
 
 Multiple rate limiting layers provide defense in depth:
 
-| Layer | Mechanism | Limit | Where enforced |
-|---|---|---|---|
-| CDN/WAF | IP-based rate limit | 1,000 req/min per IP | Cloudflare/CloudFront |
-| API Gateway | API key rate limit | Per tier (1/10/50 req/sec) | NestJS ThrottlerGuard |
-| Ingestion endpoint | Collector-level limit | 100 observations/sync cycle | NestJS guard |
-| RabbitMQ | Consumer rate | Queue depth backpressure | RabbitMQ prefetch |
-| Database | Connection pool limit | Prevents connection exhaustion | pgbouncer |
+| Layer              | Mechanism             | Limit                          | Where enforced        |
+| ------------------ | --------------------- | ------------------------------ | --------------------- |
+| CDN/WAF            | IP-based rate limit   | 1,000 req/min per IP           | Cloudflare/CloudFront |
+| API Gateway        | API key rate limit    | Per tier (1/10/50 req/sec)     | NestJS ThrottlerGuard |
+| Ingestion endpoint | Collector-level limit | 100 observations/sync cycle    | NestJS guard          |
+| RabbitMQ           | Consumer rate         | Queue depth backpressure       | RabbitMQ prefetch     |
+| Database           | Connection pool limit | Prevents connection exhaustion | pgbouncer             |
 
 ### Kubernetes Architecture for Resilience
 
@@ -146,6 +149,7 @@ Multi-zone deployment ensures that a DDoS targeting a single availability zone d
 ## 4. Legal and Regulatory Defense
 
 ### Key Finding
+
 **The primary non-technical threat to a CIB detection platform is legal harassment and regulatory pressure. Structural defenses include: academic/NGO framing, geographic jurisdictional distribution, open source publication that makes shutdown harder, and partnership with established institutions.**
 
 ### Jurisdictional Distribution
@@ -157,18 +161,19 @@ Multi-zone deployment ensures that a DDoS targeting a single availability zone d
 
 ### Legal Protections
 
-| Protection | How achieved |
-|---|---|
-| Academic framing | Publishing research, collaborating with universities, citing academic literature (as Dissipate already does) |
-| Public interest | Platform is explicitly designed for journalists, researchers, and civil society — classic public interest defense |
-| Open source code | Code is public; an injunction against Dissipate cannot delete GitHub or AGPL-licensed forks |
-| Data minimization | Processing only pseudonymized metadata minimizes legal exposure from data breach claims |
-| Research agreements | Data sharing agreements with academic institutions creates institutional backing |
-| Documented methodology | Published methodology is peer-reviewable; harder to dismiss as arbitrary or malicious |
+| Protection             | How achieved                                                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Academic framing       | Publishing research, collaborating with universities, citing academic literature (as Dissipate already does)      |
+| Public interest        | Platform is explicitly designed for journalists, researchers, and civil society — classic public interest defense |
+| Open source code       | Code is public; an injunction against Dissipate cannot delete GitHub or AGPL-licensed forks                       |
+| Data minimization      | Processing only pseudonymized metadata minimizes legal exposure from data breach claims                           |
+| Research agreements    | Data sharing agreements with academic institutions creates institutional backing                                  |
+| Documented methodology | Published methodology is peer-reviewable; harder to dismiss as arbitrary or malicious                             |
 
 ### SLAPP Defense
 
 SLAPP suits (Strategic Lawsuits Against Public Participation) are a documented tactic used against CIB researchers. Mitigations:
+
 - Document all campaign findings with evidence before publication
 - Have legal review before publishing reports that name specific entities
 - Anti-SLAPP statutes exist in many US states and are being adopted in the EU (EU Anti-SLAPP Directive, 2024)
@@ -177,6 +182,7 @@ SLAPP suits (Strategic Lawsuits Against Public Participation) are a documented t
 ## 5. Extension Store Defense
 
 ### Key Finding
+
 **Extension stores are a single point of failure for distribution. Coordinated ToS reports from adversarial actors can trigger removal reviews. Mitigation: establish official verification, maintain documentation of public interest mission, distribute through multiple channels, and self-host for enterprise users.**
 
 ### Risks
@@ -196,11 +202,13 @@ SLAPP suits (Strategic Lawsuits Against Public Participation) are a documented t
 ## 6. Operational Security for Core Team
 
 ### Key Finding
+
 **Individuals who investigate CIB campaigns are targets. Team members who publish findings or appear in media should follow personal OPSEC practices, and the platform should be designed so no single person's compromise exposes the entire system.**
 
 ### Personal OPSEC for Researchers
 
 Based on EFF's "Surveillance Self-Defense" guide and OSINT practitioner community practices:
+
 - Separate public-facing identity from administrative access (different accounts, different devices)
 - Use hardware security keys (FIDO2) for all administrative accounts
 - All administrative access via VPN or Tailscale (no direct SSH from public IPs)
@@ -225,6 +233,7 @@ No single person should have:
 ### Disclosure and Publication Protocol
 
 Before publishing any campaign report that names specific actors or platforms:
+
 1. Legal review of claims and evidence
 2. Notify affected platforms (where appropriate) 24 hours before publication
 3. Coordinate with partner organizations for simultaneous publication (reduces targeting window)
@@ -234,18 +243,19 @@ Before publishing any campaign report that names specific actors or platforms:
 ## 7. Monitoring and Incident Response
 
 ### Key Finding
+
 **Detection of attacks against Dissipate's own infrastructure must use the same observability stack (Prometheus, Grafana, alerting) planned for the detection pipeline. Anomalous traffic patterns, unusual error rates, and unexpected query patterns are early indicators of active attacks.**
 
 ### Attack Detection Metrics
 
-| Metric | Normal range | Attack indicator |
-|---|---|---|
-| Ingestion API request rate | 1K-10K/min | >50K/min sustained |
-| Failed authentication rate | <1% | >10% sustained |
-| Queue depth (RabbitMQ) | <10K messages | >1M messages (flood) |
-| Collector submission patterns | Distributed timing | Synchronized submissions (Sybil) |
-| Error rate on /v1/ingest | <0.5% | >5% sustained |
-| New collector registration rate | <100/day | >10K/day (Sybil campaign) |
+| Metric                          | Normal range       | Attack indicator                 |
+| ------------------------------- | ------------------ | -------------------------------- |
+| Ingestion API request rate      | 1K-10K/min         | >50K/min sustained               |
+| Failed authentication rate      | <1%                | >10% sustained                   |
+| Queue depth (RabbitMQ)          | <10K messages      | >1M messages (flood)             |
+| Collector submission patterns   | Distributed timing | Synchronized submissions (Sybil) |
+| Error rate on /v1/ingest        | <0.5%              | >5% sustained                    |
+| New collector registration rate | <100/day           | >10K/day (Sybil campaign)        |
 
 ### Incident Response Playbook (Summary)
 

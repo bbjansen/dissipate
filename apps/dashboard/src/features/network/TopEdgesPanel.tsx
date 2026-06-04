@@ -1,34 +1,34 @@
-'use client'
+'use client';
 
-import { useMemo, useState } from 'react'
-import { LineChart, Line, ResponsiveContainer } from 'recharts'
-import { EDGE_COLOR_MAP, EDGE_LABEL_MAP } from './network.constants'
-import type { EdgeType } from './network.constants'
-import type { NetworkGraphResponse } from './hooks/useNetworkGraph'
+import { useMemo, useState } from 'react';
+import { LineChart, Line, ResponsiveContainer } from 'recharts';
+import { EDGE_COLOR_MAP, EDGE_LABEL_MAP } from './network.constants';
+import type { EdgeType } from './network.constants';
+import type { NetworkGraphResponse } from './hooks/useNetworkGraph';
 
 interface TopEdge {
-  id: string
-  source: string
-  target: string
-  edgeType: EdgeType
-  weight: number
-  color: string
-  label: string
+  id: string;
+  source: string;
+  target: string;
+  edgeType: EdgeType;
+  weight: number;
+  color: string;
+  label: string;
   /** Synthetic sparkline points (current weight as a single value if no history) */
-  sparkline: { value: number }[]
+  sparkline: { value: number }[];
 }
 
 interface Props {
-  data: NetworkGraphResponse
+  data: NetworkGraphResponse;
   /** Callback when the user clicks an edge row */
-  onEdgeSelect?: (source: string, target: string) => void
+  onEdgeSelect?: (source: string, target: string) => void;
   /** Maximum edges to display */
-  maxEdges?: number
+  maxEdges?: number;
 }
 
 function truncateId(id: string, maxLen = 12): string {
-  if (id.length <= maxLen) return id
-  return id.slice(0, maxLen - 1) + '\u2026'
+  if (id.length <= maxLen) return id;
+  return id.slice(0, maxLen - 1) + '\u2026';
 }
 
 /**
@@ -37,47 +37,43 @@ function truncateId(id: string, maxLen = 12): string {
  * actual time-series edge weights.
  */
 function generateSparkline(weight: number, seed: number): { value: number }[] {
-  const points: { value: number }[] = []
-  let s = seed
+  const points: { value: number }[] = [];
+  let s = seed;
   function nextRandom(): number {
-    s = (s * 1103515245 + 12345) & 0x7fffffff
-    return (s % 1000) / 1000
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return (s % 1000) / 1000;
   }
 
   // Generate 8 points showing variance around the current weight
-  const variance = weight * 0.3
+  const variance = weight * 0.3;
   for (let i = 0; i < 8; i++) {
-    const delta = (nextRandom() - 0.5) * 2 * variance
-    const val = Math.max(0, Math.min(1, weight + delta))
-    points.push({ value: val })
+    const delta = (nextRandom() - 0.5) * 2 * variance;
+    const val = Math.max(0, Math.min(1, weight + delta));
+    points.push({ value: val });
   }
   // Last point is the current weight
-  points.push({ value: weight })
+  points.push({ value: weight });
 
-  return points
+  return points;
 }
 
-export function TopEdgesPanel({
-  data,
-  onEdgeSelect,
-  maxEdges = 10,
-}: Props) {
-  const [expanded, setExpanded] = useState(false)
+export function TopEdgesPanel({ data, onEdgeSelect, maxEdges = 10 }: Props) {
+  const [expanded, setExpanded] = useState(false);
 
   const topEdges = useMemo(() => {
-    if (!data || data.edges.length === 0) return []
+    if (!data || data.edges.length === 0) return [];
 
     // Aggregate: for duplicate source-target pairs, use max weight
-    const edgeMap = new Map<string, TopEdge>()
+    const edgeMap = new Map<string, TopEdge>();
 
     for (const edge of data.edges) {
-      const source = (edge as any).source_platform_author_id ?? edge.source
-      const target = (edge as any).target_platform_author_id ?? edge.target
-      const edgeType = ((edge as any).edge_type ?? edge.type) as EdgeType
-      const w = typeof edge.weight === 'string' ? parseFloat(edge.weight) : edge.weight
-      const key = `${source}:${target}:${edgeType}`
+      const source = (edge as any).source_platform_author_id ?? edge.source;
+      const target = (edge as any).target_platform_author_id ?? edge.target;
+      const edgeType = ((edge as any).edge_type ?? edge.type) as EdgeType;
+      const w = typeof edge.weight === 'string' ? parseFloat(edge.weight) : edge.weight;
+      const key = `${source}:${target}:${edgeType}`;
 
-      const existing = edgeMap.get(key)
+      const existing = edgeMap.get(key);
       if (!existing || w > existing.weight) {
         edgeMap.set(key, {
           id: key,
@@ -89,21 +85,21 @@ export function TopEdgesPanel({
           label: EDGE_LABEL_MAP[edgeType] ?? edgeType,
           sparkline: generateSparkline(
             w,
-            source.charCodeAt(0) + target.charCodeAt(0) + Math.round(w * 1000),
+            source.charCodeAt(0) + target.charCodeAt(0) + Math.round(w * 1000)
           ),
-        })
+        });
       }
     }
 
     return Array.from(edgeMap.values())
       .sort((a, b) => b.weight - a.weight)
-      .slice(0, maxEdges)
-  }, [data, maxEdges])
+      .slice(0, maxEdges);
+  }, [data, maxEdges]);
 
-  if (topEdges.length === 0) return null
+  if (topEdges.length === 0) return null;
 
-  const maxWeight = topEdges[0]?.weight ?? 1
-  const displayEdges = expanded ? topEdges : topEdges.slice(0, 5)
+  const maxWeight = topEdges[0]?.weight ?? 1;
+  const displayEdges = expanded ? topEdges : topEdges.slice(0, 5);
 
   return (
     <div>
@@ -144,12 +140,7 @@ export function TopEdgesPanel({
               <span className="truncate font-mono text-[11px] text-accent">
                 {truncateId(edge.source)}
               </span>
-              <svg
-                width="10"
-                height="8"
-                viewBox="0 0 12 8"
-                className="shrink-0 text-content-muted"
-              >
+              <svg width="10" height="8" viewBox="0 0 12 8" className="shrink-0 text-content-muted">
                 <path
                   d="M0 4h9M7 1l3 3-3 3"
                   fill="none"
@@ -207,5 +198,5 @@ export function TopEdgesPanel({
         ))}
       </div>
     </div>
-  )
+  );
 }

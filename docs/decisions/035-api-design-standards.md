@@ -35,12 +35,12 @@ The `type` field is a URI that uniquely identifies the error class. The `instanc
 
 ### Authentication
 
-| Client | Mechanism | Header | Token source |
-|---|---|---|---|
-| Dashboard | JWT (Bearer token) | `Authorization: Bearer <jwt>` | Login flow, stored in httpOnly cookie |
-| Extension | JWT (Bearer token) | `Authorization: Bearer <jwt>` | Account linking, stored in `chrome.storage.session` |
-| Collectors | API key | `X-API-Key: <key>` | Issued at service registration |
-| Enterprise | API key with scopes | `X-API-Key: <key>` | Issued with scope-based access (`stix:read`, `taxii:read`, etc.) |
+| Client     | Mechanism           | Header                        | Token source                                                     |
+| ---------- | ------------------- | ----------------------------- | ---------------------------------------------------------------- |
+| Dashboard  | JWT (Bearer token)  | `Authorization: Bearer <jwt>` | Login flow, stored in httpOnly cookie                            |
+| Extension  | JWT (Bearer token)  | `Authorization: Bearer <jwt>` | Account linking, stored in `chrome.storage.session`              |
+| Collectors | API key             | `X-API-Key: <key>`            | Issued at service registration                                   |
+| Enterprise | API key with scopes | `X-API-Key: <key>`            | Issued with scope-based access (`stix:read`, `taxii:read`, etc.) |
 
 JWT validation and API key validation are implemented as NestJS guards. Endpoints declare their required auth mechanism via decorators. The enterprise API key guard enforces scope-based access for STIX/TAXII endpoints (see ADR-040).
 

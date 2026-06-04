@@ -1,6 +1,9 @@
-import type { DockviewApi } from 'dockview-react'
-import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+import type { DockviewApi } from 'dockview-react';
+import type {
+  PanelDefinition,
+  LayoutPresetDefinition,
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 export const ACTIVITY_PANELS: PanelDefinition[] = [
   {
@@ -91,7 +94,7 @@ export const ACTIVITY_PANELS: PanelDefinition[] = [
     icon: 'smile',
     size: 'small',
   },
-]
+];
 
 export const ACTIVITY_PRESETS: LayoutPresetDefinition[] = [
   {
@@ -129,94 +132,132 @@ export const ACTIVITY_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const ACTIVITY_DEFAULT_PRESET = 'whats-happening-now'
+export const ACTIVITY_DEFAULT_PRESET = 'whats-happening-now';
 
-export const guestPanels: string[] = []
+export const guestPanels: string[] = [];
 
 export function buildActivityPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'whats-happening-now':
-      return buildWhatsHappeningNow(api)
+      return buildWhatsHappeningNow(api);
     case 'narratives-evolving':
-      return buildNarrativesEvolving(api)
+      return buildNarrativesEvolving(api);
     case 'where-is-threat':
-      return buildWhereIsThreat(api)
+      return buildWhereIsThreat(api);
     case 'pipeline-healthy':
-      return buildPipelineHealthy(api)
+      return buildPipelineHealthy(api);
     case 'all-widgets':
-      return buildAllWidgets(api, ACTIVITY_PANELS)
+      return buildAllWidgets(api, ACTIVITY_PANELS);
     default:
-      return buildWhatsHappeningNow(api)
+      return buildWhatsHappeningNow(api);
   }
 }
 
 function buildWhatsHappeningNow(api: DockviewApi) {
-  const feed = api.addPanel({ id: 'activity-feed', component: 'activity-feed', title: 'Intelligence Feed' })
+  const feed = api.addPanel({
+    id: 'activity-feed',
+    component: 'activity-feed',
+    title: 'Intelligence Feed',
+  });
   const gauge = api.addPanel({
-    id: 'threat-gauge', component: 'threat-gauge', title: 'Threat Level Gauge',
+    id: 'threat-gauge',
+    component: 'threat-gauge',
+    title: 'Threat Level Gauge',
     position: { referencePanel: feed, direction: 'right' },
-  })
+  });
   const levels = api.addPanel({
-    id: 'threat-levels', component: 'threat-levels', title: 'Threat Levels',
+    id: 'threat-levels',
+    component: 'threat-levels',
+    title: 'Threat Levels',
     position: { referencePanel: gauge, direction: 'below' },
-  })
+  });
   const tactic = api.addPanel({
-    id: 'tactic-frequency', component: 'tactic-frequency', title: 'Tactic Frequency',
+    id: 'tactic-frequency',
+    component: 'tactic-frequency',
+    title: 'Tactic Frequency',
     position: { referencePanel: levels, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'narrative-categories', component: 'narrative-categories', title: 'Narrative Categories',
+    id: 'narrative-categories',
+    component: 'narrative-categories',
+    title: 'Narrative Categories',
     position: { referencePanel: tactic, direction: 'below' },
-  })
+  });
 }
 
 function buildNarrativesEvolving(api: DockviewApi) {
-  const timeline = api.addPanel({ id: 'narrative-timeline', component: 'narrative-timeline', title: 'Narrative Timeline' })
+  const timeline = api.addPanel({
+    id: 'narrative-timeline',
+    component: 'narrative-timeline',
+    title: 'Narrative Timeline',
+  });
   const cats = api.addPanel({
-    id: 'narrative-categories', component: 'narrative-categories', title: 'Narrative Categories',
+    id: 'narrative-categories',
+    component: 'narrative-categories',
+    title: 'Narrative Categories',
     position: { referencePanel: timeline, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'tactic-heatmap', component: 'tactic-heatmap', title: 'Tactic Heatmap',
+    id: 'tactic-heatmap',
+    component: 'tactic-heatmap',
+    title: 'Tactic Heatmap',
     position: { referencePanel: cats, direction: 'within' },
     inactive: true,
-  })
+  });
   api.addPanel({
-    id: 'tactic-frequency', component: 'tactic-frequency', title: 'Tactic Frequency',
+    id: 'tactic-frequency',
+    component: 'tactic-frequency',
+    title: 'Tactic Frequency',
     position: { referencePanel: cats, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'activity-feed', component: 'activity-feed', title: 'Intelligence Feed',
+    id: 'activity-feed',
+    component: 'activity-feed',
+    title: 'Intelligence Feed',
     position: { referencePanel: cats, direction: 'right' },
-  })
+  });
 }
 
 function buildWhereIsThreat(api: DockviewApi) {
-  const map = api.addPanel({ id: 'threat-map', component: 'threat-map', title: 'Threat Map' })
+  const map = api.addPanel({ id: 'threat-map', component: 'threat-map', title: 'Threat Map' });
   const gauge = api.addPanel({
-    id: 'threat-gauge', component: 'threat-gauge', title: 'Threat Level Gauge',
+    id: 'threat-gauge',
+    component: 'threat-gauge',
+    title: 'Threat Level Gauge',
     position: { referencePanel: map, direction: 'right' },
-  })
+  });
   const levels = api.addPanel({
-    id: 'threat-levels', component: 'threat-levels', title: 'Threat Levels',
+    id: 'threat-levels',
+    component: 'threat-levels',
+    title: 'Threat Levels',
     position: { referencePanel: gauge, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'tactic-frequency', component: 'tactic-frequency', title: 'Tactic Frequency',
+    id: 'tactic-frequency',
+    component: 'tactic-frequency',
+    title: 'Tactic Frequency',
     position: { referencePanel: levels, direction: 'below' },
-  })
+  });
 }
 
 function buildPipelineHealthy(api: DockviewApi) {
-  const kanban = api.addPanel({ id: 'pipeline-kanban', component: 'pipeline-kanban', title: 'Analysis Pipeline' })
+  const kanban = api.addPanel({
+    id: 'pipeline-kanban',
+    component: 'pipeline-kanban',
+    title: 'Analysis Pipeline',
+  });
   const gauge = api.addPanel({
-    id: 'threat-gauge', component: 'threat-gauge', title: 'Threat Level Gauge',
+    id: 'threat-gauge',
+    component: 'threat-gauge',
+    title: 'Threat Level Gauge',
     position: { referencePanel: kanban, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'activity-feed', component: 'activity-feed', title: 'Intelligence Feed',
+    id: 'activity-feed',
+    component: 'activity-feed',
+    title: 'Intelligence Feed',
     position: { referencePanel: gauge, direction: 'right' },
-  })
+  });
 }

@@ -31,14 +31,14 @@ export class CampaignRepository extends BaseRepository {
 
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }
 
   async findCampaigns(
     params: FindCampaignsParams,
-    pagination: PaginatedQuery,
+    pagination: PaginatedQuery
   ): Promise<PaginatedResponse<Campaign>> {
     const sortCol = SORT_COLUMNS[params.sort_by ?? 'created_at'] ?? 'created_at';
     const orderDir = params.sort_dir === 'asc' ? 'ASC' : 'DESC';
@@ -48,14 +48,21 @@ export class CampaignRepository extends BaseRepository {
 
     if (params.status) qb.andWhere('c.status = :status', { status: params.status });
     if (params.platform) qb.andWhere(':platform = ANY(c.platforms)', { platform: params.platform });
-    if (params.created_after) qb.andWhere('c.created_at >= :after', { after: new Date(params.created_after) });
-    if (params.created_before) qb.andWhere('c.created_at <= :before', { before: new Date(params.created_before) });
+    if (params.created_after)
+      qb.andWhere('c.created_at >= :after', { after: new Date(params.created_after) });
+    if (params.created_before)
+      qb.andWhere('c.created_at <= :before', { before: new Date(params.created_before) });
     if (params.min_confidence !== undefined) {
       qb.andWhere('c.coordination_score >= :mc', { mc: params.min_confidence });
     }
 
     const [rows, total] = await Promise.all([
-      qb.clone().orderBy(`c.${sortCol}`, orderDir).limit(pagination.limit).offset(pagination.skip).getMany(),
+      qb
+        .clone()
+        .orderBy(`c.${sortCol}`, orderDir)
+        .limit(pagination.limit)
+        .offset(pagination.skip)
+        .getMany(),
       qb.clone().getCount(),
     ]);
 
@@ -72,19 +79,16 @@ export class CampaignRepository extends BaseRepository {
     id: string,
     newState: string,
     _dto: object,
-    actorId: string,
+    actorId: string
   ): Promise<Campaign> {
     const now = new Date();
     const repo = this.ds.getRepository(Campaign);
-    await repo.update(
-      { campaign_id: id },
-      {
-        status: newState,
-        confirmed_by: actorId,
-        confirmed_at: now,
-        updated_at: now,
-      } as QueryDeepPartialEntity<Campaign>,
-    );
+    await repo.update({ campaign_id: id }, {
+      status: newState,
+      confirmed_by: actorId,
+      confirmed_at: now,
+      updated_at: now,
+    } as QueryDeepPartialEntity<Campaign>);
 
     await this.invalidate(`id:${id}`);
 
@@ -103,7 +107,7 @@ export class CampaignRepository extends BaseRepository {
            WHERE gv.guardian_id = $1
          )
        ORDER BY c.coordination_score DESC, c.created_at ASC`,
-      [guardianId],
+      [guardianId]
     );
   }
 
@@ -116,7 +120,7 @@ export class CampaignRepository extends BaseRepository {
        WHERE co.campaign_id = $1
        ORDER BY o.observed_at DESC
        LIMIT $2`,
-      [campaignId, limit],
+      [campaignId, limit]
     );
   }
 
@@ -134,7 +138,7 @@ export class CampaignRepository extends BaseRepository {
        WHERE co.campaign_id = $1
          AND o.hashtags IS NOT NULL
          AND array_length(o.hashtags, 1) > 0`,
-      [campaignId],
+      [campaignId]
     );
     const hashtags = hashtagRows[0]?.tags ?? null;
 
@@ -147,7 +151,7 @@ export class CampaignRepository extends BaseRepository {
        WHERE co.campaign_id = $1
          AND o.urls IS NOT NULL
          AND array_length(o.urls, 1) > 0`,
-      [campaignId],
+      [campaignId]
     );
     const urls = urlRows[0]?.urls ?? null;
 
@@ -155,10 +159,9 @@ export class CampaignRepository extends BaseRepository {
     if (hashtags) updates['primary_hashtags'] = hashtags;
     if (urls) updates['primary_urls'] = urls;
 
-    await this.ds.getRepository(Campaign).update(
-      { campaign_id: campaignId },
-      updates as QueryDeepPartialEntity<Campaign>,
-    );
+    await this.ds
+      .getRepository(Campaign)
+      .update({ campaign_id: campaignId }, updates as QueryDeepPartialEntity<Campaign>);
 
     await this.invalidate(`id:${campaignId}`);
   }
@@ -199,14 +202,14 @@ export class CampaignRepository extends BaseRepository {
     // Return count of campaigns that now have hashtags
     const countResult: Array<{ cnt: number }> = await this.ds.query(
       `SELECT count(*)::int AS cnt FROM campaigns
-       WHERE primary_hashtags IS NOT NULL AND array_length(primary_hashtags, 1) > 0`,
+       WHERE primary_hashtags IS NOT NULL AND array_length(primary_hashtags, 1) > 0`
     );
     return countResult[0]?.cnt ?? 0;
   }
 
   async findRelatedCampaigns(
     campaignId: string,
-    limit = 10,
+    limit = 10
   ): Promise<(Campaign & { similarity_score: number })[]> {
     return this.ds.query(
       `SELECT c2.*, best.similarity_score
@@ -225,7 +228,7 @@ export class CampaignRepository extends BaseRepository {
        JOIN campaigns c2 ON c2.campaign_id = best.campaign_id
        ORDER BY best.similarity_score DESC
        LIMIT $2`,
-      [campaignId, limit],
+      [campaignId, limit]
     );
   }
 }

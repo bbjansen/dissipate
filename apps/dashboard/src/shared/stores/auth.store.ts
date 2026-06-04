@@ -47,7 +47,11 @@ function collectGuestPreferences(): Record<string, unknown> {
   for (const key of GUEST_PREFS_KEYS) {
     const val = localStorage.getItem(`dissipate_guest_${key}`);
     if (val !== null) {
-      try { prefs[key] = JSON.parse(val); } catch { prefs[key] = val; }
+      try {
+        prefs[key] = JSON.parse(val);
+      } catch {
+        prefs[key] = val;
+      }
     }
   }
   return prefs;
@@ -104,7 +108,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: async () => {
     try {
       await apiClient('/auth/x/logout', { method: 'POST' });
-    } catch { /* best effort */ }
+    } catch {
+      /* best effort */
+    }
     clearTokens();
     set({ user: null, isAuthenticated: false });
   },
@@ -113,7 +119,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const user = await apiClient<CommunityUser>('/auth/x/me');
       set({ user });
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   },
 
   migratePreferences: async () => {
@@ -127,6 +135,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       for (const key of GUEST_PREFS_KEYS) {
         localStorage.removeItem(`dissipate_guest_${key}`);
       }
-    } catch { /* non-critical */ }
+    } catch {
+      /* non-critical */
+    }
   },
 }));

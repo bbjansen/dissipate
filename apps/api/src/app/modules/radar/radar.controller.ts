@@ -29,7 +29,7 @@ import type { CursorPaginatedResponse } from '@dissipate/common/database/paginat
 export class RadarController {
   constructor(
     private readonly watchlistRepo: RadarWatchlistRepository,
-    private readonly eventRepo: RadarEventRepository,
+    private readonly eventRepo: RadarEventRepository
   ) {}
 
   // -- Watchlist CRUD --------------------------------------------------------
@@ -44,7 +44,7 @@ export class RadarController {
   @HttpCode(HttpStatus.CREATED)
   async createWatchlistItem(
     @Body() dto: CreateWatchlistItemDto,
-    @Req() req: any,
+    @Req() req: any
   ): Promise<WatchlistItemResponse> {
     const userId = req.user.sub ?? req.user.id;
     return this.watchlistRepo.create(userId, dto);
@@ -54,7 +54,7 @@ export class RadarController {
   async updateWatchlistItem(
     @Param('id') id: string,
     @Body() dto: UpdateWatchlistItemDto,
-    @Req() req: any,
+    @Req() req: any
   ): Promise<WatchlistItemResponse | null> {
     const userId = req.user.sub ?? req.user.id;
     return this.watchlistRepo.update(userId, id, dto);
@@ -62,10 +62,7 @@ export class RadarController {
 
   @Delete('watchlists/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async deleteWatchlistItem(
-    @Param('id') id: string,
-    @Req() req: any,
-  ): Promise<void> {
+  async deleteWatchlistItem(@Param('id') id: string, @Req() req: any): Promise<void> {
     const userId = req.user.sub ?? req.user.id;
     await this.watchlistRepo.delete(userId, id);
   }
@@ -75,14 +72,10 @@ export class RadarController {
   @Get('events')
   async listEvents(
     @Req() req: any,
-    @Query() query: RadarEventsQueryDto,
+    @Query() query: RadarEventsQueryDto
   ): Promise<CursorPaginatedResponse<RadarEventResponse>> {
     const userId = req.user.sub ?? req.user.id;
-    return this.eventRepo.findRecentForUser(
-      userId,
-      query.limit ?? 50,
-      query.cursor,
-    );
+    return this.eventRepo.findRecentForUser(userId, query.limit ?? 50, query.cursor);
   }
 
   @Get('events/stats')
@@ -97,13 +90,9 @@ export class RadarController {
   async getTrends(
     @Param('itemId') itemId: string,
     @Query() query: RadarTrendsQueryDto,
-    @Req() req: any,
+    @Req() req: any
   ): Promise<RadarTrendDataPoint[]> {
     const userId = req.user.sub ?? req.user.id;
-    return this.eventRepo.getTrends(
-      userId,
-      itemId,
-      query.hours ?? 24,
-    );
+    return this.eventRepo.getTrends(userId, itemId, query.hours ?? 24);
   }
 }

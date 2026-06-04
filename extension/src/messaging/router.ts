@@ -22,7 +22,7 @@ export interface PolicyDecision {
  */
 export type Policy = (
   messageType: string,
-  sender: chrome.runtime.MessageSender | undefined,
+  sender: chrome.runtime.MessageSender | undefined
 ) => PolicyDecision;
 
 export interface RouterOptions {
@@ -31,7 +31,10 @@ export interface RouterOptions {
 
 export interface Router {
   register(...maps: HandlerMap[]): void;
-  handle(msg: MessageEnvelope, ctx: { sender: chrome.runtime.MessageSender }): Promise<RouterResult>;
+  handle(
+    msg: MessageEnvelope,
+    ctx: { sender: chrome.runtime.MessageSender }
+  ): Promise<RouterResult>;
   listen(): void;
 }
 
@@ -39,7 +42,7 @@ export function createRouter(opts: RouterOptions = {}): Router {
   if (!opts.policy) {
     console.warn(
       '[Dissipate Router] no policy supplied — all messages will be accepted. ' +
-        'Pass `policy` to createRouter() for sender-identity gating.',
+        'Pass `policy` to createRouter() for sender-identity gating.'
     );
   }
   let merged: HandlerMap = {};
@@ -53,13 +56,19 @@ export function createRouter(opts: RouterOptions = {}): Router {
         if (!decision.allowed) {
           return {
             ok: false,
-            error: { code: 'UNAUTHORIZED', message: decision.reason ?? `message ${msg.type} rejected by policy` },
+            error: {
+              code: 'UNAUTHORIZED',
+              message: decision.reason ?? `message ${msg.type} rejected by policy`,
+            },
           };
         }
       }
       const handler = merged[msg.type];
       if (!handler) {
-        return { ok: false, error: { code: 'UNKNOWN_MESSAGE', message: `no handler for ${msg.type}` } };
+        return {
+          ok: false,
+          error: { code: 'UNKNOWN_MESSAGE', message: `no handler for ${msg.type}` },
+        };
       }
       try {
         const value = await handler(msg, ctx);

@@ -1,18 +1,10 @@
-'use client'
+'use client';
 
-import type { TooltipState, EdgeTooltipState } from './types'
-import { platformBadgeColor, scoreThreatLevel } from './types'
+import type { TooltipState, EdgeTooltipState } from './types';
+import { platformBadgeColor, scoreThreatLevel } from './types';
 
-function ScoreBar({
-  label,
-  value,
-  barColor,
-}: {
-  label: string
-  value: number
-  barColor: string
-}) {
-  const pct = Math.round(value * 100)
+function ScoreBar({ label, value, barColor }: { label: string; value: number; barColor: string }) {
+  const pct = Math.round(value * 100);
   return (
     <div className="flex items-center gap-2">
       <span className="w-20 text-[10px] text-content-muted">{label}</span>
@@ -26,18 +18,18 @@ function ScoreBar({
         {value.toFixed(2)}
       </span>
     </div>
-  )
+  );
 }
 
 interface NodeTooltipProps {
-  tooltip: TooltipState
+  tooltip: TooltipState;
 }
 
 export function NodeTooltip({ tooltip }: NodeTooltipProps) {
-  if (!tooltip.visible) return null
+  if (!tooltip.visible) return null;
 
-  const automationThreat = scoreThreatLevel(tooltip.automationScore)
-  const coordinationThreat = scoreThreatLevel(tooltip.coordinationScore)
+  const automationThreat = scoreThreatLevel(tooltip.automationScore);
+  const coordinationThreat = scoreThreatLevel(tooltip.coordinationScore);
 
   return (
     <div
@@ -57,9 +49,7 @@ export function NodeTooltip({ tooltip }: NodeTooltipProps) {
           >
             {tooltip.platform}
           </span>
-          <span className="truncate text-xs font-medium text-content">
-            {tooltip.label}
-          </span>
+          <span className="truncate text-xs font-medium text-content">{tooltip.label}</span>
         </div>
 
         {/* Score bars */}
@@ -120,15 +110,15 @@ export function NodeTooltip({ tooltip }: NodeTooltipProps) {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 interface EdgeTooltipProps {
-  edgeTooltip: EdgeTooltipState
+  edgeTooltip: EdgeTooltipState;
 }
 
 export function EdgeTooltipOverlay({ edgeTooltip }: EdgeTooltipProps) {
-  if (!edgeTooltip.visible) return null
+  if (!edgeTooltip.visible) return null;
 
   return (
     <div
@@ -146,16 +136,21 @@ export function EdgeTooltipOverlay({ edgeTooltip }: EdgeTooltipProps) {
             className="inline-flex h-2 w-2 shrink-0 rounded-full"
             style={{ backgroundColor: edgeTooltip.color }}
           />
-          <span className="text-xs font-medium text-content">
-            {edgeTooltip.edgeType}
-          </span>
+          <span className="text-xs font-medium text-content">{edgeTooltip.edgeType}</span>
         </div>
 
         {/* Source -> Target */}
         <div className="mb-2 flex items-center gap-1.5 text-[11px]">
           <span className="truncate font-mono text-accent">{edgeTooltip.sourceLabel}</span>
           <svg width="12" height="8" viewBox="0 0 12 8" className="shrink-0 text-content-muted">
-            <path d="M0 4h9M7 1l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              d="M0 4h9M7 1l3 3-3 3"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
           <span className="truncate font-mono text-accent">{edgeTooltip.targetLabel}</span>
         </div>
@@ -169,15 +164,15 @@ export function EdgeTooltipOverlay({ edgeTooltip }: EdgeTooltipProps) {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 interface FlowGlowOverlayProps {
-  animateFlows?: boolean
+  animateFlows?: boolean;
 }
 
 export function FlowGlowOverlay({ animateFlows }: FlowGlowOverlayProps) {
-  if (!animateFlows) return null
+  if (!animateFlows) return null;
 
   return (
     <div
@@ -187,15 +182,15 @@ export function FlowGlowOverlay({ animateFlows }: FlowGlowOverlayProps) {
         filter: 'blur(40px)',
       }}
     />
-  )
+  );
 }
 
 interface SelectionBadgeProps {
-  selectedNodes?: Set<string> | null
+  selectedNodes?: Set<string> | null;
 }
 
 export function SelectionBadge({ selectedNodes }: SelectionBadgeProps) {
-  if (!selectedNodes || selectedNodes.size === 0) return null
+  if (!selectedNodes || selectedNodes.size === 0) return null;
 
   return (
     <div className="pointer-events-none absolute left-1/2 top-4 z-30 -translate-x-1/2">
@@ -206,15 +201,15 @@ export function SelectionBadge({ selectedNodes }: SelectionBadgeProps) {
         </span>
       </div>
     </div>
-  )
+  );
 }
 
 interface BoxSelectOverlayProps {
-  boxRect: { x: number; y: number; w: number; h: number } | null
+  boxRect: { x: number; y: number; w: number; h: number } | null;
 }
 
 export function BoxSelectOverlay({ boxRect }: BoxSelectOverlayProps) {
-  if (!boxRect) return null
+  if (!boxRect) return null;
 
   return (
     <div
@@ -226,5 +221,5 @@ export function BoxSelectOverlay({ boxRect }: BoxSelectOverlayProps) {
         height: boxRect.h,
       }}
     />
-  )
+  );
 }

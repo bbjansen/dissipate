@@ -1,45 +1,46 @@
-'use client'
+'use client';
 
-import { useOptionalContext } from '@/shared/hooks/useOptionalContext'
-import { CampaignFilterContext } from '../CampaignFilterContext'
-import { useCampaignList } from '../CampaignListView.hook'
-import type { PanelDataState } from '@/shared/components/PanelShell'
-import type { CampaignListItemDto } from '../campaign.types'
+import { useOptionalContext } from '@/shared/hooks/useOptionalContext';
+import { CampaignFilterContext } from '../CampaignFilterContext';
+import { useCampaignList } from '../CampaignListView.hook';
+import type { PanelDataState } from '@/shared/components/PanelShell';
+import type { CampaignListItemDto } from '../campaign.types';
 
 export interface CampaignListPanelData {
-  campaigns: CampaignListItemDto[]
-  page: number
-  totalPages: number
-  sort: string
-  order: 'asc' | 'desc'
-  onSortChange: (field: string) => void
-  onPageChange: (page: number) => void
+  campaigns: CampaignListItemDto[];
+  page: number;
+  totalPages: number;
+  sort: string;
+  order: 'asc' | 'desc';
+  onSortChange: (field: string) => void;
+  onPageChange: (page: number) => void;
 }
 
 export function useCampaignListData(): PanelDataState<CampaignListPanelData> {
-  const ctx = useOptionalContext(CampaignFilterContext)
-  const { campaigns, isLoading, isError } = useCampaignList({ enabled: !ctx })
+  const ctx = useOptionalContext(CampaignFilterContext);
+  const { campaigns, isLoading, isError } = useCampaignList({ enabled: !ctx });
 
   // Dedicated page — use coordinated filter state
   if (ctx) {
     return {
-      data: ctx.data.length > 0 || !ctx.isLoading
-        ? {
-            campaigns: ctx.data,
-            page: ctx.page,
-            totalPages: ctx.totalPages,
-            sort: ctx.sort,
-            order: ctx.order,
-            onSortChange: ctx.handleSortChange,
-            onPageChange: ctx.setPage,
-          }
-        : undefined,
+      data:
+        ctx.data.length > 0 || !ctx.isLoading
+          ? {
+              campaigns: ctx.data,
+              page: ctx.page,
+              totalPages: ctx.totalPages,
+              sort: ctx.sort,
+              order: ctx.order,
+              onSortChange: ctx.handleSortChange,
+              onPageChange: ctx.setPage,
+            }
+          : undefined,
       isLoading: ctx.isLoading,
       isEmpty: !ctx.isLoading && ctx.data.length === 0,
       isError: ctx.isError,
       error: ctx.error,
       retry: ctx.retry,
-    }
+    };
   }
 
   // Workspace fallback — use existing hook with defaults
@@ -60,5 +61,5 @@ export function useCampaignListData(): PanelDataState<CampaignListPanelData> {
     isError,
     error: undefined,
     retry: () => window.location.reload(),
-  }
+  };
 }

@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import { useState, useCallback } from 'react'
-import { PieChart, Pie, Cell, ResponsiveContainer, Sector } from 'recharts'
+import { useState, useCallback } from 'react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Sector } from 'recharts';
 
 const PLATFORM_COLORS: Record<string, string> = {
   x_twitter: '#38bdf8',
@@ -15,34 +15,31 @@ const PLATFORM_COLORS: Record<string, string> = {
   bluesky: '#0085ff',
   mastodon: '#818cf8',
   threads: '#9ca3af',
-}
+};
 
-const DEFAULT_COLOR = '#6b7280'
+const DEFAULT_COLOR = '#6b7280';
 
 interface Props {
-  platforms: string[]
+  platforms: string[];
 }
 
 interface PlatformCount {
-  name: string
-  count: number
-  color: string
+  name: string;
+  count: number;
+  color: string;
 }
 
 function renderActiveShape(props: unknown) {
-  const {
-    cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill,
-    payload,
-  } = props as {
-    cx: number
-    cy: number
-    innerRadius: number
-    outerRadius: number
-    startAngle: number
-    endAngle: number
-    fill: string
-    payload: PlatformCount
-  }
+  const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill, payload } = props as {
+    cx: number;
+    cy: number;
+    innerRadius: number;
+    outerRadius: number;
+    startAngle: number;
+    endAngle: number;
+    fill: string;
+    payload: PlatformCount;
+  };
 
   return (
     <g>
@@ -64,27 +61,27 @@ function renderActiveShape(props: unknown) {
         fill={fill}
       />
     </g>
-  )
+  );
 }
 
 export function PlatformDistributionChart({ platforms }: Props) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const onEnter = useCallback((_: unknown, index: number) => {
-    setActiveIndex(index)
-  }, [])
+    setActiveIndex(index);
+  }, []);
 
   const onLeave = useCallback(() => {
-    setActiveIndex(null)
-  }, [])
+    setActiveIndex(null);
+  }, []);
 
-  if (platforms.length === 0) return null
+  if (platforms.length === 0) return null;
 
   const counts = platforms.reduce<Record<string, number>>((acc, p) => {
-    const key = p.toLowerCase()
-    acc[key] = (acc[key] ?? 0) + 1
-    return acc
-  }, {})
+    const key = p.toLowerCase();
+    acc[key] = (acc[key] ?? 0) + 1;
+    return acc;
+  }, {});
 
   const data: PlatformCount[] = Object.entries(counts)
     .sort((a, b) => b[1] - a[1])
@@ -92,7 +89,7 @@ export function PlatformDistributionChart({ platforms }: Props) {
       name: name.charAt(0).toUpperCase() + name.slice(1),
       count,
       color: PLATFORM_COLORS[name] ?? DEFAULT_COLOR,
-    }))
+    }));
 
   return (
     <div className="h-[120px] w-[120px]">
@@ -118,5 +115,5 @@ export function PlatformDistributionChart({ platforms }: Props) {
         </PieChart>
       </ResponsiveContainer>
     </div>
-  )
+  );
 }

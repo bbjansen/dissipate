@@ -17,14 +17,14 @@ export const REDIS_RATELIMIT_CONNECTION = Symbol('REDIS_RATELIMIT_CONNECTION');
 // `@dissipate/infrastructure/database/tokens`.
 // Canonical source: libs/queues/src/exchanges.ts.
 export const EXCHANGE = {
-  INGEST_RAW:        'ingest.raw',
-  INGEST_VALID:      'ingest.valid',
-  ANALYSIS_FANOUT:   'analysis.fanout',
-  ANALYSIS_READY:    'analysis.ready',
+  INGEST_RAW: 'ingest.raw',
+  INGEST_VALID: 'ingest.valid',
+  ANALYSIS_FANOUT: 'analysis.fanout',
+  ANALYSIS_READY: 'analysis.ready',
   ANALYSIS_COMPLETE: 'analysis.complete',
-  ALERTS_TRIGGER:    'alerts.trigger',
-  QUARANTINE:        'quarantine',
-  DLQ_QUARANTINE:    'dlq.quarantine',
-  MODEL_EVENTS:      'model.events',
-  DELETION:          'dissipate.deletion',
+  ALERTS_TRIGGER: 'alerts.trigger',
+  QUARANTINE: 'quarantine',
+  DLQ_QUARANTINE: 'dlq.quarantine',
+  MODEL_EVENTS: 'model.events',
+  DELETION: 'dissipate.deletion',
 } as const;

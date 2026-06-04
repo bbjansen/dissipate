@@ -17,7 +17,10 @@ export class RedisAdapterModule implements OnModuleDestroy {
   private readonly logger = new Logger(RedisAdapterModule.name);
 
   async onModuleDestroy(): Promise<void> {
-    this.logger.log({ event: 'module_destroy', message: 'Disconnecting Redis adapter pub/sub clients' });
+    this.logger.log({
+      event: 'module_destroy',
+      message: 'Disconnecting Redis adapter pub/sub clients',
+    });
     await destroyRedisAdapter();
   }
 }

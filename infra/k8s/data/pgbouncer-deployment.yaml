@@ -11,7 +11,7 @@ metadata:
     app: pgbouncer
     app.kubernetes.io/component: connection-pooler
 spec:
-  replicas: 1   # MVP: 1 replica. Growth: 2. Scale: 4.
+  replicas: 1 # MVP: 1 replica. Growth: 2. Scale: 4.
   selector:
     matchLabels:
       app: pgbouncer
@@ -30,7 +30,7 @@ spec:
             - name: POSTGRESQL_HOST
               value: timescaledb-primary
             - name: POSTGRESQL_PORT
-              value: "5432"
+              value: '5432'
             - name: POSTGRESQL_DATABASE
               valueFrom:
                 secretKeyRef:
@@ -44,11 +44,11 @@ spec:
             - name: PGBOUNCER_POOL_MODE
               value: transaction
             - name: PGBOUNCER_MAX_CLIENT_CONN
-              value: "1000"
+              value: '1000'
             - name: PGBOUNCER_DEFAULT_POOL_SIZE
-              value: "20"
+              value: '20'
             - name: PGBOUNCER_AUTH_TYPE
-              value: plain   # dev: plain is acceptable; production: use scram-sha-256
+              value: plain # dev: plain is acceptable; production: use scram-sha-256
             - name: POSTGRESQL_USERNAME
               valueFrom:
                 secretKeyRef:
@@ -61,11 +61,11 @@ spec:
                   key: password
           resources:
             requests:
-              cpu: "100m"
-              memory: "128Mi"
+              cpu: '100m'
+              memory: '128Mi'
             limits:
-              cpu: "500m"
-              memory: "256Mi"
+              cpu: '500m'
+              memory: '256Mi'
           livenessProbe:
             tcpSocket:
               port: 5432

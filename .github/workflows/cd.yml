@@ -32,7 +32,7 @@ jobs:
           push: true
           tags: ghcr.io/${{ github.repository }}/api:${{ github.sha }}
           cache-from: type=gha
-          cache-to:   type=gha,mode=max
+          cache-to: type=gha,mode=max
 
       - name: Build and push websocket-gateway image
         uses: docker/build-push-action@v6
@@ -41,7 +41,7 @@ jobs:
           push: true
           tags: ghcr.io/${{ github.repository }}/websocket-gateway:${{ github.sha }}
           cache-from: type=gha
-          cache-to:   type=gha,mode=max
+          cache-to: type=gha,mode=max
 
       - name: Build and push dashboard image
         uses: docker/build-push-action@v6
@@ -50,7 +50,7 @@ jobs:
           push: true
           tags: ghcr.io/${{ github.repository }}/dashboard:${{ github.sha }}
           cache-from: type=gha
-          cache-to:   type=gha,mode=max
+          cache-to: type=gha,mode=max
 
       - name: Build and push analysis-worker image
         uses: docker/build-push-action@v6
@@ -59,7 +59,7 @@ jobs:
           push: true
           tags: ghcr.io/${{ github.repository }}/analysis-worker:${{ github.sha }}
           cache-from: type=gha
-          cache-to:   type=gha,mode=max
+          cache-to: type=gha,mode=max
 
       - name: Build and push campaign-detection image
         uses: docker/build-push-action@v6
@@ -68,7 +68,7 @@ jobs:
           push: true
           tags: ghcr.io/${{ github.repository }}/campaign-detection:${{ github.sha }}
           cache-from: type=gha
-          cache-to:   type=gha,mode=max
+          cache-to: type=gha,mode=max
 
   deploy:
     name: Deploy (staging)

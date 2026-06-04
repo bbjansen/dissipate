@@ -15,15 +15,18 @@
 ## File Structure
 
 **New files:**
+
 - `apps/dashboard/src/shared/components/LucideIcon.tsx` — small component that resolves a lucide icon name string to the corresponding React component, falling back to a generic square when the name is unknown.
 - `apps/dashboard/src/shared/workspaces/buildAllWidgets.ts` — generic builder that lays out every panel in a workspace as the "All Widgets" preset (large widgets stacked left, medium 2-col centre, small 3-col right).
 - `apps/dashboard/src/shared/workspaces/__tests__/buildAllWidgets.test.ts` — unit test for the helper using a Dockview API stub.
 
 **Modified shared files:**
+
 - `apps/dashboard/src/shared/components/PanelCatalogDrawer.tsx` — extend `PanelDefinition` with required `size` field; extend `LayoutPresetDefinition` with optional `group` and `requiredTier` fields; render presets in NARRATIVES / ADVANCED sections; accept optional `currentTier?: number` prop to filter tier-locked presets; render icons through `LucideIcon`.
 - `apps/dashboard/src/shared/components/DockviewWorkspace.tsx` — pass through `currentTier` to `PanelCatalogDrawer` (defaults undefined for non-Shield).
 
 **Modified per-page files (one task each):**
+
 - `apps/dashboard/src/features/accounts/account-detail.workspace.ts`
 - `apps/dashboard/src/features/campaigns/campaign-detail.workspace.ts`
 - `apps/dashboard/src/features/entities/entity-detail.workspace.ts`
@@ -31,7 +34,7 @@
 - `apps/dashboard/src/features/home/home.workspace.ts`
 - `apps/dashboard/src/features/activity/activity.workspace.ts`
 - `apps/dashboard/src/features/alerts/alerts.workspace.ts`
-- `apps/dashboard/src/features/shield/shield.workspace.ts` *(adds `requiredTier` on the Tier-2 narrative)*
+- `apps/dashboard/src/features/shield/shield.workspace.ts` _(adds `requiredTier` on the Tier-2 narrative)_
 - `apps/dashboard/src/features/radar/radar.workspace.ts`
 - `apps/dashboard/src/features/accounts/accounts.workspace.ts`
 - `apps/dashboard/src/features/campaigns/campaigns.workspace.ts`
@@ -45,6 +48,7 @@ Each per-page task: replace `*_PRESETS`, replace `build*Preset` switch + builder
 **Untouched by this plan:** `apps/dashboard/src/features/workspace/workspace.workspace.ts` (deferred per spec §4.16), `useLayoutProfiles.hook.ts`, `LayoutProfileSwitcher.tsx`.
 
 **Conventions:**
+
 - All test files live next to the source: `foo.test.ts(x)` next to `foo.ts(x)`. Run with `pnpm --filter @dissipate/dashboard test -- <path>` from repo root, or `pnpm test -- <path>` from `apps/dashboard/`.
 - Commits use conventional commit format. No co-author trailer.
 - All icon strings in `PanelDefinition.icon` and `LayoutPresetDefinition.icon` are lucide kebab-case names (e.g. `'shield-alert'`, `'message-circle'`). The `LucideIcon` component handles resolution.
@@ -56,6 +60,7 @@ Each per-page task: replace `*_PRESETS`, replace `build*Preset` switch + builder
 ### Task 1: Extend `PanelDefinition` and `LayoutPresetDefinition` types
 
 **Files:**
+
 - Modify: `apps/dashboard/src/shared/components/PanelCatalogDrawer.tsx:9-22`
 - Test: `apps/dashboard/src/shared/components/PanelCatalogDrawer.types.test.ts` (new)
 
@@ -64,8 +69,8 @@ Each per-page task: replace `*_PRESETS`, replace `build*Preset` switch + builder
 Create `apps/dashboard/src/shared/components/PanelCatalogDrawer.types.test.ts`:
 
 ```ts
-import { describe, expect, it } from 'vitest'
-import type { PanelDefinition, LayoutPresetDefinition } from './PanelCatalogDrawer'
+import { describe, expect, it } from 'vitest';
+import type { PanelDefinition, LayoutPresetDefinition } from './PanelCatalogDrawer';
 
 describe('PanelCatalogDrawer types', () => {
   it('PanelDefinition requires size field', () => {
@@ -76,9 +81,9 @@ describe('PanelCatalogDrawer types', () => {
       category: 'X',
       icon: 'square',
       size: 'small',
-    }
-    expect(panel.size).toBe('small')
-  })
+    };
+    expect(panel.size).toBe('small');
+  });
 
   it('LayoutPresetDefinition accepts optional group and requiredTier', () => {
     const preset: LayoutPresetDefinition = {
@@ -88,10 +93,10 @@ describe('PanelCatalogDrawer types', () => {
       icon: 'square',
       group: 'narrative',
       requiredTier: 2,
-    }
-    expect(preset.group).toBe('narrative')
-    expect(preset.requiredTier).toBe(2)
-  })
+    };
+    expect(preset.group).toBe('narrative');
+    expect(preset.requiredTier).toBe(2);
+  });
 
   it('LayoutPresetDefinition is backwards compatible without group/requiredTier', () => {
     const preset: LayoutPresetDefinition = {
@@ -99,10 +104,10 @@ describe('PanelCatalogDrawer types', () => {
       name: 'N',
       description: 'D',
       icon: 'square',
-    }
-    expect(preset.key).toBe('k')
-  })
-})
+    };
+    expect(preset.key).toBe('k');
+  });
+});
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -116,21 +121,21 @@ Edit `apps/dashboard/src/shared/components/PanelCatalogDrawer.tsx` lines 9-22:
 
 ```ts
 export interface PanelDefinition {
-  id: string
-  title: string
-  description: string
-  category: string
-  icon: string // lucide-react icon name (kebab-case)
-  size: 'small' | 'medium' | 'large'
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  icon: string; // lucide-react icon name (kebab-case)
+  size: 'small' | 'medium' | 'large';
 }
 
 export interface LayoutPresetDefinition {
-  key: string
-  name: string
-  description: string
-  icon: string // lucide-react icon name (kebab-case)
-  group?: 'narrative' | 'advanced'
-  requiredTier?: number
+  key: string;
+  name: string;
+  description: string;
+  icon: string; // lucide-react icon name (kebab-case)
+  group?: 'narrative' | 'advanced';
+  requiredTier?: number;
 }
 ```
 
@@ -160,6 +165,7 @@ git commit -m "feat(dashboard): extend Panel/Preset types with size, group, requ
 ### Task 2: Build `LucideIcon` component
 
 **Files:**
+
 - Create: `apps/dashboard/src/shared/components/LucideIcon.tsx`
 - Test: `apps/dashboard/src/shared/components/LucideIcon.test.tsx`
 
@@ -168,24 +174,24 @@ git commit -m "feat(dashboard): extend Panel/Preset types with size, group, requ
 Create `apps/dashboard/src/shared/components/LucideIcon.test.tsx`:
 
 ```tsx
-import { describe, expect, it } from 'vitest'
-import { render } from '@testing-library/react'
-import { LucideIcon } from './LucideIcon'
+import { describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { LucideIcon } from './LucideIcon';
 
 describe('LucideIcon', () => {
   it('renders known lucide name as svg', () => {
-    const { container } = render(<LucideIcon name="shield-alert" className="h-4 w-4" />)
-    const svg = container.querySelector('svg')
-    expect(svg).toBeTruthy()
-    expect(svg?.getAttribute('class')).toContain('h-4 w-4')
-  })
+    const { container } = render(<LucideIcon name="shield-alert" className="h-4 w-4" />);
+    const svg = container.querySelector('svg');
+    expect(svg).toBeTruthy();
+    expect(svg?.getAttribute('class')).toContain('h-4 w-4');
+  });
 
   it('renders fallback square for unknown name', () => {
-    const { container } = render(<LucideIcon name="not-a-real-icon" />)
-    const svg = container.querySelector('svg')
-    expect(svg).toBeTruthy()
-  })
-})
+    const { container } = render(<LucideIcon name="not-a-real-icon" />);
+    const svg = container.querySelector('svg');
+    expect(svg).toBeTruthy();
+  });
+});
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -198,27 +204,27 @@ Expected: FAIL — `LucideIcon` not found.
 Create `apps/dashboard/src/shared/components/LucideIcon.tsx`:
 
 ```tsx
-'use client'
+'use client';
 
-import { Square, icons, type LucideIcon as LucideIconType } from 'lucide-react'
+import { Square, icons, type LucideIcon as LucideIconType } from 'lucide-react';
 
 interface Props {
-  name: string
-  className?: string
-  strokeWidth?: number
+  name: string;
+  className?: string;
+  strokeWidth?: number;
 }
 
 function toPascalCase(kebab: string): string {
   return kebab
     .split('-')
     .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
-    .join('')
+    .join('');
 }
 
 export function LucideIcon({ name, className, strokeWidth = 1.5 }: Props) {
-  const pascal = toPascalCase(name) as keyof typeof icons
-  const Component: LucideIconType = (icons[pascal] as LucideIconType) ?? Square
-  return <Component className={className} strokeWidth={strokeWidth} />
+  const pascal = toPascalCase(name) as keyof typeof icons;
+  const Component: LucideIconType = (icons[pascal] as LucideIconType) ?? Square;
+  return <Component className={className} strokeWidth={strokeWidth} />;
 }
 ```
 
@@ -240,6 +246,7 @@ git commit -m "feat(dashboard): add LucideIcon shared renderer with fallback"
 ### Task 3: Render preset icons through `LucideIcon` and group sections in the drawer
 
 **Files:**
+
 - Modify: `apps/dashboard/src/shared/components/PanelCatalogDrawer.tsx`
 - Test: `apps/dashboard/src/shared/components/PanelCatalogDrawer.test.tsx` (new)
 
@@ -248,23 +255,52 @@ git commit -m "feat(dashboard): add LucideIcon shared renderer with fallback"
 Create `apps/dashboard/src/shared/components/PanelCatalogDrawer.test.tsx`:
 
 ```tsx
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
-import { PanelCatalogDrawer, type LayoutPresetDefinition, type PanelDefinition } from './PanelCatalogDrawer'
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import {
+  PanelCatalogDrawer,
+  type LayoutPresetDefinition,
+  type PanelDefinition,
+} from './PanelCatalogDrawer';
 
 const panels: PanelDefinition[] = [
   { id: 'p1', title: 'Panel 1', description: '', category: 'C', icon: 'square', size: 'small' },
-]
+];
 
 const presets: LayoutPresetDefinition[] = [
-  { key: 'narr-1', name: 'First question?', description: 'd1', icon: 'help-circle', group: 'narrative' },
-  { key: 'narr-2', name: 'Second question?', description: 'd2', icon: 'help-circle', group: 'narrative' },
-  { key: 'all', name: 'All Widgets', description: 'every panel', icon: 'layout-grid', group: 'advanced' },
-  { key: 'locked', name: 'Tier 2 only', description: 'gated', icon: 'lock', group: 'narrative', requiredTier: 2 },
-]
+  {
+    key: 'narr-1',
+    name: 'First question?',
+    description: 'd1',
+    icon: 'help-circle',
+    group: 'narrative',
+  },
+  {
+    key: 'narr-2',
+    name: 'Second question?',
+    description: 'd2',
+    icon: 'help-circle',
+    group: 'narrative',
+  },
+  {
+    key: 'all',
+    name: 'All Widgets',
+    description: 'every panel',
+    icon: 'layout-grid',
+    group: 'advanced',
+  },
+  {
+    key: 'locked',
+    name: 'Tier 2 only',
+    description: 'gated',
+    icon: 'lock',
+    group: 'narrative',
+    requiredTier: 2,
+  },
+];
 
 describe('PanelCatalogDrawer', () => {
-  const noop = () => {}
+  const noop = () => {};
 
   it('renders presets under NARRATIVES and ADVANCED section headers', () => {
     render(
@@ -277,13 +313,13 @@ describe('PanelCatalogDrawer', () => {
         presets={presets}
         onApplyPreset={noop}
         onResetLayout={noop}
-      />,
-    )
+      />
+    );
     // Click into the Presets tab
-    screen.getByRole('button', { name: /Presets/i }).click()
-    expect(screen.getByText(/NARRATIVES/)).toBeTruthy()
-    expect(screen.getByText(/ADVANCED/)).toBeTruthy()
-  })
+    screen.getByRole('button', { name: /Presets/i }).click();
+    expect(screen.getByText(/NARRATIVES/)).toBeTruthy();
+    expect(screen.getByText(/ADVANCED/)).toBeTruthy();
+  });
 
   it('hides tier-locked presets when currentTier is below requiredTier', () => {
     render(
@@ -297,12 +333,12 @@ describe('PanelCatalogDrawer', () => {
         onApplyPreset={noop}
         onResetLayout={noop}
         currentTier={1}
-      />,
-    )
-    screen.getByRole('button', { name: /Presets/i }).click()
-    expect(screen.queryByText('Tier 2 only')).toBeNull()
-    expect(screen.getByText('First question?')).toBeTruthy()
-  })
+      />
+    );
+    screen.getByRole('button', { name: /Presets/i }).click();
+    expect(screen.queryByText('Tier 2 only')).toBeNull();
+    expect(screen.getByText('First question?')).toBeTruthy();
+  });
 
   it('shows tier-locked presets when currentTier meets requiredTier', () => {
     render(
@@ -316,12 +352,12 @@ describe('PanelCatalogDrawer', () => {
         onApplyPreset={noop}
         onResetLayout={noop}
         currentTier={2}
-      />,
-    )
-    screen.getByRole('button', { name: /Presets/i }).click()
-    expect(screen.getByText('Tier 2 only')).toBeTruthy()
-  })
-})
+      />
+    );
+    screen.getByRole('button', { name: /Presets/i }).click();
+    expect(screen.getByText('Tier 2 only')).toBeTruthy();
+  });
+});
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -337,15 +373,15 @@ a) Add `currentTier` to `Props` (around line 24-33):
 
 ```ts
 interface Props {
-  open: boolean
-  onClose: () => void
-  panels: PanelDefinition[]
-  openPanelIds: Set<string>
-  onTogglePanel: (panel: PanelDefinition) => void
-  presets: LayoutPresetDefinition[]
-  onApplyPreset: (key: string) => void
-  onResetLayout: () => void
-  currentTier?: number
+  open: boolean;
+  onClose: () => void;
+  panels: PanelDefinition[];
+  openPanelIds: Set<string>;
+  onTogglePanel: (panel: PanelDefinition) => void;
+  presets: LayoutPresetDefinition[];
+  onApplyPreset: (key: string) => void;
+  onResetLayout: () => void;
+  currentTier?: number;
 }
 ```
 
@@ -369,73 +405,82 @@ b) Replace the presets-tab body (lines 263-318) with grouped rendering. Find:
 Replace the whole block (including the closing of the presets tab — lines 263 to where the conditional closes near line 320) with:
 
 ```tsx
-{activeTab === 'presets' && (
-  <div className="p-3 space-y-3">
-    <p className="px-1 text-[10px] text-content-muted">
-      Apply a preset to rearrange all panels for a specific question.
-      Your current layout will be replaced.
-    </p>
+{
+  activeTab === 'presets' && (
+    <div className="p-3 space-y-3">
+      <p className="px-1 text-[10px] text-content-muted">
+        Apply a preset to rearrange all panels for a specific question. Your current layout will be
+        replaced.
+      </p>
 
-    {(['narrative', 'advanced'] as const).map((group) => {
-      const groupPresets = presets.filter((p) => {
-        const presetGroup = p.group ?? 'narrative'
-        if (presetGroup !== group) return false
-        if (typeof p.requiredTier === 'number' && (currentTier ?? 1) < p.requiredTier) return false
-        return true
-      })
-      if (groupPresets.length === 0) return null
-      return (
-        <div key={group} className="space-y-1.5">
-          <div className="px-1 text-[10px] font-semibold uppercase tracking-widest text-content-muted">
-            {group === 'narrative' ? 'Narratives' : 'Advanced'}
+      {(['narrative', 'advanced'] as const).map((group) => {
+        const groupPresets = presets.filter((p) => {
+          const presetGroup = p.group ?? 'narrative';
+          if (presetGroup !== group) return false;
+          if (typeof p.requiredTier === 'number' && (currentTier ?? 1) < p.requiredTier)
+            return false;
+          return true;
+        });
+        if (groupPresets.length === 0) return null;
+        return (
+          <div key={group} className="space-y-1.5">
+            <div className="px-1 text-[10px] font-semibold uppercase tracking-widest text-content-muted">
+              {group === 'narrative' ? 'Narratives' : 'Advanced'}
+            </div>
+            {groupPresets.map((preset) => (
+              <button
+                key={preset.key}
+                onClick={() => {
+                  onApplyPreset(preset.key);
+                  onClose();
+                }}
+                className="group flex w-full items-start gap-3 rounded-lg px-3 py-3 text-left transition-all hover:bg-white/[0.04]"
+              >
+                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-card-hover group-hover:bg-border">
+                  <LucideIcon
+                    name={preset.icon}
+                    className="h-4 w-4 text-content-secondary group-hover:text-accent"
+                  />
+                </div>
+                <div className="flex-1">
+                  <span className="text-xs font-semibold text-content group-hover:text-content">
+                    {preset.name}
+                  </span>
+                  <p className="mt-0.5 text-[10px] text-content-muted leading-tight">
+                    {preset.description}
+                  </p>
+                </div>
+                <LucideIcon
+                  name="chevron-right"
+                  className="mt-1 h-3.5 w-3.5 shrink-0 text-content-muted group-hover:text-content-secondary"
+                />
+              </button>
+            ))}
           </div>
-          {groupPresets.map((preset) => (
-            <button
-              key={preset.key}
-              onClick={() => {
-                onApplyPreset(preset.key)
-                onClose()
-              }}
-              className="group flex w-full items-start gap-3 rounded-lg px-3 py-3 text-left transition-all hover:bg-white/[0.04]"
-            >
-              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-card-hover group-hover:bg-border">
-                <LucideIcon name={preset.icon} className="h-4 w-4 text-content-secondary group-hover:text-accent" />
-              </div>
-              <div className="flex-1">
-                <span className="text-xs font-semibold text-content group-hover:text-content">
-                  {preset.name}
-                </span>
-                <p className="mt-0.5 text-[10px] text-content-muted leading-tight">
-                  {preset.description}
-                </p>
-              </div>
-              <LucideIcon name="chevron-right" className="mt-1 h-3.5 w-3.5 shrink-0 text-content-muted group-hover:text-content-secondary" />
-            </button>
-          ))}
-        </div>
-      )
-    })}
+        );
+      })}
 
-    <div className="mt-4 border-t border-border pt-3">
-      <button
-        onClick={() => {
-          onResetLayout()
-          onClose()
-        }}
-        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs text-content-muted transition-colors hover:border-red-500/30 hover:text-red-400"
-      >
-        <LucideIcon name="rotate-ccw" className="h-3.5 w-3.5" />
-        Reset to Default
-      </button>
+      <div className="mt-4 border-t border-border pt-3">
+        <button
+          onClick={() => {
+            onResetLayout();
+            onClose();
+          }}
+          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs text-content-muted transition-colors hover:border-red-500/30 hover:text-red-400"
+        >
+          <LucideIcon name="rotate-ccw" className="h-3.5 w-3.5" />
+          Reset to Default
+        </button>
+      </div>
     </div>
-  </div>
-)}
+  );
+}
 ```
 
 Add the import at the top of the file (after the existing imports):
 
 ```ts
-import { LucideIcon } from './LucideIcon'
+import { LucideIcon } from './LucideIcon';
 ```
 
 c) Also replace the panel-row icon rendering (around line 210-218). Find:
@@ -479,6 +524,7 @@ git commit -m "feat(dashboard): group presets by section and gate by tier in cat
 ### Task 4: Thread `currentTier` through `DockviewWorkspace`
 
 **Files:**
+
 - Modify: `apps/dashboard/src/shared/components/DockviewWorkspace.tsx`
 
 - [ ] **Step 1: Identify the prop surface**
@@ -504,9 +550,9 @@ Find the props interface for the exported `DockviewWorkspace` component (search 
 
 ```ts
 interface DockviewWorkspaceProps {
-  config: WorkspaceConfig
-  guestPanels?: string[]
-  currentTier?: number
+  config: WorkspaceConfig;
+  guestPanels?: string[];
+  currentTier?: number;
   // ...existing props
 }
 ```
@@ -547,6 +593,7 @@ git commit -m "feat(dashboard): pass currentTier prop through DockviewWorkspace 
 ### Task 5: Build the shared `buildAllWidgets` helper
 
 **Files:**
+
 - Create: `apps/dashboard/src/shared/workspaces/buildAllWidgets.ts`
 - Create: `apps/dashboard/src/shared/workspaces/buildAllWidgets.test.ts`
 
@@ -555,68 +602,81 @@ git commit -m "feat(dashboard): pass currentTier prop through DockviewWorkspace 
 Create `apps/dashboard/src/shared/workspaces/buildAllWidgets.test.ts`:
 
 ```ts
-import { describe, expect, it, vi } from 'vitest'
-import { buildAllWidgets } from './buildAllWidgets'
-import type { PanelDefinition } from '@/shared/components/PanelCatalogDrawer'
+import { describe, expect, it, vi } from 'vitest';
+import { buildAllWidgets } from './buildAllWidgets';
+import type { PanelDefinition } from '@/shared/components/PanelCatalogDrawer';
 
 function stubApi() {
-  const calls: any[] = []
+  const calls: any[] = [];
   return {
     addPanel: vi.fn((opts: any) => {
-      calls.push(opts)
-      return { id: opts.id }
+      calls.push(opts);
+      return { id: opts.id };
     }),
     calls,
-  }
+  };
 }
 
 const panels: PanelDefinition[] = [
   { id: 'big-graph', title: 'Graph', description: '', category: '', icon: 'square', size: 'large' },
-  { id: 'big-feed',  title: 'Feed',  description: '', category: '', icon: 'square', size: 'large' },
-  { id: 'med-heat',  title: 'Heat',  description: '', category: '', icon: 'square', size: 'medium' },
-  { id: 'med-chart', title: 'Chart', description: '', category: '', icon: 'square', size: 'medium' },
-  { id: 'small-1',   title: 'S1',    description: '', category: '', icon: 'square', size: 'small' },
-  { id: 'small-2',   title: 'S2',    description: '', category: '', icon: 'square', size: 'small' },
-  { id: 'small-3',   title: 'S3',    description: '', category: '', icon: 'square', size: 'small' },
-  { id: 'small-4',   title: 'S4',    description: '', category: '', icon: 'square', size: 'small' },
-]
+  { id: 'big-feed', title: 'Feed', description: '', category: '', icon: 'square', size: 'large' },
+  { id: 'med-heat', title: 'Heat', description: '', category: '', icon: 'square', size: 'medium' },
+  {
+    id: 'med-chart',
+    title: 'Chart',
+    description: '',
+    category: '',
+    icon: 'square',
+    size: 'medium',
+  },
+  { id: 'small-1', title: 'S1', description: '', category: '', icon: 'square', size: 'small' },
+  { id: 'small-2', title: 'S2', description: '', category: '', icon: 'square', size: 'small' },
+  { id: 'small-3', title: 'S3', description: '', category: '', icon: 'square', size: 'small' },
+  { id: 'small-4', title: 'S4', description: '', category: '', icon: 'square', size: 'small' },
+];
 
 describe('buildAllWidgets', () => {
   it('adds every panel exactly once', () => {
-    const api = stubApi()
-    buildAllWidgets(api as any, panels)
-    const ids = api.calls.map((c) => c.id).sort()
+    const api = stubApi();
+    buildAllWidgets(api as any, panels);
+    const ids = api.calls.map((c) => c.id).sort();
     expect(ids).toEqual([
-      'big-feed', 'big-graph', 'med-chart', 'med-heat',
-      'small-1', 'small-2', 'small-3', 'small-4',
-    ])
-  })
+      'big-feed',
+      'big-graph',
+      'med-chart',
+      'med-heat',
+      'small-1',
+      'small-2',
+      'small-3',
+      'small-4',
+    ]);
+  });
 
   it('places large widgets first as roots (no referencePanel)', () => {
-    const api = stubApi()
-    buildAllWidgets(api as any, panels)
-    const firstLarge = api.calls.find((c) => c.id === 'big-graph')
-    expect(firstLarge.position).toBeUndefined()
-  })
+    const api = stubApi();
+    buildAllWidgets(api as any, panels);
+    const firstLarge = api.calls.find((c) => c.id === 'big-graph');
+    expect(firstLarge.position).toBeUndefined();
+  });
 
   it('places mediums to the right of the large stack', () => {
-    const api = stubApi()
-    buildAllWidgets(api as any, panels)
-    const firstMedium = api.calls.find((c) => c.id === 'med-heat')
-    expect(firstMedium.position?.direction).toBe('right')
-  })
+    const api = stubApi();
+    buildAllWidgets(api as any, panels);
+    const firstMedium = api.calls.find((c) => c.id === 'med-heat');
+    expect(firstMedium.position?.direction).toBe('right');
+  });
 
   it('omits any panel without size', () => {
-    const api = stubApi()
+    const api = stubApi();
     const withMissing = [
       ...panels,
       { id: 'no-size', title: 'X', description: '', category: '', icon: 'square' } as any,
-    ]
-    buildAllWidgets(api as any, withMissing)
-    const ids = api.calls.map((c) => c.id)
-    expect(ids).not.toContain('no-size')
-  })
-})
+    ];
+    buildAllWidgets(api as any, withMissing);
+    const ids = api.calls.map((c) => c.id);
+    expect(ids).not.toContain('no-size');
+  });
+});
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -629,8 +689,8 @@ Expected: FAIL — `buildAllWidgets` not found.
 Create `apps/dashboard/src/shared/workspaces/buildAllWidgets.ts`:
 
 ```ts
-import type { DockviewApi } from 'dockview-react'
-import type { PanelDefinition } from '@/shared/components/PanelCatalogDrawer'
+import type { DockviewApi } from 'dockview-react';
+import type { PanelDefinition } from '@/shared/components/PanelCatalogDrawer';
 
 /**
  * Lay out every panel in the workspace as a non-tabbed grid.
@@ -638,51 +698,57 @@ import type { PanelDefinition } from '@/shared/components/PanelCatalogDrawer'
  * to the right, smalls in a 3-column block to the right of that.
  */
 export function buildAllWidgets(api: DockviewApi, panels: PanelDefinition[]): void {
-  const large = panels.filter((p) => p.size === 'large')
-  const medium = panels.filter((p) => p.size === 'medium')
-  const small = panels.filter((p) => p.size === 'small')
+  const large = panels.filter((p) => p.size === 'large');
+  const medium = panels.filter((p) => p.size === 'medium');
+  const small = panels.filter((p) => p.size === 'small');
 
-  let lastLeft: { id: string } | null = null
+  let lastLeft: { id: string } | null = null;
   for (const p of large) {
-    const opts: any = { id: p.id, component: p.id, title: p.title }
-    if (lastLeft) opts.position = { referencePanel: lastLeft.id, direction: 'below' }
-    lastLeft = api.addPanel(opts)
+    const opts: any = { id: p.id, component: p.id, title: p.title };
+    if (lastLeft) opts.position = { referencePanel: lastLeft.id, direction: 'below' };
+    lastLeft = api.addPanel(opts);
   }
 
-  let firstMedium: { id: string } | null = null
-  let mediumRowAnchor: { id: string } | null = null
+  let firstMedium: { id: string } | null = null;
+  let mediumRowAnchor: { id: string } | null = null;
   for (let i = 0; i < medium.length; i++) {
-    const p = medium[i]
-    const opts: any = { id: p.id, component: p.id, title: p.title }
+    const p = medium[i];
+    const opts: any = { id: p.id, component: p.id, title: p.title };
     if (!firstMedium) {
-      if (lastLeft) opts.position = { referencePanel: lastLeft.id, direction: 'right' }
-      firstMedium = api.addPanel(opts)
-      mediumRowAnchor = firstMedium
+      if (lastLeft) opts.position = { referencePanel: lastLeft.id, direction: 'right' };
+      firstMedium = api.addPanel(opts);
+      mediumRowAnchor = firstMedium;
     } else if (i % 2 === 1) {
-      opts.position = { referencePanel: mediumRowAnchor!.id, direction: 'right' }
-      api.addPanel(opts)
+      opts.position = { referencePanel: mediumRowAnchor!.id, direction: 'right' };
+      api.addPanel(opts);
     } else {
-      const next = api.addPanel({ ...opts, position: { referencePanel: mediumRowAnchor!.id, direction: 'below' } })
-      mediumRowAnchor = next
+      const next = api.addPanel({
+        ...opts,
+        position: { referencePanel: mediumRowAnchor!.id, direction: 'below' },
+      });
+      mediumRowAnchor = next;
     }
   }
 
-  const mediumAnchor = firstMedium ?? lastLeft
-  let firstSmall: { id: string } | null = null
-  let smallRowAnchor: { id: string } | null = null
+  const mediumAnchor = firstMedium ?? lastLeft;
+  let firstSmall: { id: string } | null = null;
+  let smallRowAnchor: { id: string } | null = null;
   for (let i = 0; i < small.length; i++) {
-    const p = small[i]
-    const opts: any = { id: p.id, component: p.id, title: p.title }
+    const p = small[i];
+    const opts: any = { id: p.id, component: p.id, title: p.title };
     if (!firstSmall) {
-      if (mediumAnchor) opts.position = { referencePanel: mediumAnchor.id, direction: 'right' }
-      firstSmall = api.addPanel(opts)
-      smallRowAnchor = firstSmall
+      if (mediumAnchor) opts.position = { referencePanel: mediumAnchor.id, direction: 'right' };
+      firstSmall = api.addPanel(opts);
+      smallRowAnchor = firstSmall;
     } else if (i % 3 !== 0) {
-      opts.position = { referencePanel: smallRowAnchor!.id, direction: 'right' }
-      api.addPanel(opts)
+      opts.position = { referencePanel: smallRowAnchor!.id, direction: 'right' };
+      api.addPanel(opts);
     } else {
-      const next = api.addPanel({ ...opts, position: { referencePanel: smallRowAnchor!.id, direction: 'below' } })
-      smallRowAnchor = next
+      const next = api.addPanel({
+        ...opts,
+        position: { referencePanel: smallRowAnchor!.id, direction: 'below' },
+      });
+      smallRowAnchor = next;
     }
   }
 }
@@ -706,6 +772,7 @@ git commit -m "feat(dashboard): add shared buildAllWidgets helper for advanced p
 ## Phase 2 — The three messy detail pages
 
 > **Per-page task pattern** (applies to Tasks 6–20):
+>
 > 1. Write a unit test for `*_PANELS`, `*_PRESETS`, `*_DEFAULT_PRESET`, and each `build*Preset()` case asserting the expected panel IDs are added.
 > 2. Run it — fail.
 > 3. Rewrite the workspace file:
@@ -767,85 +834,96 @@ The narratives, default keys, and widget lists for each page come from `docs/sup
 ### Task 6: Rewrite `entity-detail.workspace.ts`
 
 **Files:**
+
 - Modify: `apps/dashboard/src/features/entities/entity-detail.workspace.ts`
 - Test: `apps/dashboard/src/features/entities/entity-detail.workspace.test.ts` (new)
 
 **Narratives (from spec §4.9):**
 
-| Key | Name | Widgets | Default |
-|---|---|---|---|
-| `what-connected-to` | What is this entity connected to? | `entity-graph`, `entity-cooccurrences`▶`entity-type-distribution` | ⭐ |
-| `who-talks-about-this` | Who is talking about this? | `entity-accounts`, `entity-platforms`, `entity-mentions` | |
-| `how-is-it-framed` | How is this being framed? | `entity-sentiment`, `entity-tags`, `entity-cooccurrences` | |
-| `all-widgets` | All Widgets | every panel | advanced |
+| Key                    | Name                              | Widgets                                                           | Default  |
+| ---------------------- | --------------------------------- | ----------------------------------------------------------------- | -------- |
+| `what-connected-to`    | What is this entity connected to? | `entity-graph`, `entity-cooccurrences`▶`entity-type-distribution` | ⭐       |
+| `who-talks-about-this` | Who is talking about this?        | `entity-accounts`, `entity-platforms`, `entity-mentions`          |          |
+| `how-is-it-framed`     | How is this being framed?         | `entity-sentiment`, `entity-tags`, `entity-cooccurrences`         |          |
+| `all-widgets`          | All Widgets                       | every panel                                                       | advanced |
 
 - [ ] **Step 1: Write the failing test**
 
 Create `apps/dashboard/src/features/entities/entity-detail.workspace.test.ts`:
 
 ```ts
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest';
 import {
   ENTITY_DETAIL_PANELS,
   ENTITY_DETAIL_PRESETS,
   ENTITY_DETAIL_DEFAULT_PRESET,
   buildEntityDetailPreset,
-} from './entity-detail.workspace'
+} from './entity-detail.workspace';
 
 function stubApi() {
-  const ids: string[] = []
+  const ids: string[] = [];
   return {
-    addPanel: vi.fn((opts: any) => { ids.push(opts.id); return { id: opts.id } }),
+    addPanel: vi.fn((opts: any) => {
+      ids.push(opts.id);
+      return { id: opts.id };
+    }),
     ids,
-  }
+  };
 }
 
 describe('entity-detail.workspace', () => {
   it('every panel declares a size', () => {
     for (const p of ENTITY_DETAIL_PANELS) {
-      expect(['small', 'medium', 'large']).toContain(p.size)
+      expect(['small', 'medium', 'large']).toContain(p.size);
     }
-  })
+  });
 
   it('exposes 4 presets (3 narratives + all-widgets)', () => {
-    expect(ENTITY_DETAIL_PRESETS.map((p) => p.key).sort()).toEqual(
-      ['all-widgets', 'how-is-it-framed', 'what-connected-to', 'who-talks-about-this'],
-    )
-  })
+    expect(ENTITY_DETAIL_PRESETS.map((p) => p.key).sort()).toEqual([
+      'all-widgets',
+      'how-is-it-framed',
+      'what-connected-to',
+      'who-talks-about-this',
+    ]);
+  });
 
   it('default is what-connected-to', () => {
-    expect(ENTITY_DETAIL_DEFAULT_PRESET).toBe('what-connected-to')
-  })
+    expect(ENTITY_DETAIL_DEFAULT_PRESET).toBe('what-connected-to');
+  });
 
   it('all-widgets preset is in the advanced group', () => {
-    const adv = ENTITY_DETAIL_PRESETS.find((p) => p.key === 'all-widgets')
-    expect(adv?.group).toBe('advanced')
-  })
+    const adv = ENTITY_DETAIL_PRESETS.find((p) => p.key === 'all-widgets');
+    expect(adv?.group).toBe('advanced');
+  });
 
   it('what-connected-to adds graph + cooccurrences + type-distribution', () => {
-    const api = stubApi()
-    buildEntityDetailPreset(api as any, 'what-connected-to')
-    expect(api.ids.sort()).toEqual(['entity-cooccurrences', 'entity-graph', 'entity-type-distribution'])
-  })
+    const api = stubApi();
+    buildEntityDetailPreset(api as any, 'what-connected-to');
+    expect(api.ids.sort()).toEqual([
+      'entity-cooccurrences',
+      'entity-graph',
+      'entity-type-distribution',
+    ]);
+  });
 
   it('who-talks-about-this adds accounts + platforms + mentions', () => {
-    const api = stubApi()
-    buildEntityDetailPreset(api as any, 'who-talks-about-this')
-    expect(api.ids.sort()).toEqual(['entity-accounts', 'entity-mentions', 'entity-platforms'])
-  })
+    const api = stubApi();
+    buildEntityDetailPreset(api as any, 'who-talks-about-this');
+    expect(api.ids.sort()).toEqual(['entity-accounts', 'entity-mentions', 'entity-platforms']);
+  });
 
   it('how-is-it-framed adds sentiment + tags + cooccurrences', () => {
-    const api = stubApi()
-    buildEntityDetailPreset(api as any, 'how-is-it-framed')
-    expect(api.ids.sort()).toEqual(['entity-cooccurrences', 'entity-sentiment', 'entity-tags'])
-  })
+    const api = stubApi();
+    buildEntityDetailPreset(api as any, 'how-is-it-framed');
+    expect(api.ids.sort()).toEqual(['entity-cooccurrences', 'entity-sentiment', 'entity-tags']);
+  });
 
   it('all-widgets adds every registered panel', () => {
-    const api = stubApi()
-    buildEntityDetailPreset(api as any, 'all-widgets')
-    expect(api.ids.sort()).toEqual(ENTITY_DETAIL_PANELS.map((p) => p.id).sort())
-  })
-})
+    const api = stubApi();
+    buildEntityDetailPreset(api as any, 'all-widgets');
+    expect(api.ids.sort()).toEqual(ENTITY_DETAIL_PANELS.map((p) => p.id).sort());
+  });
+});
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -898,78 +976,90 @@ export const ENTITY_DETAIL_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const ENTITY_DETAIL_DEFAULT_PRESET = 'what-connected-to'
+export const ENTITY_DETAIL_DEFAULT_PRESET = 'what-connected-to';
 ```
 
 Replace `buildEntityDetailPreset`:
 
 ```ts
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 export function buildEntityDetailPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'what-connected-to':
-      return buildWhatConnectedTo(api)
+      return buildWhatConnectedTo(api);
     case 'who-talks-about-this':
-      return buildWhoTalksAbout(api)
+      return buildWhoTalksAbout(api);
     case 'how-is-it-framed':
-      return buildHowFramed(api)
+      return buildHowFramed(api);
     case 'all-widgets':
-      return buildAllWidgets(api, ENTITY_DETAIL_PANELS)
+      return buildAllWidgets(api, ENTITY_DETAIL_PANELS);
     default:
-      return buildWhatConnectedTo(api)
+      return buildWhatConnectedTo(api);
   }
 }
 
 function buildWhatConnectedTo(api: DockviewApi) {
-  const graph = api.addPanel({ id: 'entity-graph', component: 'entity-graph', title: 'Co-occurrence Graph' })
+  const graph = api.addPanel({
+    id: 'entity-graph',
+    component: 'entity-graph',
+    title: 'Co-occurrence Graph',
+  });
   const co = api.addPanel({
     id: 'entity-cooccurrences',
     component: 'entity-cooccurrences',
     title: 'Co-occurring Entities',
     position: { referencePanel: graph.id, direction: 'below' },
-  })
+  });
   api.addPanel({
     id: 'entity-type-distribution',
     component: 'entity-type-distribution',
     title: 'Co-occurring Types',
     position: { referencePanel: co.id, direction: 'within' },
     inactive: true,
-  })
+  });
 }
 
 function buildWhoTalksAbout(api: DockviewApi) {
-  const accounts = api.addPanel({ id: 'entity-accounts', component: 'entity-accounts', title: 'Top Mentioning Accounts' })
+  const accounts = api.addPanel({
+    id: 'entity-accounts',
+    component: 'entity-accounts',
+    title: 'Top Mentioning Accounts',
+  });
   api.addPanel({
     id: 'entity-platforms',
     component: 'entity-platforms',
     title: 'Platform Breakdown',
     position: { referencePanel: accounts.id, direction: 'right' },
-  })
+  });
   api.addPanel({
     id: 'entity-mentions',
     component: 'entity-mentions',
     title: 'Mention Distribution',
     position: { referencePanel: accounts.id, direction: 'below' },
-  })
+  });
 }
 
 function buildHowFramed(api: DockviewApi) {
-  const sentiment = api.addPanel({ id: 'entity-sentiment', component: 'entity-sentiment', title: 'Sentiment Over Time' })
+  const sentiment = api.addPanel({
+    id: 'entity-sentiment',
+    component: 'entity-sentiment',
+    title: 'Sentiment Over Time',
+  });
   api.addPanel({
     id: 'entity-tags',
     component: 'entity-tags',
     title: 'Entity Tag Cloud',
     position: { referencePanel: sentiment.id, direction: 'below' },
-  })
+  });
   api.addPanel({
     id: 'entity-cooccurrences',
     component: 'entity-cooccurrences',
     title: 'Co-occurring Entities',
     position: { referencePanel: sentiment.id, direction: 'right' },
-  })
+  });
 }
 ```
 
@@ -996,20 +1086,22 @@ git commit -m "feat(dashboard): rewrite entity-detail presets as question-driven
 ### Task 7: Rewrite `account-detail.workspace.ts`
 
 **Files:**
+
 - Modify: `apps/dashboard/src/features/accounts/account-detail.workspace.ts`
 - Test: `apps/dashboard/src/features/accounts/account-detail.workspace.test.ts` (new)
 
 **Narratives (from spec §4.5):**
 
-| Key | Name | Widgets | Default |
-|---|---|---|---|
-| `is-this-a-threat` | Is this account a threat? | `threat-profile`, `score-card`, `posting-pattern`▶`behavior-fingerprint` | ⭐ |
-| `who-they-coordinate-with` | Who are they coordinating with? | `coordination-network`, `edge-list`▶`campaign-list`, `network-mini` | |
-| `what-they-amplify` | What are they amplifying? | `narrative-breakdown`, `tactic-usage`, `hashtag-cloud`, `observation-timeline` | |
-| `how-they-evolved` | How have they evolved over time? | `score-history`, `engagement-chart`, `activity-calendar`▶`observation-timeline` | |
-| `all-widgets` | All Widgets | every panel | advanced |
+| Key                        | Name                             | Widgets                                                                         | Default  |
+| -------------------------- | -------------------------------- | ------------------------------------------------------------------------------- | -------- |
+| `is-this-a-threat`         | Is this account a threat?        | `threat-profile`, `score-card`, `posting-pattern`▶`behavior-fingerprint`        | ⭐       |
+| `who-they-coordinate-with` | Who are they coordinating with?  | `coordination-network`, `edge-list`▶`campaign-list`, `network-mini`             |          |
+| `what-they-amplify`        | What are they amplifying?        | `narrative-breakdown`, `tactic-usage`, `hashtag-cloud`, `observation-timeline`  |          |
+| `how-they-evolved`         | How have they evolved over time? | `score-history`, `engagement-chart`, `activity-calendar`▶`observation-timeline` |          |
+| `all-widgets`              | All Widgets                      | every panel                                                                     | advanced |
 
 Sizes:
+
 - `large`: `coordination-network`, `network-mini`, `observation-timeline`, `engagement-chart`, `score-history`
 - `medium`: `threat-profile`, `posting-pattern`, `behavior-fingerprint`, `narrative-breakdown`, `tactic-usage`, `edge-list`, `campaign-list`, `entity-panel`, `demographic-profile`, `activity-calendar`, `hashtag-cloud`
 - `small`: `score-card`, `language-profile`, `risk-timeline`
@@ -1019,60 +1111,87 @@ Sizes:
 Create `apps/dashboard/src/features/accounts/account-detail.workspace.test.ts` modeled on the Task 6 test. Assert:
 
 ```ts
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest';
 import {
   ACCOUNT_DETAIL_PANELS,
   ACCOUNT_DETAIL_PRESETS,
   ACCOUNT_DETAIL_DEFAULT_PRESET,
   buildAccountDetailPreset,
-} from './account-detail.workspace'
+} from './account-detail.workspace';
 
 function stubApi() {
-  const ids: string[] = []
+  const ids: string[] = [];
   return {
-    addPanel: vi.fn((opts: any) => { ids.push(opts.id); return { id: opts.id } }),
+    addPanel: vi.fn((opts: any) => {
+      ids.push(opts.id);
+      return { id: opts.id };
+    }),
     ids,
-  }
+  };
 }
 
 describe('account-detail.workspace', () => {
   it('every panel declares a size', () => {
-    for (const p of ACCOUNT_DETAIL_PANELS) expect(['small','medium','large']).toContain(p.size)
-  })
+    for (const p of ACCOUNT_DETAIL_PANELS) expect(['small', 'medium', 'large']).toContain(p.size);
+  });
   it('exposes 5 presets', () => {
-    expect(ACCOUNT_DETAIL_PRESETS.map((p) => p.key).sort()).toEqual(
-      ['all-widgets', 'how-they-evolved', 'is-this-a-threat', 'what-they-amplify', 'who-they-coordinate-with'],
-    )
-  })
+    expect(ACCOUNT_DETAIL_PRESETS.map((p) => p.key).sort()).toEqual([
+      'all-widgets',
+      'how-they-evolved',
+      'is-this-a-threat',
+      'what-they-amplify',
+      'who-they-coordinate-with',
+    ]);
+  });
   it('default is is-this-a-threat', () => {
-    expect(ACCOUNT_DETAIL_DEFAULT_PRESET).toBe('is-this-a-threat')
-  })
+    expect(ACCOUNT_DETAIL_DEFAULT_PRESET).toBe('is-this-a-threat');
+  });
   it('is-this-a-threat adds threat-profile, score-card, posting-pattern, behavior-fingerprint', () => {
-    const api = stubApi()
-    buildAccountDetailPreset(api as any, 'is-this-a-threat')
-    expect(api.ids.sort()).toEqual(['behavior-fingerprint', 'posting-pattern', 'score-card', 'threat-profile'])
-  })
+    const api = stubApi();
+    buildAccountDetailPreset(api as any, 'is-this-a-threat');
+    expect(api.ids.sort()).toEqual([
+      'behavior-fingerprint',
+      'posting-pattern',
+      'score-card',
+      'threat-profile',
+    ]);
+  });
   it('who-they-coordinate-with adds coordination-network, edge-list, campaign-list, network-mini', () => {
-    const api = stubApi()
-    buildAccountDetailPreset(api as any, 'who-they-coordinate-with')
-    expect(api.ids.sort()).toEqual(['campaign-list', 'coordination-network', 'edge-list', 'network-mini'])
-  })
+    const api = stubApi();
+    buildAccountDetailPreset(api as any, 'who-they-coordinate-with');
+    expect(api.ids.sort()).toEqual([
+      'campaign-list',
+      'coordination-network',
+      'edge-list',
+      'network-mini',
+    ]);
+  });
   it('what-they-amplify adds narrative-breakdown, tactic-usage, hashtag-cloud, observation-timeline', () => {
-    const api = stubApi()
-    buildAccountDetailPreset(api as any, 'what-they-amplify')
-    expect(api.ids.sort()).toEqual(['hashtag-cloud', 'narrative-breakdown', 'observation-timeline', 'tactic-usage'])
-  })
+    const api = stubApi();
+    buildAccountDetailPreset(api as any, 'what-they-amplify');
+    expect(api.ids.sort()).toEqual([
+      'hashtag-cloud',
+      'narrative-breakdown',
+      'observation-timeline',
+      'tactic-usage',
+    ]);
+  });
   it('how-they-evolved adds score-history, engagement-chart, activity-calendar, observation-timeline', () => {
-    const api = stubApi()
-    buildAccountDetailPreset(api as any, 'how-they-evolved')
-    expect(api.ids.sort()).toEqual(['activity-calendar', 'engagement-chart', 'observation-timeline', 'score-history'])
-  })
+    const api = stubApi();
+    buildAccountDetailPreset(api as any, 'how-they-evolved');
+    expect(api.ids.sort()).toEqual([
+      'activity-calendar',
+      'engagement-chart',
+      'observation-timeline',
+      'score-history',
+    ]);
+  });
   it('all-widgets adds every registered panel', () => {
-    const api = stubApi()
-    buildAccountDetailPreset(api as any, 'all-widgets')
-    expect(api.ids.sort()).toEqual(ACCOUNT_DETAIL_PANELS.map((p) => p.id).sort())
-  })
-})
+    const api = stubApi();
+    buildAccountDetailPreset(api as any, 'all-widgets');
+    expect(api.ids.sort()).toEqual(ACCOUNT_DETAIL_PANELS.map((p) => p.id).sort());
+  });
+});
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -1085,6 +1204,7 @@ Expected: FAIL.
 Apply the per-page pattern from Task 6. Use icons `shield-alert` (threat), `users` (coordination), `megaphone` (amplify), `trending-up` (evolved), `layout-grid` (all-widgets).
 
 Tab groupings (use Dockview `direction: 'within'` + `inactive: true`):
+
 - `is-this-a-threat`: hero `threat-profile` (left), `score-card` (right), `posting-pattern` (below), `behavior-fingerprint` (tabbed within `posting-pattern`).
 - `who-they-coordinate-with`: hero `coordination-network` (top), `edge-list` (below-left), `campaign-list` (tabbed within `edge-list`), `network-mini` (right of `edge-list`).
 - `what-they-amplify`: 2×2 grid — `narrative-breakdown` (top-left), `tactic-usage` (top-right), `hashtag-cloud` (bottom-left), `observation-timeline` (bottom-right).
@@ -1111,20 +1231,22 @@ git commit -m "feat(dashboard): rewrite account-detail presets as question-drive
 ### Task 8: Rewrite `campaign-detail.workspace.ts`
 
 **Files:**
+
 - Modify: `apps/dashboard/src/features/campaigns/campaign-detail.workspace.ts`
 - Test: `apps/dashboard/src/features/campaigns/campaign-detail.workspace.test.ts` (new)
 
 **Narratives (from spec §4.7):**
 
-| Key | Name | Widgets | Default |
-|---|---|---|---|
-| `what-is-this-campaign` | What is this campaign? | `campaign-summary`, `campaign-threat`, `campaign-evidence`▶`campaign-network` | ⭐ |
-| `how-serious` | How serious is this? | `campaign-threat`, `campaign-confidence`, `campaign-tactics`▶`campaign-signals` | |
-| `who-is-involved` | Who is involved? | `campaign-network`, `campaign-evidence`, `campaign-related`, `campaign-overlap` | |
-| `what-to-do` | What should we do about it? | `campaign-workflow`, `campaign-ioc`, `campaign-summary`, `campaign-evidence` | |
-| `all-widgets` | All Widgets | every panel | advanced |
+| Key                     | Name                        | Widgets                                                                         | Default  |
+| ----------------------- | --------------------------- | ------------------------------------------------------------------------------- | -------- |
+| `what-is-this-campaign` | What is this campaign?      | `campaign-summary`, `campaign-threat`, `campaign-evidence`▶`campaign-network`   | ⭐       |
+| `how-serious`           | How serious is this?        | `campaign-threat`, `campaign-confidence`, `campaign-tactics`▶`campaign-signals` |          |
+| `who-is-involved`       | Who is involved?            | `campaign-network`, `campaign-evidence`, `campaign-related`, `campaign-overlap` |          |
+| `what-to-do`            | What should we do about it? | `campaign-workflow`, `campaign-ioc`, `campaign-summary`, `campaign-evidence`    |          |
+| `all-widgets`           | All Widgets                 | every panel                                                                     | advanced |
 
 Sizes:
+
 - `large`: `campaign-evidence`, `campaign-network`, `campaign-timeline`, `campaign-evolution`, `campaign-notes`
 - `medium`: `campaign-summary`, `campaign-threat`, `campaign-tactics`, `campaign-related`, `campaign-overlap`, `campaign-ioc`, `campaign-confidence`, `campaign-workflow`, `campaign-signals`
 - `small`: `campaign-botscore`
@@ -1140,17 +1262,18 @@ Commit message: `feat(dashboard): rewrite campaign-detail presets as question-dr
 ### Task 9: Rewrite `investigation-detail.workspace.ts`
 
 **Files:**
+
 - Modify: `apps/dashboard/src/features/investigations/investigation-detail.workspace.ts`
 - Test: `apps/dashboard/src/features/investigations/investigation-detail.workspace.test.ts` (new)
 
 **Narratives (from spec §4.13):**
 
-| Key | Name | Widgets | Default |
-|---|---|---|---|
-| `evidence-gathered` | What evidence have we gathered? | `evidence-board`, `investigation-notes`▶`investigation-timeline` | ⭐ |
-| `case-overview` | What's the case overview? | `investigation-summary`, `investigation-timeline`, `investigation-actions` | |
-| `write-up` | Write up the findings | `investigation-notes`, `evidence-board`, `investigation-summary` | |
-| `all-widgets` | All Widgets | every panel | advanced |
+| Key                 | Name                            | Widgets                                                                    | Default  |
+| ------------------- | ------------------------------- | -------------------------------------------------------------------------- | -------- |
+| `evidence-gathered` | What evidence have we gathered? | `evidence-board`, `investigation-notes`▶`investigation-timeline`           | ⭐       |
+| `case-overview`     | What's the case overview?       | `investigation-summary`, `investigation-timeline`, `investigation-actions` |          |
+| `write-up`          | Write up the findings           | `investigation-notes`, `evidence-board`, `investigation-summary`           |          |
+| `all-widgets`       | All Widgets                     | every panel                                                                | advanced |
 
 Sizes: `evidence-board` large; `investigation-notes` large; `investigation-timeline` medium; `investigation-summary` medium; `investigation-actions` small.
 
@@ -1167,20 +1290,22 @@ Commit message: `feat(dashboard): rewrite investigation-detail presets as questi
 ### Task 10: Rewrite `home.workspace.ts`
 
 **Files:**
+
 - Modify: `apps/dashboard/src/features/home/home.workspace.ts`
 - Test: `apps/dashboard/src/features/home/home.workspace.test.ts` (new)
 
 **Narratives (from spec §4.1):**
 
-| Key | Name | Widgets | Default |
-|---|---|---|---|
-| `threat-landscape` | What's the state of the threat landscape? | `kpi-cards`, `risk-matrix`, `recent-alerts`, `insights`, `campaign-heatmap` | ⭐ |
-| `worst-actors` | Who are the worst actors right now? | `top-suspicious`, `risk-matrix`, `score-distribution`, `campaign-heatmap` | |
-| `pipeline-health` | Is the data pipeline healthy? | `kpi-cards`, `collector-health`, `throughput`, `recent-alerts` | |
-| `is-my-feed-safe` | Is my own feed safe? | `personal-threat`, `recent-alerts`, `insights`, `score-distribution` | |
-| `all-widgets` | All Widgets | every panel | advanced |
+| Key                | Name                                      | Widgets                                                                     | Default  |
+| ------------------ | ----------------------------------------- | --------------------------------------------------------------------------- | -------- |
+| `threat-landscape` | What's the state of the threat landscape? | `kpi-cards`, `risk-matrix`, `recent-alerts`, `insights`, `campaign-heatmap` | ⭐       |
+| `worst-actors`     | Who are the worst actors right now?       | `top-suspicious`, `risk-matrix`, `score-distribution`, `campaign-heatmap`   |          |
+| `pipeline-health`  | Is the data pipeline healthy?             | `kpi-cards`, `collector-health`, `throughput`, `recent-alerts`              |          |
+| `is-my-feed-safe`  | Is my own feed safe?                      | `personal-threat`, `recent-alerts`, `insights`, `score-distribution`        |          |
+| `all-widgets`      | All Widgets                               | every panel                                                                 | advanced |
 
 Sizes:
+
 - `large`: `recent-alerts`, `insights`, `top-suspicious`, `personal-threat`
 - `medium`: `risk-matrix`, `collector-health`, `throughput`, `campaign-heatmap`, `score-distribution`
 - `small`: `kpi-cards`
@@ -1196,20 +1321,22 @@ Commit message: `feat(dashboard): rewrite home presets as question-driven narrat
 ### Task 11: Rewrite `activity.workspace.ts`
 
 **Files:**
+
 - Modify: `apps/dashboard/src/features/activity/activity.workspace.ts`
 - Test: `apps/dashboard/src/features/activity/activity.workspace.test.ts` (new)
 
 **Narratives (from spec §4.2):**
 
-| Key | Name | Widgets | Default |
-|---|---|---|---|
-| `whats-happening-now` | What's happening right now? | `activity-feed`, `threat-gauge`, `threat-levels`, `tactic-frequency`, `narrative-categories` | ⭐ |
-| `narratives-evolving` | How are narratives evolving? | `narrative-timeline`, `narrative-categories`▶`tactic-heatmap`, `tactic-frequency`, `activity-feed` | |
-| `where-is-threat` | Where is the threat coming from? | `threat-map`, `threat-gauge`, `threat-levels`, `tactic-frequency` | |
-| `pipeline-healthy` | Is the analysis pipeline healthy? | `pipeline-kanban`, `threat-gauge`, `activity-feed` | |
-| `all-widgets` | All Widgets | every panel | advanced |
+| Key                   | Name                              | Widgets                                                                                            | Default  |
+| --------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------- | -------- |
+| `whats-happening-now` | What's happening right now?       | `activity-feed`, `threat-gauge`, `threat-levels`, `tactic-frequency`, `narrative-categories`       | ⭐       |
+| `narratives-evolving` | How are narratives evolving?      | `narrative-timeline`, `narrative-categories`▶`tactic-heatmap`, `tactic-frequency`, `activity-feed` |          |
+| `where-is-threat`     | Where is the threat coming from?  | `threat-map`, `threat-gauge`, `threat-levels`, `tactic-frequency`                                  |          |
+| `pipeline-healthy`    | Is the analysis pipeline healthy? | `pipeline-kanban`, `threat-gauge`, `activity-feed`                                                 |          |
+| `all-widgets`         | All Widgets                       | every panel                                                                                        | advanced |
 
 Sizes:
+
 - `large`: `activity-feed`, `narrative-timeline`, `threat-map`, `pipeline-kanban`, `tactic-heatmap`
 - `medium`: `entity-cooccurrence`
 - `small`: `threat-gauge`, `threat-levels`, `tactic-frequency`, `narrative-categories`
@@ -1224,12 +1351,12 @@ Commit message: `feat(dashboard): rewrite activity presets as question-driven na
 
 **Narratives (from spec §4.3):**
 
-| Key | Name | Widgets | Default |
-|---|---|---|---|
-| `needs-attention` | What needs my attention? | `alert-filters`, `alert-feed`, `alert-stats`, `alert-geographic` | ⭐ |
-| `alerts-trending` | How are alerts trending? | `alert-timeline`, `alert-stats`, `alert-geographic`, `alert-response`, `alert-feed` | |
-| `response-speed` | How fast are we responding? | `alert-response`, `alert-stats`, `alert-feed` | |
-| `all-widgets` | All Widgets | every panel | advanced |
+| Key               | Name                        | Widgets                                                                             | Default  |
+| ----------------- | --------------------------- | ----------------------------------------------------------------------------------- | -------- |
+| `needs-attention` | What needs my attention?    | `alert-filters`, `alert-feed`, `alert-stats`, `alert-geographic`                    | ⭐       |
+| `alerts-trending` | How are alerts trending?    | `alert-timeline`, `alert-stats`, `alert-geographic`, `alert-response`, `alert-feed` |          |
+| `response-speed`  | How fast are we responding? | `alert-response`, `alert-stats`, `alert-feed`                                       |          |
+| `all-widgets`     | All Widgets                 | every panel                                                                         | advanced |
 
 Sizes: `alert-feed` large; `alert-filters` medium; `alert-timeline` medium; `alert-response` medium; `alert-geographic` medium; `alert-stats` small.
 
@@ -1242,21 +1369,23 @@ Commit message: `feat(dashboard): rewrite alerts presets as question-driven narr
 ### Task 13: Rewrite `shield.workspace.ts` with tier gating
 
 **Files:**
+
 - Modify: `apps/dashboard/src/features/shield/shield.workspace.ts`
 - Modify: `apps/dashboard/src/features/shield/shield.page.tsx` (where `defaultPreset: 'control-panel'` lives today — line 16)
 - Test: `apps/dashboard/src/features/shield/shield.workspace.test.ts` (new)
 
 **Narratives (from spec §4.15):**
 
-| Key | Name | Widgets | Default | Required Tier |
-|---|---|---|---|---|
-| `is-shield-protecting-me` | Is Shield protecting me? | `shield-status`, `shield-health`, `shield-insights`, `shield-platforms`, `shield-timeline`, `shield-narratives` | ⭐ | 1 |
-| `threats-coming-through` | What threats are coming through? | `shield-threats`, `shield-accounts`, `shield-narratives`, `shield-platforms` | | 1 |
-| `data-picture` | What's the data picture? | `shield-status`, `shield-timeline`, `shield-platforms`, `shield-health`, `shield-insights` | | 1 |
-| `configure-and-control` | Configure and control | `shield-filters`, `shield-notifications`, `shield-network`, `shield-status` | | 2 |
-| `all-widgets` | All Widgets | tier-scoped | advanced | 1 |
+| Key                       | Name                             | Widgets                                                                                                         | Default  | Required Tier |
+| ------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------- | -------- | ------------- |
+| `is-shield-protecting-me` | Is Shield protecting me?         | `shield-status`, `shield-health`, `shield-insights`, `shield-platforms`, `shield-timeline`, `shield-narratives` | ⭐       | 1             |
+| `threats-coming-through`  | What threats are coming through? | `shield-threats`, `shield-accounts`, `shield-narratives`, `shield-platforms`                                    |          | 1             |
+| `data-picture`            | What's the data picture?         | `shield-status`, `shield-timeline`, `shield-platforms`, `shield-health`, `shield-insights`                      |          | 1             |
+| `configure-and-control`   | Configure and control            | `shield-filters`, `shield-notifications`, `shield-network`, `shield-status`                                     |          | 2             |
+| `all-widgets`             | All Widgets                      | tier-scoped                                                                                                     | advanced | 1             |
 
 Sizes:
+
 - `large`: `shield-threats`, `shield-timeline`, `shield-filters`, `shield-network`, `shield-narratives`
 - `medium`: `shield-accounts`, `shield-notifications`
 - `small`: `shield-status`, `shield-health`, `shield-insights`, `shield-platforms`
@@ -1273,8 +1402,8 @@ Then thread `currentTier` into the Shield page so the drawer can filter tier-loc
 2. Import `useShieldRpc` from `./hooks/useShieldRpc`.
 3. Inside the component body:
    ```ts
-   const { data: settings } = useShieldRpc<{ tier: number }>('getSettings')
-   const currentTier = settings?.tier ?? 1
+   const { data: settings } = useShieldRpc<{ tier: number }>('getSettings');
+   const currentTier = settings?.tier ?? 1;
    ```
 4. Replace `defaultPreset: 'control-panel'` with `defaultPreset: SHIELD_DEFAULT_PRESET`.
 5. Add `currentTier={currentTier}` to the `<DockviewWorkspace />` render call.
@@ -1296,13 +1425,13 @@ git commit -m "feat(dashboard): rewrite shield presets with tier-gated narrative
 
 **Narratives (from spec §4.14):**
 
-| Key | Name | Widgets | Default |
-|---|---|---|---|
-| `whats-spiking` | What's spiking? | `radar-summary`, `radar-trends`, `radar-alerts`, `radar-watchlists` | ⭐ |
-| `network-healthy` | Is my network healthy? | `radar-network-health`, `radar-summary`, `radar-scan-status`, `radar-quarantine` | |
-| `what-watching` | What am I watching? | `radar-watchlists`, `radar-trends`, `radar-alerts` | |
-| `scan-status` | Scan status | `radar-scan-status`, `radar-summary`, `radar-network-health`, `radar-scan-history` | |
-| `all-widgets` | All Widgets | every panel | advanced |
+| Key               | Name                   | Widgets                                                                            | Default  |
+| ----------------- | ---------------------- | ---------------------------------------------------------------------------------- | -------- |
+| `whats-spiking`   | What's spiking?        | `radar-summary`, `radar-trends`, `radar-alerts`, `radar-watchlists`                | ⭐       |
+| `network-healthy` | Is my network healthy? | `radar-network-health`, `radar-summary`, `radar-scan-status`, `radar-quarantine`   |          |
+| `what-watching`   | What am I watching?    | `radar-watchlists`, `radar-trends`, `radar-alerts`                                 |          |
+| `scan-status`     | Scan status            | `radar-scan-status`, `radar-summary`, `radar-network-health`, `radar-scan-history` |          |
+| `all-widgets`     | All Widgets            | every panel                                                                        | advanced |
 
 Sizes: `large` for `radar-trends`, `radar-quarantine`, `radar-scan-history`; `medium` for `radar-summary`, `radar-watchlists`, `radar-alerts`, `radar-network-health`; `small` for `radar-scan-status`.
 
@@ -1318,11 +1447,11 @@ Commit message: `feat(dashboard): rewrite radar presets as question-driven narra
 
 **Narratives (from spec §4.4):**
 
-| Key | Name | Widgets | Default |
-|---|---|---|---|
-| `browse-accounts` | Browse accounts | `account-filters`, `account-table` | ⭐ |
-| `risk-distribution` | What's the risk distribution? | `account-scatter-plot`, `score-heatmap`, `account-filters`, `account-table` | |
-| `all-widgets` | All Widgets | every panel | advanced |
+| Key                 | Name                          | Widgets                                                                     | Default  |
+| ------------------- | ----------------------------- | --------------------------------------------------------------------------- | -------- |
+| `browse-accounts`   | Browse accounts               | `account-filters`, `account-table`                                          | ⭐       |
+| `risk-distribution` | What's the risk distribution? | `account-scatter-plot`, `score-heatmap`, `account-filters`, `account-table` |          |
+| `all-widgets`       | All Widgets                   | every panel                                                                 | advanced |
 
 Sizes: `large` for `account-table`, `account-scatter-plot`, `score-heatmap`; `medium` for `account-filters`.
 
@@ -1336,12 +1465,12 @@ Commit message: `feat(dashboard): rewrite accounts list presets as question-driv
 
 **Narratives (from spec §4.6):**
 
-| Key | Name | Widgets | Default |
-|---|---|---|---|
-| `what-campaigns-exist` | What campaigns exist? | `campaign-filters`, `campaign-list` | ⭐ |
-| `campaign-landscape` | What's the campaign landscape? | `campaign-bubbles`, `campaign-list`, `campaign-deep-analysis` | |
-| `tactics-dominate` | What tactics dominate? | `campaign-tactic-matrix`▶`campaign-coordination-radar`, `campaign-list` | |
-| `all-widgets` | All Widgets | every panel | advanced |
+| Key                    | Name                           | Widgets                                                                 | Default  |
+| ---------------------- | ------------------------------ | ----------------------------------------------------------------------- | -------- |
+| `what-campaigns-exist` | What campaigns exist?          | `campaign-filters`, `campaign-list`                                     | ⭐       |
+| `campaign-landscape`   | What's the campaign landscape? | `campaign-bubbles`, `campaign-list`, `campaign-deep-analysis`           |          |
+| `tactics-dominate`     | What tactics dominate?         | `campaign-tactic-matrix`▶`campaign-coordination-radar`, `campaign-list` |          |
+| `all-widgets`          | All Widgets                    | every panel                                                             | advanced |
 
 Sizes: `large` for `campaign-list`, `campaign-bubbles`, `campaign-deep-analysis`; `medium` for `campaign-tactic-matrix`, `campaign-coordination-radar`, `campaign-filters`.
 
@@ -1357,10 +1486,10 @@ Commit message: `feat(dashboard): rewrite campaigns list presets as question-dri
 
 Only one narrative + advanced because the page has 2 panels:
 
-| Key | Name | Widgets | Default |
-|---|---|---|---|
-| `browse-entities` | Browse entities | `entity-table` (60%), `entity-graph` (40%) | ⭐ |
-| `all-widgets` | All Widgets | identical layout | advanced |
+| Key               | Name            | Widgets                                    | Default  |
+| ----------------- | --------------- | ------------------------------------------ | -------- |
+| `browse-entities` | Browse entities | `entity-table` (60%), `entity-graph` (40%) | ⭐       |
+| `all-widgets`     | All Widgets     | identical layout                           | advanced |
 
 Sizes: `large` for both.
 
@@ -1374,12 +1503,12 @@ Commit message: `feat(dashboard): rewrite entities list presets as question-driv
 
 **Narratives (from spec §4.11):**
 
-| Key | Name | Widgets | Default |
-|---|---|---|---|
-| `what-happened` | What happened? | `audit-log`, `audit-timeline`, `audit-actions` | ⭐ |
-| `most-active` | Who is most active? | `audit-actors`, `audit-log`, `audit-actions`, `audit-timeline` | |
-| `actions-dominate` | What actions dominate? | `audit-actions`, `audit-timeline`, `audit-actors`, `audit-log` | |
-| `all-widgets` | All Widgets | every panel | advanced |
+| Key                | Name                   | Widgets                                                        | Default  |
+| ------------------ | ---------------------- | -------------------------------------------------------------- | -------- |
+| `what-happened`    | What happened?         | `audit-log`, `audit-timeline`, `audit-actions`                 | ⭐       |
+| `most-active`      | Who is most active?    | `audit-actors`, `audit-log`, `audit-actions`, `audit-timeline` |          |
+| `actions-dominate` | What actions dominate? | `audit-actions`, `audit-timeline`, `audit-actors`, `audit-log` |          |
+| `all-widgets`      | All Widgets            | every panel                                                    | advanced |
 
 Sizes: `large` for `audit-log`; `medium` for `audit-timeline`, `audit-actions`, `audit-actors`.
 
@@ -1393,13 +1522,13 @@ Commit message: `feat(dashboard): rewrite audit presets as question-driven narra
 
 **Narratives (from spec §4.10):**
 
-| Key | Name | Widgets | Default |
-|---|---|---|---|
-| `topology` | What's the network topology? | `network-graph`, `network-stats`, `network-legend` | ⭐ |
-| `most-connected` | Who are the most connected actors? | `network-graph`, `network-top-edges`▶`network-neighborhood` | |
-| `connection-paths` | How are these accounts connected? | `network-graph`, `network-path-finder`, `network-neighborhood` | |
-| `network-evolved` | How did the network evolve? | `network-graph`, `network-time-slider`, `network-stats` | |
-| `all-widgets` | All Widgets | every panel | advanced |
+| Key                | Name                               | Widgets                                                        | Default  |
+| ------------------ | ---------------------------------- | -------------------------------------------------------------- | -------- |
+| `topology`         | What's the network topology?       | `network-graph`, `network-stats`, `network-legend`             | ⭐       |
+| `most-connected`   | Who are the most connected actors? | `network-graph`, `network-top-edges`▶`network-neighborhood`    |          |
+| `connection-paths` | How are these accounts connected?  | `network-graph`, `network-path-finder`, `network-neighborhood` |          |
+| `network-evolved`  | How did the network evolve?        | `network-graph`, `network-time-slider`, `network-stats`        |          |
+| `all-widgets`      | All Widgets                        | every panel                                                    | advanced |
 
 Sizes: `large` for `network-graph`; `medium` for `network-neighborhood`, `network-top-edges`, `network-path-finder`, `network-time-slider`; `small` for `network-stats`, `network-legend`, `network-selection`.
 
@@ -1413,11 +1542,11 @@ Commit message: `feat(dashboard): rewrite network presets as question-driven nar
 
 **Narratives (from spec §4.12):**
 
-| Key | Name | Widgets | Default |
-|---|---|---|---|
-| `needs-attention` | What investigations need my attention? | `investigation-filters`, `investigation-list` | ⭐ |
-| `backlog-overview` | What's the case backlog overview? | `investigation-stats`, `investigation-list` | |
-| `all-widgets` | All Widgets | every panel | advanced |
+| Key                | Name                                   | Widgets                                       | Default  |
+| ------------------ | -------------------------------------- | --------------------------------------------- | -------- |
+| `needs-attention`  | What investigations need my attention? | `investigation-filters`, `investigation-list` | ⭐       |
+| `backlog-overview` | What's the case backlog overview?      | `investigation-stats`, `investigation-list`   |          |
+| `all-widgets`      | All Widgets                            | every panel                                   | advanced |
 
 Sizes: `large` for `investigation-list`; `medium` for `investigation-filters`, `investigation-stats`.
 
@@ -1482,6 +1611,7 @@ After Task 21:
 - Full dashboard typecheck and test suite pass.
 
 Out of scope (deferred per spec):
+
 - `workspace.workspace.ts` (universal page)
 - Persona-based onboarding
 - Backend-seeded per-tenant narratives

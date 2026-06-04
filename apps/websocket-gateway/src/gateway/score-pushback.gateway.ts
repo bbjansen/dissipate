@@ -35,9 +35,11 @@ export class ScorePushbackGateway
     private readonly authGuard: AuthHandshakeGuard,
     private readonly emitter: FanOutEmitter,
     @Inject(REDIS_ADAPTER_FACTORY)
-    private readonly redisAdapterFactory: (redisUrl: string) => Promise<ReturnType<typeof createAdapter>>,
+    private readonly redisAdapterFactory: (
+      redisUrl: string
+    ) => Promise<ReturnType<typeof createAdapter>>,
     @Inject('GATEWAY_CONFIG')
-    private readonly config: GatewayConfig,
+    private readonly config: GatewayConfig
   ) {}
 
   // afterInit fires after app.listen() resolves; this.server is fully initialised here.
@@ -50,12 +52,18 @@ export class ScorePushbackGateway
       // Attach Redis adapter so fan-out is cross-pod from the first message.
       const adapter = await this.redisAdapterFactory(this.config.REDIS_URL);
       server.adapter(adapter);
-      this.logger.log({ event: 'gateway_init', message: 'ScorePushbackGateway initialised with Redis adapter' });
+      this.logger.log({
+        event: 'gateway_init',
+        message: 'ScorePushbackGateway initialised with Redis adapter',
+      });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       this.logger.error({ event: 'redis_adapter_init_failed', message });
       // Fall back to in-memory adapter — single pod mode, no cross-pod fan-out
-      this.logger.warn({ event: 'gateway_init', message: 'ScorePushbackGateway initialised WITHOUT Redis adapter (single-pod mode)' });
+      this.logger.warn({
+        event: 'gateway_init',
+        message: 'ScorePushbackGateway initialised WITHOUT Redis adapter (single-pod mode)',
+      });
     }
   }
 
@@ -64,14 +72,22 @@ export class ScorePushbackGateway
     // If disconnect was called by guard, client.connected will be false — no room was joined
     if (client.connected) {
       this.connectedClients += 1;
-      this.logger.debug({ event: 'client_connected', collectorId: client.data['collectorId'], total: this.connectedClients });
+      this.logger.debug({
+        event: 'client_connected',
+        collectorId: client.data['collectorId'],
+        total: this.connectedClients,
+      });
     }
   }
 
   handleDisconnect(client: Socket): void {
     if (client.data['collectorId']) {
       this.connectedClients = Math.max(0, this.connectedClients - 1);
-      this.logger.debug({ event: 'client_disconnected', collectorId: client.data['collectorId'], total: this.connectedClients });
+      this.logger.debug({
+        event: 'client_disconnected',
+        collectorId: client.data['collectorId'],
+        total: this.connectedClients,
+      });
     }
   }
 
@@ -84,7 +100,7 @@ export class ScorePushbackGateway
   @SubscribeMessage('subscribe_campaign')
   handleCampaignSubscribe(
     @ConnectedSocket() client: Socket,
-    @MessageBody() payload: { campaign_id: string },
+    @MessageBody() payload: { campaign_id: string }
   ): { ok: boolean; error?: string } {
     if (!payload?.campaign_id) {
       return { ok: false, error: 'campaign_id is required' };

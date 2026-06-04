@@ -39,7 +39,7 @@ function parseOneUser(result: any): RawGraphAccount | null {
 
 export function parseGraphAccountsFromResponse(
   responseJson: unknown,
-  endpoint: GraphEndpoint,
+  endpoint: GraphEndpoint
 ): RawGraphAccount[] {
   const resolver = GRAPH_RESOLVERS[endpoint];
   if (!resolver) return [];
@@ -73,10 +73,7 @@ export function parseGraphAccountsFromResponse(
   return accounts;
 }
 
-export function extractBottomCursor(
-  responseJson: unknown,
-  endpoint: GraphEndpoint,
-): string | null {
+export function extractBottomCursor(responseJson: unknown, endpoint: GraphEndpoint): string | null {
   const resolver = GRAPH_RESOLVERS[endpoint];
   if (!resolver) return null;
 

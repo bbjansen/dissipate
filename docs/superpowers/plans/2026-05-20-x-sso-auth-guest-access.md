@@ -16,65 +16,66 @@
 
 ### New files (API)
 
-| File | Purpose |
-|---|---|
-| `infrastructure/database/schema/community-users.schema.ts` | Drizzle schema for community_users table |
-| `libs/common/services/token.service.ts` | Shared JWT issuance service (extracted from AuthService) |
-| `libs/common/decorators/community-auth.decorator.ts` | `@CommunityAuth()` shorthand decorator |
-| `apps/api/src/app/modules/x-auth/x-auth.module.ts` | NestJS module registration |
-| `apps/api/src/app/modules/x-auth/x-auth.controller.ts` | OAuth endpoints |
-| `apps/api/src/app/modules/x-auth/x-auth.service.ts` | OAuth logic, profile sync, token encryption |
-| `apps/api/src/app/modules/x-auth/x-auth.repository.ts` | community_users CRUD |
-| `apps/api/src/app/modules/x-auth/dto/x-callback-query.dto.ts` | Callback query validation |
-| `apps/api/src/app/modules/x-auth/dto/update-preferences.dto.ts` | Preferences update validation |
+| File                                                            | Purpose                                                  |
+| --------------------------------------------------------------- | -------------------------------------------------------- |
+| `infrastructure/database/schema/community-users.schema.ts`      | Drizzle schema for community_users table                 |
+| `libs/common/services/token.service.ts`                         | Shared JWT issuance service (extracted from AuthService) |
+| `libs/common/decorators/community-auth.decorator.ts`            | `@CommunityAuth()` shorthand decorator                   |
+| `apps/api/src/app/modules/x-auth/x-auth.module.ts`              | NestJS module registration                               |
+| `apps/api/src/app/modules/x-auth/x-auth.controller.ts`          | OAuth endpoints                                          |
+| `apps/api/src/app/modules/x-auth/x-auth.service.ts`             | OAuth logic, profile sync, token encryption              |
+| `apps/api/src/app/modules/x-auth/x-auth.repository.ts`          | community_users CRUD                                     |
+| `apps/api/src/app/modules/x-auth/dto/x-callback-query.dto.ts`   | Callback query validation                                |
+| `apps/api/src/app/modules/x-auth/dto/update-preferences.dto.ts` | Preferences update validation                            |
 
 ### New files (Dashboard)
 
-| File | Purpose |
-|---|---|
-| `apps/dashboard/src/shared/stores/auth.store.ts` | Zustand auth state (user, isAuthenticated, actions) |
-| `apps/dashboard/src/shared/components/AuthGate.tsx` | Locked overlay for gated features |
-| `apps/dashboard/src/shared/components/ConnectXButton.tsx` | Reusable "Connect with X" button |
-| `apps/dashboard/src/shared/components/NudgeProvider.tsx` | Soft nudge context + banners |
-| `apps/dashboard/src/app/auth/x/callback/page.tsx` | OAuth callback handler page |
-| `apps/dashboard/src/app/profile/page.tsx` | User profile page |
+| File                                                      | Purpose                                             |
+| --------------------------------------------------------- | --------------------------------------------------- |
+| `apps/dashboard/src/shared/stores/auth.store.ts`          | Zustand auth state (user, isAuthenticated, actions) |
+| `apps/dashboard/src/shared/components/AuthGate.tsx`       | Locked overlay for gated features                   |
+| `apps/dashboard/src/shared/components/ConnectXButton.tsx` | Reusable "Connect with X" button                    |
+| `apps/dashboard/src/shared/components/NudgeProvider.tsx`  | Soft nudge context + banners                        |
+| `apps/dashboard/src/app/auth/x/callback/page.tsx`         | OAuth callback handler page                         |
+| `apps/dashboard/src/app/profile/page.tsx`                 | User profile page                                   |
 
 ### Modified files (API)
 
-| File | Change |
-|---|---|
-| `infrastructure/database/schema/index.ts` | Add `communityUsers` export |
-| `libs/domain/auth/jwt-payload.interface.ts` | Add `'community'` to `AnalystRole`, add `CommunityJwtPayload` |
-| `libs/common/decorators/roles.decorator.ts` | Add `'community'` to `DissipateRole` union |
-| `apps/api/src/app/modules/auth/auth.service.ts` | Delegate to shared `TokenService` |
-| `apps/api/src/app/modules/auth/auth.module.ts` | Import and export `TokenService` |
-| `apps/api/src/app.module.ts` | Import `XAuthModule` |
-| `.env.example` | Add X OAuth + token encryption env vars |
+| File                                            | Change                                                        |
+| ----------------------------------------------- | ------------------------------------------------------------- |
+| `infrastructure/database/schema/index.ts`       | Add `communityUsers` export                                   |
+| `libs/domain/auth/jwt-payload.interface.ts`     | Add `'community'` to `AnalystRole`, add `CommunityJwtPayload` |
+| `libs/common/decorators/roles.decorator.ts`     | Add `'community'` to `DissipateRole` union                    |
+| `apps/api/src/app/modules/auth/auth.service.ts` | Delegate to shared `TokenService`                             |
+| `apps/api/src/app/modules/auth/auth.module.ts`  | Import and export `TokenService`                              |
+| `apps/api/src/app.module.ts`                    | Import `XAuthModule`                                          |
+| `.env.example`                                  | Add X OAuth + token encryption env vars                       |
 
 ### Modified files (Dashboard)
 
-| File | Change |
-|---|---|
-| `apps/dashboard/src/shared/hooks/useAuth.hook.ts` | Add `CommunityUser` type, update to read from auth store |
-| `apps/dashboard/src/shared/api/api.client.ts` | Update `tryRefresh` to also try `/auth/x/refresh` |
+| File                                               | Change                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------- |
+| `apps/dashboard/src/shared/hooks/useAuth.hook.ts`  | Add `CommunityUser` type, update to read from auth store      |
+| `apps/dashboard/src/shared/api/api.client.ts`      | Update `tryRefresh` to also try `/auth/x/refresh`             |
 | `apps/dashboard/src/shared/components/Sidebar.tsx` | Add lock icons, remove Settings, add Profile, read auth store |
-| `apps/dashboard/src/app/layout.tsx` | Wrap with auth store hydration + `NudgeProvider` |
-| `apps/dashboard/src/app/login/page.tsx` | Replace email/password form with "Connect with X" button |
+| `apps/dashboard/src/app/layout.tsx`                | Wrap with auth store hydration + `NudgeProvider`              |
+| `apps/dashboard/src/app/login/page.tsx`            | Replace email/password form with "Connect with X" button      |
 
 ### Test files
 
-| File | Purpose |
-|---|---|
-| `apps/api/test/x-auth/x-auth.service.spec.ts` | Token encryption, profile upsert, JWT issuance |
-| `apps/api/test/x-auth/x-auth.controller.spec.ts` | Endpoint routing, callback flow |
-| `apps/api/test/common/token.service.spec.ts` | Shared token issuance |
-| `apps/api/test/x-auth/x-auth.repository.spec.ts` | community_users CRUD |
+| File                                             | Purpose                                        |
+| ------------------------------------------------ | ---------------------------------------------- |
+| `apps/api/test/x-auth/x-auth.service.spec.ts`    | Token encryption, profile upsert, JWT issuance |
+| `apps/api/test/x-auth/x-auth.controller.spec.ts` | Endpoint routing, callback flow                |
+| `apps/api/test/common/token.service.spec.ts`     | Shared token issuance                          |
+| `apps/api/test/x-auth/x-auth.repository.spec.ts` | community_users CRUD                           |
 
 ---
 
 ## Task 1: Database Schema — community_users table
 
 **Files:**
+
 - Create: `infrastructure/database/schema/community-users.schema.ts`
 - Modify: `infrastructure/database/schema/index.ts`
 
@@ -82,54 +83,74 @@
 
 ```typescript
 // infrastructure/database/schema/community-users.schema.ts
-import { pgTable, uuid, timestamp, text, boolean, smallint, integer, jsonb, index } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  timestamp,
+  text,
+  boolean,
+  smallint,
+  integer,
+  jsonb,
+  index,
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
-export const communityUsers = pgTable('community_users', {
-  id:                    uuid('id').defaultRandom().primaryKey(),
+export const communityUsers = pgTable(
+  'community_users',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
 
-  // X identity
-  x_user_id:             text('x_user_id').notNull().unique(),
-  x_handle:              text('x_handle').notNull(),
-  x_display_name:        text('x_display_name'),
-  x_avatar_url:          text('x_avatar_url'),
-  x_banner_url:          text('x_banner_url'),
-  x_bio:                 text('x_bio'),
-  x_location:            text('x_location'),
-  x_website_url:         text('x_website_url'),
-  x_verified:            boolean('x_verified'),
-  x_account_type:        text('x_account_type'),
-  x_pinned_tweet_id:     text('x_pinned_tweet_id'),
+    // X identity
+    x_user_id: text('x_user_id').notNull().unique(),
+    x_handle: text('x_handle').notNull(),
+    x_display_name: text('x_display_name'),
+    x_avatar_url: text('x_avatar_url'),
+    x_banner_url: text('x_banner_url'),
+    x_bio: text('x_bio'),
+    x_location: text('x_location'),
+    x_website_url: text('x_website_url'),
+    x_verified: boolean('x_verified'),
+    x_account_type: text('x_account_type'),
+    x_pinned_tweet_id: text('x_pinned_tweet_id'),
 
-  // X metrics
-  x_followers_count:     integer('x_followers_count'),
-  x_following_count:     integer('x_following_count'),
-  x_tweet_count:         integer('x_tweet_count'),
-  x_listed_count:        integer('x_listed_count'),
-  x_likes_count:         integer('x_likes_count'),
+    // X metrics
+    x_followers_count: integer('x_followers_count'),
+    x_following_count: integer('x_following_count'),
+    x_tweet_count: integer('x_tweet_count'),
+    x_listed_count: integer('x_listed_count'),
+    x_likes_count: integer('x_likes_count'),
 
-  // X account metadata
-  x_account_created_at:  timestamp('x_account_created_at', { withTimezone: true }),
-  x_profile_synced_at:   timestamp('x_profile_synced_at', { withTimezone: true }),
+    // X account metadata
+    x_account_created_at: timestamp('x_account_created_at', { withTimezone: true }),
+    x_profile_synced_at: timestamp('x_profile_synced_at', { withTimezone: true }),
 
-  // X tokens (encrypted at rest)
-  x_tokens_encrypted:    text('x_tokens_encrypted').notNull(),
+    // X tokens (encrypted at rest)
+    x_tokens_encrypted: text('x_tokens_encrypted').notNull(),
 
-  // Dissipate identity
-  role:                  text('role').notNull().default('community'),
-  collector_key_hash:    text('collector_key_hash'),
-  collector_tier:        smallint('collector_tier').notNull().default(0),
-  token_balance:         integer('token_balance').notNull().default(0),
-  preferences:           jsonb('preferences').notNull().default(sql`'{}'::jsonb`),
+    // Dissipate identity
+    role: text('role').notNull().default('community'),
+    collector_key_hash: text('collector_key_hash'),
+    collector_tier: smallint('collector_tier').notNull().default(0),
+    token_balance: integer('token_balance').notNull().default(0),
+    preferences: jsonb('preferences')
+      .notNull()
+      .default(sql`'{}'::jsonb`),
 
-  // Timestamps
-  created_at:            timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-  updated_at:            timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
-}, (table) => ({
-  xUserIdIdx:        index('idx_community_users_x_user_id').on(table.x_user_id),
-  xHandleIdx:        index('idx_community_users_x_handle').on(table.x_handle),
-  collectorTierIdx:  index('idx_community_users_collector_tier').on(table.collector_tier),
-}));
+    // Timestamps
+    created_at: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updated_at: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (table) => ({
+    xUserIdIdx: index('idx_community_users_x_user_id').on(table.x_user_id),
+    xHandleIdx: index('idx_community_users_x_handle').on(table.x_handle),
+    collectorTierIdx: index('idx_community_users_collector_tier').on(table.collector_tier),
+  })
+);
 ```
 
 - [ ] **Step 2: Add export to barrel file**
@@ -148,6 +169,7 @@ Expected: Drizzle generates a migration file in `src/infrastructure/database/mig
 - [ ] **Step 4: Verify the migration SQL**
 
 Read the generated migration file and confirm it contains:
+
 - `CREATE TABLE community_users` with all columns
 - `UNIQUE` constraint on `x_user_id`
 - Three indexes
@@ -165,6 +187,7 @@ git commit -m "feat(db): add community_users schema for X SSO auth"
 ## Task 2: Update JWT Payload Types and Role Unions
 
 **Files:**
+
 - Modify: `libs/domain/auth/jwt-payload.interface.ts`
 - Modify: `libs/common/decorators/roles.decorator.ts`
 - Create: `libs/common/decorators/community-auth.decorator.ts`
@@ -208,7 +231,13 @@ In `libs/common/decorators/roles.decorator.ts`, replace the type:
 // libs/common/decorators/roles.decorator.ts
 import { SetMetadata } from '@nestjs/common';
 
-export type DissipateRole = 'collector' | 'analyst' | 'guardian' | 'staff' | 'enterprise' | 'community';
+export type DissipateRole =
+  | 'collector'
+  | 'analyst'
+  | 'guardian'
+  | 'staff'
+  | 'enterprise'
+  | 'community';
 export const ROLES_KEY = 'roles';
 export const Roles = (...roles: DissipateRole[]) => SetMetadata(ROLES_KEY, roles);
 ```
@@ -245,6 +274,7 @@ git commit -m "feat(auth): add community role to JWT payload and role decorators
 ## Task 3: Extract Shared TokenService
 
 **Files:**
+
 - Create: `libs/common/services/token.service.ts`
 - Create: `apps/api/test/common/token.service.spec.ts`
 - Modify: `apps/api/src/app/modules/auth/auth.service.ts`
@@ -305,7 +335,7 @@ describe('TokenService', () => {
         expect.stringMatching(/^refresh:/),
         'user-123',
         'EX',
-        604800,
+        604800
       );
     });
   });
@@ -365,8 +395,8 @@ import Redis from 'ioredis';
 import { REDIS_AUTH_CONNECTION } from '../../../infrastructure/database/tokens';
 import type { AnalystRole } from '../../domain/auth/jwt-payload.interface';
 
-const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;        // 15 minutes
-const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 3600;  // 7 days
+const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
+const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 3600; // 7 days
 
 interface IssueTokenInput {
   sub: string;
@@ -379,10 +409,12 @@ interface IssueTokenInput {
 export class TokenService {
   constructor(
     private readonly jwtService: JwtService,
-    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis,
+    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis
   ) {}
 
-  async issueTokenPair(input: IssueTokenInput): Promise<{ access_token: string; refresh_token: string }> {
+  async issueTokenPair(
+    input: IssueTokenInput
+  ): Promise<{ access_token: string; refresh_token: string }> {
     const accessJti = uuidv4();
     const refreshJti = uuidv4();
 
@@ -399,8 +431,12 @@ export class TokenService {
       jti: refreshJti,
     };
 
-    const access_token = this.jwtService.sign(accessPayload, { expiresIn: ACCESS_TOKEN_TTL_SECONDS });
-    const refresh_token = this.jwtService.sign(refreshPayload, { expiresIn: REFRESH_TOKEN_TTL_SECONDS });
+    const access_token = this.jwtService.sign(accessPayload, {
+      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+    });
+    const refresh_token = this.jwtService.sign(refreshPayload, {
+      expiresIn: REFRESH_TOKEN_TTL_SECONDS,
+    });
 
     await this.redis.set(`refresh:${refreshJti}`, input.sub, 'EX', REFRESH_TOKEN_TTL_SECONDS);
 
@@ -447,10 +483,13 @@ export class AuthService {
   constructor(
     private readonly jwtService: JwtService,
     private readonly tokenService: TokenService,
-    private readonly accountRepository: AuthAccountRepository,
+    private readonly accountRepository: AuthAccountRepository
   ) {}
 
-  async login(email: string, password: string): Promise<{ access_token: string; refresh_token: string }> {
+  async login(
+    email: string,
+    password: string
+  ): Promise<{ access_token: string; refresh_token: string }> {
     const account = await this.accountRepository.findByEmail(email);
     if (!account) throw new UnauthorizedException('Invalid credentials');
 
@@ -553,6 +592,7 @@ git commit -m "refactor(auth): extract shared TokenService from AuthService"
 ## Task 4: X Auth Repository
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/x-auth/x-auth.repository.ts`
 - Create: `apps/api/test/x-auth/x-auth.repository.spec.ts`
 
@@ -679,10 +719,7 @@ export class XAuthRepository extends BaseRepository {
       return updated!;
     }
 
-    const [created] = await this.db
-      .insert(communityUsers)
-      .values(data)
-      .returning();
+    const [created] = await this.db.insert(communityUsers).values(data).returning();
 
     return created!;
   }
@@ -714,6 +751,7 @@ git commit -m "feat(x-auth): add XAuthRepository for community_users CRUD"
 ## Task 5: X Auth Service — OAuth Logic, Token Encryption, Profile Sync
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/x-auth/x-auth.service.ts`
 - Create: `apps/api/test/x-auth/x-auth.service.spec.ts`
 
@@ -809,10 +847,12 @@ describe('XAuthService', () => {
     });
 
     it('returns tokens for valid code', async () => {
-      (redis.get as ReturnType<typeof vi.fn>).mockResolvedValue(JSON.stringify({
-        access_token: 'mock-token',
-        refresh_token: 'mock-token',
-      }));
+      (redis.get as ReturnType<typeof vi.fn>).mockResolvedValue(
+        JSON.stringify({
+          access_token: 'mock-token',
+          refresh_token: 'mock-token',
+        })
+      );
 
       const result = await service.exchangeOneTimeCode('valid-code');
       expect(result).toHaveProperty('access_token');
@@ -870,13 +910,14 @@ interface XUserProfile {
   created_at?: string;
 }
 
-const OAUTH_STATE_TTL = 300;         // 5 minutes
-const ONE_TIME_CODE_TTL = 60;        // 1 minute
+const OAUTH_STATE_TTL = 300; // 5 minutes
+const ONE_TIME_CODE_TTL = 60; // 1 minute
 const X_SCOPES = 'users.read tweet.read follows.read offline.access';
 const X_AUTHORIZE_URL = 'https://twitter.com/i/oauth2/authorize';
 const X_TOKEN_URL = 'https://api.twitter.com/2/oauth2/token';
 const X_USER_URL = 'https://api.twitter.com/2/users/me';
-const X_USER_FIELDS = 'id,username,name,profile_image_url,profile_banner_url,description,location,url,verified,verified_type,pinned_tweet_id,public_metrics,created_at';
+const X_USER_FIELDS =
+  'id,username,name,profile_image_url,profile_banner_url,description,location,url,verified,verified_type,pinned_tweet_id,public_metrics,created_at';
 
 @Injectable()
 export class XAuthService {
@@ -891,7 +932,7 @@ export class XAuthService {
     private readonly config: ConfigService,
     private readonly repo: XAuthRepository,
     private readonly tokenService: TokenService,
-    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis,
+    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis
   ) {
     this.clientId = this.config.get<string>('X_CLIENT_ID')!;
     this.clientSecret = this.config.get<string>('X_CLIENT_SECRET')!;
@@ -909,7 +950,7 @@ export class XAuthService {
       `x-oauth:${state}`,
       JSON.stringify({ code_verifier: codeVerifier }),
       'EX',
-      OAUTH_STATE_TTL,
+      OAUTH_STATE_TTL
     );
 
     const params = new URLSearchParams({
@@ -979,17 +1020,14 @@ export class XAuthService {
 
     // Store as one-time code (not raw tokens in URL)
     const oneTimeCode = uuidv4();
-    await this.redis.set(
-      `x-otc:${oneTimeCode}`,
-      JSON.stringify(tokens),
-      'EX',
-      ONE_TIME_CODE_TTL,
-    );
+    await this.redis.set(`x-otc:${oneTimeCode}`, JSON.stringify(tokens), 'EX', ONE_TIME_CODE_TTL);
 
     return `${this.dashboardUrl}/auth/x/callback?code=${oneTimeCode}`;
   }
 
-  async exchangeOneTimeCode(code: string): Promise<{ access_token: string; refresh_token: string } | null> {
+  async exchangeOneTimeCode(
+    code: string
+  ): Promise<{ access_token: string; refresh_token: string } | null> {
     const data = await this.redis.get(`x-otc:${code}`);
     if (!data) return null;
     await this.redis.del(`x-otc:${code}`);
@@ -1024,7 +1062,10 @@ export class XAuthService {
     return JSON.parse(decrypted.toString('utf8'));
   }
 
-  private async exchangeCodeForTokens(code: string, codeVerifier: string): Promise<{ access_token: string; refresh_token: string; expires_at: number }> {
+  private async exchangeCodeForTokens(
+    code: string,
+    codeVerifier: string
+  ): Promise<{ access_token: string; refresh_token: string; expires_at: number }> {
     const credentials = Buffer.from(`${this.clientId}:${this.clientSecret}`).toString('base64');
 
     const res = await fetch(X_TOKEN_URL, {
@@ -1097,6 +1138,7 @@ git commit -m "feat(x-auth): add XAuthService with OAuth flow, token encryption,
 ## Task 6: X Auth DTOs
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/x-auth/dto/x-callback-query.dto.ts`
 - Create: `apps/api/src/app/modules/x-auth/dto/update-preferences.dto.ts`
 
@@ -1157,6 +1199,7 @@ git commit -m "feat(x-auth): add DTOs for callback, preferences, and code exchan
 ## Task 7: X Auth Controller
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/x-auth/x-auth.controller.ts`
 - Create: `apps/api/test/x-auth/x-auth.controller.spec.ts`
 
@@ -1178,7 +1221,9 @@ describe('XAuthController', () => {
   beforeEach(() => {
     service = {
       generateAuthUrl: vi.fn().mockResolvedValue('https://twitter.com/i/oauth2/authorize?...'),
-      handleCallback: vi.fn().mockResolvedValue('http://localhost:4200/auth/x/callback?code=otc-123'),
+      handleCallback: vi
+        .fn()
+        .mockResolvedValue('http://localhost:4200/auth/x/callback?code=otc-123'),
       exchangeOneTimeCode: vi.fn().mockResolvedValue({ access_token: 'at', refresh_token: 'rt' }),
       getProfile: vi.fn().mockResolvedValue({ id: 'uuid', x_handle: 'test', role: 'community' }),
       updatePreferences: vi.fn().mockResolvedValue(undefined),
@@ -1205,7 +1250,9 @@ describe('XAuthController', () => {
       const mockRes = { redirect: vi.fn() };
       await controller.callback({ code: 'auth-code', state: 'state-123' }, mockRes as any);
       expect(service.handleCallback).toHaveBeenCalledWith('auth-code', 'state-123');
-      expect(mockRes.redirect).toHaveBeenCalledWith('http://localhost:4200/auth/x/callback?code=otc-123');
+      expect(mockRes.redirect).toHaveBeenCalledWith(
+        'http://localhost:4200/auth/x/callback?code=otc-123'
+      );
     });
   });
 
@@ -1236,7 +1283,18 @@ Expected: FAIL — `XAuthController` does not exist.
 Create `apps/api/src/app/modules/x-auth/x-auth.controller.ts`:
 
 ```typescript
-import { Body, Controller, Get, HttpCode, Patch, Post, Query, Request, Response, UnauthorizedException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Patch,
+  Post,
+  Query,
+  Request,
+  Response,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Public } from '../../../../../../libs/common/decorators/public.decorator';
 import { Roles } from '../../../../../../libs/common/decorators/roles.decorator';
 import { AuditService } from '../audit/audit.service';
@@ -1250,7 +1308,7 @@ import type { Response as ExpressResponse } from 'express';
 export class XAuthController {
   constructor(
     private readonly xAuthService: XAuthService,
-    private readonly auditService: AuditService,
+    private readonly auditService: AuditService
   ) {}
 
   @Public()
@@ -1262,7 +1320,10 @@ export class XAuthController {
 
   @Public()
   @Get('callback')
-  async callback(@Query() query: XCallbackQueryDto, @Response() res: ExpressResponse): Promise<void> {
+  async callback(
+    @Query() query: XCallbackQueryDto,
+    @Response() res: ExpressResponse
+  ): Promise<void> {
     const redirectUrl = await this.xAuthService.handleCallback(query.code, query.state);
     res.redirect(redirectUrl);
   }
@@ -1270,7 +1331,9 @@ export class XAuthController {
   @Public()
   @Post('token')
   @HttpCode(200)
-  async exchangeCode(@Body() dto: ExchangeCodeDto): Promise<{ access_token: string; refresh_token: string }> {
+  async exchangeCode(
+    @Body() dto: ExchangeCodeDto
+  ): Promise<{ access_token: string; refresh_token: string }> {
     const tokens = await this.xAuthService.exchangeOneTimeCode(dto.code);
     if (!tokens) throw new UnauthorizedException('Invalid or expired code');
     return tokens;
@@ -1350,6 +1413,7 @@ git commit -m "feat(x-auth): add XAuthController with OAuth endpoints"
 ## Task 8: X Auth NestJS Module + App Registration
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/x-auth/x-auth.module.ts`
 - Modify: `apps/api/src/app.module.ts`
 - Modify: `.env.example`
@@ -1418,6 +1482,7 @@ git commit -m "feat(x-auth): register XAuthModule in app, add env vars"
 ## Task 9: Dashboard Auth Store (Zustand)
 
 **Files:**
+
 - Create: `apps/dashboard/src/shared/stores/auth.store.ts`
 - Modify: `apps/dashboard/src/shared/hooks/useAuth.hook.ts`
 - Modify: `apps/dashboard/src/shared/api/api.client.ts`
@@ -1476,7 +1541,11 @@ function collectGuestPreferences(): Record<string, unknown> {
   for (const key of GUEST_PREFS_KEYS) {
     const val = localStorage.getItem(`dissipate_guest_${key}`);
     if (val !== null) {
-      try { prefs[key] = JSON.parse(val); } catch { prefs[key] = val; }
+      try {
+        prefs[key] = JSON.parse(val);
+      } catch {
+        prefs[key] = val;
+      }
     }
   }
   return prefs;
@@ -1533,7 +1602,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: async () => {
     try {
       await apiClient('/auth/x/logout', { method: 'POST' });
-    } catch { /* best effort */ }
+    } catch {
+      /* best effort */
+    }
     clearTokens();
     set({ user: null, isAuthenticated: false });
   },
@@ -1542,7 +1613,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const user = await apiClient<CommunityUser>('/auth/x/me');
       set({ user });
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   },
 
   migratePreferences: async () => {
@@ -1557,7 +1630,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       for (const key of GUEST_PREFS_KEYS) {
         localStorage.removeItem(`dissipate_guest_${key}`);
       }
-    } catch { /* non-critical */ }
+    } catch {
+      /* non-critical */
+    }
   },
 }));
 ```
@@ -1617,14 +1692,14 @@ In `apps/dashboard/src/shared/api/api.client.ts`, update the `tryRefresh` functi
 
 ```typescript
 async function tryRefresh(): Promise<boolean> {
-  const refreshToken = getRefreshToken()
-  if (!refreshToken) return false
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return false;
 
   // Try X auth refresh first (community users), fall back to institutional
   const endpoints = [
     `${BASE_URL}${API_PREFIX}/auth/x/refresh`,
     `${BASE_URL}${API_PREFIX}/auth/refresh`,
-  ]
+  ];
 
   for (const endpoint of endpoints) {
     try {
@@ -1632,17 +1707,17 @@ async function tryRefresh(): Promise<boolean> {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: refreshToken }),
-      })
-      if (!res.ok) continue
-      const data = await res.json()
-      setTokens(data.access_token, data.refresh_token)
-      return true
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      setTokens(data.access_token, data.refresh_token);
+      return true;
     } catch {
-      continue
+      continue;
     }
   }
 
-  return false
+  return false;
 }
 ```
 
@@ -1658,6 +1733,7 @@ git commit -m "feat(dashboard): add Zustand auth store and update useAuth hook"
 ## Task 10: ConnectXButton and AuthGate Components
 
 **Files:**
+
 - Create: `apps/dashboard/src/shared/components/ConnectXButton.tsx`
 - Create: `apps/dashboard/src/shared/components/AuthGate.tsx`
 
@@ -1730,8 +1806,18 @@ export function AuthGate({ children, feature, preview, stat }: AuthGateProps) {
       <div className="relative z-10 flex flex-col items-center gap-4 px-8 py-12 text-center">
         {/* Lock icon */}
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--bg-card)] border border-[var(--border-primary)]">
-          <svg className="h-5 w-5 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+          <svg
+            className="h-5 w-5 text-[var(--text-muted)]"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={1.5}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"
+            />
           </svg>
         </div>
 
@@ -1739,14 +1825,10 @@ export function AuthGate({ children, feature, preview, stat }: AuthGateProps) {
         <h3 className="text-lg font-semibold text-[var(--text-primary)]">{feature}</h3>
 
         {/* Preview text */}
-        {preview && (
-          <p className="max-w-sm text-sm text-[var(--text-secondary)]">{preview}</p>
-        )}
+        {preview && <p className="max-w-sm text-sm text-[var(--text-secondary)]">{preview}</p>}
 
         {/* Live stat */}
-        {stat && (
-          <p className="text-xs font-mono text-[var(--accent-primary)]">{stat}</p>
-        )}
+        {stat && <p className="text-xs font-mono text-[var(--accent-primary)]">{stat}</p>}
 
         {/* CTA */}
         <ConnectXButton size="md" className="mt-2" />
@@ -1768,6 +1850,7 @@ git commit -m "feat(dashboard): add ConnectXButton and AuthGate components"
 ## Task 11: OAuth Callback Page
 
 **Files:**
+
 - Create: `apps/dashboard/src/app/auth/x/callback/page.tsx`
 
 - [ ] **Step 1: Create the callback page**
@@ -1831,6 +1914,7 @@ git commit -m "feat(dashboard): add X OAuth callback page"
 ## Task 12: Update Layout with Auth Hydration
 
 **Files:**
+
 - Modify: `apps/dashboard/src/app/layout.tsx`
 
 - [ ] **Step 1: Add auth store hydration to layout**
@@ -1840,8 +1924,8 @@ Update `apps/dashboard/src/app/layout.tsx`. Add the `AuthHydrator` component ins
 Add this import at the top:
 
 ```typescript
-import { useAuthStore } from '@/shared/stores/auth.store'
-import { useEffect } from 'react'
+import { useAuthStore } from '@/shared/stores/auth.store';
+import { useEffect } from 'react';
 ```
 
 Add this component before the default export:
@@ -1862,9 +1946,7 @@ Wrap `children` in the layout's JSX with `AuthHydrator`:
   <KeyboardShortcutsProvider />
   <Sidebar />
   <main className="flex-1 min-w-0 overflow-hidden pb-7">
-    <AuthHydrator>
-      {children}
-    </AuthHydrator>
+    <AuthHydrator>{children}</AuthHydrator>
   </main>
   <BottomBar />
 </SocketProvider>
@@ -1887,6 +1969,7 @@ git commit -m "feat(dashboard): add auth store hydration to root layout"
 ## Task 13: Sidebar Nav Gating
 
 **Files:**
+
 - Modify: `apps/dashboard/src/shared/components/Sidebar.tsx`
 
 - [ ] **Step 1: Update NAV_ITEMS with gating metadata and replace Settings with Profile**
@@ -1896,26 +1979,92 @@ Update the `Sidebar.tsx` file. Replace the `NAV_ITEMS` constant and add auth sto
 Add import at top:
 
 ```typescript
-import { useAuthStore } from '@/shared/stores/auth.store'
-import { ConnectXButton } from './ConnectXButton'
+import { useAuthStore } from '@/shared/stores/auth.store';
+import { ConnectXButton } from './ConnectXButton';
 ```
 
 Replace the `NAV_ITEMS` constant:
 
 ```typescript
 const NAV_ITEMS = [
-  { href: '/', label: 'Overview', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1', badgeKey: 'observations' as const, gated: false },
-  { href: '/campaigns', label: 'Campaigns', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', badgeKey: 'open_campaigns' as const, gated: false },
-  { href: '/accounts', label: 'Accounts', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', badgeKey: 'accounts' as const, gated: false },
-  { href: '/entities', label: 'Entities', icon: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4', badgeKey: 'entities' as const, gated: false },
-  { href: '/network', label: 'Network', icon: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1', badgeKey: 'edges' as const, gated: false },
-  { href: '/alerts', label: 'Alerts', icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9', badgeKey: 'alerts_24h' as const, gated: true },
-  { href: '/activity', label: 'Live Feed', icon: 'M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75', badgeKey: undefined, gated: true },
-  { href: '/investigations', label: 'Investigations', icon: 'M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z', badgeKey: undefined, gated: true },
-  { href: '/reports', label: 'Reports', icon: 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z', badgeKey: undefined, gated: true },
-  { href: '/workspace', label: 'Workspace', icon: 'M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z', badgeKey: undefined, gated: true },
-  { href: '/audit', label: 'Audit Log', icon: 'M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z', badgeKey: undefined, gated: true },
-] as const
+  {
+    href: '/',
+    label: 'Overview',
+    icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1',
+    badgeKey: 'observations' as const,
+    gated: false,
+  },
+  {
+    href: '/campaigns',
+    label: 'Campaigns',
+    icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
+    badgeKey: 'open_campaigns' as const,
+    gated: false,
+  },
+  {
+    href: '/accounts',
+    label: 'Accounts',
+    icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
+    badgeKey: 'accounts' as const,
+    gated: false,
+  },
+  {
+    href: '/entities',
+    label: 'Entities',
+    icon: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4',
+    badgeKey: 'entities' as const,
+    gated: false,
+  },
+  {
+    href: '/network',
+    label: 'Network',
+    icon: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1',
+    badgeKey: 'edges' as const,
+    gated: false,
+  },
+  {
+    href: '/alerts',
+    label: 'Alerts',
+    icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9',
+    badgeKey: 'alerts_24h' as const,
+    gated: true,
+  },
+  {
+    href: '/activity',
+    label: 'Live Feed',
+    icon: 'M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75',
+    badgeKey: undefined,
+    gated: true,
+  },
+  {
+    href: '/investigations',
+    label: 'Investigations',
+    icon: 'M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z',
+    badgeKey: undefined,
+    gated: true,
+  },
+  {
+    href: '/reports',
+    label: 'Reports',
+    icon: 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z',
+    badgeKey: undefined,
+    gated: true,
+  },
+  {
+    href: '/workspace',
+    label: 'Workspace',
+    icon: 'M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z',
+    badgeKey: undefined,
+    gated: true,
+  },
+  {
+    href: '/audit',
+    label: 'Audit Log',
+    icon: 'M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z',
+    badgeKey: undefined,
+    gated: true,
+  },
+] as const;
 ```
 
 - [ ] **Step 2: Add auth state reading and lock icon rendering**
@@ -1923,19 +2072,33 @@ const NAV_ITEMS = [
 Inside the `Sidebar` function, add:
 
 ```typescript
-const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
-const user = useAuthStore((s) => s.user)
+const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+const user = useAuthStore((s) => s.user);
 ```
 
 In the nav item rendering loop, after the existing badge, add a lock icon for gated items when not authenticated:
 
 ```tsx
-{/* Lock icon for gated items */}
-{!collapsed && item.gated && !isAuthenticated && (
-  <svg className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
-  </svg>
-)}
+{
+  /* Lock icon for gated items */
+}
+{
+  !collapsed && item.gated && !isAuthenticated && (
+    <svg
+      className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth={1.5}
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"
+      />
+    </svg>
+  );
+}
 ```
 
 - [ ] **Step 3: Add Profile nav item and Connect with X button at bottom**
@@ -1943,36 +2106,54 @@ In the nav item rendering loop, after the existing badge, add a lock icon for ga
 After the nav items loop and before the Saved Views section, add:
 
 ```tsx
-{/* Profile — only when authenticated */}
-{isAuthenticated && (
-  <Link
-    href="/profile"
-    title={collapsed ? 'Profile' : undefined}
-    className={`group relative flex items-center rounded-lg py-2 text-xs transition-all duration-200 ${
-      collapsed ? 'justify-center px-2' : 'gap-3 px-3'
-    } ${
-      pathname === '/profile'
-        ? 'bg-[var(--bg-card)] text-[var(--text-primary)]'
-        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
-    }`}
-  >
-    {user?.x_avatar_url ? (
-      <img src={user.x_avatar_url} alt="" className="h-4 w-4 rounded-full shrink-0" />
-    ) : (
-      <svg className="h-4 w-4 shrink-0 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-      </svg>
-    )}
-    {!collapsed && <span className="flex-1">Profile</span>}
-  </Link>
-)}
+{
+  /* Profile — only when authenticated */
+}
+{
+  isAuthenticated && (
+    <Link
+      href="/profile"
+      title={collapsed ? 'Profile' : undefined}
+      className={`group relative flex items-center rounded-lg py-2 text-xs transition-all duration-200 ${
+        collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+      } ${
+        pathname === '/profile'
+          ? 'bg-[var(--bg-card)] text-[var(--text-primary)]'
+          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]'
+      }`}
+    >
+      {user?.x_avatar_url ? (
+        <img src={user.x_avatar_url} alt="" className="h-4 w-4 rounded-full shrink-0" />
+      ) : (
+        <svg
+          className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
+          />
+        </svg>
+      )}
+      {!collapsed && <span className="flex-1">Profile</span>}
+    </Link>
+  );
+}
 
-{/* Connect with X — only when not authenticated */}
-{!isAuthenticated && !collapsed && (
-  <div className="px-2 pt-2">
-    <ConnectXButton size="sm" className="w-full justify-center" />
-  </div>
-)}
+{
+  /* Connect with X — only when not authenticated */
+}
+{
+  !isAuthenticated && !collapsed && (
+    <div className="px-2 pt-2">
+      <ConnectXButton size="sm" className="w-full justify-center" />
+    </div>
+  );
+}
 ```
 
 - [ ] **Step 4: Remove Settings nav item**
@@ -1996,6 +2177,7 @@ git commit -m "feat(dashboard): add nav gating with lock icons and Connect with 
 ## Task 14: Apply AuthGate to Gated Pages
 
 **Files:**
+
 - Modify: `apps/dashboard/src/app/alerts/page.tsx`
 - Modify: `apps/dashboard/src/app/activity/page.tsx`
 - Modify: `apps/dashboard/src/app/investigations/page.tsx`
@@ -2014,27 +2196,41 @@ import { AuthGate } from '@/shared/components/AuthGate';
 Then wrap the existing JSX:
 
 **alerts/page.tsx:**
+
 ```tsx
-<AuthGate feature="Alerts" preview="Monitor, triage, and respond to detected CIB alerts in real-time" stat={/* alerts count from existing hook */}>
+<AuthGate
+  feature="Alerts"
+  preview="Monitor, triage, and respond to detected CIB alerts in real-time"
+  stat={/* alerts count from existing hook */}
+>
   {/* existing alerts page content */}
 </AuthGate>
 ```
 
 **activity/page.tsx:**
+
 ```tsx
-<AuthGate feature="Live Feed" preview="Real-time stream of enrichment findings from the detection pipeline">
+<AuthGate
+  feature="Live Feed"
+  preview="Real-time stream of enrichment findings from the detection pipeline"
+>
   {/* existing activity page content */}
 </AuthGate>
 ```
 
 **investigations/page.tsx:**
+
 ```tsx
-<AuthGate feature="Investigations" preview="Build custom cases, track evidence, and collaborate on threat analysis">
+<AuthGate
+  feature="Investigations"
+  preview="Build custom cases, track evidence, and collaborate on threat analysis"
+>
   {/* existing investigations page content */}
 </AuthGate>
 ```
 
 **reports/page.tsx:**
+
 ```tsx
 <AuthGate feature="Reports" preview="Generate pre-built intelligence and compliance reports">
   {/* existing reports page content */}
@@ -2042,6 +2238,7 @@ Then wrap the existing JSX:
 ```
 
 **workspace/page.tsx:**
+
 ```tsx
 <AuthGate feature="Workspace" preview="Create custom dashboards tailored to your workflow">
   {/* existing workspace page content */}
@@ -2049,8 +2246,12 @@ Then wrap the existing JSX:
 ```
 
 **audit/page.tsx:**
+
 ```tsx
-<AuthGate feature="Audit Log" preview="Review all platform actions for compliance and investigation">
+<AuthGate
+  feature="Audit Log"
+  preview="Review all platform actions for compliance and investigation"
+>
   {/* existing audit page content */}
 </AuthGate>
 ```
@@ -2072,6 +2273,7 @@ git commit -m "feat(dashboard): apply AuthGate to locked pages (alerts, feed, in
 ## Task 15: Update Login Page to X Connect
 
 **Files:**
+
 - Modify: `apps/dashboard/src/app/login/page.tsx`
 
 - [ ] **Step 1: Replace email/password form with Connect with X**
@@ -2088,8 +2290,18 @@ export default function LoginPage() {
     <div className="flex h-full w-full items-center justify-center">
       <div className="flex flex-col items-center gap-6 text-center">
         <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-500/10 border border-cyan-500/20">
-          <svg className="h-8 w-8 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          <svg
+            className="h-8 w-8 text-cyan-400"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+            />
           </svg>
         </div>
 
@@ -2103,7 +2315,8 @@ export default function LoginPage() {
         <ConnectXButton size="lg" />
 
         <p className="mt-4 max-w-xs text-xs text-[var(--text-muted)]">
-          By connecting, you agree to share your public X profile data. Your data helps power coordinated inauthentic behavior detection.
+          By connecting, you agree to share your public X profile data. Your data helps power
+          coordinated inauthentic behavior detection.
         </p>
       </div>
     </div>
@@ -2128,6 +2341,7 @@ git commit -m "feat(dashboard): replace login page with X connect flow"
 ## Task 16: Profile Page
 
 **Files:**
+
 - Create: `apps/dashboard/src/app/profile/page.tsx`
 
 - [ ] **Step 1: Create the profile page**
@@ -2162,10 +2376,16 @@ export default function ProfilePage() {
       {/* Header */}
       <div className="flex items-center gap-5">
         {user.x_avatar_url && (
-          <img src={user.x_avatar_url} alt="" className="h-16 w-16 rounded-full border-2 border-[var(--border-primary)]" />
+          <img
+            src={user.x_avatar_url}
+            alt=""
+            className="h-16 w-16 rounded-full border-2 border-[var(--border-primary)]"
+          />
         )}
         <div>
-          <h1 className="text-xl font-bold text-[var(--text-primary)]">{user.x_display_name ?? user.x_handle}</h1>
+          <h1 className="text-xl font-bold text-[var(--text-primary)]">
+            {user.x_display_name ?? user.x_handle}
+          </h1>
           <p className="text-sm text-[var(--text-secondary)]">@{user.x_handle}</p>
           {user.x_verified && (
             <span className="mt-1 inline-flex items-center rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-400">
@@ -2176,9 +2396,7 @@ export default function ProfilePage() {
       </div>
 
       {/* Bio */}
-      {user.x_bio && (
-        <p className="mt-4 text-sm text-[var(--text-secondary)]">{user.x_bio}</p>
-      )}
+      {user.x_bio && <p className="mt-4 text-sm text-[var(--text-secondary)]">{user.x_bio}</p>}
 
       {/* X Metrics */}
       <div className="mt-6 grid grid-cols-3 gap-4">
@@ -2192,14 +2410,20 @@ export default function ProfilePage() {
         <h2 className="text-sm font-semibold text-[var(--text-primary)]">Collector Status</h2>
         <div className="mt-3 grid grid-cols-2 gap-4">
           <div>
-            <span className="text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">Tier</span>
+            <span className="text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">
+              Tier
+            </span>
             <p className="mt-1 text-sm font-mono text-[var(--text-primary)]">
               {user.collector_tier === 0 ? 'No Extension' : `Tier ${user.collector_tier}`}
             </p>
           </div>
           <div>
-            <span className="text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">Token Balance</span>
-            <p className="mt-1 text-sm font-mono text-[var(--accent-primary)]">{user.token_balance}</p>
+            <span className="text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">
+              Token Balance
+            </span>
+            <p className="mt-1 text-sm font-mono text-[var(--accent-primary)]">
+              {user.token_balance}
+            </p>
           </div>
         </div>
       </div>
@@ -2221,9 +2445,15 @@ export default function ProfilePage() {
 function MetricCard({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-card)] p-3">
-      <span className="text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">{label}</span>
+      <span className="text-[10px] font-medium tracking-widest text-[var(--text-muted)] uppercase">
+        {label}
+      </span>
       <p className="mt-1 text-lg font-mono font-semibold text-[var(--text-primary)]">
-        {value >= 1_000_000 ? `${(value / 1_000_000).toFixed(1)}M` : value >= 1_000 ? `${(value / 1_000).toFixed(1)}K` : value}
+        {value >= 1_000_000
+          ? `${(value / 1_000_000).toFixed(1)}M`
+          : value >= 1_000
+            ? `${(value / 1_000).toFixed(1)}K`
+            : value}
       </p>
     </div>
   );
@@ -2246,6 +2476,7 @@ git commit -m "feat(dashboard): add community user profile page"
 ## Task 17: NudgeProvider for Soft Conversion Prompts
 
 **Files:**
+
 - Create: `apps/dashboard/src/shared/components/NudgeProvider.tsx`
 - Modify: `apps/dashboard/src/app/layout.tsx`
 
@@ -2256,7 +2487,15 @@ Create `apps/dashboard/src/shared/components/NudgeProvider.tsx`:
 ```tsx
 'use client';
 
-import { createContext, useContext, useEffect, useRef, useState, ReactNode, useCallback } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  ReactNode,
+  useCallback,
+} from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/shared/stores/auth.store';
 import { ConnectXButton } from './ConnectXButton';
@@ -2323,7 +2562,13 @@ export function NudgeProvider({ children }: { children: ReactNode }) {
               className="rounded p-1 text-[var(--text-muted)] transition-colors hover:text-[var(--text-secondary)]"
               aria-label="Dismiss"
             >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -2341,7 +2586,7 @@ export function NudgeProvider({ children }: { children: ReactNode }) {
 In `apps/dashboard/src/app/layout.tsx`, import and wrap:
 
 ```typescript
-import { NudgeProvider } from '@/shared/components/NudgeProvider'
+import { NudgeProvider } from '@/shared/components/NudgeProvider';
 ```
 
 Wrap the `<main>` contents:
@@ -2349,9 +2594,7 @@ Wrap the `<main>` contents:
 ```tsx
 <main className="flex-1 min-w-0 overflow-hidden pb-7 flex flex-col">
   <NudgeProvider>
-    <AuthHydrator>
-      {children}
-    </AuthHydrator>
+    <AuthHydrator>{children}</AuthHydrator>
   </NudgeProvider>
 </main>
 ```
@@ -2372,6 +2615,7 @@ git commit -m "feat(dashboard): add NudgeProvider for soft conversion prompts"
 ## Task 18: Add X Auth Refresh Endpoint
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/x-auth/x-auth.controller.ts`
 - Modify: `apps/api/src/app/modules/x-auth/x-auth.service.ts`
 
@@ -2497,6 +2741,7 @@ git commit -m "feat(x-auth): add JWT refresh endpoint for community users"
 **Note:** This task modifies the dockview workspace configurations for campaign detail, account detail, and entity detail pages to show a subset of panels to guests and lock the rest. Implementation depends on how each workspace config is structured — the implementor should read each page's workspace definition and apply the `guestPanels` pattern described in the spec.
 
 **Files:**
+
 - Modify: `apps/dashboard/src/app/campaigns/[id]/page.tsx` (or its workspace config)
 - Modify: `apps/dashboard/src/app/accounts/[id]/page.tsx` (or its workspace config)
 - Modify: `apps/dashboard/src/app/entities/[id]/page.tsx` (or its workspace config)
@@ -2504,6 +2749,7 @@ git commit -m "feat(x-auth): add JWT refresh endpoint for community users"
 - [ ] **Step 1: Read existing workspace configs for all three detail pages**
 
 Understand how panels are registered in each dockview workspace. Identify which panels are visible to guests per the spec:
+
 - **Campaign detail:** summary, graph, timeline visible. Evidence (3 items then blur), notes, IOCs, bot scores locked.
 - **Account detail:** score card, network mini visible. Remaining 17 panels locked.
 - **Entity detail:** co-occurrence graph, mention chart visible. Rest locked.
@@ -2528,6 +2774,7 @@ git commit -m "feat(dashboard): add partial-access gating to detail page workspa
 ## Task 20: Collector Registration Endpoint
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/x-auth/x-auth.controller.ts`
 - Modify: `apps/api/src/app/modules/x-auth/x-auth.service.ts`
 - Modify: `apps/api/src/app/modules/x-auth/x-auth.repository.ts`
@@ -2625,6 +2872,7 @@ Expected: All new tests pass.
 Run: `cd apps/dashboard && pnpm dev`
 
 Verify:
+
 - Guest can browse: overview, campaigns, campaign detail, accounts, account detail, entities, entity detail, network, campaign compare
 - Gated pages (alerts, activity, investigations, reports, workspace, audit) show AuthGate overlay
 - Sidebar shows lock icons on gated items

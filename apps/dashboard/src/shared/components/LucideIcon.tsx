@@ -1,10 +1,10 @@
-'use client'
+'use client';
 
-import { Square, icons, type LucideIcon as LucideIconType } from 'lucide-react'
-import type { ComponentProps } from 'react'
+import { Square, icons, type LucideIcon as LucideIconType } from 'lucide-react';
+import type { ComponentProps } from 'react';
 
 interface Props extends Omit<ComponentProps<LucideIconType>, 'ref'> {
-  name: string
+  name: string;
 }
 
 /**
@@ -27,25 +27,25 @@ const KEBAB_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   'scatter-chart': 'ChartScatter',
   'check-square': 'SquareCheck',
   'play-circle': 'CirclePlay',
-})
+});
 
 function toPascalCase(kebab: string): string {
   return kebab
     .split('-')
     .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
-    .join('')
+    .join('');
 }
 
 function resolveIconKey(name: string): string {
-  return KEBAB_ALIASES[name] ?? toPascalCase(name)
+  return KEBAB_ALIASES[name] ?? toPascalCase(name);
 }
 
 export function LucideIcon({ name, strokeWidth = 1.5, ...rest }: Props) {
-  const key = resolveIconKey(name)
+  const key = resolveIconKey(name);
   // Guard against prototype-chain access (__proto__, toString, constructor,
   // hasOwnProperty, ...) — only resolve own properties of the icons map.
   const Component: LucideIconType = Object.hasOwn(icons, key)
     ? (icons[key as keyof typeof icons] as LucideIconType)
-    : Square
-  return <Component strokeWidth={strokeWidth} {...rest} />
+    : Square;
+  return <Component strokeWidth={strokeWidth} {...rest} />;
 }

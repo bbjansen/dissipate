@@ -5,7 +5,10 @@ import {
   type UploadQueue,
 } from '../../../src/storage/kv/namespaces/upload-queue.kv';
 
-type ChangeListener = (changes: Record<string, { newValue?: unknown; oldValue?: unknown }>, area: string) => void;
+type ChangeListener = (
+  changes: Record<string, { newValue?: unknown; oldValue?: unknown }>,
+  area: string
+) => void;
 
 function makeStorage() {
   const listeners = new Set<ChangeListener>();
@@ -39,7 +42,7 @@ function makeStorage() {
 
 beforeEach(() => {
   (globalThis as Record<string, unknown>).chrome = {
-    ...((globalThis as Record<string, unknown>).chrome as Record<string, unknown> ?? {}),
+    ...(((globalThis as Record<string, unknown>).chrome as Record<string, unknown>) ?? {}),
     storage: makeStorage(),
   };
 });
@@ -50,9 +53,7 @@ const sampleQueue: UploadQueue = [
     { post_id_hash: 'abc', author_id_hash: 'def', platform: 'x_twitter' },
     { post_id_hash: 'ghi', author_id_hash: 'jkl', platform: 'x_twitter' },
   ],
-  [
-    { post_id_hash: 'mno', author_id_hash: 'pqr', platform: 'x_twitter' },
-  ],
+  [{ post_id_hash: 'mno', author_id_hash: 'pqr', platform: 'x_twitter' }],
 ];
 
 describe('uploadQueueStore', () => {
@@ -73,7 +74,9 @@ describe('uploadQueueStore', () => {
     expect(await uploadQueueStore.get()).toBeNull();
   });
   it('invalid shape (not array) returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.local.get.mockResolvedValueOnce({ 'sync:upload-queue': 'invalid' });
     expect(await uploadQueueStore.get()).toBeNull();
   });

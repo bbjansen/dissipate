@@ -13,15 +13,19 @@ Design of a unified cross-platform data schema for social media observations, co
 ## 1. Existing Standards
 
 ### W3C Activity Streams 2.0 / ActivityPub
+
 JSON-LD vocabulary for social activities. Models Actor-Verb-Object triples (e.g., "Alice posted a Note") with rich typing. ActivityPub builds on it for federated social networking. Strengths: standardized object types, audience targeting, extensibility via JSON-LD contexts. Weakness: heavyweight JSON-LD serialization; designed for federation transport, not analytical storage.
 
 ### Schema.org SocialMediaPosting
+
 Inherits Thing > CreativeWork > Article > SocialMediaPosting. Provides `sharedContent`, `author`, `datePublished`, `articleBody`. Sub-types: BlogPosting, DiscussionForumPosting. Useful for semantic web markup but too coarse for CIB metadata --- lacks engagement metrics, account provenance, and coordination signals entirely.
 
 ### OASIS STIX/TAXII 2.1
+
 Structured Threat Information eXpression for cyber threat intelligence. Models threat actors, campaigns, indicators, relationships as typed graph objects. TAXII provides REST transport. Relevant concept: STIX Campaigns and Relationships map well to CIB campaigns and coordination edges. Weakness: designed for IOCs/malware, not social media behavioral signals.
 
 ### Coordination Network Toolkit CSV Schema
+
 Five positional columns: `message_id`, `user_id`, `repost_id`, `message_text`, `timestamp` (unix epoch). Minimal by design --- feeds six coordination detection methods (co-retweet, co-tweet, co-similarity, co-link, co-reply, co-post). No account metadata, no engagement metrics, no media fingerprints.
 
 ### Key Finding
@@ -38,22 +42,22 @@ Activity Streams 2.0 as conceptual base, augmented with STIX-style typed relatio
 
 Fields marked: **Y** = available via public API or page scrape, **P** = partial (requires authentication or elevated access), **N** = not available, **D** = deprecated/removed.
 
-| Field | X/Twitter | Reddit | Facebook | Instagram | TikTok | Bluesky | Telegram | YouTube | Mastodon |
-|---|---|---|---|---|---|---|---|---|---|
-| **Post ID** | Y | Y | Y | Y | Y | Y (uri+cid) | Y | Y (videoId) | Y |
-| **Author ID** | Y | Y | P | P | P | Y (DID) | Y | Y (channelId) | Y |
-| **Timestamp** | Y | Y | Y | Y | Y | Y | Y | Y | Y |
-| **Post type** | Y (tweet/reply/retweet/quote) | Y (post/comment/crosspost) | P | Y (IMAGE/VIDEO/CAROUSEL/REEL) | Y (video/photo) | Y (post/reply/repost/quote) | Y (message/forward/reply) | Y (video/short/live) | Y (status/reblog/reply) |
-| **Text content** | Y | Y (title+selftext) | P | P (caption) | Y (description) | Y | Y | Y (title+description) | Y |
-| **Hashtags** | Y (entities) | N (subreddit tags) | P | P | Y | Y (facets) | Y (entities) | Y (tags) | Y (tags) |
-| **URLs** | Y (entities) | Y | P | P (limited) | Y (share_url) | Y (facets) | Y (entities) | Y | Y (card) |
-| **Media** | Y (media_keys) | Y | P | Y (media_url) | Y (cover+video) | Y (embed images) | Y | Y (thumbnails) | Y (attachments) |
-| **Engagement counts** | Y (like/retweet/reply/quote/bookmark) | Y (ups/downs/score/comments) | P (reactions/comments/shares) | P (like/comment) | Y (view/like/share/comment) | Y (like/repost/reply/quote) | Y (views/forwards) | Y (view/like/comment) | Y (favourite/reblog/reply) |
-| **Reply/repost target** | Y (in_reply_to, referenced_tweets) | Y (parent_id, crosspost_parent) | P | P | N | Y (reply ref, repost uri) | Y (reply_to_msg_id, fwd_from) | N | Y (in_reply_to_id, reblog) |
-| **Account creation date** | Y (created_at) | Y (created_utc) | N | N | N | P (via DID doc) | N | Y (publishedAt) | Y (created_at) |
-| **Follower/following counts** | Y | N (karma only) | P | P | Y | Y | P (member count for channels) | Y (subscriberCount) | Y |
-| **Verified status** | Y (verified_type) | N | P (page verification) | P | Y (verified badge) | N (decentralized) | P (premium/scam badge) | Y (channel verified) | N (no central verification) |
-| **Bio/description** | Y | Y (public_description for subreddits) | P | P | Y (signature) | Y | Y (channel/group about) | Y (channel description) | Y (note) |
+| Field                         | X/Twitter                             | Reddit                                | Facebook                      | Instagram                     | TikTok                      | Bluesky                     | Telegram                      | YouTube                 | Mastodon                    |
+| ----------------------------- | ------------------------------------- | ------------------------------------- | ----------------------------- | ----------------------------- | --------------------------- | --------------------------- | ----------------------------- | ----------------------- | --------------------------- |
+| **Post ID**                   | Y                                     | Y                                     | Y                             | Y                             | Y                           | Y (uri+cid)                 | Y                             | Y (videoId)             | Y                           |
+| **Author ID**                 | Y                                     | Y                                     | P                             | P                             | P                           | Y (DID)                     | Y                             | Y (channelId)           | Y                           |
+| **Timestamp**                 | Y                                     | Y                                     | Y                             | Y                             | Y                           | Y                           | Y                             | Y                       | Y                           |
+| **Post type**                 | Y (tweet/reply/retweet/quote)         | Y (post/comment/crosspost)            | P                             | Y (IMAGE/VIDEO/CAROUSEL/REEL) | Y (video/photo)             | Y (post/reply/repost/quote) | Y (message/forward/reply)     | Y (video/short/live)    | Y (status/reblog/reply)     |
+| **Text content**              | Y                                     | Y (title+selftext)                    | P                             | P (caption)                   | Y (description)             | Y                           | Y                             | Y (title+description)   | Y                           |
+| **Hashtags**                  | Y (entities)                          | N (subreddit tags)                    | P                             | P                             | Y                           | Y (facets)                  | Y (entities)                  | Y (tags)                | Y (tags)                    |
+| **URLs**                      | Y (entities)                          | Y                                     | P                             | P (limited)                   | Y (share_url)               | Y (facets)                  | Y (entities)                  | Y                       | Y (card)                    |
+| **Media**                     | Y (media_keys)                        | Y                                     | P                             | Y (media_url)                 | Y (cover+video)             | Y (embed images)            | Y                             | Y (thumbnails)          | Y (attachments)             |
+| **Engagement counts**         | Y (like/retweet/reply/quote/bookmark) | Y (ups/downs/score/comments)          | P (reactions/comments/shares) | P (like/comment)              | Y (view/like/share/comment) | Y (like/repost/reply/quote) | Y (views/forwards)            | Y (view/like/comment)   | Y (favourite/reblog/reply)  |
+| **Reply/repost target**       | Y (in_reply_to, referenced_tweets)    | Y (parent_id, crosspost_parent)       | P                             | P                             | N                           | Y (reply ref, repost uri)   | Y (reply_to_msg_id, fwd_from) | N                       | Y (in_reply_to_id, reblog)  |
+| **Account creation date**     | Y (created_at)                        | Y (created_utc)                       | N                             | N                             | N                           | P (via DID doc)             | N                             | Y (publishedAt)         | Y (created_at)              |
+| **Follower/following counts** | Y                                     | N (karma only)                        | P                             | P                             | Y                           | Y                           | P (member count for channels) | Y (subscriberCount)     | Y                           |
+| **Verified status**           | Y (verified_type)                     | N                                     | P (page verification)         | P                             | Y (verified badge)          | N (decentralized)           | P (premium/scam badge)        | Y (channel verified)    | N (no central verification) |
+| **Bio/description**           | Y                                     | Y (public_description for subreddits) | P                             | P                             | Y (signature)               | Y                           | Y (channel/group about)       | Y (channel description) | Y (note)                    |
 
 ### Key Observations
 

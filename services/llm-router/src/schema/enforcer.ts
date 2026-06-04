@@ -1,11 +1,11 @@
-import type { Message } from "../providers/types.js";
-import type { LLMResult } from "../providers/types.js";
-import { validateResponse, type JsonSchema } from "./validator.js";
-import type { ProviderPool } from "../pool/pool.js";
-import { logger } from "../index.js";
+import type { Message } from '../providers/types.js';
+import type { LLMResult } from '../providers/types.js';
+import { validateResponse, type JsonSchema } from './validator.js';
+import type { ProviderPool } from '../pool/pool.js';
+import { logger } from '../index.js';
 
 interface EnforceOptions {
-  tier: "triage" | "full" | "detection";
+  tier: 'triage' | 'full' | 'detection';
   maxTokens: number;
   temperature: number;
   maxRetries: number;
@@ -25,13 +25,13 @@ export async function enforceSchema(
 ): Promise<EnforceResult> {
   const augmentedMessages = injectSchemaPrompt(messages, schema);
 
-  let lastError = "";
+  let lastError = '';
   let lastRaw: LLMResult | undefined;
 
   for (let attempt = 1; attempt <= options.maxRetries + 1; attempt++) {
     const callMessages =
       attempt === 1
-        ? [...augmentedMessages, { role: "assistant" as const, content: "{" }]
+        ? [...augmentedMessages, { role: 'assistant' as const, content: '{' }]
         : addRetryFeedback(augmentedMessages, lastError);
 
     const result = await pool.complete(options.tier, callMessages, {
@@ -46,21 +46,21 @@ export async function enforceSchema(
 
     // Strip markdown fences before validation
     let cleanedText = fullText;
-    if (cleanedText.startsWith("```")) {
-      const lines = cleanedText.split("\n");
+    if (cleanedText.startsWith('```')) {
+      const lines = cleanedText.split('\n');
       lines.shift(); // remove opening ```json
-      if (lines.length > 0 && lines[lines.length - 1].trim() === "```") {
+      if (lines.length > 0 && lines[lines.length - 1].trim() === '```') {
         lines.pop(); // remove closing ```
       }
-      cleanedText = lines.join("\n").trim();
+      cleanedText = lines.join('\n').trim();
     }
 
     // Detect non-JSON responses — if it doesn't start with { or [
     // after fence stripping, the model refused or produced prose.
-    if (!cleanedText.startsWith("{") && !cleanedText.startsWith("[")) {
+    if (!cleanedText.startsWith('{') && !cleanedText.startsWith('[')) {
       logger.error(
         { tier: options.tier, response: fullText.slice(0, 500), model: result.model },
-        "Model returned non-JSON response (likely refusal or prose)"
+        'Model returned non-JSON response (likely refusal or prose)'
       );
       throw new SchemaEnforcementError(
         `Model returned non-JSON: ${fullText.slice(0, 200)}`,
@@ -73,10 +73,10 @@ export async function enforceSchema(
       return { data: validation.data, raw: result, attempts: attempt };
     }
 
-    lastError = validation.error ?? "Unknown validation error";
+    lastError = validation.error ?? 'Unknown validation error';
     logger.warn(
       { attempt, maxRetries: options.maxRetries, error: lastError },
-      "Schema validation failed, retrying"
+      'Schema validation failed, retrying'
     );
   }
 
@@ -89,14 +89,14 @@ export async function enforceSchema(
 function injectSchemaPrompt(messages: Message[], schema: JsonSchema): Message[] {
   const schemaDescription = buildSchemaDescription(schema);
   const injection = [
-    "\n\n## Response Format (MANDATORY)",
-    "You MUST respond with a valid JSON object matching this schema exactly:",
+    '\n\n## Response Format (MANDATORY)',
+    'You MUST respond with a valid JSON object matching this schema exactly:',
     schemaDescription,
-    "Do NOT include markdown fences. Output raw JSON only.",
-  ].join("\n");
+    'Do NOT include markdown fences. Output raw JSON only.',
+  ].join('\n');
 
   const result = [...messages];
-  const systemIdx = result.findIndex((m) => m.role === "system");
+  const systemIdx = result.findIndex((m) => m.role === 'system');
 
   if (systemIdx >= 0) {
     result[systemIdx] = {
@@ -104,7 +104,7 @@ function injectSchemaPrompt(messages: Message[], schema: JsonSchema): Message[] 
       content: result[systemIdx].content + injection,
     };
   } else {
-    result.unshift({ role: "system", content: injection.trim() });
+    result.unshift({ role: 'system', content: injection.trim() });
   }
 
   return result;
@@ -117,11 +117,11 @@ function buildSchemaDescription(schema: JsonSchema): string {
 
   if (props) {
     for (const [key, prop] of Object.entries(props)) {
-      const req = required.has(key) ? " (REQUIRED)" : " (optional)";
-      let desc = `  - ${key}: ${prop.type ?? "any"}${req}`;
+      const req = required.has(key) ? ' (REQUIRED)' : ' (optional)';
+      let desc = `  - ${key}: ${prop.type ?? 'any'}${req}`;
 
       if (prop.enum) {
-        desc += ` — must be one of: ${prop.enum.map((e) => `"${e}"`).join(", ")}`;
+        desc += ` — must be one of: ${prop.enum.map((e) => `"${e}"`).join(', ')}`;
       }
       if (prop.description) {
         desc += ` — ${prop.description}`;
@@ -131,17 +131,17 @@ function buildSchemaDescription(schema: JsonSchema): string {
     }
   }
 
-  return lines.join("\n");
+  return lines.join('\n');
 }
 
 function addRetryFeedback(messages: Message[], error: string): Message[] {
   return [
     ...messages,
     {
-      role: "user",
+      role: 'user',
       content: `Your previous response was invalid JSON. Error: ${error}\n\nPlease try again. Output ONLY a valid JSON object matching the schema.`,
     },
-    { role: "assistant", content: "{" },
+    { role: 'assistant', content: '{' },
   ];
 }
 
@@ -150,7 +150,7 @@ export class SchemaEnforcementError extends Error {
 
   constructor(message: string, lastResult?: LLMResult) {
     super(message);
-    this.name = "SchemaEnforcementError";
+    this.name = 'SchemaEnforcementError';
     this.lastResult = lastResult;
   }
 }

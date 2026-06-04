@@ -43,7 +43,7 @@ export class AlertMessageParser {
 
   private buildDto(
     alertType: AlertType,
-    payload: unknown,
+    payload: unknown
   ): ScorePushbackDto | CampaignAlertDto | ConfigPushDto | ModelUpdateDto {
     if (typeof payload !== 'object' || payload === null) {
       throw new Error(`AlertMessageParser: payload is not an object for alert_type=${alertType}`);
@@ -87,9 +87,11 @@ export class AlertMessageParser {
           status: p['status'] as CampaignAlertDto['status'],
           confidence: typeof p['confidence'] === 'number' ? p['confidence'] : 0,
           account_count: typeof p['account_count'] === 'number' ? p['account_count'] : 0,
-          observation_count: typeof p['observation_count'] === 'number' ? p['observation_count'] : 0,
+          observation_count:
+            typeof p['observation_count'] === 'number' ? p['observation_count'] : 0,
           platforms: Array.isArray(p['platforms']) ? (p['platforms'] as string[]) : [],
-          narrative_domain: typeof p['narrative_domain'] === 'string' ? p['narrative_domain'] : undefined,
+          narrative_domain:
+            typeof p['narrative_domain'] === 'string' ? p['narrative_domain'] : undefined,
           timestamp: p['timestamp'] as string,
         };
       }
@@ -104,7 +106,10 @@ export class AlertMessageParser {
           platform: p['platform'] as string,
           version: typeof p['version'] === 'number' ? p['version'] : 0,
           selectors: p['selectors'] as ConfigPushDto['selectors'],
-          effective_from: typeof p['effective_from'] === 'string' ? p['effective_from'] : new Date().toISOString(),
+          effective_from:
+            typeof p['effective_from'] === 'string'
+              ? p['effective_from']
+              : new Date().toISOString(),
           changelog: typeof p['changelog'] === 'string' ? p['changelog'] : '',
         };
       }
@@ -132,19 +137,25 @@ export class AlertMessageParser {
 
   private assertString(obj: Record<string, unknown>, key: string, context: string): void {
     if (typeof obj[key] !== 'string' || (obj[key] as string).length === 0) {
-      throw new Error(`AlertMessageParser: missing or invalid field '${key}' in ${context} payload`);
+      throw new Error(
+        `AlertMessageParser: missing or invalid field '${key}' in ${context} payload`
+      );
     }
   }
 
   private assertNumber(obj: Record<string, unknown>, key: string, context: string): void {
     if (typeof obj[key] !== 'number') {
-      throw new Error(`AlertMessageParser: missing or invalid numeric field '${key}' in ${context} payload`);
+      throw new Error(
+        `AlertMessageParser: missing or invalid numeric field '${key}' in ${context} payload`
+      );
     }
   }
 
   private assertObject(obj: Record<string, unknown>, key: string, context: string): void {
     if (typeof obj[key] !== 'object' || obj[key] === null) {
-      throw new Error(`AlertMessageParser: missing or invalid object field '${key}' in ${context} payload`);
+      throw new Error(
+        `AlertMessageParser: missing or invalid object field '${key}' in ${context} payload`
+      );
     }
   }
 }

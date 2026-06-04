@@ -9,8 +9,11 @@ function buildTweetArticle({
   statusId = '1234567890',
   likes = '42',
 }: {
-  handle?: string; datetime?: string; text?: string;
-  statusId?: string; likes?: string;
+  handle?: string;
+  datetime?: string;
+  text?: string;
+  statusId?: string;
+  likes?: string;
 } = {}): Element {
   const article = document.createElement('article');
   article.setAttribute('data-testid', 'tweet');

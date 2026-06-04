@@ -1,49 +1,49 @@
-'use client'
+'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
-import MultiGraph from 'graphology'
-import Sigma from 'sigma'
-import forceAtlas2 from 'graphology-layout-forceatlas2'
-import type { EntityGraphResponse } from './hooks/useEntities'
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import MultiGraph from 'graphology';
+import Sigma from 'sigma';
+import forceAtlas2 from 'graphology-layout-forceatlas2';
+import type { EntityGraphResponse } from './hooks/useEntities';
 
 // --- Entity type color palette ---
 
 export const ENTITY_TYPE_COLORS: Record<string, string> = {
-  person: '#06b6d4',       // cyan
+  person: '#06b6d4', // cyan
   organization: '#3b82f6', // blue
-  country: '#22c55e',      // green
-  region: '#10b981',       // emerald
+  country: '#22c55e', // green
+  region: '#10b981', // emerald
   political_bloc: '#a855f7', // purple
-  narrative: '#f59e0b',    // amber
-  event: '#f97316',        // orange
-  topic: '#ec4899',        // pink
-  technology: '#6366f1',   // indigo
-  media: '#ef4444',        // red
-}
+  narrative: '#f59e0b', // amber
+  event: '#f97316', // orange
+  topic: '#ec4899', // pink
+  technology: '#6366f1', // indigo
+  media: '#ef4444', // red
+};
 
 function entityColor(type: string): string {
-  return ENTITY_TYPE_COLORS[type] ?? '#6b7280'
+  return ENTITY_TYPE_COLORS[type] ?? '#6b7280';
 }
 
 function entityNodeSize(mentionCount: number): number {
-  const base = Math.log2(Math.max(mentionCount, 1) + 1) * 3
-  return Math.max(5, Math.min(28, base + 3))
+  const base = Math.log2(Math.max(mentionCount, 1) + 1) * 3;
+  return Math.max(5, Math.min(28, base + 3));
 }
 
 function truncateLabel(label: string, maxLen = 20): string {
-  if (label.length <= maxLen) return label
-  return label.slice(0, maxLen - 1) + '\u2026'
+  if (label.length <= maxLen) return label;
+  return label.slice(0, maxLen - 1) + '\u2026';
 }
 
 // --- Build graphology graph from API data ---
 
 function buildEntityGraph(data: EntityGraphResponse): MultiGraph {
-  const graph = new MultiGraph({ multi: true })
+  const graph = new MultiGraph({ multi: true });
 
   for (const node of data.nodes) {
-    const nodeId = node.entity_id
-    if (graph.hasNode(nodeId)) continue
+    const nodeId = node.entity_id;
+    if (graph.hasNode(nodeId)) continue;
     graph.addNode(nodeId, {
       label: truncateLabel(node.name),
       x: Math.random() * 100,
@@ -53,17 +53,17 @@ function buildEntityGraph(data: EntityGraphResponse): MultiGraph {
       entity_type: node.entity_type,
       mention_count: node.mention_count,
       entity_name: node.name,
-    })
+    });
   }
 
   for (const edge of data.edges) {
-    if (!graph.hasNode(edge.source) || !graph.hasNode(edge.target)) continue
-    const w = typeof edge.weight === 'string' ? parseFloat(edge.weight) : edge.weight
+    if (!graph.hasNode(edge.source) || !graph.hasNode(edge.target)) continue;
+    const w = typeof edge.weight === 'string' ? parseFloat(edge.weight) : edge.weight;
     graph.addEdge(edge.source, edge.target, {
       weight: w,
       color: '#374151',
       size: Math.max(1, Math.min(5, w * 0.8)),
-    })
+    });
   }
 
   if (graph.order > 0) {
@@ -78,21 +78,21 @@ function buildEntityGraph(data: EntityGraphResponse): MultiGraph {
         slowDown: 1,
         adjustSizes: true,
       },
-    })
+    });
   }
 
-  return graph
+  return graph;
 }
 
 // --- Tooltip state ---
 
 interface TooltipState {
-  visible: boolean
-  x: number
-  y: number
-  name: string
-  type: string
-  mentionCount: number
+  visible: boolean;
+  x: number;
+  y: number;
+  name: string;
+  type: string;
+  mentionCount: number;
 }
 
 const TOOLTIP_INITIAL: TooltipState = {
@@ -102,111 +102,111 @@ const TOOLTIP_INITIAL: TooltipState = {
   name: '',
   type: '',
   mentionCount: 0,
-}
+};
 
 // --- Component ---
 
 interface Props {
-  data: EntityGraphResponse
+  data: EntityGraphResponse;
 }
 
 export function EntityGraphInner({ data }: Props) {
-  const containerRef = useRef<HTMLDivElement | null>(null)
-  const sigmaRef = useRef<Sigma | null>(null)
-  const router = useRouter()
-  const [tooltip, setTooltip] = useState<TooltipState>(TOOLTIP_INITIAL)
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const sigmaRef = useRef<Sigma | null>(null);
+  const router = useRouter();
+  const [tooltip, setTooltip] = useState<TooltipState>(TOOLTIP_INITIAL);
 
   const handleNodeClick = useCallback(
     (nodeId: string) => {
-      router.push(`/entities/${encodeURIComponent(nodeId)}`)
+      router.push(`/entities/${encodeURIComponent(nodeId)}`);
     },
-    [router],
-  )
+    [router]
+  );
 
   useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
-    if (data.nodes.length === 0) return
+    const container = containerRef.current;
+    if (!container) return;
+    if (data.nodes.length === 0) return;
 
-    const graph = buildEntityGraph(data)
+    const graph = buildEntityGraph(data);
 
     // Entrance animation state
-    const nodeTargets = new Map<string, { size: number; color: string }>()
-    const nodeDelays = new Map<string, number>()
-    const maxDelay = 1200
-    let maxDegree = 1
+    const nodeTargets = new Map<string, { size: number; color: string }>();
+    const nodeDelays = new Map<string, number>();
+    const maxDelay = 1200;
+    let maxDegree = 1;
     graph.forEachNode((node) => {
-      const deg = graph.degree(node)
-      if (deg > maxDegree) maxDegree = deg
-    })
+      const deg = graph.degree(node);
+      if (deg > maxDegree) maxDegree = deg;
+    });
     graph.forEachNode((node) => {
-      const attrs = graph.getNodeAttributes(node)
-      const deg = graph.degree(node)
-      nodeTargets.set(node, { size: attrs.size as number, color: attrs.color as string })
-      const delay = (1 - deg / maxDegree) * maxDelay
-      nodeDelays.set(node, delay)
-      graph.setNodeAttribute(node, 'size', 0)
-      graph.setNodeAttribute(node, 'color', 'transparent')
-      graph.setNodeAttribute(node, '_entranceProgress', 0)
-    })
+      const attrs = graph.getNodeAttributes(node);
+      const deg = graph.degree(node);
+      nodeTargets.set(node, { size: attrs.size as number, color: attrs.color as string });
+      const delay = (1 - deg / maxDegree) * maxDelay;
+      nodeDelays.set(node, delay);
+      graph.setNodeAttribute(node, 'size', 0);
+      graph.setNodeAttribute(node, 'color', 'transparent');
+      graph.setNodeAttribute(node, '_entranceProgress', 0);
+    });
 
-    let entranceComplete = false
-    const entranceStart = performance.now()
+    let entranceComplete = false;
+    const entranceStart = performance.now();
 
-    let animFrameId: number
+    let animFrameId: number;
     function animationLoop(now: number) {
-      let needsRefresh = false
+      let needsRefresh = false;
 
       if (!entranceComplete) {
-        const elapsed = now - entranceStart
-        let allDone = true
+        const elapsed = now - entranceStart;
+        let allDone = true;
         graph.forEachNode((node) => {
-          const target = nodeTargets.get(node)
-          const delay = nodeDelays.get(node) ?? 0
-          if (!target) return
+          const target = nodeTargets.get(node);
+          const delay = nodeDelays.get(node) ?? 0;
+          if (!target) return;
 
-          const localElapsed = elapsed - delay
+          const localElapsed = elapsed - delay;
           if (localElapsed <= 0) {
-            allDone = false
-            return
+            allDone = false;
+            return;
           }
 
-          const duration = 400
-          const t = Math.min(1, localElapsed / duration)
-          const eased = 1 - Math.pow(1 - t, 3)
-          const overshoot = t < 1 ? 1 + 0.15 * Math.sin(t * Math.PI) : 1
-          const currentSize = target.size * eased * overshoot
+          const duration = 400;
+          const t = Math.min(1, localElapsed / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          const overshoot = t < 1 ? 1 + 0.15 * Math.sin(t * Math.PI) : 1;
+          const currentSize = target.size * eased * overshoot;
 
-          graph.setNodeAttribute(node, 'size', currentSize)
-          graph.setNodeAttribute(node, '_entranceProgress', eased)
+          graph.setNodeAttribute(node, 'size', currentSize);
+          graph.setNodeAttribute(node, '_entranceProgress', eased);
 
           if (eased > 0) {
-            graph.setNodeAttribute(node, 'color', target.color)
+            graph.setNodeAttribute(node, 'color', target.color);
           }
 
-          if (t < 1) allDone = false
-        })
+          if (t < 1) allDone = false;
+        });
 
         if (allDone && elapsed > maxDelay + 400) {
-          entranceComplete = true
+          entranceComplete = true;
           graph.forEachNode((node) => {
-            const target = nodeTargets.get(node)
+            const target = nodeTargets.get(node);
             if (target) {
-              graph.setNodeAttribute(node, 'size', target.size)
-              graph.setNodeAttribute(node, 'color', target.color)
-              graph.setNodeAttribute(node, '_entranceProgress', 1)
+              graph.setNodeAttribute(node, 'size', target.size);
+              graph.setNodeAttribute(node, 'color', target.color);
+              graph.setNodeAttribute(node, '_entranceProgress', 1);
             }
-          })
+          });
         }
-        needsRefresh = true
+        needsRefresh = true;
       }
 
       if (needsRefresh) {
-        renderer.refresh()
+        renderer.refresh();
       }
 
       if (!entranceComplete) {
-        animFrameId = requestAnimationFrame(animationLoop)
+        animFrameId = requestAnimationFrame(animationLoop);
       }
     }
 
@@ -221,73 +221,76 @@ export function EntityGraphInner({ data }: Props) {
       allowInvalidContainer: true,
       zIndex: true,
       nodeReducer: (_node, attrs) => {
-        const entranceProgress = (attrs._entranceProgress as number) ?? 1
-        const showLabel = entranceProgress > 0.7
+        const entranceProgress = (attrs._entranceProgress as number) ?? 1;
+        const showLabel = entranceProgress > 0.7;
         if (!showLabel) {
-          return { ...attrs, label: '', zIndex: 0 }
+          return { ...attrs, label: '', zIndex: 0 };
         }
-        return { ...attrs, zIndex: 0 }
+        return { ...attrs, zIndex: 0 };
       },
       edgeReducer: (_edge, attrs) => {
-        return { ...attrs, type: 'line' }
+        return { ...attrs, type: 'line' };
       },
-    })
+    });
 
-    animFrameId = requestAnimationFrame(animationLoop)
-    sigmaRef.current = renderer
+    animFrameId = requestAnimationFrame(animationLoop);
+    sigmaRef.current = renderer;
 
     // Drag support
-    const dragState: { node: string | null; isDragging: boolean } = { node: null, isDragging: false }
+    const dragState: { node: string | null; isDragging: boolean } = {
+      node: null,
+      isDragging: false,
+    };
 
     renderer.on('downNode', ({ node, event }) => {
-      dragState.node = node
-      dragState.isDragging = true
-      graph.setNodeAttribute(node, 'highlighted', true)
-      renderer.getCamera().disable()
-      renderer.getContainer().style.cursor = 'grabbing'
-      event.preventSigmaDefault()
-    })
+      dragState.node = node;
+      dragState.isDragging = true;
+      graph.setNodeAttribute(node, 'highlighted', true);
+      renderer.getCamera().disable();
+      renderer.getContainer().style.cursor = 'grabbing';
+      event.preventSigmaDefault();
+    });
 
     renderer.on('enterNode', () => {
       if (!dragState.isDragging) {
-        renderer.getContainer().style.cursor = 'grab'
+        renderer.getContainer().style.cursor = 'grab';
       }
-    })
+    });
 
     renderer.on('leaveNode', () => {
       if (!dragState.isDragging) {
-        renderer.getContainer().style.cursor = 'default'
+        renderer.getContainer().style.cursor = 'default';
       }
-    })
+    });
 
     const handleMouseMove = (e: MouseEvent) => {
-      if (!dragState.isDragging || !dragState.node) return
-      const pos = renderer.viewportToGraph({ x: e.offsetX, y: e.offsetY })
-      graph.setNodeAttribute(dragState.node, 'x', pos.x)
-      graph.setNodeAttribute(dragState.node, 'y', pos.y)
-    }
+      if (!dragState.isDragging || !dragState.node) return;
+      const pos = renderer.viewportToGraph({ x: e.offsetX, y: e.offsetY });
+      graph.setNodeAttribute(dragState.node, 'x', pos.x);
+      graph.setNodeAttribute(dragState.node, 'y', pos.y);
+    };
 
     const handleMouseUp = () => {
-      if (!dragState.node) return
-      graph.removeNodeAttribute(dragState.node, 'highlighted')
-      dragState.node = null
-      dragState.isDragging = false
-      renderer.getCamera().enable()
-      renderer.getContainer().style.cursor = 'default'
-    }
+      if (!dragState.node) return;
+      graph.removeNodeAttribute(dragState.node, 'highlighted');
+      dragState.node = null;
+      dragState.isDragging = false;
+      renderer.getCamera().enable();
+      renderer.getContainer().style.cursor = 'default';
+    };
 
-    const sigmaContainer = renderer.getContainer()
-    sigmaContainer.addEventListener('mousemove', handleMouseMove)
-    sigmaContainer.addEventListener('mouseup', handleMouseUp)
-    sigmaContainer.addEventListener('mouseleave', handleMouseUp)
+    const sigmaContainer = renderer.getContainer();
+    sigmaContainer.addEventListener('mousemove', handleMouseMove);
+    sigmaContainer.addEventListener('mouseup', handleMouseUp);
+    sigmaContainer.addEventListener('mouseleave', handleMouseUp);
 
     // Hover tooltip
     renderer.on('enterNode', ({ node }) => {
-      const nodeAttrs = graph.getNodeAttributes(node)
-      const nodeDisplay = renderer.getNodeDisplayData(node)
-      if (!nodeDisplay) return
+      const nodeAttrs = graph.getNodeAttributes(node);
+      const nodeDisplay = renderer.getNodeDisplayData(node);
+      if (!nodeDisplay) return;
 
-      const viewportPos = renderer.graphToViewport({ x: nodeDisplay.x, y: nodeDisplay.y })
+      const viewportPos = renderer.graphToViewport({ x: nodeDisplay.x, y: nodeDisplay.y });
 
       setTooltip({
         visible: true,
@@ -296,28 +299,28 @@ export function EntityGraphInner({ data }: Props) {
         name: nodeAttrs.entity_name ?? node,
         type: nodeAttrs.entity_type ?? 'unknown',
         mentionCount: nodeAttrs.mention_count ?? 0,
-      })
-    })
+      });
+    });
 
     renderer.on('leaveNode', () => {
-      setTooltip(TOOLTIP_INITIAL)
-    })
+      setTooltip(TOOLTIP_INITIAL);
+    });
 
     // Click to navigate
     renderer.on('clickNode', ({ node }) => {
-      if (dragState.isDragging) return
-      handleNodeClick(node)
-    })
+      if (dragState.isDragging) return;
+      handleNodeClick(node);
+    });
 
     return () => {
-      cancelAnimationFrame(animFrameId)
-      sigmaContainer.removeEventListener('mousemove', handleMouseMove)
-      sigmaContainer.removeEventListener('mouseup', handleMouseUp)
-      sigmaContainer.removeEventListener('mouseleave', handleMouseUp)
-      renderer.kill()
-      sigmaRef.current = null
-    }
-  }, [data, handleNodeClick])
+      cancelAnimationFrame(animFrameId);
+      sigmaContainer.removeEventListener('mousemove', handleMouseMove);
+      sigmaContainer.removeEventListener('mouseup', handleMouseUp);
+      sigmaContainer.removeEventListener('mouseleave', handleMouseUp);
+      renderer.kill();
+      sigmaRef.current = null;
+    };
+  }, [data, handleNodeClick]);
 
   if (data.nodes.length === 0) {
     return (
@@ -344,18 +347,14 @@ export function EntityGraphInner({ data }: Props) {
           </p>
         </div>
       </div>
-    )
+    );
   }
 
-  const typeBadgeColor = ENTITY_TYPE_COLORS[tooltip.type] ?? '#6b7280'
+  const typeBadgeColor = ENTITY_TYPE_COLORS[tooltip.type] ?? '#6b7280';
 
   return (
     <div className="relative h-full w-full">
-      <div
-        ref={containerRef}
-        className="h-full w-full"
-        style={{ backgroundColor: '#030712' }}
-      />
+      <div ref={containerRef} className="h-full w-full" style={{ backgroundColor: '#030712' }} />
 
       {/* Legend */}
       <div className="pointer-events-none absolute bottom-3 right-3">
@@ -415,9 +414,7 @@ export function EntityGraphInner({ data }: Props) {
                 {tooltip.type.replace(/_/g, ' ')}
               </span>
             </div>
-            <p className="mb-2 truncate text-xs font-medium text-content">
-              {tooltip.name}
-            </p>
+            <p className="mb-2 truncate text-xs font-medium text-content">{tooltip.name}</p>
             <div className="flex items-center justify-between border-t border-border/30 pt-2">
               <span className="text-[10px] text-content-muted">Mentions</span>
               <span className="text-xs font-semibold font-mono tabular-nums text-accent">
@@ -431,5 +428,5 @@ export function EntityGraphInner({ data }: Props) {
         </div>
       )}
     </div>
-  )
+  );
 }

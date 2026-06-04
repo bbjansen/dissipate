@@ -3,14 +3,20 @@ import type { Redis } from 'ioredis';
 import { REDIS_RATELIMIT_CONNECTION } from '@dissipate/infrastructure/database/tokens';
 import { CollectorTier } from '../dto/collector-meta.dto';
 
-interface RateLimitConfig { perMinute: number; perDayObservations: number; }
-interface CheckResult { allowed: boolean; retryAfterSeconds?: number; }
+interface RateLimitConfig {
+  perMinute: number;
+  perDayObservations: number;
+}
+interface CheckResult {
+  allowed: boolean;
+  retryAfterSeconds?: number;
+}
 
 const TIER_LIMITS: Record<CollectorTier, RateLimitConfig> = {
-  free:       { perMinute: 60,     perDayObservations: 1_000   },
-  pro:        { perMinute: 600,    perDayObservations: 50_000  },
-  analyst:    { perMinute: 3_000,  perDayObservations: 500_000 },
-  enterprise: { perMinute: 60_000, perDayObservations: -1      },
+  free: { perMinute: 60, perDayObservations: 1_000 },
+  pro: { perMinute: 600, perDayObservations: 50_000 },
+  analyst: { perMinute: 3_000, perDayObservations: 500_000 },
+  enterprise: { perMinute: 60_000, perDayObservations: -1 },
 };
 
 /**
@@ -62,7 +68,7 @@ export class CollectorRateLimiter {
       now,
       config.perMinute,
       member,
-      120, // 2× window for cleanup
+      120 // 2× window for cleanup
     );
 
     if (minuteAllowed === 0) {
@@ -77,11 +83,9 @@ export class CollectorRateLimiter {
       // First increment → set expiry to end-of-day UTC
       if (count === 1) {
         const nowDate = new Date(now);
-        const endOfDay = new Date(Date.UTC(
-          nowDate.getUTCFullYear(),
-          nowDate.getUTCMonth(),
-          nowDate.getUTCDate() + 1,
-        ));
+        const endOfDay = new Date(
+          Date.UTC(nowDate.getUTCFullYear(), nowDate.getUTCMonth(), nowDate.getUTCDate() + 1)
+        );
         const ttl = Math.ceil((endOfDay.getTime() - now) / 1_000);
         await this.redis.expire(dayKey, Math.min(ttl, SECONDS_PER_DAY));
       }

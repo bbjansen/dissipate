@@ -429,23 +429,27 @@ Comprehensive mapping of ENISA guidance to Dissipate's encryption, pseudonymizat
 **ENISA guidance** — This is the core technical article. ENISA's specific recommendations:
 
 **Symmetric encryption (data at rest)**:
+
 - **Algorithm**: AES (Advanced Encryption Standard)
 - **Key lengths**: 128-bit minimum; **256-bit recommended** for personal data
 - **Modes**: GCM (Galois/Counter Mode) or CCM for authenticated encryption; avoid ECB mode entirely
 - **Source**: Algorithms, Key Sizes Report (2014)
 
 **Asymmetric encryption (key exchange, digital signatures)**:
+
 - RSA: minimum 2048-bit; **3072-bit or 4096-bit recommended**
 - ECDSA/EdDSA: P-256, P-384, or Curve25519/Ed25519
 - **Source**: Algorithms, Key Sizes Report (2014)
 
 **Hash functions**:
+
 - SHA-256 minimum for integrity verification
 - SHA-3 (Keccak) recommended for new implementations
 - SHA-512 for high-security applications
 - **Prohibited**: MD5, SHA-1 (both broken for collision resistance)
 
 **Transport Layer Security**:
+
 - **TLS 1.3** required for new implementations
 - TLS 1.2 acceptable with restricted cipher suites (only AEAD cipher suites)
 - TLS 1.0 and 1.1 must be disabled
@@ -453,6 +457,7 @@ Comprehensive mapping of ENISA guidance to Dissipate's encryption, pseudonymizat
 - **Source**: Study on Cryptographic Protocols (2014), updated by post-quantum guidance
 
 **Key management** (per Algorithms report):
+
 - Key generation: Use CSPRNG with hardware entropy sources
 - Key storage: HSM recommended for high-value keys; software keystores acceptable with adequate protection
 - Key rotation: At least annually for encryption keys; more frequently for high-risk processing
@@ -460,6 +465,7 @@ Comprehensive mapping of ENISA guidance to Dissipate's encryption, pseudonymizat
 - Key destruction: Cryptographic erasure with verification
 
 **Post-quantum preparedness** (per PQC reports 2021, 2022):
+
 - Begin crypto-agility planning immediately
 - Implement hybrid cryptographic schemes (classical + PQC)
 - Inventory all cryptographic dependencies
@@ -581,6 +587,7 @@ Recital 83 requires controllers and processors to evaluate risks and implement m
 - **NIS Investments 2025**: Survey of 1,080 professionals shows "investments shifting from people to technology, talent shortages deepening, compliance and NIS2 driving action but implementation posing a challenge."
 
 **Key requirements from ENISA guidance**:
+
 - Management body must approve the network and information security policy
 - Management body bears personal liability for cybersecurity failures
 - Cybersecurity training mandatory for management bodies
@@ -613,6 +620,7 @@ Recital 83 requires controllers and processors to evaluate risks and implement m
 - **SME Guidelines (2017)**: Demonstrates how proportionality applies to organizations of different sizes.
 
 **ENISA's risk-based approach**:
+
 - Risk level determines measure intensity
 - Cost-benefit analysis required for measure selection
 - State-of-the-art assessment (using Threat Landscape reports) informs what is "appropriate"
@@ -699,6 +707,7 @@ Based on the complete ENISA guidance portfolio, the following specific technical
 ### 4.1 Encryption at Rest
 
 **PostgreSQL (server-side)**:
+
 - **Algorithm**: AES-256-GCM (authenticated encryption)
 - **Implementation**: Transparent Data Encryption (TDE) at tablespace level, or column-level encryption for PII fields using pgcrypto with AES-256
 - **Key management**: External key management system; keys never stored in the same database
@@ -706,6 +715,7 @@ Based on the complete ENISA guidance portfolio, the following specific technical
 - **ENISA basis**: Algorithms Report (2014) recommends AES-256 for personal data; Data Protection Engineering (2022) requires encryption of personal data at rest
 
 **SQLite (browser extension)**:
+
 - **Algorithm**: AES-256-CBC or AES-256-GCM via SQLCipher or similar
 - **Key derivation**: PBKDF2-HMAC-SHA256 with minimum 600,000 iterations (OWASP 2023 recommendation, aligned with ENISA key derivation guidance) or Argon2id
 - **Key storage**: Derived from user credentials; never stored in plaintext in extension storage
@@ -713,6 +723,7 @@ Based on the complete ENISA guidance portfolio, the following specific technical
 - **ENISA basis**: Algorithms Report (2014); Data Protection Engineering (2022) DPbDD framework
 
 **Redis (caching layer)**:
+
 - **Algorithm**: AES-256-GCM for any cached personal data
 - **Implementation**: Application-level encryption before caching; Redis TLS for transport
 - **Key management**: Short-lived cache keys with automatic expiration matching TTL
@@ -722,6 +733,7 @@ Based on the complete ENISA guidance portfolio, the following specific technical
 ### 4.2 Encryption in Transit
 
 **TLS configuration**:
+
 - **Version**: TLS 1.3 mandatory; TLS 1.2 as fallback only with AEAD cipher suites
 - **Cipher suites** (priority order):
   1. TLS_AES_256_GCM_SHA384
@@ -734,12 +746,14 @@ Based on the complete ENISA guidance portfolio, the following specific technical
 - **ENISA basis**: Study on Cryptographic Protocols (2014); Algorithms Report (2014)
 
 **Browser extension communication**:
+
 - **WebSocket connections**: WSS (WebSocket Secure) only over TLS 1.3
 - **Certificate pinning**: Consider HPKP successor mechanisms or Trust on First Use (TOFU) for extension-to-server communication
 - **API authentication**: mTLS or token-based (JWT with RS256/ES256) over TLS 1.3
 - **Content Security Policy**: Strict CSP headers preventing mixed content
 
 **Internal service communication**:
+
 - **Service-to-service**: mTLS with short-lived certificates (SPIFFE/SPIRE or equivalent)
 - **Database connections**: TLS 1.3 with client certificate authentication
 - **Redis**: TLS-encrypted connections; authentication via ACL with strong passwords
@@ -747,12 +761,14 @@ Based on the complete ENISA guidance portfolio, the following specific technical
 ### 4.3 Key Management
 
 **Key hierarchy**:
+
 - **Master key**: Stored in HSM or cloud KMS (AWS KMS, Azure Key Vault, GCP Cloud KMS); never in application code or configuration files
 - **Data encryption keys (DEKs)**: Generated per entity/table; encrypted by master key (envelope encryption)
 - **Key encryption keys (KEKs)**: Intermediate keys for key hierarchy management
 - **ENISA basis**: Algorithms Report (2014) key lifecycle management section
 
 **Key rotation schedule**:
+
 - Master key: Every 2 years (or immediately upon suspected compromise)
 - DEKs: Annually with re-encryption of affected data
 - TLS certificates: Every 90 days (automated)
@@ -760,6 +776,7 @@ Based on the complete ENISA guidance portfolio, the following specific technical
 - HMAC pseudonymisation keys: Every 12 months with pseudonym re-derivation procedure
 
 **Key derivation functions for HMAC pseudonymisation**:
+
 - **Algorithm**: HMAC-SHA-256 with controller-exclusive secret key
 - **Key derivation**: HKDF (HMAC-based Key Derivation Function) per RFC 5869
 - **Salt**: Unique per pseudonymisation context (e.g., per data category)
@@ -791,6 +808,7 @@ Based on the complete ENISA guidance portfolio, the following specific technical
    - **Secure multi-party computation**: For cross-organisation analysis without sharing raw data
 
 **Implementation requirements** (per ENISA pseudonymisation series):
+
 - Pseudonymisation keys must be stored separately from pseudonymised data
 - Access to re-identification capability must be restricted and audited
 - Pseudonymisation is NOT anonymisation; GDPR still applies to pseudonymised data
@@ -800,18 +818,19 @@ Based on the complete ENISA guidance portfolio, the following specific technical
 
 **Apply ENISA's eight strategies to Dissipate's architecture**:
 
-| Strategy | Dissipate Application |
-|----------|----------------------|
-| MINIMISE | Collect only data necessary for CIB detection; discard raw browsing data after processing; no full URL capture when path segments suffice |
-| HIDE | Encrypt PII at rest (AES-256) and in transit (TLS 1.3); pseudonymise user identifiers in all processing pipelines |
-| SEPARATE | Store user identity data, behavioural data, and detection results in separate databases/schemas with independent access controls |
-| AGGREGATE | Report detection statistics in aggregate; never expose individual browsing patterns; use differential privacy for analytics |
-| INFORM | Real-time data processing transparency dashboard; clear privacy notice at extension installation; processing activity logs accessible to users |
-| CONTROL | User consent management; data export API (portability); account deletion with cryptographic erasure; granular opt-in/opt-out controls |
-| ENFORCE | Automated retention enforcement (data deleted after retention period); access control policies enforced at infrastructure level; encryption enforced at database/transport layer |
-| DEMONSTRATE | Tamper-evident audit logs; compliance dashboard for DPO; processing activity records (Article 30 GDPR); regular penetration testing documentation |
+| Strategy    | Dissipate Application                                                                                                                                                            |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MINIMISE    | Collect only data necessary for CIB detection; discard raw browsing data after processing; no full URL capture when path segments suffice                                        |
+| HIDE        | Encrypt PII at rest (AES-256) and in transit (TLS 1.3); pseudonymise user identifiers in all processing pipelines                                                                |
+| SEPARATE    | Store user identity data, behavioural data, and detection results in separate databases/schemas with independent access controls                                                 |
+| AGGREGATE   | Report detection statistics in aggregate; never expose individual browsing patterns; use differential privacy for analytics                                                      |
+| INFORM      | Real-time data processing transparency dashboard; clear privacy notice at extension installation; processing activity logs accessible to users                                   |
+| CONTROL     | User consent management; data export API (portability); account deletion with cryptographic erasure; granular opt-in/opt-out controls                                            |
+| ENFORCE     | Automated retention enforcement (data deleted after retention period); access control policies enforced at infrastructure level; encryption enforced at database/transport layer |
+| DEMONSTRATE | Tamper-evident audit logs; compliance dashboard for DPO; processing activity records (Article 30 GDPR); regular penetration testing documentation                                |
 
 **Default settings** (per Data Protection by Default 2019):
+
 - Most restrictive data collection by default
 - Shortest retention period by default
 - No data sharing with third parties by default
@@ -846,6 +865,7 @@ Based on the complete ENISA guidance portfolio, the following specific technical
    - Signed releases
 
 **Third-party service providers** (per Good Practices for Supply Chain Cybersecurity 2023):
+
 - Pre-engagement security assessment for all cloud services
 - Contractual encryption requirements in all processor agreements
 - Right to audit or receive audit reports
@@ -866,6 +886,7 @@ Based on the complete ENISA guidance portfolio, the following specific technical
   6. Audit logs can demonstrate key access was not compromised
 
 **Breach readiness requirements**:
+
 - Incident response plan documented and tested
 - Incident classification using ENISA's Reference Incident Classification Taxonomy (2018)
 - Clear escalation procedures with defined timelines
@@ -882,6 +903,7 @@ Based on the complete ENISA guidance portfolio, the following specific technical
 4. **Profiling potential**: CIB detection patterns could constitute profiling, triggering DPIA (Article 35(3)(a))
 
 **DPIA contents** (per ENISA framework):
+
 1. Systematic description of processing operations and purposes
 2. Necessity and proportionality assessment
 3. Risk assessment to rights and freedoms of data subjects
@@ -1059,37 +1081,37 @@ All sources are listed in Appendix A (ENISA Publication Reference Index) with fu
 
 ## Appendix A: ENISA Publication Reference Index
 
-| # | Publication | Date | Primary GDPR Articles | Primary NIS2 Articles |
-|---|-----------|------|----------------------|---------------------|
-| 1 | Algorithms, Key Sizes and Parameters Report | 2013/2014 | Art. 32(1)(a), Art. 5(1)(f) | Art. 21(2)(h) |
-| 2 | Study on Cryptographic Protocols | 2014 | Art. 32(1)(a) | Art. 21(2)(h) |
-| 3 | Privacy and Data Protection by Design | 2015 | Art. 25 | — |
-| 4 | Guidelines for SMEs on Security of Personal Data Processing | 2017 | Art. 24, Art. 32 | Art. 21(1) |
-| 5 | Recommendations on European Data Protection Certification | 2017 | Art. 42, Art. 43 | — |
-| 6 | Handbook on Security of Personal Data Processing | 2018 | Art. 32, Art. 24 | — |
-| 7 | Reference Incident Classification Taxonomy | 2018 | Art. 33, Art. 34 | Art. 23 |
-| 8 | Recommendations on Shaping Technology (Pseudonymisation) | 2019 | Art. 6(4)(e), Art. 25, Art. 32 | — |
-| 9 | Recommendations on Shaping Technology (DPbD) | 2019 | Art. 25 | — |
-| 10 | Pseudonymisation Techniques and Best Practices | 2019 | Art. 6(4)(e), Art. 32(1)(a), Art. 89 | — |
-| 11 | Data Pseudonymisation: Advanced Techniques | 2021 | Art. 6(4)(e), Art. 32(1)(a), Art. 89 | — |
-| 12 | Post-Quantum Cryptography: Current State | 2021 | Art. 32(1)(a) | Art. 21(2)(h) |
-| 13 | Threat Landscape for Supply Chain Attacks | 2021 | — | Art. 21(2)(d) |
-| 14 | Risk Management Standards | 2022 | Art. 35 | Art. 21(1) |
-| 15 | Compendium of Risk Management Frameworks | 2022 | Art. 35 | Art. 21(1) |
-| 16 | Data Protection Engineering | 2022 | Art. 5, Art. 24, Art. 25, Art. 32 | — |
-| 17 | Deploying Pseudonymisation Techniques | 2022 | Art. 6(4)(e), Art. 32(1)(a) | — |
-| 18 | Post-Quantum Cryptography: Integration Study | 2022 | Art. 32(1)(a) | Art. 21(2)(h) |
-| 19 | Interoperable EU Risk Management Framework | 2023 | Art. 35 | Art. 21(1) |
-| 20 | Engineering Personal Data Sharing | 2023 | Art. 25, Art. 89 | — |
-| 21 | Good Practices for Supply Chain Cybersecurity | 2023 | Art. 28 | Art. 21(2)(d) |
-| 22 | Engineering Personal Data Protection in EU Data Spaces | 2024 | Art. 3, Art. 25 | — |
-| 23 | ENISA Threat Landscape 2024 | 2024 | Recital 83 | Art. 21(1) |
-| 24 | NIS2 Technical Implementation Guidance | 2025 | — | Art. 20, Art. 21 |
-| 25 | ENISA Threat Landscape 2025 | 2025 | Recital 83 | Art. 21(1) |
-| 26 | NIS Investments 2025 | 2025 | — | Art. 20, Art. 21 |
-| 27 | ENISA Technical Advisory for Secure Package Managers | 2026 | — | Art. 21(2)(d) |
-| 28 | EUCC Implementing Regulation (EU 2024/482) | 2024 | Art. 42 | Art. 24 (Cybersecurity Act) |
-| 29 | EUCS Cloud Service Candidate Scheme | 2020 | Art. 42 | Art. 24 (Cybersecurity Act) |
+| #   | Publication                                                 | Date      | Primary GDPR Articles                | Primary NIS2 Articles       |
+| --- | ----------------------------------------------------------- | --------- | ------------------------------------ | --------------------------- |
+| 1   | Algorithms, Key Sizes and Parameters Report                 | 2013/2014 | Art. 32(1)(a), Art. 5(1)(f)          | Art. 21(2)(h)               |
+| 2   | Study on Cryptographic Protocols                            | 2014      | Art. 32(1)(a)                        | Art. 21(2)(h)               |
+| 3   | Privacy and Data Protection by Design                       | 2015      | Art. 25                              | —                           |
+| 4   | Guidelines for SMEs on Security of Personal Data Processing | 2017      | Art. 24, Art. 32                     | Art. 21(1)                  |
+| 5   | Recommendations on European Data Protection Certification   | 2017      | Art. 42, Art. 43                     | —                           |
+| 6   | Handbook on Security of Personal Data Processing            | 2018      | Art. 32, Art. 24                     | —                           |
+| 7   | Reference Incident Classification Taxonomy                  | 2018      | Art. 33, Art. 34                     | Art. 23                     |
+| 8   | Recommendations on Shaping Technology (Pseudonymisation)    | 2019      | Art. 6(4)(e), Art. 25, Art. 32       | —                           |
+| 9   | Recommendations on Shaping Technology (DPbD)                | 2019      | Art. 25                              | —                           |
+| 10  | Pseudonymisation Techniques and Best Practices              | 2019      | Art. 6(4)(e), Art. 32(1)(a), Art. 89 | —                           |
+| 11  | Data Pseudonymisation: Advanced Techniques                  | 2021      | Art. 6(4)(e), Art. 32(1)(a), Art. 89 | —                           |
+| 12  | Post-Quantum Cryptography: Current State                    | 2021      | Art. 32(1)(a)                        | Art. 21(2)(h)               |
+| 13  | Threat Landscape for Supply Chain Attacks                   | 2021      | —                                    | Art. 21(2)(d)               |
+| 14  | Risk Management Standards                                   | 2022      | Art. 35                              | Art. 21(1)                  |
+| 15  | Compendium of Risk Management Frameworks                    | 2022      | Art. 35                              | Art. 21(1)                  |
+| 16  | Data Protection Engineering                                 | 2022      | Art. 5, Art. 24, Art. 25, Art. 32    | —                           |
+| 17  | Deploying Pseudonymisation Techniques                       | 2022      | Art. 6(4)(e), Art. 32(1)(a)          | —                           |
+| 18  | Post-Quantum Cryptography: Integration Study                | 2022      | Art. 32(1)(a)                        | Art. 21(2)(h)               |
+| 19  | Interoperable EU Risk Management Framework                  | 2023      | Art. 35                              | Art. 21(1)                  |
+| 20  | Engineering Personal Data Sharing                           | 2023      | Art. 25, Art. 89                     | —                           |
+| 21  | Good Practices for Supply Chain Cybersecurity               | 2023      | Art. 28                              | Art. 21(2)(d)               |
+| 22  | Engineering Personal Data Protection in EU Data Spaces      | 2024      | Art. 3, Art. 25                      | —                           |
+| 23  | ENISA Threat Landscape 2024                                 | 2024      | Recital 83                           | Art. 21(1)                  |
+| 24  | NIS2 Technical Implementation Guidance                      | 2025      | —                                    | Art. 20, Art. 21            |
+| 25  | ENISA Threat Landscape 2025                                 | 2025      | Recital 83                           | Art. 21(1)                  |
+| 26  | NIS Investments 2025                                        | 2025      | —                                    | Art. 20, Art. 21            |
+| 27  | ENISA Technical Advisory for Secure Package Managers        | 2026      | —                                    | Art. 21(2)(d)               |
+| 28  | EUCC Implementing Regulation (EU 2024/482)                  | 2024      | Art. 42                              | Art. 24 (Cybersecurity Act) |
+| 29  | EUCS Cloud Service Candidate Scheme                         | 2020      | Art. 42                              | Art. 24 (Cybersecurity Act) |
 
 ## Appendix B: Key ENISA URLs
 

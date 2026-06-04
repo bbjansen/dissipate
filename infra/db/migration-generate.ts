@@ -26,10 +26,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
-const MIGRATIONS_DIR = path.resolve(
-  __dirname,
-  '../../infrastructure/src/database/migrations',
-);
+const MIGRATIONS_DIR = path.resolve(__dirname, '../../infrastructure/src/database/migrations');
 const DATA_SOURCE = 'infrastructure/src/database/data-source.ts';
 const TSCONFIG = path.resolve(__dirname, '../../infrastructure/tsconfig.json');
 
@@ -48,8 +45,7 @@ const HAND_WRITTEN_INDEX_NAMES = new Set([
 // TimescaleDB creates `<table>_<time_col>_idx` automatically when you call
 // create_hypertable. It's not on the entity, so every regen wants to drop
 // it. Strip by regex since the prefix matches the hypertable name.
-const AUTOGEN_TIMESCALE_INDEX_REGEX =
-  /^(observations|events_log)_(observed_at|received_at)_idx$/;
+const AUTOGEN_TIMESCALE_INDEX_REGEX = /^(observations|events_log)_(observed_at|received_at)_idx$/;
 
 const HAND_WRITTEN_VIEW_NAMES = new Set([
   'mv_throughput_hourly',
@@ -84,7 +80,7 @@ function isStrippable(line: string): boolean {
   // Match both `DROP INDEX "public"."foo"` and `DROP INDEX foo` and the
   // CREATE/CREATE UNIQUE variants. Extract the bare index name.
   const indexMatch = line.match(
-    /(?:CREATE(?:\s+UNIQUE)?|DROP)\s+INDEX(?:\s+IF\s+(?:NOT\s+)?EXISTS)?\s+(?:"public"\.)?"?([\w]+)"?/i,
+    /(?:CREATE(?:\s+UNIQUE)?|DROP)\s+INDEX(?:\s+IF\s+(?:NOT\s+)?EXISTS)?\s+(?:"public"\.)?"?([\w]+)"?/i
   );
   if (indexMatch) {
     const name = indexMatch[1]!;
@@ -93,12 +89,12 @@ function isStrippable(line: string): boolean {
   }
 
   const viewMatch = line.match(
-    /(?:CREATE(?:\s+OR\s+REPLACE)?(?:\s+MATERIALIZED)?\s+VIEW|DROP\s+(?:MATERIALIZED\s+)?VIEW(?:\s+IF\s+EXISTS)?)\s+"?([\w]+)"?/i,
+    /(?:CREATE(?:\s+OR\s+REPLACE)?(?:\s+MATERIALIZED)?\s+VIEW|DROP\s+(?:MATERIALIZED\s+)?VIEW(?:\s+IF\s+EXISTS)?)\s+"?([\w]+)"?/i
   );
   if (viewMatch && HAND_WRITTEN_VIEW_NAMES.has(viewMatch[1]!)) return true;
 
   const fnMatch = line.match(
-    /(?:CREATE\s+OR\s+REPLACE\s+FUNCTION|DROP\s+FUNCTION(?:\s+IF\s+EXISTS)?)\s+"?([\w]+)"?/i,
+    /(?:CREATE\s+OR\s+REPLACE\s+FUNCTION|DROP\s+FUNCTION(?:\s+IF\s+EXISTS)?)\s+"?([\w]+)"?/i
   );
   if (fnMatch && HAND_WRITTEN_FUNCTION_NAMES.has(fnMatch[1]!)) return true;
 
@@ -107,12 +103,10 @@ function isStrippable(line: string): boolean {
 
 function findGeneratedFile(name: string): string {
   const files = readdirSync(MIGRATIONS_DIR);
-  const match = files.find(
-    (f) => f.endsWith(`-${name}.ts`) && /^\d{13,}-/.test(f),
-  );
+  const match = files.find((f) => f.endsWith(`-${name}.ts`) && /^\d{13,}-/.test(f));
   if (!match) {
     throw new Error(
-      `Could not find generated migration matching *-${name}.ts in ${MIGRATIONS_DIR}`,
+      `Could not find generated migration matching *-${name}.ts in ${MIGRATIONS_DIR}`
     );
   }
   return path.join(MIGRATIONS_DIR, match);
@@ -141,7 +135,7 @@ function main(): void {
         cwd: path.resolve(__dirname, '../..'),
         env: { ...process.env, TS_NODE_PROJECT: TSCONFIG },
         stdio: 'inherit',
-      },
+      }
     );
   } catch (err) {
     // TypeORM exits 1 when there are no schema changes — surface that as a
@@ -158,7 +152,7 @@ function main(): void {
   if (stripped > 0) {
     writeFileSync(file, cleaned);
     console.log(
-      `[migration:generate] stripped ${stripped} bogus DROP/CREATE lines for hand-written DDL → ${path.basename(file)}`,
+      `[migration:generate] stripped ${stripped} bogus DROP/CREATE lines for hand-written DDL → ${path.basename(file)}`
     );
   } else {
     console.log(`[migration:generate] wrote ${path.basename(file)} (no stripping needed)`);

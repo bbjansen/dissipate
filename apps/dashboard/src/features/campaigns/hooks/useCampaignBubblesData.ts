@@ -1,18 +1,18 @@
-'use client'
+'use client';
 
-import { useOptionalContext } from '@/shared/hooks/useOptionalContext'
-import { CampaignFilterContext } from '../CampaignFilterContext'
-import { useCampaignList } from '../CampaignListView.hook'
-import type { PanelDataState } from '@/shared/components/PanelShell'
-import type { CampaignListItemDto } from '../campaign.types'
+import { useOptionalContext } from '@/shared/hooks/useOptionalContext';
+import { CampaignFilterContext } from '../CampaignFilterContext';
+import { useCampaignList } from '../CampaignListView.hook';
+import type { PanelDataState } from '@/shared/components/PanelShell';
+import type { CampaignListItemDto } from '../campaign.types';
 
 export interface CampaignBubblesPanelData {
-  campaigns: CampaignListItemDto[]
+  campaigns: CampaignListItemDto[];
 }
 
 export function useCampaignBubblesData(): PanelDataState<CampaignBubblesPanelData> {
-  const ctx = useOptionalContext(CampaignFilterContext)
-  const { campaigns, isLoading, isError } = useCampaignList({ enabled: !ctx })
+  const ctx = useOptionalContext(CampaignFilterContext);
+  const { campaigns, isLoading, isError } = useCampaignList({ enabled: !ctx });
 
   if (ctx) {
     return {
@@ -22,7 +22,7 @@ export function useCampaignBubblesData(): PanelDataState<CampaignBubblesPanelDat
       isError: ctx.isError,
       error: ctx.error,
       retry: ctx.retry,
-    }
+    };
   }
 
   return {
@@ -32,5 +32,5 @@ export function useCampaignBubblesData(): PanelDataState<CampaignBubblesPanelDat
     isError,
     error: undefined,
     retry: () => window.location.reload(),
-  }
+  };
 }

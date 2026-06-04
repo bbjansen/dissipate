@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 const X_API_BASE = 'https://api.twitter.com';
-const USER_FIELDS = 'id,username,name,created_at,public_metrics,profile_image_url,verified,location';
+const USER_FIELDS =
+  'id,username,name,created_at,public_metrics,profile_image_url,verified,location';
 const MAX_RESULTS = 1000;
 
 export interface XGraphUser {
@@ -36,31 +37,31 @@ export class GraphFetcher {
   async fetchFollowers(
     xUserId: string,
     accessToken: string,
-    paginationToken?: string,
+    paginationToken?: string
   ): Promise<GraphFetchResult> {
     return this.fetchGraph(
       `${X_API_BASE}/2/users/${xUserId}/followers`,
       accessToken,
-      paginationToken,
+      paginationToken
     );
   }
 
   async fetchFollowing(
     xUserId: string,
     accessToken: string,
-    paginationToken?: string,
+    paginationToken?: string
   ): Promise<GraphFetchResult> {
     return this.fetchGraph(
       `${X_API_BASE}/2/users/${xUserId}/following`,
       accessToken,
-      paginationToken,
+      paginationToken
     );
   }
 
   async refreshToken(
     refreshToken: string,
     clientId: string,
-    clientSecret: string,
+    clientSecret: string
   ): Promise<{ access_token: string; refresh_token: string; expires_at: number } | null> {
     const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
 
@@ -97,7 +98,7 @@ export class GraphFetcher {
   private async fetchGraph(
     baseUrl: string,
     accessToken: string,
-    paginationToken?: string,
+    paginationToken?: string
   ): Promise<GraphFetchResult> {
     const params = new URLSearchParams({
       max_results: String(MAX_RESULTS),

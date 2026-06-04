@@ -16,7 +16,7 @@ export class LayoutProfileRepository extends BaseRepository {
 
   constructor(
     @InjectRepository(LayoutProfile) private readonly repo: Repository<LayoutProfile>,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }
@@ -46,18 +46,14 @@ export class LayoutProfileRepository extends BaseRepository {
     return row;
   }
 
-  async update(
-    id: string,
-    data: Record<string, unknown>,
-    userId?: string,
-  ): Promise<LayoutProfile> {
+  async update(id: string, data: Record<string, unknown>, userId?: string): Promise<LayoutProfile> {
     const where: FindOptionsWhere<LayoutProfile> = { id };
     if (userId) where.user_id = userId;
 
-    const result = await this.repo.update(
-      where,
-      { ...data, updated_at: new Date() } as QueryDeepPartialEntity<LayoutProfile>,
-    );
+    const result = await this.repo.update(where, {
+      ...data,
+      updated_at: new Date(),
+    } as QueryDeepPartialEntity<LayoutProfile>);
     // If no rows matched the scoped `where` clause (e.g. userId mismatch on a
     // user-scoped update), return null instead of reading back via id only —
     // reading by id alone would leak rows belonging to other users.
@@ -89,7 +85,7 @@ export class LayoutProfileRepository extends BaseRepository {
     // Unmark all current defaults for this user+page
     await this.repo.update(
       { user_id: userId, page, is_default: true },
-      { is_default: false, updated_at: new Date() },
+      { is_default: false, updated_at: new Date() }
     );
 
     // Mark the chosen profile as default

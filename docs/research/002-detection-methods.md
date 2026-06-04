@@ -17,12 +17,14 @@ Approaches that detect coordinated campaigns using ONLY metadata — no text con
 ### Key Papers
 
 **Jahn, Rendsvig & Staerk-Ostergaard (2023)** — "Detecting CIB in Likes on Social Media"
+
 - arXiv: 2305.07350
 - Method: Gaussian Mixture Models and k-means clustering on temporal like patterns, followed by logistic regression
 - Finding: GMM approach detects more inauthentic agents; both methods produce juries with substantially increased vote correctness
 - Signal: Like-timing metadata alone
 
 **Graham, Hames & Alpert (2024)** — "The Coordination Network Toolkit"
+
 - Journal of Computational Social Science
 - Method: Temporal co-action within narrow windows (seconds to minutes)
 - Most effective signals: synchronized posting timestamps, account creation date clustering, rapid co-engagement with identical targets
@@ -38,28 +40,34 @@ Approaches that extract features from text without retaining raw content.
 ### Key Papers
 
 **Feyisetan et al. (2024)** — "A Metric Differential Privacy Mechanism for Sentence Embeddings"
+
 - ACM Transactions on Privacy and Security (TOPS)
 - Method: Calibrated noise applied to sentence embeddings under metric differential privacy
 - Finding: Useful semantic similarity preserved after privatization; applicable to coordination detection
 
 **Xu et al. (2025)** — "Differential Privacy for Transformer Embeddings with Nonparametric Variational Information Bottleneck"
+
 - arXiv: 2601.02307
 - Method: Noisy transformer embeddings that provably protect input text while preserving classification utility
 
 **IJCAI 2024** — "Generate Synthetic Text Approximating the Private Distribution with Differential Privacy"
+
 - Method: Generates synthetic text corpora under DP guarantees for analysis without retaining originals
 
 **FedKG (2025)** — Federated Knowledge Graph for bot detection
+
 - Method: Knowledge-distillation-based federated learning for multi-party bot detection across platforms without sharing raw data
 
 ### Critical Warning
 
 **Morris, Kuleshov, Shmatikov & Rush (EMNLP 2023)** — "Text Embeddings Reveal (Almost) As Much As Text"
+
 - Vec2Text recovers 92% of 32-token inputs exactly from embeddings
 - **Storing raw embeddings is NOT privacy-safe**
 - Must apply differential privacy noise before storage
 
 **Li et al. (2023)** — "Sentence Embedding Leaks More Information than You Expect"
+
 - Confirms embedding vectors leak sensitive content with models like OpenAI Ada and Sentence-BERT
 
 ### Key Finding
@@ -77,6 +85,7 @@ Accuracy loss: 3-8% compared to raw text, depending on privacy budget (epsilon).
 ### Noise Calibration Reference
 
 **CMAG (ACM TOPS 2024)** — Covering Metric Differential Privacy
+
 - Adds calibrated noise to prevent inversion attacks
 - Preserves semantic similarity for downstream tasks
 - Recommended for production use
@@ -86,6 +95,7 @@ Accuracy loss: 3-8% compared to raw text, depending on privacy budget (epsilon).
 ### Key Papers
 
 **Luceri et al. (2025)** — "Coordinated Inauthentic Behavior on TikTok"
+
 - arXiv: 2505.10867
 - Dataset: 793K TikTok videos from 2024 U.S. election
 - Method: Perceptual hashing and multimedia fingerprinting for similarity networks
@@ -93,22 +103,24 @@ Accuracy loss: 3-8% compared to raw text, depending on privacy budget (epsilon).
 - Discovered campaigns using AI-generated voiceovers and split-screen duplication
 
 **Wischnewski et al. (2025)** — "Detecting Coordinated Behaviour on Video-First Platforms"
+
 - arXiv: 2506.05868
 - Method: Late-fusion of perceptual hashing + audio fingerprinting + CLIP vision embeddings + text similarity
 - Finding: Multimodal fusion significantly outperforms any single modality
 
 **Giglietto et al. (2023)** — Facebook image-text coordination
+
 - Dataset: 13.7M posts
 - Finding: 23% of sampled political images contained misinformation; coordinated sharing networks amplified specific visual content
 
 ### Technique Comparison
 
-| Technique | Robustness | Compute cost | Best for |
-|---|---|---|---|
-| Perceptual hashing (pHash/dHash) | Low (fails on crop/overlay) | Very low | Exact/near-exact reuse |
-| CLIP embeddings | High (robust to modifications) | Medium | Semantic visual similarity |
-| Audio fingerprinting | Medium | Medium | Video/audio content reuse |
-| Multimodal fusion | Highest | High | Cross-modality campaigns |
+| Technique                        | Robustness                     | Compute cost | Best for                   |
+| -------------------------------- | ------------------------------ | ------------ | -------------------------- |
+| Perceptual hashing (pHash/dHash) | Low (fails on crop/overlay)    | Very low     | Exact/near-exact reuse     |
+| CLIP embeddings                  | High (robust to modifications) | Medium       | Semantic visual similarity |
+| Audio fingerprinting             | Medium                         | Medium       | Video/audio content reuse  |
+| Multimodal fusion                | Highest                        | High         | Cross-modality campaigns   |
 
 ### Key Finding
 
@@ -119,16 +131,19 @@ Accuracy loss: 3-8% compared to raw text, depending on privacy budget (epsilon).
 ### Key Papers
 
 **Gopalakrishnan, Hossain, Elmas & Sarıyüce (2025)** — "Density-aware Walks for Coordinated Campaign Detection"
+
 - ECML-PKDD 2025, arXiv: 2506.13912
 - Dataset: Large Engagement Networks (LEN), 2023 Turkish elections
 - Method: Random weighted walks biased by local density, encoded via Skip-gram, classified with message-passing neural networks
 - Result: ~12% accuracy improvement (binary), ~5% (multiclass) over baseline
 
 **Tardelli et al. (2025)** — "CIB and Information Spreading on Twitter"
+
 - arXiv: 2503.15720
 - Finding: Coordinated actors occupy systematically different cascade positions (closer to root), exhibit shorter action delays, achieve disproportionate outreach
 
 **Scientific Reports (2026)** — TIDE-MARK
+
 - Method: Temporal graph neural networks with prototype-driven clustering and Markov modeling
 - Purpose: Track coordinated groups as they evolve within information cascades
 
@@ -148,22 +163,26 @@ Accuracy loss: 3-8% compared to raw text, depending on privacy budget (epsilon).
 ### Key Papers
 
 **Minici, Luceri, Fabbri & Ferrara (AAAI 2025)** — "IOHunter: Graph Foundation Model to Uncover Online Information Operations"
+
 - Method: GNN-based network analysis + LLM-derived text embeddings
 - Datasets: Six Twitter IO datasets (UAE, Cuba, Russia, Venezuela, Iran, China)
 - Result: Up to +20% Macro-F1 over prior state-of-the-art
 - Key: Strong cross-campaign transfer with minimal fine-tuning
 
 **Cinus, Minici, Luceri & Ferrara (ACM WWW 2025)** — "Exposing Cross-Platform CIB in the Run-Up to the 2024 U.S. Election"
+
 - Method: Similarity networks across X, Facebook, Telegram combining content sharing, temporal coordination, network structure
 - Finding: Uncovered 34 coordinated accounts promoting Russian-affiliated media
 
 **Mannocci et al. (2024)** — "Detection and Characterization of Coordinated Online Behavior: A Survey"
+
 - arXiv: 2408.01257
 - Scope: 84 papers (2014-2024)
 - Key finding: **Network + temporal metadata alone achieves ~85-90% of full hybrid performance**
 - Minimal effective feature set: temporal co-action windows + shared URL/hashtag patterns + network community structure
 
 **ACCD Framework (2026 preprint)** — Adaptive Causal Coordination Detection
+
 - Method: Convergent Cross Mapping (CCM) for causal dependencies rather than correlations
 - Addresses: False positives from organic viral content (correlation ≠ coordination)
 

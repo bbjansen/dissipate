@@ -44,9 +44,17 @@ function makeObs(partial: Partial<RawObservation> = {}): RawObservation {
     obs_type: 'post',
     raw_text: 'hello world',
     text_length: 11,
-    likes: 0, reposts: 0, replies: 0, quotes: 0, views: 0, bookmarks: 0,
-    hashtags: [], urls: [],
-    media_count: 0, has_url: false, has_media: false,
+    likes: 0,
+    reposts: 0,
+    replies: 0,
+    quotes: 0,
+    views: 0,
+    bookmarks: 0,
+    hashtags: [],
+    urls: [],
+    media_count: 0,
+    has_url: false,
+    has_media: false,
     cascade_depth: 0,
     collector_session_id: '',
     ...partial,
@@ -73,8 +81,11 @@ describe('ObservationCollector (modules/observations/collector)', () => {
     const sendSpy = vi.spyOn(chrome.runtime, 'sendMessage');
     const adapter = makeAdapter({ extractObservation: () => null });
     const collector = new ObservationCollector({
-      adapter, sessionId: 'test-session',
-      dedupeWindowMs: 5000, batchMaxSize: 10, batchFlushIntervalMs: 100,
+      adapter,
+      sessionId: 'test-session',
+      dedupeWindowMs: 5000,
+      batchMaxSize: 10,
+      batchFlushIntervalMs: 100,
     });
     collector.start();
 
@@ -83,7 +94,7 @@ describe('ObservationCollector (modules/observations/collector)', () => {
     await flushMutations();
 
     expect(sendSpy).not.toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'OBSERVATION_BATCH' }),
+      expect.objectContaining({ type: 'OBSERVATION_BATCH' })
     );
     collector.stop();
   });
@@ -99,8 +110,11 @@ describe('ObservationCollector (modules/observations/collector)', () => {
       },
     });
     const collector = new ObservationCollector({
-      adapter, sessionId: 'test-session',
-      dedupeWindowMs: 60_000, batchMaxSize: 1, batchFlushIntervalMs: 100,
+      adapter,
+      sessionId: 'test-session',
+      dedupeWindowMs: 60_000,
+      batchMaxSize: 1,
+      batchFlushIntervalMs: 100,
     });
     collector.start();
 
@@ -110,7 +124,7 @@ describe('ObservationCollector (modules/observations/collector)', () => {
     await flushMutations();
 
     const batchCalls = sendSpy.mock.calls.filter(
-      ([msg]) => (msg as unknown as { type: string }).type === 'OBSERVATION_BATCH',
+      ([msg]) => (msg as unknown as { type: string }).type === 'OBSERVATION_BATCH'
     );
     expect(batchCalls.length).toBe(1);
     collector.stop();
@@ -126,8 +140,11 @@ describe('ObservationCollector (modules/observations/collector)', () => {
     });
 
     const collector = new ObservationCollector({
-      adapter, sessionId: 'stamped-session',
-      dedupeWindowMs: 5000, batchMaxSize: 1, batchFlushIntervalMs: 100,
+      adapter,
+      sessionId: 'stamped-session',
+      dedupeWindowMs: 5000,
+      batchMaxSize: 1,
+      batchFlushIntervalMs: 100,
     });
     collector.start();
     document.getElementById('obs-feed')!.appendChild(document.createElement('div'));
@@ -145,8 +162,11 @@ describe('ObservationCollector (modules/observations/collector)', () => {
       extractObservation: () => makeObs({ platform_post_id: posts[count++ % posts.length]! }),
     });
     const collector = new ObservationCollector({
-      adapter, sessionId: 'flush-session',
-      dedupeWindowMs: 0, batchMaxSize: 3, batchFlushIntervalMs: 100_000,
+      adapter,
+      sessionId: 'flush-session',
+      dedupeWindowMs: 0,
+      batchMaxSize: 3,
+      batchFlushIntervalMs: 100_000,
     });
     collector.start();
 
@@ -157,7 +177,7 @@ describe('ObservationCollector (modules/observations/collector)', () => {
     await flushMutations();
 
     const batchCalls = sendSpy.mock.calls.filter(
-      ([msg]) => (msg as unknown as { type: string }).type === 'OBSERVATION_BATCH',
+      ([msg]) => (msg as unknown as { type: string }).type === 'OBSERVATION_BATCH'
     );
     expect(batchCalls.length).toBeGreaterThanOrEqual(1);
     collector.stop();

@@ -4,7 +4,11 @@ import { EpsilonBudgetService } from '../../src/app/modules/observation/budget/e
 
 const ZERO_UUID = '00000000-0000-0000-0000-000000000000';
 
-function buildDb(spendRows: Array<{ epsilon_spent: string; epsilon_cap: string }>, snapshotSpent = 0, snapshotCap = 5) {
+function buildDb(
+  spendRows: Array<{ epsilon_spent: string; epsilon_cap: string }>,
+  snapshotSpent = 0,
+  snapshotCap = 5
+) {
   // The service issues two distinct execute() calls:
   //   1) the INSERT ... ON CONFLICT ... RETURNING (spend attempt)
   //   2) (on denial) a SELECT for the snapshot
@@ -13,7 +17,9 @@ function buildDb(spendRows: Array<{ epsilon_spent: string; epsilon_cap: string }
   const queue: Array<{ rows: any[] }> = [];
   queue.push({ rows: spendRows });
   // snapshot fallback
-  queue.push({ rows: [{ epsilon_spent: String(snapshotSpent), effective_cap: String(snapshotCap) }] });
+  queue.push({
+    rows: [{ epsilon_spent: String(snapshotSpent), effective_cap: String(snapshotCap) }],
+  });
 
   return {
     execute: vi.fn().mockImplementation(async () => queue.shift() ?? { rows: [] }),
@@ -66,7 +72,9 @@ describe('EpsilonBudgetService', () => {
   });
 
   it('rejects construction with an invalid cap', () => {
-    expect(() => new EpsilonBudgetService(buildDb([]) as any, buildConfig(undefined) as any)).toThrow();
+    expect(
+      () => new EpsilonBudgetService(buildDb([]) as any, buildConfig(undefined) as any)
+    ).toThrow();
     expect(() => new EpsilonBudgetService(buildDb([]) as any, buildConfig(-1) as any)).toThrow();
     expect(() => new EpsilonBudgetService(buildDb([]) as any, buildConfig('NaN') as any)).toThrow();
   });

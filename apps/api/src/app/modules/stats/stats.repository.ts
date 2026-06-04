@@ -14,7 +14,7 @@ export class StatsRepository extends BaseRepository {
 
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }
@@ -57,11 +57,13 @@ export class StatsRepository extends BaseRepository {
     });
   }
 
-  async getCollectorHealth(): Promise<Array<{
-    trust_tier: string;
-    count: number;
-    avg_trust_score: number;
-  }>> {
+  async getCollectorHealth(): Promise<
+    Array<{
+      trust_tier: string;
+      count: number;
+      avg_trust_score: number;
+    }>
+  > {
     return this.cached('collector-health', OVERVIEW_CACHE_TTL_MS, async () => {
       return this.ds.query(`
         SELECT

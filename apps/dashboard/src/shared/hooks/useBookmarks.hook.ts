@@ -1,25 +1,25 @@
-'use client'
+'use client';
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect } from 'react';
 
-const STORAGE_KEY = 'dissipate:bookmarked-campaigns'
+const STORAGE_KEY = 'dissipate:bookmarked-campaigns';
 
 function loadBookmarks(): string[] {
-  if (typeof window === 'undefined') return []
+  if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed : []
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return []
+    return [];
   }
 }
 
 function saveBookmarks(ids: string[]): void {
-  if (typeof window === 'undefined') return
+  if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(ids))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
   } catch {
     // localStorage may be full or disabled
   }
@@ -27,28 +27,31 @@ function saveBookmarks(ids: string[]): void {
 
 export function useBookmarks() {
   // Initialize empty so SSR and first CSR render agree; hydrate from storage after mount.
-  const [bookmarks, setBookmarks] = useState<string[]>([])
+  const [bookmarks, setBookmarks] = useState<string[]>([]);
 
   useEffect(() => {
-    setBookmarks(loadBookmarks())
-  }, [])
+    setBookmarks(loadBookmarks());
+  }, []);
 
   useEffect(() => {
-    saveBookmarks(bookmarks)
-  }, [bookmarks])
+    saveBookmarks(bookmarks);
+  }, [bookmarks]);
 
   const toggleBookmark = useCallback((id: string) => {
-    setBookmarks(prev => {
+    setBookmarks((prev) => {
       if (prev.includes(id)) {
-        return prev.filter(b => b !== id)
+        return prev.filter((b) => b !== id);
       }
-      return [...prev, id]
-    })
-  }, [])
+      return [...prev, id];
+    });
+  }, []);
 
-  const isBookmarked = useCallback((id: string) => {
-    return bookmarks.includes(id)
-  }, [bookmarks])
+  const isBookmarked = useCallback(
+    (id: string) => {
+      return bookmarks.includes(id);
+    },
+    [bookmarks]
+  );
 
-  return { bookmarks, toggleBookmark, isBookmarked }
+  return { bookmarks, toggleBookmark, isBookmarked };
 }

@@ -1,11 +1,8 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import {
-  useAddNote,
-  type InvestigationNote,
-} from '../hooks/useInvestigations'
-import { useInvestigationDetailContext } from '../context/InvestigationDetailContext'
+import { useState } from 'react';
+import { useAddNote, type InvestigationNote } from '../hooks/useInvestigations';
+import { useInvestigationDetailContext } from '../context/InvestigationDetailContext';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -17,17 +14,17 @@ function getInitials(name: string): string {
     .map((w) => w[0])
     .join('')
     .toUpperCase()
-    .slice(0, 2)
+    .slice(0, 2);
 }
 
 function formatTimestamp(iso: string): string {
-  const d = new Date(iso)
+  const d = new Date(iso);
   return d.toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  })
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -41,14 +38,18 @@ function NoteEntry({ note }: { note: InvestigationNote }) {
         <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-500/15 text-[8px] font-bold text-cyan-400">
           {getInitials(note.author || 'AN')}
         </div>
-        <span className="text-[10px] font-medium text-content-secondary">{note.author || 'Analyst'}</span>
+        <span className="text-[10px] font-medium text-content-secondary">
+          {note.author || 'Analyst'}
+        </span>
         <span className="ml-auto text-[10px] font-mono tabular-nums text-content-muted">
           {formatTimestamp(note.created_at)}
         </span>
       </div>
-      <p className="text-xs text-content whitespace-pre-wrap leading-relaxed pl-7">{note.content}</p>
+      <p className="text-xs text-content whitespace-pre-wrap leading-relaxed pl-7">
+        {note.content}
+      </p>
     </div>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -56,17 +57,17 @@ function NoteEntry({ note }: { note: InvestigationNote }) {
 // ---------------------------------------------------------------------------
 
 function AddNoteForm({ investigationId }: { investigationId: string }) {
-  const addNote = useAddNote()
-  const [content, setContent] = useState('')
+  const addNote = useAddNote();
+  const [content, setContent] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!content.trim()) return
+    e.preventDefault();
+    if (!content.trim()) return;
     addNote.mutate(
       { investigationId, content: content.trim() },
-      { onSuccess: () => setContent('') },
-    )
-  }
+      { onSuccess: () => setContent('') }
+    );
+  };
 
   return (
     <form onSubmit={handleSubmit} className="mt-3 border-t border-white/[0.04] pt-3">
@@ -92,7 +93,7 @@ function AddNoteForm({ investigationId }: { investigationId: string }) {
         </button>
       </div>
     </form>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -100,10 +101,10 @@ function AddNoteForm({ investigationId }: { investigationId: string }) {
 // ---------------------------------------------------------------------------
 
 export function InvestigationNotesPanel() {
-  const { investigationId, investigation } = useInvestigationDetailContext()
-  if (!investigation) return null
+  const { investigationId, investigation } = useInvestigationDetailContext();
+  if (!investigation) return null;
 
-  const notes = investigation.notes
+  const notes = investigation.notes;
 
   return (
     <div className="space-y-3">
@@ -125,5 +126,5 @@ export function InvestigationNotesPanel() {
       </div>
       <AddNoteForm investigationId={investigationId} />
     </div>
-  )
+  );
 }

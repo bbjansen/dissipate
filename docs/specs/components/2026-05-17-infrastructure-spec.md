@@ -63,14 +63,14 @@ This spec defines the complete infrastructure-as-code for all Dissipate services
 
 Six namespaces provide isolation boundaries between functional domains. Each namespace has a default-deny network policy applied at creation; all allowed traffic is explicitly permitted by supplementary NetworkPolicy resources.
 
-| Namespace | Purpose | Contains |
-|---|---|---|
-| `dissipate-ingestion` | Public-facing ingestion boundary | Ingestion Service (NestJS), validation workers, deduplication workers, trust scoring workers |
-| `dissipate-workers` | Internal NestJS and lightweight Python feature workers | TypeScript feature extraction (graph edge, URL resolution, temporal, cognitive, LLM enrichment), campaign consolidation worker |
-| `dissipate-api` | Analyst-facing API and real-time gateway | Analyst REST API (NestJS), WebSocket Gateway (NestJS), dashboard frontend serving |
-| `dissipate-data` | Stateful data layer | TimescaleDB (PostgreSQL + extensions), Redis, RabbitMQ cluster operator, pgBouncer connection pooler |
-| `dissipate-ml` | GPU-accelerated ML inference | CLIP worker, Steganalysis worker (SRNet/EfficientNet), ML Ensemble scoring worker, Ollama self-hosted LLM, account scoring worker |
-| `dissipate-observability` | Observability stack | OpenTelemetry Collector, Prometheus, Grafana, Loki, Alertmanager |
+| Namespace                 | Purpose                                                | Contains                                                                                                                          |
+| ------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `dissipate-ingestion`     | Public-facing ingestion boundary                       | Ingestion Service (NestJS), validation workers, deduplication workers, trust scoring workers                                      |
+| `dissipate-workers`       | Internal NestJS and lightweight Python feature workers | TypeScript feature extraction (graph edge, URL resolution, temporal, cognitive, LLM enrichment), campaign consolidation worker    |
+| `dissipate-api`           | Analyst-facing API and real-time gateway               | Analyst REST API (NestJS), WebSocket Gateway (NestJS), dashboard frontend serving                                                 |
+| `dissipate-data`          | Stateful data layer                                    | TimescaleDB (PostgreSQL + extensions), Redis, RabbitMQ cluster operator, pgBouncer connection pooler                              |
+| `dissipate-ml`            | GPU-accelerated ML inference                           | CLIP worker, Steganalysis worker (SRNet/EfficientNet), ML Ensemble scoring worker, Ollama self-hosted LLM, account scoring worker |
+| `dissipate-observability` | Observability stack                                    | OpenTelemetry Collector, Prometheus, Grafana, Loki, Alertmanager                                                                  |
 
 ### 2.2 Network Policies
 
@@ -133,38 +133,40 @@ dissipate-observability → dissipate-data:
 
 ### 3.2 Pod Resource Table
 
-| Service | Type | Replicas (Format: MVP / Growth / Scale) | CPU Request | CPU Limit | Memory Request | Memory Limit | GPU | PDB Min-Available |
-|---|---|---|---|---|---|---|---|---|
-| **Ingestion Service** | Deployment | 2 / 6 / 20 | 250m | 1000m | 256Mi | 512Mi | None | 1 |
-| **Validation Worker** | Deployment | 2 / 6 / 20 | 250m | 500m | 256Mi | 512Mi | None | 1 |
-| **Deduplication Worker** | Deployment | 2 / 4 / 10 | 250m | 500m | 256Mi | 512Mi | None | 1 |
-| **Trust Scoring Worker** | Deployment | 2 / 4 / 10 | 250m | 500m | 256Mi | 512Mi | None | 1 |
-| **TS Feature Worker** (graph/URL/temporal/cognitive) | Deployment | 2 / 8 / 30 | 500m | 2000m | 512Mi | 1Gi | None | 1 |
-| **LLM Enrichment Worker** (NestJS, Ollama client) | Deployment | 1 / 3 / 8 | 500m | 1000m | 512Mi | 1Gi | None | 1 |
-| **Campaign Consolidation Worker** | Deployment | 1 / 2 / 6 | 1000m | 4000m | 2Gi | 8Gi | None | 1 |
-| **Analyst REST API** | Deployment | 2 / 6 / 20 | 500m | 1000m | 512Mi | 1Gi | None | 1 |
-| **WebSocket Gateway** | Deployment | 2 / 4 / 10 | 500m | 1000m | 512Mi | 1Gi | None | 1 |
-| **CLIP Worker** (Python, GPU) | Deployment | 1 / 2 / 5 | 500m | 2000m | 2Gi | 8Gi | 1× A10 | 1 |
-| **Steganalysis Worker** (Python, GPU) | Deployment | 1 / 2 / 5 | 500m | 2000m | 2Gi | 8Gi | 1× A10 | 1 |
-| **ML Ensemble Scoring Worker** (Python) | Deployment | 1 / 3 / 8 | 500m | 2000m | 1Gi | 4Gi | 0 (CPU) | 1 |
-| **Ollama LLM Server** (self-hosted, production) | Deployment | 0 / 1 / 2 | 2000m | 8000m | 8Gi | 32Gi | 1× A10 | 1 |
-| **Account Scoring Worker** (Python) | Deployment | 1 / 3 / 8 | 500m | 2000m | 1Gi | 4Gi | None | 1 |
-| **TimescaleDB** | StatefulSet | 1 / 1 / 1 (Citus at Scale) | 4000m | 8000m | 16Gi | 32Gi | None | 1 |
-| **pgBouncer** | Deployment | 1 / 2 / 4 | 100m | 500m | 128Mi | 256Mi | None | 1 |
-| **Redis** | StatefulSet | 1 / 3 / 6 | 500m | 1000m | 1Gi | 4Gi | None | 1 |
-| **RabbitMQ** | StatefulSet (via Operator) | 1 / 3 / 6 | 500m | 2000m | 1Gi | 4Gi | None | 2 |
-| **OTEL Collector** | DaemonSet | 1/node | 100m | 250m | 128Mi | 256Mi | None | N/A |
-| **Prometheus** | StatefulSet | 1 / 1 / 2 | 500m | 2000m | 2Gi | 8Gi | None | 1 |
-| **Grafana** | Deployment | 1 / 2 / 2 | 250m | 500m | 256Mi | 512Mi | None | 1 |
-| **Loki** | StatefulSet | 1 / 2 / 3 | 500m | 2000m | 1Gi | 4Gi | None | 1 |
+| Service                                              | Type                       | Replicas (Format: MVP / Growth / Scale) | CPU Request | CPU Limit | Memory Request | Memory Limit | GPU     | PDB Min-Available |
+| ---------------------------------------------------- | -------------------------- | --------------------------------------- | ----------- | --------- | -------------- | ------------ | ------- | ----------------- |
+| **Ingestion Service**                                | Deployment                 | 2 / 6 / 20                              | 250m        | 1000m     | 256Mi          | 512Mi        | None    | 1                 |
+| **Validation Worker**                                | Deployment                 | 2 / 6 / 20                              | 250m        | 500m      | 256Mi          | 512Mi        | None    | 1                 |
+| **Deduplication Worker**                             | Deployment                 | 2 / 4 / 10                              | 250m        | 500m      | 256Mi          | 512Mi        | None    | 1                 |
+| **Trust Scoring Worker**                             | Deployment                 | 2 / 4 / 10                              | 250m        | 500m      | 256Mi          | 512Mi        | None    | 1                 |
+| **TS Feature Worker** (graph/URL/temporal/cognitive) | Deployment                 | 2 / 8 / 30                              | 500m        | 2000m     | 512Mi          | 1Gi          | None    | 1                 |
+| **LLM Enrichment Worker** (NestJS, Ollama client)    | Deployment                 | 1 / 3 / 8                               | 500m        | 1000m     | 512Mi          | 1Gi          | None    | 1                 |
+| **Campaign Consolidation Worker**                    | Deployment                 | 1 / 2 / 6                               | 1000m       | 4000m     | 2Gi            | 8Gi          | None    | 1                 |
+| **Analyst REST API**                                 | Deployment                 | 2 / 6 / 20                              | 500m        | 1000m     | 512Mi          | 1Gi          | None    | 1                 |
+| **WebSocket Gateway**                                | Deployment                 | 2 / 4 / 10                              | 500m        | 1000m     | 512Mi          | 1Gi          | None    | 1                 |
+| **CLIP Worker** (Python, GPU)                        | Deployment                 | 1 / 2 / 5                               | 500m        | 2000m     | 2Gi            | 8Gi          | 1× A10  | 1                 |
+| **Steganalysis Worker** (Python, GPU)                | Deployment                 | 1 / 2 / 5                               | 500m        | 2000m     | 2Gi            | 8Gi          | 1× A10  | 1                 |
+| **ML Ensemble Scoring Worker** (Python)              | Deployment                 | 1 / 3 / 8                               | 500m        | 2000m     | 1Gi            | 4Gi          | 0 (CPU) | 1                 |
+| **Ollama LLM Server** (self-hosted, production)      | Deployment                 | 0 / 1 / 2                               | 2000m       | 8000m     | 8Gi            | 32Gi         | 1× A10  | 1                 |
+| **Account Scoring Worker** (Python)                  | Deployment                 | 1 / 3 / 8                               | 500m        | 2000m     | 1Gi            | 4Gi          | None    | 1                 |
+| **TimescaleDB**                                      | StatefulSet                | 1 / 1 / 1 (Citus at Scale)              | 4000m       | 8000m     | 16Gi           | 32Gi         | None    | 1                 |
+| **pgBouncer**                                        | Deployment                 | 1 / 2 / 4                               | 100m        | 500m      | 128Mi          | 256Mi        | None    | 1                 |
+| **Redis**                                            | StatefulSet                | 1 / 3 / 6                               | 500m        | 1000m     | 1Gi            | 4Gi          | None    | 1                 |
+| **RabbitMQ**                                         | StatefulSet (via Operator) | 1 / 3 / 6                               | 500m        | 2000m     | 1Gi            | 4Gi          | None    | 2                 |
+| **OTEL Collector**                                   | DaemonSet                  | 1/node                                  | 100m        | 250m      | 128Mi          | 256Mi        | None    | N/A               |
+| **Prometheus**                                       | StatefulSet                | 1 / 1 / 2                               | 500m        | 2000m     | 2Gi            | 8Gi          | None    | 1                 |
+| **Grafana**                                          | Deployment                 | 1 / 2 / 2                               | 250m        | 500m      | 256Mi          | 512Mi        | None    | 1                 |
+| **Loki**                                             | StatefulSet                | 1 / 2 / 3                               | 500m        | 2000m     | 1Gi            | 4Gi          | None    | 1                 |
 
 ### 3.3 Liveness and Readiness Probes
 
 All NestJS services expose:
+
 - `GET /health/live` — liveness: returns 200 if the process is running. Fails only if the event loop is blocked or the process has deadlocked. Initial delay: 10s; period: 15s; failure threshold: 3.
 - `GET /health/ready` — readiness: returns 200 only if the service has an active database connection and a confirmed RabbitMQ channel. Removes the pod from load balancer rotation during reconnection. Initial delay: 15s; period: 10s; failure threshold: 3.
 
 All Python workers expose:
+
 - `GET /health/live` (port 8090) — basic process check via FastAPI health endpoint. Initial delay: 15s; period: 20s; failure threshold: 3.
 - `GET /health/ready` (port 8090) — confirms RabbitMQ connection and model weights are loaded. GPU workers also confirm CUDA device availability. Initial delay: 30s (GPU model load takes 15-25s); period: 10s; failure threshold: 5.
 
@@ -223,7 +225,7 @@ spec:
             job="ingestion-service",
             handler="/v1/ingest/observations"
           }[1m]))
-        threshold: "100"   # scale up when > 100 RPS per replica
+        threshold: '100' # scale up when > 100 RPS per replica
 ```
 
 At 100 RPS per replica target, 20 replicas handle 2,000 RPS steady-state. Peak DDoS mitigation occurs at the Cloudflare layer before requests reach this component (per research 017).
@@ -243,15 +245,15 @@ spec:
     name: ts-feature-worker
   minReplicaCount: 2
   maxReplicaCount: 30
-  cooldownPeriod: 60      # seconds before scaling down
-  pollingInterval: 15     # seconds between queue depth polls
+  cooldownPeriod: 60 # seconds before scaling down
+  pollingInterval: 15 # seconds between queue depth polls
   triggers:
     - type: rabbitmq
       metadata:
         host: amqp://rabbitmq.dissipate-data:5672
         queueName: q.feature.graph
         mode: QueueLength
-        value: "5000"     # target messages per replica
+        value: '5000' # target messages per replica
 ```
 
 ```yaml
@@ -333,7 +335,7 @@ spec:
         query: |
           sum(socketio_connected_clients{job="websocket-gateway"})
             / count(up{job="websocket-gateway"})
-        threshold: "8000"  # target 8K connections per pod; max is 10K
+        threshold: '8000' # target 8K connections per pod; max is 10K
 ```
 
 Socket.IO connections are stateful. When scaling down, KEDA respects the `cooldownPeriod` (120 seconds for the WebSocket gateway) to allow existing sessions to drain via the Redis adapter before the pod is terminated.
@@ -352,7 +354,7 @@ triggers:
         avg(DCGM_FI_DEV_GPU_UTIL{
           kubernetes_pod_namespace="dissipate-ml"
         })
-      threshold: "70"   # scale up when average GPU utilization > 70%
+      threshold: '70' # scale up when average GPU utilization > 70%
 ```
 
 GPU scaling has a slower cooldown (180s) because model weight loading on a new GPU pod takes 15–25 seconds and premature scale-down wastes the cold-start cost.
@@ -375,7 +377,7 @@ GPU nodes are a separate node pool, isolated from CPU workloads via Kubernetes n
 # Node taint applied to all GPU nodes
 taints:
   - key: nvidia.com/gpu
-    value: "true"
+    value: 'true'
     effect: NoSchedule
 
 # Node label for targeted scheduling
@@ -390,7 +392,7 @@ All GPU pods must include a matching toleration and node selector:
 tolerations:
   - key: nvidia.com/gpu
     operator: Equal
-    value: "true"
+    value: 'true'
     effect: NoSchedule
 nodeSelector:
   node-type: gpu-worker
@@ -398,14 +400,14 @@ nodeSelector:
 
 ### 5.2 GPU Instance Specification
 
-| Parameter | Value |
-|---|---|
-| Instance type | NVIDIA A10 (24GB VRAM) — AWS: `g5.xlarge` or `g5.2xlarge`; GCP: `a2-highgpu-1g` equivalent |
-| vCPUs per node | 4–8 |
-| RAM per node | 16–32 GB |
-| GPUs per node | 1 |
-| OS | Ubuntu 22.04 LTS with NVIDIA GPU Operator |
-| Kubernetes version | Matches cluster control plane |
+| Parameter          | Value                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| Instance type      | NVIDIA A10 (24GB VRAM) — AWS: `g5.xlarge` or `g5.2xlarge`; GCP: `a2-highgpu-1g` equivalent |
+| vCPUs per node     | 4–8                                                                                        |
+| RAM per node       | 16–32 GB                                                                                   |
+| GPUs per node      | 1                                                                                          |
+| OS                 | Ubuntu 22.04 LTS with NVIDIA GPU Operator                                                  |
+| Kubernetes version | Matches cluster control plane                                                              |
 
 At Scale stage, evaluate NVIDIA A100 (40GB or 80GB) for the Ollama LLM server if Mistral-7B or Llama-3.2 inference becomes the throughput bottleneck.
 
@@ -416,25 +418,25 @@ The NVIDIA Device Plugin is deployed via the [GPU Operator](https://docs.nvidia.
 ```yaml
 # Helm install via GPU Operator
 helm install gpu-operator nvidia/gpu-operator \
-  --namespace gpu-operator \
-  --set driver.enabled=true \
-  --set toolkit.enabled=true \
-  --set devicePlugin.enabled=true \
-  --set dcgmExporter.enabled=true \
-  --set dcgmExporter.serviceMonitor.enabled=true
+--namespace gpu-operator \
+--set driver.enabled=true \
+--set toolkit.enabled=true \
+--set devicePlugin.enabled=true \
+--set dcgmExporter.enabled=true \
+--set dcgmExporter.serviceMonitor.enabled=true
 ```
 
 GPU resource is requested as `nvidia.com/gpu: 1` in container resources. Fractional GPU is not used; each GPU pod gets exclusive access to one GPU to avoid VRAM contention between CLIP and Steganalysis models.
 
 ### 5.4 GPU Workers That Require GPU
 
-| Worker | Model | GPU Required | Reason |
-|---|---|---|---|
-| **CLIP Worker** | ViT-B/32 via OpenCLIP | Yes | CLIP ViT-B/32 inference is 30–60× faster on GPU than CPU at the batch sizes needed for real-time media fingerprinting |
-| **Steganalysis Worker** | SRNet / EfficientNet-B0 | Yes | SRNet image analysis is computationally equivalent to CLIP inference; CPU inference latency exceeds acceptable queue processing time |
-| **Ollama LLM Server** | Mistral-7B or Llama-3.2 (production) | Yes | 7B parameter model inference is viable on CPU but at 2–5 tokens/sec; GPU raises this to 30–80 tokens/sec, making batch enrichment practical |
-| **ML Ensemble Scoring** | MLP / XGBoost (<100MB) | No | Feature vectors are small; CPU inference is sufficient |
-| **Account Scoring** | Fine-tuned MLP | No | Same as above |
+| Worker                  | Model                                | GPU Required | Reason                                                                                                                                      |
+| ----------------------- | ------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **CLIP Worker**         | ViT-B/32 via OpenCLIP                | Yes          | CLIP ViT-B/32 inference is 30–60× faster on GPU than CPU at the batch sizes needed for real-time media fingerprinting                       |
+| **Steganalysis Worker** | SRNet / EfficientNet-B0              | Yes          | SRNet image analysis is computationally equivalent to CLIP inference; CPU inference latency exceeds acceptable queue processing time        |
+| **Ollama LLM Server**   | Mistral-7B or Llama-3.2 (production) | Yes          | 7B parameter model inference is viable on CPU but at 2–5 tokens/sec; GPU raises this to 30–80 tokens/sec, making batch enrichment practical |
+| **ML Ensemble Scoring** | MLP / XGBoost (<100MB)               | No           | Feature vectors are small; CPU inference is sufficient                                                                                      |
+| **Account Scoring**     | Fine-tuned MLP                       | No           | Same as above                                                                                                                               |
 
 ### 5.5 GPU ResourceQuota
 
@@ -448,8 +450,8 @@ metadata:
   namespace: dissipate-ml
 spec:
   hard:
-    requests.nvidia.com/gpu: "14"   # total GPU requests in namespace (CLIP max 5 + Stego max 5 + Ollama max 2 = 12; +2 buffer for rolling updates)
-    limits.nvidia.com/gpu: "14"
+    requests.nvidia.com/gpu: '14' # total GPU requests in namespace (CLIP max 5 + Stego max 5 + Ollama max 2 = 12; +2 buffer for rolling updates)
+    limits.nvidia.com/gpu: '14'
     # Per-workload limits enforced by LimitRange:
     #   CLIP workers:        max 5 GPU
     #   Stego workers:       max 5 GPU
@@ -501,24 +503,24 @@ charts/
 
 The following values are environment-specific and must be set per environment in `values-{env}.yaml`. They are never hardcoded in chart templates.
 
-| Parameter | What it controls | Example (production) |
-|---|---|---|
-| `global.imageTag` | Container image tag for all services | `2026.05.17-a3f2c1` |
-| `global.imageRegistry` | Container registry URL | `registry.dissipate.io` |
-| `ingestionService.replicaCount` | Initial replica count | `6` |
-| `ingestionService.resources.requests.cpu` | CPU request | `250m` |
-| `ingestionService.hpa.maxReplicas` | HPA upper bound | `20` |
-| `tsFeatureWorker.replicaCount` | Initial replica count | `8` |
-| `mlWorkers.clip.replicaCount` | CLIP worker replicas | `2` |
-| `mlWorkers.clip.nodeSelector` | GPU node selector | `{node-type: gpu-worker}` |
-| `timescaledb.persistence.size` | PVC size for TimescaleDB | `2Ti` |
-| `timescaledb.resources.requests.memory` | DB memory request | `16Gi` |
-| `redis.cluster.enabled` | Enable Redis cluster mode | `true` |
-| `rabbitmq.replicaCount` | RabbitMQ cluster nodes | `3` |
-| `rabbitmq.quorumQueues.enabled` | Enable quorum queues | `true` |
-| `keda.enabled` | Enable KEDA ScaledObjects | `true` |
-| `spire.enabled` | Enable SPIFFE/SPIRE | `true` |
-| `observability.retention` | Prometheus retention period | `30d` |
+| Parameter                                 | What it controls                     | Example (production)      |
+| ----------------------------------------- | ------------------------------------ | ------------------------- |
+| `global.imageTag`                         | Container image tag for all services | `2026.05.17-a3f2c1`       |
+| `global.imageRegistry`                    | Container registry URL               | `registry.dissipate.io`   |
+| `ingestionService.replicaCount`           | Initial replica count                | `6`                       |
+| `ingestionService.resources.requests.cpu` | CPU request                          | `250m`                    |
+| `ingestionService.hpa.maxReplicas`        | HPA upper bound                      | `20`                      |
+| `tsFeatureWorker.replicaCount`            | Initial replica count                | `8`                       |
+| `mlWorkers.clip.replicaCount`             | CLIP worker replicas                 | `2`                       |
+| `mlWorkers.clip.nodeSelector`             | GPU node selector                    | `{node-type: gpu-worker}` |
+| `timescaledb.persistence.size`            | PVC size for TimescaleDB             | `2Ti`                     |
+| `timescaledb.resources.requests.memory`   | DB memory request                    | `16Gi`                    |
+| `redis.cluster.enabled`                   | Enable Redis cluster mode            | `true`                    |
+| `rabbitmq.replicaCount`                   | RabbitMQ cluster nodes               | `3`                       |
+| `rabbitmq.quorumQueues.enabled`           | Enable quorum queues                 | `true`                    |
+| `keda.enabled`                            | Enable KEDA ScaledObjects            | `true`                    |
+| `spire.enabled`                           | Enable SPIFFE/SPIRE                  | `true`                    |
+| `observability.retention`                 | Prometheus retention period          | `30d`                     |
 
 ### 6.3 Values Inheritance Model
 
@@ -643,6 +645,7 @@ Provisions managed Redis.
 RabbitMQ is self-managed on Kubernetes using the RabbitMQ Cluster Operator (not AmazonMQ), because AmazonMQ does not support RabbitMQ Streams (required at Scale stage) or the full plugin ecosystem (consistent hashing exchange, federation).
 
 This module:
+
 - Installs the RabbitMQ Cluster Operator into the cluster
 - Creates a `RabbitmqCluster` custom resource targeting `dissipate-data` namespace
 - MVP: 1 replica; Growth: 3 replicas with quorum queues; Scale: 6 replicas with Streams
@@ -724,8 +727,8 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
-      - run: npm run lint              # ESLint + Prettier check
-      - run: npm run typecheck         # tsc --noEmit
+      - run: npm run lint # ESLint + Prettier check
+      - run: npm run typecheck # tsc --noEmit
 
   test:
     needs: lint-typecheck
@@ -749,8 +752,8 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npm run test:unit
-      - run: npm run test:integration  # requires Postgres + RabbitMQ services above
-      - run: npm run test:privacy      # privacy invariant tests — BLOCKS MERGE on failure
+      - run: npm run test:integration # requires Postgres + RabbitMQ services above
+      - run: npm run test:privacy # privacy invariant tests — BLOCKS MERGE on failure
         # Invariants tested:
         #   - No API endpoint returns raw text
         #   - No API endpoint returns un-noised embeddings
@@ -806,7 +809,7 @@ jobs:
     needs: deploy-staging
     if: startsWith(github.ref, 'refs/tags/release/')
     runs-on: ubuntu-latest
-    environment: production             # requires manual approval in GitHub Environments
+    environment: production # requires manual approval in GitHub Environments
     steps:
       - name: Blue/green deploy to production
         run: |
@@ -833,14 +836,14 @@ jobs:
   lint:
     steps:
       - run: pip install ruff
-      - run: ruff check .             # replaces flake8 + isort
-      - run: ruff format --check .    # replaces black
+      - run: ruff check . # replaces flake8 + isort
+      - run: ruff format --check . # replaces black
 
   test:
     steps:
       - run: pip install -e ".[test]"
       - run: pytest tests/ -v --cov=src --cov-report=xml
-      - run: python -m pytest tests/privacy/ -v   # privacy invariant assertions
+      - run: python -m pytest tests/privacy/ -v # privacy invariant assertions
 
   build-push:
     # Same as TypeScript: docker build → trivy scan → push to registry
@@ -873,8 +876,8 @@ jobs:
 
   build-package:
     - run: npm run build:extension
-    - run: npm run package:crx        # produces signed .crx for Chrome
-    - run: npm run package:xpi        # produces signed .xpi for Firefox
+    - run: npm run package:crx # produces signed .crx for Chrome
+    - run: npm run package:xpi # produces signed .xpi for Firefox
     - name: Upload build artifact
       uses: actions/upload-artifact@v4
       with:
@@ -928,21 +931,21 @@ The application reads secrets from mounted files at startup. If the secret file 
 
 ### 9.2 Secrets Inventory
 
-| Secret Name | Contents | Namespace(s) | Rotation |
-|---|---|---|---|
-| `timescaledb-credentials` | `host`, `port`, `database`, `username`, `password` | `dissipate-ingestion`, `dissipate-workers`, `dissipate-api`, `dissipate-ml` | 90-day rotation via ESO + Secrets Manager |
-| `rabbitmq-credentials` | `host`, `port`, `vhost`, `username`, `password` | `dissipate-ingestion`, `dissipate-workers`, `dissipate-api`, `dissipate-ml` | 90-day rotation |
-| `redis-ephemeral-credentials` | `host`, `port`, `auth_token` | `dissipate-ingestion`, `dissipate-workers`, `dissipate-api` | 90-day rotation |
-| `redis-auth-credentials` | `host`, `port`, `auth_token` | `dissipate-api` | 90-day rotation |
-| `api-signing-key` | 256-bit ECDSA private key for JWT signing | `dissipate-api` | Annual rotation |
-| `hmac-key-platform-x` | 256-bit HMAC key for pseudonymizing platform X identifiers | `dissipate-ingestion` | Annual rotation (per ADR/design doc section 9.9) |
-| `hmac-key-platform-reddit` | 256-bit HMAC key | `dissipate-ingestion` | Annual rotation |
-| `hmac-key-platform-facebook` | 256-bit HMAC key | `dissipate-ingestion` | Annual rotation |
-| `ml-model-registry-auth` | Username + password for private model registry (HuggingFace or self-hosted) | `dissipate-ml` | On-demand |
-| `ollama-api-key` | Internal auth token for Ollama server access | `dissipate-workers`, `dissipate-ml` | 90-day rotation |
-| `cloudflare-api-token` | Cloudflare API token for DNS record management (Terraform only) | `dissipate-observability` (CI use only) | Annual rotation |
-| `grafana-admin-credentials` | Grafana admin username + password | `dissipate-observability` | 90-day rotation |
-| `spire-agent-join-token` | SPIFFE/SPIRE agent bootstrap token | All namespaces (DaemonSet) | Rotated on each agent restart |
+| Secret Name                   | Contents                                                                    | Namespace(s)                                                                | Rotation                                         |
+| ----------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------ |
+| `timescaledb-credentials`     | `host`, `port`, `database`, `username`, `password`                          | `dissipate-ingestion`, `dissipate-workers`, `dissipate-api`, `dissipate-ml` | 90-day rotation via ESO + Secrets Manager        |
+| `rabbitmq-credentials`        | `host`, `port`, `vhost`, `username`, `password`                             | `dissipate-ingestion`, `dissipate-workers`, `dissipate-api`, `dissipate-ml` | 90-day rotation                                  |
+| `redis-ephemeral-credentials` | `host`, `port`, `auth_token`                                                | `dissipate-ingestion`, `dissipate-workers`, `dissipate-api`                 | 90-day rotation                                  |
+| `redis-auth-credentials`      | `host`, `port`, `auth_token`                                                | `dissipate-api`                                                             | 90-day rotation                                  |
+| `api-signing-key`             | 256-bit ECDSA private key for JWT signing                                   | `dissipate-api`                                                             | Annual rotation                                  |
+| `hmac-key-platform-x`         | 256-bit HMAC key for pseudonymizing platform X identifiers                  | `dissipate-ingestion`                                                       | Annual rotation (per ADR/design doc section 9.9) |
+| `hmac-key-platform-reddit`    | 256-bit HMAC key                                                            | `dissipate-ingestion`                                                       | Annual rotation                                  |
+| `hmac-key-platform-facebook`  | 256-bit HMAC key                                                            | `dissipate-ingestion`                                                       | Annual rotation                                  |
+| `ml-model-registry-auth`      | Username + password for private model registry (HuggingFace or self-hosted) | `dissipate-ml`                                                              | On-demand                                        |
+| `ollama-api-key`              | Internal auth token for Ollama server access                                | `dissipate-workers`, `dissipate-ml`                                         | 90-day rotation                                  |
+| `cloudflare-api-token`        | Cloudflare API token for DNS record management (Terraform only)             | `dissipate-observability` (CI use only)                                     | Annual rotation                                  |
+| `grafana-admin-credentials`   | Grafana admin username + password                                           | `dissipate-observability`                                                   | 90-day rotation                                  |
+| `spire-agent-join-token`      | SPIFFE/SPIRE agent bootstrap token                                          | All namespaces (DaemonSet)                                                  | Rotated on each agent restart                    |
 
 ### 9.3 HMAC Key Separation
 
@@ -1011,15 +1014,15 @@ spiffe://dissipate.io/ns/dissipate-data/sa/timescaledb
 
 Cloudflare sits in front of all external-facing endpoints:
 
-| Layer | Configuration |
-|---|---|
-| **DDoS mitigation** | HTTP DDoS Attack Protection enabled on all proxied records; Magic Transit optional at Scale |
-| **Rate limiting** | 1,000 req/min per IP; configurable per-endpoint rules for the ingestion API |
-| **WAF** | OWASP Core Rule Set enabled; custom rules for known DDoS signatures |
-| **Bot challenge** | Managed challenge (JS challenge / CAPTCHA) on unauthenticated endpoints |
-| **TLS** | TLS 1.3 required; minimum TLS 1.2 with AEAD suites only; TLS 1.0/1.1 disabled (per design doc section 9.8) |
-| **Geo-blocking** | Optional; configurable per deployment. Not enabled by default — CIB researchers need global access |
-| **Cache** | Only static extension assets and public campaign permalink content are cacheable. API responses are never cached at the CDN layer |
+| Layer                   | Configuration                                                                                                                          |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **DDoS mitigation**     | HTTP DDoS Attack Protection enabled on all proxied records; Magic Transit optional at Scale                                            |
+| **Rate limiting**       | 1,000 req/min per IP; configurable per-endpoint rules for the ingestion API                                                            |
+| **WAF**                 | OWASP Core Rule Set enabled; custom rules for known DDoS signatures                                                                    |
+| **Bot challenge**       | Managed challenge (JS challenge / CAPTCHA) on unauthenticated endpoints                                                                |
+| **TLS**                 | TLS 1.3 required; minimum TLS 1.2 with AEAD suites only; TLS 1.0/1.1 disabled (per design doc section 9.8)                             |
+| **Geo-blocking**        | Optional; configurable per deployment. Not enabled by default — CIB researchers need global access                                     |
+| **Cache**               | Only static extension assets and public campaign permalink content are cacheable. API responses are never cached at the CDN layer      |
 | **"Under Attack" mode** | P1 incident response: activated manually via Cloudflare API. Forces CAPTCHA on all visitors to the ingestion and analyst API endpoints |
 
 ### 10.4 TLS Standards
@@ -1038,11 +1041,11 @@ Per design doc section 9.8 and ENISA recommendations:
 
 #### Backup Schedule
 
-| Backup type | Schedule | Retention | Tool |
-|---|---|---|---|
-| Base backup | Daily at 02:00 UTC | 35 days (production), 7 days (staging) | `pg_basebackup` to S3/GCS; or RDS automated snapshots |
-| WAL streaming (PITR) | Continuous | 7 days of WAL retained | `pgBackRest` or `pg_basebackup` with WAL archive; or managed via RDS/Cloud SQL |
-| Pre-migration snapshot | On-demand | Retained until migration confirmed stable | Manual `pg_basebackup` |
+| Backup type            | Schedule           | Retention                                 | Tool                                                                           |
+| ---------------------- | ------------------ | ----------------------------------------- | ------------------------------------------------------------------------------ |
+| Base backup            | Daily at 02:00 UTC | 35 days (production), 7 days (staging)    | `pg_basebackup` to S3/GCS; or RDS automated snapshots                          |
+| WAL streaming (PITR)   | Continuous         | 7 days of WAL retained                    | `pgBackRest` or `pg_basebackup` with WAL archive; or managed via RDS/Cloud SQL |
+| Pre-migration snapshot | On-demand          | Retained until migration confirmed stable | Manual `pg_basebackup`                                                         |
 
 #### Restore Procedure
 
@@ -1055,12 +1058,12 @@ Per design doc section 9.8 and ENISA recommendations:
 
 #### RTO and RPO — TimescaleDB
 
-| Metric | Target | Notes |
-|---|---|---|
-| **RPO** (data loss) | < 5 minutes | WAL streaming provides near-continuous durability; worst case is the WAL flush interval |
-| **RTO** (restore time) | < 4 hours | Restore from base backup + WAL replay; actual time depends on database size |
-| **Full restore time (MVP)** | < 30 minutes | Database is small at MVP; backup restores quickly |
-| **Full restore time (Growth)** | 1–4 hours | Restore grows with data volume; PITR replay adds time proportional to WAL volume |
+| Metric                         | Target       | Notes                                                                                   |
+| ------------------------------ | ------------ | --------------------------------------------------------------------------------------- |
+| **RPO** (data loss)            | < 5 minutes  | WAL streaming provides near-continuous durability; worst case is the WAL flush interval |
+| **RTO** (restore time)         | < 4 hours    | Restore from base backup + WAL replay; actual time depends on database size             |
+| **Full restore time (MVP)**    | < 30 minutes | Database is small at MVP; backup restores quickly                                       |
+| **Full restore time (Growth)** | 1–4 hours    | Restore grows with data volume; PITR replay adds time proportional to WAL volume        |
 
 ### 11.2 RabbitMQ
 
@@ -1072,10 +1075,10 @@ RabbitMQ at Growth stage runs as a 3-node quorum queue cluster. Quorum queues re
 
 **RabbitMQ is not a primary data store.** Every observation processed by a RabbitMQ message is written to TimescaleDB before acknowledgment. A full RabbitMQ failure results in reprocessing delay, not data loss. Reprocessing reads from TimescaleDB and re-publishes to the appropriate queue (see ADR-004).
 
-| Metric | Target |
-|---|---|
+| Metric  | Target                                                                                           |
+| ------- | ------------------------------------------------------------------------------------------------ |
 | **RPO** | 0 for acknowledged messages (quorum durability); loss only for in-flight unacknowledged messages |
-| **RTO** | < 15 minutes (cluster operator restarts pods; quorum re-forms automatically) |
+| **RTO** | < 15 minutes (cluster operator restarts pods; quorum re-forms automatically)                     |
 
 ### 11.3 Redis
 
@@ -1088,15 +1091,16 @@ Redis is split into two logical instances to separate expendable state from stat
 
 Redis Sentinel (Growth) and Redis Cluster (Scale) provide availability. `redis-auth` must have persistence enabled at all stages.
 
-| Metric | Target | Notes |
-|---|---|---|
-| **RPO — redis-ephemeral** | All data expendable; loss is expected and acceptable | Score cache, rate windows, socket adapter state |
-| **RPO — redis-auth** | < 1 second (AOF `everysec`) | Session tokens and API key revocation sets |
-| **RTO** | < 5 minutes (Sentinel failover is automatic; cluster failover is automatic) | |
+| Metric                    | Target                                                                      | Notes                                           |
+| ------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------- |
+| **RPO — redis-ephemeral** | All data expendable; loss is expected and acceptable                        | Score cache, rate windows, socket adapter state |
+| **RPO — redis-auth**      | < 1 second (AOF `everysec`)                                                 | Session tokens and API key revocation sets      |
+| **RTO**                   | < 5 minutes (Sentinel failover is automatic; cluster failover is automatic) |                                                 |
 
 ### 11.4 Backup Encryption
 
 All backups are encrypted before storage:
+
 - AES-256-GCM encryption applied to backup files before upload to S3/GCS.
 - The Data Encryption Key (DEK) for backup files is wrapped by the cloud KMS CMK (envelope encryption per design doc section 9.8).
 - Backup integrity verified by checksum after upload and before restore.
@@ -1104,6 +1108,7 @@ All backups are encrypted before storage:
 ### 11.5 Restore Testing
 
 Backup restore is tested quarterly on the staging environment:
+
 1. Restore staging TimescaleDB from production backup (anonymized — staging is not a copy of production data).
 2. Run full smoke test suite against restored instance.
 3. Document actual RTO measured during the test.
@@ -1119,15 +1124,15 @@ Dissipate is deployed to a single cloud region through the Growth stage. Multi-r
 
 ### 12.2 What Would Need to Change
 
-| Component | Single-region (current) | Multi-region change |
-|---|---|---|
-| **TimescaleDB** | Single primary instance | Add read replicas in additional regions for analytics workloads. Write region remains single (per ADR-002: single-node through Growth). Cross-region writes require Citus federation or application-level routing. |
-| **RabbitMQ** | Single cluster in primary region | RabbitMQ Federation plugin enables messages to be forwarded between regional clusters. Publishers write to the local cluster; Federation moves messages to the appropriate processing region. |
-| **Redis** | Single cluster | Redis Cluster with cross-region replication for session tokens. Score cache remains regional — a cache miss in region B fetches from TimescaleDB in region A, adding latency but not incorrectness. |
-| **Kubernetes** | Single cluster | Independent clusters per region. Helm deploys the same chart to each. No multi-cluster mesh at MVP. |
-| **Extension config pushes** | Served from single API | CDN-backed (Cloudflare) config delivery is already multi-region by nature of Cloudflare's edge network. Extension selector updates and model weight pushes are CDN-cached and do not require database writes to be multi-region. |
-| **DNS** | Single A/CNAME record | Cloudflare Load Balancing + Health Checks routes users to the nearest healthy region. |
-| **Write routing** | Not required (single region) | Active-passive: all writes go to the primary region. Reads can be served from regional replicas. Failover promotes the secondary region to primary. |
+| Component                   | Single-region (current)          | Multi-region change                                                                                                                                                                                                              |
+| --------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **TimescaleDB**             | Single primary instance          | Add read replicas in additional regions for analytics workloads. Write region remains single (per ADR-002: single-node through Growth). Cross-region writes require Citus federation or application-level routing.               |
+| **RabbitMQ**                | Single cluster in primary region | RabbitMQ Federation plugin enables messages to be forwarded between regional clusters. Publishers write to the local cluster; Federation moves messages to the appropriate processing region.                                    |
+| **Redis**                   | Single cluster                   | Redis Cluster with cross-region replication for session tokens. Score cache remains regional — a cache miss in region B fetches from TimescaleDB in region A, adding latency but not incorrectness.                              |
+| **Kubernetes**              | Single cluster                   | Independent clusters per region. Helm deploys the same chart to each. No multi-cluster mesh at MVP.                                                                                                                              |
+| **Extension config pushes** | Served from single API           | CDN-backed (Cloudflare) config delivery is already multi-region by nature of Cloudflare's edge network. Extension selector updates and model weight pushes are CDN-cached and do not require database writes to be multi-region. |
+| **DNS**                     | Single A/CNAME record            | Cloudflare Load Balancing + Health Checks routes users to the nearest healthy region.                                                                                                                                            |
+| **Write routing**           | Not required (single region)     | Active-passive: all writes go to the primary region. Reads can be served from regional replicas. Failover promotes the secondary region to primary.                                                                              |
 
 ### 12.3 Design Decisions That Enable Incremental Multi-Region
 
@@ -1144,7 +1149,7 @@ Dissipate is deployed to a single cloud region through the Growth stage. Multi-r
 
 Every pull request that modifies a Terraform file triggers a `terraform plan` in CI. The plan output is posted as a pull request comment for human review. The plan must succeed with no errors before merge.
 
-```yaml
+````yaml
 # .github/workflows/terraform-validate.yml
 jobs:
   validate:
@@ -1159,7 +1164,7 @@ jobs:
           script: |
             const plan = fs.readFileSync('tfplan.txt', 'utf8');
             github.rest.issues.createComment({ body: '```\n' + plan + '\n```' });
-```
+````
 
 `terraform apply` is never run in CI automatically. It requires a manual `workflow_dispatch` trigger with a named approver for staging, and a named approver + separate release tag for production.
 
@@ -1180,15 +1185,15 @@ jobs:
 
 Smoke tests run automatically after every deploy to staging and production. A failed smoke test triggers an automatic rollback via `helm rollback dissipate`.
 
-| Smoke test | What it checks | Pass criteria |
-|---|---|---|
-| Health endpoint — all services | `GET /health/ready` on each service | All return 200 within 5s |
-| Ingestion roundtrip | POST a synthetic observation to `/v1/ingest/observations` | Returns 202; message appears in `q.validate` within 5s |
-| RabbitMQ queue connectivity | Management API lists all expected queues | All 12 queues present; no queue in error state |
-| TimescaleDB write test | INSERT a synthetic event row; SELECT it back | Row retrieved within 500ms; TimescaleDB extension active |
-| Redis roundtrip | SET + GET | Roundtrip < 5ms |
-| WebSocket connection | Connect to WebSocket Gateway; receive CONNECTED frame | Connection established within 2s |
-| GPU pod readiness | `GET /health/ready` on CLIP worker | Returns 200; response includes `cuda_available: true` |
+| Smoke test                     | What it checks                                            | Pass criteria                                            |
+| ------------------------------ | --------------------------------------------------------- | -------------------------------------------------------- |
+| Health endpoint — all services | `GET /health/ready` on each service                       | All return 200 within 5s                                 |
+| Ingestion roundtrip            | POST a synthetic observation to `/v1/ingest/observations` | Returns 202; message appears in `q.validate` within 5s   |
+| RabbitMQ queue connectivity    | Management API lists all expected queues                  | All 12 queues present; no queue in error state           |
+| TimescaleDB write test         | INSERT a synthetic event row; SELECT it back              | Row retrieved within 500ms; TimescaleDB extension active |
+| Redis roundtrip                | SET + GET                                                 | Roundtrip < 5ms                                          |
+| WebSocket connection           | Connect to WebSocket Gateway; receive CONNECTED frame     | Connection established within 2s                         |
+| GPU pod readiness              | `GET /health/ready` on CLIP worker                        | Returns 200; response includes `cuda_available: true`    |
 
 ### 13.4 Infrastructure Integration Tests
 
@@ -1218,13 +1223,13 @@ Monthly infrastructure integration tests run against the staging environment:
 
 Chaos experiments run monthly in staging using [Chaos Mesh](https://chaos-mesh.org/) or [Litmus Chaos](https://litmuschaos.io/):
 
-| Experiment | Target | Frequency | Expected outcome |
-|---|---|---|---|
-| Pod kill | Random pod in `dissipate-workers` | Weekly (staging only) | PDB prevents < min-available; service resumes within 60s |
-| Network partition | `dissipate-ingestion` ↔ `dissipate-data` | Monthly | Queue backpressure; graceful retry; no data loss |
-| CPU stress | All pods in `dissipate-ml` | Monthly | HPA scales up; GPU workers maintain < 5K queue depth |
-| Node failure | Terminate a GPU node | Quarterly | GPU pods reschedule on available GPU node; service resumes within 5 min (includes model load time) |
-| TimescaleDB slow query | Inject 2-second query delay | Monthly | pgBouncer connection pool absorbs; API timeout with 503; alert fires |
+| Experiment             | Target                                   | Frequency             | Expected outcome                                                                                   |
+| ---------------------- | ---------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------- |
+| Pod kill               | Random pod in `dissipate-workers`        | Weekly (staging only) | PDB prevents < min-available; service resumes within 60s                                           |
+| Network partition      | `dissipate-ingestion` ↔ `dissipate-data` | Monthly               | Queue backpressure; graceful retry; no data loss                                                   |
+| CPU stress             | All pods in `dissipate-ml`               | Monthly               | HPA scales up; GPU workers maintain < 5K queue depth                                               |
+| Node failure           | Terminate a GPU node                     | Quarterly             | GPU pods reschedule on available GPU node; service resumes within 5 min (includes model load time) |
+| TimescaleDB slow query | Inject 2-second query delay              | Monthly               | pgBouncer connection pool absorbs; API timeout with 503; alert fires                               |
 
 Chaos results are documented in a monthly infrastructure health report. Experiments that reveal a new failure mode trigger an infrastructure issue with a fix deadline based on severity.
 
@@ -1249,29 +1254,29 @@ privacy-invariant-test:
 
 ### 14.1 Upstream: What This Spec Depends On
 
-| Dependency | Document | What it governs |
-|---|---|---|
-| ADR-002: TimescaleDB Single-Node | `docs/decisions/002-timescaledb-single-node.md` | Database provisioning strategy; Citus migration plan; chunk design rules; compress_after policy |
-| ADR-004: RabbitMQ over Kafka | `docs/decisions/004-rabbitmq-over-kafka.md` | Message broker choice; scaling stages; queue topology; DLQ configuration; reprocessing strategy |
-| Design doc section 3 (Technology Stack) | `docs/superpowers/specs/2026-05-17-dissipate-design.md` | All technology choices that this spec must deploy |
-| Design doc section 13 (Scalability Roadmap) | Same | MVP/Growth/Scale replica counts; when to upgrade each component |
-| Design doc section 14 (Infrastructure & Deployment) | Same | Original namespace list, HPA targets, Terraform modules, CI/CD pipeline |
-| Research 011 (Scalability & Monetization) | `docs/research/011-scalability-monetization.md` | TimescaleDB and RabbitMQ scaling benchmarks and thresholds used to set HPA targets |
-| Research 017 (Operational Security) | `docs/research/017-operational-security.md` | DDoS mitigation architecture; Cloudflare configuration; incident response integration; SPIFFE/SPIRE motivation; attack surface map |
+| Dependency                                          | Document                                                | What it governs                                                                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| ADR-002: TimescaleDB Single-Node                    | `docs/decisions/002-timescaledb-single-node.md`         | Database provisioning strategy; Citus migration plan; chunk design rules; compress_after policy                                    |
+| ADR-004: RabbitMQ over Kafka                        | `docs/decisions/004-rabbitmq-over-kafka.md`             | Message broker choice; scaling stages; queue topology; DLQ configuration; reprocessing strategy                                    |
+| Design doc section 3 (Technology Stack)             | `docs/superpowers/specs/2026-05-17-dissipate-design.md` | All technology choices that this spec must deploy                                                                                  |
+| Design doc section 13 (Scalability Roadmap)         | Same                                                    | MVP/Growth/Scale replica counts; when to upgrade each component                                                                    |
+| Design doc section 14 (Infrastructure & Deployment) | Same                                                    | Original namespace list, HPA targets, Terraform modules, CI/CD pipeline                                                            |
+| Research 011 (Scalability & Monetization)           | `docs/research/011-scalability-monetization.md`         | TimescaleDB and RabbitMQ scaling benchmarks and thresholds used to set HPA targets                                                 |
+| Research 017 (Operational Security)                 | `docs/research/017-operational-security.md`             | DDoS mitigation architecture; Cloudflare configuration; incident response integration; SPIFFE/SPIRE motivation; attack surface map |
 
 ### 14.2 Downstream: What Depends on This Spec
 
 Every component specification depends on this infrastructure spec to exist before any component can be deployed. Specifically:
 
-| Component Spec | Infrastructure dependency |
-|---|---|
-| Ingestion Service spec | `dissipate-ingestion` namespace, TimescaleDB, RabbitMQ `ingest.raw` exchange, Redis rate limit store |
-| Analysis Workers spec | `dissipate-workers` namespace, all `analysis.*` queues, TimescaleDB write access |
-| Analyst API spec | `dissipate-api` namespace, TimescaleDB read access via pgBouncer, Redis session store |
-| WebSocket Gateway spec | `dissipate-api` namespace, RabbitMQ `q.alert.push` queue, Redis socket.io adapter |
-| Campaign Detection spec | `dissipate-workers` namespace, Campaign Consolidation Worker deployment, TimescaleDB `campaigns` table |
-| ML Workers spec | `dissipate-ml` namespace, GPU node pool, NVIDIA Device Plugin, CLIP/Steganalysis queue bindings |
-| Observability spec | `dissipate-observability` namespace, Prometheus scrape targets from all namespaces, DCGM exporter on GPU nodes |
+| Component Spec          | Infrastructure dependency                                                                                      |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Ingestion Service spec  | `dissipate-ingestion` namespace, TimescaleDB, RabbitMQ `ingest.raw` exchange, Redis rate limit store           |
+| Analysis Workers spec   | `dissipate-workers` namespace, all `analysis.*` queues, TimescaleDB write access                               |
+| Analyst API spec        | `dissipate-api` namespace, TimescaleDB read access via pgBouncer, Redis session store                          |
+| WebSocket Gateway spec  | `dissipate-api` namespace, RabbitMQ `q.alert.push` queue, Redis socket.io adapter                              |
+| Campaign Detection spec | `dissipate-workers` namespace, Campaign Consolidation Worker deployment, TimescaleDB `campaigns` table         |
+| ML Workers spec         | `dissipate-ml` namespace, GPU node pool, NVIDIA Device Plugin, CLIP/Steganalysis queue bindings                |
+| Observability spec      | `dissipate-observability` namespace, Prometheus scrape targets from all namespaces, DCGM exporter on GPU nodes |
 
 No component spec should define its own Kubernetes resources, network policies, or resource quotas. All of these are defined here and referenced by component specs.
 
@@ -1281,4 +1286,4 @@ This spec versioned alongside the system design document. When ADRs are added or
 
 ---
 
-*End of Infrastructure & Deployment Spec — v1.0*
+_End of Infrastructure & Deployment Spec — v1.0_

@@ -1,25 +1,25 @@
-'use client'
+'use client';
 
-import { useEffect } from 'react'
-import type { ShortcutDefinition } from '@/shared/hooks/useKeyboardShortcuts.hook'
+import { useEffect } from 'react';
+import type { ShortcutDefinition } from '@/shared/hooks/useKeyboardShortcuts.hook';
 
 interface Props {
-  open: boolean
-  onClose: () => void
-  shortcuts: ShortcutDefinition[]
+  open: boolean;
+  onClose: () => void;
+  shortcuts: ShortcutDefinition[];
 }
 
 export function ShortcutsHelpModal({ open, onClose, shortcuts }: Props) {
   useEffect(() => {
-    if (!open) return
+    if (!open) return;
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') onClose();
     }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [open, onClose])
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
 
-  if (!open) return null
+  if (!open) return null;
 
   return (
     <div
@@ -34,7 +34,7 @@ export function ShortcutsHelpModal({ open, onClose, shortcuts }: Props) {
       {/* Modal */}
       <div
         className="relative w-full max-w-md rounded-xl border border-border bg-surface-secondary shadow-2xl shadow-black/50 animate-in slide-in-from-top-4 fade-in duration-200"
-        onClick={e => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
@@ -43,7 +43,13 @@ export function ShortcutsHelpModal({ open, onClose, shortcuts }: Props) {
             onClick={onClose}
             className="rounded-md p-1 text-content-muted transition-colors hover:bg-surface-card-hover hover:text-content"
           >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg
+              className="h-4 w-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -59,7 +65,7 @@ export function ShortcutsHelpModal({ open, onClose, shortcuts }: Props) {
               </tr>
             </thead>
             <tbody className="text-xs">
-              {shortcuts.map(shortcut => (
+              {shortcuts.map((shortcut) => (
                 <tr key={shortcut.keys} className="bg-white/[0.02]">
                   <td className="py-2.5 pr-6">
                     <div className="flex items-center gap-1">
@@ -82,9 +88,13 @@ export function ShortcutsHelpModal({ open, onClose, shortcuts }: Props) {
 
         {/* Footer */}
         <div className="border-t border-border px-5 py-3 text-center text-[10px] text-content-muted">
-          Press <kbd className="rounded border border-border bg-surface-card-hover px-1 py-0.5 font-mono text-content-muted">?</kbd> to toggle this dialog
+          Press{' '}
+          <kbd className="rounded border border-border bg-surface-card-hover px-1 py-0.5 font-mono text-content-muted">
+            ?
+          </kbd>{' '}
+          to toggle this dialog
         </div>
       </div>
     </div>
-  )
+  );
 }

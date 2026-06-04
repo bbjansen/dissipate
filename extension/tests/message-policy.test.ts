@@ -24,7 +24,7 @@ describe('classifySender', () => {
 
   it('flags a foreign extension id as external', () => {
     expect(
-      classifySender({ id: 'other-extension' } as chrome.runtime.MessageSender).classification,
+      classifySender({ id: 'other-extension' } as chrome.runtime.MessageSender).classification
     ).toBe('external');
   });
 
@@ -33,7 +33,7 @@ describe('classifySender', () => {
       classifySender({
         id: OUR_ID,
         tab: { id: 1 } as chrome.tabs.Tab,
-      }).classification,
+      }).classification
     ).toBe('content-script');
   });
 
@@ -42,7 +42,7 @@ describe('classifySender', () => {
       classifySender({
         id: OUR_ID,
         url: `chrome-extension://${OUR_ID}/popup.html`,
-      }).classification,
+      }).classification
     ).toBe('internal');
   });
 
@@ -51,7 +51,7 @@ describe('classifySender', () => {
       classifySender({
         id: OUR_ID,
         url: 'https://x.com/foo',
-      }).classification,
+      }).classification
     ).toBe('external');
   });
 });
@@ -70,7 +70,7 @@ describe('authoriseMessage', () => {
       authoriseMessage('OBSERVATION_BATCH', {
         id: OUR_ID,
         tab: { id: 1 } as chrome.tabs.Tab,
-      }).allowed,
+      }).allowed
     ).toBe(true);
   });
 
@@ -79,7 +79,7 @@ describe('authoriseMessage', () => {
       authoriseMessage('SET_JWT_TOKEN', {
         id: OUR_ID,
         url: `chrome-extension://${OUR_ID}/popup.html`,
-      }).allowed,
+      }).allowed
     ).toBe(true);
   });
 });
@@ -116,9 +116,7 @@ describe('validateApiBaseUrl', () => {
   });
 
   it('rejects credentials in URL', () => {
-    expect(
-      validateApiBaseUrl('https://user:pass@api.dissipate.app'),
-    ).toMatchObject({ ok: false });
+    expect(validateApiBaseUrl('https://user:pass@api.dissipate.app')).toMatchObject({ ok: false });
   });
 
   it('rejects garbage input', () => {

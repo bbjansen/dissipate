@@ -1,5 +1,5 @@
-import pg from "pg";
-import { logger } from "../index.js";
+import pg from 'pg';
+import { logger } from '../index.js';
 
 const { Pool } = pg;
 
@@ -19,7 +19,7 @@ let tableVerified = false;
 
 export function initCallLogger(databaseUrl: string | undefined): void {
   if (!databaseUrl) {
-    logger.info("DATABASE_URL not set — call logging disabled");
+    logger.info('DATABASE_URL not set — call logging disabled');
     return;
   }
 
@@ -30,11 +30,11 @@ export function initCallLogger(databaseUrl: string | undefined): void {
     connectionTimeoutMillis: 5_000,
   });
 
-  pool.on("error", (err) => {
-    logger.error({ err }, "Unexpected database pool error");
+  pool.on('error', (err) => {
+    logger.error({ err }, 'Unexpected database pool error');
   });
 
-  logger.info("Call logger initialized");
+  logger.info('Call logger initialized');
 }
 
 async function ensureTable(): Promise<void> {
@@ -57,7 +57,7 @@ async function ensureTable(): Promise<void> {
     `);
     tableVerified = true;
   } catch (err) {
-    logger.warn({ err }, "Failed to ensure llm_calls table exists");
+    logger.warn({ err }, 'Failed to ensure llm_calls table exists');
   }
 }
 
@@ -84,7 +84,7 @@ export function logCall(entry: CallLogEntry): void {
         ]
       );
     } catch (err) {
-      logger.warn({ err }, "Failed to log LLM call");
+      logger.warn({ err }, 'Failed to log LLM call');
     }
   })();
 }

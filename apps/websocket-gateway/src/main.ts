@@ -32,11 +32,11 @@ async function bootstrap() {
       queueOptions: {
         durable: true,
         arguments: {
-          'x-dead-letter-exchange':    'dlq.quarantine',
+          'x-dead-letter-exchange': 'dlq.quarantine',
           'x-dead-letter-routing-key': 'q.alert.push.dead',
-          'x-message-ttl':             86_400_000,
-          'x-delivery-limit':          3,
-          'x-queue-type':              'quorum',
+          'x-message-ttl': 86_400_000,
+          'x-delivery-limit': 3,
+          'x-queue-type': 'quorum',
         },
       },
       prefetchCount: 10,

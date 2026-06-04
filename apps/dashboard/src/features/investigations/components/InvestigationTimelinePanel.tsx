@@ -1,10 +1,7 @@
-'use client'
+'use client';
 
-import {
-  useInvestigationTimeline,
-  type TimelineEntry,
-} from '../hooks/useInvestigations'
-import { useInvestigationDetailContext } from '../context/InvestigationDetailContext'
+import { useInvestigationTimeline, type TimelineEntry } from '../hooks/useInvestigations';
+import { useInvestigationDetailContext } from '../context/InvestigationDetailContext';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -16,7 +13,7 @@ const ITEM_TYPE_STYLES: Record<string, string> = {
   campaign: 'bg-purple-500/15 text-purple-400',
   entity: 'bg-amber-500/15 text-amber-400',
   alert: 'bg-red-500/15 text-red-400',
-}
+};
 
 const ITEM_TYPE_DOT_COLORS: Record<string, string> = {
   observation: 'border-blue-500/60 bg-blue-500/20',
@@ -24,23 +21,23 @@ const ITEM_TYPE_DOT_COLORS: Record<string, string> = {
   campaign: 'border-purple-500/60 bg-purple-500/20',
   entity: 'border-amber-500/60 bg-amber-500/20',
   alert: 'border-red-500/60 bg-red-500/20',
-}
+};
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
 function formatRelative(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  if (days < 30) return `${days}d ago`
-  const months = Math.floor(days / 30)
-  return `${months}mo ago`
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  const months = Math.floor(days / 30);
+  return `${months}mo ago`;
 }
 
 // ---------------------------------------------------------------------------
@@ -56,7 +53,7 @@ function TimelineView({ entries }: { entries: TimelineEntry[] }) {
           Add items or notes to see activity here.
         </p>
       </div>
-    )
+    );
   }
 
   return (
@@ -66,7 +63,7 @@ function TimelineView({ entries }: { entries: TimelineEntry[] }) {
         const dotStyle =
           entry.entry_type === 'note'
             ? 'border-cyan-500/60 bg-cyan-500/20'
-            : ITEM_TYPE_DOT_COLORS[entry.item_type ?? ''] ?? 'border-gray-600 bg-gray-800'
+            : (ITEM_TYPE_DOT_COLORS[entry.item_type ?? ''] ?? 'border-gray-600 bg-gray-800');
 
         return (
           <div key={entry.id} className="relative flex gap-3 py-2">
@@ -100,10 +97,10 @@ function TimelineView({ entries }: { entries: TimelineEntry[] }) {
               </div>
             </div>
           </div>
-        )
+        );
       })}
     </div>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -111,8 +108,8 @@ function TimelineView({ entries }: { entries: TimelineEntry[] }) {
 // ---------------------------------------------------------------------------
 
 export function InvestigationTimelinePanel() {
-  const { investigationId } = useInvestigationDetailContext()
-  const { data: timeline } = useInvestigationTimeline(investigationId)
+  const { investigationId } = useInvestigationDetailContext();
+  const { data: timeline } = useInvestigationTimeline(investigationId);
 
   return (
     <div className="space-y-3">
@@ -121,5 +118,5 @@ export function InvestigationTimelinePanel() {
       </h2>
       <TimelineView entries={timeline ?? []} />
     </div>
-  )
+  );
 }

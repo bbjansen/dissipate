@@ -1,11 +1,11 @@
-import { NetworkGraphPanel } from './NetworkGraphPanel'
-import { NetworkStatsPanel } from './NetworkStatsPanel'
-import { NetworkNeighborhoodPanel } from './NetworkNeighborhoodPanel'
-import { NetworkTopEdgesPanel } from './NetworkTopEdgesPanel'
-import { NetworkPathFinderPanel } from './NetworkPathFinderPanel'
-import { NetworkTimeSliderPanel } from './NetworkTimeSliderPanel'
-import { NetworkLegendPanel } from './NetworkLegendPanel'
-import { NetworkSelectionPanel } from './NetworkSelectionPanel'
+import { NetworkGraphPanel } from './NetworkGraphPanel';
+import { NetworkStatsPanel } from './NetworkStatsPanel';
+import { NetworkNeighborhoodPanel } from './NetworkNeighborhoodPanel';
+import { NetworkTopEdgesPanel } from './NetworkTopEdgesPanel';
+import { NetworkPathFinderPanel } from './NetworkPathFinderPanel';
+import { NetworkTimeSliderPanel } from './NetworkTimeSliderPanel';
+import { NetworkLegendPanel } from './NetworkLegendPanel';
+import { NetworkSelectionPanel } from './NetworkSelectionPanel';
 
 export const networkPanelComponents: Record<string, React.FC> = {
   'network-graph': NetworkGraphPanel,
@@ -16,4 +16,4 @@ export const networkPanelComponents: Record<string, React.FC> = {
   'network-time-slider': NetworkTimeSliderPanel,
   'network-legend': NetworkLegendPanel,
   'network-selection': NetworkSelectionPanel,
-}
+};

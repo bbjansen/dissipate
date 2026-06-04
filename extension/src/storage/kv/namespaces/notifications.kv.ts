@@ -13,15 +13,14 @@ import { localKv } from '../local-area';
 // Readers: dashboard content-script (via storage.onChanged)
 // Writers: message-router.ts (broadcastToDashboard), shield-ws.ts (handleMessage)
 
-const BroadcastSchema = z.object({
-  type: z.string(),
-  ts: z.number(),
-}).catchall(z.unknown());
+const BroadcastSchema = z
+  .object({
+    type: z.string(),
+    ts: z.number(),
+  })
+  .catchall(z.unknown());
 export type Broadcast = z.infer<typeof BroadcastSchema>;
-export const broadcastStore = localKv<Broadcast>(
-  'notifications:broadcast',
-  BroadcastSchema,
-);
+export const broadcastStore = localKv<Broadcast>('notifications:broadcast', BroadcastSchema);
 
 // ─── Filter rules ─────────────────────────────────────────────────────────────
 // User-defined rules for filtering observations in the feed.
@@ -42,7 +41,7 @@ const FilterRulesSchema = z.array(FilterRuleSchema);
 export type FilterRules = z.infer<typeof FilterRulesSchema>;
 export const filterRulesStore = localKv<FilterRules>(
   'notifications:filter-rules',
-  FilterRulesSchema,
+  FilterRulesSchema
 );
 
 // ─── Notification settings ────────────────────────────────────────────────────
@@ -55,5 +54,5 @@ const NotificationSettingsSchema = z.record(z.unknown());
 export type NotificationSettings = z.infer<typeof NotificationSettingsSchema>;
 export const notificationSettingsStore = localKv<NotificationSettings>(
   'notifications:settings',
-  NotificationSettingsSchema,
+  NotificationSettingsSchema
 );

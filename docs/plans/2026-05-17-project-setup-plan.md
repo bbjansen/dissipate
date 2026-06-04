@@ -118,21 +118,21 @@ dissipate/                              # monorepo root
     "version": "0.0.1",
     "private": true,
     "scripts": {
-      "build":     "pnpm -r build",
+      "build": "pnpm -r build",
       "typecheck": "pnpm -r typecheck",
-      "lint":      "pnpm -r lint",
-      "test":      "pnpm -r test",
-      "test:int":  "docker compose -f tests/integration/docker-compose.test.yml up --abort-on-container-exit --exit-code-from test-runner"
+      "lint": "pnpm -r lint",
+      "test": "pnpm -r test",
+      "test:int": "docker compose -f tests/integration/docker-compose.test.yml up --abort-on-container-exit --exit-code-from test-runner"
     },
     "devDependencies": {
       "@typescript-eslint/eslint-plugin": "8.32.0",
-      "@typescript-eslint/parser":        "8.32.0",
-      "@types/pg":                        "8.11.11",
-      "drizzle-orm":                      "0.43.1",
-      "eslint":                           "9.27.0",
-      "pg":                               "8.14.1",
-      "typescript":                       "5.8.3",
-      "vitest":                           "3.2.2"
+      "@typescript-eslint/parser": "8.32.0",
+      "@types/pg": "8.11.11",
+      "drizzle-orm": "0.43.1",
+      "eslint": "9.27.0",
+      "pg": "8.14.1",
+      "typescript": "5.8.3",
+      "vitest": "3.2.2"
     },
     "engines": {
       "node": ">=22.0.0",
@@ -144,20 +144,20 @@ dissipate/                              # monorepo root
   ```json
   {
     "compilerOptions": {
-      "target":            "ES2022",
-      "module":            "NodeNext",
-      "moduleResolution":  "NodeNext",
-      "lib":               ["ES2022"],
-      "strict":            true,
+      "target": "ES2022",
+      "module": "NodeNext",
+      "moduleResolution": "NodeNext",
+      "lib": ["ES2022"],
+      "strict": true,
       "exactOptionalPropertyTypes": true,
-      "noUncheckedIndexedAccess":   true,
-      "declaration":       true,
-      "declarationMap":    true,
-      "sourceMap":         true,
-      "outDir":            "dist",
-      "rootDir":           "src",
-      "esModuleInterop":   true,
-      "skipLibCheck":      true
+      "noUncheckedIndexedAccess": true,
+      "declaration": true,
+      "declarationMap": true,
+      "sourceMap": true,
+      "outDir": "dist",
+      "rootDir": "src",
+      "esModuleInterop": true,
+      "skipLibCheck": true
     }
   }
   ```
@@ -178,6 +178,7 @@ dissipate/                              # monorepo root
   *.log
   ```
 - [ ] **Create `.env.example`** (all secrets use placeholder values):
+
   ```dotenv
   # PostgreSQL / TimescaleDB
   POSTGRES_HOST=localhost
@@ -206,6 +207,7 @@ dissipate/                              # monorepo root
   # Extension (set during browser store CI build)
   EXTENSION_HMAC_KEY=
   ```
+
 - [ ] **Run test — confirm it passes** after `pnpm install`
 - [ ] **Self-review:** confirm no `^` or `~` in any version field
 - [ ] **Commit:** `chore: initialize pnpm workspace root scaffold`
@@ -221,6 +223,7 @@ dissipate/                              # monorepo root
 ### Steps
 
 - [ ] **Write failing test** `libs/domain/tests/domain.test.ts`:
+
   ```typescript
   import { describe, it, expect } from 'vitest';
   import type { ScorePushbackPayload, CampaignDto, ObservationSyncItem } from '../src/index.js';
@@ -229,64 +232,67 @@ dissipate/                              # monorepo root
     it('ScorePushbackPayload has scores array', () => {
       const payload: ScorePushbackPayload = {
         pushed_at: '2026-05-17T00:00:00Z',
-        scores: [{
-          account_pseudonym:   'aabbcc',
-          automation_score:    0.75,
-          coordination_score:  0.42,
-          model_version:       '1.0.0',
-          updated_at:          '2026-05-17T00:00:00Z',
-        }],
+        scores: [
+          {
+            account_pseudonym: 'aabbcc',
+            automation_score: 0.75,
+            coordination_score: 0.42,
+            model_version: '1.0.0',
+            updated_at: '2026-05-17T00:00:00Z',
+          },
+        ],
       };
       expect(payload.scores).toHaveLength(1);
     });
 
     it('CampaignDto has required fields', () => {
       const dto: CampaignDto = {
-        id:               'uuid',
-        slug:             'test-slug',
-        status:           'detected',
+        id: 'uuid',
+        slug: 'test-slug',
+        status: 'detected',
         confidence_score: 0.9,
-        first_activity:   '2026-05-17T00:00:00Z',
-        last_activity:    '2026-05-17T00:00:00Z',
-        member_count:     5,
+        first_activity: '2026-05-17T00:00:00Z',
+        last_activity: '2026-05-17T00:00:00Z',
+        member_count: 5,
         narrative_summary: null,
-        confirmed_at:     null,
+        confirmed_at: null,
       };
       expect(dto.status).toBe('detected');
     });
 
     it('ObservationSyncItem has dp_epsilon field (§9.4 privacy invariant)', () => {
       const item: ObservationSyncItem = {
-        platform:           'x_twitter',
-        platform_post_id:   'a'.repeat(64),
+        platform: 'x_twitter',
+        platform_post_id: 'a'.repeat(64),
         platform_author_id: 'b'.repeat(64),
-        observed_at:        '2026-05-17T00:00:00Z',
-        obs_type:           'post',
-        text_hash:          'c'.repeat(64),
-        text_length:        140,
-        text_excerpt:       null,
-        language:           'en',
-        cc_who:             null,
-        cc_what:            null,
-        cc_whom:            null,
-        cc_citing:          null,
-        cc_sentiment:       null,
-        hashtags:           [],
-        urls:               [],
-        phash:              null,
-        dhash:              null,
-        stego_flag:         false,
-        stego_score:        null,
-        automation_score:   null,
+        observed_at: '2026-05-17T00:00:00Z',
+        obs_type: 'post',
+        text_hash: 'c'.repeat(64),
+        text_length: 140,
+        text_excerpt: null,
+        language: 'en',
+        cc_who: null,
+        cc_what: null,
+        cc_whom: null,
+        cc_citing: null,
+        cc_sentiment: null,
+        hashtags: [],
+        urls: [],
+        phash: null,
+        dhash: null,
+        stego_flag: false,
+        stego_score: null,
+        automation_score: null,
         coordination_score: null,
-        collector_tier:     'tier2',
-        dp_epsilon:         1.0,
+        collector_tier: 'tier2',
+        dp_epsilon: 1.0,
       };
       expect(typeof item.dp_epsilon).toBe('number');
       expect(item.dp_epsilon).toBeGreaterThan(0);
     });
   });
   ```
+
 - [ ] **Run test — confirm it fails** (module not yet created)
 - [ ] **Create `libs/domain/package.json`:**
   ```json
@@ -295,18 +301,18 @@ dissipate/                              # monorepo root
     "version": "0.0.1",
     "private": true,
     "type": "module",
-    "main":   "./dist/index.js",
-    "types":  "./dist/index.d.ts",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
     "exports": {
       ".": {
-        "import":  "./dist/index.js",
-        "types":   "./dist/index.d.ts"
+        "import": "./dist/index.js",
+        "types": "./dist/index.d.ts"
       }
     },
     "scripts": {
-      "build":     "tsc -p tsconfig.json",
+      "build": "tsc -p tsconfig.json",
       "typecheck": "tsc -p tsconfig.json --noEmit",
-      "test":      "vitest run"
+      "test": "vitest run"
     }
   }
   ```
@@ -315,147 +321,172 @@ dissipate/                              # monorepo root
   { "extends": "../../tsconfig.base.json", "include": ["src"] }
   ```
 - [ ] **Create `libs/domain/src/enums.ts`:**
+
   ```typescript
   // SPDX-License-Identifier: AGPL-3.0-only
 
   export type PlatformType =
-    | 'x_twitter' | 'reddit' | 'facebook'
-    | 'bluesky'   | 'mastodon' | 'telegram';
+    | 'x_twitter'
+    | 'reddit'
+    | 'facebook'
+    | 'bluesky'
+    | 'mastodon'
+    | 'telegram';
 
   export type ObservationType =
-    | 'post' | 'reply' | 'repost' | 'quote'
-    | 'comment' | 'media' | 'thread' | 'poll';
+    | 'post'
+    | 'reply'
+    | 'repost'
+    | 'quote'
+    | 'comment'
+    | 'media'
+    | 'thread'
+    | 'poll';
 
   export type CampaignStatus =
-    | 'detected' | 'under_review' | 'confirmed'
-    | 'disputed' | 'superseded'   | 'retracted' | 'archived';
+    | 'detected'
+    | 'under_review'
+    | 'confirmed'
+    | 'disputed'
+    | 'superseded'
+    | 'retracted'
+    | 'archived';
 
-  export type AlertType    = 'score_update' | 'campaign_alert' | 'model_update';
-  export type EntityType   = 'account' | 'observation' | 'campaign';
+  export type AlertType = 'score_update' | 'campaign_alert' | 'model_update';
+  export type EntityType = 'account' | 'observation' | 'campaign';
   export type SeverityType = 'low' | 'medium' | 'high' | 'critical';
-  export type UserTier     = 'tier1' | 'tier2' | 'tier3';
+  export type UserTier = 'tier1' | 'tier2' | 'tier3';
   ```
+
 - [ ] **Create `libs/domain/src/score-pushback.ts`:**
+
   ```typescript
   // SPDX-License-Identifier: AGPL-3.0-only
 
   /** Canonical score pushback payload — matches design spec §6.12 exactly. */
   export interface ScoreEntry {
-    account_pseudonym:  string;   // 64-char hex HMAC output
-    automation_score:   number;   // 0.0–1.0
-    coordination_score: number;   // 0.0–1.0
-    model_version:      string;   // semver string
-    updated_at:         string;   // ISO 8601
+    account_pseudonym: string; // 64-char hex HMAC output
+    automation_score: number; // 0.0–1.0
+    coordination_score: number; // 0.0–1.0
+    model_version: string; // semver string
+    updated_at: string; // ISO 8601
   }
 
   export interface ScorePushbackPayload {
-    pushed_at: string;            // ISO 8601
-    scores:    ScoreEntry[];
+    pushed_at: string; // ISO 8601
+    scores: ScoreEntry[];
   }
 
   export interface ScorePushbackDto {
-    type:        'score_update' | 'campaign_alert' | 'model_update';
+    type: 'score_update' | 'campaign_alert' | 'model_update';
     entity_type: 'account' | 'observation' | 'campaign';
-    entity_id:   string;
-    scores:      { automation: number; coordination: number };
-    campaign?:   { id: string; name: string; confidence: number };
-    timestamp:   string;
+    entity_id: string;
+    scores: { automation: number; coordination: number };
+    campaign?: { id: string; name: string; confidence: number };
+    timestamp: string;
   }
   ```
+
 - [ ] **Create `libs/domain/src/campaign.ts`:**
+
   ```typescript
   // SPDX-License-Identifier: AGPL-3.0-only
   import type { CampaignStatus } from './enums.js';
 
   export interface CampaignDto {
-    id:               string;
-    slug:             string;
-    status:           CampaignStatus;
+    id: string;
+    slug: string;
+    status: CampaignStatus;
     confidence_score: number;
-    first_activity:   string;        // ISO 8601
-    last_activity:    string;        // ISO 8601
-    member_count:     number;
+    first_activity: string; // ISO 8601
+    last_activity: string; // ISO 8601
+    member_count: number;
     narrative_summary: string | null;
-    confirmed_at:     string | null; // ISO 8601
+    confirmed_at: string | null; // ISO 8601
   }
 
   export interface CampaignEvidencePermalink {
-    campaign_id:       string;
-    confidence_score:  number;
+    campaign_id: string;
+    confidence_score: number;
     narrative_summary: string;
-    evidence_summary:  string;       // e.g. "47 co-link events, 12 burst windows"
-    first_observed:    string;       // ISO 8601
-    last_observed:     string;       // ISO 8601
-    confirmed_at:      string;       // ISO 8601
-    member_count:      number;
+    evidence_summary: string; // e.g. "47 co-link events, 12 burst windows"
+    first_observed: string; // ISO 8601
+    last_observed: string; // ISO 8601
+    confirmed_at: string; // ISO 8601
+    member_count: number;
     confirming_analyst: string;
-    signed_at:         string;       // ISO 8601
-    algorithm:         'HMAC-SHA256';
+    signed_at: string; // ISO 8601
+    algorithm: 'HMAC-SHA256';
   }
   ```
+
 - [ ] **Create `libs/domain/src/observation.ts`:**
+
   ```typescript
   // SPDX-License-Identifier: AGPL-3.0-only
   import type { PlatformType, ObservationType } from './enums.js';
 
   /** What the extension syncs to the server (Tier 2). */
   export interface ObservationSyncItem {
-    platform:           PlatformType;
-    platform_post_id:   string;      // HMAC-pseudonymized
-    platform_author_id: string;      // HMAC-pseudonymized
-    observed_at:        string;      // ISO 8601
-    obs_type:           ObservationType;
-    text_hash:          string;      // SHA-256 hex
-    text_length:        number;
-    text_excerpt:       string | null;
-    language:           string;      // BCP-47
-    cc_who:             string | null;
-    cc_what:            string | null;
-    cc_whom:            string | null;
-    cc_citing:          string | null;
-    cc_sentiment:       string | null;
-    hashtags:           string[];
-    urls:               string[];
-    phash:              string | null;
-    dhash:              string | null;
-    stego_flag:         boolean;
-    stego_score:        number | null;
-    automation_score:   number | null;
+    platform: PlatformType;
+    platform_post_id: string; // HMAC-pseudonymized
+    platform_author_id: string; // HMAC-pseudonymized
+    observed_at: string; // ISO 8601
+    obs_type: ObservationType;
+    text_hash: string; // SHA-256 hex
+    text_length: number;
+    text_excerpt: string | null;
+    language: string; // BCP-47
+    cc_who: string | null;
+    cc_what: string | null;
+    cc_whom: string | null;
+    cc_citing: string | null;
+    cc_sentiment: string | null;
+    hashtags: string[];
+    urls: string[];
+    phash: string | null;
+    dhash: string | null;
+    stego_flag: boolean;
+    stego_score: number | null;
+    automation_score: number | null;
     coordination_score: number | null;
-    collector_tier:     'tier2' | 'tier3';
-    dp_epsilon:         number;           // §9.4 privacy invariant: required on every sync item
+    collector_tier: 'tier2' | 'tier3';
+    dp_epsilon: number; // §9.4 privacy invariant: required on every sync item
   }
 
   /** Tier 3 — aggregate signals only, no individual observations. */
   export interface Tier3SignalDto {
-    platform:         PlatformType;
-    window_start:     string;        // ISO 8601
-    window_end:       string;        // ISO 8601
-    co_timing_count:  number;
-    co_url_count:     number;
-    text_hash_count:  number;
-    distinct_authors: number;        // count only
+    platform: PlatformType;
+    window_start: string; // ISO 8601
+    window_end: string; // ISO 8601
+    co_timing_count: number;
+    co_url_count: number;
+    text_hash_count: number;
+    distinct_authors: number; // count only
   }
   ```
+
 - [ ] **Create `libs/domain/src/account.ts`:**
+
   ```typescript
   // SPDX-License-Identifier: AGPL-3.0-only
   import type { PlatformType } from './enums.js';
 
   export interface AccountDto {
-    account_pseudonym:  string;      // 64-char hex
-    platform:           PlatformType;
-    automation_score:   number;
+    account_pseudonym: string; // 64-char hex
+    platform: PlatformType;
+    automation_score: number;
     coordination_score: number;
-    trust_score:        number;
-    followers:          number | null;
-    following:          number | null;
-    account_age_days:   number | null;
+    trust_score: number;
+    followers: number | null;
+    following: number | null;
+    account_age_days: number | null;
     posting_regularity: number | null;
-    last_seen_at:       string;      // ISO 8601
-    model_version:      string;
+    last_seen_at: string; // ISO 8601
+    model_version: string;
   }
   ```
+
 - [ ] **Create `libs/domain/src/index.ts`:**
   ```typescript
   // SPDX-License-Identifier: AGPL-3.0-only
@@ -481,6 +512,7 @@ dissipate/                              # monorepo root
 ### Steps
 
 - [ ] **Write failing test** `libs/queues/tests/queues.test.ts`:
+
   ```typescript
   import { describe, it, expect } from 'vitest';
   import { Exchanges, Queues, RoutingKeys } from '../src/index.js';
@@ -491,7 +523,7 @@ dissipate/                              # monorepo root
         .filter(([k]) => k.startsWith('DLQ_'))
         .map(([, v]) => v as string);
       expect(dlqs.length).toBeGreaterThan(0);
-      dlqs.forEach(name => expect(name).toMatch(/\.dlq$/));
+      dlqs.forEach((name) => expect(name).toMatch(/\.dlq$/));
     });
 
     it('routing key builder produces expected pattern', () => {
@@ -505,6 +537,7 @@ dissipate/                              # monorepo root
     });
   });
   ```
+
 - [ ] **Run test — confirm it fails**
 - [ ] **Create `libs/queues/package.json`:**
   ```json
@@ -513,13 +546,13 @@ dissipate/                              # monorepo root
     "version": "0.0.1",
     "private": true,
     "type": "module",
-    "main":   "./dist/index.js",
-    "types":  "./dist/index.d.ts",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
     "exports": { ".": { "import": "./dist/index.js", "types": "./dist/index.d.ts" } },
     "scripts": {
-      "build":     "tsc -p tsconfig.json",
+      "build": "tsc -p tsconfig.json",
       "typecheck": "tsc -p tsconfig.json --noEmit",
-      "test":      "vitest run"
+      "test": "vitest run"
     }
   }
   ```
@@ -528,71 +561,74 @@ dissipate/                              # monorepo root
   { "extends": "../../tsconfig.base.json", "include": ["src"] }
   ```
 - [ ] **Create `libs/queues/src/exchanges.ts`:**
+
   ```typescript
   // SPDX-License-Identifier: AGPL-3.0-only
   // Matches design spec §6.4 exactly.
 
   export const Exchanges = {
-    INGEST_RAW:       'ingest.raw',
-    INGEST_VALID:     'ingest.valid',
-    ANALYSIS_READY:   'analysis.ready',
-    ANALYSIS_COMPLETE:'analysis.complete',
-    ALERTS_TRIGGER:   'alerts.trigger',
-    QUARANTINE:       'quarantine',
+    INGEST_RAW: 'ingest.raw',
+    INGEST_VALID: 'ingest.valid',
+    ANALYSIS_READY: 'analysis.ready',
+    ANALYSIS_COMPLETE: 'analysis.complete',
+    ALERTS_TRIGGER: 'alerts.trigger',
+    QUARANTINE: 'quarantine',
   } as const;
 
-  export type ExchangeName = typeof Exchanges[keyof typeof Exchanges];
+  export type ExchangeName = (typeof Exchanges)[keyof typeof Exchanges];
   ```
+
 - [ ] **Create `libs/queues/src/queues.ts`:**
+
   ```typescript
   // SPDX-License-Identifier: AGPL-3.0-only
 
   export const Queues = {
     // Primary consumers
-    VALIDATE:          'q.validate',
-    DEDUP:             'q.dedup',
-    TRUST_SCORE:       'q.trust_score',
-    FEATURE_GRAPH:     'q.feature.graph',
-    FEATURE_URL:       'q.feature.url',
-    FEATURE_TEMPORAL:  'q.feature.temporal',
+    VALIDATE: 'q.validate',
+    DEDUP: 'q.dedup',
+    TRUST_SCORE: 'q.trust_score',
+    FEATURE_GRAPH: 'q.feature.graph',
+    FEATURE_URL: 'q.feature.url',
+    FEATURE_TEMPORAL: 'q.feature.temporal',
     FEATURE_COGNITIVE: 'q.feature.cognitive',
-    FEATURE_CLIP:      'q.feature.clip',
-    FEATURE_STEGO:     'q.feature.stego',
-    FEATURE_ML_SCORE:  'q.feature.ml_score',
-    FEATURE_LLM:       'q.feature.llm',
-    ALERT_PUSH:        'q.alert.push',
-    CAMPAIGN:          'q.campaign',
-    QUARANTINE:        'q.quarantine',
+    FEATURE_CLIP: 'q.feature.clip',
+    FEATURE_STEGO: 'q.feature.stego',
+    FEATURE_ML_SCORE: 'q.feature.ml_score',
+    FEATURE_LLM: 'q.feature.llm',
+    ALERT_PUSH: 'q.alert.push',
+    CAMPAIGN: 'q.campaign',
+    QUARANTINE: 'q.quarantine',
     // Dead-letter queues — .dlq suffix
-    DLQ_VALIDATE:      'q.validate.dlq',
-    DLQ_DEDUP:         'q.dedup.dlq',
-    DLQ_TRUST_SCORE:   'q.trust_score.dlq',
-    DLQ_FEATURE:       'q.feature.dlq',
-    DLQ_ALERT_PUSH:    'q.alert.push.dlq',
-    DLQ_CAMPAIGN:      'q.campaign.dlq',
+    DLQ_VALIDATE: 'q.validate.dlq',
+    DLQ_DEDUP: 'q.dedup.dlq',
+    DLQ_TRUST_SCORE: 'q.trust_score.dlq',
+    DLQ_FEATURE: 'q.feature.dlq',
+    DLQ_ALERT_PUSH: 'q.alert.push.dlq',
+    DLQ_CAMPAIGN: 'q.campaign.dlq',
   } as const;
 
-  export type QueueName = typeof Queues[keyof typeof Queues];
+  export type QueueName = (typeof Queues)[keyof typeof Queues];
   ```
+
 - [ ] **Create `libs/queues/src/routing-keys.ts`:**
+
   ```typescript
   // SPDX-License-Identifier: AGPL-3.0-only
   import type { PlatformType, UserTier, SeverityType } from '@dissipate/domain';
 
   export const RoutingKeys = {
     /** e.g. "x_twitter.tier2" */
-    ingestPlatformTier: (platform: PlatformType, tier: UserTier): string =>
-      `${platform}.${tier}`,
+    ingestPlatformTier: (platform: PlatformType, tier: UserTier): string => `${platform}.${tier}`,
 
     /** e.g. "reddit.graph_edges" */
-    analysisStage: (platform: PlatformType, stage: string): string =>
-      `${platform}.${stage}`,
+    analysisStage: (platform: PlatformType, stage: string): string => `${platform}.${stage}`,
 
     /** e.g. "alert.campaign.high" */
-    alert: (type: string, severity: SeverityType): string =>
-      `alert.${type}.${severity}`,
+    alert: (type: string, severity: SeverityType): string => `alert.${type}.${severity}`,
   } as const;
   ```
+
 - [ ] **Create `libs/queues/src/index.ts`:**
   ```typescript
   // SPDX-License-Identifier: AGPL-3.0-only
@@ -625,11 +661,12 @@ dissipate/                              # monorepo root
 ### Steps
 
 - [ ] **Write failing test** `libs/crypto/tests/hmac.test.ts`:
+
   ```typescript
   import { describe, it, expect } from 'vitest';
   import { pseudonymize, pseudonymizeBatch } from '../src/index.js';
 
-  const KEY = 'a'.repeat(64);  // 32-byte hex key for testing
+  const KEY = 'a'.repeat(64); // 32-byte hex key for testing
 
   describe('pseudonymize', () => {
     it('returns 64-char lowercase hex', async () => {
@@ -662,6 +699,7 @@ dissipate/                              # monorepo root
     });
   });
   ```
+
 - [ ] **Run test — confirm it fails**
 - [ ] **Create `libs/crypto/package.json`:**
   ```json
@@ -670,13 +708,13 @@ dissipate/                              # monorepo root
     "version": "0.0.1",
     "private": true,
     "type": "module",
-    "main":   "./dist/index.js",
-    "types":  "./dist/index.d.ts",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
     "exports": { ".": { "import": "./dist/index.js", "types": "./dist/index.d.ts" } },
     "scripts": {
-      "build":     "tsc -p tsconfig.json",
+      "build": "tsc -p tsconfig.json",
       "typecheck": "tsc -p tsconfig.json --noEmit",
-      "test":      "vitest run"
+      "test": "vitest run"
     }
   }
   ```
@@ -685,6 +723,7 @@ dissipate/                              # monorepo root
   { "extends": "../../tsconfig.base.json", "include": ["src"] }
   ```
 - [ ] **Create `libs/crypto/src/hmac.ts`:**
+
   ```typescript
   // SPDX-License-Identifier: MIT
   //
@@ -701,15 +740,16 @@ dissipate/                              # monorepo root
    * In the browser extension, use the Web Crypto API directly.
    * In Node.js services, the Web Crypto API is available since Node 19.
    */
-  export async function pseudonymize(
-    identifier: string,
-    hexKey: string,
-  ): Promise<string> {
-    const keyBytes  = hexToBytes(hexKey);
-    const msgBytes  = new TextEncoder().encode(identifier);
+  export async function pseudonymize(identifier: string, hexKey: string): Promise<string> {
+    const keyBytes = hexToBytes(hexKey);
+    const msgBytes = new TextEncoder().encode(identifier);
 
     const cryptoKey = await crypto.subtle.importKey(
-      'raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+      'raw',
+      keyBytes,
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign']
     );
     const signature = await crypto.subtle.sign('HMAC', cryptoKey, msgBytes);
     return bytesToHex(new Uint8Array(signature));
@@ -718,20 +758,22 @@ dissipate/                              # monorepo root
   /** Pseudonymize a batch of identifiers with a single key import. */
   export async function pseudonymizeBatch(
     identifiers: string[],
-    hexKey: string,
+    hexKey: string
   ): Promise<string[]> {
     if (identifiers.length === 0) return [];
-    const keyBytes  = hexToBytes(hexKey);
+    const keyBytes = hexToBytes(hexKey);
     const cryptoKey = await crypto.subtle.importKey(
-      'raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+      'raw',
+      keyBytes,
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign']
     );
     return Promise.all(
-      identifiers.map(async id => {
-        const sig = await crypto.subtle.sign(
-          'HMAC', cryptoKey, new TextEncoder().encode(id),
-        );
+      identifiers.map(async (id) => {
+        const sig = await crypto.subtle.sign('HMAC', cryptoKey, new TextEncoder().encode(id));
         return bytesToHex(new Uint8Array(sig));
-      }),
+      })
     );
   }
 
@@ -745,9 +787,12 @@ dissipate/                              # monorepo root
   }
 
   function bytesToHex(bytes: Uint8Array): string {
-    return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    return Array.from(bytes)
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
   }
   ```
+
 - [ ] **Create `libs/crypto/src/index.ts`:**
   ```typescript
   // SPDX-License-Identifier: MIT
@@ -768,6 +813,7 @@ dissipate/                              # monorepo root
 ### Steps
 
 - [ ] **Write failing test** `services/shared/tests/test_models.py`:
+
   ```python
   # SPDX-License-Identifier: AGPL-3.0-only
   import pytest
@@ -826,9 +872,11 @@ dissipate/                              # monorepo root
       )
       assert msg.severity == "high"
   ```
+
 - [ ] **Run test — confirm it fails** (`dissipate_shared` not yet a package)
 - [ ] **Create `services/shared/__init__.py`:** empty
 - [ ] **Create `services/shared/models.py`:**
+
   ```python
   # SPDX-License-Identifier: AGPL-3.0-only
   """
@@ -899,7 +947,9 @@ dissipate/                              # monorepo root
       campaign:    Optional[dict] = None
       trace_id:    Optional[str]  = None
   ```
+
 - [ ] **Create `services/shared/pyproject.toml`** for pytest + packaging:
+
   ```toml
   [build-system]
   requires      = ["setuptools==75.8.2", "wheel==0.45.1"]
@@ -914,6 +964,7 @@ dissipate/                              # monorepo root
   [tool.pytest.ini_options]
   testpaths = ["tests"]
   ```
+
 - [ ] **Install and test:**
   ```bash
   cd services/shared && pip install -e ".[dev]" && python -m pytest tests/ -v
@@ -938,6 +989,7 @@ dissipate/                              # monorepo root
   echo "PASS: all services healthy"
   ```
 - [ ] **Create root `docker-compose.yml`:**
+
   ```yaml
   # Root compose — app-layer services only.
   # Data layer (Postgres, Redis, RabbitMQ) inherited from infra/docker-compose/docker-compose.yml
@@ -950,12 +1002,12 @@ dissipate/                              # monorepo root
       build:
         context: apps/api
         dockerfile: Dockerfile.dev
-      ports:   ["3000:3000"]
+      ports: ['3000:3000']
       env_file: [.env]
       environment:
         POSTGRES_HOST: timescaledb
-        REDIS_URL:     redis://redis:6379
-        RABBITMQ_URL:  amqp://dissipate:change_me@rabbitmq:5672
+        REDIS_URL: redis://redis:6379
+        RABBITMQ_URL: amqp://dissipate:change_me@rabbitmq:5672
       depends_on: [timescaledb, redis, rabbitmq]
       volumes:
         - ./apps/api:/app
@@ -965,10 +1017,10 @@ dissipate/                              # monorepo root
       build:
         context: apps/websocket-gateway
         dockerfile: Dockerfile.dev
-      ports:   ["3001:3001"]
+      ports: ['3001:3001']
       env_file: [.env]
       environment:
-        REDIS_URL:    redis://redis:6379
+        REDIS_URL: redis://redis:6379
         RABBITMQ_URL: amqp://dissipate:change_me@rabbitmq:5672
       depends_on: [redis, rabbitmq]
 
@@ -976,7 +1028,7 @@ dissipate/                              # monorepo root
       build:
         context: apps/dashboard
         dockerfile: Dockerfile.dev
-      ports:   ["4000:4000"]
+      ports: ['4000:4000']
       env_file: [.env]
       environment:
         API_URL: http://api:3000
@@ -988,7 +1040,7 @@ dissipate/                              # monorepo root
       env_file: [.env]
       environment:
         POSTGRES_HOST: timescaledb
-        RABBITMQ_URL:  amqp://dissipate:change_me@rabbitmq:5672
+        RABBITMQ_URL: amqp://dissipate:change_me@rabbitmq:5672
       depends_on: [timescaledb, rabbitmq]
 
     campaign-detection:
@@ -998,9 +1050,10 @@ dissipate/                              # monorepo root
       env_file: [.env]
       environment:
         POSTGRES_HOST: timescaledb
-        RABBITMQ_URL:  amqp://dissipate:change_me@rabbitmq:5672
+        RABBITMQ_URL: amqp://dissipate:change_me@rabbitmq:5672
       depends_on: [timescaledb, rabbitmq]
   ```
+
 - [ ] **Self-review:** confirm no hardcoded passwords beyond `.env.example` defaults, infra services not duplicated
 - [ ] **Commit:** `chore: add root Docker Compose for full-stack local dev`
 
@@ -1015,6 +1068,7 @@ dissipate/                              # monorepo root
 ### Steps
 
 - [ ] **Write failing test** `scripts/migrate.test.ts`:
+
   ```typescript
   import { describe, it, expect, vi } from 'vitest';
   // Test the migration ordering logic, not DB connectivity
@@ -1024,7 +1078,7 @@ dissipate/                              # monorepo root
     it('returns drizzle before timescaledb DDL', () => {
       const order = getMigrationOrder();
       const drizzleIdx = order.indexOf('drizzle');
-      const tsdbIdx    = order.indexOf('timescaledb-ddl');
+      const tsdbIdx = order.indexOf('timescaledb-ddl');
       expect(drizzleIdx).toBeLessThan(tsdbIdx);
     });
 
@@ -1036,8 +1090,10 @@ dissipate/                              # monorepo root
     });
   });
   ```
+
 - [ ] **Run test — confirm it fails**
 - [ ] **Create `scripts/migrate.ts`:**
+
   ```typescript
   // SPDX-License-Identifier: AGPL-3.0-only
   /**
@@ -1049,9 +1105,9 @@ dissipate/                              # monorepo root
    * Usage:
    *   pnpm tsx scripts/migrate.ts [--dry-run]
    */
-  import { drizzle }   from 'drizzle-orm/node-postgres';
-  import { migrate }   from 'drizzle-orm/node-postgres/migrator';
-  import { Pool }      from 'pg';
+  import { drizzle } from 'drizzle-orm/node-postgres';
+  import { migrate } from 'drizzle-orm/node-postgres/migrator';
+  import { Pool } from 'pg';
 
   export type MigrationStage = 'drizzle' | 'timescaledb-ddl' | 'pgvector-indexes';
 
@@ -1067,11 +1123,11 @@ dissipate/                              # monorepo root
   CREATE EXTENSION IF NOT EXISTS pg_trgm;
   CREATE EXTENSION IF NOT EXISTS btree_gin;
   CREATE EXTENSION IF NOT EXISTS pgcrypto;
-
+  
   -- Idempotent: CREATE IF NOT EXISTS hypertables
   SELECT create_hypertable('events',       'received_at', chunk_time_interval => INTERVAL '1 day',  if_not_exists => true);
   SELECT create_hypertable('observations', 'observed_at', chunk_time_interval => INTERVAL '7 days', if_not_exists => true);
-
+  
   -- NOTE: Compression policies are a Stage 2 concern per ADR-002 (§"Stage 1: No compression yet").
   -- Compression adds operational complexity not warranted at MVP scale.
   -- Uncomment the block below only when graduating to Stage 2:
@@ -1088,12 +1144,12 @@ dissipate/                              # monorepo root
   CREATE INDEX IF NOT EXISTS idx_embeddings_hnsw
     ON embeddings USING hnsw (embedding vector_cosine_ops)
     WITH (m = 16, ef_construction = 64);
-
+  
   -- HNSW index for CLIP embeddings
   CREATE INDEX IF NOT EXISTS idx_media_fingerprints_clip_hnsw
     ON media_fingerprints USING hnsw (clip_embedding vector_cosine_ops)
     WITH (m = 16, ef_construction = 64);
-
+  
   -- GIN indexes for array columns
   CREATE INDEX IF NOT EXISTS idx_observations_hashtags ON observations USING gin (hashtags);
   CREATE INDEX IF NOT EXISTS idx_observations_urls     ON observations USING gin (urls);
@@ -1101,7 +1157,7 @@ dissipate/                              # monorepo root
 
   async function run(dryRun = false): Promise<void> {
     const pool = new Pool({ connectionString: process.env['DATABASE_URL'] });
-    const db   = drizzle(pool);
+    const db = drizzle(pool);
 
     console.log('[migrate] Stage 1: Drizzle ORM migrations');
     if (!dryRun) {
@@ -1119,8 +1175,12 @@ dissipate/                              # monorepo root
   }
 
   const dryRun = process.argv.includes('--dry-run');
-  run(dryRun).catch(err => { console.error(err); process.exit(1); });
+  run(dryRun).catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
   ```
+
 - [ ] **Run test — confirm it passes**
 - [ ] **Self-review:** confirm all hypertables match design spec §6.7 table list
 - [ ] **Commit:** `feat(scripts): add idempotent migration runner (Drizzle + TimescaleDB DDL)`
@@ -1141,6 +1201,7 @@ dissipate/                              # monorepo root
   echo "PASS: workflow YAML valid"
   ```
 - [ ] **Create `.github/workflows/ci.yml`:**
+
   ```yaml
   name: CI
 
@@ -1273,7 +1334,9 @@ dissipate/                              # monorepo root
             fi
             echo "PASS: all privacy invariants satisfied"
   ```
+
 - [ ] **Create `.github/workflows/cd.yml`:**
+
   ```yaml
   name: CD
 
@@ -1309,7 +1372,7 @@ dissipate/                              # monorepo root
             push: true
             tags: ghcr.io/${{ github.repository }}/api:${{ github.sha }}
             cache-from: type=gha
-            cache-to:   type=gha,mode=max
+            cache-to: type=gha,mode=max
 
         - name: Build and push websocket-gateway image
           uses: docker/build-push-action@v6
@@ -1318,7 +1381,7 @@ dissipate/                              # monorepo root
             push: true
             tags: ghcr.io/${{ github.repository }}/websocket-gateway:${{ github.sha }}
             cache-from: type=gha
-            cache-to:   type=gha,mode=max
+            cache-to: type=gha,mode=max
 
         - name: Build and push dashboard image
           uses: docker/build-push-action@v6
@@ -1327,7 +1390,7 @@ dissipate/                              # monorepo root
             push: true
             tags: ghcr.io/${{ github.repository }}/dashboard:${{ github.sha }}
             cache-from: type=gha
-            cache-to:   type=gha,mode=max
+            cache-to: type=gha,mode=max
 
         - name: Build and push analysis-worker image
           uses: docker/build-push-action@v5
@@ -1336,7 +1399,7 @@ dissipate/                              # monorepo root
             push: true
             tags: ghcr.io/${{ github.repository }}/analysis-worker:${{ github.sha }}
             cache-from: type=gha
-            cache-to:   type=gha,mode=max
+            cache-to: type=gha,mode=max
 
         - name: Build and push campaign-detection image
           uses: docker/build-push-action@v5
@@ -1345,7 +1408,7 @@ dissipate/                              # monorepo root
             push: true
             tags: ghcr.io/${{ github.repository }}/campaign-detection:${{ github.sha }}
             cache-from: type=gha
-            cache-to:   type=gha,mode=max
+            cache-to: type=gha,mode=max
 
     deploy:
       name: Deploy (staging)
@@ -1360,6 +1423,7 @@ dissipate/                              # monorepo root
           env:
             KUBECONFIG_B64: ${{ secrets.KUBECONFIG_B64 }}
   ```
+
 - [ ] **Self-review:** confirm branch protection enforced via `branches: [main]` on PR trigger, confirm `cancel-in-progress` set, confirm no secrets hardcoded
 - [ ] **Commit:** `ci: add GitHub Actions CI (PR) and CD (main merge) workflows`
 
@@ -1372,6 +1436,7 @@ dissipate/                              # monorepo root
 ### Steps
 
 - [ ] **Create `tests/integration/docker-compose.test.yml`:**
+
   ```yaml
   # Isolated test environment — ports do NOT conflict with local dev compose.
   # Database is ephemeral (no volume mounts).
@@ -1380,34 +1445,34 @@ dissipate/                              # monorepo root
     timescaledb-test:
       image: timescale/timescaledb:2.21.0-pg16
       environment:
-        POSTGRES_DB:       dissipate_test
-        POSTGRES_USER:     dissipate_test
+        POSTGRES_DB: dissipate_test
+        POSTGRES_USER: dissipate_test
         POSTGRES_PASSWORD: test_only
-      ports: ["5433:5432"]
-      tmpfs: ["/var/lib/postgresql/data"]   # ephemeral — no persistence
+      ports: ['5433:5432']
+      tmpfs: ['/var/lib/postgresql/data'] # ephemeral — no persistence
 
     rabbitmq-test:
       image: rabbitmq:4.1.1-management
-      ports: ["5673:5672", "15673:15672"]
+      ports: ['5673:5672', '15673:15672']
       environment:
         RABBITMQ_DEFAULT_USER: test
         RABBITMQ_DEFAULT_PASS: test
 
     redis-test:
       image: redis:7.4.3
-      ports: ["6380:6379"]
+      ports: ['6380:6379']
 
     api-test:
       build:
         context: ../../apps/api
         dockerfile: Dockerfile.dev
-      ports:   ["3100:3000"]
+      ports: ['3100:3000']
       environment:
-        NODE_ENV:      test
-        DATABASE_URL:  postgres://dissipate_test:test_only@timescaledb-test:5432/dissipate_test
-        REDIS_URL:     redis://redis-test:6379
-        RABBITMQ_URL:  amqp://test:test@rabbitmq-test:5672
-        HMAC_SERVER_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+        NODE_ENV: test
+        DATABASE_URL: postgres://dissipate_test:test_only@timescaledb-test:5432/dissipate_test
+        REDIS_URL: redis://redis-test:6379
+        RABBITMQ_URL: amqp://test:test@rabbitmq-test:5672
+        HMAC_SERVER_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
       depends_on: [timescaledb-test, rabbitmq-test, redis-test]
 
     test-runner:
@@ -1415,12 +1480,13 @@ dissipate/                              # monorepo root
         context: ../../
         dockerfile: tests/integration/Dockerfile.testrunner
       environment:
-        API_URL:       http://api-test:3000
-        RABBITMQ_URL:  amqp://test:test@rabbitmq-test:5672
-        DATABASE_URL:  postgres://dissipate_test:test_only@timescaledb-test:5432/dissipate_test
+        API_URL: http://api-test:3000
+        RABBITMQ_URL: amqp://test:test@rabbitmq-test:5672
+        DATABASE_URL: postgres://dissipate_test:test_only@timescaledb-test:5432/dissipate_test
       depends_on: [api-test]
       command: pnpm vitest run tests/integration/e2e-pipeline.test.ts
   ```
+
 - [ ] **Create `tests/integration/Dockerfile.testrunner`:**
   ```dockerfile
   FROM node:22-alpine
@@ -1431,6 +1497,7 @@ dissipate/                              # monorepo root
   CMD ["pnpm", "vitest", "run", "tests/integration/e2e-pipeline.test.ts"]
   ```
 - [ ] **Create `tests/integration/setup.ts`:**
+
   ```typescript
   // SPDX-License-Identifier: AGPL-3.0-only
   import { Pool } from 'pg';
@@ -1442,8 +1509,10 @@ dissipate/                              # monorepo root
       try {
         const res = await fetch(`${url}/health`);
         if (res.ok) return;
-      } catch { /* not ready yet */ }
-      await new Promise(r => setTimeout(r, 500));
+      } catch {
+        /* not ready yet */
+      }
+      await new Promise((r) => setTimeout(r, 500));
     }
     throw new Error(`API at ${url} did not become healthy within ${maxWaitMs}ms`);
   }
@@ -1464,27 +1533,31 @@ dissipate/                              # monorepo root
    */
   export async function seedTestData(pool: Pool): Promise<void> {
     const apiKeyHash = createHash('sha256').update('test-api-key-tier2').digest('hex');
-    await pool.query(`
+    await pool.query(
+      `
       INSERT INTO collectors (collector_id, api_key_hash, tier, trust_score, active)
       VALUES ('00000000-0000-0000-0000-000000000001', $1, 'tier2', 1.0, true)
       ON CONFLICT DO NOTHING
-    `, [apiKeyHash]);
+    `,
+      [apiKeyHash]
+    );
   }
 
   export async function assertObservationStored(
     databaseUrl: string,
-    platformPostId: string,
+    platformPostId: string
   ): Promise<boolean> {
     const pool = new Pool({ connectionString: databaseUrl });
-    const res = await pool.query(
-      `SELECT 1 FROM observations WHERE platform_post_id = $1 LIMIT 1`,
-      [platformPostId],
-    );
+    const res = await pool.query(`SELECT 1 FROM observations WHERE platform_post_id = $1 LIMIT 1`, [
+      platformPostId,
+    ]);
     await pool.end();
     return res.rowCount !== null && res.rowCount > 0;
   }
   ```
+
 - [ ] **Create `tests/integration/e2e-pipeline.test.ts`:**
+
   ```typescript
   // SPDX-License-Identifier: AGPL-3.0-only
   /**
@@ -1503,12 +1576,12 @@ dissipate/                              # monorepo root
   import type { ObservationSyncItem } from '@dissipate/domain';
   import { waitForApi, ensureExtensions, seedTestData, assertObservationStored } from './setup.js';
 
-  const API_URL      = process.env['API_URL']      ?? 'http://localhost:3000';
+  const API_URL = process.env['API_URL'] ?? 'http://localhost:3000';
   const DATABASE_URL = process.env['DATABASE_URL'] ?? '';
   const TEST_API_KEY = 'test-api-key-tier2';
   const TEST_HMAC_KEY = '0'.repeat(64);
 
-  const PLATFORM_POST_ID   = `test-post-${Date.now()}`;
+  const PLATFORM_POST_ID = `test-post-${Date.now()}`;
   const PLATFORM_AUTHOR_ID = `test-author-${Date.now()}`;
 
   let pseudoPostId: string;
@@ -1520,14 +1593,14 @@ dissipate/                              # monorepo root
     await ensureExtensions(DATABASE_URL);
     await seedTestData(pool);
     await waitForApi(API_URL);
-    pseudoPostId   = await pseudonymize(PLATFORM_POST_ID,   TEST_HMAC_KEY);
+    pseudoPostId = await pseudonymize(PLATFORM_POST_ID, TEST_HMAC_KEY);
     pseudoAuthorId = await pseudonymize(PLATFORM_AUTHOR_ID, TEST_HMAC_KEY);
   });
 
   describe('test harness', () => {
     it('seeded collector exists in the database', async () => {
       const res = await pool.query(
-        `SELECT collector_id FROM collectors WHERE collector_id = '00000000-0000-0000-0000-000000000001' LIMIT 1`,
+        `SELECT collector_id FROM collectors WHERE collector_id = '00000000-0000-0000-0000-000000000001' LIMIT 1`
       );
       expect(res.rowCount).toBe(1);
     });
@@ -1536,37 +1609,37 @@ dissipate/                              # monorepo root
   describe('full ingestion pipeline', () => {
     it('accepts a valid observation and stores it', async () => {
       const obs: ObservationSyncItem = {
-        platform:           'x_twitter',
-        platform_post_id:   pseudoPostId,
+        platform: 'x_twitter',
+        platform_post_id: pseudoPostId,
         platform_author_id: pseudoAuthorId,
-        observed_at:        new Date().toISOString(),
-        obs_type:           'post',
-        text_hash:          'a'.repeat(64),
-        text_length:        140,
-        text_excerpt:       null,
-        language:           'en',
-        cc_who:             null,
-        cc_what:            null,
-        cc_whom:            null,
-        cc_citing:          null,
-        cc_sentiment:       null,
-        hashtags:           ['#test'],
-        urls:               [],
-        phash:              null,
-        dhash:              null,
-        stego_flag:         false,
-        stego_score:        null,
-        automation_score:   null,
+        observed_at: new Date().toISOString(),
+        obs_type: 'post',
+        text_hash: 'a'.repeat(64),
+        text_length: 140,
+        text_excerpt: null,
+        language: 'en',
+        cc_who: null,
+        cc_what: null,
+        cc_whom: null,
+        cc_citing: null,
+        cc_sentiment: null,
+        hashtags: ['#test'],
+        urls: [],
+        phash: null,
+        dhash: null,
+        stego_flag: false,
+        stego_score: null,
+        automation_score: null,
         coordination_score: null,
-        collector_tier:     'tier2',
-        dp_epsilon:         1.0,
+        collector_tier: 'tier2',
+        dp_epsilon: 1.0,
       };
 
       const res = await fetch(`${API_URL}/v1/ingest/observations`, {
-        method:  'POST',
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-API-Key':    TEST_API_KEY,
+          'X-API-Key': TEST_API_KEY,
         },
         body: JSON.stringify({ observations: [obs] }),
       });
@@ -1578,7 +1651,7 @@ dissipate/                              # monorepo root
       for (let i = 0; i < 10; i++) {
         stored = await assertObservationStored(DATABASE_URL, pseudoPostId);
         if (stored) break;
-        await new Promise(r => setTimeout(r, 500));
+        await new Promise((r) => setTimeout(r, 500));
       }
 
       expect(stored).toBe(true);
@@ -1586,7 +1659,7 @@ dissipate/                              # monorepo root
 
     it('rejects observations without API key', async () => {
       const res = await fetch(`${API_URL}/v1/ingest/observations`, {
-        method:  'POST',
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ observations: [] }),
       });
@@ -1594,6 +1667,7 @@ dissipate/                              # monorepo root
     });
   });
   ```
+
 - [ ] **Self-review:** confirm test uses `@dissipate/crypto` for pseudonymization (not hardcoded pseudonyms), confirm test asserts DB state not just HTTP response
 - [ ] **Commit:** `test(integration): add end-to-end pipeline integration test harness`
 
@@ -1635,6 +1709,7 @@ dissipate/                              # monorepo root
   ```
 - [ ] **Run test — confirm it fails** (script not yet created)
 - [ ] **Create `scripts/deploy-order.sh`:**
+
   ```bash
   #!/usr/bin/env bash
   # SPDX-License-Identifier: AGPL-3.0-only
@@ -1742,6 +1817,7 @@ dissipate/                              # monorepo root
 
   log "Deployment complete: all 9 stages applied for ${ENV} @ ${SHA}"
   ```
+
 - [ ] **Make executable:** `chmod +x scripts/deploy-order.sh`
 - [ ] **Run order test — confirm it passes**
 - [ ] **Self-review:** confirm all 9 components present, confirm health checks between stages, confirm extension is last and decoupled per ADR-020
@@ -1773,14 +1849,14 @@ This plan is complete when all of the following are true:
 
 Once this plan is complete, component plans may be implemented in parallel (they have no blocking inter-dependencies at the code level, only at the runtime data-layer level during integration testing):
 
-| Component Plan | Depends on this plan for |
-|---|---|
-| Infrastructure plan | `.env.example`, Docker Compose, workspace scaffold |
-| Data layer plan | `scripts/migrate.ts`, workspace |
-| Ingestion service plan | `@dissipate/domain`, `@dissipate/queues`, `@dissipate/crypto`, `services/shared` |
-| Analysis pipeline plan | `@dissipate/domain`, `@dissipate/queues`, `services/shared` |
-| Campaign detection plan | `@dissipate/domain`, `@dissipate/queues`, `services/shared` |
-| API/auth plan | `@dissipate/domain`, `@dissipate/queues` |
-| WebSocket gateway plan | `@dissipate/domain`, `@dissipate/queues`, `ScorePushbackDto` |
-| Analyst dashboard plan | `@dissipate/domain` |
-| Extension plan | `@dissipate/domain`, `@dissipate/crypto` (MIT license verified) |
+| Component Plan          | Depends on this plan for                                                         |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| Infrastructure plan     | `.env.example`, Docker Compose, workspace scaffold                               |
+| Data layer plan         | `scripts/migrate.ts`, workspace                                                  |
+| Ingestion service plan  | `@dissipate/domain`, `@dissipate/queues`, `@dissipate/crypto`, `services/shared` |
+| Analysis pipeline plan  | `@dissipate/domain`, `@dissipate/queues`, `services/shared`                      |
+| Campaign detection plan | `@dissipate/domain`, `@dissipate/queues`, `services/shared`                      |
+| API/auth plan           | `@dissipate/domain`, `@dissipate/queues`                                         |
+| WebSocket gateway plan  | `@dissipate/domain`, `@dissipate/queues`, `ScorePushbackDto`                     |
+| Analyst dashboard plan  | `@dissipate/domain`                                                              |
+| Extension plan          | `@dissipate/domain`, `@dissipate/crypto` (MIT license verified)                  |

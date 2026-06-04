@@ -1,5 +1,9 @@
 import type { RawObservation } from '../shared/types/observation.types';
-import type { PlatformType, SelectorConfig, SelectorValidationResult } from '../shared/types/platform.types';
+import type {
+  PlatformType,
+  SelectorConfig,
+  SelectorValidationResult,
+} from '../shared/types/platform.types';
 
 export interface PlatformAdapter {
   readonly platform: PlatformType;

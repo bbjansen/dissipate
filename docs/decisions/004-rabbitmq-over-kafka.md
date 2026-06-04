@@ -29,12 +29,12 @@ Use RabbitMQ as the sole message broker through Stages 1–3, covering MVP throu
 
 The four scaling stages are:
 
-| Stage | Volume | Configuration |
-|---|---|---|
-| 1 (MVP) | < 100K events/day | Single RabbitMQ node, classic queues |
-| 2 (Growth) | < 5M events/day | 3-node cluster, quorum queues |
-| 3 (Scale) | < 50M events/day | RabbitMQ Streams for high-throughput paths |
-| 4 (Hyperscale) | > 50M events/day | Evaluate Kafka for streaming; retain RabbitMQ for routing |
+| Stage          | Volume            | Configuration                                             |
+| -------------- | ----------------- | --------------------------------------------------------- |
+| 1 (MVP)        | < 100K events/day | Single RabbitMQ node, classic queues                      |
+| 2 (Growth)     | < 5M events/day   | 3-node cluster, quorum queues                             |
+| 3 (Scale)      | < 50M events/day  | RabbitMQ Streams for high-throughput paths                |
+| 4 (Hyperscale) | > 50M events/day  | Evaluate Kafka for streaming; retain RabbitMQ for routing |
 
 Use a custom `RabbitmqService` (wrapping `amqplib` directly) for connection management, exchange/queue topology, publisher channel, and consumer channel factory in all NestJS workers. Workers implement `OnModuleInit` to start consuming with per-channel prefetch. Use `aio-pika` for Python ML workers.
 

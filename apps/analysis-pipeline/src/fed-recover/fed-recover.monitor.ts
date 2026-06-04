@@ -7,8 +7,8 @@ import { FedRecoverService } from './fed-recover.service';
  * - Quarantine rate must exceed 15% sustained over the last 48 hours
  * Both conditions must hold simultaneously before automatic rollback fires.
  */
-const F1_DROP_THRESHOLD = 0.05;          // 5% relative drop
-const QUARANTINE_RATE_THRESHOLD = 0.15;  // 15%
+const F1_DROP_THRESHOLD = 0.05; // 5% relative drop
+const QUARANTINE_RATE_THRESHOLD = 0.15; // 15%
 
 export interface RollbackEvaluationInput {
   /** Current model F1 score on the validation set */
@@ -40,12 +40,9 @@ export class FedRecoverMonitor {
    * If conditions are met, triggers rollback via FedRecoverService and returns
    * `{ should_rollback: true, reason }`. Otherwise returns `{ should_rollback: false }`.
    */
-  async evaluateRollback(
-    input: RollbackEvaluationInput,
-  ): Promise<RollbackEvaluationResult> {
-    const f1DropRatio = input.baseline_f1 > 0
-      ? (input.baseline_f1 - input.f1_score) / input.baseline_f1
-      : 0;
+  async evaluateRollback(input: RollbackEvaluationInput): Promise<RollbackEvaluationResult> {
+    const f1DropRatio =
+      input.baseline_f1 > 0 ? (input.baseline_f1 - input.f1_score) / input.baseline_f1 : 0;
     const f1DropExceeded = f1DropRatio > F1_DROP_THRESHOLD;
     const quarantineRateExceeded = input.quarantine_rate_48h > QUARANTINE_RATE_THRESHOLD;
 

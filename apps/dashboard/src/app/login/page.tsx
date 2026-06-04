@@ -11,8 +11,18 @@ export default function LoginPage() {
 
       <div className="relative z-10 flex flex-col items-center gap-6 text-center">
         <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-500/10 border border-cyan-500/20">
-          <svg className="h-8 w-8 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          <svg
+            className="h-8 w-8 text-cyan-400"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+            />
           </svg>
         </div>
 
@@ -26,7 +36,8 @@ export default function LoginPage() {
         <ConnectXButton size="lg" />
 
         <p className="mt-4 max-w-xs text-xs text-[var(--text-muted)]">
-          By connecting, you agree to share your public X profile data. Your data helps power coordinated inauthentic behavior detection.
+          By connecting, you agree to share your public X profile data. Your data helps power
+          coordinated inauthentic behavior detection.
         </p>
       </div>
     </main>

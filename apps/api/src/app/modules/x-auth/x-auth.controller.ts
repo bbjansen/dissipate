@@ -26,7 +26,7 @@ import type { Response as ExpressResponse } from 'express';
 export class XAuthController {
   constructor(
     private readonly xAuthService: XAuthService,
-    private readonly auditService: AuditService,
+    private readonly auditService: AuditService
   ) {}
 
   @Public()
@@ -39,10 +39,7 @@ export class XAuthController {
 
   @Public()
   @Get('callback')
-  async callback(
-    @Query() query: XCallbackQueryDto,
-    @Response() res: ExpressResponse,
-  ) {
+  async callback(@Query() query: XCallbackQueryDto, @Response() res: ExpressResponse) {
     const result = await this.xAuthService.handleCallback(query.code, query.state);
     res.redirect(302, result);
   }
@@ -101,10 +98,7 @@ export class XAuthController {
   @Roles('community')
   @Patch('preferences')
   @HttpCode(204)
-  async updatePreferences(
-    @Request() req: any,
-    @Body() dto: UpdatePreferencesDto,
-  ) {
+  async updatePreferences(@Request() req: any, @Body() dto: UpdatePreferencesDto) {
     await this.xAuthService.updatePreferences(req.user.sub, dto.preferences);
   }
 

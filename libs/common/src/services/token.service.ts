@@ -4,8 +4,8 @@ import Redis from 'ioredis';
 import { REDIS_AUTH_CONNECTION } from '@dissipate/infrastructure/database/tokens';
 import type { AnalystRole } from '@dissipate/domain/auth/jwt-payload.interface';
 
-const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;        // 15 minutes
-const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 3600;  // 7 days
+const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
+const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 3600; // 7 days
 
 /** Minimal interface for JWT signing — avoids hard dependency on @nestjs/jwt from libs/ */
 interface JwtSigner {
@@ -25,10 +25,12 @@ export const JWT_SIGNER = Symbol('JWT_SIGNER');
 export class TokenService {
   constructor(
     @Inject(JWT_SIGNER) private readonly jwtSigner: JwtSigner,
-    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis,
+    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis
   ) {}
 
-  async issueTokenPair(input: IssueTokenInput): Promise<{ access_token: string; refresh_token: string }> {
+  async issueTokenPair(
+    input: IssueTokenInput
+  ): Promise<{ access_token: string; refresh_token: string }> {
     const accessJti = uuidv4();
     const refreshJti = uuidv4();
 
@@ -45,8 +47,12 @@ export class TokenService {
       jti: refreshJti,
     };
 
-    const access_token = this.jwtSigner.sign(accessPayload, { expiresIn: ACCESS_TOKEN_TTL_SECONDS });
-    const refresh_token = this.jwtSigner.sign(refreshPayload, { expiresIn: REFRESH_TOKEN_TTL_SECONDS });
+    const access_token = this.jwtSigner.sign(accessPayload, {
+      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+    });
+    const refresh_token = this.jwtSigner.sign(refreshPayload, {
+      expiresIn: REFRESH_TOKEN_TTL_SECONDS,
+    });
 
     await this.redis.set(`refresh:${refreshJti}`, input.sub, 'EX', REFRESH_TOKEN_TTL_SECONDS);
 

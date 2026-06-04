@@ -102,34 +102,73 @@ The core append-only event log for social media observations. This is the single
 
 ```typescript
 import {
-  pgTable, uuid, text, timestamp, smallint, integer, real,
-  boolean, customType, pgEnum, index, uniqueIndex,
+  pgTable,
+  uuid,
+  text,
+  timestamp,
+  smallint,
+  integer,
+  real,
+  boolean,
+  customType,
+  pgEnum,
+  index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 // pgvector vector type — not natively in Drizzle core; declare via customType
 const vector = (name: string, dimensions: number) =>
   customType<{ data: number[]; driverData: string }>({
-    dataType() { return `vector(${dimensions})`; },
-    toDriver(value: number[]) { return `[${value.join(',')}]`; },
+    dataType() {
+      return `vector(${dimensions})`;
+    },
+    toDriver(value: number[]) {
+      return `[${value.join(',')}]`;
+    },
     fromDriver(value: string) {
       return value.slice(1, -1).split(',').map(Number);
     },
   })(name);
 
 export const platformTypeEnum = pgEnum('platform_type', [
-  'x_twitter','reddit','facebook','instagram','tiktok',
-  'bluesky','telegram','youtube','mastodon','other',
+  'x_twitter',
+  'reddit',
+  'facebook',
+  'instagram',
+  'tiktok',
+  'bluesky',
+  'telegram',
+  'youtube',
+  'mastodon',
+  'other',
 ]);
 export const observationTypeEnum = pgEnum('observation_type', [
-  'post','reply','repost','quote','comment',
-  'media','thread','poll','live','story','other',
+  'post',
+  'reply',
+  'repost',
+  'quote',
+  'comment',
+  'media',
+  'thread',
+  'poll',
+  'live',
+  'story',
+  'other',
 ]);
 export const sentimentEnum = pgEnum('sentiment_label', [
-  'positive','negative','neutral','mixed','unknown',
+  'positive',
+  'negative',
+  'neutral',
+  'mixed',
+  'unknown',
 ]);
 export const stegoTriageEnum = pgEnum('stego_triage', [
-  'not_checked','clean','suspicious','confirmed_payload','false_positive',
+  'not_checked',
+  'clean',
+  'suspicious',
+  'confirmed_payload',
+  'false_positive',
 ]);
 
 export const observations = pgTable(
@@ -139,8 +178,12 @@ export const observations = pgTable(
     observationId: uuid('observation_id').defaultRandom().notNull(),
     // observed_at is the partition key; must be part of the composite PK
     observedAt: timestamp('observed_at', { withTimezone: true }).notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
     // --- Platform identification (pseudonymized) ---
     platform: platformTypeEnum('platform').notNull(),
@@ -155,7 +198,7 @@ export const observations = pgTable(
 
     // --- Content classification ---
     obsType: observationTypeEnum('obs_type').notNull(),
-    language: text('language'),  // BCP-47
+    language: text('language'), // BCP-47
 
     // --- Text content (DP-noised or null per process-and-discard policy) ---
     // First 280 chars with Gaussian DP noise applied at collection time.
@@ -166,16 +209,16 @@ export const observations = pgTable(
     textLength: integer('text_length'),
 
     // --- Cognitive compression tuple (feeds graph analysis) ---
-    ccWho: text('cc_who'),       // pseudonymized author
-    ccWhom: text('cc_whom'),     // pseudonymized target / mentioned entity
+    ccWho: text('cc_who'), // pseudonymized author
+    ccWhom: text('cc_whom'), // pseudonymized target / mentioned entity
     ccCiting: text('cc_citing'), // URL, hashtag, or referenced content ID
     ccSentiment: sentimentEnum('cc_sentiment').default('unknown'),
 
     // --- Cascade position (temporal chain analysis) ---
-    cascadeDepth: smallint('cascade_depth').default(0),  // 0 = original
+    cascadeDepth: smallint('cascade_depth').default(0), // 0 = original
     cascadeRootId: uuid('cascade_root_id'),
-    replyToId: text('reply_to_id'),              // HMAC-SHA256 of platform post ID (64-char hex), nullable
-    repostOfId: text('repost_of_id'),            // HMAC-SHA256 of platform post ID (64-char hex), nullable
+    replyToId: text('reply_to_id'), // HMAC-SHA256 of platform post ID (64-char hex), nullable
+    repostOfId: text('repost_of_id'), // HMAC-SHA256 of platform post ID (64-char hex), nullable
 
     // --- Engagement metrics (snapshot at collection time) ---
     likes: integer('likes'),
@@ -190,7 +233,7 @@ export const observations = pgTable(
     hasUrl: boolean('has_url').default(false),
     hasMedia: boolean('has_media').default(false),
     hashtags: text('hashtags').array(),
-    urls: text('urls').array(),  // HMAC-pseudonymized URLs where applicable
+    urls: text('urls').array(), // HMAC-pseudonymized URLs where applicable
 
     // --- Steganography triage (see design §007) ---
     stegoFlag: stegoTriageEnum('stego_flag').default('not_checked'),
@@ -218,7 +261,7 @@ export const observations = pgTable(
 
     // --- Platform-specific fields (escape hatch) ---
     // e.g., Reddit subreddit, TikTok duet_info, Bluesky facets
-    platformData: text('platform_data')  // JSONB stored as text in Drizzle; cast in queries
+    platformData: text('platform_data') // JSONB stored as text in Drizzle; cast in queries
       .$type<Record<string, unknown>>()
       .default({}),
   },
@@ -227,16 +270,19 @@ export const observations = pgTable(
     pk: { columns: [table.observationId, table.observedAt] },
 
     // Unique: one canonical record per platform post
-    uqPlatformPost: uniqueIndex('uq_observations_platform_post')
-      .on(table.platform, table.platformPostId),
+    uqPlatformPost: uniqueIndex('uq_observations_platform_post').on(
+      table.platform,
+      table.platformPostId
+    ),
 
     // Symbolic lane indexes (B-tree)
-    idxPlatformAuthor: index('idx_obs_platform_author')
-      .on(table.platform, table.platformAuthorId, table.observedAt),
-    idxObsType: index('idx_obs_type_time')
-      .on(table.obsType, table.observedAt),
-    idxCascadeRoot: index('idx_obs_cascade_root')
-      .on(table.cascadeRootId, table.cascadeDepth),
+    idxPlatformAuthor: index('idx_obs_platform_author').on(
+      table.platform,
+      table.platformAuthorId,
+      table.observedAt
+    ),
+    idxObsType: index('idx_obs_type_time').on(table.obsType, table.observedAt),
+    idxCascadeRoot: index('idx_obs_cascade_root').on(table.cascadeRootId, table.cascadeDepth),
     idxReplyTo: index('idx_obs_reply_to')
       .on(table.replyToId)
       .where(sql`reply_to_id IS NOT NULL`),
@@ -250,12 +296,9 @@ export const observations = pgTable(
       .on(table.deletedAt)
       .where(sql`deleted_at IS NOT NULL`),
     // Hash index for exact co-tweet matching
-    idxTextHash: index('idx_obs_text_hash')
-      .using('hash')
-      .on(table.textHash),
+    idxTextHash: index('idx_obs_text_hash').using('hash').on(table.textHash),
     // Composite for temporal co-action queries
-    idxAuthorTime: index('idx_obs_author_time')
-      .on(table.platformAuthorId, table.observedAt),
+    idxAuthorTime: index('idx_obs_author_time').on(table.platformAuthorId, table.observedAt),
 
     // Lexical lane indexes (GIN)
     idxHashtags: index('idx_obs_hashtags').using('gin').on(table.hashtags),
@@ -266,7 +309,7 @@ export const observations = pgTable(
     idxPlatformData: index('idx_obs_platform_data')
       .using('gin')
       .on(sql`platform_data jsonb_path_ops`),
-  }),
+  })
 );
 ```
 
@@ -303,7 +346,15 @@ Campaign state machine records. Created by the Detection Engine, transitioned by
 
 ```typescript
 import {
-  pgTable, uuid, text, timestamp, smallint, integer, real, boolean, index,
+  pgTable,
+  uuid,
+  text,
+  timestamp,
+  smallint,
+  integer,
+  real,
+  boolean,
+  index,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum, edgeTypeEnum, campaignStatusEnum } from './enums.schema';
@@ -312,8 +363,12 @@ export const campaigns = pgTable(
   'campaigns',
   {
     campaignId: uuid('campaign_id').defaultRandom().primaryKey(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
     // --- Campaign identity ---
     name: text('name'),
@@ -333,17 +388,22 @@ export const campaigns = pgTable(
     platformCount: smallint('platform_count').default(1),
 
     // --- Platform coverage ---
-    platforms: platformTypeEnum('platforms').array().notNull().default(sql`'{}'`),
+    platforms: platformTypeEnum('platforms')
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
 
     // --- Narrative analysis ---
     primaryNarratives: text('primary_narratives').array(),
     primaryHashtags: text('primary_hashtags').array(),
-    primaryUrls: text('primary_urls').array(),  // HMAC-pseudonymized
-    targetEntities: text('target_entities').array(),  // pseudonymized
-    languages: text('languages').array(),  // BCP-47
+    primaryUrls: text('primary_urls').array(), // HMAC-pseudonymized
+    targetEntities: text('target_entities').array(), // pseudonymized
+    languages: text('languages').array(), // BCP-47
 
     // --- Coordination characteristics ---
-    coordinationTypes: edgeTypeEnum('coordination_types').array().default(sql`'{}'`),
+    coordinationTypes: edgeTypeEnum('coordination_types')
+      .array()
+      .default(sql`'{}'`),
     meanTimeDeltaS: real('mean_time_delta_s'),
     coordinationScore: real('coordination_score').default(0.0).notNull(),
 
@@ -355,7 +415,9 @@ export const campaigns = pgTable(
 
     // --- Supersession chain (for evolving assessments) ---
     // This campaign replaced another (it is the newer, more complete assessment)
-    supersedesId: uuid('supersedes_id').references((): ReturnType<typeof campaigns.campaignId.getSQL> => campaigns.campaignId),
+    supersedesId: uuid('supersedes_id').references(
+      (): ReturnType<typeof campaigns.campaignId.getSQL> => campaigns.campaignId
+    ),
     // This campaign was replaced (pointer to newer assessment)
     supersededById: uuid('superseded_by_id'),
     mergeSourceIds: uuid('merge_source_ids').array(),
@@ -385,7 +447,7 @@ export const campaigns = pgTable(
     idxNarratives: index('idx_campaigns_narratives').using('gin').on(table.primaryNarratives),
     idxHashtags: index('idx_campaigns_hashtags').using('gin').on(table.primaryHashtags),
     idxTimeRange: index('idx_campaigns_time_range').on(table.firstActivityAt, table.lastActivityAt),
-  }),
+  })
 );
 ```
 
@@ -397,11 +459,14 @@ Junction table: which observations contribute evidence to which campaign. This i
 export const campaignObservations = pgTable(
   'campaign_observations',
   {
-    campaignId: uuid('campaign_id').notNull()
+    campaignId: uuid('campaign_id')
+      .notNull()
       .references(() => campaigns.campaignId, { onDelete: 'cascade' }),
-    observationId: uuid('observation_id').notNull(),  // no FK: hypertable PK is composite
-    observedAt: timestamp('observed_at', { withTimezone: true }).notNull(),  // needed to locate hypertable row
-    addedAt: timestamp('added_at', { withTimezone: true }).notNull().default(sql`now()`),
+    observationId: uuid('observation_id').notNull(), // no FK: hypertable PK is composite
+    observedAt: timestamp('observed_at', { withTimezone: true }).notNull(), // needed to locate hypertable row
+    addedAt: timestamp('added_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
     // Weight of this observation's contribution to the campaign evidence score
     contributionWeight: real('contribution_weight').default(1.0),
     // Which edge types this observation contributed (e.g., co_posts_text, co_timing)
@@ -411,7 +476,7 @@ export const campaignObservations = pgTable(
     pk: { columns: [table.campaignId, table.observationId] },
     idxByCampaign: index('idx_co_by_campaign').on(table.campaignId, table.addedAt),
     idxByObservation: index('idx_co_by_observation').on(table.observationId),
-  }),
+  })
 );
 ```
 
@@ -424,8 +489,12 @@ export const collectors = pgTable(
   'collectors',
   {
     collectorId: uuid('collector_id').defaultRandom().primaryKey(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
     // HMAC of the collector's device/identity. Never stores real identity.
     collectorHash: text('collector_hash').notNull().unique(),
@@ -433,7 +502,7 @@ export const collectors = pgTable(
 
     // --- Trust ---
     trustTier: trustTierEnum('trust_tier').notNull().default('unverified'),
-    trustScore: real('trust_score').notNull().default(0.5),  // 0.0–1.0
+    trustScore: real('trust_score').notNull().default(0.5), // 0.0–1.0
     trustUpdatedAt: timestamp('trust_updated_at', { withTimezone: true }),
 
     // --- Activity metrics ---
@@ -444,7 +513,9 @@ export const collectors = pgTable(
     acceptanceRate: real('acceptance_rate').default(0.0),
 
     // --- Platform coverage ---
-    platformsCovered: platformTypeEnum('platforms_covered').array().default(sql`'{}'`),
+    platformsCovered: platformTypeEnum('platforms_covered')
+      .array()
+      .default(sql`'{}'`),
     primaryPlatform: platformTypeEnum('primary_platform'),
 
     // --- Quality indicators ---
@@ -489,7 +560,7 @@ export const collectors = pgTable(
     idxDeleted: index('idx_collectors_deleted')
       .on(table.deletedAt)
       .where(sql`deleted_at IS NOT NULL`),
-  }),
+  })
 );
 ```
 
@@ -502,9 +573,12 @@ export const guardianVotes = pgTable(
   'guardian_votes',
   {
     voteId: uuid('vote_id').defaultRandom().primaryKey(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
-    campaignId: uuid('campaign_id').notNull()
+    campaignId: uuid('campaign_id')
+      .notNull()
       .references(() => campaigns.campaignId),
 
     // The transition being voted on (e.g., 'under_review->confirmed')
@@ -514,7 +588,7 @@ export const guardianVotes = pgTable(
     guardianId: text('guardian_id').notNull(),
 
     // The vote decision
-    vote: text('vote').notNull(),  // 'confirm' | 'dispute' | 'retract' | 'abstain'
+    vote: text('vote').notNull(), // 'confirm' | 'dispute' | 'retract' | 'abstain'
 
     // Reasoning note (required for confirm/dispute votes; stored as analyst annotation,
     // not exposed in public outputs)
@@ -533,7 +607,7 @@ export const guardianVotes = pgTable(
     idxTransition: index('idx_votes_transition').on(table.campaignId, table.transitionType),
     // Unique: one vote per guardian per campaign transition type
     uqGuardianVote: { columns: [table.campaignId, table.transitionType, table.guardianId] },
-  }),
+  })
 );
 ```
 
@@ -546,7 +620,9 @@ export const deletionLog = pgTable(
   'deletion_log',
   {
     deletionId: uuid('deletion_id').defaultRandom().primaryKey(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
     // Scope of deletion
     deletionType: text('deletion_type').notNull(),
@@ -556,7 +632,7 @@ export const deletionLog = pgTable(
     collectorHash: text('collector_hash').notNull(),
 
     // Which tables were affected and approximate row counts
-    tablesAffected: text('tables_affected').array().notNull(),  // e.g. ['observations','embeddings']
+    tablesAffected: text('tables_affected').array().notNull(), // e.g. ['observations','embeddings']
     observationsDeleted: integer('observations_deleted').default(0),
     embeddingsDeleted: integer('embeddings_deleted').default(0),
     edgesDeleted: integer('edges_deleted').default(0),
@@ -572,8 +648,8 @@ export const deletionLog = pgTable(
     holdLiftedAt: timestamp('hold_lifted_at', { withTimezone: true }),
 
     // Who/what triggered the deletion
-    triggeredBy: text('triggered_by').notNull(),  // 'dsar_request' | 'retention_job' | 'admin'
-    requestReference: text('request_reference'),  // ticket ID or DSAR reference number
+    triggeredBy: text('triggered_by').notNull(), // 'dsar_request' | 'retention_job' | 'admin'
+    requestReference: text('request_reference'), // ticket ID or DSAR reference number
 
     // Completion confirmation
     completedAt: timestamp('completed_at', { withTimezone: true }),
@@ -584,7 +660,7 @@ export const deletionLog = pgTable(
     idxByDate: index('idx_deletion_log_date').on(table.createdAt),
     idxByCollector: index('idx_deletion_log_collector').on(table.collectorHash),
     idxByType: index('idx_deletion_log_type').on(table.deletionType, table.createdAt),
-  }),
+  })
 );
 ```
 
@@ -597,7 +673,9 @@ export const eventsLog = pgTable(
   'events_log',
   {
     eventId: uuid('event_id').defaultRandom().notNull(),
-    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().default(sql`now()`),
+    receivedAt: timestamp('received_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
     // Source
     collectorId: uuid('collector_id').notNull(),
@@ -611,7 +689,7 @@ export const eventsLog = pgTable(
     //       'model_retrain_triggered', 'gdpr_deletion_started', 'analyst_decision'
 
     // Deduplication outcome
-    payloadHash: text('payload_hash').notNull(),  // SHA-256 of raw payload (hex)
+    payloadHash: text('payload_hash').notNull(), // SHA-256 of raw payload (hex)
     payloadSize: integer('payload_size').notNull(),
     deduplicated: boolean('deduplicated').notNull().default(false),
     // FK to observations — null if rejected, filtered, or not yet processed
@@ -630,11 +708,14 @@ export const eventsLog = pgTable(
     pk: { columns: [table.eventId, table.receivedAt] },
 
     idxCollector: index('idx_events_collector').on(table.collectorId, table.receivedAt),
-    idxPlatformPost: index('idx_events_platform_post')
-      .on(table.platform, table.platformPostId, table.receivedAt),
+    idxPlatformPost: index('idx_events_platform_post').on(
+      table.platform,
+      table.platformPostId,
+      table.receivedAt
+    ),
     idxPayloadHash: index('idx_events_payload_hash').using('hash').on(table.payloadHash),
     idxEventType: index('idx_events_type').on(table.eventType, table.receivedAt),
-  }),
+  })
 );
 ```
 
@@ -675,12 +756,16 @@ export const selectorConfigs = pgTable(
   'selector_configs',
   {
     configId: uuid('config_id').defaultRandom().primaryKey(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
     platform: platformTypeEnum('platform').notNull(),
     // Semantic version of the selector set
-    version: text('version').notNull(),  // e.g., '2.3.1'
+    version: text('version').notNull(), // e.g., '2.3.1'
     active: boolean('active').notNull().default(false),
 
     // Selector payload: mapping of field name -> CSS selector or XPath
@@ -699,7 +784,7 @@ export const selectorConfigs = pgTable(
       .on(table.platform, table.active)
       .where(sql`active = true`),
     uqPlatformVersion: { columns: [table.platform, table.version] },
-  }),
+  })
 );
 ```
 
@@ -712,17 +797,19 @@ export const modelVersions = pgTable(
   'model_versions',
   {
     modelVersionId: uuid('model_version_id').defaultRandom().primaryKey(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
     // Model identity
-    modelName: text('model_name').notNull(),  // e.g., 'bot-scorer-v2', 'narrative-clusterer-v1'
-    modelType: text('model_type').notNull(),  // 'bot_scorer' | 'narrative_clusterer' | 'embedding'
-    version: text('version').notNull(),       // semantic version
+    modelName: text('model_name').notNull(), // e.g., 'bot-scorer-v2', 'narrative-clusterer-v1'
+    modelType: text('model_type').notNull(), // 'bot_scorer' | 'narrative_clusterer' | 'embedding'
+    version: text('version').notNull(), // semantic version
     active: boolean('active').notNull().default(false),
 
     // Artifact location (object storage path or registry reference)
     artifactUri: text('artifact_uri').notNull(),
-    artifactHash: text('artifact_hash').notNull(),  // SHA-256 of weights file
+    artifactHash: text('artifact_hash').notNull(), // SHA-256 of weights file
     artifactSizeBytes: integer('artifact_size_bytes'),
 
     // Training metadata
@@ -731,8 +818,7 @@ export const modelVersions = pgTable(
     trainingObservationCount: integer('training_observation_count'),
 
     // Performance metrics from validation run
-    validationMetrics: text('validation_metrics')
-      .$type<Record<string, number>>(),
+    validationMetrics: text('validation_metrics').$type<Record<string, number>>(),
 
     // Deployment
     deployedAt: timestamp('deployed_at', { withTimezone: true }),
@@ -746,7 +832,7 @@ export const modelVersions = pgTable(
       .where(sql`active = true`),
     uqModelVersion: { columns: [table.modelName, table.version] },
     idxByType: index('idx_model_versions_type').on(table.modelType, table.createdAt),
-  }),
+  })
 );
 ```
 
@@ -772,28 +858,32 @@ Pseudonymized account-level aggregates. This table holds derived account-level s
 
 ```typescript
 // accounts table — pseudonymized account-level aggregates (NOT raw identities)
-export const accounts = pgTable('accounts', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  platformAuthorId: text('platform_author_id').notNull().unique(), // HMAC pseudonym
-  platform: text('platform').notNull(),
-  firstSeenAt: timestamp('first_seen_at').notNull(),
-  lastSeenAt: timestamp('last_seen_at').notNull(),
-  observationCount: integer('observation_count').notNull().default(0),
-  trustScoreCurrent: decimal('trust_score_current', { precision: 5, scale: 4 }),
-  deletedAt: timestamp('deleted_at'), // soft-delete for GDPR
-  automationScore: real('automation_score'),                    // Bot probability [0.0, 1.0], from MLEnsembleWorker
-  coordinationScore: real('coordination_score'),                // CIB involvement probability [0.0, 1.0], from Campaign Detection Layer 3
-  postingRegularity: real('posting_regularity'),                // Statistical regularity of posting intervals [0.0, 1.0]
-  avgPostIntervalS: integer('avg_post_interval_s'),             // Average seconds between posts
-  burstScore: real('burst_score'),                              // Burst posting intensity [0.0, 1.0]
-  lastScoredAt: timestamp('last_scored_at', { withTimezone: true }), // When MLEnsembleWorker last updated scores
-  profileEmbedding: vector('profile_embedding', { dimensions: 128 }), // Account behavioral embedding (DP-noised)
-}, (table) => ({
-  profileEmbeddingIdx: index('idx_accounts_profile_embedding')
-    .using('hnsw')
-    .on(table.profileEmbedding)
-    .with({ m: 16, ef_construction: 64 }),
-}));
+export const accounts = pgTable(
+  'accounts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    platformAuthorId: text('platform_author_id').notNull().unique(), // HMAC pseudonym
+    platform: text('platform').notNull(),
+    firstSeenAt: timestamp('first_seen_at').notNull(),
+    lastSeenAt: timestamp('last_seen_at').notNull(),
+    observationCount: integer('observation_count').notNull().default(0),
+    trustScoreCurrent: decimal('trust_score_current', { precision: 5, scale: 4 }),
+    deletedAt: timestamp('deleted_at'), // soft-delete for GDPR
+    automationScore: real('automation_score'), // Bot probability [0.0, 1.0], from MLEnsembleWorker
+    coordinationScore: real('coordination_score'), // CIB involvement probability [0.0, 1.0], from Campaign Detection Layer 3
+    postingRegularity: real('posting_regularity'), // Statistical regularity of posting intervals [0.0, 1.0]
+    avgPostIntervalS: integer('avg_post_interval_s'), // Average seconds between posts
+    burstScore: real('burst_score'), // Burst posting intensity [0.0, 1.0]
+    lastScoredAt: timestamp('last_scored_at', { withTimezone: true }), // When MLEnsembleWorker last updated scores
+    profileEmbedding: vector('profile_embedding', { dimensions: 128 }), // Account behavioral embedding (DP-noised)
+  },
+  (table) => ({
+    profileEmbeddingIdx: index('idx_accounts_profile_embedding')
+      .using('hnsw')
+      .on(table.profileEmbedding)
+      .with({ m: 16, ef_construction: 64 }),
+  })
+);
 ```
 
 ### 2.14 Table: `edges`
@@ -807,7 +897,7 @@ export const edges = pgTable('edges', {
   // FK constraint not enforced at DB level (platform_author_id is the natural key, not accounts.id)
   sourcePlatformAuthorId: text('source_platform_author_id').notNull(), // References accounts.platform_author_id
   targetPlatformAuthorId: text('target_platform_author_id').notNull(), // References accounts.platform_author_id
-  platform: platformEnum('platform').notNull(),                        // Must match both accounts' platform
+  platform: platformEnum('platform').notNull(), // Must match both accounts' platform
   edgeType: text('edge_type').notNull(), // 'temporal_co_action' | 'shared_url' | 'shared_hashtag' | 'reply' | 'repost' | 'image_fingerprint'
   weight: decimal('weight', { precision: 8, scale: 6 }).notNull(),
   windowStart: timestamp('window_start').notNull(),
@@ -853,12 +943,12 @@ CREATE INDEX idx_media_fingerprints_clip_hnsw ON media_fingerprints
 
 The `trust_score_current` column in `accounts` (and `trust_score` in `collectors`) stores a continuous value in [0.0, 1.0]. Trust bands are **derived values** computed at query time — they are not stored columns. The numeric thresholds are:
 
-| Band | Range | Interpretation |
-|---|---|---|
-| A | ≥ 0.90 | Highly trustworthy |
-| B | 0.70 – 0.89 | Trustworthy |
-| C | 0.50 – 0.69 | Uncertain |
-| D | < 0.50 | Low trust / likely inauthentic |
+| Band | Range       | Interpretation                 |
+| ---- | ----------- | ------------------------------ |
+| A    | ≥ 0.90      | Highly trustworthy             |
+| B    | 0.70 – 0.89 | Trustworthy                    |
+| C    | 0.50 – 0.69 | Uncertain                      |
+| D    | < 0.50      | Low trust / likely inauthentic |
 
 To derive the band in a query:
 
@@ -879,12 +969,12 @@ END AS trust_band
 
 pgvector columns exist in two locations with distinct purposes:
 
-| Location | Column | Dimensions | Purpose | HNSW index |
-|---|---|---|---|---|
-| `observations` | `embedding vector(384)` | 384 | Direct hypertable query; no HNSW here (incompatible with TimescaleDB columnstore) | No |
-| `embeddings` (separate table) | `embedding vector(1024)` | Up to 1024 | Full HNSW ANN search; dense-lane retrieval | Yes |
-| `accounts` | `profile_embedding vector(128)` | 128 | Cross-platform identity resolution | Yes |
-| `media_fingerprints` | `clip_embedding vector(512)` | 512 | Visual similarity for co-media detection | Yes |
+| Location                      | Column                          | Dimensions | Purpose                                                                           | HNSW index |
+| ----------------------------- | ------------------------------- | ---------- | --------------------------------------------------------------------------------- | ---------- |
+| `observations`                | `embedding vector(384)`         | 384        | Direct hypertable query; no HNSW here (incompatible with TimescaleDB columnstore) | No         |
+| `embeddings` (separate table) | `embedding vector(1024)`        | Up to 1024 | Full HNSW ANN search; dense-lane retrieval                                        | Yes        |
+| `accounts`                    | `profile_embedding vector(128)` | 128        | Cross-platform identity resolution                                                | Yes        |
+| `media_fingerprints`          | `clip_embedding vector(512)`    | 512        | Visual similarity for co-media detection                                          | Yes        |
 
 The `embeddings` table is a **separate, non-hypertable** table. This isolation is required: pgvector HNSW indexes are incompatible with TimescaleDB's columnstore compression. Mixing them on the same table prevents columnstore from being applied. The `observations.embedding` column provides a fast approximate similarity lookup within a single time-bounded chunk; the `embeddings` table carries the full HNSW graph for cross-time queries.
 
@@ -963,11 +1053,11 @@ LIMIT 20;
 
 Migration is triggered when **any one** of the following conditions is reached (ADR-003):
 
-| Metric | Threshold | Prometheus alert at 80% |
-|---|---|---|
-| `embeddings` row count | > 10,000,000 rows | > 8,000,000 |
-| HNSW index rebuild time | > 2 hours | > 1.5 hours |
-| ANN query p95 latency | > 200ms | > 160ms |
+| Metric                  | Threshold         | Prometheus alert at 80% |
+| ----------------------- | ----------------- | ----------------------- |
+| `embeddings` row count  | > 10,000,000 rows | > 8,000,000             |
+| HNSW index rebuild time | > 2 hours         | > 1.5 hours             |
+| ANN query p95 latency   | > 200ms           | > 160ms                 |
 
 Monitor via:
 
@@ -982,6 +1072,7 @@ SELECT pg_size_pretty(pg_relation_size('idx_embeddings_hnsw')) AS hnsw_index_siz
 ```
 
 When migration is triggered:
+
 1. Stand up Qdrant service (separate deployment, not co-located with PostgreSQL).
 2. Export embeddings table to Qdrant via a bounded data pipeline job.
 3. Rebuild HNSW in Qdrant (multithreaded; significantly faster than single-threaded pgvector).
@@ -998,16 +1089,16 @@ The browser extension stores Tier 1 data in **SQLite WASM** (`wa-sqlite`) runnin
 
 ### 4.2 Key Differences from Server Schema
 
-| Aspect | Server (PostgreSQL + TimescaleDB) | Extension (SQLite WASM) |
-|---|---|---|
-| TimescaleDB hypertables | Yes (7-day / 1-day chunks) | No; SQLite uses a single table per logical entity |
-| pgvector HNSW | Yes (separate embeddings table) | No; vector similarity via linear scan (acceptable at local scale) |
-| Pseudonymization | HMAC applied before server storage | HMAC applied locally before local storage; no raw IDs anywhere |
-| DP noise | Applied before server sync | Applied locally at collection time; already noised before local write |
-| Enum types | PostgreSQL native ENUMs | TEXT with CHECK constraints |
-| JSONB | Native JSONB operators | TEXT column, parsed in application layer |
-| Partitioning | TimescaleDB | None; pruning via DELETE on oldest rows by `observed_at` |
-| Retention enforcement | TimescaleDB retention policies | Periodic DELETE job in the SQLite Worker |
+| Aspect                  | Server (PostgreSQL + TimescaleDB)  | Extension (SQLite WASM)                                               |
+| ----------------------- | ---------------------------------- | --------------------------------------------------------------------- |
+| TimescaleDB hypertables | Yes (7-day / 1-day chunks)         | No; SQLite uses a single table per logical entity                     |
+| pgvector HNSW           | Yes (separate embeddings table)    | No; vector similarity via linear scan (acceptable at local scale)     |
+| Pseudonymization        | HMAC applied before server storage | HMAC applied locally before local storage; no raw IDs anywhere        |
+| DP noise                | Applied before server sync         | Applied locally at collection time; already noised before local write |
+| Enum types              | PostgreSQL native ENUMs            | TEXT with CHECK constraints                                           |
+| JSONB                   | Native JSONB operators             | TEXT column, parsed in application layer                              |
+| Partitioning            | TimescaleDB                        | None; pruning via DELETE on oldest rows by `observed_at`              |
+| Retention enforcement   | TimescaleDB retention policies     | Periodic DELETE job in the SQLite Worker                              |
 
 ### 4.3 Local Tables
 
@@ -1113,6 +1204,7 @@ CREATE TABLE IF NOT EXISTS hmac_key_metadata (
 ### 4.4 Pruning
 
 The SQLite Worker runs a pruning job when:
+
 - The OPFS database approaches 400MB (aggressive pruning kicks in at 450MB, hard cap 500MB).
 - A configurable retention period elapses (user-selectable: 7/14/30/60/90 days; default 30 days).
 
@@ -1139,11 +1231,11 @@ WHERE observation_id IN (
 
 ### 5.1 Toolchain
 
-| Tool | Role |
-|---|---|
-| `drizzle-orm` | Query builder and type-safe query execution |
-| `drizzle-kit` | Schema diffing and migration file generation |
-| `drizzle-kit studio` | Local schema browser (dev only) |
+| Tool                 | Role                                                                            |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `drizzle-orm`        | Query builder and type-safe query execution                                     |
+| `drizzle-kit`        | Schema diffing and migration file generation                                    |
+| `drizzle-kit studio` | Local schema browser (dev only)                                                 |
 | `pg` (node-postgres) | Database driver; never use `pg-pool` directly — use Drizzle's pooled connection |
 
 ### 5.2 Migration Workflow
@@ -1255,6 +1347,7 @@ To reshape existing chunks (e.g., merging small chunks), use `timescaledb_move_c
 **Never run a migration against production without a tested rollback.**
 
 Before applying any migration to production:
+
 1. Apply the migration to a production-equivalent staging environment.
 2. Verify the application operates correctly against the migrated schema for at minimum 30 minutes.
 3. Document the rollback steps (the `down` migration SQL, plus any manual steps for TimescaleDB DDL reversal).
@@ -1269,23 +1362,23 @@ Before applying any migration to production:
 
 All periods are from ADR-014 and are legally documented with their legal basis.
 
-| Table | Data type | Retention period | Legal basis | Enforcement mechanism |
-|---|---|---|---|---|
-| `events_log.raw_payload` | Raw submission payload | 72 hours | Art. 5(1)(c) data minimisation | Nightly UPDATE: set `raw_payload = NULL` on rows > 72h |
-| `events_log` (metadata) | Event metadata without payload | 12 months | Art. 6(1)(f) legitimate interest (audit) | TimescaleDB `add_retention_policy('events_log', '12 months')` |
-| `observations` | Pseudonymized observations | 12 months | Art. 6(1)(f) legitimate interest (12-month election cycle lookback) | TimescaleDB `add_retention_policy('observations', '12 months')` |
-| `campaign_observations` | Observation-campaign junctions | 12 months (cascades with observations) | Same as observations | Cascade delete via `campaign_observations.observation_id` reference |
-| `embeddings` | DP-noised text embeddings | 12 months | Same as observations (derived data) | Cascade delete when parent observation deleted |
-| `accounts` | Account profiles and scores | 12 months from `last_updated_at` | Same as observations | Nightly scheduled deletion job |
-| `edges` | Coordination graph edges | 12 months from `created_at` | Same as observations | Nightly scheduled deletion job |
-| `media_fingerprints` | Perceptual hashes, CLIP embeddings | 12 months | Same as observations | Cascade delete with observation |
-| `campaigns` | Campaign objects (aggregate stats only after 12m) | 36 months | Art. 89 public interest research | Scheduled review job at 36 months |
-| `deletion_log` | GDPR erasure audit records | 36 months | Art. 5(2) accountability | Write-protected; no application-layer deletion |
-| `guardian_votes` | Analyst quorum records | 36 months | Art. 5(2) accountability | Same as deletion_log |
-| `collectors` (active) | Contributor profiles | 12 months from last contribution | Art. 6(1)(f) legitimate interest | Soft-delete when inactive 12 months; hard-delete after GDPR cascade |
-| `selector_configs` | Adapter selector versions | Indefinite (operational record) | Operational necessity | No automated deletion; manual archival |
-| `model_versions` | ML model weight registry | Indefinite (audit trail) | Accountability, research reproducibility | No automated deletion; manual archival |
-| `hmac_key_metadata` | Key version records (not key material) | Until superseded + 30 days | Key management | Automated expiry in key management service |
+| Table                    | Data type                                         | Retention period                       | Legal basis                                                         | Enforcement mechanism                                               |
+| ------------------------ | ------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `events_log.raw_payload` | Raw submission payload                            | 72 hours                               | Art. 5(1)(c) data minimisation                                      | Nightly UPDATE: set `raw_payload = NULL` on rows > 72h              |
+| `events_log` (metadata)  | Event metadata without payload                    | 12 months                              | Art. 6(1)(f) legitimate interest (audit)                            | TimescaleDB `add_retention_policy('events_log', '12 months')`       |
+| `observations`           | Pseudonymized observations                        | 12 months                              | Art. 6(1)(f) legitimate interest (12-month election cycle lookback) | TimescaleDB `add_retention_policy('observations', '12 months')`     |
+| `campaign_observations`  | Observation-campaign junctions                    | 12 months (cascades with observations) | Same as observations                                                | Cascade delete via `campaign_observations.observation_id` reference |
+| `embeddings`             | DP-noised text embeddings                         | 12 months                              | Same as observations (derived data)                                 | Cascade delete when parent observation deleted                      |
+| `accounts`               | Account profiles and scores                       | 12 months from `last_updated_at`       | Same as observations                                                | Nightly scheduled deletion job                                      |
+| `edges`                  | Coordination graph edges                          | 12 months from `created_at`            | Same as observations                                                | Nightly scheduled deletion job                                      |
+| `media_fingerprints`     | Perceptual hashes, CLIP embeddings                | 12 months                              | Same as observations                                                | Cascade delete with observation                                     |
+| `campaigns`              | Campaign objects (aggregate stats only after 12m) | 36 months                              | Art. 89 public interest research                                    | Scheduled review job at 36 months                                   |
+| `deletion_log`           | GDPR erasure audit records                        | 36 months                              | Art. 5(2) accountability                                            | Write-protected; no application-layer deletion                      |
+| `guardian_votes`         | Analyst quorum records                            | 36 months                              | Art. 5(2) accountability                                            | Same as deletion_log                                                |
+| `collectors` (active)    | Contributor profiles                              | 12 months from last contribution       | Art. 6(1)(f) legitimate interest                                    | Soft-delete when inactive 12 months; hard-delete after GDPR cascade |
+| `selector_configs`       | Adapter selector versions                         | Indefinite (operational record)        | Operational necessity                                               | No automated deletion; manual archival                              |
+| `model_versions`         | ML model weight registry                          | Indefinite (audit trail)               | Accountability, research reproducibility                            | No automated deletion; manual archival                              |
+| `hmac_key_metadata`      | Key version records (not key material)            | Until superseded + 30 days             | Key management                                                      | Automated expiry in key management service                          |
 
 ### 6.2 TimescaleDB `drop_chunks` Policy Configuration
 
@@ -1342,12 +1435,12 @@ Retention policy jobs check `deleted_at IS NOT NULL` before operating; soft-dele
 
 ### 7.1 Trigger Conditions
 
-| Trigger | Who initiates | Timing |
-|---|---|---|
-| DSAR Art. 17 request | Collector (data subject) | Must complete within 30 days |
-| Retention policy expiry | Nightly retention job | Automatic; runs on schedule |
-| Collector account deletion | Collector self-service | Immediate soft-delete; hard-delete within 24h if no hold |
-| Regulatory hold expiry | Operations / Legal | After hold confirmation is lifted |
+| Trigger                    | Who initiates            | Timing                                                   |
+| -------------------------- | ------------------------ | -------------------------------------------------------- |
+| DSAR Art. 17 request       | Collector (data subject) | Must complete within 30 days                             |
+| Retention policy expiry    | Nightly retention job    | Automatic; runs on schedule                              |
+| Collector account deletion | Collector self-service   | Immediate soft-delete; hard-delete within 24h if no hold |
+| Regulatory hold expiry     | Operations / Legal       | After hold confirmation is lifted                        |
 
 ### 7.2 Step-by-Step Cascade
 
@@ -1512,6 +1605,7 @@ INSERT INTO deletion_log (
 Every row in the `observations` table carries a `dp_epsilon REAL NOT NULL` column. This constraint enforces a core privacy invariant: **no observation may be stored without a documented differential privacy budget**. `dp_epsilon` records the epsilon parameter of the Gaussian (or Laplace) mechanism applied to the text features (text_excerpt, embedding) before they were stored. A value of `dp_epsilon = 0.5` means the stored data has (0.5)-DP applied; lower epsilon = stronger privacy guarantee.
 
 The constraint serves two purposes:
+
 1. **Architectural gate**: An attempt to insert an observation without DP noise fails at the database constraint level, not just at the application validation layer. This prevents accidental insertion of raw text into the server database.
 2. **Audit evidence**: The `dp_epsilon` value is permanent metadata that can be produced during regulatory review to demonstrate that each stored record was processed with a quantified privacy budget.
 
@@ -1635,11 +1729,11 @@ jobs:
 
 The `dp_epsilon NOT NULL` invariant is enforced at three layers, not one:
 
-| Layer | Mechanism | Failure mode if bypassed |
-|---|---|---|
-| Application | NestJS ValidationPipe on `IngestObservationDto` rejects submissions without `dp_epsilon` | Runtime 400 error before DB write |
-| Database | `dp_epsilon REAL NOT NULL` column constraint on `observations` | SQL constraint violation; transaction rolls back |
-| CI | GitHub Actions query asserts zero violations on every PR | PR cannot merge; blocks deployment |
+| Layer       | Mechanism                                                                                | Failure mode if bypassed                         |
+| ----------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Application | NestJS ValidationPipe on `IngestObservationDto` rejects submissions without `dp_epsilon` | Runtime 400 error before DB write                |
+| Database    | `dp_epsilon REAL NOT NULL` column constraint on `observations`                           | SQL constraint violation; transaction rolls back |
+| CI          | GitHub Actions query asserts zero violations on every PR                                 | PR cannot merge; blocks deployment               |
 
 All three layers must be present. The database constraint is the authoritative fallback; it cannot be bypassed by application code changes alone.
 
@@ -1649,12 +1743,12 @@ All three layers must be present. The database constraint is the authoritative f
 
 ### 9.1 Backup Schedule
 
-| Backup type | Frequency | Retention | Tool |
-|---|---|---|---|
-| Full logical backup | Daily at 02:00 UTC | 30 days (rolling) | `pg_dump --format=custom` |
-| Continuous WAL archiving | Continuous | 7 days of WAL segments | `wal-g` or `pgBackRest` |
-| TimescaleDB continuous aggregate snapshots | Daily (after full backup) | 30 days | `pg_dump --schema=_timescaledb_cache` + materialized view snapshots |
-| PITR-capable base backup | Weekly | 4 weeks | `pg_basebackup` (full cluster backup) |
+| Backup type                                | Frequency                 | Retention              | Tool                                                                |
+| ------------------------------------------ | ------------------------- | ---------------------- | ------------------------------------------------------------------- |
+| Full logical backup                        | Daily at 02:00 UTC        | 30 days (rolling)      | `pg_dump --format=custom`                                           |
+| Continuous WAL archiving                   | Continuous                | 7 days of WAL segments | `wal-g` or `pgBackRest`                                             |
+| TimescaleDB continuous aggregate snapshots | Daily (after full backup) | 30 days                | `pg_dump --schema=_timescaledb_cache` + materialized view snapshots |
+| PITR-capable base backup                   | Weekly                    | 4 weeks                | `pg_basebackup` (full cluster backup)                               |
 
 All backups are encrypted with AES-256-GCM before storage. The encryption key is stored separately from the backup (in KMS, not co-located with the backup files). Backups are stored in a separate cloud region from the primary database.
 
@@ -1663,6 +1757,7 @@ All backups are encrypted with AES-256-GCM before storage. The encryption key is
 The combination of weekly base backups + continuous WAL archiving provides a **7-day PITR window**. This means any point in the last 7 days can be restored to within the WAL flush interval (typically < 1 second of the target time for high-volume databases).
 
 PITR recovery procedure:
+
 1. Restore the most recent `pg_basebackup` to a new PostgreSQL instance.
 2. Configure `recovery.conf` (PostgreSQL 12) or `postgresql.conf` (PostgreSQL 13+) with `restore_command` pointing to the WAL archive.
 3. Set `recovery_target_time` to the desired point.
@@ -1680,7 +1775,7 @@ psql $RESTORE_URL -c "\dt" | grep -c "observations\|events_log\|campaigns\|colle
 
 # 2. Row counts are plausible (not zero, not impossibly large)
 psql $RESTORE_URL -c "SELECT hypertable_name, approximate_row_count(hypertable_name)
-  FROM timescaledb_information.hypertables;" 
+  FROM timescaledb_information.hypertables;"
 
 # 3. pgvector indexes are present and valid
 psql $RESTORE_URL -c "\d embeddings" | grep hnsw
@@ -1704,6 +1799,7 @@ Restore drills are logged with their outcome (pass/fail) and retained as operati
 **Infrastructure**: Single PostgreSQL 16 + TimescaleDB node. Single Redis instance. No compression yet.
 
 **Data layer configuration**:
+
 - `observations`: 7-day chunks, no compression, no continuous aggregates.
 - `events_log`: 1-day chunks, no compression.
 - `embeddings`: pgvector HNSW index with `m=16, ef_construction=128` (lighter build time).
@@ -1713,6 +1809,7 @@ Restore drills are logged with their outcome (pass/fail) and retained as operati
 ### 10.2 Stage 2: Growth (1K–500K users, 100K–50M events/day)
 
 **Triggers for Stage 2 activation**:
+
 - WAL write rate sustains > 50MB/s.
 - `observations` table exceeds 500M rows.
 - Dashboard query p95 latency exceeds 2 seconds.
@@ -1763,6 +1860,7 @@ SELECT add_continuous_aggregate_policy('campaign_activity_hourly',
 ### 10.3 Stage 3: Scale (500K+ users, 50M+ events/day)
 
 **Triggers for Stage 3 activation**:
+
 - Primary node CPU sustains > 80% on write workload alone.
 - `observations` table approaches 10B rows (TimescaleDB single-node ceiling).
 - HNSW p95 ANN latency exceeds 200ms (Qdrant migration trigger per ADR-003).
@@ -1790,6 +1888,7 @@ SELECT create_reference_table('model_versions');
 ```
 
 **Qdrant migration** (when embedding count exceeds 10M or p95 ANN latency exceeds 200ms):
+
 1. Stand up Qdrant service in the `data` Kubernetes namespace.
 2. Create a Qdrant collection: `observations_embeddings`, HNSW `m=24, ef_construction=200`, cosine metric, 384-dim.
 3. Run the migration pipeline: export embeddings table rows in batches of 10K; upsert into Qdrant with `observation_id` as the point ID and `{platform, observed_at, model_name}` as payload.
@@ -1801,14 +1900,15 @@ SELECT create_reference_table('model_versions');
 
 Redis in Dissipate stores **only ephemeral operational state**, not durable business data:
 
-| Use case | Data structure | TTL | Loss consequence |
-|---|---|---|---|
-| Score cache | `HASH score:{platform}:{pseudonym_id}` | 1 hour | Scores recomputed from PostgreSQL on next request; 1-request latency spike |
-| Rate limiting | `SORTED SET ratelimit:{api_key}` | Per-window (60s) | Rate limit temporarily unenforced; harmless for brief period |
-| Feature extraction dedup | `SET processed:{event_id}` | 24 hours | Risk of processing some events twice; idempotent writes handle this |
+| Use case                    | Data structure                              | TTL                      | Loss consequence                                                           |
+| --------------------------- | ------------------------------------------- | ------------------------ | -------------------------------------------------------------------------- |
+| Score cache                 | `HASH score:{platform}:{pseudonym_id}`      | 1 hour                   | Scores recomputed from PostgreSQL on next request; 1-request latency spike |
+| Rate limiting               | `SORTED SET ratelimit:{api_key}`            | Per-window (60s)         | Rate limit temporarily unenforced; harmless for brief period               |
+| Feature extraction dedup    | `SET processed:{event_id}`                  | 24 hours                 | Risk of processing some events twice; idempotent writes handle this        |
 | **Socket.IO adapter state** | Internal `socket.io-redis` adapter channels | Adapter-managed (no TTL) | Active WebSocket connections disconnected; clients reconnect automatically |
 
 **Redis is NOT used for**:
+
 - Business data (observations, campaigns, collector profiles) — all in PostgreSQL.
 - Message routing — all in RabbitMQ.
 - Session persistence — sessions are JWT-based; Redis session strings are a cache only.
@@ -1823,24 +1923,24 @@ Redis can be lost entirely and all business data remains intact in PostgreSQL. T
 
 All latency estimates assume Stage 2 infrastructure: 100M rows in `observations`, TimescaleDB compression enabled, appropriate indexes in place. Queries are annotated with which indexes they hit.
 
-| Component | Query description | Table(s) | Indexes used | Expected p95 latency |
-|---|---|---|---|---|
-| Deduplication Worker | Lookup by (platform, platform_post_id) for UPSERT | `observations` | `uq_observations_platform_post` (unique B-tree) | < 2ms |
-| Graph Edge Worker | Fetch observations by author in time window | `observations` | `idx_obs_author_time` (B-tree composite) | < 10ms |
-| Co-tweet Detection | Find observations matching text_hash exactly | `observations` | `idx_obs_text_hash` (hash index) | < 2ms |
-| Cascade Analysis | Walk cascade tree from root | `observations` | `idx_obs_cascade_root`, `idx_obs_reply_to` | < 30ms (depth 3) |
-| Hashtag co-post | Find observations with overlapping hashtag arrays | `observations` | `idx_obs_hashtags` (GIN array containment) | < 50ms |
-| Semantic clustering | ANN search: top-K similar embeddings | `embeddings` | `idx_embeddings_hnsw` (HNSW cosine) | < 100ms |
-| Visual co-media | ANN search: CLIP similarity for images | `media_fingerprints` | `idx_media_clip_emb` (HNSW cosine) | < 80ms |
-| Cross-platform identity | Profile embedding similarity | `accounts` | `idx_accounts_profile_emb` (HNSW cosine) | < 50ms |
-| Dashboard: active campaigns | List confirmed/under_review campaigns | `campaigns` | `idx_campaigns_status` (B-tree) | < 5ms |
-| Dashboard: campaign timeline | Hourly activity for a campaign | `campaign_activity_hourly` (continuous aggregate) | TimescaleDB chunk scan | < 20ms |
-| Trust Scoring Worker | Collector lookup and trust update | `collectors` | `idx_collectors_trust`, primary key | < 5ms |
-| Ingestion dedup check | Event payload hash dedup | `events_log` | `idx_events_payload_hash` (hash index) | < 2ms |
-| Campaign Consolidation | Extract coordination graph for campaign | `edges` | `idx_edges_campaign_source` (B-tree) | < 100ms |
-| Stego triage queue | Find observations pending stego check | `observations` | `idx_obs_stego` (partial B-tree) | < 10ms |
-| GDPR cascade: find observations | All observations by collector_id | `observations` | `idx_obs_collector` (B-tree, first_collector_id) | < 100ms |
-| Retention job: find expired chunks | Time-range chunk metadata | `timescaledb_information.chunks` | TimescaleDB catalog | < 50ms |
+| Component                          | Query description                                 | Table(s)                                          | Indexes used                                     | Expected p95 latency |
+| ---------------------------------- | ------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------ | -------------------- |
+| Deduplication Worker               | Lookup by (platform, platform_post_id) for UPSERT | `observations`                                    | `uq_observations_platform_post` (unique B-tree)  | < 2ms                |
+| Graph Edge Worker                  | Fetch observations by author in time window       | `observations`                                    | `idx_obs_author_time` (B-tree composite)         | < 10ms               |
+| Co-tweet Detection                 | Find observations matching text_hash exactly      | `observations`                                    | `idx_obs_text_hash` (hash index)                 | < 2ms                |
+| Cascade Analysis                   | Walk cascade tree from root                       | `observations`                                    | `idx_obs_cascade_root`, `idx_obs_reply_to`       | < 30ms (depth 3)     |
+| Hashtag co-post                    | Find observations with overlapping hashtag arrays | `observations`                                    | `idx_obs_hashtags` (GIN array containment)       | < 50ms               |
+| Semantic clustering                | ANN search: top-K similar embeddings              | `embeddings`                                      | `idx_embeddings_hnsw` (HNSW cosine)              | < 100ms              |
+| Visual co-media                    | ANN search: CLIP similarity for images            | `media_fingerprints`                              | `idx_media_clip_emb` (HNSW cosine)               | < 80ms               |
+| Cross-platform identity            | Profile embedding similarity                      | `accounts`                                        | `idx_accounts_profile_emb` (HNSW cosine)         | < 50ms               |
+| Dashboard: active campaigns        | List confirmed/under_review campaigns             | `campaigns`                                       | `idx_campaigns_status` (B-tree)                  | < 5ms                |
+| Dashboard: campaign timeline       | Hourly activity for a campaign                    | `campaign_activity_hourly` (continuous aggregate) | TimescaleDB chunk scan                           | < 20ms               |
+| Trust Scoring Worker               | Collector lookup and trust update                 | `collectors`                                      | `idx_collectors_trust`, primary key              | < 5ms                |
+| Ingestion dedup check              | Event payload hash dedup                          | `events_log`                                      | `idx_events_payload_hash` (hash index)           | < 2ms                |
+| Campaign Consolidation             | Extract coordination graph for campaign           | `edges`                                           | `idx_edges_campaign_source` (B-tree)             | < 100ms              |
+| Stego triage queue                 | Find observations pending stego check             | `observations`                                    | `idx_obs_stego` (partial B-tree)                 | < 10ms               |
+| GDPR cascade: find observations    | All observations by collector_id                  | `observations`                                    | `idx_obs_collector` (B-tree, first_collector_id) | < 100ms              |
+| Retention job: find expired chunks | Time-range chunk metadata                         | `timescaledb_information.chunks`                  | TimescaleDB catalog                              | < 50ms               |
 
 ---
 
@@ -1881,30 +1981,30 @@ The Data Layer is the **foundation layer** with no upstream component dependenci
 
 ### 12.2 External Infrastructure Dependencies
 
-| Dependency | Version | Purpose | Failure mode |
-|---|---|---|---|
-| PostgreSQL | 16 | Relational storage engine | All writes fail; reads fail |
-| TimescaleDB | 2.21+ | Hypertable partitioning, compression, continuous aggregates | Hypertable queries fail; falls back to plain PostgreSQL table scan (degraded) |
-| pgvector | 0.7.0+ | Vector similarity search (ANN) | HNSW queries fail; semantic clustering unavailable |
-| pg_trgm | bundled | Trigram text similarity | Fuzzy text search unavailable |
-| Redis | 7.x | Socket.IO adapter; score cache; rate limiting | WebSocket broadcasts fall back to in-process; cache misses hit PostgreSQL directly |
-| wa-sqlite | 0.9.x | SQLite WASM in browser extension | Extension local storage unavailable; Tier 1 mode disabled |
+| Dependency  | Version | Purpose                                                     | Failure mode                                                                       |
+| ----------- | ------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| PostgreSQL  | 16      | Relational storage engine                                   | All writes fail; reads fail                                                        |
+| TimescaleDB | 2.21+   | Hypertable partitioning, compression, continuous aggregates | Hypertable queries fail; falls back to plain PostgreSQL table scan (degraded)      |
+| pgvector    | 0.7.0+  | Vector similarity search (ANN)                              | HNSW queries fail; semantic clustering unavailable                                 |
+| pg_trgm     | bundled | Trigram text similarity                                     | Fuzzy text search unavailable                                                      |
+| Redis       | 7.x     | Socket.IO adapter; score cache; rate limiting               | WebSocket broadcasts fall back to in-process; cache misses hit PostgreSQL directly |
+| wa-sqlite   | 0.9.x   | SQLite WASM in browser extension                            | Extension local storage unavailable; Tier 1 mode disabled                          |
 
 ### 12.3 Consumer Components (All Upstream of Data Layer)
 
 Every Dissipate component is a consumer of the Data Layer:
 
-| Component | Primary tables consumed | Primary tables written |
-|---|---|---|
-| Ingestion Pipeline | `events_log`, `observations`, `collectors` | `events_log`, `observations`, `collectors` |
-| Deduplication Worker | `observations` | `observations` (UPSERT) |
-| Graph Edge Worker | `observations`, `accounts` | `edges` |
-| ML Scoring Worker | `observations`, `accounts`, `model_versions` | `accounts`, `model_versions` |
-| Campaign Consolidation | `observations`, `edges`, `accounts` | `campaigns`, `campaign_observations` |
-| Guardian / Review | `campaigns`, `guardian_votes` | `guardian_votes`, `campaigns` |
-| GDPR Service | All tables | `deletion_log` |
-| Dashboard API | `campaigns`, `campaign_activity_hourly`, `events_log` | None (read-only) |
-| Global View API | `campaigns`, `embeddings` | None (read-only) |
-| Selector Config Service | `selector_configs` | `selector_configs` |
-| Community Module | `collectors` | `collectors` |
-| Extension Sync Worker | `selector_configs`, `model_versions` | Via Ingestion pipeline |
+| Component               | Primary tables consumed                               | Primary tables written                     |
+| ----------------------- | ----------------------------------------------------- | ------------------------------------------ |
+| Ingestion Pipeline      | `events_log`, `observations`, `collectors`            | `events_log`, `observations`, `collectors` |
+| Deduplication Worker    | `observations`                                        | `observations` (UPSERT)                    |
+| Graph Edge Worker       | `observations`, `accounts`                            | `edges`                                    |
+| ML Scoring Worker       | `observations`, `accounts`, `model_versions`          | `accounts`, `model_versions`               |
+| Campaign Consolidation  | `observations`, `edges`, `accounts`                   | `campaigns`, `campaign_observations`       |
+| Guardian / Review       | `campaigns`, `guardian_votes`                         | `guardian_votes`, `campaigns`              |
+| GDPR Service            | All tables                                            | `deletion_log`                             |
+| Dashboard API           | `campaigns`, `campaign_activity_hourly`, `events_log` | None (read-only)                           |
+| Global View API         | `campaigns`, `embeddings`                             | None (read-only)                           |
+| Selector Config Service | `selector_configs`                                    | `selector_configs`                         |
+| Community Module        | `collectors`                                          | `collectors`                               |
+| Extension Sync Worker   | `selector_configs`, `model_versions`                  | Via Ingestion pipeline                     |

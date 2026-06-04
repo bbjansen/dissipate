@@ -1,7 +1,11 @@
 import { chromium, type Page } from 'playwright';
 import { SessionManager } from './browser/session.js';
 import { attachInterceptor } from './browser/interceptor.js';
-import { parseTweetsFromResponse, type RawTweet, type GraphQLEndpoint } from './parser/tweet.parser.js';
+import {
+  parseTweetsFromResponse,
+  type RawTweet,
+  type GraphQLEndpoint,
+} from './parser/tweet.parser.js';
 import { mapTweetToObservation } from './pipeline/mapper.js';
 import { importHmacKey } from './pipeline/pseudonymizer.js';
 import { Uploader } from './pipeline/uploader.js';
@@ -121,22 +125,27 @@ class ProfileRunner {
       if (this.pendingTweets.length >= ProfileRunner.MAX_BUFFER) {
         const dropped = this.pendingTweets.length - ProfileRunner.MAX_BUFFER + 10;
         this.pendingTweets.splice(0, dropped);
-        logger.warn({ profile: this.profileConfig.name, dropped }, 'buffer overflow, dropped oldest tweets');
+        logger.warn(
+          { profile: this.profileConfig.name, dropped },
+          'buffer overflow, dropped oldest tweets'
+        );
       }
 
-      if (
-        this.threadStrategy &&
-        tweet.conversationId &&
-        tweet.conversationId !== tweet.restId
-      ) {
-        this.threadStrategy.enqueue(
-          `https://x.com/i/status/${tweet.conversationId}`,
-        );
+      if (this.threadStrategy && tweet.conversationId && tweet.conversationId !== tweet.restId) {
+        this.threadStrategy.enqueue(`https://x.com/i/status/${tweet.conversationId}`);
       }
     }
 
     if (newCount > 0) {
-      logger.info({ profile: this.profileConfig.name, endpoint, newCount, bufferSize: this.pendingTweets.length }, 'tweets intercepted');
+      logger.info(
+        {
+          profile: this.profileConfig.name,
+          endpoint,
+          newCount,
+          bufferSize: this.pendingTweets.length,
+        },
+        'tweets intercepted'
+      );
     }
 
     if (this.pendingTweets.length >= 10) {
@@ -150,7 +159,7 @@ class ProfileRunner {
     if (this.pendingTweets.length === 0) return;
 
     const observations = this.pendingTweets.map((tweet) =>
-      mapTweetToObservation(tweet, this.hmacKey, this.config.api.tier),
+      mapTweetToObservation(tweet, this.hmacKey, this.config.api.tier)
     );
 
     this.pendingTweets = [];
@@ -160,8 +169,12 @@ class ProfileRunner {
       this.stats.tweetsUploaded += observations.length;
       this.stats.batchesSent++;
       logger.info(
-        { profile: this.profileConfig.name, uploaded: observations.length, totalUploaded: this.stats.tweetsUploaded },
-        'observations uploaded',
+        {
+          profile: this.profileConfig.name,
+          uploaded: observations.length,
+          totalUploaded: this.stats.tweetsUploaded,
+        },
+        'observations uploaded'
       );
     } catch (err) {
       this.stats.errors++;
@@ -171,7 +184,10 @@ class ProfileRunner {
 
   async run(strategyFilter?: string[]): Promise<void> {
     const name = this.profileConfig.name;
-    logger.info({ profile: name, collectorHash: this.collectorHash.slice(0, 12) }, 'starting collection');
+    logger.info(
+      { profile: name, collectorHash: this.collectorHash.slice(0, 12) },
+      'starting collection'
+    );
 
     const allStrategies = this.buildStrategies();
     const strategies = strategyFilter
@@ -194,7 +210,7 @@ class ProfileRunner {
       const page: Page = await context.newPage();
 
       const drainInterceptor = attachInterceptor(page, (json, endpoint) =>
-        this.handleResponse(json, endpoint),
+        this.handleResponse(json, endpoint)
       );
 
       for (const strategy of strategies) {
@@ -206,7 +222,10 @@ class ProfileRunner {
             await new Promise((r) => setTimeout(r, ms));
           },
           onTweetsCollected: (count: number) => {
-            logger.debug({ profile: name, strategy: strategy.name, tweetsInView: count }, 'tweets in view');
+            logger.debug(
+              { profile: name, strategy: strategy.name, tweetsInView: count },
+              'tweets in view'
+            );
           },
         };
 
@@ -228,8 +247,14 @@ class ProfileRunner {
 
     await this.flushPending();
     logger.info(
-      { profile: name, collected: this.stats.tweetsCollected, uploaded: this.stats.tweetsUploaded, duplicates: this.stats.duplicatesSkipped, errors: this.stats.errors },
-      'profile collection complete',
+      {
+        profile: name,
+        collected: this.stats.tweetsCollected,
+        uploaded: this.stats.tweetsUploaded,
+        duplicates: this.stats.duplicatesSkipped,
+        errors: this.stats.errors,
+      },
+      'profile collection complete'
     );
   }
 }
@@ -254,36 +279,27 @@ export class Collector {
       throw new Error(
         'HMAC_KEY_ACTIVE env var is required (64 hex chars / 32 bytes). ' +
           'Generate with `openssl rand -hex 32` and set in your secret manager. ' +
-          'See docs/security/SECRET-ROTATION-2026-05-21.md.',
+          'See docs/security/SECRET-ROTATION-2026-05-21.md.'
       );
     }
     if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
-      throw new Error(
-        `HMAC_KEY_ACTIVE must be 64 hex chars (32 bytes); got length ${hex.length}.`,
-      );
+      throw new Error(`HMAC_KEY_ACTIVE must be 64 hex chars (32 bytes); got length ${hex.length}.`);
     }
     this.hmacKey = importHmacKey(Buffer.from(hex, 'hex'));
     logger.info('loaded HMAC key from HMAC_KEY_ACTIVE env');
   }
 
   /** Run all profiles in parallel, each with its own browser. */
-  async collect(
-    strategyFilter?: string[],
-    _dataDir = 'data',
-  ): Promise<CollectorStats> {
+  async collect(strategyFilter?: string[], _dataDir = 'data'): Promise<CollectorStats> {
     this.initHmacKey();
 
     const profiles = this.config.profiles;
     logger.info({ profileCount: profiles.length }, 'launching profiles in parallel');
 
-    const runners = profiles.map(
-      (p) => new ProfileRunner(p, this.config, this.hmacKey),
-    );
+    const runners = profiles.map((p) => new ProfileRunner(p, this.config, this.hmacKey));
 
     // Run all profiles concurrently
-    const results = await Promise.allSettled(
-      runners.map((runner) => runner.run(strategyFilter)),
-    );
+    const results = await Promise.allSettled(runners.map((runner) => runner.run(strategyFilter)));
 
     // Merge stats and report failures
     const totalStats: CollectorStats = {
@@ -299,7 +315,10 @@ export class Collector {
       const name = profiles[i]!.name;
 
       if (result.status === 'rejected') {
-        logger.error({ profile: name, err: (result as PromiseRejectedResult).reason }, 'profile crashed');
+        logger.error(
+          { profile: name, err: (result as PromiseRejectedResult).reason },
+          'profile crashed'
+        );
         totalStats.errors++;
       } else {
         mergeStats(totalStats, runners[i]!.stats);
@@ -307,8 +326,13 @@ export class Collector {
     }
 
     logger.info(
-      { collected: totalStats.tweetsCollected, uploaded: totalStats.tweetsUploaded, duplicates: totalStats.duplicatesSkipped, errors: totalStats.errors },
-      'all profiles complete',
+      {
+        collected: totalStats.tweetsCollected,
+        uploaded: totalStats.tweetsUploaded,
+        duplicates: totalStats.duplicatesSkipped,
+        errors: totalStats.errors,
+      },
+      'all profiles complete'
     );
 
     return totalStats;
@@ -323,7 +347,13 @@ export class Collector {
         stats = await this.collect(undefined, dataDir);
       } catch (err) {
         logger.error({ err }, 'daemon cycle failed');
-        stats = { tweetsCollected: 0, tweetsUploaded: 0, duplicatesSkipped: 0, batchesSent: 0, errors: 1 };
+        stats = {
+          tweetsCollected: 0,
+          tweetsUploaded: 0,
+          duplicatesSkipped: 0,
+          batchesSent: 0,
+          errors: 1,
+        };
       }
 
       const healthPath = join(dataDir, this.config.daemon.healthFile);

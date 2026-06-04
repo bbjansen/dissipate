@@ -1,17 +1,6 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  Index,
-  PrimaryGeneratedColumn,
-} from 'typeorm';
+import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 
-import {
-  EDGE_TYPE_VALUES,
-  EdgeType,
-  PLATFORM_TYPE_VALUES,
-  PlatformType,
-} from './enums';
+import { EDGE_TYPE_VALUES, EdgeType, PLATFORM_TYPE_VALUES, PlatformType } from './enums';
 
 @Entity({ name: 'edges' })
 @Index('idx_edges_source', ['source_platform_author_id', 'created_at'])

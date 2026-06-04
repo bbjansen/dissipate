@@ -1,35 +1,28 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts'
-import { useAccountObservations } from './hooks/useAccounts'
-import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
+import { useMemo } from 'react';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { useAccountObservations } from './hooks/useAccounts';
+import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton';
 
 interface Props {
-  accountId: string
+  accountId: string;
 }
 
 interface LangEntry {
-  language: string
-  label: string
-  count: number
+  language: string;
+  label: string;
+  count: number;
 }
 
 interface TooltipPayloadEntry {
-  payload: LangEntry
-  value: number
+  payload: LangEntry;
+  value: number;
 }
 
 interface CustomTooltipProps {
-  active?: boolean
-  payload?: TooltipPayloadEntry[]
+  active?: boolean;
+  payload?: TooltipPayloadEntry[];
 }
 
 const LANGUAGE_LABELS: Record<string, string> = {
@@ -53,15 +46,15 @@ const LANGUAGE_LABELS: Record<string, string> = {
   da: 'Danish',
   fi: 'Finnish',
   no: 'Norwegian',
-}
+};
 
 function formatLangLabel(code: string): string {
-  return LANGUAGE_LABELS[code] ?? code.toUpperCase()
+  return LANGUAGE_LABELS[code] ?? code.toUpperCase();
 }
 
 function ChartTooltip({ active, payload }: CustomTooltipProps) {
-  if (!active || !payload?.length) return null
-  const entry = payload[0].payload
+  if (!active || !payload?.length) return null;
+  const entry = payload[0].payload;
   return (
     <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 text-xs shadow-xl">
       <p className="mb-1 text-xs font-semibold text-content-secondary">{entry.label}</p>
@@ -69,20 +62,20 @@ function ChartTooltip({ active, payload }: CustomTooltipProps) {
         {entry.count} observation{entry.count !== 1 ? 's' : ''}
       </p>
     </div>
-  )
+  );
 }
 
 export function AccountLanguageProfile({ accountId }: Props) {
-  const { data, isLoading, isError, refetch } = useAccountObservations(accountId)
+  const { data, isLoading, isError, refetch } = useAccountObservations(accountId);
 
   const languages = useMemo<LangEntry[]>(() => {
-    const observations = data?.items ?? []
-    const counts: Record<string, number> = {}
+    const observations = data?.items ?? [];
+    const counts: Record<string, number> = {};
 
     for (const obs of observations) {
-      const lang = obs.language
+      const lang = obs.language;
       if (lang && lang !== 'unknown' && lang !== 'und') {
-        counts[lang] = (counts[lang] ?? 0) + 1
+        counts[lang] = (counts[lang] ?? 0) + 1;
       }
     }
 
@@ -93,11 +86,11 @@ export function AccountLanguageProfile({ accountId }: Props) {
         language,
         label: formatLangLabel(language),
         count,
-      }))
-  }, [data])
+      }));
+  }, [data]);
 
   if (isLoading) {
-    return <LoadingSkeleton count={1} className="h-36" />
+    return <LoadingSkeleton count={1} className="h-36" />;
   }
 
   if (isError) {
@@ -111,7 +104,7 @@ export function AccountLanguageProfile({ accountId }: Props) {
           Retry
         </button>
       </div>
-    )
+    );
   }
 
   if (languages.length === 0) {
@@ -119,12 +112,12 @@ export function AccountLanguageProfile({ accountId }: Props) {
       <p className="py-8 text-center text-xs text-content-muted">
         No language data for this account.
       </p>
-    )
+    );
   }
 
   // Single language: show as a prominent stat
   if (languages.length === 1) {
-    const lang = languages[0]
+    const lang = languages[0];
     return (
       <div className="rounded-lg bg-white/[0.02] p-4">
         <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-content-secondary">
@@ -142,7 +135,7 @@ export function AccountLanguageProfile({ accountId }: Props) {
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   // Multiple languages: horizontal bar chart
@@ -172,10 +165,7 @@ export function AccountLanguageProfile({ accountId }: Props) {
             axisLine={{ stroke: '#374151' }}
             width={80}
           />
-          <Tooltip
-            content={<ChartTooltip />}
-            cursor={{ fill: 'rgba(255,255,255,0.03)' }}
-          />
+          <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
           <Bar
             dataKey="count"
             radius={[0, 3, 3, 0]}
@@ -187,5 +177,5 @@ export function AccountLanguageProfile({ accountId }: Props) {
         </BarChart>
       </ResponsiveContainer>
     </div>
-  )
+  );
 }

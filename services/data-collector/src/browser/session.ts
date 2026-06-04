@@ -34,14 +34,10 @@ export class SessionManager {
 
     for (const cookie of parsed) {
       if (!cookie.name || !cookie.value) {
-        throw new Error(
-          `Cookie missing required fields (name, value): ${JSON.stringify(cookie)}`,
-        );
+        throw new Error(`Cookie missing required fields (name, value): ${JSON.stringify(cookie)}`);
       }
       if (!cookie.domain) {
-        throw new Error(
-          `Cookie missing required field (domain): ${JSON.stringify(cookie)}`,
-        );
+        throw new Error(`Cookie missing required field (domain): ${JSON.stringify(cookie)}`);
       }
     }
 
@@ -67,7 +63,7 @@ export class SessionManager {
   async createContext(
     browser: Browser,
     cookies: Cookie[],
-    viewport: Viewport,
+    viewport: Viewport
   ): Promise<BrowserContext> {
     const context = await browser.newContext({
       viewport,

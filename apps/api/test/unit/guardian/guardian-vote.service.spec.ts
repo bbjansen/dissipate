@@ -28,18 +28,29 @@ describe('GuardianVoteService', () => {
 
   describe('recusal enforcement', () => {
     it('rejects vote with 409 when guardian contributed observations to campaign', async () => {
-      mockDb.findCampaign.mockResolvedValue({ campaign_id: 'abc', status: 'detected', coordination_score: 0.7 });
+      mockDb.findCampaign.mockResolvedValue({
+        campaign_id: 'abc',
+        status: 'detected',
+        coordination_score: 0.7,
+      });
       mockDb.hasContributedToCampaign.mockResolvedValue(true);
 
       await expect(
-        service.castVote({ campaign_id: 'abc', vote: 'confirm', rationale: 'Looks coordinated to me.' }, 'g1'),
+        service.castVote(
+          { campaign_id: 'abc', vote: 'confirm', rationale: 'Looks coordinated to me.' },
+          'g1'
+        )
       ).rejects.toThrow('Cannot vote on campaigns you contributed to');
 
       expect(mockDb.recordVote).not.toHaveBeenCalled();
     });
 
     it('allows vote when guardian has not contributed to campaign', async () => {
-      mockDb.findCampaign.mockResolvedValue({ campaign_id: 'abc', status: 'detected', coordination_score: 0.5 });
+      mockDb.findCampaign.mockResolvedValue({
+        campaign_id: 'abc',
+        status: 'detected',
+        coordination_score: 0.5,
+      });
       mockDb.hasContributedToCampaign.mockResolvedValue(false);
       mockDb.recordVote.mockResolvedValue({ vote_id: 'v1' });
       mockDb.findVotesForCampaign.mockResolvedValue([
@@ -48,7 +59,7 @@ describe('GuardianVoteService', () => {
 
       const result = await service.castVote(
         { campaign_id: 'abc', vote: 'confirm', rationale: 'Clear CIB signals present here.' },
-        'g1',
+        'g1'
       );
 
       expect(result.vote_id).toBe('v1');
@@ -56,17 +67,21 @@ describe('GuardianVoteService', () => {
     });
 
     it('passes recusal_status=active to recordVote for non-recused guardians', async () => {
-      mockDb.findCampaign.mockResolvedValue({ campaign_id: 'abc', status: 'detected', coordination_score: 0.5 });
+      mockDb.findCampaign.mockResolvedValue({
+        campaign_id: 'abc',
+        status: 'detected',
+        coordination_score: 0.5,
+      });
       mockDb.recordVote.mockResolvedValue({ vote_id: 'v1' });
       mockDb.findVotesForCampaign.mockResolvedValue([]);
 
       await service.castVote(
         { campaign_id: 'abc', vote: 'confirm', rationale: 'Sufficient evidence visible.' },
-        'g1',
+        'g1'
       );
 
       expect(mockDb.recordVote).toHaveBeenCalledWith(
-        expect.objectContaining({ recusal_status: 'active' }),
+        expect.objectContaining({ recusal_status: 'active' })
       );
     });
   });
@@ -100,15 +115,23 @@ describe('GuardianVoteService', () => {
     });
 
     it('returns dynamic quorum in castVote response', async () => {
-      mockDb.findCampaign.mockResolvedValue({ campaign_id: 'abc', status: 'detected', coordination_score: 0.95 });
+      mockDb.findCampaign.mockResolvedValue({
+        campaign_id: 'abc',
+        status: 'detected',
+        coordination_score: 0.95,
+      });
       mockDb.recordVote.mockResolvedValue({ vote_id: 'v1' });
       mockDb.findVotesForCampaign.mockResolvedValue([
         { guardianId: 'g1', vote: 'confirm', bridging_score: 0.8 },
       ]);
 
       const result = await service.castVote(
-        { campaign_id: 'abc', vote: 'confirm', rationale: 'High-confidence campaign needs scrutiny.' },
-        'g1',
+        {
+          campaign_id: 'abc',
+          vote: 'confirm',
+          rationale: 'High-confidence campaign needs scrutiny.',
+        },
+        'g1'
       );
 
       // High-confidence promotion requires 5 votes
@@ -197,9 +220,7 @@ describe('GuardianVoteService', () => {
 
   describe('evaluateConsensus', () => {
     it('returns non-consensus when quorum not met', () => {
-      const votes = [
-        { guardianId: 'g1', vote: 'confirm' as const, bridging_score: 0.8 },
-      ];
+      const votes = [{ guardianId: 'g1', vote: 'confirm' as const, bridging_score: 0.8 }];
       const result = service.evaluateConsensus(votes, 3);
       expect(result.reached).toBe(false);
       expect(result.decision).toBeNull();
@@ -265,17 +286,24 @@ describe('GuardianVoteService', () => {
 
   describe('castVote integration', () => {
     it('records vote and returns non-consensus when quorum not met', async () => {
-      mockDb.findCampaign.mockResolvedValue({ campaign_id: 'abc', status: 'detected', coordination_score: 0.7 });
+      mockDb.findCampaign.mockResolvedValue({
+        campaign_id: 'abc',
+        status: 'detected',
+        coordination_score: 0.7,
+      });
       mockDb.recordVote.mockResolvedValue({ vote_id: 'v1' });
       mockDb.findVotesForCampaign.mockResolvedValue([
         { guardianId: 'g1', vote: 'confirm', bridging_score: 0.8 },
       ]);
 
-      const result = await service.castVote({
-        campaign_id: 'abc',
-        vote: 'confirm',
-        rationale: 'Clear CIB signals present here.',
-      }, 'g1');
+      const result = await service.castVote(
+        {
+          campaign_id: 'abc',
+          vote: 'confirm',
+          rationale: 'Clear CIB signals present here.',
+        },
+        'g1'
+      );
 
       expect(result.consensus_reached).toBe(false);
       expect(result.new_campaign_status).toBeNull();
@@ -283,7 +311,11 @@ describe('GuardianVoteService', () => {
     });
 
     it('reaches confirm consensus and transitions campaign state', async () => {
-      mockDb.findCampaign.mockResolvedValue({ campaign_id: 'abc', status: 'detected', coordination_score: 0.7 });
+      mockDb.findCampaign.mockResolvedValue({
+        campaign_id: 'abc',
+        status: 'detected',
+        coordination_score: 0.7,
+      });
       mockDb.recordVote.mockResolvedValue({ vote_id: 'v2' });
       // Diverse scores: [0.2, 0.6, 0.9] -> CV > 0.4, all confirm -> weighted = 1.0
       mockDb.findVotesForCampaign.mockResolvedValue([
@@ -293,9 +325,14 @@ describe('GuardianVoteService', () => {
       ]);
       mockDb.transitionCampaignState.mockResolvedValue(undefined);
 
-      const result = await service.castVote({
-        campaign_id: 'abc', vote: 'confirm', rationale: 'All evidence supports confirmation.',
-      }, 'g3');
+      const result = await service.castVote(
+        {
+          campaign_id: 'abc',
+          vote: 'confirm',
+          rationale: 'All evidence supports confirmation.',
+        },
+        'g3'
+      );
 
       expect(result.consensus_reached).toBe(true);
       expect(result.new_campaign_status).toBe('confirmed');
@@ -303,18 +340,22 @@ describe('GuardianVoteService', () => {
     });
 
     it('stores bridging score on recorded vote', async () => {
-      mockDb.findCampaign.mockResolvedValue({ campaign_id: 'abc', status: 'detected', coordination_score: 0.5 });
+      mockDb.findCampaign.mockResolvedValue({
+        campaign_id: 'abc',
+        status: 'detected',
+        coordination_score: 0.5,
+      });
       mockDb.findGuardianBridgingScore.mockResolvedValue(0.75);
       mockDb.recordVote.mockResolvedValue({ vote_id: 'v1' });
       mockDb.findVotesForCampaign.mockResolvedValue([]);
 
       await service.castVote(
         { campaign_id: 'abc', vote: 'confirm', rationale: 'Sufficient evidence observed.' },
-        'g1',
+        'g1'
       );
 
       expect(mockDb.recordVote).toHaveBeenCalledWith(
-        expect.objectContaining({ bridging_score: 0.75 }),
+        expect.objectContaining({ bridging_score: 0.75 })
       );
     });
   });

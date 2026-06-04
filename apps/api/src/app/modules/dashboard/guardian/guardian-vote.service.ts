@@ -17,10 +17,10 @@ const DIVERSITY_THRESHOLD = 0.4;
 const DEFAULT_BRIDGING_SCORE = 1.0;
 
 type TransitionType =
-  | 'standard_promotion'    // detected -> confirmed, confidence < 0.9
-  | 'high_confidence'       // detected -> confirmed, confidence >= 0.9
-  | 'reversal'              // confirmed -> disputed
-  | 'terminal';             // -> archived
+  | 'standard_promotion' // detected -> confirmed, confidence < 0.9
+  | 'high_confidence' // detected -> confirmed, confidence >= 0.9
+  | 'reversal' // confirmed -> disputed
+  | 'terminal'; // -> archived
 
 /**
  * ADR-017 quorum requirements by transition type.
@@ -43,7 +43,10 @@ const QUORUM_MAP: Record<TransitionType, number> = {
 export class GuardianVoteService {
   constructor(private readonly repo: GuardianVoteRepository) {}
 
-  async castVote(dto: { campaign_id: string; vote: 'confirm' | 'reject'; rationale: string }, guardianId: string) {
+  async castVote(
+    dto: { campaign_id: string; vote: 'confirm' | 'reject'; rationale: string },
+    guardianId: string
+  ) {
     const campaign = await this.repo.findCampaign(dto.campaign_id);
     if (!campaign) throw new NotFoundException(`Campaign ${dto.campaign_id} not found`);
 
@@ -55,9 +58,8 @@ export class GuardianVoteService {
       throw new ConflictException('Cannot vote on campaigns you contributed to');
     }
 
-    const transitionType = dto.vote === 'confirm'
-      ? `${campaign.status}->confirmed`
-      : `${campaign.status}->disputed`;
+    const transitionType =
+      dto.vote === 'confirm' ? `${campaign.status}->confirmed` : `${campaign.status}->disputed`;
 
     // Resolve the guardian's bridging score for weighted voting
     const bridgingScore = await this.repo.findGuardianBridgingScore(guardianId);
@@ -113,7 +115,10 @@ export class GuardianVoteService {
    * ADR-017 variable quorum: return the minimum number of votes required
    * based on the campaign's current state, confidence level, and vote direction.
    */
-  getRequiredVotes(campaign: { status: string; coordination_score: number }, voteDirection: 'confirm' | 'reject'): number {
+  getRequiredVotes(
+    campaign: { status: string; coordination_score: number },
+    voteDirection: 'confirm' | 'reject'
+  ): number {
     const classification = this.classifyTransition(campaign, voteDirection);
     return QUORUM_MAP[classification];
   }
@@ -121,7 +126,10 @@ export class GuardianVoteService {
   /**
    * Classify a vote into one of the ADR-017 transition types to determine quorum.
    */
-  classifyTransition(campaign: { status: string; coordination_score: number }, voteDirection: 'confirm' | 'reject'): TransitionType {
+  classifyTransition(
+    campaign: { status: string; coordination_score: number },
+    voteDirection: 'confirm' | 'reject'
+  ): TransitionType {
     // Reversals: confirmed -> disputed requires 5 votes
     if (voteDirection === 'reject' && campaign.status === 'confirmed') {
       return 'reversal';
@@ -155,10 +163,22 @@ export class GuardianVoteService {
    */
   evaluateConsensus(
     votes: WeightedVoteRecord[],
-    requiredVotes: number,
-  ): { reached: boolean; decision: 'confirm' | 'reject' | null; weightedScore: number; diversityScore: number; diversityMet: boolean } {
+    requiredVotes: number
+  ): {
+    reached: boolean;
+    decision: 'confirm' | 'reject' | null;
+    weightedScore: number;
+    diversityScore: number;
+    diversityMet: boolean;
+  } {
     if (votes.length < requiredVotes) {
-      return { reached: false, decision: null, weightedScore: 0, diversityScore: 0, diversityMet: false };
+      return {
+        reached: false,
+        decision: null,
+        weightedScore: 0,
+        diversityScore: 0,
+        diversityMet: false,
+      };
     }
 
     const weightedScore = this.computeWeightedScore(votes);
@@ -174,7 +194,7 @@ export class GuardianVoteService {
     if (weightedScore >= VOTE_THRESHOLD) {
       return { reached: true, decision: 'confirm', weightedScore, diversityScore, diversityMet };
     }
-    if (weightedScore <= (1 - VOTE_THRESHOLD)) {
+    if (weightedScore <= 1 - VOTE_THRESHOLD) {
       return { reached: true, decision: 'reject', weightedScore, diversityScore, diversityMet };
     }
 
@@ -213,7 +233,7 @@ export class GuardianVoteService {
   computeDiversityScore(votes: WeightedVoteRecord[]): number {
     if (votes.length < 2) return 0;
 
-    const scores = votes.map(v => v.bridging_score ?? DEFAULT_BRIDGING_SCORE);
+    const scores = votes.map((v) => v.bridging_score ?? DEFAULT_BRIDGING_SCORE);
     const mean = scores.reduce((sum, s) => sum + s, 0) / scores.length;
 
     if (mean === 0) return 0;

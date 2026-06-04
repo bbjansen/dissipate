@@ -13,16 +13,19 @@ Each social media platform presents its feed through a different DOM structure, 
 ## 1. Terms of Service Risk Landscape
 
 ### Key Finding
+
 **Browser extension collection of publicly visible feed data by an opted-in human user is legally distinct from automated scraping. Courts have repeatedly found that collection of publicly posted data does not violate the CFAA (Computer Fraud and Abuse Act); the EU has no equivalent prohibition. ToS are civil contracts enforceable through account termination, not criminal law.**
 
 ### Legal Precedent (US)
 
 **hiQ Labs v. LinkedIn (9th Circuit, 2022 remand)**
+
 - Public LinkedIn profiles are publicly accessible; scraping public data does not violate the CFAA
 - Court affirmed that collecting publicly available data does not constitute "unauthorized access"
 - Directly applicable to Dissipate: extension users are visiting these platforms as legitimate users; the extension reads what is rendered to the user
 
 **Van Buren v. United States (Supreme Court, 2021)**
+
 - CFAA's "exceeds authorized access" clause applies to obtaining data the user has no right to obtain, not to using data in ways the site disallows
 - Limits CFAA reach for ToS violations
 
@@ -30,17 +33,17 @@ Each social media platform presents its feed through a different DOM structure, 
 
 ### Platform ToS Landscape
 
-| Platform | ToS stance on scraping | Risk level | Key provisions |
-|---|---|---|---|
-| X/Twitter | Prohibits scraping; API required for programmatic access | **High** (active enforcement) | Terms §4(a): "scraping" prohibited without prior consent |
-| Reddit | Prohibits automated scraping; API required; API now paid (June 2023) | **High** | User Agreement §4 |
-| Facebook | Explicit prohibition on automated collection | **High** (active enforcement) | ToS §3.2: "automated data collection tools" prohibited |
-| Instagram | Same as Facebook (Meta) | **High** | |
-| TikTok | Prohibits scraping; Developer ToS required for API | **High** | Terms of Service §5 |
-| Bluesky | No scraping prohibition; AT Protocol is fully open | **Very Low** | Public API, no ToS restriction |
-| Mastodon | No scraping prohibition; ActivityPub is open standard | **Very Low** | Instance-level, publicly open |
-| YouTube | ToS §5.B prohibits automated collection; API required | **Medium** | Developer policies required for API |
-| Telegram | Web access is not prohibited; MTProto API has rate limits | **Low-Medium** | |
+| Platform  | ToS stance on scraping                                               | Risk level                    | Key provisions                                           |
+| --------- | -------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------- |
+| X/Twitter | Prohibits scraping; API required for programmatic access             | **High** (active enforcement) | Terms §4(a): "scraping" prohibited without prior consent |
+| Reddit    | Prohibits automated scraping; API required; API now paid (June 2023) | **High**                      | User Agreement §4                                        |
+| Facebook  | Explicit prohibition on automated collection                         | **High** (active enforcement) | ToS §3.2: "automated data collection tools" prohibited   |
+| Instagram | Same as Facebook (Meta)                                              | **High**                      |                                                          |
+| TikTok    | Prohibits scraping; Developer ToS required for API                   | **High**                      | Terms of Service §5                                      |
+| Bluesky   | No scraping prohibition; AT Protocol is fully open                   | **Very Low**                  | Public API, no ToS restriction                           |
+| Mastodon  | No scraping prohibition; ActivityPub is open standard                | **Very Low**                  | Instance-level, publicly open                            |
+| YouTube   | ToS §5.B prohibits automated collection; API required                | **Medium**                    | Developer policies required for API                      |
+| Telegram  | Web access is not prohibited; MTProto API has rate limits            | **Low-Medium**                |                                                          |
 
 ### Dissipate's Risk Mitigation
 
@@ -57,6 +60,7 @@ The legal risk profile is mitigated by the extension model in several ways:
 ## 2. X/Twitter DOM Structure
 
 ### Key Finding
+
 **Twitter's DOM is heavily obfuscated with dynamically generated class names that change on every build. Stable selectors must target data attributes and ARIA roles rather than class names.**
 
 ### Feed Structure
@@ -111,6 +115,7 @@ article[data-testid="tweet"]
 ## 3. Reddit DOM Structure
 
 ### Key Finding
+
 **Reddit's redesign (new.reddit.com) uses a component-based feed with stable `data-testid` attributes similar to Twitter. Old Reddit (old.reddit.com) uses semantic HTML with class names that are stable but minimal. Supporting both requires two adapter variants.**
 
 ### New Reddit Feed Structure
@@ -148,6 +153,7 @@ Reddit's API (with authentication) provides structured JSON responses. The API i
 ## 4. Facebook / Instagram DOM Structure
 
 ### Key Finding
+
 **Meta's platforms use extreme DOM obfuscation with server-generated class names that change frequently. Stable extraction requires targeting ARIA roles, meta tags, and data attributes. Due to the lack of stable selectors, Facebook and Instagram adapters will have higher maintenance overhead than other platforms.**
 
 ### Facebook Feed
@@ -184,6 +190,7 @@ Instagram post IDs are encoded in the shortcode (the `/p/<shortcode>/` URL segme
 ## 5. Bluesky (AT Protocol)
 
 ### Key Finding
+
 **Bluesky's AT Protocol is the most technically favorable platform for Dissipate: the feed is rendered from a public API with stable JSON schemas, and the bsky.app web client uses clearly structured data attributes. The decentralized identifier (DID) system provides stable, platform-agnostic account IDs.**
 
 ### AT Protocol Feed API
@@ -215,6 +222,7 @@ AT URIs have the form `at://{did}/{collection}/{rkey}` — the DID is a stable, 
 ## 6. TikTok DOM Structure
 
 ### Key Finding
+
 **TikTok's web client is a next.js application. Feed items are rendered with data attributes, but the author's numeric user ID is not reliably present in the DOM — it requires interception of network responses. TikTok's mobile-first design means the web client has less structured feed metadata than other platforms.**
 
 ### Feed Structure (TikTok Web)
@@ -236,6 +244,7 @@ Author numeric ID is embedded in `__UNIVERSAL_DATA_FOR_REHYDRATION__` script tag
 ## 7. Mastodon and the Fediverse
 
 ### Key Finding
+
 **Mastodon instances serve ActivityPub-formatted data via a public API. The web client uses status IDs and account IDs that are stable and directly accessible in the DOM. The federated nature means each instance has a different base URL but the same DOM structure.**
 
 ### Mastodon Feed

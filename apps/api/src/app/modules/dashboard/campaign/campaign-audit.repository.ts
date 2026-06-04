@@ -32,7 +32,7 @@ export class CampaignAuditRepository extends BaseRepository {
   constructor(
     @InjectRepository(CampaignAuditLog)
     private readonly repo: Repository<CampaignAuditLog>,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }

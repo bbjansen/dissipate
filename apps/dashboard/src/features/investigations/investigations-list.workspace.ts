@@ -1,6 +1,9 @@
-import type { DockviewApi } from 'dockview-react'
-import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+import type { DockviewApi } from 'dockview-react';
+import type {
+  PanelDefinition,
+  LayoutPresetDefinition,
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 export const INVESTIGATIONS_LIST_PANELS: PanelDefinition[] = [
   {
@@ -27,7 +30,7 @@ export const INVESTIGATIONS_LIST_PANELS: PanelDefinition[] = [
     icon: 'bar-chart-3',
     size: 'medium',
   },
-]
+];
 
 export const INVESTIGATIONS_LIST_PRESETS: LayoutPresetDefinition[] = [
   {
@@ -51,37 +54,49 @@ export const INVESTIGATIONS_LIST_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const INVESTIGATIONS_LIST_DEFAULT_PRESET = 'needs-attention'
+export const INVESTIGATIONS_LIST_DEFAULT_PRESET = 'needs-attention';
 
-export const guestPanels: string[] = []
+export const guestPanels: string[] = [];
 
 export function buildInvestigationsListPreset(api: DockviewApi, key: string) {
   switch (key) {
     case 'needs-attention':
-      return buildNeedsAttention(api)
+      return buildNeedsAttention(api);
     case 'backlog-overview':
-      return buildBacklog(api)
+      return buildBacklog(api);
     case 'all-widgets':
-      return buildAllWidgets(api, INVESTIGATIONS_LIST_PANELS)
+      return buildAllWidgets(api, INVESTIGATIONS_LIST_PANELS);
     default:
-      return buildNeedsAttention(api)
+      return buildNeedsAttention(api);
   }
 }
 
 function buildNeedsAttention(api: DockviewApi) {
-  const filters = api.addPanel({ id: 'investigation-filters', component: 'investigation-filters', title: 'Filters' })
+  const filters = api.addPanel({
+    id: 'investigation-filters',
+    component: 'investigation-filters',
+    title: 'Filters',
+  });
   api.addPanel({
-    id: 'investigation-list', component: 'investigation-list', title: 'Investigation List',
+    id: 'investigation-list',
+    component: 'investigation-list',
+    title: 'Investigation List',
     position: { referencePanel: filters, direction: 'right' },
-  })
+  });
 }
 
 function buildBacklog(api: DockviewApi) {
-  const stats = api.addPanel({ id: 'investigation-stats', component: 'investigation-stats', title: 'Summary Stats' })
+  const stats = api.addPanel({
+    id: 'investigation-stats',
+    component: 'investigation-stats',
+    title: 'Summary Stats',
+  });
   api.addPanel({
-    id: 'investigation-list', component: 'investigation-list', title: 'Investigation List',
+    id: 'investigation-list',
+    component: 'investigation-list',
+    title: 'Investigation List',
     position: { referencePanel: stats, direction: 'below' },
-  })
+  });
 }

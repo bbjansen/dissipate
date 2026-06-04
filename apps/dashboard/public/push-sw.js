@@ -12,9 +12,7 @@ self.addEventListener('push', (event) => {
     requireInteraction: data.severity === 'critical' || data.severity === 'high',
   };
 
-  event.waitUntil(
-    self.registration.showNotification(data.title || 'Dissipate Alert', options)
-  );
+  event.waitUntil(self.registration.showNotification(data.title || 'Dissipate Alert', options));
 });
 
 self.addEventListener('notificationclick', (event) => {

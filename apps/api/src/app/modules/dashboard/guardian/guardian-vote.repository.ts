@@ -25,7 +25,7 @@ export class GuardianVoteRepository extends BaseRepository {
 
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }
@@ -48,7 +48,7 @@ export class GuardianVoteRepository extends BaseRepository {
        WHERE co.campaign_id = $1
          AND co.collector_id = $2
        LIMIT 1`,
-      [campaignId, guardianId],
+      [campaignId, guardianId]
     );
     return rows.length > 0;
   }
@@ -71,7 +71,7 @@ export class GuardianVoteRepository extends BaseRepository {
   }
 
   async findVotesForCampaign(
-    campaignId: string,
+    campaignId: string
   ): Promise<Array<{ vote: 'confirm' | 'reject'; guardianId: string; bridging_score: number }>> {
     return this.cached(`votes:${campaignId}`, CACHE_TTL_MS, async () => {
       const rows = await this.ds.getRepository(GuardianVote).find({
@@ -115,7 +115,7 @@ export class GuardianVoteRepository extends BaseRepository {
            AND bridging_score IS NOT NULL
          ORDER BY created_at DESC
          LIMIT 1`,
-        [guardianId],
+        [guardianId]
       );
       return rows[0]?.bridging_score ?? 1.0;
     });
@@ -124,18 +124,15 @@ export class GuardianVoteRepository extends BaseRepository {
   async transitionCampaignState(
     campaignId: string,
     newState: string,
-    actorId: string,
+    actorId: string
   ): Promise<void> {
     const now = new Date();
-    await this.ds.getRepository(Campaign).update(
-      { campaign_id: campaignId },
-      {
-        status: newState,
-        confirmed_by: actorId,
-        confirmed_at: now,
-        updated_at: now,
-      } as QueryDeepPartialEntity<Campaign>,
-    );
+    await this.ds.getRepository(Campaign).update({ campaign_id: campaignId }, {
+      status: newState,
+      confirmed_by: actorId,
+      confirmed_at: now,
+      updated_at: now,
+    } as QueryDeepPartialEntity<Campaign>);
 
     await this.invalidate(`campaign:${campaignId}`);
   }

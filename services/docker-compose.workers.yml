@@ -10,7 +10,7 @@ services:
       # users below are preferred (see docs/security/RABBITMQ-USER-MIGRATION.md).
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
+      RABBITMQ_PORT: '5672'
       RABBITMQ_VHOST: dissipate
       # HMAC signing (publisher + consumer must agree).  Empty key in dev
       # makes MQ_SIGNING_REQUIRED=false a no-op; production deploys MUST
@@ -22,7 +22,7 @@ services:
       RABBITMQ_CLIP_USER: ${RABBITMQ_CLIP_USER:-dissipate_clip}
       RABBITMQ_CLIP_PASSWORD: ${RABBITMQ_CLIP_PASSWORD:-clip_dev_pw}
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
-      PREFETCH_COUNT: "4"
+      PREFETCH_COUNT: '4'
       CLIP_MODEL_NAME: ViT-B-32
       CLIP_PRETRAINED: laion2b_s34b_b79k
     volumes:
@@ -48,7 +48,7 @@ services:
       # users below are preferred (see docs/security/RABBITMQ-USER-MIGRATION.md).
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
+      RABBITMQ_PORT: '5672'
       RABBITMQ_VHOST: dissipate
       # HMAC signing (publisher + consumer must agree).  Empty key in dev
       # makes MQ_SIGNING_REQUIRED=false a no-op; production deploys MUST
@@ -60,7 +60,7 @@ services:
       RABBITMQ_STEGO_USER: ${RABBITMQ_STEGO_USER:-dissipate_stego}
       RABBITMQ_STEGO_PASSWORD: ${RABBITMQ_STEGO_PASSWORD:-stego_dev_pw}
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
-      PREFETCH_COUNT: "2"
+      PREFETCH_COUNT: '2'
       STEGO_MODEL_PATH: /app/stego/models/stego_efficientnet.pt
     volumes:
       - ./shared:/app/shared:ro
@@ -86,7 +86,7 @@ services:
       # users below are preferred (see docs/security/RABBITMQ-USER-MIGRATION.md).
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
+      RABBITMQ_PORT: '5672'
       RABBITMQ_VHOST: dissipate
       # HMAC signing (publisher + consumer must agree).  Empty key in dev
       # makes MQ_SIGNING_REQUIRED=false a no-op; production deploys MUST
@@ -98,10 +98,10 @@ services:
       RABBITMQ_GRAPH_USER: ${RABBITMQ_GRAPH_USER:-dissipate_graph}
       RABBITMQ_GRAPH_PASSWORD: ${RABBITMQ_GRAPH_PASSWORD:-graph_dev_pw}
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
-      PREFETCH_COUNT: "10"
-      CO_TIMING_WINDOW_SECONDS: "30"
-      CO_URL_WINDOW_SECONDS: "3600"
-      CO_HASHTAG_WINDOW_SECONDS: "3600"
+      PREFETCH_COUNT: '10'
+      CO_TIMING_WINDOW_SECONDS: '30'
+      CO_URL_WINDOW_SECONDS: '3600'
+      CO_HASHTAG_WINDOW_SECONDS: '3600'
     volumes:
       - ./shared:/app/shared:ro
       - ./graph/src:/app/graph/src:ro
@@ -125,7 +125,7 @@ services:
       # users below are preferred (see docs/security/RABBITMQ-USER-MIGRATION.md).
       RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
+      RABBITMQ_PORT: '5672'
       RABBITMQ_VHOST: dissipate
       # HMAC signing (publisher + consumer must agree).  Empty key in dev
       # makes MQ_SIGNING_REQUIRED=false a no-op; production deploys MUST
@@ -137,10 +137,10 @@ services:
       RABBITMQ_TEMPORAL_USER: ${RABBITMQ_TEMPORAL_USER:-dissipate_temporal}
       RABBITMQ_TEMPORAL_PASSWORD: ${RABBITMQ_TEMPORAL_PASSWORD:-temporal_dev_pw}
       DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
-      PREFETCH_COUNT: "10"
-      TEMPORAL_HISTORY_LIMIT: "200"
-      BURST_THRESHOLD_COUNT: "5"
-      BURST_WINDOW_SECONDS: "60"
+      PREFETCH_COUNT: '10'
+      TEMPORAL_HISTORY_LIMIT: '200'
+      BURST_THRESHOLD_COUNT: '5'
+      BURST_WINDOW_SECONDS: '60'
     volumes:
       - ./shared:/app/shared:ro
       - ./temporal/src:/app/temporal/src:ro
@@ -162,9 +162,9 @@ services:
       POSTGRES_PASSWORD: dissipate_dev
       POSTGRES_DB: dissipate_dev
     ports:
-      - "5432:5432"
+      - '5432:5432'
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U dissipate -d dissipate_dev"]
+      test: ['CMD-SHELL', 'pg_isready -U dissipate -d dissipate_dev']
       interval: 5s
       timeout: 5s
       retries: 15
@@ -180,10 +180,10 @@ services:
       RABBITMQ_DEFAULT_PASS: dissipate_dev
       RABBITMQ_DEFAULT_VHOST: dissipate
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - '5672:5672'
+      - '15672:15672'
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      test: ['CMD', 'rabbitmq-diagnostics', 'ping']
       interval: 10s
       timeout: 10s
       retries: 10

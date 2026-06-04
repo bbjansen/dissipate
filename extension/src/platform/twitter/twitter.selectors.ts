@@ -7,15 +7,13 @@
  */
 
 /** The primary column feed region that contains tweet articles. */
-export const TWITTER_FEED_ROOT_SELECTOR =
-  'div[data-testid="primaryColumn"] section[role="region"]';
+export const TWITTER_FEED_ROOT_SELECTOR = 'div[data-testid="primaryColumn"] section[role="region"]';
 
 /** Individual tweet article elements inside the feed. */
 export const TWITTER_ARTICLE_SELECTOR = 'article[data-testid="tweet"]';
 
 /** Display-name + handle container for the post author. */
-export const TWITTER_AUTHOR_HANDLE_SELECTOR =
-  'div[data-testid="User-Name"] a[href*="/"] span';
+export const TWITTER_AUTHOR_HANDLE_SELECTOR = 'div[data-testid="User-Name"] a[href*="/"] span';
 
 /** ISO 8601 timestamp element. */
 export const TWITTER_TIMESTAMP_SELECTOR = 'time[datetime]';
@@ -46,8 +44,7 @@ export const TWITTER_MEDIA_CONTAINER_SELECTOR =
 export const TWITTER_SOCIAL_CONTEXT_SELECTOR = 'div[data-testid="socialContext"]';
 
 /** Nested quote tweet — a tweet embedded inside another tweet. */
-export const TWITTER_NESTED_QUOTE_SELECTOR =
-  'div[data-testid="tweet"] div[data-testid="tweet"]';
+export const TWITTER_NESTED_QUOTE_SELECTOR = 'div[data-testid="tweet"] div[data-testid="tweet"]';
 
 /** Hashtag anchor links inside a tweet. */
 export const TWITTER_HASHTAG_LINKS_SELECTOR = 'a[href*="/hashtag/"]';

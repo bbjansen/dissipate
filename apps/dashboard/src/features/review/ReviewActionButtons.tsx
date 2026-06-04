@@ -1,19 +1,24 @@
-import type { CampaignDto } from '@/features/campaigns/campaign.types'
+import type { CampaignDto } from '@/features/campaigns/campaign.types';
 
 interface Props {
-  campaign: CampaignDto
-  isGuardian: boolean
-  onConfirm: () => void
-  onDispute: () => void
-  onRetract: () => void
-  onDefer: () => void
+  campaign: CampaignDto;
+  isGuardian: boolean;
+  onConfirm: () => void;
+  onDispute: () => void;
+  onRetract: () => void;
+  onDefer: () => void;
 }
 
-export function ReviewActionButtons({ campaign, isGuardian, onConfirm, onDispute, onRetract, onDefer }: Props) {
-  const disabled = !isGuardian
-  const title = disabled
-    ? `Guardian rank (trust score ≥ 0.8) required`
-    : undefined
+export function ReviewActionButtons({
+  campaign,
+  isGuardian,
+  onConfirm,
+  onDispute,
+  onRetract,
+  onDefer,
+}: Props) {
+  const disabled = !isGuardian;
+  const title = disabled ? `Guardian rank (trust score ≥ 0.8) required` : undefined;
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -48,5 +53,5 @@ export function ReviewActionButtons({ campaign, isGuardian, onConfirm, onDispute
         Defer 24h
       </button>
     </div>
-  )
+  );
 }

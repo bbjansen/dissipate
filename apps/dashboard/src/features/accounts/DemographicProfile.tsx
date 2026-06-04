@@ -1,19 +1,19 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
-import { useAccountObservations } from './hooks/useAccounts'
-import type { Observation } from './account.types'
-import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
+import { useMemo } from 'react';
+import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
+import { useAccountObservations } from './hooks/useAccounts';
+import type { Observation } from './account.types';
+import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton';
 
 interface Props {
-  accountId: string
+  accountId: string;
 }
 
 interface SliceEntry {
-  name: string
-  value: number
-  color: string
+  name: string;
+  value: number;
+  color: string;
 }
 
 const FIELD_COLORS: Record<string, Record<string, string>> = {
@@ -43,51 +43,51 @@ const FIELD_COLORS: Record<string, Record<string, string>> = {
     high: '#67e8f9',
     academic: '#a5f3fc',
   },
-}
+};
 
 const FIELD_LABELS: Record<string, string> = {
   author_age_range: 'Age Range',
   author_gender_signals: 'Gender Signals',
   author_socioeconomic: 'Socioeconomic',
   author_education_level: 'Education',
-}
+};
 
 const FIELDS = [
   'author_age_range',
   'author_gender_signals',
   'author_socioeconomic',
   'author_education_level',
-] as const
+] as const;
 
-type DemoField = (typeof FIELDS)[number]
+type DemoField = (typeof FIELDS)[number];
 
 function label(s: string): string {
-  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function aggregate(observations: Observation[], field: DemoField): SliceEntry[] {
-  const counts: Record<string, number> = {}
+  const counts: Record<string, number> = {};
 
   for (const obs of observations) {
-    const val = obs[field]
+    const val = obs[field];
     if (val && val !== 'unknown') {
-      counts[val] = (counts[val] ?? 0) + 1
+      counts[val] = (counts[val] ?? 0) + 1;
     }
   }
 
-  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1])
-  const topValue = sorted[0]?.[0]
-  const colors = FIELD_COLORS[field] ?? {}
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const topValue = sorted[0]?.[0];
+  const colors = FIELD_COLORS[field] ?? {};
 
   return sorted.map(([name, value]) => ({
     name,
     value,
     color: name === topValue ? (colors[name] ?? '#06b6d4') : (colors[name] ?? '#374151'),
-  }))
+  }));
 }
 
 function MiniDonut({ data, fieldLabel }: { data: SliceEntry[]; fieldLabel: string }) {
-  const topEntry = data[0]
+  const topEntry = data[0];
 
   if (data.length === 0) {
     return (
@@ -97,7 +97,7 @@ function MiniDonut({ data, fieldLabel }: { data: SliceEntry[]; fieldLabel: strin
         </div>
         <span className="text-[9px] text-content-muted">{fieldLabel}</span>
       </div>
-    )
+    );
   }
 
   return (
@@ -130,23 +130,23 @@ function MiniDonut({ data, fieldLabel }: { data: SliceEntry[]; fieldLabel: strin
       </div>
       <span className="text-[9px] text-content-muted">{fieldLabel}</span>
     </div>
-  )
+  );
 }
 
 export function DemographicProfile({ accountId }: Props) {
-  const { data, isLoading, isError, refetch } = useAccountObservations(accountId)
+  const { data, isLoading, isError, refetch } = useAccountObservations(accountId);
 
   const distributions = useMemo(() => {
-    const observations = data?.items ?? []
+    const observations = data?.items ?? [];
     return FIELDS.map((field) => ({
       field,
       label: FIELD_LABELS[field],
       data: aggregate(observations, field),
-    }))
-  }, [data])
+    }));
+  }, [data]);
 
   if (isLoading) {
-    return <LoadingSkeleton count={1} className="h-48" />
+    return <LoadingSkeleton count={1} className="h-48" />;
   }
 
   if (isError) {
@@ -160,16 +160,16 @@ export function DemographicProfile({ accountId }: Props) {
           Retry
         </button>
       </div>
-    )
+    );
   }
 
-  const observations = data?.items ?? []
+  const observations = data?.items ?? [];
   if (observations.length === 0) {
     return (
       <p className="py-8 text-center text-xs text-content-muted">
         No observation data for demographic analysis.
       </p>
-    )
+    );
   }
 
   return (
@@ -188,7 +188,10 @@ export function DemographicProfile({ accountId }: Props) {
           .flatMap((d) => d.data.slice(0, 1))
           .filter((d) => d.name)
           .map((entry) => (
-            <span key={entry.name} className="flex items-center gap-1 text-[9px] text-content-muted">
+            <span
+              key={entry.name}
+              className="flex items-center gap-1 text-[9px] text-content-muted"
+            >
               <span
                 className="inline-block h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: entry.color }}
@@ -199,5 +202,5 @@ export function DemographicProfile({ accountId }: Props) {
           ))}
       </div>
     </div>
-  )
+  );
 }

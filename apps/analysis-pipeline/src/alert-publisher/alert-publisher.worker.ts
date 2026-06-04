@@ -34,7 +34,7 @@ export class AlertPublisherWorker extends BaseWorker implements OnModuleInit, On
   constructor(
     @Inject(ALERT_PUBLISHER_REPO) private readonly repo: AlertPublisherRepository,
     @Inject(SCORE_PUSH_GATEWAY) private readonly gateway: ScorePushGateway,
-    private readonly rabbitmq: RabbitmqService,
+    private readonly rabbitmq: RabbitmqService
   ) {
     super();
   }
@@ -71,7 +71,7 @@ export class AlertPublisherWorker extends BaseWorker implements OnModuleInit, On
 
     if (!room) {
       this.logger.warn(
-        `No socket room for entity ${dto.entity_id} (${dto.entity_type}) — collector may be disconnected`,
+        `No socket room for entity ${dto.entity_id} (${dto.entity_type}) — collector may be disconnected`
       );
       return;
     }

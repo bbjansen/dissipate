@@ -7,9 +7,9 @@
 
 ## Context
 
-Dissipate's technical architecture establishes a three-tier consent model (ADR-010) that governs privacy, data flow, and individual contributor consent. The tier model answers the question: *what data leaves your device and under what conditions?* It does not answer the governance questions that sit above the data layer: *who decides what the pooled intelligence is used for? Who can authorize new use cases? Who enforces the fiduciary obligations Dissipate makes to contributors? Who speaks for contributors if a platform, regulator, or funder attempts to redirect the mission?*
+Dissipate's technical architecture establishes a three-tier consent model (ADR-010) that governs privacy, data flow, and individual contributor consent. The tier model answers the question: _what data leaves your device and under what conditions?_ It does not answer the governance questions that sit above the data layer: _who decides what the pooled intelligence is used for? Who can authorize new use cases? Who enforces the fiduciary obligations Dissipate makes to contributors? Who speaks for contributors if a platform, regulator, or funder attempts to redirect the mission?_
 
-These are not abstract questions. Without a formal governance layer, the answers default to: *Dissipate's staff decides, unilaterally, with no structural accountability mechanism.* For a platform whose value proposition rests on contributor trust — asking users to allow a browser extension to observe their social media feed and share pseudonymized observations for a public-benefit mission — this is an unacceptable governance posture.
+These are not abstract questions. Without a formal governance layer, the answers default to: _Dissipate's staff decides, unilaterally, with no structural accountability mechanism._ For a platform whose value proposition rests on contributor trust — asking users to allow a browser extension to observe their social media feed and share pseudonymized observations for a public-benefit mission — this is an unacceptable governance posture.
 
 **The data cooperative framing.** Petreski & Cheong (ICIS 2024; arXiv 2504.10058, 2025) define data cooperatives by five characteristics: cooperativism, data-subject-centeredness, subversiveness, collective action, and fiduciary responsibility. Dissipate's governance model is designed to satisfy all five characteristics of a data cooperative. When fully operational, it will demonstrate: contributors collectively pool observations to detect CIB — a mission that benefits them collectively and the public broadly; no individual contributor's data is more privileged than any other; the platform's existence is subversive with respect to the social media platforms whose manipulation it exposes; the mission can only be accomplished through collective action at scale; and the pooled data must be used exclusively for the declared mission — the fiduciary obligation is what distinguishes a data cooperative from a surveillance platform that wraps its data extraction in altruistic branding.
 
@@ -39,13 +39,13 @@ A five-member community oversight committee is elected annually from the Guardia
 
 The committee's powers are advisory over product decisions and authoritative over the following specific matters:
 
-| Matter | Committee authority |
-|---|---|
-| Proposed new data use cases not covered by the current mission scope document | Veto power; requires committee approval before staff may proceed |
-| Transparency report content and accuracy | Review and public attestation required before publication |
-| Mission scope document amendments | Must be approved by community vote (see below) before committee endorses |
-| Law enforcement cooperation requests (absent a court order) | Veto power; staff may not cooperate without committee approval |
-| Fiduciary obligation breach allegations | Standing to initiate formal review; findings published in transparency report |
+| Matter                                                                        | Committee authority                                                           |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Proposed new data use cases not covered by the current mission scope document | Veto power; requires committee approval before staff may proceed              |
+| Transparency report content and accuracy                                      | Review and public attestation required before publication                     |
+| Mission scope document amendments                                             | Must be approved by community vote (see below) before committee endorses      |
+| Law enforcement cooperation requests (absent a court order)                   | Veto power; staff may not cooperate without committee approval                |
+| Fiduciary obligation breach allegations                                       | Standing to initiate formal review; findings published in transparency report |
 
 **Community Vote**
 
@@ -81,14 +81,14 @@ The fiduciary obligation is enforced through: (1) the oversight committee's stan
 
 Transparency reports are published quarterly. Minimum required content:
 
-| Section | Required disclosures |
-|---|---|
-| Campaign intelligence | Aggregate count of campaigns detected, confirmed, retracted, and disputed in the reporting period; platform distribution; detection method breakdown (algorithmic vs. Guardian-review-triggered) |
-| Contributor statistics | Tier distribution of active contributors; trust score distribution across the contributor base; Guardian tier count and turnover |
-| Data requests | Count and disposition of all data requests received from law enforcement, governments, platforms, or legal entities; count of court orders received and complied with; count of requests refused and basis for refusal |
-| Model retraining | Events in which detection models were retrained; causes (scheduled cadence, data quality events, false positive/negative rate degradation); aggregate description of training data composition changes |
-| Fiduciary compliance | Committee attestation that no uses of pooled data outside the mission scope occurred in the reporting period; disclosure of any committee reviews conducted and their outcomes |
-| Governance activity | Community vote results; committee election results; mission scope document changes; any constitutional amendments |
+| Section                | Required disclosures                                                                                                                                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Campaign intelligence  | Aggregate count of campaigns detected, confirmed, retracted, and disputed in the reporting period; platform distribution; detection method breakdown (algorithmic vs. Guardian-review-triggered)                       |
+| Contributor statistics | Tier distribution of active contributors; trust score distribution across the contributor base; Guardian tier count and turnover                                                                                       |
+| Data requests          | Count and disposition of all data requests received from law enforcement, governments, platforms, or legal entities; count of court orders received and complied with; count of requests refused and basis for refusal |
+| Model retraining       | Events in which detection models were retrained; causes (scheduled cadence, data quality events, false positive/negative rate degradation); aggregate description of training data composition changes                 |
+| Fiduciary compliance   | Committee attestation that no uses of pooled data outside the mission scope occurred in the reporting period; disclosure of any committee reviews conducted and their outcomes                                         |
+| Governance activity    | Community vote results; committee election results; mission scope document changes; any constitutional amendments                                                                                                      |
 
 Transparency reports are reviewed by the oversight committee before publication. The committee provides a written attestation of accuracy or, where it has concerns, a written minority statement published alongside the report. Reports are published on the Dissipate website and archived publicly.
 

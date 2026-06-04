@@ -55,6 +55,7 @@ services/campaign-detection/
 ### Task 1: Python project scaffold
 
 **Files:**
+
 - Create: `services/campaign-detection/pyproject.toml`
 - Create: `services/campaign-detection/src/campaign_detection/__init__.py`
 - Create: `services/campaign-detection/src/campaign_detection/db.py`
@@ -152,6 +153,7 @@ testpaths = ["tests"]
 Create `services/campaign-detection/src/campaign_detection/__init__.py`:
 
 ```python
+
 ```
 
 Create `services/campaign-detection/src/campaign_detection/db.py`:
@@ -209,6 +211,7 @@ git commit -m "feat(campaign-detection): scaffold Python 3.11 service with async
 ### Task 2: Layer 1 — temporal co-action detector
 
 **Files:**
+
 - Create: `services/campaign-detection/src/campaign_detection/layer1/__init__.py`
 - Create: `services/campaign-detection/src/campaign_detection/layer1/temporal.py`
 - Create: `services/campaign-detection/tests/test_temporal.py`
@@ -284,6 +287,7 @@ Expected: `ImportError: cannot import name 'detect_temporal_co_action'`
 Create `services/campaign-detection/src/campaign_detection/layer1/__init__.py`:
 
 ```python
+
 ```
 
 Create `services/campaign-detection/src/campaign_detection/layer1/temporal.py`:
@@ -384,6 +388,7 @@ git commit -m "feat(campaign-detection): Layer 1 temporal co-action detector (30
 ### Task 3: Layer 1 — burst detection
 
 **Files:**
+
 - Create: `services/campaign-detection/src/campaign_detection/layer1/burst.py`
 - Create: `services/campaign-detection/tests/test_burst.py`
 
@@ -499,6 +504,7 @@ git commit -m "feat(campaign-detection): Layer 1 burst detection (>3σ above 24h
 ### Task 4: Layer 1 — co-tweet / co-link / co-reply aggregation
 
 **Files:**
+
 - Create: `services/campaign-detection/src/campaign_detection/layer1/co_signals.py`
 - Create: `services/campaign-detection/tests/test_co_signals.py`
 
@@ -690,6 +696,7 @@ git commit -m "feat(campaign-detection): Layer 1 co-tweet/co-link/co-reply signa
 ### Task 5: Campaign candidate creation and upsert
 
 **Files:**
+
 - Create: `services/campaign-detection/src/campaign_detection/candidate.py`
 - Create: `services/campaign-detection/tests/test_candidate.py`
 
@@ -871,6 +878,7 @@ git commit -m "feat(campaign-detection): campaign candidate upsert with Jaccard 
 ### Task 6: Layer 2 — Leiden community detection
 
 **Files:**
+
 - Create: `services/campaign-detection/src/campaign_detection/layer2/__init__.py`
 - Create: `services/campaign-detection/src/campaign_detection/layer2/leiden.py`
 - Create: `services/campaign-detection/tests/test_leiden.py`
@@ -928,6 +936,7 @@ Expected: `ImportError: cannot import name 'build_graph'`
 Create `services/campaign-detection/src/campaign_detection/layer2/__init__.py`:
 
 ```python
+
 ```
 
 Create `services/campaign-detection/src/campaign_detection/layer2/leiden.py`:
@@ -1021,6 +1030,7 @@ git commit -m "feat(campaign-detection): Layer 2 Leiden community detection (lei
 ### Task 7: Layer 2 — density-aware walk features
 
 **Files:**
+
 - Create: `services/campaign-detection/src/campaign_detection/layer2/density.py`
 - Create: `services/campaign-detection/tests/test_density.py`
 
@@ -1127,6 +1137,7 @@ git commit -m "feat(campaign-detection): Layer 2 density-aware walk features (lo
 ### Task 8: Confidence scoring service
 
 **Files:**
+
 - Create: `services/campaign-detection/src/campaign_detection/scoring.py`
 - Create: `services/campaign-detection/tests/test_scoring.py`
 
@@ -1268,6 +1279,7 @@ git commit -m "feat(campaign-detection): confidence scoring (0.30/0.25/0.25/0.20
 ### Task 9: Campaign state machine
 
 **Files:**
+
 - Create: `services/campaign-detection/src/campaign_detection/state_machine.py`
 - Create: `services/campaign-detection/tests/test_state_machine.py`
 
@@ -1427,6 +1439,7 @@ git commit -m "feat(campaign-detection): 7-state campaign state machine with act
 ### Task 10: Guardian vote webhook consumer
 
 **Files:**
+
 - Create: `services/campaign-detection/src/campaign_detection/guardian_webhook.py`
 - Create: `services/campaign-detection/tests/test_guardian_webhook.py`
 
@@ -1625,6 +1638,7 @@ git commit -m "feat(campaign-detection): Guardian vote webhook (quorum + diversi
 ### Task 11: Integration test — 5 coordinated accounts reach `detected`
 
 **Files:**
+
 - Create: `services/campaign-detection/tests/integration/test_campaign_detected.py`
 
 Seeds 5 coordinated accounts with temporal co-action signals and Layer 2 cluster data, runs the full pipeline (Layer 1 → scoring → candidate upsert → state transition), and asserts the campaign reaches `detected`.
@@ -1834,28 +1848,29 @@ git commit -m "test(campaign-detection): integration test — 5 coordinated acco
 
 **Spec coverage check:**
 
-| Requirement | Covered by |
-|---|---|
-| Layer 1 temporal co-action, 30s window, 3+ authors | Task 2 |
-| Layer 1 burst detection (>3σ, 5-min window) | Task 3 |
-| Layer 1 co-tweet / co-link / co-reply | Task 4 |
-| Consumes from `ingest.valid` NOT `analysis.ready` | Task 1 `consumer.py` (docstring constraint), Task 2 SQL uses `observations` table seeded via `ingest.valid` path |
-| Leiden via leidenalg + igraph (NOT NetworkX) | Task 6 |
-| Density-aware features (LCC) | Task 7 |
-| Confidence formula: 0.30/0.25/0.25/0.20 | Task 8 (weight dict + formula test) |
-| CCM delta BEFORE clamp | Task 8 |
-| Threshold ≥ 0.5 → detected | Task 8 + Task 11 |
-| 7-state machine (candidate/detected/under_review/confirmed/disputed/retracted/archived) | Task 9 |
-| `under_review` via POST /open only, not auto | Task 9 (only `analyst` actor allowed) + Task 10 |
-| Guardian vote → confirmed/retracted/disputed | Task 10 |
-| weighted_vote ≥ 0.66 + panel_diversity > 0.4 | Task 10 |
-| Integration test: 5 accounts → detected | Task 11 |
-| FedRecover path (confirmed → detected, actor="system") | Task 9 VALID_TRANSITIONS |
-| Staff arbitration (any → archived) | Task 9 |
+| Requirement                                                                             | Covered by                                                                                                       |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Layer 1 temporal co-action, 30s window, 3+ authors                                      | Task 2                                                                                                           |
+| Layer 1 burst detection (>3σ, 5-min window)                                             | Task 3                                                                                                           |
+| Layer 1 co-tweet / co-link / co-reply                                                   | Task 4                                                                                                           |
+| Consumes from `ingest.valid` NOT `analysis.ready`                                       | Task 1 `consumer.py` (docstring constraint), Task 2 SQL uses `observations` table seeded via `ingest.valid` path |
+| Leiden via leidenalg + igraph (NOT NetworkX)                                            | Task 6                                                                                                           |
+| Density-aware features (LCC)                                                            | Task 7                                                                                                           |
+| Confidence formula: 0.30/0.25/0.25/0.20                                                 | Task 8 (weight dict + formula test)                                                                              |
+| CCM delta BEFORE clamp                                                                  | Task 8                                                                                                           |
+| Threshold ≥ 0.5 → detected                                                              | Task 8 + Task 11                                                                                                 |
+| 7-state machine (candidate/detected/under_review/confirmed/disputed/retracted/archived) | Task 9                                                                                                           |
+| `under_review` via POST /open only, not auto                                            | Task 9 (only `analyst` actor allowed) + Task 10                                                                  |
+| Guardian vote → confirmed/retracted/disputed                                            | Task 10                                                                                                          |
+| weighted_vote ≥ 0.66 + panel_diversity > 0.4                                            | Task 10                                                                                                          |
+| Integration test: 5 accounts → detected                                                 | Task 11                                                                                                          |
+| FedRecover path (confirmed → detected, actor="system")                                  | Task 9 VALID_TRANSITIONS                                                                                         |
+| Staff arbitration (any → archived)                                                      | Task 9                                                                                                           |
 
 **Placeholder scan:** No TBD, TODO, or "implement later" present. All code blocks are complete.
 
 **Type consistency:**
+
 - `detect_temporal_co_action` returns `list[dict]` — used consistently in Task 11.
 - `detect_burst` returns `dict | None` — used with `if burst_flag` check in Task 11.
 - `detect_co_signals` returns `list[dict]` — consistent.

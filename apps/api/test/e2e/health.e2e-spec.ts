@@ -12,10 +12,7 @@ describe('Health (e2e)', () => {
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      imports: [
-        ConfigModule.forRoot({ isGlobal: true }),
-        HealthModule,
-      ],
+      imports: [ConfigModule.forRoot({ isGlobal: true }), HealthModule],
     }).compile();
     app = module.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
     await app.init();
@@ -24,8 +21,7 @@ describe('Health (e2e)', () => {
 
   afterAll(() => app.close());
 
-  it('GET /health/live → 200', () =>
-    request(app.getHttpServer()).get('/health/live').expect(200));
+  it('GET /health/live → 200', () => request(app.getHttpServer()).get('/health/live').expect(200));
 
   it('GET /health/ready → 200 or 503', () =>
     request(app.getHttpServer())

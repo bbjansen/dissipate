@@ -1,9 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import {
-  GenericContainer,
-  StartedTestContainer,
-  Wait,
-} from 'testcontainers';
+import { GenericContainer, StartedTestContainer, Wait } from 'testcontainers';
 import * as amqplib from 'amqplib';
 import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
 import { DeduplicationWorker } from '../../src/deduplication/deduplication.worker';
@@ -17,7 +13,10 @@ class InMemoryDedupRepo {
   async upsertObservation(payload: ObservationPayload) {
     const key = `${payload.platform}:${payload.platform_post_id}`;
     const existing = this.observations.get(key);
-    if (existing) { existing.collector_count++; return { isNew: false }; }
+    if (existing) {
+      existing.collector_count++;
+      return { isNew: false };
+    }
     this.observations.set(key, { collector_count: 1 });
     return { isNew: true };
   }
@@ -40,14 +39,30 @@ function makePayload(id: string): ObservationPayload {
     tier: 'tier2',
     observed_at: '2026-05-17T10:00:00Z',
     obs_type: 'post',
-    text_hash: 'abc', text_length: 100, text_excerpt: 'hello', language: 'en',
-    likes: 0, reposts: 0, replies: 0, quotes: 0, views: 0,
-    hashtags: [], urls: [],
-    cascade_depth: 0, cascade_root_id: null, reply_to_id: null,
-    media_count: 0, has_url: false, has_media: false,
-    phash: null, dhash: null,
-    stego_flag: false, stego_score: null,
-    account_creation_date: null, followers: 100, following: 50,
+    text_hash: 'abc',
+    text_length: 100,
+    text_excerpt: 'hello',
+    language: 'en',
+    likes: 0,
+    reposts: 0,
+    replies: 0,
+    quotes: 0,
+    views: 0,
+    hashtags: [],
+    urls: [],
+    cascade_depth: 0,
+    cascade_root_id: null,
+    reply_to_id: null,
+    media_count: 0,
+    has_url: false,
+    has_media: false,
+    phash: null,
+    dhash: null,
+    stego_flag: false,
+    stego_score: null,
+    account_creation_date: null,
+    followers: 100,
+    following: 50,
     posting_regularity: null,
   };
 }
@@ -75,8 +90,8 @@ describe('DeduplicationWorker integration', () => {
     await rabbitmq.onModuleInit();
 
     // Declare topology
-    await rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_FANOUT, 'fanout',  { durable: false });
-    await rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_READY,  'topic',   { durable: false });
+    await rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_FANOUT, 'fanout', { durable: false });
+    await rabbitmq.assertExchange(EXCHANGE_NAMES.ANALYSIS_READY, 'topic', { durable: false });
     await rabbitmq.assertQueue(QUEUE_NAMES.DEDUP, { durable: false });
     await rabbitmq.bindQueue(QUEUE_NAMES.DEDUP, EXCHANGE_NAMES.ANALYSIS_FANOUT, '');
 
@@ -114,7 +129,9 @@ describe('DeduplicationWorker integration', () => {
     await new Promise((r) => setTimeout(r, 500));
 
     expect(receivedOnAnalysisReady).toHaveLength(1);
-    expect(receivedOnAnalysisReady[0]).toMatchObject({ platform_post_id: payload1.platform_post_id });
+    expect(receivedOnAnalysisReady[0]).toMatchObject({
+      platform_post_id: payload1.platform_post_id,
+    });
   });
 
   it('records two event rows total (one per submission)', () => {

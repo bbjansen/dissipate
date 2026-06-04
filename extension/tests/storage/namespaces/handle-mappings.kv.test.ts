@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { handleMappingsStore } from '../../../src/storage/kv/namespaces/handle-mappings.kv';
 
-type ChangeListener = (changes: Record<string, { newValue?: unknown; oldValue?: unknown }>, area: string) => void;
+type ChangeListener = (
+  changes: Record<string, { newValue?: unknown; oldValue?: unknown }>,
+  area: string
+) => void;
 
 function makeStorage() {
   const listeners = new Set<ChangeListener>();
@@ -36,14 +39,14 @@ function makeStorage() {
 
 beforeEach(() => {
   (globalThis as Record<string, unknown>).chrome = {
-    ...((globalThis as Record<string, unknown>).chrome as Record<string, unknown> ?? {}),
+    ...(((globalThis as Record<string, unknown>).chrome as Record<string, unknown>) ?? {}),
     storage: makeStorage(),
   };
 });
 afterEach(() => vi.restoreAllMocks());
 
 describe('handleMappingsStore', () => {
-  const mapping = { 'abc123def456': 'alice', 'deadbeef1234': 'bob' };
+  const mapping = { abc123def456: 'alice', deadbeef1234: 'bob' };
 
   it('get returns null on missing key', async () => {
     expect(await handleMappingsStore.get()).toBeNull();
@@ -58,7 +61,9 @@ describe('handleMappingsStore', () => {
     expect(await handleMappingsStore.get()).toBeNull();
   });
   it('invalid shape (non-object) returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.local.get.mockResolvedValueOnce({ 'shield:hash-to-handle': ['array'] });
     expect(await handleMappingsStore.get()).toBeNull();
   });

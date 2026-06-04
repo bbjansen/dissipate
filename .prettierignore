@@ -1,0 +1,15 @@
+node_modules
+dist
+build
+out
+.next
+.turbo
+.pnpm
+.pnpm-store
+coverage
+*.lock
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+.husky/_
+.git

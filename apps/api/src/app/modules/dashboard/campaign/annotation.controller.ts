@@ -15,7 +15,7 @@ export class AnnotationController {
   createAnnotation(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CreateAnnotationDto,
-    @Request() req: any,
+    @Request() req: any
   ) {
     return this.annotationRepo.createAnnotation({
       observation_id: id,

@@ -1,19 +1,19 @@
-'use client'
+'use client';
 
-import { useRouter } from 'next/navigation'
-import { AuthGate } from '@/shared/components/AuthGate'
-import { useCallback, useState } from 'react'
-import { PageHeader } from '@/shared/components/PageHeader'
-import { ExecutiveSummaryReport } from '@/features/reports/ExecutiveSummaryReport'
-import { AccountRiskReport } from '@/features/reports/AccountRiskReport'
-import { useGeneratedReports } from '@/features/reports/hooks/useReports'
+import { useRouter } from 'next/navigation';
+import { AuthGate } from '@/shared/components/AuthGate';
+import { useCallback, useState } from 'react';
+import { PageHeader } from '@/shared/components/PageHeader';
+import { ExecutiveSummaryReport } from '@/features/reports/ExecutiveSummaryReport';
+import { AccountRiskReport } from '@/features/reports/AccountRiskReport';
+import { useGeneratedReports } from '@/features/reports/hooks/useReports';
 
 interface ReportTemplate {
-  id: string
-  title: string
-  description: string
-  icon: string
-  available: boolean
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  available: boolean;
 }
 
 const TEMPLATES: ReportTemplate[] = [
@@ -81,166 +81,178 @@ const TEMPLATES: ReportTemplate[] = [
     icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
     available: false,
   },
-]
+];
 
 function formatRelativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const mins = Math.floor(diff / 60_000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ago`
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60_000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
 }
 
 export default function ReportsPage() {
-  const router = useRouter()
-  const [generating, setGenerating] = useState<string | null>(null)
-  const { data: reportsData } = useGeneratedReports({ page: 1, limit: 1 })
+  const router = useRouter();
+  const [generating, setGenerating] = useState<string | null>(null);
+  const { data: reportsData } = useGeneratedReports({ page: 1, limit: 1 });
 
-  const totalGenerated = reportsData?.total ?? 0
-  const lastReport = reportsData?.items?.[0]
+  const totalGenerated = reportsData?.total ?? 0;
+  const lastReport = reportsData?.items?.[0];
 
   const handleGenerate = useCallback(
     (templateId: string) => {
       if (templateId === 'campaign-detail') {
-        router.push('/campaigns')
-        return
+        router.push('/campaigns');
+        return;
       }
-      setGenerating(templateId)
+      setGenerating(templateId);
     },
-    [router],
-  )
+    [router]
+  );
 
   const handleClose = useCallback(() => {
-    setGenerating(null)
-  }, [])
+    setGenerating(null);
+  }, []);
 
   return (
     <AuthGate feature="Reports" preview="Generate pre-built intelligence and compliance reports">
-    <div className="flex flex-col min-h-screen">
-      <PageHeader
-        title="Report Templates"
-        subtitle="Pre-built compliance and intelligence reports for CISOs, auditors, and cross-functional leaders"
-      />
+      <div className="flex flex-col min-h-screen">
+        <PageHeader
+          title="Report Templates"
+          subtitle="Pre-built compliance and intelligence reports for CISOs, auditors, and cross-functional leaders"
+        />
 
-      <div className="flex flex-col gap-6 p-6">
-      {/* Quick Stats Bar */}
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-white/[0.02] px-4 py-2">
-          <svg className="h-3.5 w-3.5 text-content-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-          </svg>
-          <span className="text-[10px] uppercase tracking-widest text-content-muted">Reports Generated</span>
-          <span className="font-mono text-xs tabular-nums text-content">{totalGenerated}</span>
-        </div>
-        <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-white/[0.02] px-4 py-2">
-          <svg className="h-3.5 w-3.5 text-content-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span className="text-[10px] uppercase tracking-widest text-content-muted">Last Report</span>
-          <span className="font-mono text-xs tabular-nums text-content">
-            {lastReport ? formatRelativeTime(lastReport.created_at) : '--'}
-          </span>
-        </div>
-      </div>
-
-      {/* Template Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {TEMPLATES.map((template) => (
-          <div
-            key={template.id}
-            className={`group relative flex flex-col rounded-xl border transition-all duration-200 ${
-              template.available
-                ? 'border-border/60 bg-white/[0.02] hover:border-border hover:bg-white/[0.04]'
-                : 'border-border/30 bg-white/[0.01] opacity-60'
-            }`}
-          >
-            <div className="flex flex-col gap-3 p-5 flex-1">
-              {/* Icon + Title */}
-              <div className="flex items-start gap-3">
-                <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${
-                    template.available
-                      ? 'bg-cyan-500/10 border-cyan-500/20'
-                      : 'bg-gray-800/40 border-border/30'
-                  }`}
-                >
-                  <svg
-                    className={`h-5 w-5 ${template.available ? 'text-cyan-400' : 'text-content-muted'}`}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={1.5}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d={template.icon}
-                    />
-                  </svg>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h2 className="text-xs font-semibold text-content">
-                    {template.title}
-                  </h2>
-                  {!template.available && (
-                    <span className="inline-block mt-1 text-[10px] font-medium tracking-wider text-content-muted uppercase">
-                      Coming Soon
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Description */}
-              <p className="text-xs leading-relaxed text-content-secondary">
-                {template.description}
-              </p>
-            </div>
-
-            {/* Action */}
-            <div className="border-t border-border/40 px-5 py-3">
-              <button
-                onClick={() => handleGenerate(template.id)}
-                disabled={!template.available}
-                className={`flex w-full items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 ${
-                  template.available
-                    ? 'bg-cyan-600/80 text-content hover:bg-cyan-500/80'
-                    : 'bg-gray-800/30 text-content-muted border border-border/40 cursor-not-allowed'
-                }`}
+        <div className="flex flex-col gap-6 p-6">
+          {/* Quick Stats Bar */}
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-white/[0.02] px-4 py-2">
+              <svg
+                className="h-3.5 w-3.5 text-content-secondary"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.5}
               >
-                <svg
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"
-                  />
-                </svg>
-                {template.id === 'campaign-detail'
-                  ? 'Select Campaign'
-                  : 'Generate'}
-              </button>
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"
+                />
+              </svg>
+              <span className="text-[10px] uppercase tracking-widest text-content-muted">
+                Reports Generated
+              </span>
+              <span className="font-mono text-xs tabular-nums text-content">{totalGenerated}</span>
+            </div>
+            <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-white/[0.02] px-4 py-2">
+              <svg
+                className="h-3.5 w-3.5 text-content-secondary"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.5}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+              <span className="text-[10px] uppercase tracking-widest text-content-muted">
+                Last Report
+              </span>
+              <span className="font-mono text-xs tabular-nums text-content">
+                {lastReport ? formatRelativeTime(lastReport.created_at) : '--'}
+              </span>
             </div>
           </div>
-        ))}
-      </div>
 
-      {/* Report Generators (rendered when active) */}
-      {generating === 'executive-summary' && (
-        <ExecutiveSummaryReport onClose={handleClose} />
-      )}
-      {generating === 'account-risk' && (
-        <AccountRiskReport onClose={handleClose} />
-      )}
+          {/* Template Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {TEMPLATES.map((template) => (
+              <div
+                key={template.id}
+                className={`group relative flex flex-col rounded-xl border transition-all duration-200 ${
+                  template.available
+                    ? 'border-border/60 bg-white/[0.02] hover:border-border hover:bg-white/[0.04]'
+                    : 'border-border/30 bg-white/[0.01] opacity-60'
+                }`}
+              >
+                <div className="flex flex-col gap-3 p-5 flex-1">
+                  {/* Icon + Title */}
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${
+                        template.available
+                          ? 'bg-cyan-500/10 border-cyan-500/20'
+                          : 'bg-gray-800/40 border-border/30'
+                      }`}
+                    >
+                      <svg
+                        className={`h-5 w-5 ${template.available ? 'text-cyan-400' : 'text-content-muted'}`}
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={1.5}
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d={template.icon} />
+                      </svg>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h2 className="text-xs font-semibold text-content">{template.title}</h2>
+                      {!template.available && (
+                        <span className="inline-block mt-1 text-[10px] font-medium tracking-wider text-content-muted uppercase">
+                          Coming Soon
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Description */}
+                  <p className="text-xs leading-relaxed text-content-secondary">
+                    {template.description}
+                  </p>
+                </div>
+
+                {/* Action */}
+                <div className="border-t border-border/40 px-5 py-3">
+                  <button
+                    onClick={() => handleGenerate(template.id)}
+                    disabled={!template.available}
+                    className={`flex w-full items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 ${
+                      template.available
+                        ? 'bg-cyan-600/80 text-content hover:bg-cyan-500/80'
+                        : 'bg-gray-800/30 text-content-muted border border-border/40 cursor-not-allowed'
+                    }`}
+                  >
+                    <svg
+                      className="h-3.5 w-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"
+                      />
+                    </svg>
+                    {template.id === 'campaign-detail' ? 'Select Campaign' : 'Generate'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Report Generators (rendered when active) */}
+          {generating === 'executive-summary' && <ExecutiveSummaryReport onClose={handleClose} />}
+          {generating === 'account-risk' && <AccountRiskReport onClose={handleClose} />}
+        </div>
       </div>
-    </div>
     </AuthGate>
-  )
+  );
 }

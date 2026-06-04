@@ -263,9 +263,7 @@ Expected output: 12+ queue names including `q.validate`, `q.dedup`, `q.trust_sco
 
 ```json
 {
-  "vhosts": [
-    { "name": "dissipate" }
-  ],
+  "vhosts": [{ "name": "dissipate" }],
   "exchanges": [
     {
       "name": "ingest.raw",
@@ -712,13 +710,13 @@ Expected: `FAIL: timescaledb extension` (services not running).
 
 ```yaml
 # infra/docker-compose/docker-compose.yml
-version: "3.9"
+version: '3.9'
 
 x-logging: &default-logging
   driver: json-file
   options:
-    max-size: "10m"
-    max-file: "3"
+    max-size: '10m'
+    max-file: '3'
 
 services:
   # ============================================================
@@ -732,12 +730,12 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "5432:5432"
+      - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -766,12 +764,12 @@ services:
       POSTGRESQL_USERNAME: ${POSTGRES_USER}
       POSTGRESQL_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "5433:5432"
+      - '5433:5432'
     depends_on:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h localhost -p 5432 -U ${POSTGRES_USER}"]
+      test: ['CMD-SHELL', 'pg_isready -h localhost -p 5432 -U ${POSTGRES_USER}']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -793,9 +791,9 @@ services:
       --maxmemory 512mb
       --maxmemory-policy allkeys-lru
     ports:
-      - "6379:6379"
+      - '6379:6379'
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ['CMD', 'redis-cli', 'ping']
       interval: 10s
       timeout: 3s
       retries: 5
@@ -818,11 +816,11 @@ services:
       --maxmemory 256mb
       --maxmemory-policy noeviction
     ports:
-      - "6380:6379"
+      - '6380:6379'
     volumes:
       - redis_auth_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ['CMD', 'redis-cli', 'ping']
       interval: 10s
       timeout: 3s
       retries: 5
@@ -846,13 +844,13 @@ services:
       # RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS with load_definitions is fragile in 4.x and removed here.
       RABBITMQ_DEFINITIONS_FILE: /etc/rabbitmq/definitions.json
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - '5672:5672'
+      - '15672:15672'
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
       - ./init/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      test: ['CMD', 'rabbitmq-diagnostics', 'ping']
       interval: 15s
       timeout: 10s
       retries: 5
@@ -1181,13 +1179,13 @@ metadata:
     dissipate.io/secret-type: database
 type: Opaque
 stringData:
-  host: "timescaledb.dissipate-data.svc.cluster.local"
-  port: "5432"
-  database: "dissipate"
-  username: "dissipate_worker"
+  host: 'timescaledb.dissipate-data.svc.cluster.local'
+  port: '5432'
+  database: 'dissipate'
+  username: 'dissipate_worker'
   # Replace: kubectl patch secret postgres-credentials -n dissipate-data \
   #   --type=merge -p '{"stringData":{"password":"<real-password>"}}'
-  password: "REPLACE_ME"
+  password: 'REPLACE_ME'
 ```
 
 `infra/k8s/secrets/redis-ephemeral-credentials.yaml`:
@@ -1205,10 +1203,10 @@ metadata:
     dissipate.io/secret-type: cache
 type: Opaque
 stringData:
-  host: "redis-ephemeral.dissipate-data.svc.cluster.local"
-  port: "6379"
+  host: 'redis-ephemeral.dissipate-data.svc.cluster.local'
+  port: '6379'
   # auth_token: empty string in dev (no AUTH configured). Set in staging/prod.
-  auth_token: ""
+  auth_token: ''
 ```
 
 `infra/k8s/secrets/redis-auth-credentials.yaml`:
@@ -1226,9 +1224,9 @@ metadata:
     dissipate.io/secret-type: session-store
 type: Opaque
 stringData:
-  host: "redis-auth.dissipate-data.svc.cluster.local"
-  port: "6379"
-  auth_token: ""
+  host: 'redis-auth.dissipate-data.svc.cluster.local'
+  port: '6379'
+  auth_token: ''
 ```
 
 - **Step 3: Apply and verify**
@@ -1322,11 +1320,11 @@ spec:
                   key: password
           resources:
             requests:
-              cpu: "4000m"
-              memory: "16Gi"
+              cpu: '4000m'
+              memory: '16Gi'
             limits:
-              cpu: "8000m"
-              memory: "32Gi"
+              cpu: '8000m'
+              memory: '32Gi'
           livenessProbe:
             exec:
               command:
@@ -1356,7 +1354,7 @@ spec:
     - metadata:
         name: data
       spec:
-        accessModes: ["ReadWriteOnce"]
+        accessModes: ['ReadWriteOnce']
         resources:
           requests:
             storage: 100Gi
@@ -1375,7 +1373,7 @@ spec:
     - port: 5432
       targetPort: 5432
       name: postgres
-  clusterIP: None   # Headless service for StatefulSet
+  clusterIP: None # Headless service for StatefulSet
 ---
 # ClusterIP service used by pgBouncer to connect to TimescaleDB
 apiVersion: v1
@@ -1461,7 +1459,7 @@ metadata:
     app: pgbouncer
     app.kubernetes.io/component: connection-pooler
 spec:
-  replicas: 1   # MVP: 1 replica. Growth: 2. Scale: 4.
+  replicas: 1 # MVP: 1 replica. Growth: 2. Scale: 4.
   selector:
     matchLabels:
       app: pgbouncer
@@ -1480,7 +1478,7 @@ spec:
             - name: POSTGRESQL_HOST
               value: timescaledb-primary
             - name: POSTGRESQL_PORT
-              value: "5432"
+              value: '5432'
             - name: POSTGRESQL_DATABASE
               valueFrom:
                 secretKeyRef:
@@ -1494,11 +1492,11 @@ spec:
             - name: PGBOUNCER_POOL_MODE
               value: transaction
             - name: PGBOUNCER_MAX_CLIENT_CONN
-              value: "1000"
+              value: '1000'
             - name: PGBOUNCER_DEFAULT_POOL_SIZE
-              value: "20"
+              value: '20'
             - name: PGBOUNCER_AUTH_TYPE
-              value: plain   # dev: plain is acceptable; production: use scram-sha-256
+              value: plain # dev: plain is acceptable; production: use scram-sha-256
             - name: POSTGRESQL_USERNAME
               valueFrom:
                 secretKeyRef:
@@ -1511,11 +1509,11 @@ spec:
                   key: password
           resources:
             requests:
-              cpu: "100m"
-              memory: "128Mi"
+              cpu: '100m'
+              memory: '128Mi'
             limits:
-              cpu: "500m"
-              memory: "256Mi"
+              cpu: '500m'
+              memory: '256Mi'
           livenessProbe:
             tcpSocket:
               port: 5432
@@ -1608,7 +1606,7 @@ metadata:
   labels:
     app: redis-ephemeral
     app.kubernetes.io/component: cache
-    dissipate.io/persistence: "false"
+    dissipate.io/persistence: 'false'
 spec:
   replicas: 1
   selector:
@@ -1625,32 +1623,32 @@ spec:
           command:
             - redis-server
             - --appendonly
-            - "no"
+            - 'no'
             - --save
-            - ""
+            - ''
             - --maxmemory
-            - "2gb"
+            - '2gb'
             - --maxmemory-policy
-            - "allkeys-lru"
+            - 'allkeys-lru'
           ports:
             - containerPort: 6379
               name: redis
           resources:
             requests:
-              cpu: "500m"
-              memory: "1Gi"
+              cpu: '500m'
+              memory: '1Gi'
             limits:
-              cpu: "1000m"
-              memory: "4Gi"
+              cpu: '1000m'
+              memory: '4Gi'
           livenessProbe:
             exec:
-              command: ["redis-cli", "ping"]
+              command: ['redis-cli', 'ping']
             initialDelaySeconds: 10
             periodSeconds: 15
             failureThreshold: 3
           readinessProbe:
             exec:
-              command: ["redis-cli", "ping"]
+              command: ['redis-cli', 'ping']
             initialDelaySeconds: 5
             periodSeconds: 10
             failureThreshold: 3
@@ -1743,7 +1741,7 @@ metadata:
   labels:
     app: redis-auth
     app.kubernetes.io/component: session-store
-    dissipate.io/persistence: "aof"
+    dissipate.io/persistence: 'aof'
 spec:
   replicas: 1
   selector:
@@ -1760,13 +1758,13 @@ spec:
           command:
             - redis-server
             - --appendonly
-            - "yes"
+            - 'yes'
             - --appendfsync
-            - "everysec"
+            - 'everysec'
             - --maxmemory
-            - "1gb"
+            - '1gb'
             - --maxmemory-policy
-            - "noeviction"
+            - 'noeviction'
             - --dir
             - /data
           ports:
@@ -1774,20 +1772,20 @@ spec:
               name: redis
           resources:
             requests:
-              cpu: "500m"
-              memory: "1Gi"
+              cpu: '500m'
+              memory: '1Gi'
             limits:
-              cpu: "1000m"
-              memory: "4Gi"
+              cpu: '1000m'
+              memory: '4Gi'
           livenessProbe:
             exec:
-              command: ["redis-cli", "ping"]
+              command: ['redis-cli', 'ping']
             initialDelaySeconds: 10
             periodSeconds: 15
             failureThreshold: 3
           readinessProbe:
             exec:
-              command: ["redis-cli", "ping"]
+              command: ['redis-cli', 'ping']
             initialDelaySeconds: 5
             periodSeconds: 10
             failureThreshold: 3
@@ -1807,7 +1805,7 @@ metadata:
   labels:
     app: redis-auth
 spec:
-  accessModes: ["ReadWriteOnce"]
+  accessModes: ['ReadWriteOnce']
   resources:
     requests:
       storage: 10Gi
@@ -1953,15 +1951,15 @@ spec:
 
   resources:
     requests:
-      cpu: "500m"
-      memory: "1Gi"
+      cpu: '500m'
+      memory: '1Gi'
     limits:
-      cpu: "2000m"
-      memory: "4Gi"
+      cpu: '2000m'
+      memory: '4Gi'
 
   persistence:
-    storageClassName: ""   # Use cluster default StorageClass
-    storage: 20Gi          # MVP. Growth: 50Gi per node.
+    storageClassName: '' # Use cluster default StorageClass
+    storage: 20Gi # MVP. Growth: 50Gi per node.
 
   rabbitmq:
     additionalConfig: |
@@ -2270,8 +2268,8 @@ spec:
             matchLabels:
               kubernetes.io/metadata.name: dissipate-observability
       ports:
-        - port: 9090   # Prometheus exporter metrics
-        - port: 15692  # RabbitMQ Prometheus plugin
+        - port: 9090 # Prometheus exporter metrics
+        - port: 15692 # RabbitMQ Prometheus plugin
 ```
 
 - **Step 3: Write the data-layer egress NetworkPolicy**
@@ -2558,7 +2556,6 @@ git commit -m "chore(infra): add K8s data-layer smoke test script"
 
 **Spec coverage check:**
 
-
 | Spec requirement                                                              | Task covering it                                                                              |
 | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | 6 namespaces with default-deny NetworkPolicy                                  | Task 5                                                                                        |
@@ -2580,7 +2577,6 @@ git commit -m "chore(infra): add K8s data-layer smoke test script"
 | Docker Compose local dev stack                                                | Tasks 1, 4                                                                                    |
 | Smoke tests                                                                   | Tasks 4, 14                                                                                   |
 | EU region primary (ADR-015)                                                   | Noted in TimescaleDB manifest StorageClass; deployment region is a Terraform concern (Plan B) |
-
 
 **Constraints verified:**
 
@@ -2612,4 +2608,3 @@ The following items are deferred to the Infrastructure Plan B document:
 - **TopologySpreadConstraints** for multi-AZ deployments
 - **Helm chart structure** (`charts/dissipate/` umbrella chart and all subcharts)
 - **GitHub Actions CI/CD pipelines** (TypeScript, Python, extension, Terraform)
-

@@ -13,11 +13,13 @@ The analyst-facing Global View is the primary commercial product for institution
 ## 1. Analyst Cognition and Workflow Patterns
 
 ### Key Finding
+
 **Analysts operate under high cognitive load. The dominant UX challenge in CTI platforms is not data visualization — it is reducing the number of decisions an analyst must make before reaching actionable conclusions. Good CTI UX pre-filters, summarizes, and ranks before the analyst sees the data.**
 
 ### Cognitive Load Research
 
 Analyst needs for cyber threat intelligence (unattributed):
+
 - Analysts need both overview (what is happening broadly?) and drill-down (what exactly are these accounts doing?)
 - Zoom-and-filter principle: start with an overview of all campaigns; select one to examine in detail
 - Context preservation: when drilling down, maintain visual context of the broader dataset
@@ -52,6 +54,7 @@ Analyst needs for cyber threat intelligence (unattributed):
 ## 2. Campaign Explorer: Primary View
 
 ### Key Finding
+
 **The campaign list is the analyst's entry point. Cards or rows with at minimum: campaign name, confidence score, platform icons, account count, first/last activity timestamps, primary narrative tag, and a sparkline of activity over time. Sorting by confidence descending is the default; analysts override as needed.**
 
 ### Campaign List Layout
@@ -112,17 +115,18 @@ Panel 4: Evidence Feed (bottom-right)
 ## 3. Network Graph Visualization
 
 ### Key Finding
+
 **Force-directed graph layouts are the standard for coordination networks but fail at scale (>500 nodes). Hierarchical edge bundling and community-level abstractions should be available as fallback layouts for large campaigns. Pre-computing layout positions server-side prevents client-side rendering bottlenecks.**
 
 ### Graph Rendering Options
 
-| Library | Max nodes (browser) | Edge bundling | Community coloring | License |
-|---|---|---|---|---|
-| **Cytoscape.js** | ~2,000 | Extension (cytoscape-euler) | Built-in style mapping | MIT |
-| **Sigma.js v2** | ~10,000 (WebGL) | No | Custom rendering | MIT |
-| **D3.js force** | ~1,000 | d3-chord | Manual | BSD |
-| **Graphology + Sigma** | ~10,000 | Via layouts | Via node attributes | MIT |
-| **Gephi (server-side export)** | Unlimited (server) | Yes | Yes | AGPL |
+| Library                        | Max nodes (browser) | Edge bundling               | Community coloring     | License |
+| ------------------------------ | ------------------- | --------------------------- | ---------------------- | ------- |
+| **Cytoscape.js**               | ~2,000              | Extension (cytoscape-euler) | Built-in style mapping | MIT     |
+| **Sigma.js v2**                | ~10,000 (WebGL)     | No                          | Custom rendering       | MIT     |
+| **D3.js force**                | ~1,000              | d3-chord                    | Manual                 | BSD     |
+| **Graphology + Sigma**         | ~10,000             | Via layouts                 | Via node attributes    | MIT     |
+| **Gephi (server-side export)** | Unlimited (server)  | Yes                         | Yes                    | AGPL    |
 
 For Dissipate: use **Graphology + Sigma.js v2** for in-browser rendering (handles the typical 50-500 node campaign graph within browser). For campaigns with >1,000 nodes, serve a pre-rendered SVG or PNG from server-side Gephi/NetworkX rendering.
 
@@ -145,6 +149,7 @@ Consistent color-type mapping allows analysts to recognize coordination types at
 ### Pre-Attentive Visual Encodings
 
 Per Colin Ware's "Information Visualization" (4th ed., 2020) — pre-attentive attributes process in <200ms:
+
 - **Position**: cluster accounts by community (Leiden result)
 - **Size**: node size = coordination_score (larger = more suspicious)
 - **Color hue**: community membership (Leiden color assignment)
@@ -158,6 +163,7 @@ When coordination density is high, individual edges become unreadable. Hierarchi
 ## 4. Account Timeline and Evidence View
 
 ### Key Finding
+
 **The account timeline is the analyst's most-used view during investigation. It must show: all observed posts in chronological order, bot/coordination scores over time, campaign membership, and comparison to other accounts in the same cluster — all on a single scrollable page.**
 
 ### Account Timeline Layout
@@ -208,6 +214,7 @@ Temporal posting rhythm comparison is particularly effective: coordinated accoun
 ## 5. Alert and Notification System
 
 ### Key Finding
+
 **Analyst alerting must be configurable and not flood the channel. Volume-based thresholds and narrative watchlists (alert me when new campaign matches 'immigration' narratives) are the two most-requested features in threat intelligence platform surveys.**
 
 ### Alert Configuration
@@ -233,28 +240,29 @@ Daily digest:
 
 ### Delivery Channels
 
-| Channel | Use case | Implementation |
-|---|---|---|
-| In-app notification | Real-time, analyst is logged in | WebSocket push via NestJS gateway |
-| Email | Analyst is offline; daily digest | NestJS MailService + SES/SendGrid |
-| Webhook | Integration with Slack, Teams, PagerDuty | HTTP POST to configured endpoint |
-| TAXII feed update | CTI platform integration | Polled by CTI platform client |
+| Channel             | Use case                                 | Implementation                    |
+| ------------------- | ---------------------------------------- | --------------------------------- |
+| In-app notification | Real-time, analyst is logged in          | WebSocket push via NestJS gateway |
+| Email               | Analyst is offline; daily digest         | NestJS MailService + SES/SendGrid |
+| Webhook             | Integration with Slack, Teams, PagerDuty | HTTP POST to configured endpoint  |
+| TAXII feed update   | CTI platform integration                 | Polled by CTI platform client     |
 
 ## 6. Export and Reporting
 
 ### Key Finding
+
 **Analysts need to produce publishable reports that strip all pseudonymized data and replace it with aggregated descriptions. Report generation must be a one-click operation with a review step, not a manual copy-paste task.**
 
 ### Export Formats
 
-| Format | Audience | Content |
-|---|---|---|
-| PDF report | Public publication | Campaign summary, narrative analysis, timeline chart, anonymized statistics |
-| STIX bundle | CTI platforms | Full STIX 2.1 bundle (per docs/research/016) |
-| CSV | Spreadsheet analysis | Observation-level data (pseudonymized fields only) |
-| JSON | Developer integration | Campaign object with all fields |
-| GraphML | Graph analysis (Gephi) | Edge list with typed attributes |
-| Network visualization | Embedded in reports | SVG/PNG of the coordination graph |
+| Format                | Audience               | Content                                                                     |
+| --------------------- | ---------------------- | --------------------------------------------------------------------------- |
+| PDF report            | Public publication     | Campaign summary, narrative analysis, timeline chart, anonymized statistics |
+| STIX bundle           | CTI platforms          | Full STIX 2.1 bundle (per docs/research/016)                                |
+| CSV                   | Spreadsheet analysis   | Observation-level data (pseudonymized fields only)                          |
+| JSON                  | Developer integration  | Campaign object with all fields                                             |
+| GraphML               | Graph analysis (Gephi) | Edge list with typed attributes                                             |
+| Network visualization | Embedded in reports    | SVG/PNG of the coordination graph                                           |
 
 ### AI-Assisted Report Drafting
 
@@ -274,6 +282,7 @@ Analyst reviews, edits, and approves before export. LLM output is never publishe
 ## 7. Human-in-the-Loop Review Queue
 
 ### Key Finding
+
 **High-coordination campaigns with confidence below the auto-confirm threshold (0.85) enter a human review queue. The review interface must present all evidence compactly enough that an analyst can make a confirmation decision within 5-10 minutes per campaign.**
 
 ### Review Queue Interface

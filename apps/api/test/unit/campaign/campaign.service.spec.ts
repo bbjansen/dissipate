@@ -40,13 +40,29 @@ describe('CampaignService', () => {
   });
 
   it('returns campaign detail', async () => {
-    const campaign = { campaign_id: 'abc', name: 'Test', status: 'confirmed', confidence: 0.9,
-      confidence_breakdown: {}, platforms: [], account_count: 100, observation_count: 500,
-      first_seen: '2026-01-01', last_seen: '2026-05-01', narrative_summary: 'test',
-      evidence_chain_summary: 'test', primary_narratives: [], primary_hashtags: [],
-      coordination_types: [], mean_time_delta_s: 3, state_history: [],
-      confirmed_at: null, confirmed_by: null, permalink: null,
-      human_review_status: 'confirmed' };
+    const campaign = {
+      campaign_id: 'abc',
+      name: 'Test',
+      status: 'confirmed',
+      confidence: 0.9,
+      confidence_breakdown: {},
+      platforms: [],
+      account_count: 100,
+      observation_count: 500,
+      first_seen: '2026-01-01',
+      last_seen: '2026-05-01',
+      narrative_summary: 'test',
+      evidence_chain_summary: 'test',
+      primary_narratives: [],
+      primary_hashtags: [],
+      coordination_types: [],
+      mean_time_delta_s: 3,
+      state_history: [],
+      confirmed_at: null,
+      confirmed_by: null,
+      permalink: null,
+      human_review_status: 'confirmed',
+    };
     mockDb.findCampaignById.mockResolvedValue(campaign);
     const result = await service.getCampaignById('abc');
     expect(result.campaign_id).toBe('abc');

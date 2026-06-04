@@ -1,65 +1,58 @@
-'use client'
+'use client';
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  type ReactNode,
-} from 'react'
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import {
   useInvestigation,
   useUpdateInvestigation,
   type InvestigationDetail,
-} from '../hooks/useInvestigations'
+} from '../hooks/useInvestigations';
 
 // ---------------------------------------------------------------------------
 // Context value
 // ---------------------------------------------------------------------------
 
 export interface InvestigationDetailContextValue {
-  investigationId: string
-  investigation: InvestigationDetail | undefined
-  isLoading: boolean
-  isError: boolean
-  updateError: boolean
-  updateStatus: (status: string) => void
-  updateSeverity: (severity: string) => void
-  updateName: (name: string) => void
+  investigationId: string;
+  investigation: InvestigationDetail | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  updateError: boolean;
+  updateStatus: (status: string) => void;
+  updateSeverity: (severity: string) => void;
+  updateName: (name: string) => void;
 }
 
-const InvestigationDetailContext =
-  createContext<InvestigationDetailContextValue | null>(null)
+const InvestigationDetailContext = createContext<InvestigationDetailContextValue | null>(null);
 
 // ---------------------------------------------------------------------------
 // Provider
 // ---------------------------------------------------------------------------
 
 interface Props {
-  investigationId: string
-  children: ReactNode
+  investigationId: string;
+  children: ReactNode;
 }
 
 export function InvestigationDetailProvider({ investigationId, children }: Props) {
-  const { data: investigation, isLoading, isError } = useInvestigation(investigationId)
-  const updateMutation = useUpdateInvestigation()
-  const mutate = updateMutation.mutate
-  const updateError = updateMutation.isError
+  const { data: investigation, isLoading, isError } = useInvestigation(investigationId);
+  const updateMutation = useUpdateInvestigation();
+  const mutate = updateMutation.mutate;
+  const updateError = updateMutation.isError;
 
   const updateStatus = useCallback(
     (status: string) => mutate({ id: investigationId, status }),
-    [investigationId, mutate],
-  )
+    [investigationId, mutate]
+  );
 
   const updateSeverity = useCallback(
     (severity: string) => mutate({ id: investigationId, severity }),
-    [investigationId, mutate],
-  )
+    [investigationId, mutate]
+  );
 
   const updateName = useCallback(
     (name: string) => mutate({ id: investigationId, name }),
-    [investigationId, mutate],
-  )
+    [investigationId, mutate]
+  );
 
   const value = useMemo<InvestigationDetailContextValue>(
     () => ({
@@ -72,14 +65,23 @@ export function InvestigationDetailProvider({ investigationId, children }: Props
       updateSeverity,
       updateName,
     }),
-    [investigationId, investigation, isLoading, isError, updateError, updateStatus, updateSeverity, updateName],
-  )
+    [
+      investigationId,
+      investigation,
+      isLoading,
+      isError,
+      updateError,
+      updateStatus,
+      updateSeverity,
+      updateName,
+    ]
+  );
 
   return (
     <InvestigationDetailContext.Provider value={value}>
       {children}
     </InvestigationDetailContext.Provider>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -87,11 +89,11 @@ export function InvestigationDetailProvider({ investigationId, children }: Props
 // ---------------------------------------------------------------------------
 
 export function useInvestigationDetailContext(): InvestigationDetailContextValue {
-  const ctx = useContext(InvestigationDetailContext)
+  const ctx = useContext(InvestigationDetailContext);
   if (!ctx) {
     throw new Error(
-      'useInvestigationDetailContext must be used inside <InvestigationDetailProvider>',
-    )
+      'useInvestigationDetailContext must be used inside <InvestigationDetailProvider>'
+    );
   }
-  return ctx
+  return ctx;
 }

@@ -1,11 +1,5 @@
 // apps/api/src/app/modules/auth/auth.service.ts
-import {
-  HttpException,
-  Inject,
-  Injectable,
-  Logger,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { HttpException, Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import Redis from 'ioredis';
 import { TokenService } from '@dissipate/common/services/token.service';
@@ -23,7 +17,7 @@ import { verifyPassword } from '../../../../../../libs/crypto/src/password';
 const DUMMY_HASH =
   'scrypt$N=131072,r=8,p=1,dkLen=64$AAAAAAAAAAAAAAAAAAAAAA$5f_5JGE5HbOPdsZ3oee3_lJ881tHw5Sp1A4UlqCMhCw73kk9l4GG0TcP7X9O2_xhY3KYlCWY3hBhj1Hnu8wuOg';
 
-const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;       // 15 minutes
+const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
 const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 3600; // 7 days
 
 /**
@@ -70,7 +64,7 @@ class AccountLockedException extends HttpException {
         message: 'Account temporarily locked due to too many failed login attempts',
         retry_after_seconds: retryAfterSeconds,
       },
-      HTTP_LOCKED,
+      HTTP_LOCKED
     );
   }
 }
@@ -83,7 +77,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly tokenService: TokenService,
     private readonly accountRepository: AuthAccountRepository,
-    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis,
+    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis
   ) {}
 
   async login(email: string, password: string): Promise<IssuedTokens> {
@@ -192,7 +186,11 @@ export class AuthService {
     return `${LOCKOUT_KEY_PREFIX}${accountId}`;
   }
 
-  private async issueTokenPair(account: { id: string; role: string; trust_score_band?: string | null }): Promise<IssuedTokens> {
+  private async issueTokenPair(account: {
+    id: string;
+    role: string;
+    trust_score_band?: string | null;
+  }): Promise<IssuedTokens> {
     const tokens = await this.tokenService.issueTokenPair({
       sub: account.id,
       role: account.role as any,

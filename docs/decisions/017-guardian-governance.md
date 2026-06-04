@@ -23,13 +23,13 @@ The data pipeline is defended against adversarial manipulation by FLTrust (Cao e
 
 No single Guardian can change campaign state unilaterally. All transitions out of `detected` require a minimum quorum of independent Guardian reviews, as follows:
 
-| Transition | Minimum reviewers | Notes |
-|---|---|---|
-| `detected` → `confirmed` (confidence < 0.9) | 3 | Standard quorum |
-| `detected` → `retracted` | 3 | Standard quorum |
-| `detected` → `confirmed` (confidence ≥ 0.9) | 5 | High-stakes; broader consensus required |
-| `confirmed` → `retracted` | 5 | Reversal of a prior confirmation requires stronger consensus |
-| `retracted` → `archived` | 5 | Terminal state; irreversible without staff action |
+| Transition                                  | Minimum reviewers | Notes                                                        |
+| ------------------------------------------- | ----------------- | ------------------------------------------------------------ |
+| `detected` → `confirmed` (confidence < 0.9) | 3                 | Standard quorum                                              |
+| `detected` → `retracted`                    | 3                 | Standard quorum                                              |
+| `detected` → `confirmed` (confidence ≥ 0.9) | 5                 | High-stakes; broader consensus required                      |
+| `confirmed` → `retracted`                   | 5                 | Reversal of a prior confirmation requires stronger consensus |
+| `retracted` → `archived`                    | 5                 | Terminal state; irreversible without staff action            |
 
 Quorum is calculated over independent reviews only. Recused Guardians do not count toward the minimum.
 
@@ -57,17 +57,17 @@ A decision passes when `weighted_vote ≥ 0.66` and panel diversity exceeds a co
 
 **Audit trail schema.** Every Guardian review action is recorded as an append-only event with the following fields:
 
-| Field | Description |
-|---|---|
-| `event_id` | Unique event identifier |
-| `campaign_id` | Campaign under review |
-| `guardian_pseudonym` | Pseudonymous identifier; not the collector's real identity |
-| `decision` | `confirmed`, `retracted`, `abstained`, or `escalated` |
-| `confidence_annotation` | Guardian-supplied confidence score (0.0–1.0) |
-| `bridging_score_at_review` | Guardian's bridging score at the time of the decision |
-| `recusal_status` | `active` or `recused`; recused records contain no decision field |
-| `panel_diversity_score` | Normalized entropy score for the full panel at vote close |
-| `timestamp` | UTC timestamp of the decision |
+| Field                      | Description                                                      |
+| -------------------------- | ---------------------------------------------------------------- |
+| `event_id`                 | Unique event identifier                                          |
+| `campaign_id`              | Campaign under review                                            |
+| `guardian_pseudonym`       | Pseudonymous identifier; not the collector's real identity       |
+| `decision`                 | `confirmed`, `retracted`, `abstained`, or `escalated`            |
+| `confidence_annotation`    | Guardian-supplied confidence score (0.0–1.0)                     |
+| `bridging_score_at_review` | Guardian's bridging score at the time of the decision            |
+| `recusal_status`           | `active` or `recused`; recused records contain no decision field |
+| `panel_diversity_score`    | Normalized entropy score for the full panel at vote close        |
+| `timestamp`                | UTC timestamp of the decision                                    |
 
 Audit records are never modified or deleted. Staff arbitration events use the same schema with `guardian_pseudonym = "staff:<staff_id_hash>"`. The audit trail is queryable by campaign for post-hoc review of panel composition and decision history, but individual Guardian pseudonyms are not disclosed to other Guardians during an active review.
 
@@ -98,12 +98,14 @@ Audit records are never modified or deleted. Staff arbitration events use the sa
 **As of 2026-05-19:**
 
 **Implemented:**
+
 - Guardian voting and quorum mechanism is implemented. Campaign state transitions require minimum reviewer counts.
 - Audit trail records Guardian review actions as append-only events.
 - Staff arbitration path exists for escalated campaigns.
 - Basic quorum thresholds (3 for standard, 5 for high-confidence) are enforced.
 
 **Not implemented:**
+
 - **Conflict-of-interest recusal is not enforced.** The ADR specifies automatic recusal when a Guardian's `collector_id` matches contributing observations for a campaign, enforced at query time via a SQL JOIN. This check does not exist in the implementation. A Guardian can review a campaign to which they contributed observations.
 - **Variable quorum based on confidence is not implemented.** The ADR specifies different quorum sizes depending on the campaign's confidence score and the type of transition (confirmation vs. retraction vs. reversal). The implementation uses a fixed quorum for all transitions.
 - **Cross-partisan bridging score weighting is not implemented.** The ADR specifies that Guardian votes are weighted by bridging score and that panel diversity must exceed a configurable threshold. The implementation counts votes equally without diversity weighting.

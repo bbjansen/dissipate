@@ -62,7 +62,10 @@ describe('AlertPublisherWorker', () => {
       callOrder.push('emitToRoom');
     });
 
-    const dto = makeDto({ entity_id: 'collector-xyz', scores: { automation: 0.9, coordination: 0.7 } });
+    const dto = makeDto({
+      entity_id: 'collector-xyz',
+      scores: { automation: 0.9, coordination: 0.7 },
+    });
     await worker.handleAlertPush(dto);
 
     expect(mockPersistAlert).toHaveBeenCalledWith(
@@ -70,7 +73,7 @@ describe('AlertPublisherWorker', () => {
         type: 'score_threshold',
         severity: 'high',
         title: expect.stringContaining('collector-xyz'),
-      }),
+      })
     );
     expect(callOrder).toEqual(['persistAlert', 'emitToRoom']);
   });

@@ -15,7 +15,10 @@ export class FanOutEmitter {
   private static readonly SCORE_FLUSH_INTERVAL_MS = 100;
   private static readonly SCORE_FLUSH_BATCH_SIZE = 10;
 
-  private scoreBuffer: Map<string, { scores: ScoreUpdatePayload['scores'][number][]; traceIds: string[] }> = new Map();
+  private scoreBuffer: Map<
+    string,
+    { scores: ScoreUpdatePayload['scores'][number][]; traceIds: string[] }
+  > = new Map();
   private flushTimer: NodeJS.Timeout | null = null;
 
   setServer(server: Server): void {

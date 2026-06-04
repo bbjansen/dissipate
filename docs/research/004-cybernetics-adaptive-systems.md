@@ -14,30 +14,34 @@ Research on self-healing/adaptive ML systems, reinforcement learning for threat 
 
 ### Key Finding
 
-**Reason-aware adaptation outperforms reason-agnostic concept drift methods** (Rauba et al., NeurIPS 2024). Knowing *why* a model degrades determines *what* corrective action to take. The learning loop itself is an attack surface — adversaries can compromise the RL process, enlarging the attack surface (Huang, Huang & Zhu, 2022).
+**Reason-aware adaptation outperforms reason-agnostic concept drift methods** (Rauba et al., NeurIPS 2024). Knowing _why_ a model degrades determines _what_ corrective action to take. The learning loop itself is an attack surface — adversaries can compromise the RL process, enlarging the attack surface (Huang, Huang & Zhu, 2022).
 
 ### Self-Healing ML
 
 **Rauba, Seedat, Kacprzyk, van der Schaar (NeurIPS 2024)** — "Self-Healing Machine Learning"
+
 - Formalizes self-healing ML as an optimization problem over adaptation actions
 - Introduces H-LLM: an agentic system using LLMs to self-diagnose distributional shifts and propose corrective actions
-- Key finding: **reason-aware adaptation outperforms reason-agnostic concept drift methods** — knowing *why* a model degrades determines *what* action to take
+- Key finding: **reason-aware adaptation outperforms reason-agnostic concept drift methods** — knowing _why_ a model degrades determines _what_ action to take
 - Directly applicable: as adversaries change tactics, the system must diagnose the nature of the change, not just detect drift
 
 ### RL for Cyber Resilience
 
 **Huang, Huang & Zhu (Annual Reviews in Control, 2022)** — "Reinforcement Learning for feedback-enabled cyber resilience"
+
 - Control-theoretic feedback loops using RL for dynamic security reconfiguration
 - Warning: **intelligent attackers can compromise the RL process itself**, enlarging the attack surface
 - Implication for Dissipate: the learning loop itself must be adversarially robust
 
 **Rookard & Khojandi (Computers & Security, 2024)** — "RRIoT: Recurrent reinforcement learning for cyber threat detection on IoT devices"
+
 - Deep Deterministic Policy Gradient RL + LSTM in adversarial environments
 - Demonstrates adaptive detection that evolves with changing threat patterns
 
 ### Adversarial Multi-Agent RL
 
 **Standen, Kim & Szabo (ACM Computing Surveys, 2025)** — "Adversarial Machine Learning Attacks and Defences in Multi-Agent Reinforcement Learning"
+
 - Comprehensive survey covering reward poisoning and observation manipulation
 - Relevant: adversaries may try to manipulate the feedback loop through coordinated false reporting
 
@@ -68,6 +72,7 @@ Research on self-healing/adaptive ML systems, reinforcement learning for threat 
 ### Trust Bootstrapping
 
 **Cao, Fang, Liu, Gong (NDSS 2021)** — "FLTrust: Byzantine-Robust Federated Learning via Trust Bootstrapping"
+
 - Server maintains a small **trusted root dataset** to score client updates via trust scores
 - Robust when malicious clients remain a minority (**benign majority required**; tolerates up to ~49% Byzantine clients in the worst case; operational target &lt;30%)
 - Directly applicable: maintain a curated "ground truth" dataset of known CIB campaigns to validate contributor submissions against
@@ -75,23 +80,27 @@ Research on self-healing/adaptive ML systems, reinforcement learning for threat 
 ### Malicious Contributor Detection
 
 **Zhang, Cao, Jia, Gong (KDD 2022)** — "FLDetector: Defending Federated Learning Against Model Poisoning"
+
 - Detects and removes poisoned contributors rather than just down-weighting
 - Uses historical consistency of contributor updates to identify anomalies
 
 ### Post-Attack Recovery
 
 **Cao et al. (IEEE S&P 2023)** — "FedRecover: Recovering from Poisoning Attacks Using Historical Information"
+
 - Post-attack recovery using historical gradient information, avoiding full retraining
 - Demonstrates recovery is feasible even after successful poisoning attacks
 
 ### Blockchain-Based Reputation
 
 **WQCrowd (2023)**
+
 - Three-tier worker quality evaluation: Identity, Worker Activity, and Reputation
 - Smart contracts for fair contribution evaluation
 - Applicable: transparent, tamper-resistant reputation tracking
 
 **Bouchiha (PhD Thesis, Université de La Rochelle, 2024)** — "Advancing Blockchain-based Reputation Systems: Enhancing Effectiveness, Privacy Preservation, and Scalability"
+
 - DARS: Decentralized Anonymous Reputation System — a Bouchiha contribution, presented at AINA 2024 (Springer). Privacy-preserving on-chain reputation for pseudonymous users.
 
 ### Adversarial Defense Strategy for Dissipate

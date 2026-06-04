@@ -50,7 +50,7 @@ export class PaginatedResponse<T> {
  */
 export function parseOffsetPagination(
   params: { page?: number; limit?: number },
-  defaults: { page?: number; limit?: number; maxLimit?: number } = {},
+  defaults: { page?: number; limit?: number; maxLimit?: number } = {}
 ): { page: number; limit: number; offset: number } {
   const page = params.page ?? defaults.page ?? 1;
   const maxLimit = defaults.maxLimit ?? 100;
@@ -67,7 +67,7 @@ export function buildPaginatedResult<T>(
   items: T[],
   total: number,
   page: number,
-  limit: number,
+  limit: number
 ): PaginatedResponse<T> {
   return new PaginatedResponse(items, total, page, limit);
 }
@@ -117,7 +117,7 @@ export class CursorPaginatedResponse<T> {
  */
 export function parseCursorPagination(
   params: { cursor?: string; limit?: number },
-  defaults: { limit?: number; maxLimit?: number } = {},
+  defaults: { limit?: number; maxLimit?: number } = {}
 ): { cursor?: string; limit: number } {
   const maxLimit = defaults.maxLimit ?? CURSOR_MAX_LIMIT;
   const limit = Math.min(params.limit ?? defaults.limit ?? CURSOR_DEFAULT_LIMIT, maxLimit);
@@ -133,11 +133,9 @@ export function parseCursorPagination(
 export function buildCursorPaginatedResult<T>(
   data: T[],
   requestedLimit: number,
-  cursorExtractor: (item: T) => string,
+  cursorExtractor: (item: T) => string
 ): CursorPaginatedResponse<T> {
   const hasMore = data.length === requestedLimit;
-  const nextCursor = hasMore && data.length > 0
-    ? cursorExtractor(data[data.length - 1]!)
-    : null;
+  const nextCursor = hasMore && data.length > 0 ? cursorExtractor(data[data.length - 1]!) : null;
   return new CursorPaginatedResponse(data, nextCursor, hasMore);
 }

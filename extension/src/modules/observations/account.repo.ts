@@ -22,8 +22,7 @@ const SQL_UPSERT_ACCOUNT = `
     location     = COALESCE(excluded.location, accounts.location)
 `;
 
-const SQL_FIND_BY_ID =
-  'SELECT * FROM accounts WHERE author_id_hash = ?';
+const SQL_FIND_BY_ID = 'SELECT * FROM accounts WHERE author_id_hash = ?';
 
 const SQL_INCREMENT_OBS_COUNT = `
   UPDATE accounts
@@ -66,9 +65,6 @@ export class AccountRepo {
   }
 
   async incrementObsCount(authorIdHash: string): Promise<void> {
-    await this.driver.run(SQL_INCREMENT_OBS_COUNT, [
-      new Date().toISOString(),
-      authorIdHash,
-    ]);
+    await this.driver.run(SQL_INCREMENT_OBS_COUNT, [new Date().toISOString(), authorIdHash]);
   }
 }

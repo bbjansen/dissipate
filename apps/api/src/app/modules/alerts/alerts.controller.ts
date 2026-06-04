@@ -1,6 +1,14 @@
 import {
-  Controller, Get, Post, Param, Query, Request,
-  NotFoundException, ParseIntPipe, DefaultValuePipe, UseGuards,
+  Controller,
+  Get,
+  Post,
+  Param,
+  Query,
+  Request,
+  NotFoundException,
+  ParseIntPipe,
+  DefaultValuePipe,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '@dissipate/common/decorators/public.decorator';
@@ -25,7 +33,7 @@ export class AlertsController {
     @Query('limit', new DefaultValuePipe(25), ParseIntPipe) limit: number,
     @Query('severity') severity?: string,
     @Query('type') type?: string,
-    @Query('since') since?: string,
+    @Query('since') since?: string
   ) {
     return this.repo.findAll({
       page,

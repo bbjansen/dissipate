@@ -1,21 +1,21 @@
-'use client'
+'use client';
 
-import { AreaChart, Area, ResponsiveContainer } from 'recharts'
+import { AreaChart, Area, ResponsiveContainer } from 'recharts';
 
 interface Props {
   /** Array of score values over time (0.0-1.0). Renders only if >= 2 points. */
-  scores: number[]
+  scores: number[];
 }
 
 export function CampaignScoreTrend({ scores }: Props) {
-  if (scores.length < 2) return null
+  if (scores.length < 2) return null;
 
-  const first = scores[0]
-  const last = scores[scores.length - 1]
-  const declining = last <= first
-  const color = declining ? '#22c55e' : '#ef4444'
+  const first = scores[0];
+  const last = scores[scores.length - 1];
+  const declining = last <= first;
+  const color = declining ? '#22c55e' : '#ef4444';
 
-  const data = scores.map((value, i) => ({ i, value }))
+  const data = scores.map((value, i) => ({ i, value }));
 
   return (
     <div className="h-[32px] w-[120px]">
@@ -39,5 +39,5 @@ export function CampaignScoreTrend({ scores }: Props) {
         </AreaChart>
       </ResponsiveContainer>
     </div>
-  )
+  );
 }

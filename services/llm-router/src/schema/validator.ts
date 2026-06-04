@@ -37,15 +37,15 @@ export function validateResponse(text: string, schema: JsonSchema): ValidationRe
     };
   }
 
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    return { data: null, error: "Response is not a JSON object" };
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return { data: null, error: 'Response is not a JSON object' };
   }
 
   const obj = parsed as Record<string, unknown>;
   const errors = validateObject(obj, schema.schema);
 
   if (errors.length > 0) {
-    return { data: null, error: errors.join("; ") };
+    return { data: null, error: errors.join('; ') };
   }
 
   return { data: obj, error: null };
@@ -53,8 +53,8 @@ export function validateResponse(text: string, schema: JsonSchema): ValidationRe
 
 function validateObject(
   obj: Record<string, unknown>,
-  schema: JsonSchema["schema"],
-  path = ""
+  schema: JsonSchema['schema'],
+  path = ''
 ): string[] {
   const errors: string[] = [];
 
@@ -76,30 +76,39 @@ function validateObject(
       // Enum check
       if (prop.enum && !prop.enum.includes(String(value))) {
         errors.push(
-          `Field "${path}${key}" must be one of: ${prop.enum.join(", ")}. Got: "${String(value)}"`
+          `Field "${path}${key}" must be one of: ${prop.enum.join(', ')}. Got: "${String(value)}"`
         );
       }
 
       // Nested object check
-      if (prop.type === "object" && prop.properties && typeof value === "object" && !Array.isArray(value)) {
-        const nested = validateObject(value as Record<string, unknown>, prop as JsonSchema["schema"], `${path}${key}.`);
+      if (
+        prop.type === 'object' &&
+        prop.properties &&
+        typeof value === 'object' &&
+        !Array.isArray(value)
+      ) {
+        const nested = validateObject(
+          value as Record<string, unknown>,
+          prop as JsonSchema['schema'],
+          `${path}${key}.`
+        );
         errors.push(...nested);
       }
 
       // Array check — for object arrays, strip invalid items rather than failing
-      if (prop.type === "array" && prop.items && Array.isArray(value)) {
+      if (prop.type === 'array' && prop.items && Array.isArray(value)) {
         if (prop.items.enum) {
           // Enum array — strip invalid values silently
           const validSet = new Set(prop.items.enum);
-          obj[key] = (value as string[]).filter(v => validSet.has(v));
-        } else if (prop.items.type === "object" && prop.items.properties) {
+          obj[key] = (value as string[]).filter((v) => validSet.has(v));
+        } else if (prop.items.type === 'object' && prop.items.properties) {
           // Object array — strip items with invalid enum values
           const cleaned: unknown[] = [];
           for (const item of value) {
-            if (typeof item === "object" && item !== null && !Array.isArray(item)) {
+            if (typeof item === 'object' && item !== null && !Array.isArray(item)) {
               const nested = validateObject(
                 item as Record<string, unknown>,
-                prop.items as JsonSchema["schema"],
+                prop.items as JsonSchema['schema'],
                 `${path}${key}[].`
               );
               if (nested.length === 0) {

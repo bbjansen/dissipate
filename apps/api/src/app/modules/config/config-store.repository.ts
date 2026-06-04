@@ -12,12 +12,12 @@ export class ConfigStoreRepository {
         `SELECT key, value, category, description, updated_by, updated_at
          FROM system_config WHERE category = $1
          ORDER BY key`,
-        [category],
+        [category]
       );
     }
     return this.ds.query(
       `SELECT key, value, category, description, updated_by, updated_at
-       FROM system_config ORDER BY category, key`,
+       FROM system_config ORDER BY category, key`
     );
   }
 
@@ -25,7 +25,7 @@ export class ConfigStoreRepository {
     const rows = await this.ds.query(
       `SELECT key, value, category, description, updated_by, updated_at
        FROM system_config WHERE key = $1`,
-      [key],
+      [key]
     );
     return rows[0] ?? null;
   }
@@ -44,14 +44,14 @@ export class ConfigStoreRepository {
          updated_by = 'api',
          updated_at = NOW()
        RETURNING *`,
-      [key, valueJson, category, descParam],
+      [key, valueJson, category, descParam]
     );
 
     // Audit the config change
     await this.ds.query(
       `INSERT INTO audit_log (actor_id, actor_role, action, resource_type, resource_id, details)
        VALUES ('api', 'system', 'config_update', 'system_config', $1, $2::jsonb)`,
-      [key, JSON.stringify({ new_value: value })],
+      [key, JSON.stringify({ new_value: value })]
     );
 
     return rows[0];

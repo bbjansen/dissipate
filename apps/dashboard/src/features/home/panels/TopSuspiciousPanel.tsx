@@ -1,14 +1,14 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { PanelShell, type PanelDataState } from '@/shared/components/PanelShell'
-import { useTopSuspiciousAccounts, type AccountsListResponse } from '../hooks/useStats'
-import { TopSuspiciousAccounts } from '../TopSuspiciousAccounts'
+import { useState } from 'react';
+import { PanelShell, type PanelDataState } from '@/shared/components/PanelShell';
+import { useTopSuspiciousAccounts, type AccountsListResponse } from '../hooks/useStats';
+import { TopSuspiciousAccounts } from '../TopSuspiciousAccounts';
 
-const PAGE_SIZE = 15
+const PAGE_SIZE = 15;
 
 function useTopSuspiciousData(page: number): PanelDataState<AccountsListResponse> {
-  const { data, isLoading, isError, refetch } = useTopSuspiciousAccounts(page, PAGE_SIZE)
+  const { data, isLoading, isError, refetch } = useTopSuspiciousAccounts(page, PAGE_SIZE);
   return {
     data: !isLoading && data ? data : undefined,
     isLoading,
@@ -16,12 +16,12 @@ function useTopSuspiciousData(page: number): PanelDataState<AccountsListResponse
     isError,
     error: undefined,
     retry: refetch,
-  }
+  };
 }
 
 export function TopSuspiciousPanel() {
-  const [page, setPage] = useState(1)
-  const state = useTopSuspiciousData(page)
+  const [page, setPage] = useState(1);
+  const state = useTopSuspiciousData(page);
   return (
     <PanelShell state={state} emptyMessage="No suspicious accounts detected">
       {(data) => (
@@ -35,5 +35,5 @@ export function TopSuspiciousPanel() {
         />
       )}
     </PanelShell>
-  )
+  );
 }

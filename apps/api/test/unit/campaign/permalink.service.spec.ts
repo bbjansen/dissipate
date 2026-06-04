@@ -45,10 +45,17 @@ describe('PermalinkService', () => {
   });
 
   it('returns permalink hash for confirmed campaign', async () => {
-    const campaign = { campaign_id: 'abc', status: 'confirmed', coordination_score: 0.9,
-      public_summary: 'test', confirmed_by: 'analyst',
-      confirmed_at: '2026-05-17', first_activity_at: '2026-01-01', last_activity_at: '2026-05-01',
-      account_count: 100 };
+    const campaign = {
+      campaign_id: 'abc',
+      status: 'confirmed',
+      coordination_score: 0.9,
+      public_summary: 'test',
+      confirmed_by: 'analyst',
+      confirmed_at: '2026-05-17',
+      first_activity_at: '2026-01-01',
+      last_activity_at: '2026-05-01',
+      account_count: 100,
+    };
     mockDb.findCampaignById.mockResolvedValue(campaign);
     const result = await service.getPermalink('abc');
     expect(result.permalink_hash).toMatch(/^[a-f0-9]{64}$/);

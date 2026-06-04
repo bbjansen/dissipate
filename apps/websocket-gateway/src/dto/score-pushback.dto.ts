@@ -16,7 +16,7 @@ export interface ScorePushbackDto {
   entity_type: 'account' | 'observation';
   entity_id: string;
   scores: {
-    automation: number;   // 0.0–1.0
+    automation: number; // 0.0–1.0
     coordination: number; // 0.0–1.0
   };
   confidence: number;

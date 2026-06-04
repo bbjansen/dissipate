@@ -1,39 +1,37 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import { useRouter } from 'next/navigation'
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
-import {
-  useEntityDetailContext,
-} from '@/features/entities/EntityDetailContext'
+import { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback';
+import { useEntityDetailContext } from '@/features/entities/EntityDetailContext';
 import {
   ENTITY_DETAIL_PANELS,
   ENTITY_DETAIL_PRESETS,
   ENTITY_DETAIL_DEFAULT_PRESET,
   buildEntityDetailPreset,
   guestPanels,
-} from '@/features/entities/entity-detail.workspace'
-import { panelComponents } from './panels/detail'
+} from '@/features/entities/entity-detail.workspace';
+import { panelComponents } from './panels/detail';
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
 function formatDate(dateStr: string | null | undefined): string {
-  if (!dateStr) return '--'
+  if (!dateStr) return '--';
   return new Date(dateStr).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  })
+  });
 }
 
 function formatTypeLabel(type: string | null | undefined): string {
-  if (!type) return 'Unknown'
-  return type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  if (!type) return 'Unknown';
+  return type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 // ---------------------------------------------------------------------------
@@ -45,8 +43,8 @@ function formatTypeLabel(type: string | null | undefined): string {
 // ---------------------------------------------------------------------------
 
 function EntityHeaderStats() {
-  const { entity, typeColor } = useEntityDetailContext()
-  if (!entity) return null
+  const { entity, typeColor } = useEntityDetailContext();
+  if (!entity) return null;
 
   return (
     <>
@@ -74,17 +72,22 @@ function EntityHeaderStats() {
         <>
           <span className="h-3 w-px bg-gray-800" />
           {entity.aliases.slice(0, 3).map((alias) => (
-            <span key={alias} className="rounded bg-gray-800/80 px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+            <span
+              key={alias}
+              className="rounded bg-gray-800/80 px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]"
+            >
               {alias}
             </span>
           ))}
           {entity.aliases.length > 3 && (
-            <span className="text-[10px] text-[var(--text-muted)]">+{entity.aliases.length - 3}</span>
+            <span className="text-[10px] text-[var(--text-muted)]">
+              +{entity.aliases.length - 3}
+            </span>
           )}
         </>
       )}
     </>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -92,16 +95,17 @@ function EntityHeaderStats() {
 // ---------------------------------------------------------------------------
 
 export function EntityDetailPageInner({ entityId }: { entityId: string }) {
-  const { entity, isLoading, isError, refetch } = useEntityDetailContext()
-  const router = useRouter()
+  const { entity, isLoading, isError, refetch } = useEntityDetailContext();
+  const router = useRouter();
 
   const config = useMemo<WorkspaceConfig>(
     () => ({
       pageId: `entity-${entityId}`,
       title: entity?.name ?? 'Entity Detail',
-      subtitle: entity?.entity_type ?? entity?.type
-        ? formatTypeLabel(entity?.entity_type ?? entity?.type)
-        : 'Loading...',
+      subtitle:
+        (entity?.entity_type ?? entity?.type)
+          ? formatTypeLabel(entity?.entity_type ?? entity?.type)
+          : 'Loading...',
       components: panelComponents,
       panels: ENTITY_DETAIL_PANELS,
       presets: ENTITY_DETAIL_PRESETS,
@@ -109,11 +113,11 @@ export function EntityDetailPageInner({ entityId }: { entityId: string }) {
       defaultPreset: ENTITY_DETAIL_DEFAULT_PRESET,
       backHref: '/entities',
     }),
-    [entityId, entity],
-  )
+    [entityId, entity]
+  );
 
   if (isLoading) {
-    return <WorkspaceLoadingFallback />
+    return <WorkspaceLoadingFallback />;
   }
 
   if (isError || !entity) {
@@ -135,9 +139,7 @@ export function EntityDetailPageInner({ entityId }: { entityId: string }) {
               />
             </svg>
           </div>
-          <p className="text-sm text-red-400">
-            Entity not found or failed to load.
-          </p>
+          <p className="text-sm text-red-400">Entity not found or failed to load.</p>
           <div className="mt-3 flex justify-center gap-3">
             <button
               onClick={() => refetch()}
@@ -154,8 +156,10 @@ export function EntityDetailPageInner({ entityId }: { entityId: string }) {
           </div>
         </div>
       </div>
-    )
+    );
   }
 
-  return <DockviewWorkspace config={config} stats={<EntityHeaderStats />} guestPanels={guestPanels} />
+  return (
+    <DockviewWorkspace config={config} stats={<EntityHeaderStats />} guestPanels={guestPanels} />
+  );
 }

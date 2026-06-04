@@ -26,7 +26,9 @@
 15. [API Design (NestJS)](#15-api-design-nestjs)
 16. [Licensing & Open Source](#16-licensing--open-source)
 17. [Future Capabilities](#17-future-capabilities)
-   - 17.7 [Mobile Coverage (Known Limitation)](#177-mobile-coverage-known-limitation)
+
+- 17.7 [Mobile Coverage (Known Limitation)](#177-mobile-coverage-known-limitation)
+
 18. [Research References](#18-research-references)
 
 ---
@@ -45,20 +47,20 @@ Dissipate operates a dual-product model. The **Personal View** (consumer product
 
 Dissipate uses a tiered consent architecture validated by academic research on dynamic consent systems (per research 010, Khalid et al. 2023). Users select their tier at install and can change it at any time.
 
-| Tier | Name | What happens | Data leaves device | Account required |
-|---|---|---|---|---|
-| 1 | **Local-Only** | Extension collects, processes, and displays analysis entirely on-device. Zero network traffic to Dissipate servers. | No | No |
-| 2 | **Server Sync** | Pseudonymized observations sync to central server. User receives global intelligence (campaign alerts, updated scores, model weights). | Yes (pseudonymized) | Yes (free) |
-| 3 | **Anonymous Contribution** | Only aggregated signals leave the device, using Nebula-style cryptographic thresholding (per research 010). No individual observations transmitted. | Yes (aggregated only) | Yes (free) |
+| Tier | Name                       | What happens                                                                                                                                        | Data leaves device    | Account required |
+| ---- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ---------------- |
+| 1    | **Local-Only**             | Extension collects, processes, and displays analysis entirely on-device. Zero network traffic to Dissipate servers.                                 | No                    | No               |
+| 2    | **Server Sync**            | Pseudonymized observations sync to central server. User receives global intelligence (campaign alerts, updated scores, model weights).              | Yes (pseudonymized)   | Yes (free)       |
+| 3    | **Anonymous Contribution** | Only aggregated signals leave the device, using Nebula-style cryptographic thresholding (per research 010). No individual observations transmitted. | Yes (aggregated only) | Yes (free)       |
 
 > **Tier 3 account note**: "Anonymous" refers to the contribution payload (aggregated signals only; no individual observations), not to the network session. A free account is still required for rate-limiting enforcement, score pushback routing, and abuse prevention. The account is not linked to individual contributions at the data layer.
 
 ### 2.2 Dual Product
 
-| Product | Target | Revenue role |
-|---|---|---|
-| **Personal View** | Individual users, journalists, researchers | Consumer growth engine. Free tier drives adoption and data collection. |
-| **Global View** | NGOs, newsrooms, trust-and-safety teams, governments | Institutional monetization. Aggregate campaign intelligence, API access, analyst dashboards. |
+| Product           | Target                                               | Revenue role                                                                                 |
+| ----------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Personal View** | Individual users, journalists, researchers           | Consumer growth engine. Free tier drives adoption and data collection.                       |
+| **Global View**   | NGOs, newsrooms, trust-and-safety teams, governments | Institutional monetization. Aggregate campaign intelligence, API access, analyst dashboards. |
 
 ### 2.3 Data Flywheel
 
@@ -85,12 +87,12 @@ Better scores -> more installs -> more data
 
 Modeled after the VirusTotal API key pattern (per research 011): the browser extension uses the same API key issued at account creation.
 
-| Tier | Price | API calls/day | Rate limit | Features |
-|---|---|---|---|---|
-| **Free** | $0 | 1,000 | 1 req/sec | Basic bot scores, 30-day history, public dashboard |
-| **Pro** | $49/month | 50,000 | 10 req/sec | Advanced analytics, 1-year history, WebSocket real-time channel |
-| **Analyst** | $199/month | 500,000 | 50 req/sec | Global dashboard, campaign explorer, graph/timeline APIs, export, dispute campaigns (submit counter-evidence for confirmed campaigns) |
-| **Enterprise** | Custom | Unlimited | Dedicated | SLA, STIX/TAXII feeds, on-premise option, analyst support |
+| Tier           | Price      | API calls/day | Rate limit | Features                                                                                                                              |
+| -------------- | ---------- | ------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Free**       | $0         | 1,000         | 1 req/sec  | Basic bot scores, 30-day history, public dashboard                                                                                    |
+| **Pro**        | $49/month  | 50,000        | 10 req/sec | Advanced analytics, 1-year history, WebSocket real-time channel                                                                       |
+| **Analyst**    | $199/month | 500,000       | 50 req/sec | Global dashboard, campaign explorer, graph/timeline APIs, export, dispute campaigns (submit counter-evidence for confirmed campaigns) |
+| **Enterprise** | Custom     | Unlimited     | Dedicated  | SLA, STIX/TAXII feeds, on-premise option, analyst support                                                                             |
 
 ### 2.5 License Key Model
 
@@ -124,14 +126,14 @@ https://dissipate.io/c/{campaign_id}
 
 The permalink serves a read-only campaign snapshot containing:
 
-| Field | Notes |
-|---|---|
-| **Confidence score** | Numeric score at time of confirmation |
-| **Narrative summary** | LLM-generated summary (no raw post content) |
+| Field                      | Notes                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| **Confidence score**       | Numeric score at time of confirmation                                           |
+| **Narrative summary**      | LLM-generated summary (no raw post content)                                     |
 | **Evidence chain summary** | Aggregated signal types and counts (e.g. "47 co-link events, 12 burst windows") |
-| **Timeline** | First observed / last observed / confirmed timestamps |
-| **Member account count** | Integer count only — no pseudonymized identifiers or individual account data |
-| **Confirming analyst** | Display name of the analyst who confirmed the campaign |
+| **Timeline**               | First observed / last observed / confirmed timestamps                           |
+| **Member account count**   | Integer count only — no pseudonymized identifiers or individual account data    |
+| **Confirming analyst**     | Display name of the analyst who confirmed the campaign                          |
 
 Raw observation content, pseudonymized account identifiers, and individual account data are never exposed via the permalink. The permalink surfaces aggregate campaign intelligence only.
 
@@ -158,35 +160,36 @@ Analysts citing Dissipate campaign intelligence in reports or journalism should 
 > Dissipate Campaign Intelligence Report, {campaign_id}, confirmed {date}, available at {permalink}
 
 Example:
+
 > Dissipate Campaign Intelligence Report, c/abc123, confirmed 2026-05-17, available at https://dissipate.io/c/abc123
 
 ---
 
 ## 3. Technology Stack
 
-| Layer | Technology | Rationale |
-|---|---|---|
-| **Extension runtime** | TypeScript, browser APIs | Type safety, ecosystem maturity |
-| **Extension local storage** | SQLite WASM + OPFS (via wa-sqlite) | Production-ready per Notion migration (per research 010); SQL queries in Web Worker |
-| **Extension ML** | Transformers.js (ONNX Runtime Web) | Sub-second sentence embeddings (~30MB quantized), bot scoring via ONNX (per research 010) |
-| **Extension local graph** | graphology (JS) | Lightweight in-memory graph analysis |
-| **Dashboard frontend** | TypeScript, React | Component ecosystem, developer availability |
-| **Server / API** | TypeScript, NestJS | Module system, guards, interceptors, microservice transport, DI container |
-| **Message queue** | RabbitMQ via @nestjs/microservices | Topic routing, DLQ, quorum queues; NestJS native transport (per research 011) |
-| **Primary database** | PostgreSQL + pgvector + TimescaleDB + pg_trgm | Unified relational + vector + time-series + trigram search (per research 009) |
-| **Cache** | Redis | Score cache, session tracking, socket.io multi-pod adapter |
-| **ML pipeline** | Python (PyTorch, scikit-learn, NetworkX) | Model training, graph algorithms, CLIP inference, steganalysis |
-| **HTTP transport** | @nestjs/platform-fastify | 2-3x throughput over Express; Fastify compiles JSON Schema validation at startup |
-| **ORM** | drizzle-orm + drizzle-kit | Fastest Node.js ORM; native pgvector `vector()` column type; compiles to raw SQL with zero runtime overhead |
-| **RabbitMQ client** | amqplib + RabbitmqService | Custom NestJS service wrapping amqplib; exchange/queue assertion, publisher channel, per-worker consumer channels with prefetch, nack-with-requeue control |
-| **WebSocket scale** | @socket.io/redis-adapter | Multi-pod WebSocket room fan-out; Redis is adapter only — RabbitMQ carries the upstream signal |
-| **LLM — server (dev)** | Anthropic Claude API | Used in development and early production; cloud-managed |
-| **LLM — server (production)** | Ollama + Mistral/Llama (self-hosted, GPU) | Self-hosted in K8s; observations never leave infrastructure |
-| **LLM — extension (BYO)** | Provider abstraction (Anthropic / OpenAI-compatible / Ollama) | User's own key; extension calls provider directly |
-| **Containers** | Docker, Kubernetes | Namespace isolation, HPA scaling |
-| **IaC** | Terraform | Cloud-agnostic infrastructure provisioning |
-| **Observability** | Prometheus, Grafana, OpenTelemetry | Metrics, dashboards, distributed tracing |
-| **CI/CD** | GitHub Actions | Automated pipeline with privacy invariant tests |
+| Layer                         | Technology                                                    | Rationale                                                                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Extension runtime**         | TypeScript, browser APIs                                      | Type safety, ecosystem maturity                                                                                                                            |
+| **Extension local storage**   | SQLite WASM + OPFS (via wa-sqlite)                            | Production-ready per Notion migration (per research 010); SQL queries in Web Worker                                                                        |
+| **Extension ML**              | Transformers.js (ONNX Runtime Web)                            | Sub-second sentence embeddings (~30MB quantized), bot scoring via ONNX (per research 010)                                                                  |
+| **Extension local graph**     | graphology (JS)                                               | Lightweight in-memory graph analysis                                                                                                                       |
+| **Dashboard frontend**        | TypeScript, React                                             | Component ecosystem, developer availability                                                                                                                |
+| **Server / API**              | TypeScript, NestJS                                            | Module system, guards, interceptors, microservice transport, DI container                                                                                  |
+| **Message queue**             | RabbitMQ via @nestjs/microservices                            | Topic routing, DLQ, quorum queues; NestJS native transport (per research 011)                                                                              |
+| **Primary database**          | PostgreSQL + pgvector + TimescaleDB + pg_trgm                 | Unified relational + vector + time-series + trigram search (per research 009)                                                                              |
+| **Cache**                     | Redis                                                         | Score cache, session tracking, socket.io multi-pod adapter                                                                                                 |
+| **ML pipeline**               | Python (PyTorch, scikit-learn, NetworkX)                      | Model training, graph algorithms, CLIP inference, steganalysis                                                                                             |
+| **HTTP transport**            | @nestjs/platform-fastify                                      | 2-3x throughput over Express; Fastify compiles JSON Schema validation at startup                                                                           |
+| **ORM**                       | drizzle-orm + drizzle-kit                                     | Fastest Node.js ORM; native pgvector `vector()` column type; compiles to raw SQL with zero runtime overhead                                                |
+| **RabbitMQ client**           | amqplib + RabbitmqService                                     | Custom NestJS service wrapping amqplib; exchange/queue assertion, publisher channel, per-worker consumer channels with prefetch, nack-with-requeue control |
+| **WebSocket scale**           | @socket.io/redis-adapter                                      | Multi-pod WebSocket room fan-out; Redis is adapter only — RabbitMQ carries the upstream signal                                                             |
+| **LLM — server (dev)**        | Anthropic Claude API                                          | Used in development and early production; cloud-managed                                                                                                    |
+| **LLM — server (production)** | Ollama + Mistral/Llama (self-hosted, GPU)                     | Self-hosted in K8s; observations never leave infrastructure                                                                                                |
+| **LLM — extension (BYO)**     | Provider abstraction (Anthropic / OpenAI-compatible / Ollama) | User's own key; extension calls provider directly                                                                                                          |
+| **Containers**                | Docker, Kubernetes                                            | Namespace isolation, HPA scaling                                                                                                                           |
+| **IaC**                       | Terraform                                                     | Cloud-agnostic infrastructure provisioning                                                                                                                 |
+| **Observability**             | Prometheus, Grafana, OpenTelemetry                            | Metrics, dashboards, distributed tracing                                                                                                                   |
+| **CI/CD**                     | GitHub Actions                                                | Automated pipeline with privacy invariant tests                                                                                                            |
 
 ### Required PostgreSQL Extensions
 
@@ -209,16 +212,16 @@ Every supported platform implements a common TypeScript adapter contract. Adapte
 ```typescript
 interface PlatformAdapter {
   readonly platform: PlatformType;
-  
+
   /** Returns a MutationObserver config for this platform's feed container */
   getFeedObserverConfig(): MutationObserverInit;
-  
+
   /** Extracts a structured observation from a DOM element */
   extractObservation(element: Element): RawObservation | null;
-  
+
   /** Returns CSS selectors for feed items (server-updatable) */
   getSelectors(): SelectorConfig;
-  
+
   /** Validates that selectors still match the current page structure */
   validateSelectors(): SelectorValidationResult;
 }
@@ -253,34 +256,34 @@ If Tier 2/3: delta sync to server (batched, configurable interval)
 
 ### 4.3 Data Collected Per Feed Item
 
-| Field | Description | Privacy treatment |
-|---|---|---|
-| `platform_post_id` | Platform's unique post identifier | HMAC-pseudonymized |
-| `platform_author_id` | Platform's unique user identifier | HMAC-pseudonymized |
-| `observed_at` | Post publication timestamp | Stored as-is (public) |
-| `obs_type` | post, reply, repost, quote, comment, media, thread, poll | Stored as-is |
-| `text_hash` | SHA-256 of original text | Hash only; text discarded after processing |
-| `text_length` | Character count | Stored as-is |
-| `text_excerpt` | First 280 chars, DP-noised if configured | DP-noised or null |
-| `language` | BCP-47 language code | Stored as-is |
-| `cc_who` | Cognitive tuple: author (pseudonymized) | HMAC-pseudonymized |
-| `cc_what` | Cognitive tuple: subject/action described in the post | Extracted locally |
-| `cc_whom` | Cognitive tuple: target entity (same as `cc_about_whom` in LLM output schema) | HMAC-pseudonymized |
-| `cc_citing` | Cognitive tuple: cited URL/hashtag/content | Stored as-is (public) |
-| `cc_sentiment` | Cognitive tuple: sentiment label | Extracted locally |
-| `cascade_depth` | Position in retweet/reply cascade (0 = original) | Stored as-is |
-| `cascade_root_id` | ID of the root post in cascade | Internal reference |
-| `likes`, `reposts`, `replies`, `quotes`, `views`, `bookmarks` | Engagement snapshot at collection time | Stored as-is (public) |
-| `hashtags` | Array of hashtags | Stored as-is (public) |
-| `urls` | Array of URLs | HMAC-pseudonymized if configured |
-| `media_count`, `has_url`, `has_media` | Media presence flags | Stored as-is |
-| `phash`, `dhash` | Perceptual hashes of attached media | Hash only; media not stored |
-| `stego_flag`, `stego_score` | Steganography triage result (per research 007) | Stored as-is |
-| `account_creation_date` | When the author's account was created (if available) | Stored as-is (public) |
-| `followers`, `following` | Author's follower/following counts | Stored as-is (public) |
-| `posting_regularity` | Entropy of inter-post intervals | Computed locally |
-| `collector_overlap` | Number of other collectors who submitted same item | Computed server-side |
-| Audio fingerprint | Chromaprint-style fingerprint for video/audio posts | Fingerprint only |
+| Field                                                         | Description                                                                   | Privacy treatment                          |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------ |
+| `platform_post_id`                                            | Platform's unique post identifier                                             | HMAC-pseudonymized                         |
+| `platform_author_id`                                          | Platform's unique user identifier                                             | HMAC-pseudonymized                         |
+| `observed_at`                                                 | Post publication timestamp                                                    | Stored as-is (public)                      |
+| `obs_type`                                                    | post, reply, repost, quote, comment, media, thread, poll                      | Stored as-is                               |
+| `text_hash`                                                   | SHA-256 of original text                                                      | Hash only; text discarded after processing |
+| `text_length`                                                 | Character count                                                               | Stored as-is                               |
+| `text_excerpt`                                                | First 280 chars, DP-noised if configured                                      | DP-noised or null                          |
+| `language`                                                    | BCP-47 language code                                                          | Stored as-is                               |
+| `cc_who`                                                      | Cognitive tuple: author (pseudonymized)                                       | HMAC-pseudonymized                         |
+| `cc_what`                                                     | Cognitive tuple: subject/action described in the post                         | Extracted locally                          |
+| `cc_whom`                                                     | Cognitive tuple: target entity (same as `cc_about_whom` in LLM output schema) | HMAC-pseudonymized                         |
+| `cc_citing`                                                   | Cognitive tuple: cited URL/hashtag/content                                    | Stored as-is (public)                      |
+| `cc_sentiment`                                                | Cognitive tuple: sentiment label                                              | Extracted locally                          |
+| `cascade_depth`                                               | Position in retweet/reply cascade (0 = original)                              | Stored as-is                               |
+| `cascade_root_id`                                             | ID of the root post in cascade                                                | Internal reference                         |
+| `likes`, `reposts`, `replies`, `quotes`, `views`, `bookmarks` | Engagement snapshot at collection time                                        | Stored as-is (public)                      |
+| `hashtags`                                                    | Array of hashtags                                                             | Stored as-is (public)                      |
+| `urls`                                                        | Array of URLs                                                                 | HMAC-pseudonymized if configured           |
+| `media_count`, `has_url`, `has_media`                         | Media presence flags                                                          | Stored as-is                               |
+| `phash`, `dhash`                                              | Perceptual hashes of attached media                                           | Hash only; media not stored                |
+| `stego_flag`, `stego_score`                                   | Steganography triage result (per research 007)                                | Stored as-is                               |
+| `account_creation_date`                                       | When the author's account was created (if available)                          | Stored as-is (public)                      |
+| `followers`, `following`                                      | Author's follower/following counts                                            | Stored as-is (public)                      |
+| `posting_regularity`                                          | Entropy of inter-post intervals                                               | Computed locally                           |
+| `collector_overlap`                                           | Number of other collectors who submitted same item                            | Computed server-side                       |
+| Audio fingerprint                                             | Chromaprint-style fingerprint for video/audio posts                           | Fingerprint only                           |
 
 ### 4.4 Data NOT Collected
 
@@ -370,17 +373,17 @@ RawObservation (from content script)
 
 ### 5.3 Local Dashboard Capabilities
 
-| Feature | Available locally | Limitation |
-|---|---|---|
-| Bot score per account | Yes | Based on local observations only; no cross-collector validation |
-| Feed health summary | Yes | Limited to user's own feed |
-| Basic coordination alerts | Yes | Only co-timing and co-URL within user's feed |
-| Account timeline | Yes | Only locally observed activity |
-| Hashtag/URL frequency | Yes | Only within local dataset |
-| Perceptual hash duplicates | Yes | Only within local dataset |
-| Campaign detection | No | Requires multi-collector graph density |
-| Cross-platform correlation | No | Requires server-side identity resolution |
-| Global leaderboards | No | Requires server |
+| Feature                    | Available locally | Limitation                                                      |
+| -------------------------- | ----------------- | --------------------------------------------------------------- |
+| Bot score per account      | Yes               | Based on local observations only; no cross-collector validation |
+| Feed health summary        | Yes               | Limited to user's own feed                                      |
+| Basic coordination alerts  | Yes               | Only co-timing and co-URL within user's feed                    |
+| Account timeline           | Yes               | Only locally observed activity                                  |
+| Hashtag/URL frequency      | Yes               | Only within local dataset                                       |
+| Perceptual hash duplicates | Yes               | Only within local dataset                                       |
+| Campaign detection         | No                | Requires multi-collector graph density                          |
+| Cross-platform correlation | No                | Requires server-side identity resolution                        |
+| Global leaderboards        | No                | Requires server                                                 |
 
 ### 5.4 Local SQLite Schema
 
@@ -399,15 +402,15 @@ A subset of the server schema (per research 009): `observations`, `accounts`, `e
 
 ### 6.1 Sync and Contribution Layer
 
-| Aspect | Tier 2 (Server Sync) | Tier 3 (Anonymous Contribution) |
-|---|---|---|
-| **What leaves device** | Pseudonymized observations (full schema) | Aggregated signals only (counts, hashes, statistical summaries) |
-| **Sync mechanism** | Delta sync via API; version vector tracks local changes | Batch upload of aggregated signals at configurable intervals |
-| **Privacy model** | Keyed HMAC pseudonymization + local DP on behavioral features | Nebula-style cryptographic thresholding (per research 010) |
-| **Server sees** | Individual pseudonymized observations | Population-level aggregates; cannot reconstruct individual feeds |
-| **Score pushback** | Updated bot scores, campaign alerts, model weights pushed to extension | Same, but less personalized (no per-observation scoring) |
-| **Sync frequency** | Configurable (default: every 15 minutes) | Configurable (default: hourly batches) |
-| **Conflict resolution** | Server-authoritative for scores; client-authoritative for preferences | N/A (append-only aggregates) |
+| Aspect                  | Tier 2 (Server Sync)                                                   | Tier 3 (Anonymous Contribution)                                  |
+| ----------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **What leaves device**  | Pseudonymized observations (full schema)                               | Aggregated signals only (counts, hashes, statistical summaries)  |
+| **Sync mechanism**      | Delta sync via API; version vector tracks local changes                | Batch upload of aggregated signals at configurable intervals     |
+| **Privacy model**       | Keyed HMAC pseudonymization + local DP on behavioral features          | Nebula-style cryptographic thresholding (per research 010)       |
+| **Server sees**         | Individual pseudonymized observations                                  | Population-level aggregates; cannot reconstruct individual feeds |
+| **Score pushback**      | Updated bot scores, campaign alerts, model weights pushed to extension | Same, but less personalized (no per-observation scoring)         |
+| **Sync frequency**      | Configurable (default: every 15 minutes)                               | Configurable (default: hourly batches)                           |
+| **Conflict resolution** | Server-authoritative for scores; client-authoritative for preferences  | N/A (append-only aggregates)                                     |
 
 At >100K syncing users, the CRDT-based sync approach (cr-sqlite) is replaced with a server-authoritative model with client-side optimistic updates, as CRDT metadata growth is unbounded with unique writers (per research 011).
 
@@ -465,17 +468,17 @@ Dead Letter:
 
 ### 6.5 NestJS Microservice Architecture
 
-| Stage | Deployment | Rationale |
-|---|---|---|
-| API gateway (auth, rate limiting, validation) | In-process NestJS module | Low latency for HTTP; co-located with guards |
-| Validation worker | In-process NestJS module | Simple schema checks, fast |
-| Deduplication worker | In-process NestJS module | PostgreSQL UPSERT, fast |
-| Trust scoring worker | In-process NestJS module | Redis-backed, fast |
-| TypeScript feature extraction (graph edges, URL resolution, temporal, cognitive) | Separate NestJS microservice process | CPU-bound, scales independently via HPA |
-| LLM enrichment (NestJS, server-side dev path) | Separate NestJS microservice process (LlmEnrichmentConsumer, q.feature.llm) | Async, decoupled from hot path; switches to Ollama in production |
-| Python feature extraction (CLIP, stego, ML scoring) | Separate Python microservice | GPU workers, different runtime, scales independently |
-| Campaign consolidation | Separate NestJS microservice process | Batch processing, memory-intensive graph operations |
-| Alert / score pushback | In-process NestJS module (WebSocket gateway) | Real-time, event-driven |
+| Stage                                                                            | Deployment                                                                  | Rationale                                                        |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| API gateway (auth, rate limiting, validation)                                    | In-process NestJS module                                                    | Low latency for HTTP; co-located with guards                     |
+| Validation worker                                                                | In-process NestJS module                                                    | Simple schema checks, fast                                       |
+| Deduplication worker                                                             | In-process NestJS module                                                    | PostgreSQL UPSERT, fast                                          |
+| Trust scoring worker                                                             | In-process NestJS module                                                    | Redis-backed, fast                                               |
+| TypeScript feature extraction (graph edges, URL resolution, temporal, cognitive) | Separate NestJS microservice process                                        | CPU-bound, scales independently via HPA                          |
+| LLM enrichment (NestJS, server-side dev path)                                    | Separate NestJS microservice process (LlmEnrichmentConsumer, q.feature.llm) | Async, decoupled from hot path; switches to Ollama in production |
+| Python feature extraction (CLIP, stego, ML scoring)                              | Separate Python microservice                                                | GPU workers, different runtime, scales independently             |
+| Campaign consolidation                                                           | Separate NestJS microservice process                                        | Batch processing, memory-intensive graph operations              |
+| Alert / score pushback                                                           | In-process NestJS module (WebSocket gateway)                                | Real-time, event-driven                                          |
 
 ### 6.6 Processing Workers
 
@@ -555,13 +558,13 @@ Supporting views: `v_active_campaigns`, `v_unclustered_suspicious_accounts`, `v_
 
 ### 6.8 Redis Usage
 
-| Use case | Data structure | TTL |
-|---|---|---|
-| Bot/coordination score cache | `HASH score:{platform}:{pseudonym_id}` | 1 hour |
-| Session tracking | `STRING session:{session_id}` | 24 hours |
-| Rate limiting | `SORTED SET ratelimit:{api_key}` | Per-window |
-| Feature extraction dedup | `SET processed:{event_id}` | 24 hours |
-| Socket.IO room adapter | Internal socket.io adapter channels | N/A (adapter use only — not a business message bus) |
+| Use case                     | Data structure                         | TTL                                                 |
+| ---------------------------- | -------------------------------------- | --------------------------------------------------- |
+| Bot/coordination score cache | `HASH score:{platform}:{pseudonym_id}` | 1 hour                                              |
+| Session tracking             | `STRING session:{session_id}`          | 24 hours                                            |
+| Rate limiting                | `SORTED SET ratelimit:{api_key}`       | Per-window                                          |
+| Feature extraction dedup     | `SET processed:{event_id}`             | 24 hours                                            |
+| Socket.IO room adapter       | Internal socket.io adapter channels    | N/A (adapter use only — not a business message bus) |
 
 ### 6.9 GDPR Deletion Flow
 
@@ -602,21 +605,21 @@ LLM enrichment runs asynchronously after observation storage. It never blocks th
 
 #### Four LLM Paths
 
-| Path | Where | Model | Data exposure |
-|---|---|---|---|
-| **Server-side (dev)** | Python LLM worker | Anthropic Claude Haiku/Sonnet (API) | Pseudonymized text_excerpt to Anthropic |
-| **Server-side (production)** | Python LLM worker | Ollama + Mistral-7B or Llama-3.2 (self-hosted GPU) | Stays within infrastructure |
-| **Extension BYO cloud key** | Browser extension | User's OpenAI/Anthropic/Groq key | Extension → provider directly; Dissipate receives only derived labels |
-| **Extension BYO Ollama** | Browser extension | User's local Ollama instance (localhost:11434) | Never leaves device; fully private |
+| Path                         | Where             | Model                                              | Data exposure                                                         |
+| ---------------------------- | ----------------- | -------------------------------------------------- | --------------------------------------------------------------------- |
+| **Server-side (dev)**        | Python LLM worker | Anthropic Claude Haiku/Sonnet (API)                | Pseudonymized text_excerpt to Anthropic                               |
+| **Server-side (production)** | Python LLM worker | Ollama + Mistral-7B or Llama-3.2 (self-hosted GPU) | Stays within infrastructure                                           |
+| **Extension BYO cloud key**  | Browser extension | User's OpenAI/Anthropic/Groq key                   | Extension → provider directly; Dissipate receives only derived labels |
+| **Extension BYO Ollama**     | Browser extension | User's local Ollama instance (localhost:11434)     | Never leaves device; fully private                                    |
 
 #### Provider Abstraction
 
 ```typescript
 interface LLMProvider {
   type: 'anthropic' | 'openai-compatible' | 'ollama';
-  baseUrl: string;   // e.g. https://api.anthropic.com | http://localhost:11434
-  model: string;     // claude-haiku-4-5 | mistral | llama3.2
-  apiKey?: string;   // absent for local Ollama
+  baseUrl: string; // e.g. https://api.anthropic.com | http://localhost:11434
+  model: string; // claude-haiku-4-5 | mistral | llama3.2
+  apiKey?: string; // absent for local Ollama
 }
 ```
 
@@ -644,13 +647,13 @@ All LLM enrichment returns schema-strict JSON (function calling / structured out
 
 #### Cost Controls
 
-| Control | Implementation |
-|---|---|
-| **Content-hash dedup cache** | Redis: same content hash → one LLM call; N users sharing same post = 1 API call |
-| **Trust threshold gate** | Only enrich observations from collectors with trust_score > 0.1 |
-| **Batch requests** | Buffer up to 20 observations; single LLM API call with structured batch prompt |
-| **Model tiering** | Haiku/Mistral-7B for extraction; large model only for analyst-facing synthesis (~100x/day) |
-| **BYO quota warning** | Extension settings UI shows estimated token burn rate before enabling BYO key |
+| Control                      | Implementation                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------ |
+| **Content-hash dedup cache** | Redis: same content hash → one LLM call; N users sharing same post = 1 API call            |
+| **Trust threshold gate**     | Only enrich observations from collectors with trust_score > 0.1                            |
+| **Batch requests**           | Buffer up to 20 observations; single LLM API call with structured batch prompt             |
+| **Model tiering**            | Haiku/Mistral-7B for extraction; large model only for analyst-facing synthesis (~100x/day) |
+| **BYO quota warning**        | Extension settings UI shows estimated token burn rate before enabling BYO key              |
 
 #### BYO Key Consent
 
@@ -721,28 +724,29 @@ Connected extensions receive ScorePushbackDto:
 
 Deterministic methods running on every ingested observation. Regex plus arithmetic, never LLM (per delta dump item 11).
 
-| Method | Signal | Implementation |
-|---|---|---|
-| **Temporal co-action** | Posts by different authors within a configurable window (default: 30s) | Sliding window query on `observations.observed_at` grouped by `platform_author_id` |
-| **Anomaly detection** | Abnormal posting frequency, engagement ratio outliers | Z-score and IQR on `accounts.avg_post_interval_s`, Isolation Forest on high-dimensional behavioral vectors |
-| **Burst detection** | Sudden spikes in hashtag/URL/narrative volume | Time-series anomaly detection on TimescaleDB continuous aggregates |
-| **Co-tweet detection** | Identical text from different authors | Exact match on `observations.text_hash` (hash index) |
-| **Co-link detection** | Same URL shared by 3+ authors within 1h | GIN index query on `observations.urls` with temporal window |
-| **Co-reply detection** | Multiple accounts replying to the same target within a window | Query on `observations.reply_to_id` grouped by target |
-| **Account age clustering** | Burst of accounts created within the same narrow window | Query on `accounts.platform_created_at` with density check |
+| Method                     | Signal                                                                 | Implementation                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Temporal co-action**     | Posts by different authors within a configurable window (default: 30s) | Sliding window query on `observations.observed_at` grouped by `platform_author_id`                         |
+| **Anomaly detection**      | Abnormal posting frequency, engagement ratio outliers                  | Z-score and IQR on `accounts.avg_post_interval_s`, Isolation Forest on high-dimensional behavioral vectors |
+| **Burst detection**        | Sudden spikes in hashtag/URL/narrative volume                          | Time-series anomaly detection on TimescaleDB continuous aggregates                                         |
+| **Co-tweet detection**     | Identical text from different authors                                  | Exact match on `observations.text_hash` (hash index)                                                       |
+| **Co-link detection**      | Same URL shared by 3+ authors within 1h                                | GIN index query on `observations.urls` with temporal window                                                |
+| **Co-reply detection**     | Multiple accounts replying to the same target within a window          | Query on `observations.reply_to_id` grouped by target                                                      |
+| **Account age clustering** | Burst of accounts created within the same narrow window                | Query on `accounts.platform_created_at` with density check                                                 |
 
 ### 7.2 Layer 2: Graph Analysis (Batch)
 
 Graph algorithms run on periodic batch cycles (configurable: every 15 minutes to 1 hour). Data is exported from the `edges` table to in-memory graph libraries (NetworkX, igraph, leidenalg) for analysis.
 
-| Algorithm | Purpose | Implementation |
-|---|---|---|
-| **Leiden community detection** | Identify coordinated clusters with higher resolution than Louvain | `leidenalg` + igraph (NetworkX does not implement Leiden natively), run on time-windowed subgraphs |
-| **Density-aware walks** | Campaign detection in large engagement networks (per research 002, Gopalakrishnan et al. 2025) | Random weighted walks biased by local density, encoded via Skip-gram |
-| **Cascade position analysis** | Distinguish organic spread from coordinated amplification (per research 002, Tardelli et al. 2025) | Measure cascade depth distribution per account; coordinated accounts cluster near root |
-| **Cross-platform identity clustering** | Link accounts believed to be the same entity across platforms | Cosine similarity on profile embeddings (handle + bio + CLIP avatar); threshold 0.92 as starting point (per delta dump item 5) |
+| Algorithm                              | Purpose                                                                                            | Implementation                                                                                                                 |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Leiden community detection**         | Identify coordinated clusters with higher resolution than Louvain                                  | `leidenalg` + igraph (NetworkX does not implement Leiden natively), run on time-windowed subgraphs                             |
+| **Density-aware walks**                | Campaign detection in large engagement networks (per research 002, Gopalakrishnan et al. 2025)     | Random weighted walks biased by local density, encoded via Skip-gram                                                           |
+| **Cascade position analysis**          | Distinguish organic spread from coordinated amplification (per research 002, Tardelli et al. 2025) | Measure cascade depth distribution per account; coordinated accounts cluster near root                                         |
+| **Cross-platform identity clustering** | Link accounts believed to be the same entity across platforms                                      | Cosine similarity on profile embeddings (handle + bio + CLIP avatar); threshold 0.92 as starting point (per delta dump item 5) |
 
 **Time-windowed graphs**: All graph analysis operates on time-windowed subgraphs to bound computational cost and reflect temporal dynamics:
+
 - 24-hour window: real-time campaign detection
 - 7-day window: campaign evolution tracking
 - 30-day window: long-running campaign identification
@@ -753,14 +757,14 @@ Convergent Cross Mapping (CCM) applied to detected clusters to distinguish genui
 
 ### 7.4 Layer 3: ML Classification (Batch)
 
-| Task | Model | Where it runs | Frequency |
-|---|---|---|---|
-| **Account scoring** | Fine-tuned classifier (MLP/XGBoost, <100MB) | Python ML worker | On each account update |
-| **Content clustering** | K-means / HDBSCAN on DP-noised embeddings | Python ML worker | Hourly batch |
-| **Media fingerprint coordination** | CLIP similarity clustering + perceptual hash matching | Python ML worker (GPU) | Hourly batch |
-| **Narrative clustering** | Sentence embedding clustering with topic labeling | Python ML worker | Daily batch |
-| **Extraction / classification** | Small models (7B-13B) for structured extraction | Python ML worker | Per-observation |
-| **Synthesis** | Large model only for analyst-facing campaign summaries | Python ML worker | On demand (~100x/day) |
+| Task                               | Model                                                  | Where it runs          | Frequency              |
+| ---------------------------------- | ------------------------------------------------------ | ---------------------- | ---------------------- |
+| **Account scoring**                | Fine-tuned classifier (MLP/XGBoost, <100MB)            | Python ML worker       | On each account update |
+| **Content clustering**             | K-means / HDBSCAN on DP-noised embeddings              | Python ML worker       | Hourly batch           |
+| **Media fingerprint coordination** | CLIP similarity clustering + perceptual hash matching  | Python ML worker (GPU) | Hourly batch           |
+| **Narrative clustering**           | Sentence embedding clustering with topic labeling      | Python ML worker       | Daily batch            |
+| **Extraction / classification**    | Small models (7B-13B) for structured extraction        | Python ML worker       | Per-observation        |
+| **Synthesis**                      | Large model only for analyst-facing campaign summaries | Python ML worker       | On demand (~100x/day)  |
 
 Per delta dump item 10: use small fine-tuned models for ingestion-side work; reserve large models for analyst-facing synthesis only.
 
@@ -787,11 +791,11 @@ Campaign objects are the primary analyst-facing entity. Posts are storage; campa
 
 Adapted from SimpleMem (per delta dump item 3, research 008). For CIB queries, the symbolic lane is weighted highest.
 
-| Lane | Index | Best for | Weight for CIB |
-|---|---|---|---|
-| **Dense (semantic)** | pgvector HNSW on `embeddings.embedding`, `media_fingerprints.clip_embedding`, `accounts.profile_embedding` | Semantic similarity, narrative matching | 0.2 |
-| **Lexical** | pg_trgm GIN on `observations.text_excerpt`; GIN on `hashtags`, `urls` arrays | Fuzzy text matching, hashtag/URL lookup | 0.3 |
-| **Symbolic** | B-tree on `platform`, `platform_author_id`, `obs_type`, `observed_at`, `cascade_root_id`, `coordination_score` | Structured coordination queries, temporal windows | 0.5 |
+| Lane                 | Index                                                                                                          | Best for                                          | Weight for CIB |
+| -------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------- |
+| **Dense (semantic)** | pgvector HNSW on `embeddings.embedding`, `media_fingerprints.clip_embedding`, `accounts.profile_embedding`     | Semantic similarity, narrative matching           | 0.2            |
+| **Lexical**          | pg_trgm GIN on `observations.text_excerpt`; GIN on `hashtags`, `urls` arrays                                   | Fuzzy text matching, hashtag/URL lookup           | 0.3            |
+| **Symbolic**         | B-tree on `platform`, `platform_author_id`, `obs_type`, `observed_at`, `cascade_root_id`, `coordination_score` | Structured coordination queries, temporal windows | 0.5            |
 
 ### 7.7 MMR Reranking
 
@@ -809,7 +813,7 @@ Default `lambda = 0.7` (favor relevance over diversity). Tunable per query type.
 
 ### 8.1 Sense -> Analyze -> Diagnose -> Adapt -> Protect
 
-Per research 004 (Rauba et al., NeurIPS 2024): reason-aware adaptation outperforms reason-agnostic concept drift methods. The system must diagnose *why* patterns are changing, not just detect *that* they changed.
+Per research 004 (Rauba et al., NeurIPS 2024): reason-aware adaptation outperforms reason-agnostic concept drift methods. The system must diagnose _why_ patterns are changing, not just detect _that_ they changed.
 
 ```
 SENSE                    ANALYZE                  DIAGNOSE
@@ -837,13 +841,13 @@ All outputs are events in the event log -> auditable
 
 When model performance degrades, the system classifies the cause:
 
-| Cause | Diagnosis signal | Response |
-|---|---|---|
-| **Adversary tactic shift** | Known campaigns evolve; new evasion patterns | Retrain with new examples; update detection rules |
-| **Platform change** | Selector breakage; API field changes | Update adapters; push new selectors |
-| **Organic behavioral shift** | Real-world event causes correlated posting | Adjust thresholds; suppress false positives |
-| **Data quality degradation** | Collector churn; coverage gaps | Alert on coverage metrics; recruit collectors |
-| **Model staleness** | Gradual accuracy decay without specific cause | Scheduled retraining on expanded ground truth |
+| Cause                        | Diagnosis signal                              | Response                                          |
+| ---------------------------- | --------------------------------------------- | ------------------------------------------------- |
+| **Adversary tactic shift**   | Known campaigns evolve; new evasion patterns  | Retrain with new examples; update detection rules |
+| **Platform change**          | Selector breakage; API field changes          | Update adapters; push new selectors               |
+| **Organic behavioral shift** | Real-world event causes correlated posting    | Adjust thresholds; suppress false positives       |
+| **Data quality degradation** | Collector churn; coverage gaps                | Alert on coverage metrics; recruit collectors     |
+| **Model staleness**          | Gradual accuracy decay without specific cause | Scheduled retraining on expanded ground truth     |
 
 ### 8.3 Community Feedback Integration
 
@@ -852,6 +856,7 @@ Validated detections (analyst-confirmed campaigns) feed back into the ground tru
 ### 8.4 Adversarial Protection of the Loop
 
 The learning loop is itself an attack surface (per research 004, Li et al. 2022). Defenses:
+
 - FLTrust-style trust bootstrapping against curated ground truth (per research 004)
 - Historical consistency scoring for contributors (FLDetector approach)
 - Model update validation before deployment (performance on held-out test set must not degrade)
@@ -863,17 +868,17 @@ The learning loop is itself an attack surface (per research 004, Li et al. 2022)
 
 ### 9.1 GDPR Compliance Framework
 
-| Requirement | Implementation |
-|---|---|
-| **Lawful basis** | Legitimate interest (Article 6(1)(f)) for public-interest research; documented balancing test (per research 003) |
-| **Data minimization (Art. 5(1)(c))** | Collect only metadata + fingerprints; process-and-discard text; no images/video stored |
-| **Pseudonymization (Art. 32)** | Keyed HMAC on all identifiers at point of collection (in extension, before transmission) |
-| **Consent (extension users)** | Informed opt-in with granular tier selection; changeable anytime |
-| **Third-party data subjects** | Legitimate interest balancing test documented; only publicly posted content processed |
-| **Data controller obligations** | DSAR handling procedures, breach notification plan, DPO designation |
-| **Right to deletion (Art. 17)** | Hard-delete across all indexes with supersession chains (see Section 6.9) |
-| **Cross-border transfers** | Standard contractual clauses if processing outside EU |
-| **Data protection by design (Art. 25)** | Privacy-by-design architecture; pseudonymization at collection; DP noise before storage |
+| Requirement                             | Implementation                                                                                                   |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Lawful basis**                        | Legitimate interest (Article 6(1)(f)) for public-interest research; documented balancing test (per research 003) |
+| **Data minimization (Art. 5(1)(c))**    | Collect only metadata + fingerprints; process-and-discard text; no images/video stored                           |
+| **Pseudonymization (Art. 32)**          | Keyed HMAC on all identifiers at point of collection (in extension, before transmission)                         |
+| **Consent (extension users)**           | Informed opt-in with granular tier selection; changeable anytime                                                 |
+| **Third-party data subjects**           | Legitimate interest balancing test documented; only publicly posted content processed                            |
+| **Data controller obligations**         | DSAR handling procedures, breach notification plan, DPO designation                                              |
+| **Right to deletion (Art. 17)**         | Hard-delete across all indexes with supersession chains (see Section 6.9)                                        |
+| **Cross-border transfers**              | Standard contractual clauses if processing outside EU                                                            |
+| **Data protection by design (Art. 25)** | Privacy-by-design architecture; pseudonymization at collection; DP noise before storage                          |
 
 ### 9.2 ENISA / NIS2 Alignment
 
@@ -916,16 +921,16 @@ privacy-invariant-test:
   steps:
     - name: Assert no API endpoint leaks raw text
       run: npm run test:privacy:no-raw-text
-    
+
     - name: Assert no API endpoint leaks un-noised embeddings
       run: npm run test:privacy:no-raw-embeddings
-    
+
     - name: Assert no API endpoint leaks HMAC keys
       run: npm run test:privacy:no-hmac-keys
-    
+
     - name: Assert dp_epsilon NOT NULL on all embeddings
       run: npm run test:privacy:dp-epsilon-not-null
-    
+
     - name: Assert pseudonymized identifiers on all responses
       run: npm run test:privacy:pseudonymized-ids
 ```
@@ -938,15 +943,15 @@ Per delta dump item 14 and research 008: Trusted Execution Environments (Intel S
 
 ### 9.7 Tier Privacy Properties
 
-| Property | Tier 1 (Local) | Tier 2 (Sync) | Tier 3 (Anonymous) |
-|---|---|---|---|
-| Data leaves device | No | Yes (pseudonymized observations) | Yes (aggregated signals only) |
-| Server sees raw observations | No | Yes (pseudonymized) | No |
-| Server sees individual feed composition | No | Partially (pseudonymized) | No |
-| GDPR data controller applies | No | Yes | Partial (aggregated data may not constitute personal data per EDPB 01/2025) |
-| Platform can detect collector | No (zero Dissipate traffic) | Minimal (sync traffic to Dissipate servers, not platform) | Minimal (batch uploads) |
-| Re-identification risk | None (local only) | Low (HMAC pseudonyms, no raw text) | Minimal (aggregated signals, Nebula thresholding) |
-| User value | Personal feed analysis | + Global intelligence, score updates | + Community contribution rewards |
+| Property                                | Tier 1 (Local)              | Tier 2 (Sync)                                             | Tier 3 (Anonymous)                                                          |
+| --------------------------------------- | --------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Data leaves device                      | No                          | Yes (pseudonymized observations)                          | Yes (aggregated signals only)                                               |
+| Server sees raw observations            | No                          | Yes (pseudonymized)                                       | No                                                                          |
+| Server sees individual feed composition | No                          | Partially (pseudonymized)                                 | No                                                                          |
+| GDPR data controller applies            | No                          | Yes                                                       | Partial (aggregated data may not constitute personal data per EDPB 01/2025) |
+| Platform can detect collector           | No (zero Dissipate traffic) | Minimal (sync traffic to Dissipate servers, not platform) | Minimal (batch uploads)                                                     |
+| Re-identification risk                  | None (local only)           | Low (HMAC pseudonyms, no raw text)                        | Minimal (aggregated signals, Nebula thresholding)                           |
+| User value                              | Personal feed analysis      | + Global intelligence, score updates                      | + Community contribution rewards                                            |
 
 ### 9.8 ENISA Technical Requirements
 
@@ -954,23 +959,23 @@ Per research 012 (ENISA encryption and security best practices, 2026-05-17), map
 
 #### Mandatory Algorithm Standards
 
-| Primitive | Minimum standard | Notes |
-|---|---|---|
-| **Symmetric encryption (at rest)** | AES-256-GCM | Authenticated encryption; ENISA recommends 256-bit for all new deployments |
-| **Asymmetric / key exchange** | RSA-3072+ or ECDSA P-256 | RSA-2048 is end-of-life by 2030; use RSA-3072 or ECDSA |
-| **Hashing** | SHA-256 or SHA-3-256 | SHA-1 and MD5 are forbidden |
-| **Transport** | TLS 1.3 (mandatory), TLS 1.2 (fallback with AEAD suites only) | TLS 1.0/1.1 disabled |
-| **Internal mTLS** | TLS 1.3 with mutual certificate authentication | All internal service-to-service traffic: API ↔ workers ↔ DB |
-| **Key size (HMAC)** | HMAC-SHA256 with 256-bit key minimum | HMAC keys generated via CSPRNG, never derived from passwords |
+| Primitive                          | Minimum standard                                              | Notes                                                                      |
+| ---------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **Symmetric encryption (at rest)** | AES-256-GCM                                                   | Authenticated encryption; ENISA recommends 256-bit for all new deployments |
+| **Asymmetric / key exchange**      | RSA-3072+ or ECDSA P-256                                      | RSA-2048 is end-of-life by 2030; use RSA-3072 or ECDSA                     |
+| **Hashing**                        | SHA-256 or SHA-3-256                                          | SHA-1 and MD5 are forbidden                                                |
+| **Transport**                      | TLS 1.3 (mandatory), TLS 1.2 (fallback with AEAD suites only) | TLS 1.0/1.1 disabled                                                       |
+| **Internal mTLS**                  | TLS 1.3 with mutual certificate authentication                | All internal service-to-service traffic: API ↔ workers ↔ DB                |
+| **Key size (HMAC)**                | HMAC-SHA256 with 256-bit key minimum                          | HMAC keys generated via CSPRNG, never derived from passwords               |
 
 #### Encryption at Rest
 
-| Component | Implementation |
-|---|---|
-| PostgreSQL | Transparent Data Encryption (TDE) or filesystem-level encryption (LUKS/dm-crypt) |
-| Redis | Encrypted at rest (cloud-managed: ElastiCache with encryption, or Redis with filesystem encryption) |
-| SQLite (extension) | SQLite WASM store encrypted via AES-256-GCM wrapper (user-controlled key) |
-| Backups | AES-256-GCM encrypted before storage; encryption key stored separately from backup |
+| Component          | Implementation                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------------- |
+| PostgreSQL         | Transparent Data Encryption (TDE) or filesystem-level encryption (LUKS/dm-crypt)                    |
+| Redis              | Encrypted at rest (cloud-managed: ElastiCache with encryption, or Redis with filesystem encryption) |
+| SQLite (extension) | SQLite WASM store encrypted via AES-256-GCM wrapper (user-controlled key)                           |
+| Backups            | AES-256-GCM encrypted before storage; encryption key stored separately from backup                  |
 
 #### Envelope Encryption (Key Management)
 
@@ -997,6 +1002,7 @@ Article 35 triggers because Dissipate systematically monitors publicly accessibl
 #### Article 34(3)(a) Encryption Exemption
 
 Article 34(3)(a) allows an organization to avoid notifying data subjects after a breach if encryption was applied and keys were uncompromised. To rely on this exemption, Dissipate must satisfy four conditions:
+
 1. Only recommended algorithms are used (AES-256, TLS 1.3, SHA-256 — documented above)
 2. Keys were uncompromised at the time of the breach
 3. Encryption was applied comprehensively (no plaintext fallback paths)
@@ -1007,6 +1013,7 @@ These conditions must be verified in the incident response playbook.
 #### Post-Quantum Cryptography Readiness
 
 NIST has finalized PQC standards (ML-KEM / Kyber, ML-DSA / Dilithium). While not required immediately, Dissipate must:
+
 - Document cryptographic primitives in an inventory (enables migration planning)
 - Avoid cryptographic designs that are difficult to migrate (e.g., bespoke KDFs)
 - Monitor ENISA PQC transition guidance (target: PQC-ready by 2030)
@@ -1017,14 +1024,14 @@ HMAC pseudonymization is the privacy backbone. Compromise of the HMAC key render
 
 #### Key Lifecycle
 
-| Phase | Specification |
-|---|---|
-| **Generation** | CSPRNG-generated 256-bit key; never derived from passwords or environment variables |
-| **Storage** | Stored in cloud KMS or HashiCorp Vault; never in application config, environment files, or source control |
-| **Injection** | Injected at runtime via Kubernetes Secret (mounted as file, not env var) |
-| **Rotation schedule** | Annually, or immediately on suspected compromise |
+| Phase                  | Specification                                                                                                                             |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Generation**         | CSPRNG-generated 256-bit key; never derived from passwords or environment variables                                                       |
+| **Storage**            | Stored in cloud KMS or HashiCorp Vault; never in application config, environment files, or source control                                 |
+| **Injection**          | Injected at runtime via Kubernetes Secret (mounted as file, not env var)                                                                  |
+| **Rotation schedule**  | Annually, or immediately on suspected compromise                                                                                          |
 | **Rotation procedure** | Generate new key → re-pseudonymize all stored identifiers in a background migration → verify new pseudonyms → retire old key → update KMS |
-| **Key separation** | Separate HMAC keys per data partition (e.g., per-platform or per-year) to bound rotation scope |
+| **Key separation**     | Separate HMAC keys per data partition (e.g., per-platform or per-year) to bound rotation scope                                            |
 
 #### Key Compromise Response
 
@@ -1049,6 +1056,7 @@ The privacy invariant CI test (Section 9.5) includes:
 ### 9.10 GDPR Deletion: Full Cascade
 
 Hard-delete must cascade across ALL storage locations:
+
 - PostgreSQL tables: observations, accounts, edges, embeddings, media_fingerprints, collectors, events
 - pgvector indexes: HNSW indexes are automatically updated on row deletion
 - TimescaleDB chunks: rows deleted from hypertable chunks
@@ -1069,11 +1077,11 @@ Even though Dissipate does not itself suspend, restrict, or penalize accounts, t
 
 The Article 22(2) exceptions are assessed as follows:
 
-| Exception | Dissipate applicability |
-|---|---|
-| **Art. 22(2)(a)** — necessary for contract performance | Not applicable. Dissipate's processing is not a step in a contract with the data subject being scored. |
-| **Art. 22(2)(b)** — explicit consent of the data subject | Not applicable. Dissipate does not obtain consent from the accounts it monitors; monitoring relies on the legitimate interest basis (Section 9.1). |
-| **Art. 22(2)(c)** — Union or Member State law | Potentially applicable where national law authorises automated profiling for public-interest research or disinformation monitoring; this must be assessed jurisdiction by jurisdiction. In the absence of a confirmed legal basis under (c), Dissipate relies on the human-review defense described below. |
+| Exception                                                | Dissipate applicability                                                                                                                                                                                                                                                                                    |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Art. 22(2)(a)** — necessary for contract performance   | Not applicable. Dissipate's processing is not a step in a contract with the data subject being scored.                                                                                                                                                                                                     |
+| **Art. 22(2)(b)** — explicit consent of the data subject | Not applicable. Dissipate does not obtain consent from the accounts it monitors; monitoring relies on the legitimate interest basis (Section 9.1).                                                                                                                                                         |
+| **Art. 22(2)(c)** — Union or Member State law            | Potentially applicable where national law authorises automated profiling for public-interest research or disinformation monitoring; this must be assessed jurisdiction by jurisdiction. In the absence of a confirmed legal basis under (c), Dissipate relies on the human-review defense described below. |
 
 #### Dissipate's Position: Human-in-the-Loop Defense
 
@@ -1089,13 +1097,14 @@ Key constraints that constitute meaningful human review for Art. 22 purposes:
 - An analyst can transition a campaign to `disputed` or `retracted` at any stage. This is the Art. 22 correction mechanism — it is the same workflow used for the objection handling described below.
 - Bot scores are advisory inputs to analysts, not automated enforcement decisions. No API response, export, or STIX/TAXII feed carries a score without the associated human-review status of any linked campaign.
 
-This architecture satisfies the "not based *solely* on automated processing" carve-out: a human decision intervenes before any score is acted upon in a legally significant way.
+This architecture satisfies the "not based _solely_ on automated processing" carve-out: a human decision intervenes before any score is acted upon in a legally significant way.
 
 #### Required Mechanisms
 
 **(a) Data Subject Transparency Notice**
 
 The Privacy Notice must include a dedicated section disclosing:
+
 - That Dissipate performs automated scoring of publicly observable social media behavior.
 - The categories of signals used (behavioral metadata, temporal patterns, coordination graph position; never raw content).
 - That scores are advisory and are reviewed by human analysts before any action is taken.
@@ -1104,6 +1113,7 @@ The Privacy Notice must include a dedicated section disclosing:
 **(b) Art. 21/22 Objection Endpoint**
 
 Dissipate must provide a documented channel through which a data subject can:
+
 1. Request confirmation of whether their pseudonymized account identity appears in any campaign object or bot score record.
 2. Object to the processing of their behavioral data.
 3. Flag a score or campaign assignment as incorrect.
@@ -1129,6 +1139,7 @@ This workflow is recorded in the campaign's audit trail, preserving the full lin
 Dissipate cannot prevent third parties — platforms, employers, or other subscribers — from acting on published campaign intelligence independently of the human-review status of the underlying campaign object. Once data is delivered via the Global View API, STIX/TAXII feed, or public dashboard, a downstream actor may take action before an analyst has confirmed or disputed the campaign.
 
 This residual risk must be disclosed in the Privacy Notice. Institutional API subscribers must accept Terms of Service that:
+
 - Prohibit taking automated enforcement action solely on the basis of a Dissipate score without independent human review.
 - Require subscribers to propagate retraction notices within 48 hours of receiving a retraction event from the Dissipate API.
 - Acknowledge that Dissipate's human-review defense does not extend to downstream misuse of API data.
@@ -1185,16 +1196,17 @@ Layer 5: Recovery (FedRecover-style)
 
 Per delta dump item 15: adversaries may submit posts containing prompt-injection payloads targeting the synthesis layer.
 
-| Defense | Implementation |
-|---|---|
-| **Content sandboxing** | User-generated content enclosed in clearly delimited blocks (`<user_content>...</user_content>`) in all LLM prompts |
-| **Structured schema extraction** | LLM outputs constrained to strict JSON schemas (function calling / structured output) |
-| **Guardrail model** | Small classifier runs before synthesis model to detect injection attempts |
-| **Input/output validation** | Campaign labels and confidence scores validated against expected ranges; anomalous outputs trigger human review |
+| Defense                          | Implementation                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Content sandboxing**           | User-generated content enclosed in clearly delimited blocks (`<user_content>...</user_content>`) in all LLM prompts |
+| **Structured schema extraction** | LLM outputs constrained to strict JSON schemas (function calling / structured output)                               |
+| **Guardrail model**              | Small classifier runs before synthesis model to detect injection attempts                                           |
+| **Input/output validation**      | Campaign labels and confidence scores validated against expected ranges; anomalous outputs trigger human review     |
 
 ### 10.3 Sybil Detection
 
 Behavioral fingerprinting of collectors to detect coordinated Sybil accounts:
+
 - Submission timing entropy (Sybils tend to submit at regular intervals)
 - Platform coverage overlap (Sybils share unusual platform combinations)
 - Content selection patterns (Sybils select the same posts to submit)
@@ -1206,13 +1218,13 @@ Distinct from data poisoning: memory poisoning targets the persistent knowledge 
 
 ### 10.5 Red-Teaming Protocol
 
-| Exercise | Frequency | Scope |
-|---|---|---|
-| **Evasion testing** | Quarterly | Can synthetic campaigns evade the detection pipeline? |
-| **Poisoning simulation** | Quarterly | Can 5-20% malicious collectors corrupt scores or campaigns? |
-| **Sybil exercises** | Bi-annually | Can a coordinated group of fake collectors manipulate trust scores? |
-| **Prompt injection audit** | Quarterly | Can crafted posts reach and influence the synthesis layer? |
-| **Selector breakage drill** | Monthly | Can platform DOM changes break collection without alerting? |
+| Exercise                    | Frequency   | Scope                                                               |
+| --------------------------- | ----------- | ------------------------------------------------------------------- |
+| **Evasion testing**         | Quarterly   | Can synthetic campaigns evade the detection pipeline?               |
+| **Poisoning simulation**    | Quarterly   | Can 5-20% malicious collectors corrupt scores or campaigns?         |
+| **Sybil exercises**         | Bi-annually | Can a coordinated group of fake collectors manipulate trust scores? |
+| **Prompt injection audit**  | Quarterly   | Can crafted posts reach and influence the synthesis layer?          |
+| **Selector breakage drill** | Monthly     | Can platform DOM changes break collection without alerting?         |
 
 ---
 
@@ -1234,13 +1246,13 @@ trust_score (0.0 - 1.0):
 
 ### 11.2 Ranks
 
-| Rank | Trust Score Range | Capabilities |
-|---|---|---|
-| **Watcher** | 0.0 - 0.2 | Submit observations; view personal dashboard |
-| **Scout** | 0.2 - 0.4 | + View basic global statistics |
-| **Hunter** | 0.4 - 0.6 | + Flag suspicious accounts; participate in challenges |
-| **Sentinel** | 0.6 - 0.8 | + Verify detections; access advanced analytics |
-| **Guardian** | 0.8 - 1.0 | + Review disputed campaigns; mentor new contributors |
+| Rank         | Trust Score Range | Capabilities                                          |
+| ------------ | ----------------- | ----------------------------------------------------- |
+| **Watcher**  | 0.0 - 0.2         | Submit observations; view personal dashboard          |
+| **Scout**    | 0.2 - 0.4         | + View basic global statistics                        |
+| **Hunter**   | 0.4 - 0.6         | + Flag suspicious accounts; participate in challenges |
+| **Sentinel** | 0.6 - 0.8         | + Verify detections; access advanced analytics        |
+| **Guardian** | 0.8 - 1.0         | + Review disputed campaigns; mentor new contributors  |
 
 ### 11.3 Mission-Driven Framing
 
@@ -1248,14 +1260,14 @@ Per research 005 (CoSINT, DIS 2023): mission-driven framing ("investigating real
 
 ### 11.4 Engagement Mechanics
 
-| Mechanic | Implementation | Research basis |
-|---|---|---|
-| **Seasonal leaderboards** | 90-day seasons with reset; prevents stagnation | CHI/CSCW meta-analyses |
-| **Team challenges** | "Investigate campaign X collectively" — decomposed tasks for collaborative investigation | CoSINT (DIS 2023), OSINT Research Studios (CSCW 2024) |
-| **Proof-of-contribution tokens** | Non-transferable tokens representing validated contributions; redeemable for Pro features or recognition | WQCrowd (2023) |
-| **Cross-partisan bridging weights** | Contributions that agree across ideological lines weighted more heavily (per Ovadya & Thorburn bridging algorithm research) | Community Notes vulnerability research |
-| **Continuous reputation decay** | Old contributions count less over time; prevents reputation stockpiling | Community Notes sustainability analysis (Arjmandi-Lari et al. 2024) |
-| **CoSINT-style challenges** | Collaborative CTF competitions for misinformation investigation, with real campaign targets | CoSINT (DIS 2023) |
+| Mechanic                            | Implementation                                                                                                              | Research basis                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Seasonal leaderboards**           | 90-day seasons with reset; prevents stagnation                                                                              | CHI/CSCW meta-analyses                                              |
+| **Team challenges**                 | "Investigate campaign X collectively" — decomposed tasks for collaborative investigation                                    | CoSINT (DIS 2023), OSINT Research Studios (CSCW 2024)               |
+| **Proof-of-contribution tokens**    | Non-transferable tokens representing validated contributions; redeemable for Pro features or recognition                    | WQCrowd (2023)                                                      |
+| **Cross-partisan bridging weights** | Contributions that agree across ideological lines weighted more heavily (per Ovadya & Thorburn bridging algorithm research) | Community Notes vulnerability research                              |
+| **Continuous reputation decay**     | Old contributions count less over time; prevents reputation stockpiling                                                     | Community Notes sustainability analysis (Arjmandi-Lari et al. 2024) |
+| **CoSINT-style challenges**         | Collaborative CTF competitions for misinformation investigation, with real campaign targets                                 | CoSINT (DIS 2023)                                                   |
 
 ### 11.5 Design Principle
 
@@ -1271,13 +1283,13 @@ Guardians (trust score 0.8–1.0) hold campaign review authority: they can trans
 
 No single Guardian can change campaign state unilaterally. All transitions out of `detected` require a minimum quorum of independent Guardian reviews:
 
-| Transition | Minimum reviewers | Notes |
-|---|---|---|
-| `detected` → `confirmed` (confidence < 0.9) | 3 | Standard quorum |
-| `detected` → `retracted` | 3 | Standard quorum |
-| `detected` → `confirmed` (confidence ≥ 0.9) | 5 | High-stakes; broader consensus required |
-| `confirmed` → `retracted` | 5 | Reversal requires stronger consensus |
-| `retracted` → `archived` | 5 | Terminal state; irreversible without staff action |
+| Transition                                  | Minimum reviewers | Notes                                             |
+| ------------------------------------------- | ----------------- | ------------------------------------------------- |
+| `detected` → `confirmed` (confidence < 0.9) | 3                 | Standard quorum                                   |
+| `detected` → `retracted`                    | 3                 | Standard quorum                                   |
+| `detected` → `confirmed` (confidence ≥ 0.9) | 5                 | High-stakes; broader consensus required           |
+| `confirmed` → `retracted`                   | 5                 | Reversal requires stronger consensus              |
+| `retracted` → `archived`                    | 5                 | Terminal state; irreversible without staff action |
 
 Quorum is calculated over **independent** reviews only; recused Guardians do not count toward the minimum.
 
@@ -1305,17 +1317,17 @@ If a quorum panel of 5 Guardians reaches a split decision (3/2) and the diversit
 
 Every Guardian review action is recorded as an append-only event in the immutable event log (Section 6.3) with the following fields:
 
-| Field | Description |
-|---|---|
-| `event_id` | Unique event identifier |
-| `campaign_id` | Campaign under review |
-| `guardian_pseudonym` | Pseudonymous identifier; not the collector’s real identity |
-| `decision` | `confirmed`, `retracted`, `abstained`, or `escalated` |
-| `confidence_annotation` | Guardian-supplied confidence score (0.0–1.0) |
-| `bridging_score_at_review` | Guardian’s bridging score at decision time |
-| `recusal_status` | `active` or `recused`; recused records contain no decision |
-| `panel_diversity_score` | Entropy score for the full panel at vote close |
-| `timestamp` | UTC timestamp of the decision |
+| Field                      | Description                                                |
+| -------------------------- | ---------------------------------------------------------- |
+| `event_id`                 | Unique event identifier                                    |
+| `campaign_id`              | Campaign under review                                      |
+| `guardian_pseudonym`       | Pseudonymous identifier; not the collector’s real identity |
+| `decision`                 | `confirmed`, `retracted`, `abstained`, or `escalated`      |
+| `confidence_annotation`    | Guardian-supplied confidence score (0.0–1.0)               |
+| `bridging_score_at_review` | Guardian’s bridging score at decision time                 |
+| `recusal_status`           | `active` or `recused`; recused records contain no decision |
+| `panel_diversity_score`    | Entropy score for the full panel at vote close             |
+| `timestamp`                | UTC timestamp of the decision                              |
 
 Audit records are never modified or deleted. Staff arbitration events use the same schema with `guardian_pseudonym = "staff:<staff_id_hash>"`.
 
@@ -1327,33 +1339,34 @@ Audit records are never modified or deleted. Staff arbitration events use the sa
 
 Per delta dump item 16 and research 008:
 
-| Layer | Metric | Ground truth source |
-|---|---|---|
-| **1. Submission quality** | Schema conformance rate, deduplication ratio, collector acceptance rate | Internal quality checks |
-| **2. Retrieval precision/recall** | Precision@K, Recall@K, NDCG on held-out query set with labeled relevant items | Manually labeled evaluation dataset |
+| Layer                              | Metric                                                                                                                      | Ground truth source                                         |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **1. Submission quality**          | Schema conformance rate, deduplication ratio, collector acceptance rate                                                     | Internal quality checks                                     |
+| **2. Retrieval precision/recall**  | Precision@K, Recall@K, NDCG on held-out query set with labeled relevant items                                               | Manually labeled evaluation dataset                         |
 | **3. Campaign synthesis fidelity** | Do campaign objects accurately represent the underlying coordination pattern? Precision, recall, F1 on campaign membership. | Meta threat disruption reports + X transparency disclosures |
-| **4. Analyst time-to-attribution** | Wall-clock time from campaign alert to analyst-confirmed attribution | Timed analyst exercises on known campaigns |
+| **4. Analyst time-to-attribution** | Wall-clock time from campaign alert to analyst-confirmed attribution                                                        | Timed analyst exercises on known campaigns                  |
 
 ### 12.2 Ground Truth Dataset
 
 Built from publicly available disclosures:
+
 - **Meta Threat Reports**: quarterly CIB takedown reports with disclosed account sets and campaign characteristics
 - **X Transparency Disclosures**: released datasets of suspended accounts attributed to state-backed operations (UAE, Cuba, Russia, Venezuela, Iran, China — per IOHunter datasets)
 - **EU DisinfoLab investigations**: published cross-platform CIB analyses with identified coordinated networks
 
 ### 12.3 Continuous Monitoring Metrics
 
-| Category | Metric | Alert threshold |
-|---|---|---|
-| **Queue health** | Per-queue depth (events waiting) | > 10K events in any queue |
-| **Consumer lag** | Time between event publish and consumer ack | p95 > 30 seconds |
-| **Processing latency** | End-to-end time from ingestion to score update | p50 < 5s, p95 < 30s, p99 < 120s |
-| **Error rates** | Failed processing / total processing per worker | > 1% sustained error rate |
-| **WebSocket connections** | Active WebSocket connections to score pushback gateway | Monitor for connection storms |
-| **API response times** | Per-endpoint latency by tier | p95 > 500ms (Free), p95 > 200ms (Pro+) |
-| **Model performance** | Accuracy/F1 on rolling evaluation set | > 5% degradation triggers retraining |
-| **Collector coverage** | Temporal completeness score (gaps in time series) | > 4h gap on any monitored platform |
-| **Storage growth** | TimescaleDB chunk sizes, pgvector index size | Approaching capacity thresholds |
+| Category                  | Metric                                                 | Alert threshold                        |
+| ------------------------- | ------------------------------------------------------ | -------------------------------------- |
+| **Queue health**          | Per-queue depth (events waiting)                       | > 10K events in any queue              |
+| **Consumer lag**          | Time between event publish and consumer ack            | p95 > 30 seconds                       |
+| **Processing latency**    | End-to-end time from ingestion to score update         | p50 < 5s, p95 < 30s, p99 < 120s        |
+| **Error rates**           | Failed processing / total processing per worker        | > 1% sustained error rate              |
+| **WebSocket connections** | Active WebSocket connections to score pushback gateway | Monitor for connection storms          |
+| **API response times**    | Per-endpoint latency by tier                           | p95 > 500ms (Free), p95 > 200ms (Pro+) |
+| **Model performance**     | Accuracy/F1 on rolling evaluation set                  | > 5% degradation triggers retraining   |
+| **Collector coverage**    | Temporal completeness score (gaps in time series)      | > 4h gap on any monitored platform     |
+| **Storage growth**        | TimescaleDB chunk sizes, pgvector index size           | Approaching capacity thresholds        |
 
 ---
 
@@ -1361,12 +1374,12 @@ Built from publicly available disclosures:
 
 ### 13.1 Growth Stages
 
-| Stage | Users | Events/day | Infrastructure |
-|---|---|---|---|
-| **MVP** | < 1K | < 100K | Single PostgreSQL + TimescaleDB node; single RabbitMQ node; 2-3 worker pods; single Redis instance |
-| **Early Growth** | 1K - 50K | 100K - 5M | PostgreSQL read replicas; RabbitMQ 3-node cluster with quorum queues; 5-10 worker pods; Redis sentinel |
-| **Growth** | 50K - 500K | 5M - 50M | TimescaleDB compression + continuous aggregates; RabbitMQ Streams for high-throughput paths; 20-50 worker pods; Redis cluster; dedicated GPU nodes for Python workers |
-| **Scale** | 500K+ | 50M+ | Citus sharding (distribution key: platform); Qdrant for vector search; evaluate Kafka for event streaming (keep RabbitMQ for routing); multi-region deployment |
+| Stage            | Users      | Events/day | Infrastructure                                                                                                                                                        |
+| ---------------- | ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MVP**          | < 1K       | < 100K     | Single PostgreSQL + TimescaleDB node; single RabbitMQ node; 2-3 worker pods; single Redis instance                                                                    |
+| **Early Growth** | 1K - 50K   | 100K - 5M  | PostgreSQL read replicas; RabbitMQ 3-node cluster with quorum queues; 5-10 worker pods; Redis sentinel                                                                |
+| **Growth**       | 50K - 500K | 5M - 50M   | TimescaleDB compression + continuous aggregates; RabbitMQ Streams for high-throughput paths; 20-50 worker pods; Redis cluster; dedicated GPU nodes for Python workers |
+| **Scale**        | 500K+      | 50M+       | Citus sharding (distribution key: platform); Qdrant for vector search; evaluate Kafka for event streaming (keep RabbitMQ for routing); multi-region deployment        |
 
 ### 13.2 What Scales Linearly
 
@@ -1379,13 +1392,13 @@ Built from publicly available disclosures:
 
 **Graph analysis is the hard problem.** Community detection, density-aware walks, and cascade analysis are super-linear in the number of edges. Mitigations:
 
-| Mitigation | Impact |
-|---|---|
-| **Time-windowed graphs** | Bound graph size to 24h/7d/30d windows; process windows independently |
-| **Platform-partitioned** | Run graph analysis per-platform first; cross-platform linking as a separate, less frequent pass |
-| **Approximate algorithms** | Leiden (O(n log n)) over Louvain; sampling-based density walks |
+| Mitigation                 | Impact                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Time-windowed graphs**   | Bound graph size to 24h/7d/30d windows; process windows independently                                   |
+| **Platform-partitioned**   | Run graph analysis per-platform first; cross-platform linking as a separate, less frequent pass         |
+| **Approximate algorithms** | Leiden (O(n log n)) over Louvain; sampling-based density walks                                          |
 | **Materialized campaigns** | Once a campaign is consolidated, subsequent analysis operates on the campaign object, not the raw graph |
-| **Incremental updates** | New edges update existing community assignments rather than recomputing from scratch |
+| **Incremental updates**    | New edges update existing community assignments rather than recomputing from scratch                    |
 
 ### 13.4 TimescaleDB Scaling
 
@@ -1416,6 +1429,7 @@ Stage 4 (>50M events/day):           Evaluate Kafka/Redpanda for event streaming
 ```
 
 Critical rules (per research 011):
+
 - Queues are single-threaded; use as many queues as cores for horizontal scale.
 - Never share connections between publishers and consumers.
 - RabbitMQ is a broker, not a store; deep queues kill throughput.
@@ -1441,37 +1455,38 @@ Per research 011:
 
 ### 14.1 Kubernetes Namespaces
 
-| Namespace | Components |
-|---|---|
-| **core** | NestJS API gateway, ingestion workers, WebSocket gateway, dashboard frontend |
-| **data** | PostgreSQL + TimescaleDB, Redis, RabbitMQ |
-| **ml** | Python ML workers (CPU), Python GPU workers (stego, CLIP) |
-| **monitoring** | Prometheus, Grafana, OpenTelemetry Collector |
+| Namespace      | Components                                                                   |
+| -------------- | ---------------------------------------------------------------------------- |
+| **core**       | NestJS API gateway, ingestion workers, WebSocket gateway, dashboard frontend |
+| **data**       | PostgreSQL + TimescaleDB, Redis, RabbitMQ                                    |
+| **ml**         | Python ML workers (CPU), Python GPU workers (stego, CLIP)                    |
+| **monitoring** | Prometheus, Grafana, OpenTelemetry Collector                                 |
 
 ### 14.2 HPA Scaling Triggers
 
-| Workload | Scaling metric | Target | Min/Max pods |
-|---|---|---|---|
-| API gateway | CPU utilization | 60% | 2 / 20 |
-| Validation workers | RabbitMQ queue depth (q.validate) | < 1K messages | 2 / 20 |
-| Dedup workers | RabbitMQ queue depth (q.dedup) | < 1K messages | 2 / 10 |
-| TS feature workers | RabbitMQ queue depth (q.feature.*) | < 5K messages | 2 / 30 |
-| Python ML workers | RabbitMQ queue depth (q.feature.ml_score) | < 2K messages | 1 / 10 |
-| Python GPU workers | RabbitMQ queue depth (q.feature.clip + q.feature.stego) | < 500 messages | 1 / 5 |
-| WebSocket gateway | Active connections | < 10K per pod | 2 / 10 |
+| Workload           | Scaling metric                                          | Target         | Min/Max pods |
+| ------------------ | ------------------------------------------------------- | -------------- | ------------ |
+| API gateway        | CPU utilization                                         | 60%            | 2 / 20       |
+| Validation workers | RabbitMQ queue depth (q.validate)                       | < 1K messages  | 2 / 20       |
+| Dedup workers      | RabbitMQ queue depth (q.dedup)                          | < 1K messages  | 2 / 10       |
+| TS feature workers | RabbitMQ queue depth (q.feature.\*)                     | < 5K messages  | 2 / 30       |
+| Python ML workers  | RabbitMQ queue depth (q.feature.ml_score)               | < 2K messages  | 1 / 10       |
+| Python GPU workers | RabbitMQ queue depth (q.feature.clip + q.feature.stego) | < 500 messages | 1 / 5        |
+| WebSocket gateway  | Active connections                                      | < 10K per pod  | 2 / 10       |
 
 ### 14.3 Deployment Options
 
-| Option | Target | Notes |
-|---|---|---|
-| **Self-hosted (primary)** | Researchers, NGOs, privacy-conscious organizations | Docker Compose for small deployments; Kubernetes for production |
-| **Single cloud** | Default SaaS deployment | AWS/GCP/Azure with Terraform |
-| **Multi-region** | Enterprise with latency requirements | Active-passive replication; single write region |
-| **On-premise enterprise** | Government, military, highly regulated environments | Air-gapped deployment; all components self-contained |
+| Option                    | Target                                              | Notes                                                           |
+| ------------------------- | --------------------------------------------------- | --------------------------------------------------------------- |
+| **Self-hosted (primary)** | Researchers, NGOs, privacy-conscious organizations  | Docker Compose for small deployments; Kubernetes for production |
+| **Single cloud**          | Default SaaS deployment                             | AWS/GCP/Azure with Terraform                                    |
+| **Multi-region**          | Enterprise with latency requirements                | Active-passive replication; single write region                 |
+| **On-premise enterprise** | Government, military, highly regulated environments | Air-gapped deployment; all components self-contained            |
 
 ### 14.4 Terraform
 
 Cloud-agnostic IaC. Terraform modules for:
+
 - Kubernetes cluster (EKS/GKE/AKS)
 - PostgreSQL (RDS/Cloud SQL/Azure Database) with TimescaleDB extension
 - Redis (ElastiCache/Memorystore/Azure Cache)
@@ -1545,18 +1560,18 @@ src/
 
 #### Naming Conventions
 
-| Element | File name | Class name |
-|---|---|---|
-| Module | `user.module.ts` | `UserModule` |
-| Controller | `user.controller.ts` | `UserController` |
-| Service | `user.service.ts` | `UserService` |
-| Drizzle schema | `user.schema.ts` | `users` (table definition, no class) |
-| Request DTO | `create-user.dto.ts` | `CreateUserDto` |
-| Response DTO | `user.response.dto.ts` | `UserResponseDto` |
-| Mapper | `user.mapper.ts` | `UserMapper` |
-| Guard | `api-key.guard.ts` | `ApiKeyGuard` |
-| Interceptor | `response.interceptor.ts` | `ResponseInterceptor` |
-| Filter | `http-exception.filter.ts` | `HttpExceptionFilter` |
+| Element        | File name                  | Class name                           |
+| -------------- | -------------------------- | ------------------------------------ |
+| Module         | `user.module.ts`           | `UserModule`                         |
+| Controller     | `user.controller.ts`       | `UserController`                     |
+| Service        | `user.service.ts`          | `UserService`                        |
+| Drizzle schema | `user.schema.ts`           | `users` (table definition, no class) |
+| Request DTO    | `create-user.dto.ts`       | `CreateUserDto`                      |
+| Response DTO   | `user.response.dto.ts`     | `UserResponseDto`                    |
+| Mapper         | `user.mapper.ts`           | `UserMapper`                         |
+| Guard          | `api-key.guard.ts`         | `ApiKeyGuard`                        |
+| Interceptor    | `response.interceptor.ts`  | `ResponseInterceptor`                |
+| Filter         | `http-exception.filter.ts` | `HttpExceptionFilter`                |
 
 - Files: **kebab-case**
 - Classes: **PascalCase**
@@ -1578,7 +1593,7 @@ export class IngestionService {
   constructor(
     private readonly observationRepository: ObservationRepository,
     private readonly deduplicationService: DeduplicationService,
-    private readonly logger: Logger,
+    private readonly logger: Logger
   ) {}
 }
 ```
@@ -1594,10 +1609,10 @@ class ApplicationError extends Error {
 }
 
 // Domain errors
-class ObservationNotFoundError extends ApplicationError { }   // 404
-class CollectorForbiddenError extends ApplicationError { }    // 403
-class InvalidObservationError extends ApplicationError { }    // 400
-class ExternalProviderError extends ApplicationError { }      // 502
+class ObservationNotFoundError extends ApplicationError {} // 404
+class CollectorForbiddenError extends ApplicationError {} // 403
+class InvalidObservationError extends ApplicationError {} // 400
+class ExternalProviderError extends ApplicationError {} // 502
 ```
 
 #### RFC 9457 Error Response Format
@@ -1649,22 +1664,22 @@ ingestion/
 
 Standard headers from boilerplate `http.constant.ts` applied to all requests:
 
-| Header | Purpose |
-|---|---|
-| `X-API-Key` | Extension / API authentication |
-| `X-Correlation-ID` | Distributed trace correlation (injected by API gateway if absent) |
-| `X-Request-ID` | Per-request unique ID (logged, returned in response) |
-| `Idempotency-Key` | Idempotent observation submission (prevents duplicate processing on retry) |
+| Header             | Purpose                                                                    |
+| ------------------ | -------------------------------------------------------------------------- |
+| `X-API-Key`        | Extension / API authentication                                             |
+| `X-Correlation-ID` | Distributed trace correlation (injected by API gateway if absent)          |
+| `X-Request-ID`     | Per-request unique ID (logged, returned in response)                       |
+| `Idempotency-Key`  | Idempotent observation submission (prevents duplicate processing on retry) |
 
 #### Testing Structure
 
 Three-tier testing matching boilerplate Jest project configuration:
 
-| Tier | Location | Timeout | Dependencies |
-|---|---|---|---|
-| Unit | `tests/unit/` | 5s | All dependencies mocked |
-| Integration | `tests/integration/` | 30s | Real PostgreSQL + Redis + RabbitMQ |
-| E2E | `tests/e2e/` | 120s | Full stack via Docker Compose |
+| Tier        | Location             | Timeout | Dependencies                       |
+| ----------- | -------------------- | ------- | ---------------------------------- |
+| Unit        | `tests/unit/`        | 5s      | All dependencies mocked            |
+| Integration | `tests/integration/` | 30s     | Real PostgreSQL + Redis + RabbitMQ |
+| E2E         | `tests/e2e/`         | 120s    | Full stack via Docker Compose      |
 
 Privacy invariant tests run as integration tests and block CI on failure.
 
@@ -1766,10 +1781,14 @@ export class TierAwareThrottlerGuard extends ThrottlerGuard {
 
   protected getThrottlerConfig(req: Request): ThrottlerConfig {
     switch (req.tier) {
-      case 'free':       return { ttl: 1000, limit: 1 };    // 1 req/sec
-      case 'pro':        return { ttl: 1000, limit: 10 };   // 10 req/sec
-      case 'analyst':    return { ttl: 1000, limit: 50 };   // 50 req/sec
-      case 'enterprise': return { ttl: 1000, limit: 1000 }; // 1000 req/sec
+      case 'free':
+        return { ttl: 1000, limit: 1 }; // 1 req/sec
+      case 'pro':
+        return { ttl: 1000, limit: 10 }; // 10 req/sec
+      case 'analyst':
+        return { ttl: 1000, limit: 50 }; // 50 req/sec
+      case 'enterprise':
+        return { ttl: 1000, limit: 1000 }; // 1000 req/sec
     }
   }
 }
@@ -1807,12 +1826,12 @@ app.enableCors({
 ```typescript
 // Ingest message (published to ingest.raw)
 interface IngestMessage {
-  event_id: string;          // UUID
-  collector_id: string;      // UUID
+  event_id: string; // UUID
+  collector_id: string; // UUID
   tier: 'tier2' | 'tier3';
   platform: PlatformType;
   observation: RawObservationDto;
-  submitted_at: string;      // ISO 8601
+  submitted_at: string; // ISO 8601
   extension_version: string;
 }
 
@@ -1821,9 +1840,9 @@ interface IngestMessage {
 
 // Analysis message (published to analysis.ready)
 interface AnalysisMessage {
-  observation_id: string;    // UUID
+  observation_id: string; // UUID
   platform: PlatformType;
-  analysis_stage: string;    // graph_edges, url_resolution, temporal, cognitive, clip, stego, ml_score, llm
+  analysis_stage: string; // graph_edges, url_resolution, temporal, cognitive, clip, stego, ml_score, llm
   observation: ObservationDto;
   priority: 'high' | 'normal' | 'low';
 }
@@ -1838,7 +1857,7 @@ interface AlertMessage {
   entity_type: 'account' | 'observation' | 'campaign';
   entity_id: string;
   payload: Record<string, unknown>;
-  triggered_at: string;      // ISO 8601
+  triggered_at: string; // ISO 8601
 }
 
 // Routing key: alert.{type}.{severity}
@@ -1915,14 +1934,14 @@ Exponential backoff: 1s, 5s, 25s (3 retries). After exhaustion, message routed t
 
 API keys are not bare tokens. Each key is bound to limit scope leakage.
 
-| Control | Implementation |
-|---|---|
-| **Storage** | SHA-256 hash stored in DB; plaintext key shown once at creation |
-| **Per-device binding** | On first use, key is bound to a `device_fingerprint` (extension UUID + browser fingerprint hash). Subsequent requests from different device fingerprints are flagged |
-| **Revocation** | Keys can be revoked instantly via dashboard; revocation propagates to Redis cache within 5 minutes (TTL-based) |
-| **Rotation** | Users can rotate their key; old key has a 24h grace period, then revoked |
-| **Tier enforcement** | Key tier is resolved per-request via `ApiKeyGuard`; tier cannot be self-elevated |
-| **Compromise response** | Automated: if a key is seen from >3 distinct device fingerprints within 1 hour, it is auto-suspended and the owner is notified |
+| Control                 | Implementation                                                                                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Storage**             | SHA-256 hash stored in DB; plaintext key shown once at creation                                                                                                      |
+| **Per-device binding**  | On first use, key is bound to a `device_fingerprint` (extension UUID + browser fingerprint hash). Subsequent requests from different device fingerprints are flagged |
+| **Revocation**          | Keys can be revoked instantly via dashboard; revocation propagates to Redis cache within 5 minutes (TTL-based)                                                       |
+| **Rotation**            | Users can rotate their key; old key has a 24h grace period, then revoked                                                                                             |
+| **Tier enforcement**    | Key tier is resolved per-request via `ApiKeyGuard`; tier cannot be self-elevated                                                                                     |
+| **Compromise response** | Automated: if a key is seen from >3 distinct device fingerprints within 1 hour, it is auto-suspended and the owner is notified                                       |
 
 ### 15.10 WebSocket Authentication
 
@@ -1932,8 +1951,7 @@ WebSocket connections require explicit authentication at the handshake level. Un
 @WebSocketGateway({ cors: { origin: allowedOrigins } })
 export class ScorePushbackGateway implements OnGatewayConnection {
   async handleConnection(client: Socket): Promise<void> {
-    const apiKey = client.handshake.auth?.token
-      ?? client.handshake.headers['x-api-key'];
+    const apiKey = client.handshake.auth?.token ?? client.handshake.headers['x-api-key'];
 
     if (!apiKey) {
       client.disconnect(true);
@@ -1961,13 +1979,13 @@ All secrets injected at runtime via Kubernetes Secrets. `ConfigModule` validates
 ```typescript
 // libs/config/app.config.ts
 export const AppConfigSchema = z.object({
-  DATABASE_URL:        z.string().url(),
-  REDIS_URL:           z.string().url(),
-  RABBITMQ_URL:        z.string().url(),
-  HMAC_KEY:            z.string().min(64), // hex-encoded 256-bit key — from KMS/Vault
-  JWT_SECRET:          z.string().min(32),
-  ANTHROPIC_API_KEY:   z.string().optional(), // only in dev/staging
-  OLLAMA_BASE_URL:     z.string().url().optional(), // only when self-hosted LLM enabled
+  DATABASE_URL: z.string().url(),
+  REDIS_URL: z.string().url(),
+  RABBITMQ_URL: z.string().url(),
+  HMAC_KEY: z.string().min(64), // hex-encoded 256-bit key — from KMS/Vault
+  JWT_SECRET: z.string().min(32),
+  ANTHROPIC_API_KEY: z.string().optional(), // only in dev/staging
+  OLLAMA_BASE_URL: z.string().url().optional(), // only when self-hosted LLM enabled
 });
 ```
 
@@ -1975,11 +1993,11 @@ HMAC_KEY is never in `.env` files, never in environment variable listings, and n
 
 ### 15.12 Auth Model
 
-| Client | Auth method | Token lifetime |
-|---|---|---|
-| **Extension / API** | API key (`X-API-Key` header) | Persistent (revocable) |
+| Client              | Auth method                                        | Token lifetime                  |
+| ------------------- | -------------------------------------------------- | ------------------------------- |
+| **Extension / API** | API key (`X-API-Key` header)                       | Persistent (revocable)          |
 | **Dashboard (web)** | JWT access token + refresh token (HttpOnly cookie) | Access: 15 min; Refresh: 7 days |
-| **Enterprise SSO** | OAuth2 / OIDC (via passport strategies) | Per IdP configuration |
+| **Enterprise SSO**  | OAuth2 / OIDC (via passport strategies)            | Per IdP configuration           |
 
 ---
 
@@ -1987,13 +2005,13 @@ HMAC_KEY is never in `.env` files, never in environment variable listings, and n
 
 Per research 006:
 
-| Component | License | Rationale |
-|---|---|---|
-| **Browser extension** | MIT or Apache 2.0 | Trust requirement: users must be able to audit code that reads their feed. Extension JS is already inspectable. Closed source buys zero adversarial advantage and costs community trust. |
-| **Server / data pipeline** | AGPL-3.0 | Transparency about data handling. GDPR compliance is auditable when code is open. AGPL prevents fork-and-close competitive exploitation (MongoDB/Grafana/Nextcloud precedent). |
-| **Detection algorithms** | Open source (AGPL-3.0, same as server) | Academic reproducibility and peer review. Papers describe methods; openness enables validation. |
-| **Trained model weights / thresholds / detection rules** | Proprietary, continuously updated | Operational intelligence. Publishing current weights tells adversaries *what* is currently being detected. Analogous to antivirus: engine is documented, signature database is proprietary. |
-| **Curated ground truth dataset** | Restricted access (research agreements) | Contains data with potential re-identification risk. Shared via formal data use agreements with academic institutions. |
+| Component                                                | License                                 | Rationale                                                                                                                                                                                   |
+| -------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Browser extension**                                    | MIT or Apache 2.0                       | Trust requirement: users must be able to audit code that reads their feed. Extension JS is already inspectable. Closed source buys zero adversarial advantage and costs community trust.    |
+| **Server / data pipeline**                               | AGPL-3.0                                | Transparency about data handling. GDPR compliance is auditable when code is open. AGPL prevents fork-and-close competitive exploitation (MongoDB/Grafana/Nextcloud precedent).              |
+| **Detection algorithms**                                 | Open source (AGPL-3.0, same as server)  | Academic reproducibility and peer review. Papers describe methods; openness enables validation.                                                                                             |
+| **Trained model weights / thresholds / detection rules** | Proprietary, continuously updated       | Operational intelligence. Publishing current weights tells adversaries _what_ is currently being detected. Analogous to antivirus: engine is documented, signature database is proprietary. |
+| **Curated ground truth dataset**                         | Restricted access (research agreements) | Contains data with potential re-identification risk. Shared via formal data use agreements with academic institutions.                                                                      |
 
 ### Legal Advantages
 
@@ -2082,31 +2100,32 @@ No mobile development is planned in the MVP or Growth phases. The companion app 
 
 ### Research Documents
 
-| # | Title | Key topics |
-|---|---|---|
-| [001](../../research/001-domain-landscape.md) | Domain Landscape | Gap analysis: SIO, CrowdTangle, Botometer collapse; CooRTweet, Coordination Network Toolkit |
-| [002](../../research/002-detection-methods.md) | Detection Methods | Behavioral metadata, DP text analysis, media fingerprinting, interaction networks, hybrid approaches |
-| [003](../../research/003-privacy-data-engineering.md) | Privacy & Data Engineering | EDPB pseudonymization guidelines, HMAC, local DP, GDPR framework, data cleaning |
-| [004](../../research/004-cybernetics-adaptive-systems.md) | Cybernetics & Adversarial Robustness | Self-healing ML, FLTrust, FLDetector, FedRecover, cybernetic control loop |
-| [005](../../research/005-gamification-community-monetization.md) | Gamification & Monetization | CoSINT, OSINT Research Studios, Community Notes vulnerabilities, CTI SaaS models |
-| [006](../../research/006-licensing-open-source-strategy.md) | Licensing | MIT/Apache 2.0 extension, AGPL-3.0 server, proprietary weights |
-| [007](../../research/007-steganography-detection.md) | Steganographic Detection | DCT survival, SRNet, APT28/OilRig usage, browser triage feasibility |
-| [008](../../research/008-retrieval-delta-analysis.md) | Retrieval Architecture | 3-lane retrieval, typed graph edges, privacy CI test, campaign consolidation, delta dump validation |
-| [009](../../research/009-cross-platform-data-schema.md) | Data Schema | PostgreSQL schema, platform field matrix, TimescaleDB hypertables, pgvector, JSONB extensions |
-| [010](../../research/010-local-first-architecture.md) | Local-First Architecture | SQLite WASM + OPFS, Transformers.js, tiered consent, Brave Nebula, data cooperatives |
-| [011](../../research/011-scalability-monetization.md) | Scalability & Monetization | TimescaleDB scaling, RabbitMQ benchmarks, sync architecture, VirusTotal API key model |
-| [012](../../research/012-enisa-encryption-compliance.md) | ENISA Encryption & Compliance | GDPR Art. 32/25/35 mapping, NIS2 Art. 21, AES-256/TLS 1.3 requirements, DPIA, HMAC key management, PQC readiness |
-| [013](../../research/013-browser-extension-architecture.md) | Browser Extension Architecture | MV3 service worker lifecycle, content scripts, OPFS, Transformers.js, ONNX Runtime, selector resilience |
-| [014](../../research/014-platform-adapter-design.md) | Platform Adapter Design | Per-platform DOM patterns, ToS risk, CFAA precedent, selector fragility, adapter interface design |
-| [015](../../research/015-llm-enrichment-pipeline.md) | LLM Enrichment Pipeline | Structured output as injection defense, provider abstraction, cost controls, BYO key consent |
-| [016](../../research/016-stix-taxii-threat-intelligence-sharing.md) | STIX/TAXII Threat Intelligence Sharing | STIX 2.1 object model, CIB-to-STIX mapping, TAXII 2.1 server, interoperability limitations |
-| [017](../../research/017-operational-security.md) | Operational Security | Infrastructure threat model, DDoS defense, opsec for a platform that exposes threat actors |
-| [018](../../research/018-analyst-ui-ux-patterns.md) | Analyst UI/UX Patterns | CTI platform UX, analyst cognition, pre-attentive filtering, graph visualization, human-in-the-loop investigation |
-| [019](../../research/019-mathematical-foundations.md) | Mathematical & Statistical Foundations | Z-score burst detection, IQR outlier bounds, network analysis, information theory, epidemiology, time-series, evenwicht mapping |
+| #                                                                   | Title                                  | Key topics                                                                                                                      |
+| ------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [001](../../research/001-domain-landscape.md)                       | Domain Landscape                       | Gap analysis: SIO, CrowdTangle, Botometer collapse; CooRTweet, Coordination Network Toolkit                                     |
+| [002](../../research/002-detection-methods.md)                      | Detection Methods                      | Behavioral metadata, DP text analysis, media fingerprinting, interaction networks, hybrid approaches                            |
+| [003](../../research/003-privacy-data-engineering.md)               | Privacy & Data Engineering             | EDPB pseudonymization guidelines, HMAC, local DP, GDPR framework, data cleaning                                                 |
+| [004](../../research/004-cybernetics-adaptive-systems.md)           | Cybernetics & Adversarial Robustness   | Self-healing ML, FLTrust, FLDetector, FedRecover, cybernetic control loop                                                       |
+| [005](../../research/005-gamification-community-monetization.md)    | Gamification & Monetization            | CoSINT, OSINT Research Studios, Community Notes vulnerabilities, CTI SaaS models                                                |
+| [006](../../research/006-licensing-open-source-strategy.md)         | Licensing                              | MIT/Apache 2.0 extension, AGPL-3.0 server, proprietary weights                                                                  |
+| [007](../../research/007-steganography-detection.md)                | Steganographic Detection               | DCT survival, SRNet, APT28/OilRig usage, browser triage feasibility                                                             |
+| [008](../../research/008-retrieval-delta-analysis.md)               | Retrieval Architecture                 | 3-lane retrieval, typed graph edges, privacy CI test, campaign consolidation, delta dump validation                             |
+| [009](../../research/009-cross-platform-data-schema.md)             | Data Schema                            | PostgreSQL schema, platform field matrix, TimescaleDB hypertables, pgvector, JSONB extensions                                   |
+| [010](../../research/010-local-first-architecture.md)               | Local-First Architecture               | SQLite WASM + OPFS, Transformers.js, tiered consent, Brave Nebula, data cooperatives                                            |
+| [011](../../research/011-scalability-monetization.md)               | Scalability & Monetization             | TimescaleDB scaling, RabbitMQ benchmarks, sync architecture, VirusTotal API key model                                           |
+| [012](../../research/012-enisa-encryption-compliance.md)            | ENISA Encryption & Compliance          | GDPR Art. 32/25/35 mapping, NIS2 Art. 21, AES-256/TLS 1.3 requirements, DPIA, HMAC key management, PQC readiness                |
+| [013](../../research/013-browser-extension-architecture.md)         | Browser Extension Architecture         | MV3 service worker lifecycle, content scripts, OPFS, Transformers.js, ONNX Runtime, selector resilience                         |
+| [014](../../research/014-platform-adapter-design.md)                | Platform Adapter Design                | Per-platform DOM patterns, ToS risk, CFAA precedent, selector fragility, adapter interface design                               |
+| [015](../../research/015-llm-enrichment-pipeline.md)                | LLM Enrichment Pipeline                | Structured output as injection defense, provider abstraction, cost controls, BYO key consent                                    |
+| [016](../../research/016-stix-taxii-threat-intelligence-sharing.md) | STIX/TAXII Threat Intelligence Sharing | STIX 2.1 object model, CIB-to-STIX mapping, TAXII 2.1 server, interoperability limitations                                      |
+| [017](../../research/017-operational-security.md)                   | Operational Security                   | Infrastructure threat model, DDoS defense, opsec for a platform that exposes threat actors                                      |
+| [018](../../research/018-analyst-ui-ux-patterns.md)                 | Analyst UI/UX Patterns                 | CTI platform UX, analyst cognition, pre-attentive filtering, graph visualization, human-in-the-loop investigation               |
+| [019](../../research/019-mathematical-foundations.md)               | Mathematical & Statistical Foundations | Z-score burst detection, IQR outlier bounds, network analysis, information theory, epidemiology, time-series, evenwicht mapping |
 
 ### Key Academic Papers by Category
 
 **Detection Methods**
+
 - Mannocci et al. (2024) — "Detection and Characterization of CIB: A Survey" (84 papers, arXiv 2408.01257)
 - Minici, Luceri, Fabbri & Ferrara (AAAI 2025) — "IOHunter: Graph Foundation Model for IO" (+20% Macro-F1)
 - Gopalakrishnan, Hossain, Elmas & Sarıyüce (ECML-PKDD 2025) — "Density-aware Walks for Campaign Detection" (arXiv 2506.13912)
@@ -2116,6 +2135,7 @@ No mobile development is planned in the MVP or Growth phases. The companion app 
 - Jahn et al. (2023) — "Detecting CIB in Likes" (GMM on temporal patterns)
 
 **Privacy**
+
 - Morris et al. (EMNLP 2023) — "Text Embeddings Reveal (Almost) As Much As Text" (Vec2Text inversion attack)
 - Feyisetan et al. (ACM TOPS 2024) — "Metric Differential Privacy for Sentence Embeddings"
 - EDPB Guidelines 01/2025 — Pseudonymisation
@@ -2123,26 +2143,31 @@ No mobile development is planned in the MVP or Growth phases. The companion app 
 - Gadotti et al. (Science Advances 2024) — "Anonymization: The Imperfect Science of Using Data While Preserving Privacy"
 
 **Adversarial Robustness**
+
 - Cao et al. (NDSS 2021) — "FLTrust: Byzantine-Robust FL via Trust Bootstrapping"
 - Zhang et al. (KDD 2022) — "FLDetector: Defending FL Against Model Poisoning"
 - Cao et al. (IEEE S&P 2023) — "FedRecover: Recovering from Poisoning Attacks"
 - Rauba et al. (NeurIPS 2024) — "Self-Healing Machine Learning"
 
 **Community & Gamification**
+
 - Venkatagiri et al. (ACM DIS 2023) — "CoSINT: Collaborative CTF for Misinformation"
 - Truong, Wu, Flammini, Menczer & Stewart (arXiv:2511.02615, 2025) — "Community Notes Are Vulnerable to Rater Bias and Manipulation"
 - Arjmandi-Lari, Mantzarlis & Stafford (arXiv 2510.00650, 2024) — "Threats to Sustainability of Community Notes on X"
 
 **Local-First & Privacy-Preserving Systems**
+
 - Kleppmann et al. (Onward! 2019) — "Local-First Software"
 - Brave Research (2024) — "Nebula: Efficient, Private and Accurate Histogram Estimation"
 - Notion (2024) — SQLite WASM migration case study
 
 **Causal Analysis**
+
 - Sugihara et al. (Science 2012) — "Detecting Causality in Complex Ecosystems" (foundational CCM paper)
 - Note: the "ACCD Framework (2026)" citation previously referenced here could not be verified (no authors, venue, or preprint identified); removed to avoid citing a hallucinated source.
 
 **Retrieval Architecture**
+
 - Carbonell & Goldstein (SIGIR 1998) — Maximal Marginal Relevance
 - Gao et al. (ACL 2023) — HyDE (Hypothetical Document Embedding)
 - SimpleMem (arXiv 2601.02553) — Intent-aware retrieval planning

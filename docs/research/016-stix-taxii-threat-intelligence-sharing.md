@@ -13,21 +13,22 @@ Dissipate's Enterprise tier includes STIX/TAXII feeds as a premium feature, enab
 ## 1. STIX 2.1 Object Model
 
 ### Key Finding
+
 **STIX 2.1's Campaign, Threat Actor, and Relationship objects map naturally to Dissipate's campaign model. The Indicator object (designed for IOCs like IP addresses and file hashes) is the weakest fit for social behavioral signals, but can be adapted using custom properties and pattern extensions.**
 
 ### Core STIX Domain Objects (SDOs)
 
-| SDO | Purpose | CIB relevance |
-|---|---|---|
-| `campaign` | A grouping of behaviors believed to have common intent | Maps directly to Dissipate's `campaigns` table |
-| `threat-actor` | Individuals or groups responsible for malicious actions | Maps to coordinated account clusters |
-| `identity` | Individuals, organizations, or groups | Platform + pseudonymized account cluster identifier |
-| `indicator` | Pattern that detects adversary behavior | Temporal co-action patterns, text templates, URL clusters |
-| `relationship` | Typed link between two SDOs | Maps to Dissipate's `edges` table |
-| `sighting` | Observation of an indicator or campaign activity | Maps to Dissipate's `observations` with detection triggers |
-| `note` | Analyst commentary | Maps to analyst `review_notes` on campaigns |
-| `report` | Collection of SDOs forming a finished intelligence product | Maps to published campaign reports |
-| `malware-analysis` | Not directly applicable to CIB | — |
+| SDO                | Purpose                                                    | CIB relevance                                              |
+| ------------------ | ---------------------------------------------------------- | ---------------------------------------------------------- |
+| `campaign`         | A grouping of behaviors believed to have common intent     | Maps directly to Dissipate's `campaigns` table             |
+| `threat-actor`     | Individuals or groups responsible for malicious actions    | Maps to coordinated account clusters                       |
+| `identity`         | Individuals, organizations, or groups                      | Platform + pseudonymized account cluster identifier        |
+| `indicator`        | Pattern that detects adversary behavior                    | Temporal co-action patterns, text templates, URL clusters  |
+| `relationship`     | Typed link between two SDOs                                | Maps to Dissipate's `edges` table                          |
+| `sighting`         | Observation of an indicator or campaign activity           | Maps to Dissipate's `observations` with detection triggers |
+| `note`             | Analyst commentary                                         | Maps to analyst `review_notes` on campaigns                |
+| `report`           | Collection of SDOs forming a finished intelligence product | Maps to published campaign reports                         |
+| `malware-analysis` | Not directly applicable to CIB                             | —                                                          |
 
 ### STIX Relationship Types
 
@@ -100,6 +101,7 @@ SPL cannot natively express social behavioral patterns (posting timestamps, hash
 ## 2. STIX Bundle Structure
 
 ### Key Finding
+
 **STIX Bundles are the unit of exchange — a single JSON document containing all related SDOs. Dissipate's campaign export should produce a self-contained bundle with the campaign, related threat-actor clusters, indicators, and sightings.**
 
 ### Campaign Export Bundle
@@ -148,6 +150,7 @@ Dissipate's STIX output must not expose individual pseudonymized identifiers in 
 ## 3. TAXII 2.1 Server Architecture
 
 ### Key Finding
+
 **TAXII 2.1 defines a REST API for threat intelligence sharing. Implementing a TAXII Collection endpoint over Dissipate's campaigns table enables direct integration with all TAXII-compatible CTI platforms (OpenCTI, MISP, ThreatConnect, Anomali, Recorded Future) without requiring custom connectors.**
 
 ### TAXII 2.1 Endpoints
@@ -201,6 +204,7 @@ Authorization: ApiKey <enterprise_api_key>
 ```
 
 Enterprise tier customers receive TAXII access. Collection access is scoped to the customer's subscription:
+
 - Enterprise: access to `confirmed-campaigns`, `detected-campaigns`, `indicators`
 - Analyst tier (future): read access to `confirmed-campaigns` only
 
@@ -217,7 +221,7 @@ export class TaxiiController {
     @Param('collectionId') collectionId: string,
     @Query('added_after') addedAfter: string,
     @Query('limit') limit = '100',
-    @Headers('Accept') accept: string,
+    @Headers('Accept') accept: string
   ): Promise<TaxiiEnvelope> {
     // Validate Accept header: must be application/taxii+json;version=2.1
     // Query campaigns from PostgreSQL filtered by addedAfter and limit
@@ -248,21 +252,23 @@ Both ThreatConnect and Anomali support TAXII 2.1 polling. Enterprise customers u
 ## 5. Limitations of STIX for Social CIB
 
 ### Key Finding
+
 **STIX 2.1 was designed for malware/network intrusion intelligence. Behavioral social media signals are a poor fit for STIX's IOC-centric pattern language. Custom properties are the practical workaround, but reduce interoperability with STIX-native tools that do not process custom properties.**
 
 ### Specific Limitations
 
-| STIX concept | CIB adaptation problem | Workaround |
-|---|---|---|
-| Indicator patterns (SPL) | SPL cannot express social behavioral patterns (hashtag co-occurrence, temporal co-action) | Use custom `x_dissipate_*` properties for machine-readable patterns; SPL field contains description |
-| Threat Actor identity | Platform account pseudonyms are not stable STIX identities | Use aggregate cluster objects; avoid per-account STIX identity objects |
-| Sighting | STIX sighting is a first-class event model; social sightings are count-only (no individual user data) | Use count field; omit observer details |
-| Marking definitions | STIX has TLP marking for classification; Dissipate data has privacy sensitivity, not classification | Use TLP:WHITE or TLP:GREEN for public campaigns; TLP:AMBER for unconfirmed |
-| Versioning | STIX objects are versioned by modified timestamp; Dissipate campaigns evolve continuously | Publish new STIX object versions when coordination_score or status changes; maintain STIX ID ↔ campaign_id mapping |
+| STIX concept             | CIB adaptation problem                                                                                | Workaround                                                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Indicator patterns (SPL) | SPL cannot express social behavioral patterns (hashtag co-occurrence, temporal co-action)             | Use custom `x_dissipate_*` properties for machine-readable patterns; SPL field contains description                |
+| Threat Actor identity    | Platform account pseudonyms are not stable STIX identities                                            | Use aggregate cluster objects; avoid per-account STIX identity objects                                             |
+| Sighting                 | STIX sighting is a first-class event model; social sightings are count-only (no individual user data) | Use count field; omit observer details                                                                             |
+| Marking definitions      | STIX has TLP marking for classification; Dissipate data has privacy sensitivity, not classification   | Use TLP:WHITE or TLP:GREEN for public campaigns; TLP:AMBER for unconfirmed                                         |
+| Versioning               | STIX objects are versioned by modified timestamp; Dissipate campaigns evolve continuously             | Publish new STIX object versions when coordination_score or status changes; maintain STIX ID ↔ campaign_id mapping |
 
 ### Interoperability Reality
 
 **Abraham et al. (Journal of Cybersecurity, Oxford, 2025)** — "Promoting research on cyber threat intelligence sharing in ecosystems":
+
 - Non-technical factors (trust, legal frameworks, organizational culture) dominate CTI sharing outcomes as much as technical standards
 - STIX/TAXII interoperability remains a barrier for smaller organizations; most sharing still happens via email and PDFs
 - Hub-spoke (TAXII server) model works for institutional buyers who have CTI teams; peer-to-peer is impractical at scale

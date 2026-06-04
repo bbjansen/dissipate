@@ -1,6 +1,6 @@
-'use client'
+'use client';
 
-import Link from 'next/link'
+import Link from 'next/link';
 
 /**
  * Unified page header for non-dockview pages (reports, audit, settings, workspace, activity).
@@ -8,11 +8,11 @@ import Link from 'next/link'
  */
 
 interface Props {
-  title: string
-  subtitle?: string
-  backHref?: string
-  stats?: React.ReactNode
-  actions?: React.ReactNode
+  title: string;
+  subtitle?: string;
+  backHref?: string;
+  stats?: React.ReactNode;
+  actions?: React.ReactNode;
 }
 
 export function PageHeader({ title, subtitle, backHref, stats, actions }: Props) {
@@ -25,8 +25,18 @@ export function PageHeader({ title, subtitle, backHref, stats, actions }: Props)
             href={backHref}
             className="rounded p-0.5 text-content-muted transition-colors hover:bg-surface-card-hover hover:text-content"
           >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            <svg
+              className="h-3.5 w-3.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"
+              />
             </svg>
           </Link>
         )}
@@ -41,18 +51,10 @@ export function PageHeader({ title, subtitle, backHref, stats, actions }: Props)
       </div>
 
       {/* Center: stats */}
-      {stats && (
-        <div className="flex items-center gap-2 mx-auto">
-          {stats}
-        </div>
-      )}
+      {stats && <div className="flex items-center gap-2 mx-auto">{stats}</div>}
 
       {/* Right: actions */}
-      {actions && (
-        <div className="flex items-center gap-1.5 ml-auto shrink-0">
-          {actions}
-        </div>
-      )}
+      {actions && <div className="flex items-center gap-1.5 ml-auto shrink-0">{actions}</div>}
     </div>
-  )
+  );
 }

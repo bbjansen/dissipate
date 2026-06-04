@@ -9,23 +9,19 @@ export class AlertConsumer {
 
   constructor(
     private readonly parser: AlertMessageParser,
-    private readonly gateway: ScorePushbackGateway,
+    private readonly gateway: ScorePushbackGateway
   ) {}
 
   @EventPattern('q.alert.push')
-  async handleAlertPush(
-    @Payload() data: unknown,
-    @Ctx() context: RmqContext,
-  ): Promise<void> {
+  async handleAlertPush(@Payload() data: unknown, @Ctx() context: RmqContext): Promise<void> {
     const channel = context.getChannelRef();
     const originalMsg = context.getMessage();
 
     const rawMessage = Buffer.isBuffer(data)
       ? data.toString('utf-8')
       : typeof data === 'string'
-      ? data
-      : JSON.stringify(data);
-
+        ? data
+        : JSON.stringify(data);
 
     let parsed;
     try {

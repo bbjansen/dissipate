@@ -50,6 +50,7 @@ infrastructure/database/schema/
 ## Task 1: Project Scaffolding
 
 **Files:**
+
 - Create: `services/shield/pyproject.toml`
 - Create: `services/shield/src/shield_worker/__init__.py`
 - Create: `services/shield/tests/__init__.py`
@@ -122,6 +123,7 @@ CMD ["python", "-m", "shield_worker"]
 - [ ] **Step 4: Create `tests/__init__.py`**
 
 ```python
+
 ```
 
 - [ ] **Step 5: Create `tests/conftest.py`**
@@ -160,30 +162,31 @@ def mock_redis():
 Add under the `# ── Application services` section:
 
 ```yaml
-  shield:
-    build:
-      context: .
-      dockerfile: services/shield/Dockerfile
-    container_name: dissipate-shield
-    environment:
-      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
-      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
-      REDIS_URL: redis://redis-ephemeral:6379
-    depends_on:
-      postgres:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      redis-ephemeral:
-        condition: service_healthy
-    restart: unless-stopped
-    networks:
-      - dissipate-dev
+shield:
+  build:
+    context: .
+    dockerfile: services/shield/Dockerfile
+  container_name: dissipate-shield
+  environment:
+    DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+    RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+    REDIS_URL: redis://redis-ephemeral:6379
+  depends_on:
+    postgres:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+    redis-ephemeral:
+      condition: service_healthy
+  restart: unless-stopped
+  networks:
+    - dissipate-dev
 ```
 
 - [ ] **Step 7: Install dev dependencies and verify**
 
 Run:
+
 ```bash
 cd services/shield && pip install -e ".[dev]"
 ```
@@ -202,6 +205,7 @@ git commit -m "chore: scaffold shield worker service"
 ## Task 2: Database Migration — user_graph Table
 
 **Files:**
+
 - Create: `infrastructure/database/schema/user-graph.schema.ts`
 - Modify: `infrastructure/database/schema/index.ts`
 
@@ -212,20 +216,32 @@ import { pgTable, uuid, text, timestamp, smallint, index, uniqueIndex } from 'dr
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum } from './enums.schema';
 
-export const userGraph = pgTable('user_graph', {
-  id:                uuid('id').primaryKey().defaultRandom(),
-  user_id:           uuid('user_id').notNull(),
-  platform:          platformTypeEnum('platform').notNull(),
-  target_author_id:  text('target_author_id').notNull(),
-  relationship:      text('relationship').notNull(),  // 'follows' | 'followed_by' | 'interaction'
-  discovered_at:     timestamp('discovered_at', { withTimezone: true }).notNull().default(sql`now()`),
-  hop_depth:         smallint('hop_depth').notNull().default(0),
-  source:            text('source').notNull().default('graph_sync'),  // 'graph_sync' | 'extension' | 'passive'
-}, (table) => ({
-  userTargetIdx:        uniqueIndex('idx_user_graph_user_target').on(table.user_id, table.target_author_id),
-  targetAuthorIdx:      index('idx_user_graph_target_author').on(table.target_author_id),
-  userRelationshipIdx:  index('idx_user_graph_user_relationship').on(table.user_id, table.relationship),
-}));
+export const userGraph = pgTable(
+  'user_graph',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    user_id: uuid('user_id').notNull(),
+    platform: platformTypeEnum('platform').notNull(),
+    target_author_id: text('target_author_id').notNull(),
+    relationship: text('relationship').notNull(), // 'follows' | 'followed_by' | 'interaction'
+    discovered_at: timestamp('discovered_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    hop_depth: smallint('hop_depth').notNull().default(0),
+    source: text('source').notNull().default('graph_sync'), // 'graph_sync' | 'extension' | 'passive'
+  },
+  (table) => ({
+    userTargetIdx: uniqueIndex('idx_user_graph_user_target').on(
+      table.user_id,
+      table.target_author_id
+    ),
+    targetAuthorIdx: index('idx_user_graph_target_author').on(table.target_author_id),
+    userRelationshipIdx: index('idx_user_graph_user_relationship').on(
+      table.user_id,
+      table.relationship
+    ),
+  })
+);
 ```
 
 - [ ] **Step 2: Export from index.ts**
@@ -239,6 +255,7 @@ export * from './user-graph.schema';
 - [ ] **Step 3: Run migration**
 
 Run:
+
 ```bash
 cd /path/to/project && pnpm run db:generate && pnpm run db:migrate
 ```
@@ -248,6 +265,7 @@ Expected: Migration applies cleanly, `user_graph` table created with the three i
 - [ ] **Step 4: Verify table exists**
 
 Run a quick check:
+
 ```bash
 psql "$DATABASE_URL" -c "\d user_graph"
 ```
@@ -266,6 +284,7 @@ git commit -m "feat(db): add user_graph table for Shield social graph matching"
 ## Task 3: Pydantic Models
 
 **Files:**
+
 - Create: `services/shield/src/shield_worker/models.py`
 - Create: `services/shield/tests/test_models.py`
 
@@ -406,6 +425,7 @@ def test_severity_meets_threshold():
 - [ ] **Step 2: Run the tests — expect failures**
 
 Run:
+
 ```bash
 cd services/shield && python -m pytest tests/test_models.py -v
 ```
@@ -514,6 +534,7 @@ class ShieldPushMessage(BaseModel):
 - [ ] **Step 4: Run the tests — expect all green**
 
 Run:
+
 ```bash
 cd services/shield && python -m pytest tests/test_models.py -v
 ```
@@ -532,6 +553,7 @@ git commit -m "feat(shield): add Pydantic models for incoming alerts and push me
 ## Task 4: Configuration
 
 **Files:**
+
 - Create: `services/shield/src/shield_worker/config.py`
 
 - [ ] **Step 1: Implement config.py**
@@ -597,6 +619,7 @@ git commit -m "feat(shield): add environment-based configuration"
 ## Task 5: Redis Deduplication
 
 **Files:**
+
 - Create: `services/shield/src/shield_worker/dedup.py`
 - Create: `services/shield/tests/test_dedup.py`
 
@@ -698,6 +721,7 @@ async def test_custom_window_is_used(redis_client):
 - [ ] **Step 2: Run the tests — expect failures**
 
 Run:
+
 ```bash
 cd services/shield && python -m pytest tests/test_dedup.py -v
 ```
@@ -761,6 +785,7 @@ class ShieldDedup:
 - [ ] **Step 4: Run the tests — expect all green**
 
 Run:
+
 ```bash
 cd services/shield && python -m pytest tests/test_dedup.py -v
 ```
@@ -779,6 +804,7 @@ git commit -m "feat(shield): add Redis-based alert deduplication with 15-min TTL
 ## Task 6: Graph Matcher
 
 **Files:**
+
 - Create: `services/shield/src/shield_worker/matcher.py`
 - Create: `services/shield/tests/test_matcher.py`
 
@@ -1077,6 +1103,7 @@ async def test_unknown_alert_type_returns_empty(mock_pool):
 - [ ] **Step 2: Run the tests — expect failures**
 
 Run:
+
 ```bash
 cd services/shield && python -m pytest tests/test_matcher.py -v
 ```
@@ -1247,6 +1274,7 @@ class ShieldMatcher:
 - [ ] **Step 4: Run the tests — expect all green**
 
 Run:
+
 ```bash
 cd services/shield && python -m pytest tests/test_matcher.py -v
 ```
@@ -1265,6 +1293,7 @@ git commit -m "feat(shield): add graph matcher — score_update and campaign_det
 ## Task 7: Worker (Consumer + Publisher)
 
 **Files:**
+
 - Create: `services/shield/src/shield_worker/worker.py`
 - Create: `services/shield/src/shield_worker/__main__.py`
 - Create: `services/shield/tests/test_worker.py`
@@ -1579,6 +1608,7 @@ async def test_no_subscriptions_means_no_publish(mock_deps):
 - [ ] **Step 2: Run the tests — expect failures**
 
 Run:
+
 ```bash
 cd services/shield && python -m pytest tests/test_worker.py -v
 ```
@@ -1953,7 +1983,7 @@ class ShieldWorker:
         )
 ```
 
-- [ ] **Step 4: Implement __main__.py**
+- [ ] **Step 4: Implement **main**.py**
 
 Create `services/shield/src/shield_worker/__main__.py`:
 
@@ -1979,6 +2009,7 @@ if __name__ == "__main__":
 - [ ] **Step 5: Run the tests — expect all green**
 
 Run:
+
 ```bash
 cd services/shield && python -m pytest tests/test_worker.py -v
 ```
@@ -1988,6 +2019,7 @@ Expected: All 6 tests pass.
 - [ ] **Step 6: Run the full test suite**
 
 Run:
+
 ```bash
 cd services/shield && python -m pytest tests/ -v
 ```
@@ -2006,6 +2038,7 @@ git commit -m "feat(shield): implement worker — alert matching, preference fil
 ## Task 8: RabbitMQ Queue Declaration
 
 **Files:**
+
 - Modify: `infra/docker-compose/init/rabbitmq/definitions.json`
 - Modify: `libs/queues/src/queues.ts`
 
@@ -2088,6 +2121,7 @@ git commit -m "feat(infra): add q.push.deliver queue and push.deliver exchange f
 - [ ] **Step 1: Start infrastructure**
 
 Run:
+
 ```bash
 docker compose -f docker-compose.dev.yml up -d postgres redis-ephemeral rabbitmq
 ```
@@ -2097,6 +2131,7 @@ Wait for all services to be healthy.
 - [ ] **Step 2: Run the database migration**
 
 Run:
+
 ```bash
 docker compose -f docker-compose.dev.yml run --rm migrate
 ```
@@ -2106,6 +2141,7 @@ Expected: Migration completes, `user_graph` table is created.
 - [ ] **Step 3: Build and start the Shield worker**
 
 Run:
+
 ```bash
 docker compose -f docker-compose.dev.yml up -d shield
 ```
@@ -2115,6 +2151,7 @@ Expected: Container starts, logs show `shield_worker_ready`.
 - [ ] **Step 4: Verify queue binding**
 
 Open RabbitMQ management UI at `http://localhost:15672` (dissipate_dev/dissipate_dev). Verify:
+
 - `q.alert.push` has one consumer (the shield worker)
 - `push.deliver` exchange exists
 - `q.push.deliver` queue exists and is bound to `push.deliver`
@@ -2122,6 +2159,7 @@ Open RabbitMQ management UI at `http://localhost:15672` (dissipate_dev/dissipate
 - [ ] **Step 5: Publish a test alert and verify processing**
 
 Run:
+
 ```bash
 docker exec dissipate-rabbitmq rabbitmqadmin -u dissipate_dev -p dissipate_dev -V dissipate \
   publish exchange="alerts.trigger" routing_key="alert.score.update" \
@@ -2129,6 +2167,7 @@ docker exec dissipate-rabbitmq rabbitmqadmin -u dissipate_dev -p dissipate_dev -
 ```
 
 Check shield worker logs:
+
 ```bash
 docker logs dissipate-shield --tail 20
 ```
@@ -2155,6 +2194,7 @@ Re-publish the same alert. Check logs for `shield.published` or `shield.no_subsc
 - [ ] **Step 7: Commit any smoke-test fixes**
 
 If any fixes were needed during smoke testing, commit them:
+
 ```bash
 git add -A && git commit -m "fix(shield): address smoke test findings"
 ```
@@ -2163,15 +2203,15 @@ git add -A && git commit -m "fix(shield): address smoke test findings"
 
 ## Summary
 
-| Task | Description | Tests |
-|------|-------------|-------|
-| 1 | Project scaffolding (pyproject, Dockerfile, conftest, docker-compose) | — |
-| 2 | Database migration — `user_graph` table with 3 indexes | — |
-| 3 | Pydantic models (IncomingAlert, ShieldPushMessage, enums) | 7 |
-| 4 | Configuration (env-based, queue names) | — |
-| 5 | Redis deduplication (15-min TTL window) | 6 |
-| 6 | Graph matcher (score_update + campaign_detected strategies) | 9 |
-| 7 | Worker (consumer + preference check + publisher + entry point) | 6 |
-| 8 | RabbitMQ queue/exchange declarations | — |
-| 9 | Smoke test — end-to-end validation | — |
-| **Total** | | **28** |
+| Task      | Description                                                           | Tests  |
+| --------- | --------------------------------------------------------------------- | ------ |
+| 1         | Project scaffolding (pyproject, Dockerfile, conftest, docker-compose) | —      |
+| 2         | Database migration — `user_graph` table with 3 indexes                | —      |
+| 3         | Pydantic models (IncomingAlert, ShieldPushMessage, enums)             | 7      |
+| 4         | Configuration (env-based, queue names)                                | —      |
+| 5         | Redis deduplication (15-min TTL window)                               | 6      |
+| 6         | Graph matcher (score_update + campaign_detected strategies)           | 9      |
+| 7         | Worker (consumer + preference check + publisher + entry point)        | 6      |
+| 8         | RabbitMQ queue/exchange declarations                                  | —      |
+| 9         | Smoke test — end-to-end validation                                    | —      |
+| **Total** |                                                                       | **28** |

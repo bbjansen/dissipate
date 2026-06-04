@@ -1,6 +1,9 @@
-import type { DockviewApi } from 'dockview-react'
-import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+import type { DockviewApi } from 'dockview-react';
+import type {
+  PanelDefinition,
+  LayoutPresetDefinition,
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 export const AUDIT_PANELS: PanelDefinition[] = [
   {
@@ -35,7 +38,7 @@ export const AUDIT_PANELS: PanelDefinition[] = [
     icon: 'users',
     size: 'medium',
   },
-]
+];
 
 export const AUDIT_PRESETS: LayoutPresetDefinition[] = [
   {
@@ -66,67 +69,91 @@ export const AUDIT_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const AUDIT_DEFAULT_PRESET = 'what-happened'
+export const AUDIT_DEFAULT_PRESET = 'what-happened';
 
-export const guestPanels: string[] = []
+export const guestPanels: string[] = [];
 
 export function buildAuditPreset(api: DockviewApi, key: string) {
   switch (key) {
     case 'what-happened':
-      return buildWhatHappened(api)
+      return buildWhatHappened(api);
     case 'most-active':
-      return buildMostActive(api)
+      return buildMostActive(api);
     case 'actions-dominate':
-      return buildActionsDominate(api)
+      return buildActionsDominate(api);
     case 'all-widgets':
-      return buildAllWidgets(api, AUDIT_PANELS)
+      return buildAllWidgets(api, AUDIT_PANELS);
     default:
-      return buildWhatHappened(api)
+      return buildWhatHappened(api);
   }
 }
 
 function buildWhatHappened(api: DockviewApi) {
-  const log = api.addPanel({ id: 'audit-log', component: 'audit-log', title: 'Audit Log' })
+  const log = api.addPanel({ id: 'audit-log', component: 'audit-log', title: 'Audit Log' });
   const timeline = api.addPanel({
-    id: 'audit-timeline', component: 'audit-timeline', title: 'Activity Timeline',
+    id: 'audit-timeline',
+    component: 'audit-timeline',
+    title: 'Activity Timeline',
     position: { referencePanel: log, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'audit-actions', component: 'audit-actions', title: 'Action Breakdown',
+    id: 'audit-actions',
+    component: 'audit-actions',
+    title: 'Action Breakdown',
     position: { referencePanel: timeline, direction: 'below' },
-  })
+  });
 }
 
 function buildMostActive(api: DockviewApi) {
-  const actors = api.addPanel({ id: 'audit-actors', component: 'audit-actors', title: 'Actor Activity' })
+  const actors = api.addPanel({
+    id: 'audit-actors',
+    component: 'audit-actors',
+    title: 'Actor Activity',
+  });
   api.addPanel({
-    id: 'audit-actions', component: 'audit-actions', title: 'Action Breakdown',
+    id: 'audit-actions',
+    component: 'audit-actions',
+    title: 'Action Breakdown',
     position: { referencePanel: actors, direction: 'right' },
-  })
+  });
   const timeline = api.addPanel({
-    id: 'audit-timeline', component: 'audit-timeline', title: 'Activity Timeline',
+    id: 'audit-timeline',
+    component: 'audit-timeline',
+    title: 'Activity Timeline',
     position: { referencePanel: actors, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'audit-log', component: 'audit-log', title: 'Audit Log',
+    id: 'audit-log',
+    component: 'audit-log',
+    title: 'Audit Log',
     position: { referencePanel: timeline, direction: 'right' },
-  })
+  });
 }
 
 function buildActionsDominate(api: DockviewApi) {
-  const actions = api.addPanel({ id: 'audit-actions', component: 'audit-actions', title: 'Action Breakdown' })
+  const actions = api.addPanel({
+    id: 'audit-actions',
+    component: 'audit-actions',
+    title: 'Action Breakdown',
+  });
   const timeline = api.addPanel({
-    id: 'audit-timeline', component: 'audit-timeline', title: 'Activity Timeline',
+    id: 'audit-timeline',
+    component: 'audit-timeline',
+    title: 'Activity Timeline',
     position: { referencePanel: actions, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'audit-actors', component: 'audit-actors', title: 'Actor Activity',
+    id: 'audit-actors',
+    component: 'audit-actors',
+    title: 'Actor Activity',
     position: { referencePanel: timeline, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'audit-log', component: 'audit-log', title: 'Audit Log',
+    id: 'audit-log',
+    component: 'audit-log',
+    title: 'Audit Log',
     position: { referencePanel: actions, direction: 'below' },
-  })
+  });
 }

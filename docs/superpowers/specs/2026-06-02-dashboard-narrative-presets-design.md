@@ -11,11 +11,11 @@
 
 The dashboard ships with per-page Dockview layouts defined in `*.workspace.ts`. Each page exposes a list of `PRESETS` (named layouts) and a `defaultPreset` that loads on first visit. Several pages show too many widgets by default and feel cluttered:
 
-| Page | Default preset | Panels shown / registered |
-|------|----------------|---------------------------|
-| entity-detail | `overview` | **8 / 8** (everything shown) |
-| account-detail | `full-profile` | 9 active / 18 registered |
-| campaign-detail | `investigation` | 10 active / 14 registered |
+| Page            | Default preset  | Panels shown / registered    |
+| --------------- | --------------- | ---------------------------- |
+| entity-detail   | `overview`      | **8 / 8** (everything shown) |
+| account-detail  | `full-profile`  | 9 active / 18 registered     |
+| campaign-detail | `investigation` | 10 active / 14 registered    |
 
 Even where defaults are sensible, preset names (`overview`, `analyst`, `monitor`, `triage`) describe **layout shape** rather than **the question the layout answers**. Users have to learn what each preset means before they can pick one.
 
@@ -52,19 +52,20 @@ Pages with fewer than 4 panels (entities-list with 2, investigations-list with 3
 
 ## 4. Per-page narratives
 
-**Notation key.** In the widget-list tables below, `widget-a▶widget-b` means *widget-b shares a tab group with widget-a* (one panel position, two tabs). ASCII sketches show the same relationship as `┐ ─tabs─ ┘`. Hero positions are the largest cells; small/medium/large class is implicit from the widget itself.
+**Notation key.** In the widget-list tables below, `widget-a▶widget-b` means _widget-b shares a tab group with widget-a_ (one panel position, two tabs). ASCII sketches show the same relationship as `┐ ─tabs─ ┘`. Hero positions are the largest cells; small/medium/large class is implicit from the widget itself.
 
 ### 4.1 home (10 panels)
 
-| Narrative | Widgets | Default |
-|---|---|---|
-| What's the state of the threat landscape? | kpi-cards, risk-matrix, recent-alerts, insights, campaign-heatmap | ⭐ |
-| Who are the worst actors right now? | top-suspicious, risk-matrix, score-distribution, campaign-heatmap | |
-| Is the data pipeline healthy? | kpi-cards, collector-health, throughput, recent-alerts | |
-| Is my own feed safe? | personal-threat, recent-alerts, insights, score-distribution | |
-| All Widgets | all 10 | advanced |
+| Narrative                                 | Widgets                                                           | Default  |
+| ----------------------------------------- | ----------------------------------------------------------------- | -------- |
+| What's the state of the threat landscape? | kpi-cards, risk-matrix, recent-alerts, insights, campaign-heatmap | ⭐       |
+| Who are the worst actors right now?       | top-suspicious, risk-matrix, score-distribution, campaign-heatmap |          |
+| Is the data pipeline healthy?             | kpi-cards, collector-health, throughput, recent-alerts            |          |
+| Is my own feed safe?                      | personal-threat, recent-alerts, insights, score-distribution      |          |
+| All Widgets                               | all 10                                                            | advanced |
 
 **⭐ default layout:**
+
 ```
 ┌──────────────────────────────────────────────────────────┐
 │ kpi-cards (4-tile strip)                                 │
@@ -78,15 +79,16 @@ Pages with fewer than 4 panels (entities-list with 2, investigations-list with 3
 
 ### 4.2 activity (10 panels)
 
-| Narrative | Widgets | Default |
-|---|---|---|
-| What's happening right now? | activity-feed, threat-gauge, threat-levels, tactic-frequency, narrative-categories | ⭐ |
-| How are narratives evolving? | narrative-timeline, narrative-categories▶tactic-heatmap, tactic-frequency, activity-feed | |
-| Where is the threat coming from? | threat-map, threat-gauge, threat-levels, tactic-frequency | |
-| Is the analysis pipeline healthy? | pipeline-kanban, threat-gauge, activity-feed | |
-| All Widgets | all 10 | advanced |
+| Narrative                         | Widgets                                                                                  | Default  |
+| --------------------------------- | ---------------------------------------------------------------------------------------- | -------- |
+| What's happening right now?       | activity-feed, threat-gauge, threat-levels, tactic-frequency, narrative-categories       | ⭐       |
+| How are narratives evolving?      | narrative-timeline, narrative-categories▶tactic-heatmap, tactic-frequency, activity-feed |          |
+| Where is the threat coming from?  | threat-map, threat-gauge, threat-levels, tactic-frequency                                |          |
+| Is the analysis pipeline healthy? | pipeline-kanban, threat-gauge, activity-feed                                             |          |
+| All Widgets                       | all 10                                                                                   | advanced |
 
 **⭐ default layout:**
+
 ```
 ┌────────────────────────────┬─────────────┬───────────────┐
 │                            │threat-gauge │threat-levels  │
@@ -99,34 +101,35 @@ Pages with fewer than 4 panels (entities-list with 2, investigations-list with 3
 
 ### 4.3 alerts (6 panels)
 
-| Narrative | Widgets | Default |
-|---|---|---|
-| What needs my attention? | alert-filters, alert-feed, alert-stats, alert-geographic | ⭐ |
-| How are alerts trending? | alert-timeline, alert-stats, alert-geographic, alert-response, alert-feed | |
-| How fast are we responding? | alert-response, alert-stats, alert-feed | |
-| All Widgets | all 6 | advanced |
+| Narrative                   | Widgets                                                                   | Default  |
+| --------------------------- | ------------------------------------------------------------------------- | -------- |
+| What needs my attention?    | alert-filters, alert-feed, alert-stats, alert-geographic                  | ⭐       |
+| How are alerts trending?    | alert-timeline, alert-stats, alert-geographic, alert-response, alert-feed |          |
+| How fast are we responding? | alert-response, alert-stats, alert-feed                                   |          |
+| All Widgets                 | all 6                                                                     | advanced |
 
 ### 4.4 accounts (list, 4 panels)
 
-| Narrative | Widgets | Default |
-|---|---|---|
-| Browse accounts | account-filters, account-table | ⭐ |
-| What's the risk distribution? | account-scatter-plot, score-heatmap, account-filters, account-table | |
-| All Widgets | all 4 | advanced |
+| Narrative                     | Widgets                                                             | Default  |
+| ----------------------------- | ------------------------------------------------------------------- | -------- |
+| Browse accounts               | account-filters, account-table                                      | ⭐       |
+| What's the risk distribution? | account-scatter-plot, score-heatmap, account-filters, account-table |          |
+| All Widgets                   | all 4                                                               | advanced |
 
 ### 4.5 account-detail (18 panels) — currently messy
 
-| Narrative | Widgets | Default |
-|---|---|---|
-| Is this account a threat? | threat-profile, score-card, posting-pattern▶behavior-fingerprint | ⭐ |
-| Who are they coordinating with? | coordination-network, edge-list▶campaign-list, network-mini | |
-| What are they amplifying? | narrative-breakdown, tactic-usage, hashtag-cloud, observation-timeline | |
-| How have they evolved over time? | score-history, engagement-chart, activity-calendar▶observation-timeline | |
-| All Widgets | all 18 | advanced |
+| Narrative                        | Widgets                                                                 | Default  |
+| -------------------------------- | ----------------------------------------------------------------------- | -------- |
+| Is this account a threat?        | threat-profile, score-card, posting-pattern▶behavior-fingerprint        | ⭐       |
+| Who are they coordinating with?  | coordination-network, edge-list▶campaign-list, network-mini             |          |
+| What are they amplifying?        | narrative-breakdown, tactic-usage, hashtag-cloud, observation-timeline  |          |
+| How have they evolved over time? | score-history, engagement-chart, activity-calendar▶observation-timeline |          |
+| All Widgets                      | all 18                                                                  | advanced |
 
-*Demoted to All Widgets only:* `entity-panel`, `demographic-profile`, `language-profile`, `risk-timeline` — useful but niche.
+_Demoted to All Widgets only:_ `entity-panel`, `demographic-profile`, `language-profile`, `risk-timeline` — useful but niche.
 
 **⭐ default layout:**
+
 ```
 ┌─────────────────────────┬──────────────────────┐
 │  threat-profile         │  score-card          │
@@ -139,100 +142,100 @@ Pages with fewer than 4 panels (entities-list with 2, investigations-list with 3
 
 ### 4.6 campaigns (list, 6 panels)
 
-| Narrative | Widgets | Default |
-|---|---|---|
-| What campaigns exist? | campaign-filters, campaign-list | ⭐ |
-| What's the campaign landscape? | campaign-bubbles, campaign-list, campaign-deep-analysis | |
-| What tactics dominate? | campaign-tactic-matrix▶campaign-coordination-radar, campaign-list | |
-| All Widgets | all 6 | advanced |
+| Narrative                      | Widgets                                                           | Default  |
+| ------------------------------ | ----------------------------------------------------------------- | -------- |
+| What campaigns exist?          | campaign-filters, campaign-list                                   | ⭐       |
+| What's the campaign landscape? | campaign-bubbles, campaign-list, campaign-deep-analysis           |          |
+| What tactics dominate?         | campaign-tactic-matrix▶campaign-coordination-radar, campaign-list |          |
+| All Widgets                    | all 6                                                             | advanced |
 
 ### 4.7 campaign-detail (14 panels) — currently messy
 
-| Narrative | Widgets | Default |
-|---|---|---|
-| What is this campaign? | campaign-summary, campaign-threat, campaign-evidence▶campaign-network | ⭐ |
-| How serious is this? | campaign-threat, campaign-confidence, campaign-tactics▶campaign-signals | |
-| Who is involved? | campaign-network, campaign-evidence, campaign-related, campaign-overlap | |
-| What should we do about it? | campaign-workflow, campaign-ioc, campaign-summary, campaign-evidence | |
-| All Widgets | all 14 | advanced |
+| Narrative                   | Widgets                                                                 | Default  |
+| --------------------------- | ----------------------------------------------------------------------- | -------- |
+| What is this campaign?      | campaign-summary, campaign-threat, campaign-evidence▶campaign-network   | ⭐       |
+| How serious is this?        | campaign-threat, campaign-confidence, campaign-tactics▶campaign-signals |          |
+| Who is involved?            | campaign-network, campaign-evidence, campaign-related, campaign-overlap |          |
+| What should we do about it? | campaign-workflow, campaign-ioc, campaign-summary, campaign-evidence    |          |
+| All Widgets                 | all 14                                                                  | advanced |
 
-*Demoted to All Widgets only:* `campaign-timeline`, `campaign-evolution`, `campaign-notes`, `campaign-botscore`.
+_Demoted to All Widgets only:_ `campaign-timeline`, `campaign-evolution`, `campaign-notes`, `campaign-botscore`.
 
 ### 4.8 entities (list, 2 panels)
 
 Only one narrative — page is too minimal for choices.
 
-| Narrative | Widgets | Default |
-|---|---|---|
-| Browse entities | entity-table, entity-graph (60/40) | ⭐ |
-| All Widgets | same as default | advanced |
+| Narrative       | Widgets                            | Default  |
+| --------------- | ---------------------------------- | -------- |
+| Browse entities | entity-table, entity-graph (60/40) | ⭐       |
+| All Widgets     | same as default                    | advanced |
 
 ### 4.9 entity-detail (8 panels) — currently messy
 
-| Narrative | Widgets | Default |
-|---|---|---|
-| What is this entity connected to? | entity-graph, entity-cooccurrences▶entity-type-distribution | ⭐ |
-| Who is talking about this? | entity-accounts, entity-platforms, entity-mentions | |
-| How is this being framed? | entity-sentiment, entity-tags, entity-cooccurrences | |
-| All Widgets | all 8 | advanced |
+| Narrative                         | Widgets                                                     | Default  |
+| --------------------------------- | ----------------------------------------------------------- | -------- |
+| What is this entity connected to? | entity-graph, entity-cooccurrences▶entity-type-distribution | ⭐       |
+| Who is talking about this?        | entity-accounts, entity-platforms, entity-mentions          |          |
+| How is this being framed?         | entity-sentiment, entity-tags, entity-cooccurrences         |          |
+| All Widgets                       | all 8                                                       | advanced |
 
 ### 4.10 network (8 panels)
 
-| Narrative | Widgets | Default |
-|---|---|---|
-| What's the network topology? | network-graph, network-stats, network-legend | ⭐ |
-| Who are the most connected actors? | network-graph, network-top-edges▶network-neighborhood | |
-| How are these accounts connected? | network-graph, network-path-finder, network-neighborhood | |
-| How did the network evolve? | network-graph, network-time-slider, network-stats | |
-| All Widgets | all 8 | advanced |
+| Narrative                          | Widgets                                                  | Default  |
+| ---------------------------------- | -------------------------------------------------------- | -------- |
+| What's the network topology?       | network-graph, network-stats, network-legend             | ⭐       |
+| Who are the most connected actors? | network-graph, network-top-edges▶network-neighborhood    |          |
+| How are these accounts connected?  | network-graph, network-path-finder, network-neighborhood |          |
+| How did the network evolve?        | network-graph, network-time-slider, network-stats        |          |
+| All Widgets                        | all 8                                                    | advanced |
 
 ### 4.11 audit (4 panels)
 
-| Narrative | Widgets | Default |
-|---|---|---|
-| What happened? | audit-log, audit-timeline, audit-actions | ⭐ |
-| Who is most active? | audit-actors, audit-log, audit-actions, audit-timeline | |
-| What actions dominate? | audit-actions, audit-timeline, audit-actors, audit-log | |
-| All Widgets | all 4 | advanced |
+| Narrative              | Widgets                                                | Default  |
+| ---------------------- | ------------------------------------------------------ | -------- |
+| What happened?         | audit-log, audit-timeline, audit-actions               | ⭐       |
+| Who is most active?    | audit-actors, audit-log, audit-actions, audit-timeline |          |
+| What actions dominate? | audit-actions, audit-timeline, audit-actors, audit-log |          |
+| All Widgets            | all 4                                                  | advanced |
 
 ### 4.12 investigations (list, 3 panels)
 
-| Narrative | Widgets | Default |
-|---|---|---|
-| What investigations need my attention? | investigation-filters, investigation-list | ⭐ |
-| What's the case backlog overview? | investigation-stats, investigation-list | |
-| All Widgets | all 3 | advanced |
+| Narrative                              | Widgets                                   | Default  |
+| -------------------------------------- | ----------------------------------------- | -------- |
+| What investigations need my attention? | investigation-filters, investigation-list | ⭐       |
+| What's the case backlog overview?      | investigation-stats, investigation-list   |          |
+| All Widgets                            | all 3                                     | advanced |
 
 ### 4.13 investigation-detail (5 panels)
 
-| Narrative | Widgets | Default |
-|---|---|---|
-| What evidence have we gathered? | evidence-board, investigation-notes▶investigation-timeline | ⭐ |
-| What's the case overview? | investigation-summary, investigation-timeline, investigation-actions | |
-| Write up the findings | investigation-notes, evidence-board, investigation-summary | |
-| All Widgets | all 5 | advanced |
+| Narrative                       | Widgets                                                              | Default  |
+| ------------------------------- | -------------------------------------------------------------------- | -------- |
+| What evidence have we gathered? | evidence-board, investigation-notes▶investigation-timeline           | ⭐       |
+| What's the case overview?       | investigation-summary, investigation-timeline, investigation-actions |          |
+| Write up the findings           | investigation-notes, evidence-board, investigation-summary           |          |
+| All Widgets                     | all 5                                                                | advanced |
 
 ### 4.14 radar (8 panels)
 
-| Narrative | Widgets | Default |
-|---|---|---|
-| What's spiking? | radar-summary, radar-trends, radar-alerts, radar-watchlists | ⭐ |
-| Is my network healthy? | radar-network-health, radar-summary, radar-scan-status, radar-quarantine | |
-| What am I watching? | radar-watchlists, radar-trends, radar-alerts | |
-| Scan status | radar-scan-status, radar-summary, radar-network-health, radar-scan-history | |
-| All Widgets | all 8 | advanced |
+| Narrative              | Widgets                                                                    | Default  |
+| ---------------------- | -------------------------------------------------------------------------- | -------- |
+| What's spiking?        | radar-summary, radar-trends, radar-alerts, radar-watchlists                | ⭐       |
+| Is my network healthy? | radar-network-health, radar-summary, radar-scan-status, radar-quarantine   |          |
+| What am I watching?    | radar-watchlists, radar-trends, radar-alerts                               |          |
+| Scan status            | radar-scan-status, radar-summary, radar-network-health, radar-scan-history |          |
+| All Widgets            | all 8                                                                      | advanced |
 
 ### 4.15 shield (11 panels, tier-gated)
 
 Tier 2+ unlocks the "Configure and control" narrative and the `shield-filters`/`shield-notifications`/`shield-network` widgets.
 
-| Narrative | Widgets | Default | Tier |
-|---|---|---|---|
-| Is Shield protecting me? | shield-status, shield-health, shield-insights, shield-platforms, shield-timeline, shield-narratives | ⭐ | 1+ |
-| What threats are coming through? | shield-threats, shield-accounts, shield-narratives, shield-platforms | | 1+ |
-| What's the data picture? | shield-status, shield-timeline, shield-platforms, shield-health, shield-insights | | 1+ |
-| Configure and control | shield-filters, shield-notifications, shield-network, shield-status | | 2+ |
-| All Widgets | tier-scoped | advanced | 1+ |
+| Narrative                        | Widgets                                                                                             | Default  | Tier |
+| -------------------------------- | --------------------------------------------------------------------------------------------------- | -------- | ---- |
+| Is Shield protecting me?         | shield-status, shield-health, shield-insights, shield-platforms, shield-timeline, shield-narratives | ⭐       | 1+   |
+| What threats are coming through? | shield-threats, shield-accounts, shield-narratives, shield-platforms                                |          | 1+   |
+| What's the data picture?         | shield-status, shield-timeline, shield-platforms, shield-health, shield-insights                    |          | 1+   |
+| Configure and control            | shield-filters, shield-notifications, shield-network, shield-status                                 |          | 2+   |
+| All Widgets                      | tier-scoped                                                                                         | advanced | 1+   |
 
 Add `requiredTier?: number` field to `LayoutPresetDefinition`. If a Tier-1 user has a Tier-2 preset persisted, the workspace falls back to the default narrative.
 
@@ -292,13 +295,13 @@ Each commit is independently revertable. Split into stacked PRs if reviewer load
 
 ### 5.6 Risks and mitigations
 
-| Risk | Mitigation |
-|---|---|
-| User relied on today's preset and sees an unfamiliar default | Their saved profile (via `LayoutProfileSwitcher`) is preserved; only the shipped preset list changes. |
-| Tabbed group sizing — small widgets stretched by tab parent | Test each narrative manually in dev; add min-height to small-widget tab groups where needed. |
-| Tier-2 preset persisted by user later loses Tier-2 access | New `requiredTier` field on preset; `useLayoutProfiles` falls back to default narrative if tier is insufficient. |
-| Lucide bundle size on dashboard pages | Use per-icon deep imports (`lucide-react/icons/shield-alert`) — already tree-shaken. |
-| `PanelCatalogDrawer` becomes long with grouped sections | Section dividers + existing search filter handle scale. |
+| Risk                                                         | Mitigation                                                                                                       |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| User relied on today's preset and sees an unfamiliar default | Their saved profile (via `LayoutProfileSwitcher`) is preserved; only the shipped preset list changes.            |
+| Tabbed group sizing — small widgets stretched by tab parent  | Test each narrative manually in dev; add min-height to small-widget tab groups where needed.                     |
+| Tier-2 preset persisted by user later loses Tier-2 access    | New `requiredTier` field on preset; `useLayoutProfiles` falls back to default narrative if tier is insufficient. |
+| Lucide bundle size on dashboard pages                        | Use per-icon deep imports (`lucide-react/icons/shield-alert`) — already tree-shaken.                             |
+| `PanelCatalogDrawer` becomes long with grouped sections      | Section dividers + existing search filter handle scale.                                                          |
 
 ### 5.7 Out of scope
 

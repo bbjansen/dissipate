@@ -81,7 +81,11 @@
       "gridPos": { "h": 6, "w": 18, "x": 6, "y": 1 },
       "id": 2,
       "options": {
-        "legend": { "calcs": ["lastNotNull", "max", "mean"], "displayMode": "table", "placement": "bottom" },
+        "legend": {
+          "calcs": ["lastNotNull", "max", "mean"],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
         "tooltip": { "mode": "multi", "sort": "desc" }
       },
       "targets": [
@@ -116,7 +120,13 @@
             "filterable": false
           },
           "mappings": [
-            { "options": { "0": { "color": "red", "text": "DOWN" }, "1": { "color": "green", "text": "UP" } }, "type": "value" }
+            {
+              "options": {
+                "0": { "color": "red", "text": "DOWN" },
+                "1": { "color": "green", "text": "UP" }
+              },
+              "type": "value"
+            }
           ],
           "thresholds": {
             "mode": "absolute",
@@ -136,9 +146,7 @@
           },
           {
             "matcher": { "id": "byName", "options": "Status" },
-            "properties": [
-              { "id": "custom.width", "value": 120 }
-            ]
+            "properties": [{ "id": "custom.width", "value": 120 }]
           }
         ]
       },
@@ -221,7 +229,11 @@
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
       "id": 4,
       "options": {
-        "legend": { "calcs": ["lastNotNull", "max", "mean"], "displayMode": "table", "placement": "bottom" },
+        "legend": {
+          "calcs": ["lastNotNull", "max", "mean"],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
         "tooltip": { "mode": "multi", "sort": "desc" }
       },
       "targets": [
@@ -393,7 +405,13 @@
             "filterable": false
           },
           "mappings": [
-            { "options": { "0": { "color": "red", "text": "No consumers" }, "1": { "color": "green", "text": "Consuming" } }, "type": "value" }
+            {
+              "options": {
+                "0": { "color": "red", "text": "No consumers" },
+                "1": { "color": "green", "text": "Consuming" }
+              },
+              "type": "value"
+            }
           ],
           "thresholds": {
             "mode": "absolute",
@@ -420,9 +438,7 @@
           },
           {
             "matcher": { "id": "byName", "options": "Status" },
-            "properties": [
-              { "id": "custom.width", "value": 140 }
-            ]
+            "properties": [{ "id": "custom.width", "value": 140 }]
           }
         ]
       },

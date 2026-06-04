@@ -112,7 +112,11 @@ function getLegacyHmacBytes(): Promise<ArrayBuffer | null> {
         resolve(stored);
       } else if (stored instanceof Uint8Array) {
         resolve(stored.buffer.slice(stored.byteOffset, stored.byteOffset + stored.byteLength));
-      } else if (stored && typeof stored === 'object' && ArrayBuffer.isView(stored as ArrayBufferView)) {
+      } else if (
+        stored &&
+        typeof stored === 'object' &&
+        ArrayBuffer.isView(stored as ArrayBufferView)
+      ) {
         const view = stored as ArrayBufferView;
         resolve(view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength));
       } else {

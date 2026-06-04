@@ -1,6 +1,6 @@
 interface Props {
-  count?: number
-  className?: string
+  count?: number;
+  className?: string;
 }
 
 export function LoadingSkeleton({ count = 3, className = 'h-16' }: Props) {
@@ -10,5 +10,5 @@ export function LoadingSkeleton({ count = 3, className = 'h-16' }: Props) {
         <div key={i} className={`animate-pulse rounded-lg bg-surface-card-hover ${className}`} />
       ))}
     </div>
-  )
+  );
 }

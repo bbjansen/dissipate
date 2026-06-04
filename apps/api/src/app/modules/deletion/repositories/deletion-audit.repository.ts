@@ -15,7 +15,7 @@ export class DeletionAuditRepository extends BaseRepository {
 
   constructor(
     @InjectRepository(DeletionAudit) private readonly repo: Repository<DeletionAudit>,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }
@@ -25,14 +25,10 @@ export class DeletionAuditRepository extends BaseRepository {
     return this.repo.save(entity);
   }
 
-  async updateStatus(
-    deletionAuditId: string,
-    status: string,
-    completedAt?: Date,
-  ): Promise<void> {
+  async updateStatus(deletionAuditId: string, status: string, completedAt?: Date): Promise<void> {
     await this.repo.update(
       { deletion_audit_id: deletionAuditId } as FindOptionsWhere<DeletionAudit>,
-      { status, completed_at: completedAt ?? null } as QueryDeepPartialEntity<DeletionAudit>,
+      { status, completed_at: completedAt ?? null } as QueryDeepPartialEntity<DeletionAudit>
     );
   }
 }

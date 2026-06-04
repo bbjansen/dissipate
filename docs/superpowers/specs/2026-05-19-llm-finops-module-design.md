@@ -125,25 +125,25 @@ def calculate_costs(provider: str, model: str, input_tokens: int, output_tokens:
 
 ### Services covered
 
-| Service | Tier | What changes |
-|---|---|---|
-| Cognitive worker — triage | `triage` | Pool captures tokens + latency |
-| Cognitive worker — full | `full` | Pool captures tokens + latency |
-| Cognitive worker — embedding | `embedding` | `_get_embedding()` captures resp.usage |
-| Cognitive worker — cache hit | `triage`/`full` | Writes cache_hit=True row, zero tokens |
-| Deep analysis worker | `campaign_analysis` | `call_llm()` captures resp.usage + timing |
+| Service                      | Tier                | What changes                              |
+| ---------------------------- | ------------------- | ----------------------------------------- |
+| Cognitive worker — triage    | `triage`            | Pool captures tokens + latency            |
+| Cognitive worker — full      | `full`              | Pool captures tokens + latency            |
+| Cognitive worker — embedding | `embedding`         | `_get_embedding()` captures resp.usage    |
+| Cognitive worker — cache hit | `triage`/`full`     | Writes cache_hit=True row, zero tokens    |
+| Deep analysis worker         | `campaign_analysis` | `call_llm()` captures resp.usage + timing |
 
 ## API Endpoints
 
 Extend existing `stats.controller.ts` and `stats.repository.ts`:
 
-| Endpoint | Returns |
-|---|---|
-| `GET /v1/stats/llm/summary?period=24h\|7d\|30d` | Total calls, tokens, real cost, imputed cost, savings, cache hit rate, avg latency |
-| `GET /v1/stats/llm/timeseries?period=24h\|7d\|30d` | Hourly (24h) or daily (7d/30d) buckets: calls, tokens, cost, errors |
-| `GET /v1/stats/llm/by-model?period=24h\|7d\|30d` | Per-model: calls, tokens, cost, avg latency, error rate |
-| `GET /v1/stats/llm/by-service?period=24h\|7d\|30d` | Per-service breakdown |
-| `GET /v1/stats/llm/by-tier?period=24h\|7d\|30d` | Per-tier breakdown |
+| Endpoint                                           | Returns                                                                            |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `GET /v1/stats/llm/summary?period=24h\|7d\|30d`    | Total calls, tokens, real cost, imputed cost, savings, cache hit rate, avg latency |
+| `GET /v1/stats/llm/timeseries?period=24h\|7d\|30d` | Hourly (24h) or daily (7d/30d) buckets: calls, tokens, cost, errors                |
+| `GET /v1/stats/llm/by-model?period=24h\|7d\|30d`   | Per-model: calls, tokens, cost, avg latency, error rate                            |
+| `GET /v1/stats/llm/by-service?period=24h\|7d\|30d` | Per-service breakdown                                                              |
+| `GET /v1/stats/llm/by-tier?period=24h\|7d\|30d`    | Per-tier breakdown                                                                 |
 
 Queries use `llm_calls` directly for 24h, `mv_llm_daily_costs` for 7d/30d.
 
@@ -151,18 +151,18 @@ Queries use `llm_calls` directly for 24h, `mv_llm_daily_costs` for 7d/30d.
 
 Register in the existing widget registry. Available on any grid page.
 
-| Widget | Type | Data source |
-|---|---|---|
-| **LLM Cost KPI** | KPI card | `llm/summary` — real spend, imputed cost, savings $ and % |
-| **Token Usage KPI** | KPI card | `llm/summary` — total tokens, input/output split, avg per observation |
-| **LLM Cost Timeline** | Line chart | `llm/timeseries` — real vs imputed cost over time |
-| **Token Volume Timeline** | Area chart | `llm/timeseries` — input/output tokens stacked |
-| **Model Distribution** | Donut chart | `llm/by-model` — call share by model |
-| **Model Performance** | Table | `llm/by-model` — calls, avg latency, error rate, cost per model |
-| **Provider Health** | Status cards | `llm/by-model` — circuit state, failures, last success |
-| **Cache Efficiency** | KPI + sparkline | `llm/summary` + `llm/timeseries` — hit rate %, trend |
-| **Cost per Tier** | Stacked bar | `llm/by-tier` — triage vs full vs embedding vs campaign |
-| **Error Rate** | Sparkline | `llm/timeseries` — failed calls over time |
+| Widget                    | Type            | Data source                                                           |
+| ------------------------- | --------------- | --------------------------------------------------------------------- |
+| **LLM Cost KPI**          | KPI card        | `llm/summary` — real spend, imputed cost, savings $ and %             |
+| **Token Usage KPI**       | KPI card        | `llm/summary` — total tokens, input/output split, avg per observation |
+| **LLM Cost Timeline**     | Line chart      | `llm/timeseries` — real vs imputed cost over time                     |
+| **Token Volume Timeline** | Area chart      | `llm/timeseries` — input/output tokens stacked                        |
+| **Model Distribution**    | Donut chart     | `llm/by-model` — call share by model                                  |
+| **Model Performance**     | Table           | `llm/by-model` — calls, avg latency, error rate, cost per model       |
+| **Provider Health**       | Status cards    | `llm/by-model` — circuit state, failures, last success                |
+| **Cache Efficiency**      | KPI + sparkline | `llm/summary` + `llm/timeseries` — hit rate %, trend                  |
+| **Cost per Tier**         | Stacked bar     | `llm/by-tier` — triage vs full vs embedding vs campaign               |
+| **Error Rate**            | Sparkline       | `llm/timeseries` — failed calls over time                             |
 
 Components live in `src/features/llm-finops/`. Follow existing widget patterns (recharts, design tokens, loading states).
 

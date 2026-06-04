@@ -1,24 +1,36 @@
-import { useAnalystReview } from './AnalystReviewPanel.hook'
-import { ReviewActionButtons } from './ReviewActionButtons'
-import { DisputeReasonForm } from './DisputeReasonForm'
-import { RetractConfirmModal } from './RetractConfirmModal'
-import type { CampaignDto } from '@/features/campaigns/campaign.types'
+import { useAnalystReview } from './AnalystReviewPanel.hook';
+import { ReviewActionButtons } from './ReviewActionButtons';
+import { DisputeReasonForm } from './DisputeReasonForm';
+import { RetractConfirmModal } from './RetractConfirmModal';
+import type { CampaignDto } from '@/features/campaigns/campaign.types';
 
-interface Props { campaign: CampaignDto; userTrustScore: number }
+interface Props {
+  campaign: CampaignDto;
+  userTrustScore: number;
+}
 
 export function AnalystReviewPanel({ campaign, userTrustScore }: Props) {
-  const isGuardian = userTrustScore >= 0.8
+  const isGuardian = userTrustScore >= 0.8;
   const {
-    pendingAction, setPendingAction,
-    confirmMutation, disputeMutation, retractMutation, deferMutation,
-  } = useAnalystReview(campaign.campaign_id)
+    pendingAction,
+    setPendingAction,
+    confirmMutation,
+    disputeMutation,
+    retractMutation,
+    deferMutation,
+  } = useAnalystReview(campaign.campaign_id);
 
   return (
     <section aria-label="Review actions" className="space-y-4">
       <ReviewActionButtons
         campaign={campaign}
         isGuardian={isGuardian}
-        onConfirm={() => confirmMutation.mutate({ confidence_annotation: campaign.coordination_score, review_note: '' })}
+        onConfirm={() =>
+          confirmMutation.mutate({
+            confidence_annotation: campaign.coordination_score,
+            review_note: '',
+          })
+        }
         onDispute={() => setPendingAction('dispute')}
         onRetract={() => setPendingAction('retract')}
         onDefer={() => deferMutation.mutate()}
@@ -26,17 +38,19 @@ export function AnalystReviewPanel({ campaign, userTrustScore }: Props) {
 
       {pendingAction === 'dispute' && (
         <DisputeReasonForm
-          onSubmit={values => disputeMutation.mutate(values)}
+          onSubmit={(values) => disputeMutation.mutate(values)}
           onCancel={() => setPendingAction(null)}
         />
       )}
 
       {pendingAction === 'retract' && (
         <RetractConfirmModal
-          onConfirm={() => retractMutation.mutate({ retract_reason: 'guardian_retraction', review_note: '' })}
+          onConfirm={() =>
+            retractMutation.mutate({ retract_reason: 'guardian_retraction', review_note: '' })
+          }
           onCancel={() => setPendingAction(null)}
         />
       )}
     </section>
-  )
+  );
 }

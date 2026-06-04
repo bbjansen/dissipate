@@ -5,9 +5,13 @@ import { getDebugMode, setDebugMode } from '../../../src/modules/config/runtime-
 // chrome stub is provided by tests/setup.ts
 
 function resetLocalStorage(): void {
-  (globalThis as unknown as {
-    chrome: { storage: { local: { set: (items: Record<string, unknown>, cb?: () => void) => void } } }
-  }).chrome.storage.local.set({ dissipate_debug: undefined });
+  (
+    globalThis as unknown as {
+      chrome: {
+        storage: { local: { set: (items: Record<string, unknown>, cb?: () => void) => void } };
+      };
+    }
+  ).chrome.storage.local.set({ dissipate_debug: undefined });
 }
 
 describe('runtime-flags', () => {

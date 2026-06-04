@@ -19,16 +19,17 @@ Local-first architecture with tiered opt-in. The extension operates as a standal
 ### Foundational Work
 
 **Kleppmann et al. (Onward! 2019, Ink & Switch)** — "Local-First Software: You Own Your Data, in Spite of the Cloud"
+
 - Established seven ideals: fast, multi-device, offline, collaboration, longevity, privacy, user control
 - Directly applicable to Dissipate's model: local-first with optional cloud enhancement
 
 ### Production-Ready Sync Libraries
 
-| Library | What it does | Relevance to Dissipate |
-|---|---|---|
-| **Automerge 2.0** (2023) | CRDT-based document sync, rewritten in Rust→WASM | Could sync observation data between devices without a central server |
-| **cr-sqlite** (vlcn.io) | Adds CRDT multi-writer replication to SQLite | Enables local SQLite databases to merge conflict-free when syncing to server |
-| **Automerge-Repo** | Adds IndexedDB persistence + networking to Automerge | Ready-made persistence layer for browser-based local-first apps |
+| Library                  | What it does                                         | Relevance to Dissipate                                                       |
+| ------------------------ | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **Automerge 2.0** (2023) | CRDT-based document sync, rewritten in Rust→WASM     | Could sync observation data between devices without a central server         |
+| **cr-sqlite** (vlcn.io)  | Adds CRDT multi-writer replication to SQLite         | Enables local SQLite databases to merge conflict-free when syncing to server |
+| **Automerge-Repo**       | Adds IndexedDB persistence + networking to Automerge | Ready-made persistence layer for browser-based local-first apps              |
 
 ### Key Finding
 
@@ -38,29 +39,30 @@ The local-first ecosystem has matured from research prototypes to production-rea
 
 ### Current State of the Art
 
-| Technology | Capability | Model size feasible | Latency |
-|---|---|---|---|
-| **Transformers.js v3** (Hugging Face, 2024) | Sentence-transformer embeddings, text classification, feature extraction | < 150MB (quantized) | Sub-second |
-| **ONNX Runtime Web** (Microsoft) | Native ONNX models compiled to WASM, multi-threaded (SharedArrayBuffer + Web Workers), SIMD128 | < 150MB | ~100ms for small models |
-| **WebGPU** | GPU-accelerated inference in browser | Larger models | Faster but limited browser support |
+| Technology                                  | Capability                                                                                     | Model size feasible | Latency                            |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------- | ---------------------------------- |
+| **Transformers.js v3** (Hugging Face, 2024) | Sentence-transformer embeddings, text classification, feature extraction                       | < 150MB (quantized) | Sub-second                         |
+| **ONNX Runtime Web** (Microsoft)            | Native ONNX models compiled to WASM, multi-threaded (SharedArrayBuffer + Web Workers), SIMD128 | < 150MB             | ~100ms for small models            |
+| **WebGPU**                                  | GPU-accelerated inference in browser                                                           | Larger models       | Faster but limited browser support |
 
 ### Demonstrated in Extensions
 
 **"NoPhish: Efficient Chrome Extension for Phishing Detection Using Machine Learning Techniques" (arXiv 2409.10547, Sept 2024)**
+
 - Chrome extension running ML-based phishing detection client-side
 - Demonstrates feasibility within strict memory/latency constraints
 - Directly analogous to running bot detection in Dissipate's extension
 
 ### What Can Run In-Browser for Dissipate
 
-| Task | Model | Feasible? |
-|---|---|---|
-| Text embeddings (sentence similarity) | `mxbai-embed-xsmall-v1` via Transformers.js | Yes — ~30MB quantized, ~100ms |
-| Bot scoring (classification) | Small MLP or decision tree via ONNX | Yes — < 5MB, < 50ms |
-| Anomaly detection (behavioral) | Isolation forest or statistical methods in JS | Yes — pure JS, no model needed |
-| Perceptual hashing | pHash/dHash via Canvas API | Yes — pure JS, < 10ms |
-| CLIP visual embeddings | ViT-based model via ONNX | Marginal — ~100MB+, might be too heavy |
-| Full steganalysis | SRNet/EfficientNet | No — needs GPU, server-side only |
+| Task                                  | Model                                         | Feasible?                              |
+| ------------------------------------- | --------------------------------------------- | -------------------------------------- |
+| Text embeddings (sentence similarity) | `mxbai-embed-xsmall-v1` via Transformers.js   | Yes — ~30MB quantized, ~100ms          |
+| Bot scoring (classification)          | Small MLP or decision tree via ONNX           | Yes — < 5MB, < 50ms                    |
+| Anomaly detection (behavioral)        | Isolation forest or statistical methods in JS | Yes — pure JS, no model needed         |
+| Perceptual hashing                    | pHash/dHash via Canvas API                    | Yes — pure JS, < 10ms                  |
+| CLIP visual embeddings                | ViT-based model via ONNX                      | Marginal — ~100MB+, might be too heavy |
+| Full steganalysis                     | SRNet/EfficientNet                            | No — needs GPU, server-side only       |
 
 ### Key Finding
 
@@ -71,12 +73,14 @@ Sentence-transformer embeddings run in-browser today. Lightweight bot detection 
 ### Academic Frameworks
 
 **Khalid, Ahmed & Kim (Sensors, 2023)** — "Enhancing Data Protection in Dynamic Consent Management Systems"
+
 - Formalizes privacy definitions for dynamic consent
 - Uses differential privacy, decentralization, and zero-knowledge proofs
 - Proposes decentralized Data Controller architecture
 - Applicable: Dissipate's tiered model is a form of dynamic consent
 
 **Choice architecture applied to consent** — Schwartz (2004); Iyengar & Lepper (2000); Korff & Böhme (SOUPS 2014)
+
 - Choice overload research shows more options increase regret and reduce satisfaction; Korff & Böhme demonstrate this holds specifically for privacy decisions
 - Tiered consent increases perceived control but friction scales with the number of choices
 - Implication: keep tier selection simple (3 clear choices, not a complex matrix)
@@ -84,11 +88,13 @@ Sentence-transformer embeddings run in-browser today. Lightweight bot detection 
 ### Data Cooperatives
 
 **Petreski & Cheong (ICIS 2024)** — "Data Cooperatives: A Conceptual Review"
+
 - Five defining characteristics: cooperativism, data-subject-centeredness, subversiveness, collective action, fiduciary responsibility
 - Dissipate's community model is effectively a data cooperative — users collectively pool data for public benefit
 - Note: Fink (Internet Policy Review, 2024) provides a brief glossary entry on data cooperatives — a separate, shorter work
 
 **arXiv 2504.10058 (April 2025)** — "Data Cooperatives: Democratic Models for Ethical Data Stewardship"
+
 - Cooperative structures where members pool data and govern it democratically
 - Applicable: Dissipate's gamification + community governance model
 
@@ -100,15 +106,16 @@ Tiered consent is a validated approach. Dissipate's model aligns with the emergi
 
 ### Production Deployments
 
-| System | Deployer | Epsilon | What it protects |
-|---|---|---|---|
-| **RAPPOR** | Google (Chrome) | Various | Categorical telemetry (homepage URLs, crash data) |
-| **LDP** | Apple | 2-8 per collection | Emoji usage, Safari domains, typing data |
-| **Nebula** | Brave (2024) | Tunable | Browser analytics |
+| System     | Deployer        | Epsilon            | What it protects                                  |
+| ---------- | --------------- | ------------------ | ------------------------------------------------- |
+| **RAPPOR** | Google (Chrome) | Various            | Categorical telemetry (homepage URLs, crash data) |
+| **LDP**    | Apple           | 2-8 per collection | Emoji usage, Safari domains, typing data          |
+| **Nebula** | Brave (2024)    | Tunable            | Browser analytics                                 |
 
 ### Brave's Nebula — Most Relevant
 
 **Brave Research (2024)** — "Nebula: Efficient, Private and Accurate Histogram Estimation"
+
 - Authors from Brave, Inria, Université de Montpellier, Imperial College London
 - Sample-and-threshold DP with cryptographic thresholding
 - Client submission: 0.0036 seconds, 0.0016 MB
@@ -118,12 +125,12 @@ Tiered consent is a validated approach. Dissipate's model aligns with the emergi
 
 ### Utility Comparison
 
-| Approach | Privacy | Utility | Complexity |
-|---|---|---|---|
-| No DP | None | Full | Low |
-| Central DP (server-side) | Moderate (trust server) | High | Low |
-| Pure LDP (client-side) | Strong (no trust) | Low | Medium |
-| **Nebula (crypto threshold)** | **Strong** | **High** | **Medium** |
+| Approach                      | Privacy                 | Utility  | Complexity |
+| ----------------------------- | ----------------------- | -------- | ---------- |
+| No DP                         | None                    | Full     | Low        |
+| Central DP (server-side)      | Moderate (trust server) | High     | Low        |
+| Pure LDP (client-side)        | Strong (no trust)       | Low      | Medium     |
+| **Nebula (crypto threshold)** | **Strong**              | **High** | **Medium** |
 
 ### Key Finding
 
@@ -134,31 +141,35 @@ Pure LDP has significantly worse utility than central DP. Brave's Nebula achieve
 ### Current State
 
 **Official SQLite WASM** (sqlite.org, Chrome blog 2022-2024)
+
 - SQLite compiled to WASM using OPFS (Origin Private File System) for persistence
 - Highest OPFS performance among implementations, especially for batch operations
 
 **wa-sqlite** (rhashimoto, v1.0 July 2024)
+
 - OPFSCoopSyncVFS handles databases exceeding 1GB with stable performance
 - Memory mode completes benchmark scripts in ~70ms
 
 **Notion's SQLite WASM migration (2024)**
+
 - Migrated from IndexedDB to SQLite WASM + OPFS
 - **20% faster page navigation** across all modern browsers
 - Runs in Web Workers to avoid main-thread blocking
 
 **PowerSync (May 2026 update)**
+
 - JSPI (WebAssembly JavaScript Promise Integration) in Chrome 137+ eliminates Asyncify need
 - IDBBatchAtomicVFS degrades past 100MB; OPFSCoopSyncVFS does not
 
 ### Recommendation for Dissipate
 
-| Feature | Technology |
-|---|---|
-| Local storage engine | SQLite WASM + OPFS (via wa-sqlite or official SQLite WASM) |
-| Runs in | Web Worker (not main thread) |
-| Max practical DB size | 1GB+ (OPFSCoopSyncVFS) |
-| Sync to server | cr-sqlite for CRDT-based merge, or custom sync via API |
-| Fallback | IndexedDB for browsers without OPFS support |
+| Feature               | Technology                                                 |
+| --------------------- | ---------------------------------------------------------- |
+| Local storage engine  | SQLite WASM + OPFS (via wa-sqlite or official SQLite WASM) |
+| Runs in               | Web Worker (not main thread)                               |
+| Max practical DB size | 1GB+ (OPFSCoopSyncVFS)                                     |
+| Sync to server        | cr-sqlite for CRDT-based merge, or custom sync via API     |
+| Fallback              | IndexedDB for browsers without OPFS support                |
 
 ### Key Finding
 
@@ -169,6 +180,7 @@ SQLite WASM + OPFS is production-ready for analytical workloads. Notion proves i
 ### MISP — The Proven Model
 
 **MISP (Malware Information Sharing Platform)**
+
 - Peer-to-peer replication of threat intelligence databases
 - Federated instances without central authority
 - Proven governance models (centralized, decentralized, hybrid)
@@ -176,11 +188,13 @@ SQLite WASM + OPFS is production-ready for analytical workloads. Notion proves i
 ### Federated Learning for CTI
 
 **LUUNU (ResearchGate, 2022)** — "Blockchain, MISP, Model Cards and Federated Learning Enabled CTI Sharing"
+
 - Combines MISP storage + blockchain provenance + federated learning
 - ML models for network attack detection without exposing raw telemetry
 - Raw data stays local; only model updates are shared
 
 **BlockIntelChain (Nature Scientific Reports, 2025)**
+
 - Hybrid PoS consensus with reputation-based validator selection
 - Federated learning on edge nodes; only model updates shared
 
@@ -192,10 +206,10 @@ Federated threat intelligence is viable: raw data stays local, aggregated signal
 
 ### Validation Summary
 
-| Tier | Validated by | Feasibility |
-|---|---|---|
-| **Tier 1: Local-only** | SQLite WASM (Notion), Transformers.js, Chrome extension ML papers | **Production-ready** |
-| **Tier 2: Server sync** | cr-sqlite CRDTs, Automerge 2.0, local-first literature | **Production-ready** |
+| Tier                               | Validated by                                                                           | Feasibility           |
+| ---------------------------------- | -------------------------------------------------------------------------------------- | --------------------- |
+| **Tier 1: Local-only**             | SQLite WASM (Notion), Transformers.js, Chrome extension ML papers                      | **Production-ready**  |
+| **Tier 2: Server sync**            | cr-sqlite CRDTs, Automerge 2.0, local-first literature                                 | **Production-ready**  |
 | **Tier 3: Anonymous contribution** | Brave Nebula, MISP federation, data cooperative literature, federated learning for CTI | **Validated pattern** |
 
 ### Architectural Recommendations
@@ -209,13 +223,13 @@ Federated threat intelligence is viable: raw data stays local, aggregated signal
 
 ### Privacy Properties by Tier
 
-| Property | Tier 1 | Tier 2 | Tier 3 |
-|---|---|---|---|
-| Data leaves device | No | Yes (user's data) | Yes (anonymized) |
-| Server sees raw observations | No | Yes (pseudonymized) | No (aggregated signals) |
-| GDPR data controller | No | Yes | Partial (aggregated) |
-| Platform can detect | No (zero traffic) | Minimal (sync traffic) | Minimal (batch uploads) |
-| User value | Personal analysis | + Global intelligence | + Community perks |
+| Property                     | Tier 1            | Tier 2                 | Tier 3                  |
+| ---------------------------- | ----------------- | ---------------------- | ----------------------- |
+| Data leaves device           | No                | Yes (user's data)      | Yes (anonymized)        |
+| Server sees raw observations | No                | Yes (pseudonymized)    | No (aggregated signals) |
+| GDPR data controller         | No                | Yes                    | Partial (aggregated)    |
+| Platform can detect          | No (zero traffic) | Minimal (sync traffic) | Minimal (batch uploads) |
+| User value                   | Personal analysis | + Global intelligence  | + Community perks       |
 
 ## Sources
 

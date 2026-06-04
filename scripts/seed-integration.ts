@@ -15,7 +15,8 @@ async function seed(): Promise<void> {
 
   console.log('[seed] Inserting test collectors...');
   const collectorHash = createHash('sha256').update('test-api-key-tier2').digest('hex');
-  await pool.query(`
+  await pool.query(
+    `
     INSERT INTO collectors (collector_id, collector_hash, trust_tier, trust_score, active)
     VALUES
       ('00000000-0000-0000-0000-000000000001', $1, 'trusted', 1.0, true),
@@ -23,10 +24,15 @@ async function seed(): Promise<void> {
         encode(digest('test-api-key-tier3', 'sha256'), 'hex'),
         'verified', 0.8, true)
     ON CONFLICT (collector_hash) DO NOTHING
-  `, [collectorHash]);
+  `,
+    [collectorHash]
+  );
 
   console.log('[seed] Integration test data seeded successfully');
   await pool.end();
 }
 
-seed().catch(err => { console.error(err); process.exit(1); });
+seed().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

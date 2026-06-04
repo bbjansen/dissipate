@@ -1,11 +1,11 @@
-'use client'
+'use client';
 
-import { PanelShell, type PanelDataState } from '@/shared/components/PanelShell'
-import { useNetworkContext } from '../NetworkContext'
-import { NetworkStats } from '../NetworkStats'
+import { PanelShell, type PanelDataState } from '@/shared/components/PanelShell';
+import { useNetworkContext } from '../NetworkContext';
+import { NetworkStats } from '../NetworkStats';
 
 function useNetworkStatsData() {
-  const { stats, isLoading, isError, error } = useNetworkContext()
+  const { stats, isLoading, isError, error } = useNetworkContext();
   const state: PanelDataState<NonNullable<typeof stats>> = {
     data: stats ?? undefined,
     isLoading,
@@ -13,13 +13,13 @@ function useNetworkStatsData() {
     isError,
     error: error instanceof Error ? error : undefined,
     retry: undefined,
-  }
-  return state
+  };
+  return state;
 }
 
 export function NetworkStatsPanel() {
-  const state = useNetworkStatsData()
-  const { handleClusterSelect, selectedCluster } = useNetworkContext()
+  const state = useNetworkStatsData();
+  const { handleClusterSelect, selectedCluster } = useNetworkContext();
 
   return (
     <PanelShell state={state} emptyMessage="No network data">
@@ -35,5 +35,5 @@ export function NetworkStatsPanel() {
         />
       )}
     </PanelShell>
-  )
+  );
 }

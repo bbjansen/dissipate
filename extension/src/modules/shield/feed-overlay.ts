@@ -100,17 +100,23 @@ let upgradePromptShown = false;
 export class FeedOverlayUI {
   private readonly BADGE_CLASS = 'dissipate-bot-badge';
   private readonly ALERT_CLASS = 'dissipate-coord-alert';
-  private readonly injectedElements = new WeakMap<Element, { container: HTMLElement; shadow: ShadowRoot }>();
+  private readonly injectedElements = new WeakMap<
+    Element,
+    { container: HTMLElement; shadow: ShadowRoot }
+  >();
 
   constructor() {
     // Check persisted dismissal on startup via the typed KV namespace
-    upgradeDismissedStore.get().then((dismissed) => {
-      if (dismissed === true) {
-        upgradePromptDismissed = true;
-      }
-    }).catch(() => {
-      // Best-effort read — default to not dismissed
-    });
+    upgradeDismissedStore
+      .get()
+      .then((dismissed) => {
+        if (dismissed === true) {
+          upgradePromptDismissed = true;
+        }
+      })
+      .catch(() => {
+        // Best-effort read — default to not dismissed
+      });
   }
 
   /** Attaches or updates the overlay for a given feed item element. */
@@ -288,9 +294,7 @@ export class FeedOverlayUI {
     const count = alert.involved_authors.length;
     switch (alert.alert_type) {
       case 'co_timing':
-        return count > 0
-          ? `${count} accounts posted within 30s`
-          : 'Coordinated timing detected';
+        return count > 0 ? `${count} accounts posted within 30s` : 'Coordinated timing detected';
       case 'co_url':
         return count > 0
           ? `URL shared by ${count} accounts within 1h`

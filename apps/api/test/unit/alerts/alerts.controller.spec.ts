@@ -65,7 +65,11 @@ describe('AlertsController', () => {
   });
 
   it('acknowledge delegates to repo and returns result', async () => {
-    const alert = { alert_id: 'a1', acknowledged_at: '2026-05-18T10:00:00Z', acknowledged_by: 'u1' };
+    const alert = {
+      alert_id: 'a1',
+      acknowledged_at: '2026-05-18T10:00:00Z',
+      acknowledged_by: 'u1',
+    };
     mockRepo.acknowledge.mockResolvedValue(alert);
 
     const result = await controller.acknowledge('a1', mockReq('u1'));
@@ -78,7 +82,7 @@ describe('AlertsController', () => {
     mockRepo.acknowledge.mockResolvedValue(null);
 
     await expect(controller.acknowledge('nonexistent', mockReq('u1'))).rejects.toThrow(
-      NotFoundException,
+      NotFoundException
     );
   });
 
@@ -96,7 +100,7 @@ describe('AlertsController', () => {
     mockRepo.dismiss.mockResolvedValue(null);
 
     await expect(controller.dismiss('nonexistent', mockReq('u1'))).rejects.toThrow(
-      NotFoundException,
+      NotFoundException
     );
   });
 });

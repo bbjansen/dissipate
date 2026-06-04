@@ -79,7 +79,9 @@ function extractAuthorHandle(article: Element): string | null {
   const match = href.match(/x\.com\/([^/?]+)/);
   if (!match) return null;
   const handle = match[1]!.toLowerCase();
-  if (['home', 'explore', 'search', 'notifications', 'messages', 'settings', 'i'].includes(handle)) {
+  if (
+    ['home', 'explore', 'search', 'notifications', 'messages', 'settings', 'i'].includes(handle)
+  ) {
     return null;
   }
   return handle;
@@ -91,7 +93,7 @@ function extractAuthorHandle(article: Element): string | null {
 async function reportInteraction(
   interactionType: InteractionReport['interaction_type'],
   rawAuthorHandle: string,
-  rawPostId: string,
+  rawPostId: string
 ): Promise<void> {
   // Dedup check
   const dedupeKey = `${interactionType}:${rawPostId}`;
@@ -125,14 +127,11 @@ async function reportInteraction(
   };
 
   try {
-    chrome.runtime.sendMessage(
-      { type: 'SHIELD_REPORT_INTERACTION', payload: report },
-      () => {
-        if (chrome.runtime.lastError) {
-          console.debug(LOG_PREFIX, 'sendMessage failed:', chrome.runtime.lastError.message);
-        }
-      },
-    );
+    chrome.runtime.sendMessage({ type: 'SHIELD_REPORT_INTERACTION', payload: report }, () => {
+      if (chrome.runtime.lastError) {
+        console.debug(LOG_PREFIX, 'sendMessage failed:', chrome.runtime.lastError.message);
+      }
+    });
   } catch (err) {
     console.debug(LOG_PREFIX, 'sendMessage threw (context likely invalidated):', err);
   }

@@ -30,6 +30,7 @@ Extension-side changes only (feed-filter.ts, bootstrap.ts, service-worker.ts, lo
 ### Problem 2: Missing rule types
 
 The `matchesRule()` switch in feed-filter.ts has no cases for:
+
 - `coordination_score` — threshold comparison against coordination score
 - `identical_posts` — count of observations with same text_hash by same author
 - `repost` — boolean match on obs_type === 'repost'
@@ -46,7 +47,7 @@ Adding SQLite lookups (account scores, identical post counts) requires making `e
 export interface ObservationFields {
   // Existing fields unchanged...
   rawText: string | null;
-  botScore: number | null;           // NOW: populated from local ONNX or server sync
+  botScore: number | null; // NOW: populated from local ONNX or server sync
   accountCreationDate: string | null;
   sourceApp: string | null;
   location: string | null;
@@ -101,7 +102,7 @@ case 'repost': {
 ### Async evaluateRules
 
 ```typescript
-export async function evaluateRules(fields: ObservationFields): Promise<FilterAction>
+export async function evaluateRules(fields: ObservationFields): Promise<FilterAction>;
 ```
 
 Same logic, just async signature to support the async `extractFields`.
@@ -153,7 +154,13 @@ After `evaluateRules()` returns `hide` or `flag`, log each match:
 
 ```typescript
 async function applyFilters(batch: RawObservation[]): Promise<void> {
-  const pending: Array<{ postId: string; action: 'hide' | 'flag'; ruleId: string; ruleType: string; matchedValue: string }> = [];
+  const pending: Array<{
+    postId: string;
+    action: 'hide' | 'flag';
+    ruleId: string;
+    ruleType: string;
+    matchedValue: string;
+  }> = [];
 
   for (const obs of batch) {
     const fields = await extractFields(obs);
@@ -180,7 +187,7 @@ async function applyFilters(batch: RawObservation[]): Promise<void> {
   // Log audit events (fire-and-forget to service worker)
   if (pending.length > 0) {
     sendToSW('SHIELD_AUDIT_LOG', {
-      events: pending.map(p => ({
+      events: pending.map((p) => ({
         post_id: p.postId,
         rule_id: p.ruleId,
         rule_type: p.ruleType,
@@ -203,7 +210,7 @@ interface FilterResult {
   matchedValue: string;
 }
 
-async function evaluateRulesDetailed(fields: ObservationFields): Promise<FilterResult>
+async function evaluateRulesDetailed(fields: ObservationFields): Promise<FilterResult>;
 ```
 
 Same precedence logic (allow > hide > flag), but tracks the winning rule.
@@ -303,10 +310,10 @@ Local ONNX scores only. When the server would have caught a threat that local mi
 
 ## API Endpoints (New)
 
-| Method | Path | Auth | Tier | Purpose |
-|---|---|---|---|---|
-| GET | `/v1/shield/account-scores` | JWT | 2+ | Pull enriched scores since last sync |
-| POST | `/v1/shield/audit` | JWT | 2+ | Batch upload pseudonymized audit events |
+| Method | Path                        | Auth | Tier | Purpose                                 |
+| ------ | --------------------------- | ---- | ---- | --------------------------------------- |
+| GET    | `/v1/shield/account-scores` | JWT  | 2+   | Pull enriched scores since last sync    |
+| POST   | `/v1/shield/audit`          | JWT  | 2+   | Batch upload pseudonymized audit events |
 
 Both endpoints are added to the existing Shield NestJS module.
 
@@ -331,8 +338,15 @@ Both endpoints are added to the existing Shield NestJS module.
 // Pseudonymized — post_id_hash is HMAC'd, no raw text
 {
   events: [
-    { post_id_hash: string, rule_id: string, rule_type: string, action: string, matched_value: string, created_at: string }
-  ]
+    {
+      post_id_hash: string,
+      rule_id: string,
+      rule_type: string,
+      action: string,
+      matched_value: string,
+      created_at: string,
+    },
+  ];
 }
 ```
 
@@ -357,17 +371,21 @@ Indexes: `(user_id, created_at)`, `(rule_type, created_at)`, `(created_at)`
 ## File Changes Summary
 
 ### Extension (modify)
+
 - `extension/src/content-scripts/feed-filter.ts` — add coordination_score, identical_posts, repost rule types; make evaluateRules async; add evaluateRulesDetailed
 - `extension/src/content-scripts/bootstrap.ts` — async extractFields with SQLite lookups; audit logging in applyFilters
 - `extension/src/background/service-worker.ts` — new message handlers: SHIELD_LOOKUP_SCORES, SHIELD_COUNT_IDENTICAL, SHIELD_AUDIT_LOG, SHIELD_AUDIT_STATS, SHIELD_SYNC_SCORES
 
 ### Extension (create)
+
 - `extension/src/background/shield-audit.ts` — SQLite audit table creation, insert, query functions
 - `extension/src/background/shield-score-sync.ts` — periodic score pull from server (Tier 2/3), upsert to local accounts
 
 ### API (modify)
+
 - `apps/api/src/app/modules/shield/shield.controller.ts` — add account-scores and audit endpoints
 - `apps/api/src/app/modules/shield/shield.repository.ts` — add score query and audit insert methods
 
 ### Database (create)
+
 - `infrastructure/database/schema/shield-audit-events.schema.ts` — server-side audit events table

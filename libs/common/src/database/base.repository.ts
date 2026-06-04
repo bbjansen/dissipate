@@ -52,7 +52,7 @@ export abstract class BaseRepository {
   protected buildPaginatedResponse<T>(
     items: T[],
     total: number,
-    query: PaginatedQuery,
+    query: PaginatedQuery
   ): PaginatedResponse<T> {
     return new PaginatedResponse(items, total, query.page, query.limit);
   }
@@ -65,12 +65,10 @@ export abstract class BaseRepository {
   protected buildCursorPaginatedResponse<T>(
     data: T[],
     requestedLimit: number,
-    cursorExtractor: (item: T) => string,
+    cursorExtractor: (item: T) => string
   ): CursorPaginatedResponse<T> {
     const hasMore = data.length === requestedLimit;
-    const nextCursor = hasMore && data.length > 0
-      ? cursorExtractor(data[data.length - 1]!)
-      : null;
+    const nextCursor = hasMore && data.length > 0 ? cursorExtractor(data[data.length - 1]!) : null;
     return new CursorPaginatedResponse(data, nextCursor, hasMore);
   }
 }

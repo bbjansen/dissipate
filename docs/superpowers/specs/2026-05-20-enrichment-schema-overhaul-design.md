@@ -9,6 +9,7 @@
 ## Problem Statement
 
 The current enrichment schema has 33 LLM-inferred fields with narrow enum coverage:
+
 - `narrative_category` has only 7 values — cannot distinguish AI disinfo from anti-vax from crypto fraud
 - Manipulation tactics miss modern patterns (rage farming, engagement bait, concern trolling)
 - No fields for criminal activity (trafficking, extortion, illegal trade)
@@ -302,14 +303,14 @@ These fields remain as-is from the current schema:
 
 Derived from platform APIs, network analysis, or heuristics. Merged into the enrichment result AFTER the LLM call, before storage. NOT part of the LLM schema.
 
-| Field | Source | Logic |
-|-------|--------|-------|
-| `posting_velocity` | Platform API | Posts/hour in last 24h window |
-| `account_age_days` | Platform API | Days since account creation |
-| `follower_following_ratio` | Platform API | Follower/following ratio anomaly |
-| `burst_detected` | Heuristic | >N posts in M minutes |
-| `network_cluster_id` | Graph engine | Which coordination cluster this account belongs to |
-| `cross_platform_match` | Entity resolver | Same actor detected on another platform |
+| Field                      | Source          | Logic                                              |
+| -------------------------- | --------------- | -------------------------------------------------- |
+| `posting_velocity`         | Platform API    | Posts/hour in last 24h window                      |
+| `account_age_days`         | Platform API    | Days since account creation                        |
+| `follower_following_ratio` | Platform API    | Follower/following ratio anomaly                   |
+| `burst_detected`           | Heuristic       | >N posts in M minutes                              |
+| `network_cluster_id`       | Graph engine    | Which coordination cluster this account belongs to |
+| `cross_platform_match`     | Entity resolver | Same actor detected on another platform            |
 
 ---
 
@@ -327,6 +328,7 @@ content_format
 ### `is_triage_interesting` logic
 
 Flag for full enrichment if ANY of:
+
 - `narrative_domain` is not `other`
 - `manipulation_tactics` contains anything other than `none`
 - `coordination_hints` contains anything other than `none`
@@ -341,31 +343,32 @@ Criminal content, covert communications, and coded messages automatically escala
 
 ## Field Count Summary
 
-| Category | Fields | Count |
-|----------|--------|-------|
-| Narrative | `narrative_domain`, `narrative_topic` | 2 |
-| Core | `emotional_valence`, `cc_sentiment`, `tone_labels`, `authenticity_signals`, `key_claims`, `cc_who`, `cc_what`, `cc_about_whom`, `cc_citing` | 9 |
-| Manipulation | `manipulation_tactics`, `scam_indicators`, `urgency_level` | 3 |
-| Criminal | `criminal_indicators`, `criminal_severity`, `exploitation_vectors` | 3 |
-| Covert | `covert_communication`, `covert_confidence` | 2 |
-| Threat | `threat_level`, `harm_type` | 2 |
-| Content | `content_format`, `media_manipulation`, `virality_indicators` | 3 |
-| Language | `language_quality`, `linguistic_markers` | 2 |
-| Targeting | `target_demographic`, `call_to_action`, `target_vulnerability` | 3 |
-| Actor | `threat_actor_type`, `actor_sophistication`, `actor_motivation`, `actor_resources` | 4 |
-| Campaign | `temporal_pattern`, `campaign_lifecycle`, `influence_mechanism` | 3 |
-| OpSec | `opsec_level`, `evasion_tactics` | 2 |
-| Coordination | `coordination_hints` | 1 |
-| Credibility | `source_credibility`, `claim_verifiability` | 2 |
-| Entities | `extracted_entities` | 1 |
-| Demographics | `author_age_range`, `author_gender_signals`, `author_socioeconomic`, `author_education_level`, `cultural_identity_signals`, `religious_signals`, `geographic_signals` | 7 |
-| Subculture | `subculture_indicators`, `emoji_coded_signals`, `radicalization_stage` | 3 |
-| **Total LLM** | | **52** |
-| **Non-LLM metadata** | | **6** |
+| Category             | Fields                                                                                                                                                                | Count  |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| Narrative            | `narrative_domain`, `narrative_topic`                                                                                                                                 | 2      |
+| Core                 | `emotional_valence`, `cc_sentiment`, `tone_labels`, `authenticity_signals`, `key_claims`, `cc_who`, `cc_what`, `cc_about_whom`, `cc_citing`                           | 9      |
+| Manipulation         | `manipulation_tactics`, `scam_indicators`, `urgency_level`                                                                                                            | 3      |
+| Criminal             | `criminal_indicators`, `criminal_severity`, `exploitation_vectors`                                                                                                    | 3      |
+| Covert               | `covert_communication`, `covert_confidence`                                                                                                                           | 2      |
+| Threat               | `threat_level`, `harm_type`                                                                                                                                           | 2      |
+| Content              | `content_format`, `media_manipulation`, `virality_indicators`                                                                                                         | 3      |
+| Language             | `language_quality`, `linguistic_markers`                                                                                                                              | 2      |
+| Targeting            | `target_demographic`, `call_to_action`, `target_vulnerability`                                                                                                        | 3      |
+| Actor                | `threat_actor_type`, `actor_sophistication`, `actor_motivation`, `actor_resources`                                                                                    | 4      |
+| Campaign             | `temporal_pattern`, `campaign_lifecycle`, `influence_mechanism`                                                                                                       | 3      |
+| OpSec                | `opsec_level`, `evasion_tactics`                                                                                                                                      | 2      |
+| Coordination         | `coordination_hints`                                                                                                                                                  | 1      |
+| Credibility          | `source_credibility`, `claim_verifiability`                                                                                                                           | 2      |
+| Entities             | `extracted_entities`                                                                                                                                                  | 1      |
+| Demographics         | `author_age_range`, `author_gender_signals`, `author_socioeconomic`, `author_education_level`, `cultural_identity_signals`, `religious_signals`, `geographic_signals` | 7      |
+| Subculture           | `subculture_indicators`, `emoji_coded_signals`, `radicalization_stage`                                                                                                | 3      |
+| **Total LLM**        |                                                                                                                                                                       | **52** |
+| **Non-LLM metadata** |                                                                                                                                                                       | **6**  |
 
 **Removed fields:** `narrative_category`, `narrative_sub`
 
 **Token impact:**
+
 - Triage output: ~150 tokens (10 fields)
 - Full output: ~600-800 tokens (52 fields)
 - System prompt: ~200 tokens (analytical guidance only, schema enforced at API level)

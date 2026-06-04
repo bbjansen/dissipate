@@ -1,13 +1,20 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { PieChart, Pie, Cell } from 'recharts'
-import clsx from 'clsx'
-import type { CollectorHealthBucket } from './hooks/useStats'
+import { useState, useEffect } from 'react';
+import { PieChart, Pie, Cell } from 'recharts';
+import clsx from 'clsx';
+import type { CollectorHealthBucket } from './hooks/useStats';
 
 const TIER_CONFIG: Record<
   string,
-  { barColor: string; textColor: string; bgColor: string; dotColor: string; badgeColor: string; hex: string }
+  {
+    barColor: string;
+    textColor: string;
+    bgColor: string;
+    dotColor: string;
+    badgeColor: string;
+    hex: string;
+  }
 > = {
   trusted: {
     barColor: 'bg-emerald-500',
@@ -41,7 +48,7 @@ const TIER_CONFIG: Record<
     badgeColor: 'bg-red-500/20 text-red-400 ring-red-500/30',
     hex: '#ef4444',
   },
-}
+};
 
 const DEFAULT_TIER = {
   barColor: 'bg-gray-600',
@@ -50,32 +57,26 @@ const DEFAULT_TIER = {
   dotColor: 'bg-gray-400',
   badgeColor: 'bg-gray-600/20 text-content-secondary ring-gray-500/30',
   hex: '#4b5563',
-}
+};
 
-function TierBar({
-  buckets,
-  total,
-}: {
-  buckets: CollectorHealthBucket[]
-  total: number
-}) {
-  const [animated, setAnimated] = useState(false)
+function TierBar({ buckets, total }: { buckets: CollectorHealthBucket[]; total: number }) {
+  const [animated, setAnimated] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setAnimated(true), 100)
-    return () => clearTimeout(timer)
-  }, [])
+    const timer = setTimeout(() => setAnimated(true), 100);
+    return () => clearTimeout(timer);
+  }, []);
 
   if (total === 0) {
-    return <div className="h-2 rounded-full bg-surface-secondary/60" />
+    return <div className="h-2 rounded-full bg-surface-secondary/60" />;
   }
 
   return (
     <div className="flex h-2 overflow-hidden rounded-full bg-surface-secondary/60">
       {buckets.map((b, i) => {
-        const pct = (b.count / total) * 100
-        if (pct === 0) return null
-        const tier = TIER_CONFIG[b.trust_tier] ?? DEFAULT_TIER
+        const pct = (b.count / total) * 100;
+        if (pct === 0) return null;
+        const tier = TIER_CONFIG[b.trust_tier] ?? DEFAULT_TIER;
         return (
           <div
             key={b.trust_tier}
@@ -87,10 +88,10 @@ function TierBar({
             }}
             title={`${b.trust_tier}: ${b.count} (${pct.toFixed(0)}%)`}
           />
-        )
+        );
       })}
     </div>
-  )
+  );
 }
 
 function TrustScoreGauge({
@@ -98,11 +99,11 @@ function TrustScoreGauge({
   tier,
   animated,
 }: {
-  score: number
-  tier: typeof DEFAULT_TIER
-  animated: boolean
+  score: number;
+  tier: typeof DEFAULT_TIER;
+  animated: boolean;
 }) {
-  const pct = Math.round(score * 100)
+  const pct = Math.round(score * 100);
   return (
     <div className="flex items-center gap-2">
       <div className="h-1.5 flex-1 rounded-full bg-surface-secondary/60 overflow-hidden">
@@ -119,21 +120,17 @@ function TrustScoreGauge({
         {score.toFixed(2)}
       </span>
     </div>
-  )
+  );
 }
 
-function SingleCollectorCard({
-  bucket,
-}: {
-  bucket: CollectorHealthBucket
-}) {
-  const [animated, setAnimated] = useState(false)
-  const tier = TIER_CONFIG[bucket.trust_tier] ?? DEFAULT_TIER
+function SingleCollectorCard({ bucket }: { bucket: CollectorHealthBucket }) {
+  const [animated, setAnimated] = useState(false);
+  const tier = TIER_CONFIG[bucket.trust_tier] ?? DEFAULT_TIER;
 
   useEffect(() => {
-    const timer = setTimeout(() => setAnimated(true), 200)
-    return () => clearTimeout(timer)
-  }, [])
+    const timer = setTimeout(() => setAnimated(true), 200);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <div className="">
@@ -141,7 +138,7 @@ function SingleCollectorCard({
         <span
           className={clsx(
             'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ring-1 ring-inset',
-            tier.badgeColor,
+            tier.badgeColor
           )}
         >
           {bucket.trust_tier}
@@ -151,7 +148,7 @@ function SingleCollectorCard({
       <div
         className={clsx(
           'mt-2 flex items-center gap-4 transition-all ease-out',
-          animated ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0',
+          animated ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
         )}
         style={{ transitionDuration: '500ms' }}
       >
@@ -174,15 +171,15 @@ function SingleCollectorCard({
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function TierRingGauge({ value, total, hex }: { value: number; total: number; hex: string }) {
-  const pct = total > 0 ? value / total : 0
+  const pct = total > 0 ? value / total : 0;
   const data = [
     { name: 'value', v: pct },
     { name: 'rest', v: 1 - pct },
-  ]
+  ];
   return (
     <PieChart width={40} height={40}>
       <Pie
@@ -202,29 +199,21 @@ function TierRingGauge({ value, total, hex }: { value: number; total: number; he
         <Cell fill="#1f2937" />
       </Pie>
     </PieChart>
-  )
+  );
 }
 
-function AnimatedTierCards({
-  data,
-  total,
-}: {
-  data: CollectorHealthBucket[]
-  total: number
-}) {
-  const [animated, setAnimated] = useState(false)
+function AnimatedTierCards({ data, total }: { data: CollectorHealthBucket[]; total: number }) {
+  const [animated, setAnimated] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setAnimated(true), 200)
-    return () => clearTimeout(timer)
-  }, [])
+    const timer = setTimeout(() => setAnimated(true), 200);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <div className="">
       <div className="flex items-center justify-end">
-        <span className="font-mono text-xs text-content-muted">
-          {total} active
-        </span>
+        <span className="font-mono text-xs text-content-muted">{total} active</span>
       </div>
 
       <div className="mt-3">
@@ -233,15 +222,15 @@ function AnimatedTierCards({
 
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {data.map((b, i) => {
-          const tier = TIER_CONFIG[b.trust_tier] ?? DEFAULT_TIER
-          const pct = total > 0 ? ((b.count / total) * 100).toFixed(0) : '0'
+          const tier = TIER_CONFIG[b.trust_tier] ?? DEFAULT_TIER;
+          const pct = total > 0 ? ((b.count / total) * 100).toFixed(0) : '0';
 
           return (
             <div
               key={b.trust_tier}
               className={clsx(
                 'rounded-lg bg-white/[0.02] px-3 py-2 transition-all ease-out',
-                animated ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0',
+                animated ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
               )}
               style={{
                 transitionDuration: '500ms',
@@ -252,7 +241,7 @@ function AnimatedTierCards({
                 <span
                   className={clsx(
                     'inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ring-1 ring-inset',
-                    tier.badgeColor,
+                    tier.badgeColor
                   )}
                 >
                   {b.trust_tier}
@@ -262,38 +251,31 @@ function AnimatedTierCards({
                 <TierRingGauge value={b.count} total={total} hex={tier.hex} />
                 <div className="flex items-baseline gap-1.5">
                   <span
-                    className={clsx(
-                      'font-mono text-lg font-bold tabular-nums',
-                      tier.textColor,
-                    )}
+                    className={clsx('font-mono text-lg font-bold tabular-nums', tier.textColor)}
                   >
                     {b.count}
                   </span>
-                  <span className="text-[10px] font-mono text-content-muted">
-                    {pct}%
-                  </span>
+                  <span className="text-[10px] font-mono text-content-muted">{pct}%</span>
                 </div>
               </div>
               <div className="mt-1">
                 <TrustScoreGauge score={b.avg_trust_score} tier={tier} animated={animated} />
               </div>
             </div>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }
 
 export function CollectorHealthSummary({ buckets }: { buckets: CollectorHealthBucket[] }) {
-  const total = buckets.reduce((sum, b) => sum + b.count, 0)
-  const isSingleTier = buckets.length === 1
+  const total = buckets.reduce((sum, b) => sum + b.count, 0);
+  const isSingleTier = buckets.length === 1;
 
   if (isSingleTier) {
-    return <SingleCollectorCard bucket={buckets[0]} />
+    return <SingleCollectorCard bucket={buckets[0]} />;
   }
 
-  return (
-    <AnimatedTierCards data={buckets} total={total} />
-  )
+  return <AnimatedTierCards data={buckets} total={total} />;
 }

@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import {
   AreaChart,
@@ -9,41 +9,44 @@ import {
   ResponsiveContainer,
   Legend,
   ReferenceLine,
-} from 'recharts'
-import { useAccountScoreHistory } from './hooks/useAccounts'
-import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
+} from 'recharts';
+import { useAccountScoreHistory } from './hooks/useAccounts';
+import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton';
 
 interface Props {
-  accountId: string
+  accountId: string;
 }
 
 interface ChartPoint {
-  date: string
-  automation_score: number
-  coordination_score: number
+  date: string;
+  automation_score: number;
+  coordination_score: number;
 }
 
 interface TooltipPayloadEntry {
-  name: string
-  value: number
-  color: string
+  name: string;
+  value: number;
+  color: string;
 }
 
 interface CustomTooltipProps {
-  active?: boolean
-  label?: string
-  payload?: TooltipPayloadEntry[]
+  active?: boolean;
+  label?: string;
+  payload?: TooltipPayloadEntry[];
 }
 
 function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
-  if (!active || !payload?.length) return null
+  if (!active || !payload?.length) return null;
   return (
     <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 text-xs shadow-xl">
       <p className="mb-2 text-xs font-semibold text-content-secondary">{label}</p>
       {payload.map((p) => (
         <div key={p.name} className="flex items-center justify-between gap-4 text-xs">
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: p.color }} />
+            <span
+              className="inline-block h-1.5 w-1.5 rounded-full"
+              style={{ backgroundColor: p.color }}
+            />
             <span className="text-content-secondary">{p.name}</span>
           </span>
           <span className="font-mono tabular-nums font-semibold" style={{ color: p.color }}>
@@ -52,14 +55,14 @@ function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
         </div>
       ))}
     </div>
-  )
+  );
 }
 
 export function ScoreHistoryChart({ accountId }: Props) {
-  const { data: snapshots, isLoading, isError, refetch } = useAccountScoreHistory(accountId)
+  const { data: snapshots, isLoading, isError, refetch } = useAccountScoreHistory(accountId);
 
   if (isLoading) {
-    return <LoadingSkeleton count={1} className="h-72" />
+    return <LoadingSkeleton count={1} className="h-72" />;
   }
 
   if (isError) {
@@ -73,14 +76,14 @@ export function ScoreHistoryChart({ accountId }: Props) {
           Retry
         </button>
       </div>
-    )
+    );
   }
 
   const chartData: ChartPoint[] = (snapshots ?? []).map((s) => ({
     date: new Date(s.computed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
     automation_score: s.automation_score,
     coordination_score: s.coordination_score,
-  }))
+  }));
 
   return (
     <div className="space-y-2">
@@ -144,5 +147,5 @@ export function ScoreHistoryChart({ accountId }: Props) {
         </ResponsiveContainer>
       )}
     </div>
-  )
+  );
 }

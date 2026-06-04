@@ -1,17 +1,22 @@
-'use client'
+'use client';
 
-import { useInvestigationListFilters } from '../context/InvestigationListFilterContext'
-import { PanelShell } from '@/shared/components/DockviewWorkspace'
-import type { SortKey } from '../context/InvestigationListFilterContext'
+import { useInvestigationListFilters } from '../context/InvestigationListFilterContext';
+import { PanelShell } from '@/shared/components/DockviewWorkspace';
+import type { SortKey } from '../context/InvestigationListFilterContext';
 
 export function InvestigationFiltersPanel() {
   const {
-    search, setSearch,
-    statusFilter, setStatusFilter,
-    severityFilter, setSeverityFilter,
-    sortKey, setSortKey,
-    sortOrder, setSortOrder,
-  } = useInvestigationListFilters()
+    search,
+    setSearch,
+    statusFilter,
+    setStatusFilter,
+    severityFilter,
+    setSeverityFilter,
+    sortKey,
+    setSortKey,
+    sortOrder,
+    setSortOrder,
+  } = useInvestigationListFilters();
 
   return (
     <PanelShell>
@@ -22,8 +27,18 @@ export function InvestigationFiltersPanel() {
             Search
           </label>
           <div className="relative">
-            <svg className="absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            <svg
+              className="absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-content-muted"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+              />
             </svg>
             <input
               type="text"
@@ -93,12 +108,32 @@ export function InvestigationFiltersPanel() {
               title={sortOrder === 'asc' ? 'Ascending' : 'Descending'}
             >
               {sortOrder === 'desc' ? (
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3" />
+                <svg
+                  className="h-3.5 w-3.5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3"
+                  />
                 </svg>
               ) : (
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" />
+                <svg
+                  className="h-3.5 w-3.5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18"
+                  />
                 </svg>
               )}
             </button>
@@ -106,5 +141,5 @@ export function InvestigationFiltersPanel() {
         </div>
       </div>
     </PanelShell>
-  )
+  );
 }

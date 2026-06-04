@@ -36,8 +36,7 @@ const SQL_UPSERT_OBSERVATION = `
     bookmarks = MAX(excluded.bookmarks, observations.bookmarks)
 `;
 
-const SQL_FIND_BY_POST_HASH =
-  'SELECT * FROM observations WHERE platform = ? AND post_id_hash = ?';
+const SQL_FIND_BY_POST_HASH = 'SELECT * FROM observations WHERE platform = ? AND post_id_hash = ?';
 
 const SQL_FIND_IN_WINDOW = `
   SELECT * FROM observations
@@ -45,8 +44,7 @@ const SQL_FIND_IN_WINDOW = `
   ORDER BY observed_at DESC
 `;
 
-const SQL_UPDATE_BOT_SCORE =
-  'UPDATE observations SET bot_score = ? WHERE post_id_hash = ?';
+const SQL_UPDATE_BOT_SCORE = 'UPDATE observations SET bot_score = ? WHERE post_id_hash = ?';
 
 // ---------------------------------------------------------------------------
 // Row shape (internal; never exported)

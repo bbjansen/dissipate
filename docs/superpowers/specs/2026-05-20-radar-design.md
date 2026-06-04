@@ -22,19 +22,19 @@ Radar reuses the existing push delivery pipeline (`q.push.deliver` and the push-
 
 ### New Components
 
-| Component | Type | Purpose |
-|---|---|---|
+| Component        | Type          | Purpose                                                                                  |
+| ---------------- | ------------- | ---------------------------------------------------------------------------------------- |
 | `services/radar` | Python worker | Consumes alerts + polls database for volume/sentiment spikes, matches against watchlists |
-| Radar API module | NestJS module | CRUD endpoints for watchlist management |
-| Radar dashboard | React panels | Watchlist management, alert feed, trend visualization |
+| Radar API module | NestJS module | CRUD endpoints for watchlist management                                                  |
+| Radar dashboard  | React panels  | Watchlist management, alert feed, trend visualization                                    |
 
 ### New Infrastructure
 
-| Resource | Type | Purpose |
-|---|---|---|
+| Resource           | Type           | Purpose                                                      |
+| ------------------ | -------------- | ------------------------------------------------------------ |
 | `q.radar.evaluate` | RabbitMQ queue | Alert relay for radar evaluation (bound to `alerts.trigger`) |
-| `radar_watchlists` | Postgres table | Per-user watchlist items with notification preferences |
-| `radar_events` | Postgres table | Audit trail of all radar-triggered events |
+| `radar_watchlists` | Postgres table | Per-user watchlist items with notification preferences       |
+| `radar_events`     | Postgres table | Audit trail of all radar-triggered events                    |
 
 ### Data Flow
 
@@ -68,27 +68,27 @@ Trigger Sources
 
 ### Alert Types
 
-| Alert Type Enum | Description | Trigger | Min Severity |
-|---|---|---|---|
-| `radar_volume_spike` | Tracked hashtag/keyword volume exceeds threshold | Periodic poll: >3 sigma above 24h rolling mean | medium |
-| `radar_sentiment_shift` | Sentiment on tracked topic shifted significantly | Periodic poll: delta > 0.3 from 24h rolling mean | medium |
-| `radar_coordination_spike` | Burst detection fired on monitored accounts/topics | `campaign_detected` alert from `q.radar.evaluate` | high |
-| `radar_account_flagged` | A watched account was flagged by the ML ensemble | `score_update` alert from `q.radar.evaluate` | medium |
+| Alert Type Enum            | Description                                        | Trigger                                           | Min Severity |
+| -------------------------- | -------------------------------------------------- | ------------------------------------------------- | ------------ |
+| `radar_volume_spike`       | Tracked hashtag/keyword volume exceeds threshold   | Periodic poll: >3 sigma above 24h rolling mean    | medium       |
+| `radar_sentiment_shift`    | Sentiment on tracked topic shifted significantly   | Periodic poll: delta > 0.3 from 24h rolling mean  | medium       |
+| `radar_coordination_spike` | Burst detection fired on monitored accounts/topics | `campaign_detected` alert from `q.radar.evaluate` | high         |
+| `radar_account_flagged`    | A watched account was flagged by the ML ensemble   | `score_update` alert from `q.radar.evaluate`      | medium       |
 
 ### Matching Logic
 
 For **event-driven alerts** (from `q.radar.evaluate`):
 
-| Alert Type | Match Strategy |
-|---|---|
+| Alert Type          | Match Strategy                                                                                                                                                                     |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `campaign_detected` | Fetch campaign member IDs. Match any member against watchlist items where `item_type = 'account'`. Also check campaign hashtags against `item_type = 'hashtag'` watchlist entries. |
-| `score_update` | Match `entity_id` against watchlist items where `item_type = 'account'`. |
+| `score_update`      | Match `entity_id` against watchlist items where `item_type = 'account'`.                                                                                                           |
 
 For **periodic polling** (every 5 minutes):
 
-| Detection | Strategy |
-|---|---|
-| Volume spike | For each active `hashtag` or `keyword` watchlist item, count observations in the last 15 minutes. Compare against the rolling 24h baseline (5-min buckets). Flag if current > mean + 3*sigma. |
+| Detection       | Strategy                                                                                                                                                                                                                                 |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Volume spike    | For each active `hashtag` or `keyword` watchlist item, count observations in the last 15 minutes. Compare against the rolling 24h baseline (5-min buckets). Flag if current > mean + 3\*sigma.                                           |
 | Sentiment shift | For each active `hashtag` or `keyword` watchlist item with `track_sentiment = true`, compute average sentiment from cognitive enrichment results in the last 15 minutes. Compare against 24h rolling mean. Flag if absolute delta > 0.3. |
 
 ### Output Message Schema
@@ -150,6 +150,7 @@ updated_at        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 ```
 
 **Indexes:**
+
 - `(user_id)` — fetch all watchlist items for a user
 - `(item_type, item_value)` — reverse lookup: which users are watching this item?
 - `(user_id, item_type, item_value)` UNIQUE — prevent duplicate entries
@@ -174,6 +175,7 @@ created_at        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 ```
 
 **Indexes:**
+
 - `(user_id, created_at DESC)` — recent events for a user
 - `(watchlist_item_id)` — events for a specific watchlist item
 
@@ -181,36 +183,36 @@ created_at        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 
 ### Watchlist Management
 
-| Method | Path | Auth | Purpose |
-|---|---|---|---|
-| GET | `/v1/radar/watchlists` | JWT | List all watchlist items for the user |
-| POST | `/v1/radar/watchlists` | JWT | Create a new watchlist item |
-| PUT | `/v1/radar/watchlists/:id` | JWT | Update a watchlist item |
-| DELETE | `/v1/radar/watchlists/:id` | JWT | Delete a watchlist item |
+| Method | Path                       | Auth | Purpose                               |
+| ------ | -------------------------- | ---- | ------------------------------------- |
+| GET    | `/v1/radar/watchlists`     | JWT  | List all watchlist items for the user |
+| POST   | `/v1/radar/watchlists`     | JWT  | Create a new watchlist item           |
+| PUT    | `/v1/radar/watchlists/:id` | JWT  | Update a watchlist item               |
+| DELETE | `/v1/radar/watchlists/:id` | JWT  | Delete a watchlist item               |
 
 ### Radar Events
 
-| Method | Path | Auth | Purpose |
-|---|---|---|---|
-| GET | `/v1/radar/events` | JWT | Get recent radar events (paginated) |
-| GET | `/v1/radar/events/stats` | JWT | Get event counts by type and watchlist item |
+| Method | Path                     | Auth | Purpose                                     |
+| ------ | ------------------------ | ---- | ------------------------------------------- |
+| GET    | `/v1/radar/events`       | JWT  | Get recent radar events (paginated)         |
+| GET    | `/v1/radar/events/stats` | JWT  | Get event counts by type and watchlist item |
 
 ### Trend Data (for dashboard charts)
 
-| Method | Path | Auth | Purpose |
-|---|---|---|---|
-| GET | `/v1/radar/trends/:item_id` | JWT | Get volume/sentiment time series for a watchlist item |
+| Method | Path                        | Auth | Purpose                                               |
+| ------ | --------------------------- | ---- | ----------------------------------------------------- |
+| GET    | `/v1/radar/trends/:item_id` | JWT  | Get volume/sentiment time series for a watchlist item |
 
 ## Dashboard — Radar Panel
 
 Added as a new workspace within the Shield page or as a standalone Radar page. Panels:
 
-| Panel | Description |
-|---|---|
-| Radar Watchlists | CRUD table of active watchlist items with enable/disable toggles |
-| Radar Alert Feed | Real-time feed of radar events with severity badges |
-| Trend Chart | Time-series chart (volume + sentiment overlay) for selected watchlist item |
-| Radar Summary | KPI cards: active watchlists, events today, top-spiking items |
+| Panel            | Description                                                                |
+| ---------------- | -------------------------------------------------------------------------- |
+| Radar Watchlists | CRUD table of active watchlist items with enable/disable toggles           |
+| Radar Alert Feed | Real-time feed of radar events with severity badges                        |
+| Trend Chart      | Time-series chart (volume + sentiment overlay) for selected watchlist item |
+| Radar Summary    | KPI cards: active watchlists, events today, top-spiking items              |
 
 ## Project Structure
 

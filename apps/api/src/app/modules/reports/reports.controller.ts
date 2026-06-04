@@ -35,10 +35,7 @@ export class ReportsController {
 
   @CommunityAuth()
   @Put('schedules/:id')
-  async updateSchedule(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: UpdateScheduleData,
-  ) {
+  async updateSchedule(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateScheduleData) {
     const result = await this.repo.updateSchedule(id, body);
     if (!result) throw new NotFoundException(`Schedule ${id} not found`);
     return result;

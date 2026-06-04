@@ -36,7 +36,7 @@ describe('FedRecoverService', () => {
     });
 
     expect(mockSaveSnapshot).toHaveBeenCalledWith(
-      expect.objectContaining({ model_type: 'bot_scorer' }),
+      expect.objectContaining({ model_type: 'bot_scorer' })
     );
     expect(result.snapshot_id).toBe('snap-1');
   });
@@ -59,8 +59,9 @@ describe('FedRecoverService', () => {
       'model.rollback.bot_scorer',
       expect.objectContaining({
         snapshot_id: 'snap-prev',
-        weights_location: 'dissipate-ml-checkpoints/weights/bot_scorer/v1.1.0/checkpoint.safetensors',
-      }),
+        weights_location:
+          'dissipate-ml-checkpoints/weights/bot_scorer/v1.1.0/checkpoint.safetensors',
+      })
     );
   });
 
@@ -68,7 +69,7 @@ describe('FedRecoverService', () => {
     mockGetSnapshot.mockResolvedValue(null);
 
     await expect(service.triggerRollback('nonexistent')).rejects.toThrow(
-      'Snapshot nonexistent not found for rollback',
+      'Snapshot nonexistent not found for rollback'
     );
   });
 });

@@ -64,6 +64,7 @@ DOM scraping is the primary path for natural-language content (post text) and fo
 On Chrome, where `filterResponseData()` is unavailable, a MAIN world script injection can override `window.fetch` to intercept API response bodies. This is a progressive enhancement, not the primary data collection path.
 
 If deployed on Chrome, the implementation must include:
+
 - Randomized internal variable naming to reduce namespace fingerprinting surface
 - Field-level filtering at the capture point — non-CIB fields are discarded immediately, before any storage or transmission
 - Detection-aware fallback: if the platform detects and neutralizes the fetch wrapper (e.g., by calling the native fetch directly), the extension falls back to DOM-only (Phase 2) without error and without re-injecting
@@ -80,6 +81,7 @@ Any API response intercepted via Phase 1 or Phase 3 must be filtered at the poin
 - Content language code
 
 The capture filter discards immediately and irrecoverably:
+
 - All natural language text (post body, display name, bio) — these are collected from the DOM only after DP processing (Phase 2)
 - Profile images and media URLs
 - Precise geolocation

@@ -1,12 +1,12 @@
-'use client'
+'use client';
 
-import { useOptionalContext } from '@/shared/hooks/useOptionalContext'
-import { CampaignFilterContext } from '../CampaignFilterContext'
-import { CampaignListFilters } from '../CampaignListFilters'
-import { PanelShellBasic } from '@/shared/components/PanelShell'
+import { useOptionalContext } from '@/shared/hooks/useOptionalContext';
+import { CampaignFilterContext } from '../CampaignFilterContext';
+import { CampaignListFilters } from '../CampaignListFilters';
+import { PanelShellBasic } from '@/shared/components/PanelShell';
 
 export function CampaignFiltersPanel() {
-  const ctx = useOptionalContext(CampaignFilterContext)
+  const ctx = useOptionalContext(CampaignFilterContext);
 
   if (!ctx) {
     return (
@@ -15,12 +15,12 @@ export function CampaignFiltersPanel() {
           <p className="text-xs">Use the Campaigns page for full filter controls</p>
         </div>
       </PanelShellBasic>
-    )
+    );
   }
 
   return (
     <PanelShellBasic>
       <CampaignListFilters />
     </PanelShellBasic>
-  )
+  );
 }

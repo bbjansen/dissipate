@@ -65,6 +65,7 @@ For the pseudonymized data about observed social media accounts, Dissipate is a 
 Enterprise customers who receive access to Dissipate's processed intelligence (aggregate campaign data, API outputs) are **independent Data Controllers** for their downstream use of that data. Dissipate provides aggregate intelligence, not individual-level personal data as a primary product. The API outputs are campaign-level and account-score-level summaries, not raw observation data tied to identified individuals.
 
 To limit co-controller exposure, Dissipate must ensure:
+
 - The API outputs provided to enterprise customers do not constitute personal data (i.e., are aggregated to the point where individuals cannot be identified), or
 - Where API outputs do include pseudonymized individual-level data (e.g., per-account coordination scores for high-confidence CIB accounts), a data processing agreement or joint controller arrangement under Art. 26 must be in place.
 

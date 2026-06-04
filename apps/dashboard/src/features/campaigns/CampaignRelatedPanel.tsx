@@ -1,22 +1,18 @@
-'use client'
+'use client';
 
-import Link from 'next/link'
-import { StatusBadge } from '@/shared/components/StatusBadge'
-import type { RelatedCampaignDto } from './campaign.types'
-import {
-  getThreatLevel,
-  THREAT_COLORS,
-  THREAT_TEXT_CLASSES,
-} from './campaign.types'
+import Link from 'next/link';
+import { StatusBadge } from '@/shared/components/StatusBadge';
+import type { RelatedCampaignDto } from './campaign.types';
+import { getThreatLevel, THREAT_COLORS, THREAT_TEXT_CLASSES } from './campaign.types';
 
 interface Props {
-  campaigns: RelatedCampaignDto[]
-  isLoading: boolean
+  campaigns: RelatedCampaignDto[];
+  isLoading: boolean;
   /** Narratives/hashtags of the current campaign, for highlighting shared items */
-  currentNarratives?: string[] | null
-  currentHashtags?: string[] | null
+  currentNarratives?: string[] | null;
+  currentHashtags?: string[] | null;
   /** Current campaign ID for the compare feature */
-  currentCampaignId?: string
+  currentCampaignId?: string;
 }
 
 export function CampaignRelatedPanel({
@@ -28,28 +24,19 @@ export function CampaignRelatedPanel({
 }: Props) {
   if (isLoading) {
     return (
-      <section
-        aria-label="Related campaigns"
-        className="space-y-5"
-      >
+      <section aria-label="Related campaigns" className="space-y-5">
         <div className="space-y-3">
-          {[1, 2, 3].map(i => (
-            <div
-              key={i}
-              className="h-20 animate-pulse rounded-md bg-gray-800/50"
-            />
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-20 animate-pulse rounded-md bg-gray-800/50" />
           ))}
         </div>
       </section>
-    )
+    );
   }
 
   if (!campaigns || campaigns.length === 0) {
     return (
-      <section
-        aria-label="Related campaigns"
-        className="space-y-5"
-      >
+      <section aria-label="Related campaigns" className="space-y-5">
         <div className="flex h-32 flex-col items-center justify-center text-center">
           <p className="text-xs text-content-muted">No related campaigns found</p>
           <p className="mt-1 text-xs text-content-muted">
@@ -57,21 +44,14 @@ export function CampaignRelatedPanel({
           </p>
         </div>
       </section>
-    )
+    );
   }
 
-  const currentNarrativeSet = new Set(
-    (currentNarratives ?? []).map(n => n.toLowerCase()),
-  )
-  const currentHashtagSet = new Set(
-    (currentHashtags ?? []).map(h => h.toLowerCase()),
-  )
+  const currentNarrativeSet = new Set((currentNarratives ?? []).map((n) => n.toLowerCase()));
+  const currentHashtagSet = new Set((currentHashtags ?? []).map((h) => h.toLowerCase()));
 
   return (
-    <section
-      aria-label="Related campaigns"
-      className="space-y-5"
-    >
+    <section aria-label="Related campaigns" className="space-y-5">
       <div className="flex items-center justify-end">
         <span className="rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium text-content-secondary">
           {campaigns.length} found
@@ -79,18 +59,17 @@ export function CampaignRelatedPanel({
       </div>
 
       <div className="space-y-3">
-        {campaigns.map(related => {
-          const displayName =
-            related.name ?? `Campaign ${related.slug}`
-          const threatLevel = getThreatLevel(related.coordination_score)
-          const simPct = Math.round(related.similarity_score * 100)
+        {campaigns.map((related) => {
+          const displayName = related.name ?? `Campaign ${related.slug}`;
+          const threatLevel = getThreatLevel(related.coordination_score);
+          const simPct = Math.round(related.similarity_score * 100);
 
-          const sharedNarratives = (related.primary_narratives ?? []).filter(n =>
-            currentNarrativeSet.has(n.toLowerCase()),
-          )
-          const sharedHashtags = (related.primary_hashtags ?? []).filter(h =>
-            currentHashtagSet.has(h.toLowerCase()),
-          )
+          const sharedNarratives = (related.primary_narratives ?? []).filter((n) =>
+            currentNarrativeSet.has(n.toLowerCase())
+          );
+          const sharedHashtags = (related.primary_hashtags ?? []).filter((h) =>
+            currentHashtagSet.has(h.toLowerCase())
+          );
 
           return (
             <Link
@@ -100,9 +79,7 @@ export function CampaignRelatedPanel({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="truncate text-xs font-medium text-content">
-                    {displayName}
-                  </span>
+                  <span className="truncate text-xs font-medium text-content">{displayName}</span>
                   <StatusBadge status={related.status} />
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
@@ -125,7 +102,7 @@ export function CampaignRelatedPanel({
                   {currentCampaignId && (
                     <Link
                       href={`/campaigns/compare?a=${currentCampaignId}&b=${related.campaign_id}`}
-                      onClick={e => e.stopPropagation()}
+                      onClick={(e) => e.stopPropagation()}
                       className="rounded bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-accent ring-1 ring-cyan-500/20 hover:bg-cyan-500/20 transition-colors"
                     >
                       Compare
@@ -156,9 +133,9 @@ export function CampaignRelatedPanel({
                 </div>
               )}
             </Link>
-          )
+          );
         })}
       </div>
     </section>
-  )
+  );
 }

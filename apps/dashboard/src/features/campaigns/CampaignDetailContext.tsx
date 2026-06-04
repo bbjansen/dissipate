@@ -1,28 +1,22 @@
-'use client'
+'use client';
 
-import {
-  createContext,
-  useContext,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react'
-import { useCampaignDetail } from './CampaignDetailView.hook'
-import { useAuth } from '@/shared/hooks/useAuth.hook'
-import { useBookmarks } from '@/shared/hooks/useBookmarks.hook'
-import { useToast } from '@/shared/components/ToastProvider'
-import type { CampaignDto, RelatedCampaignDto } from './campaign.types'
-import type { GraphDto } from '@/features/network/network.util'
-import type { BotScoreData } from './BotScoreBreakdownPanel'
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useCampaignDetail } from './CampaignDetailView.hook';
+import { useAuth } from '@/shared/hooks/useAuth.hook';
+import { useBookmarks } from '@/shared/hooks/useBookmarks.hook';
+import { useToast } from '@/shared/components/ToastProvider';
+import type { CampaignDto, RelatedCampaignDto } from './campaign.types';
+import type { GraphDto } from '@/features/network/network.util';
+import type { BotScoreData } from './BotScoreBreakdownPanel';
 
 // ---------------------------------------------------------------------------
 // Timeline point (matches hook)
 // ---------------------------------------------------------------------------
 
 interface TimelinePoint {
-  timestamp: string
-  observation_count: number
-  coordination_score: number
+  timestamp: string;
+  observation_count: number;
+  coordination_score: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -30,31 +24,31 @@ interface TimelinePoint {
 // ---------------------------------------------------------------------------
 
 export interface CampaignDetailContextValue {
-  campaignId: string
-  campaign: CampaignDto | null
-  isLoading: boolean
-  isError: boolean
-  timelineData: TimelinePoint[]
-  graphData: GraphDto
-  relatedCampaigns: RelatedCampaignDto[]
-  isLoadingRelated: boolean
-  botScoreData: BotScoreData
-  isGuardianRole: boolean
-  userTrustScore: number
-  isBookmarkedCampaign: boolean
-  toggleCampaignBookmark: () => void
-  displayName: string
+  campaignId: string;
+  campaign: CampaignDto | null;
+  isLoading: boolean;
+  isError: boolean;
+  timelineData: TimelinePoint[];
+  graphData: GraphDto;
+  relatedCampaigns: RelatedCampaignDto[];
+  isLoadingRelated: boolean;
+  botScoreData: BotScoreData;
+  isGuardianRole: boolean;
+  userTrustScore: number;
+  isBookmarkedCampaign: boolean;
+  toggleCampaignBookmark: () => void;
+  displayName: string;
 }
 
-const CampaignDetailContext = createContext<CampaignDetailContextValue | null>(null)
+const CampaignDetailContext = createContext<CampaignDetailContextValue | null>(null);
 
 // ---------------------------------------------------------------------------
 // Provider
 // ---------------------------------------------------------------------------
 
 interface Props {
-  campaignId: string
-  children: ReactNode
+  campaignId: string;
+  children: ReactNode;
 }
 
 export function CampaignDetailProvider({ campaignId, children }: Props) {
@@ -66,22 +60,22 @@ export function CampaignDetailProvider({ campaignId, children }: Props) {
     graphData,
     relatedCampaigns,
     isLoadingRelated,
-  } = useCampaignDetail(campaignId)
+  } = useCampaignDetail(campaignId);
 
-  const { data: authUser } = useAuth()
-  const { isBookmarked, toggleBookmark } = useBookmarks()
-  const { toast } = useToast()
-  const [_selectedNode, setSelectedNode] = useState<string | null>(null)
+  const { data: authUser } = useAuth();
+  const { isBookmarked, toggleBookmark } = useBookmarks();
+  const { toast } = useToast();
+  const [_selectedNode, setSelectedNode] = useState<string | null>(null);
 
   // Keep setSelectedNode accessible but suppress the unused warning
-  void _selectedNode
-  void setSelectedNode
+  void _selectedNode;
+  void setSelectedNode;
 
-  const isGuardianRole = authUser?.role === 'guardian' || authUser?.role === 'staff'
-  const userTrustScore = isGuardianRole ? 1.0 : 0.5
-  const displayName = campaign?.name ?? `Campaign ${campaign?.slug ?? campaignId}`
+  const isGuardianRole = authUser?.role === 'guardian' || authUser?.role === 'staff';
+  const userTrustScore = isGuardianRole ? 1.0 : 0.5;
+  const displayName = campaign?.name ?? `Campaign ${campaign?.slug ?? campaignId}`;
 
-  const cs = campaign?.coordination_score ?? 0
+  const cs = campaign?.coordination_score ?? 0;
   const botScoreData: BotScoreData = useMemo(
     () => ({
       automation_score: Math.min(1, cs * 0.95 + 0.02),
@@ -91,15 +85,15 @@ export function CampaignDetailProvider({ campaignId, children }: Props) {
       total_accounts: campaign?.account_count ?? 0,
       high_score_count: Math.round((campaign?.account_count ?? 0) * Math.min(1, cs * 0.6)),
     }),
-    [cs, campaign?.account_count],
-  )
+    [cs, campaign?.account_count]
+  );
 
-  const isBookmarkedCampaign = isBookmarked(campaignId)
+  const isBookmarkedCampaign = isBookmarked(campaignId);
   const toggleCampaignBookmark = () => {
-    const wasBookmarked = isBookmarked(campaignId)
-    toggleBookmark(campaignId)
-    toast(wasBookmarked ? 'Bookmark removed' : 'Campaign bookmarked', 'success')
-  }
+    const wasBookmarked = isBookmarked(campaignId);
+    toggleBookmark(campaignId);
+    toast(wasBookmarked ? 'Bookmark removed' : 'Campaign bookmarked', 'success');
+  };
 
   const value = useMemo<CampaignDetailContextValue>(
     () => ({
@@ -133,14 +127,10 @@ export function CampaignDetailProvider({ campaignId, children }: Props) {
       userTrustScore,
       isBookmarkedCampaign,
       displayName,
-    ],
-  )
+    ]
+  );
 
-  return (
-    <CampaignDetailContext.Provider value={value}>
-      {children}
-    </CampaignDetailContext.Provider>
-  )
+  return <CampaignDetailContext.Provider value={value}>{children}</CampaignDetailContext.Provider>;
 }
 
 // ---------------------------------------------------------------------------
@@ -148,7 +138,8 @@ export function CampaignDetailProvider({ campaignId, children }: Props) {
 // ---------------------------------------------------------------------------
 
 export function useCampaignDetailContext(): CampaignDetailContextValue {
-  const ctx = useContext(CampaignDetailContext)
-  if (!ctx) throw new Error('useCampaignDetailContext must be used inside <CampaignDetailProvider>')
-  return ctx
+  const ctx = useContext(CampaignDetailContext);
+  if (!ctx)
+    throw new Error('useCampaignDetailContext must be used inside <CampaignDetailProvider>');
+  return ctx;
 }

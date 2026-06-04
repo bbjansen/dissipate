@@ -15,7 +15,9 @@ const VALID: Partial<ObservationItemDto> = {
 describe('ObservationValidator', () => {
   let validator: ObservationValidator;
 
-  beforeEach(() => { validator = new ObservationValidator(); });
+  beforeEach(() => {
+    validator = new ObservationValidator();
+  });
 
   it('accepts a fully valid item', () => {
     const result = validator.validate(VALID as ObservationItemDto);
@@ -31,7 +33,10 @@ describe('ObservationValidator', () => {
   });
 
   it('rejects when platform_post_id is not 64-char hex', () => {
-    const result = validator.validate({ ...VALID, platform_post_id: 'short' } as ObservationItemDto);
+    const result = validator.validate({
+      ...VALID,
+      platform_post_id: 'short',
+    } as ObservationItemDto);
     expect(result.valid).toBe(false);
     expect(result.rejection_code).toBe('HMAC_FORMAT_INVALID');
   });
@@ -39,14 +44,20 @@ describe('ObservationValidator', () => {
   it('rejects observed_at older than 30 days', () => {
     const old = new Date();
     old.setDate(old.getDate() - 31);
-    const result = validator.validate({ ...VALID, observed_at: old.toISOString() } as ObservationItemDto);
+    const result = validator.validate({
+      ...VALID,
+      observed_at: old.toISOString(),
+    } as ObservationItemDto);
     expect(result.valid).toBe(false);
     expect(result.rejection_code).toBe('OBSERVED_AT_OUT_OF_RANGE');
   });
 
   it('rejects observed_at more than 5 minutes in the future', () => {
     const future = new Date(Date.now() + 10 * 60 * 1000);
-    const result = validator.validate({ ...VALID, observed_at: future.toISOString() } as ObservationItemDto);
+    const result = validator.validate({
+      ...VALID,
+      observed_at: future.toISOString(),
+    } as ObservationItemDto);
     expect(result.valid).toBe(false);
     expect(result.rejection_code).toBe('OBSERVED_AT_OUT_OF_RANGE');
   });

@@ -114,14 +114,8 @@ export default registerAs('database', (): TypeOrmModuleOptions => {
     poolSize,
     extra: {
       max: poolSize,
-      idleTimeoutMillis: parseInt(
-        process.env['DATABASE_IDLE_TIMEOUT_MS'] ?? '20000',
-        10,
-      ),
-      connectionTimeoutMillis: parseInt(
-        process.env['DATABASE_CONNECT_TIMEOUT_MS'] ?? '10000',
-        10,
-      ),
+      idleTimeoutMillis: parseInt(process.env['DATABASE_IDLE_TIMEOUT_MS'] ?? '20000', 10),
+      connectionTimeoutMillis: parseInt(process.env['DATABASE_CONNECT_TIMEOUT_MS'] ?? '10000', 10),
       keepAlive: true,
     },
     retryAttempts: 10,

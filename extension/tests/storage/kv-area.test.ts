@@ -10,7 +10,7 @@ import { sessionKv } from '../../src/storage/kv/session-area';
 
 type ChangeListener = (
   changes: Record<string, { newValue?: unknown; oldValue?: unknown }>,
-  area: string,
+  area: string
 ) => void;
 
 function makeTestStorage() {
@@ -60,7 +60,7 @@ let chromeMock: ReturnType<typeof makeTestStorage>;
 beforeEach(() => {
   chromeMock = makeTestStorage();
   (globalThis as Record<string, unknown>).chrome = {
-    ...((globalThis as Record<string, unknown>).chrome as Record<string, unknown> ?? {}),
+    ...(((globalThis as Record<string, unknown>).chrome as Record<string, unknown>) ?? {}),
     storage: chromeMock,
   };
 });

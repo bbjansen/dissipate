@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
-import { apiClient } from '@/shared/api/api.client'
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api/api.client';
 import type {
   Account,
   AccountListResponse,
@@ -8,46 +8,42 @@ import type {
   ScoreSnapshot,
   AccountCampaign,
   AccountEntity,
-} from '../account.types'
+} from '../account.types';
 
 export interface AccountQueryParams {
-  sort?: string
-  order?: 'asc' | 'desc'
-  page?: number
-  limit?: number
-  min_automation_score?: number
-  min_coordination_score?: number
-  platform?: string
-  q?: string
+  sort?: string;
+  order?: 'asc' | 'desc';
+  page?: number;
+  limit?: number;
+  min_automation_score?: number;
+  min_coordination_score?: number;
+  platform?: string;
+  q?: string;
 }
 
 function buildAccountQueryString(params: AccountQueryParams): string {
-  const qs = new URLSearchParams()
-  if (params.sort) qs.set('sort', params.sort)
-  if (params.order) qs.set('order', params.order)
-  if (params.page) qs.set('page', String(params.page))
-  if (params.limit) qs.set('limit', String(params.limit))
+  const qs = new URLSearchParams();
+  if (params.sort) qs.set('sort', params.sort);
+  if (params.order) qs.set('order', params.order);
+  if (params.page) qs.set('page', String(params.page));
+  if (params.limit) qs.set('limit', String(params.limit));
   if (params.min_automation_score && params.min_automation_score > 0)
-    qs.set('min_score', String(params.min_automation_score))
+    qs.set('min_score', String(params.min_automation_score));
   if (params.min_coordination_score && params.min_coordination_score > 0)
-    qs.set('min_coordination_score', String(params.min_coordination_score))
-  if (params.platform) qs.set('platform', params.platform)
-  if (params.q) qs.set('q', params.q)
-  const str = qs.toString()
-  return str ? `?${str}` : ''
+    qs.set('min_coordination_score', String(params.min_coordination_score));
+  if (params.platform) qs.set('platform', params.platform);
+  if (params.q) qs.set('q', params.q);
+  const str = qs.toString();
+  return str ? `?${str}` : '';
 }
 
-export function useAccountList(
-  params: AccountQueryParams = {},
-  options?: { enabled?: boolean },
-) {
+export function useAccountList(params: AccountQueryParams = {}, options?: { enabled?: boolean }) {
   return useQuery<AccountListResponse>({
     queryKey: ['accounts', params],
-    queryFn: () =>
-      apiClient<AccountListResponse>(`/accounts${buildAccountQueryString(params)}`),
+    queryFn: () => apiClient<AccountListResponse>(`/accounts${buildAccountQueryString(params)}`),
     staleTime: 30_000,
     ...options,
-  })
+  });
 }
 
 export function useAccountDetail(id: string) {
@@ -56,17 +52,17 @@ export function useAccountDetail(id: string) {
     queryFn: () => apiClient<Account>(`/accounts/${id}`),
     staleTime: 30_000,
     enabled: Boolean(id),
-  })
+  });
 }
 
 export interface ObservationsListResponse {
-  items: Observation[]
-  total: number
-  page: number
-  limit: number
-  totalPages: number
-  hasNextPage: boolean
-  hasPreviousPage: boolean
+  items: Observation[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
 }
 
 export function useAccountObservations(id: string) {
@@ -75,7 +71,7 @@ export function useAccountObservations(id: string) {
     queryFn: () => apiClient<ObservationsListResponse>(`/accounts/${id}/observations`),
     staleTime: 30_000,
     enabled: Boolean(id),
-  })
+  });
 }
 
 export function useAccountEdges(id: string) {
@@ -84,7 +80,7 @@ export function useAccountEdges(id: string) {
     queryFn: () => apiClient<Edge[]>(`/accounts/${id}/edges`),
     staleTime: 30_000,
     enabled: Boolean(id),
-  })
+  });
 }
 
 export function useAccountScoreHistory(id: string) {
@@ -93,7 +89,7 @@ export function useAccountScoreHistory(id: string) {
     queryFn: () => apiClient<ScoreSnapshot[]>(`/accounts/${id}/score-history`),
     staleTime: 30_000,
     enabled: Boolean(id),
-  })
+  });
 }
 
 export function useAccountCampaigns(id: string) {
@@ -102,7 +98,7 @@ export function useAccountCampaigns(id: string) {
     queryFn: () => apiClient<AccountCampaign[]>(`/accounts/${id}/campaigns`),
     staleTime: 30_000,
     enabled: Boolean(id),
-  })
+  });
 }
 
 export function useAccountEntities(id: string) {
@@ -111,5 +107,5 @@ export function useAccountEntities(id: string) {
     queryFn: () => apiClient<AccountEntity[]>(`/accounts/${id}/entities`),
     staleTime: 30_000,
     enabled: Boolean(id),
-  })
+  });
 }

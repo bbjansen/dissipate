@@ -18,7 +18,7 @@ export class XAuthRepository extends BaseRepository {
   constructor(
     @InjectRepository(CommunityUser) private readonly repo: Repository<CommunityUser>,
     @InjectRepository(Collector) private readonly collectors: Repository<Collector>,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }
@@ -100,15 +100,12 @@ export class XAuthRepository extends BaseRepository {
 
   async updatePreferences(
     id: string,
-    preferences: Record<string, unknown>,
+    preferences: Record<string, unknown>
   ): Promise<CommunityUser | null> {
-    await this.repo.update(
-      { id },
-      {
-        preferences,
-        updated_at: new Date(),
-      } as QueryDeepPartialEntity<CommunityUser>,
-    );
+    await this.repo.update({ id }, {
+      preferences,
+      updated_at: new Date(),
+    } as QueryDeepPartialEntity<CommunityUser>);
     const updated = await this.repo.findOne({ where: { id } });
 
     if (updated) {
@@ -119,10 +116,7 @@ export class XAuthRepository extends BaseRepository {
     return updated ?? null;
   }
 
-  async registerCollector(
-    userId: string,
-    apiKeyLookupHash: string,
-  ): Promise<CommunityUser | null> {
+  async registerCollector(userId: string, apiKeyLookupHash: string): Promise<CommunityUser | null> {
     const user = await this.repo.findOne({ where: { id: userId } });
     if (!user) return null;
 
@@ -130,7 +124,7 @@ export class XAuthRepository extends BaseRepository {
       this.collectors.create({
         api_key_lookup_hash: apiKeyLookupHash,
         display_name: user.x_handle,
-      }),
+      })
     );
 
     await this.repo.update(
@@ -139,7 +133,7 @@ export class XAuthRepository extends BaseRepository {
         collector_id: collector.collector_id,
         collector_tier: 1,
         updated_at: new Date(),
-      },
+      }
     );
     const updated = await this.repo.findOne({ where: { id: userId } });
 
@@ -172,9 +166,12 @@ export class XAuthRepository extends BaseRepository {
       graph_last_synced_at?: Date;
       graph_sync_error?: string | null;
       x_tokens_encrypted?: string;
-    },
+    }
   ): Promise<void> {
-    await this.repo.update({ id }, { ...state, updated_at: new Date() } as QueryDeepPartialEntity<CommunityUser>);
+    await this.repo.update({ id }, {
+      ...state,
+      updated_at: new Date(),
+    } as QueryDeepPartialEntity<CommunityUser>);
     await this.invalidate(`id:${id}`);
   }
 }

@@ -13,37 +13,37 @@
  * In the browser extension, use the Web Crypto API directly.
  * In Node.js services, the Web Crypto API is available since Node 19.
  */
-export async function pseudonymize(
-  identifier: string,
-  hexKey: string,
-): Promise<string> {
-  const keyBytes  = hexToBytes(hexKey);
-  const msgBytes  = new TextEncoder().encode(identifier);
+export async function pseudonymize(identifier: string, hexKey: string): Promise<string> {
+  const keyBytes = hexToBytes(hexKey);
+  const msgBytes = new TextEncoder().encode(identifier);
 
   const cryptoKey = await crypto.subtle.importKey(
-    'raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+    'raw',
+    keyBytes,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
   );
   const signature = await crypto.subtle.sign('HMAC', cryptoKey, msgBytes);
   return bytesToHex(new Uint8Array(signature));
 }
 
 /** Pseudonymize a batch of identifiers with a single key import. */
-export async function pseudonymizeBatch(
-  identifiers: string[],
-  hexKey: string,
-): Promise<string[]> {
+export async function pseudonymizeBatch(identifiers: string[], hexKey: string): Promise<string[]> {
   if (identifiers.length === 0) return [];
-  const keyBytes  = hexToBytes(hexKey);
+  const keyBytes = hexToBytes(hexKey);
   const cryptoKey = await crypto.subtle.importKey(
-    'raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+    'raw',
+    keyBytes,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
   );
   return Promise.all(
-    identifiers.map(async id => {
-      const sig = await crypto.subtle.sign(
-        'HMAC', cryptoKey, new TextEncoder().encode(id),
-      );
+    identifiers.map(async (id) => {
+      const sig = await crypto.subtle.sign('HMAC', cryptoKey, new TextEncoder().encode(id));
       return bytesToHex(new Uint8Array(sig));
-    }),
+    })
   );
 }
 
@@ -57,5 +57,7 @@ function hexToBytes(hex: string): Uint8Array<ArrayBuffer> {
 }
 
 function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }

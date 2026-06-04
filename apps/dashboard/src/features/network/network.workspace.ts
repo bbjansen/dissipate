@@ -1,6 +1,9 @@
-import type { DockviewApi } from 'dockview-react'
-import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+import type { DockviewApi } from 'dockview-react';
+import type {
+  PanelDefinition,
+  LayoutPresetDefinition,
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 export const NETWORK_PANELS: PanelDefinition[] = [
   {
@@ -67,7 +70,7 @@ export const NETWORK_PANELS: PanelDefinition[] = [
     icon: 'check-square',
     size: 'small',
   },
-]
+];
 
 export const NETWORK_PRESETS: LayoutPresetDefinition[] = [
   {
@@ -105,74 +108,106 @@ export const NETWORK_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const NETWORK_DEFAULT_PRESET = 'topology'
+export const NETWORK_DEFAULT_PRESET = 'topology';
 
-export const guestPanels: string[] = []
+export const guestPanels: string[] = [];
 
 export function buildNetworkPreset(api: DockviewApi, key: string) {
   switch (key) {
     case 'topology':
-      return buildTopology(api)
+      return buildTopology(api);
     case 'most-connected':
-      return buildMostConnected(api)
+      return buildMostConnected(api);
     case 'connection-paths':
-      return buildConnectionPaths(api)
+      return buildConnectionPaths(api);
     case 'network-evolved':
-      return buildEvolved(api)
+      return buildEvolved(api);
     case 'all-widgets':
-      return buildAllWidgets(api, NETWORK_PANELS)
+      return buildAllWidgets(api, NETWORK_PANELS);
     default:
-      return buildTopology(api)
+      return buildTopology(api);
   }
 }
 
 function buildTopology(api: DockviewApi) {
-  const graph = api.addPanel({ id: 'network-graph', component: 'network-graph', title: 'Network Graph' })
+  const graph = api.addPanel({
+    id: 'network-graph',
+    component: 'network-graph',
+    title: 'Network Graph',
+  });
   const stats = api.addPanel({
-    id: 'network-stats', component: 'network-stats', title: 'Network Stats',
+    id: 'network-stats',
+    component: 'network-stats',
+    title: 'Network Stats',
     position: { referencePanel: graph, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'network-legend', component: 'network-legend', title: 'Legend',
+    id: 'network-legend',
+    component: 'network-legend',
+    title: 'Legend',
     position: { referencePanel: stats, direction: 'below' },
-  })
+  });
 }
 
 function buildMostConnected(api: DockviewApi) {
-  const graph = api.addPanel({ id: 'network-graph', component: 'network-graph', title: 'Network Graph' })
+  const graph = api.addPanel({
+    id: 'network-graph',
+    component: 'network-graph',
+    title: 'Network Graph',
+  });
   const top = api.addPanel({
-    id: 'network-top-edges', component: 'network-top-edges', title: 'Top Edges',
+    id: 'network-top-edges',
+    component: 'network-top-edges',
+    title: 'Top Edges',
     position: { referencePanel: graph, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'network-neighborhood', component: 'network-neighborhood', title: 'Neighborhood',
+    id: 'network-neighborhood',
+    component: 'network-neighborhood',
+    title: 'Neighborhood',
     position: { referencePanel: top, direction: 'within' },
     inactive: true,
-  })
+  });
 }
 
 function buildConnectionPaths(api: DockviewApi) {
-  const graph = api.addPanel({ id: 'network-graph', component: 'network-graph', title: 'Network Graph' })
+  const graph = api.addPanel({
+    id: 'network-graph',
+    component: 'network-graph',
+    title: 'Network Graph',
+  });
   const path = api.addPanel({
-    id: 'network-path-finder', component: 'network-path-finder', title: 'Path Finder',
+    id: 'network-path-finder',
+    component: 'network-path-finder',
+    title: 'Path Finder',
     position: { referencePanel: graph, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'network-neighborhood', component: 'network-neighborhood', title: 'Neighborhood',
+    id: 'network-neighborhood',
+    component: 'network-neighborhood',
+    title: 'Neighborhood',
     position: { referencePanel: path, direction: 'below' },
-  })
+  });
 }
 
 function buildEvolved(api: DockviewApi) {
-  const graph = api.addPanel({ id: 'network-graph', component: 'network-graph', title: 'Network Graph' })
+  const graph = api.addPanel({
+    id: 'network-graph',
+    component: 'network-graph',
+    title: 'Network Graph',
+  });
   const slider = api.addPanel({
-    id: 'network-time-slider', component: 'network-time-slider', title: 'Time Slider',
+    id: 'network-time-slider',
+    component: 'network-time-slider',
+    title: 'Time Slider',
     position: { referencePanel: graph, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'network-stats', component: 'network-stats', title: 'Network Stats',
+    id: 'network-stats',
+    component: 'network-stats',
+    title: 'Network Stats',
     position: { referencePanel: slider, direction: 'right' },
-  })
+  });
 }

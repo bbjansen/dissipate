@@ -11,7 +11,7 @@ export class HealthController {
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
     private readonly cache: CacheService,
-    private readonly rabbitmq: RabbitmqService,
+    private readonly rabbitmq: RabbitmqService
   ) {}
 
   @Get('live')
@@ -35,7 +35,8 @@ export class HealthController {
       await this.cache.set(probe, '1', 5_000);
       const val = await this.cache.get<string>(probe);
       await this.cache.del(probe);
-      checks.redis = val === '1' ? { status: 'up' } : { status: 'down', error: 'read-back mismatch' };
+      checks.redis =
+        val === '1' ? { status: 'up' } : { status: 'down', error: 'read-back mismatch' };
     } catch (err) {
       checks.redis = { status: 'down', error: (err as Error).message };
     }
@@ -48,7 +49,7 @@ export class HealthController {
       checks.rabbitmq = { status: 'down', error: (err as Error).message };
     }
 
-    const allUp = Object.values(checks).every(c => c.status === 'up');
+    const allUp = Object.values(checks).every((c) => c.status === 'up');
     if (!allUp) throw new ServiceUnavailableException({ status: 'degraded', checks });
     return { status: 'ok', checks };
   }

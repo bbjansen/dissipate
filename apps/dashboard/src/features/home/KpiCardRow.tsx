@@ -1,8 +1,8 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import clsx from 'clsx'
-import { useOverviewStats, useThroughput, type OverviewStats } from './hooks/useStats'
+import { useMemo } from 'react';
+import clsx from 'clsx';
+import { useOverviewStats, useThroughput, type OverviewStats } from './hooks/useStats';
 
 // ---------------------------------------------------------------------------
 // Mini sparkline — pure SVG, no Recharts overhead
@@ -14,30 +14,33 @@ function Sparkline({
   height = 24,
   width = 64,
 }: {
-  data: number[]
-  color: string
-  height?: number
-  width?: number
+  data: number[];
+  color: string;
+  height?: number;
+  width?: number;
 }) {
-  if (data.length < 2) return null
+  if (data.length < 2) return null;
 
-  const max = Math.max(...data, 1)
-  const min = Math.min(...data, 0)
-  const range = max - min || 1
-  const padding = 2
+  const max = Math.max(...data, 1);
+  const min = Math.min(...data, 0);
+  const range = max - min || 1;
+  const padding = 2;
 
   const points = data
     .map((v, i) => {
-      const x = padding + (i / (data.length - 1)) * (width - 2 * padding)
-      const y = height - padding - ((v - min) / range) * (height - 2 * padding)
-      return `${x},${y}`
+      const x = padding + (i / (data.length - 1)) * (width - 2 * padding);
+      const y = height - padding - ((v - min) / range) * (height - 2 * padding);
+      return `${x},${y}`;
     })
-    .join(' ')
+    .join(' ');
 
   // Area fill path
-  const firstX = padding
-  const lastX = padding + ((data.length - 1) / (data.length - 1)) * (width - 2 * padding)
-  const areaPath = `M${firstX},${height} L${points.split(' ').map(p => p).join(' L')} L${lastX},${height} Z`
+  const firstX = padding;
+  const lastX = padding + ((data.length - 1) / (data.length - 1)) * (width - 2 * padding);
+  const areaPath = `M${firstX},${height} L${points
+    .split(' ')
+    .map((p) => p)
+    .join(' L')} L${lastX},${height} Z`;
 
   return (
     <svg width={width} height={height} className="shrink-0">
@@ -47,10 +50,7 @@ function Sparkline({
           <stop offset="100%" stopColor={color} stopOpacity={0} />
         </linearGradient>
       </defs>
-      <path
-        d={areaPath}
-        fill={`url(#spark-${color.replace('#', '')})`}
-      />
+      <path d={areaPath} fill={`url(#spark-${color.replace('#', '')})`} />
       <polyline
         points={points}
         fill="none"
@@ -60,7 +60,7 @@ function Sparkline({
         strokeLinejoin="round"
       />
     </svg>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -68,25 +68,29 @@ function Sparkline({
 // ---------------------------------------------------------------------------
 
 function DeltaIndicator({ current, previous }: { current: number; previous: number }) {
-  if (previous === 0) return null
-  const delta = ((current - previous) / previous) * 100
-  const isUp = delta > 0
-  const isNeutral = Math.abs(delta) < 1
+  if (previous === 0) return null;
+  const delta = ((current - previous) / previous) * 100;
+  const isUp = delta > 0;
+  const isNeutral = Math.abs(delta) < 1;
 
   if (isNeutral) {
-    return (
-      <span className="text-[10px] font-mono text-content-muted">--</span>
-    )
+    return <span className="text-[10px] font-mono text-content-muted">--</span>;
   }
 
   return (
     <span
       className={clsx(
         'inline-flex items-center gap-0.5 text-[10px] font-mono font-medium',
-        isUp ? 'text-red-400' : 'text-emerald-400',
+        isUp ? 'text-red-400' : 'text-emerald-400'
       )}
     >
-      <svg className="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+      <svg
+        className="h-2.5 w-2.5"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth={3}
+      >
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -95,7 +99,7 @@ function DeltaIndicator({ current, previous }: { current: number; previous: numb
       </svg>
       {Math.abs(delta).toFixed(0)}%
     </span>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -103,12 +107,12 @@ function DeltaIndicator({ current, previous }: { current: number; previous: numb
 // ---------------------------------------------------------------------------
 
 interface KpiCardDef {
-  label: string
-  key: keyof OverviewStats
-  accentHex: string
-  accentClass: string
-  criticalThreshold?: number
-  icon: string
+  label: string;
+  key: keyof OverviewStats;
+  accentHex: string;
+  accentClass: string;
+  criticalThreshold?: number;
+  icon: string;
 }
 
 const CARDS: KpiCardDef[] = [
@@ -149,12 +153,12 @@ const CARDS: KpiCardDef[] = [
     criticalThreshold: 5,
     icon: 'M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z',
   },
-]
+];
 
 function formatLargeNumber(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
-  return n.toLocaleString()
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return n.toLocaleString();
 }
 
 // ---------------------------------------------------------------------------
@@ -162,52 +166,50 @@ function formatLargeNumber(n: number): string {
 // ---------------------------------------------------------------------------
 
 export function KpiCardRow() {
-  const { data: stats, isLoading } = useOverviewStats()
-  const { data: throughputData } = useThroughput()
+  const { data: stats, isLoading } = useOverviewStats();
+  const { data: throughputData } = useThroughput();
 
   // Derive sparkline data from throughput for observation-related KPIs
   const sparklineData = useMemo(() => {
-    if (!throughputData || throughputData.length === 0) return []
+    if (!throughputData || throughputData.length === 0) return [];
     return throughputData
-      .map((d) => (typeof d.obs_count === 'string' ? parseInt(d.obs_count, 10) || 0 : d.obs_count ?? 0))
-      .slice(-12) // Last 12 data points
-  }, [throughputData])
+      .map((d) =>
+        typeof d.obs_count === 'string' ? parseInt(d.obs_count, 10) || 0 : (d.obs_count ?? 0)
+      )
+      .slice(-12); // Last 12 data points
+  }, [throughputData]);
 
   // Compute a "previous" value (first half avg vs second half avg) for delta
   const prevHalfAvg = useMemo(() => {
-    if (sparklineData.length < 4) return 0
-    const mid = Math.floor(sparklineData.length / 2)
-    const first = sparklineData.slice(0, mid)
-    return first.reduce((s, v) => s + v, 0) / first.length
-  }, [sparklineData])
+    if (sparklineData.length < 4) return 0;
+    const mid = Math.floor(sparklineData.length / 2);
+    const first = sparklineData.slice(0, mid);
+    return first.reduce((s, v) => s + v, 0) / first.length;
+  }, [sparklineData]);
 
   const currHalfAvg = useMemo(() => {
-    if (sparklineData.length < 4) return 0
-    const mid = Math.floor(sparklineData.length / 2)
-    const second = sparklineData.slice(mid)
-    return second.reduce((s, v) => s + v, 0) / second.length
-  }, [sparklineData])
+    if (sparklineData.length < 4) return 0;
+    const mid = Math.floor(sparklineData.length / 2);
+    const second = sparklineData.slice(mid);
+    return second.reduce((s, v) => s + v, 0) / second.length;
+  }, [sparklineData]);
 
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
       {CARDS.map((card) => {
-        const value = stats?.[card.key] ?? 0
-        const isCritical = card.criticalThreshold != null && value >= card.criticalThreshold
+        const value = stats?.[card.key] ?? 0;
+        const isCritical = card.criticalThreshold != null && value >= card.criticalThreshold;
 
         return (
           <div
             key={card.key}
             className={clsx(
               'group relative overflow-hidden border-b-2 bg-surface-card px-3 py-2.5 transition-all',
-              isCritical
-                ? 'border-b-red-500/60'
-                : 'border-b-transparent hover:border-b-border/40',
+              isCritical ? 'border-b-red-500/60' : 'border-b-transparent hover:border-b-border/40'
             )}
           >
             {/* Accent top border indicator */}
-            {isCritical && (
-              <div className="absolute inset-0 bg-red-500/3 pointer-events-none" />
-            )}
+            {isCritical && <div className="absolute inset-0 bg-red-500/3 pointer-events-none" />}
 
             <div className="flex items-start justify-between">
               <div className="flex-1 min-w-0">
@@ -236,7 +238,7 @@ export function KpiCardRow() {
                       <span
                         className={clsx(
                           'font-mono text-lg font-bold tracking-tight tabular-nums',
-                          isCritical ? 'text-red-400' : 'text-content',
+                          isCritical ? 'text-red-400' : 'text-content'
                         )}
                       >
                         {formatLargeNumber(value)}
@@ -258,8 +260,8 @@ export function KpiCardRow() {
               )}
             </div>
           </div>
-        )
+        );
       })}
     </div>
-  )
+  );
 }

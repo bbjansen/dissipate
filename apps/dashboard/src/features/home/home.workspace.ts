@@ -1,6 +1,9 @@
-import type { DockviewApi } from 'dockview-react'
-import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+import type { DockviewApi } from 'dockview-react';
+import type {
+  PanelDefinition,
+  LayoutPresetDefinition,
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 export const HOME_PANELS: PanelDefinition[] = [
   {
@@ -83,7 +86,7 @@ export const HOME_PANELS: PanelDefinition[] = [
     icon: 'user-check',
     size: 'large',
   },
-]
+];
 
 export const HOME_PRESETS: LayoutPresetDefinition[] = [
   {
@@ -121,97 +124,146 @@ export const HOME_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const HOME_DEFAULT_PRESET = 'threat-landscape'
+export const HOME_DEFAULT_PRESET = 'threat-landscape';
 
-export const guestPanels = ['kpi-cards', 'throughput', 'campaign-heatmap', 'top-suspicious', 'recent-alerts', 'personal-threat']
+export const guestPanels = [
+  'kpi-cards',
+  'throughput',
+  'campaign-heatmap',
+  'top-suspicious',
+  'recent-alerts',
+  'personal-threat',
+];
 
 export function buildHomePreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'threat-landscape':
-      return buildThreatLandscape(api)
+      return buildThreatLandscape(api);
     case 'worst-actors':
-      return buildWorstActors(api)
+      return buildWorstActors(api);
     case 'pipeline-health':
-      return buildPipelineHealth(api)
+      return buildPipelineHealth(api);
     case 'is-my-feed-safe':
-      return buildIsMyFeedSafe(api)
+      return buildIsMyFeedSafe(api);
     case 'all-widgets':
-      return buildAllWidgets(api, HOME_PANELS)
+      return buildAllWidgets(api, HOME_PANELS);
     default:
-      return buildThreatLandscape(api)
+      return buildThreatLandscape(api);
   }
 }
 
 // -- Threat landscape — kpi strip top, risk + alerts middle, insights+heatmap below
 function buildThreatLandscape(api: DockviewApi) {
-  const kpi = api.addPanel({ id: 'kpi-cards', component: 'kpi-cards', title: 'Key Performance Indicators' })
+  const kpi = api.addPanel({
+    id: 'kpi-cards',
+    component: 'kpi-cards',
+    title: 'Key Performance Indicators',
+  });
   const risk = api.addPanel({
-    id: 'risk-matrix', component: 'risk-matrix', title: 'Campaign Risk Matrix',
+    id: 'risk-matrix',
+    component: 'risk-matrix',
+    title: 'Campaign Risk Matrix',
     position: { referencePanel: kpi, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'recent-alerts', component: 'recent-alerts', title: 'Recent Alerts',
+    id: 'recent-alerts',
+    component: 'recent-alerts',
+    title: 'Recent Alerts',
     position: { referencePanel: risk, direction: 'right' },
-  })
+  });
   const insights = api.addPanel({
-    id: 'insights', component: 'insights', title: 'Insights',
+    id: 'insights',
+    component: 'insights',
+    title: 'Insights',
     position: { referencePanel: risk, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'campaign-heatmap', component: 'campaign-heatmap', title: 'Campaign Heatmap',
+    id: 'campaign-heatmap',
+    component: 'campaign-heatmap',
+    title: 'Campaign Heatmap',
     position: { referencePanel: insights, direction: 'right' },
-  })
+  });
 }
 
 // -- Worst actors — top-suspicious hero, risk + score + heatmap right
 function buildWorstActors(api: DockviewApi) {
-  const top = api.addPanel({ id: 'top-suspicious', component: 'top-suspicious', title: 'Top Suspicious Accounts' })
+  const top = api.addPanel({
+    id: 'top-suspicious',
+    component: 'top-suspicious',
+    title: 'Top Suspicious Accounts',
+  });
   const risk = api.addPanel({
-    id: 'risk-matrix', component: 'risk-matrix', title: 'Campaign Risk Matrix',
+    id: 'risk-matrix',
+    component: 'risk-matrix',
+    title: 'Campaign Risk Matrix',
     position: { referencePanel: top, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'score-distribution', component: 'score-distribution', title: 'Score Distribution',
+    id: 'score-distribution',
+    component: 'score-distribution',
+    title: 'Score Distribution',
     position: { referencePanel: risk, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'campaign-heatmap', component: 'campaign-heatmap', title: 'Campaign Heatmap',
+    id: 'campaign-heatmap',
+    component: 'campaign-heatmap',
+    title: 'Campaign Heatmap',
     position: { referencePanel: top, direction: 'below' },
-  })
+  });
 }
 
 // -- Pipeline health — kpi strip top, collector + throughput, alerts below
 function buildPipelineHealth(api: DockviewApi) {
-  const kpi = api.addPanel({ id: 'kpi-cards', component: 'kpi-cards', title: 'Key Performance Indicators' })
+  const kpi = api.addPanel({
+    id: 'kpi-cards',
+    component: 'kpi-cards',
+    title: 'Key Performance Indicators',
+  });
   const collector = api.addPanel({
-    id: 'collector-health', component: 'collector-health', title: 'Collector Health',
+    id: 'collector-health',
+    component: 'collector-health',
+    title: 'Collector Health',
     position: { referencePanel: kpi, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'throughput', component: 'throughput', title: 'Throughput',
+    id: 'throughput',
+    component: 'throughput',
+    title: 'Throughput',
     position: { referencePanel: collector, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'recent-alerts', component: 'recent-alerts', title: 'Recent Alerts',
+    id: 'recent-alerts',
+    component: 'recent-alerts',
+    title: 'Recent Alerts',
     position: { referencePanel: collector, direction: 'below' },
-  })
+  });
 }
 
 // -- Is my feed safe? — personal-threat top, alerts + insights below, score-distribution right
 function buildIsMyFeedSafe(api: DockviewApi) {
-  const personal = api.addPanel({ id: 'personal-threat', component: 'personal-threat', title: 'Personal Threat Monitor' })
+  const personal = api.addPanel({
+    id: 'personal-threat',
+    component: 'personal-threat',
+    title: 'Personal Threat Monitor',
+  });
   const alerts = api.addPanel({
-    id: 'recent-alerts', component: 'recent-alerts', title: 'Recent Alerts',
+    id: 'recent-alerts',
+    component: 'recent-alerts',
+    title: 'Recent Alerts',
     position: { referencePanel: personal, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'insights', component: 'insights', title: 'Insights',
+    id: 'insights',
+    component: 'insights',
+    title: 'Insights',
     position: { referencePanel: alerts, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'score-distribution', component: 'score-distribution', title: 'Score Distribution',
+    id: 'score-distribution',
+    component: 'score-distribution',
+    title: 'Score Distribution',
     position: { referencePanel: alerts, direction: 'right' },
-  })
+  });
 }

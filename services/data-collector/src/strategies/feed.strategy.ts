@@ -8,7 +8,7 @@ export class FeedStrategy implements Strategy {
 
   constructor(
     private readonly config: HomeFeedStrategyConfig,
-    private readonly timing: TimingConfig,
+    private readonly timing: TimingConfig
   ) {}
 
   async execute(page: Page, _ctx: StrategyContext): Promise<void> {

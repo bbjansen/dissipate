@@ -22,7 +22,7 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, ResponseEnvelo
       map((data) => ({
         data,
         meta: { requestId, timestamp },
-      })),
+      }))
     );
   }
 }

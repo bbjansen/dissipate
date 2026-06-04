@@ -24,7 +24,11 @@ export class StixExporterService {
     const threatActor = this.buildThreatActor(campaign, tlpMarkingId);
     const indicators = this.buildIndicators(campaign, tlpMarkingId);
     const sightings = this.buildSightings(campaign, indicators, tlpMarkingId);
-    const report = this.buildReport(campaign, [stixCampaign, threatActor, ...indicators, ...sightings], tlpMarkingId);
+    const report = this.buildReport(
+      campaign,
+      [stixCampaign, threatActor, ...indicators, ...sightings],
+      tlpMarkingId
+    );
 
     return {
       type: 'bundle',
@@ -39,30 +43,53 @@ export class StixExporterService {
 
   private selectTlp(score: number): string {
     if (score >= 0.85) return TLP_WHITE_ID;
-    if (score >= 0.70) return TLP_GREEN_ID;
+    if (score >= 0.7) return TLP_GREEN_ID;
     return TLP_AMBER_ID;
   }
 
   private buildMarkingDefinitions(): StixObject[] {
     return [
-      { type: 'marking-definition', spec_version: '2.1', id: TLP_WHITE_ID,
-        created: '2017-01-20T00:00:00Z', definition_type: 'tlp', definition: { tlp: 'white' } },
-      { type: 'marking-definition', spec_version: '2.1', id: TLP_GREEN_ID,
-        created: '2017-01-20T00:00:00Z', definition_type: 'tlp', definition: { tlp: 'green' } },
-      { type: 'marking-definition', spec_version: '2.1', id: TLP_AMBER_ID,
-        created: '2017-01-20T00:00:00Z', definition_type: 'tlp', definition: { tlp: 'amber' } },
+      {
+        type: 'marking-definition',
+        spec_version: '2.1',
+        id: TLP_WHITE_ID,
+        created: '2017-01-20T00:00:00Z',
+        definition_type: 'tlp',
+        definition: { tlp: 'white' },
+      },
+      {
+        type: 'marking-definition',
+        spec_version: '2.1',
+        id: TLP_GREEN_ID,
+        created: '2017-01-20T00:00:00Z',
+        definition_type: 'tlp',
+        definition: { tlp: 'green' },
+      },
+      {
+        type: 'marking-definition',
+        spec_version: '2.1',
+        id: TLP_AMBER_ID,
+        created: '2017-01-20T00:00:00Z',
+        definition_type: 'tlp',
+        definition: { tlp: 'amber' },
+      },
     ];
   }
 
   private buildCampaign(campaign: Record<string, any>, tlpId: string): StixObject {
     return {
-      type: 'campaign', spec_version: '2.1',
+      type: 'campaign',
+      spec_version: '2.1',
       id: this.stixId('campaign', campaign.campaign_id),
-      created: campaign.first_seen, modified: campaign.confirmed_at ?? campaign.last_seen,
-      name: campaign.name, description: campaign.narrative_summary,
-      first_seen: campaign.first_seen, last_seen: campaign.last_seen,
+      created: campaign.first_seen,
+      modified: campaign.confirmed_at ?? campaign.last_seen,
+      name: campaign.name,
+      description: campaign.narrative_summary,
+      first_seen: campaign.first_seen,
+      last_seen: campaign.last_seen,
       objective: campaign.primary_narratives?.join('; ') ?? '',
-      aliases: [], object_marking_refs: [tlpId],
+      aliases: [],
+      object_marking_refs: [tlpId],
       x_dissipate_coordination_score: campaign.coordination_score,
       x_dissipate_account_count: campaign.account_count,
       x_dissipate_observation_count: campaign.observation_count,
@@ -80,12 +107,15 @@ export class StixExporterService {
 
   private buildThreatActor(campaign: Record<string, any>, tlpId: string): StixObject {
     return {
-      type: 'threat-actor', spec_version: '2.1',
+      type: 'threat-actor',
+      spec_version: '2.1',
       id: this.stixId('threat-actor', campaign.campaign_id),
-      created: campaign.first_seen, modified: campaign.confirmed_at ?? campaign.last_seen,
+      created: campaign.first_seen,
+      modified: campaign.confirmed_at ?? campaign.last_seen,
       name: `Cluster-${campaign.campaign_id}`,
       description: `${campaign.account_count} coordinated accounts — aggregate cluster`,
-      sophistication: 'minimal', resource_level: 'organization',
+      sophistication: 'minimal',
+      resource_level: 'organization',
       object_marking_refs: [tlpId],
       x_dissipate_account_count: campaign.account_count,
       x_dissipate_platforms: campaign.platforms,
@@ -95,9 +125,11 @@ export class StixExporterService {
 
   private buildIndicators(campaign: Record<string, any>, tlpId: string): StixObject[] {
     return (campaign.coordination_types ?? []).map((coordType: string) => ({
-      type: 'indicator', spec_version: '2.1',
+      type: 'indicator',
+      spec_version: '2.1',
       id: this.stixId('indicator', `${campaign.campaign_id}:${coordType}`),
-      created: campaign.first_seen, modified: campaign.confirmed_at ?? campaign.last_seen,
+      created: campaign.first_seen,
+      modified: campaign.confirmed_at ?? campaign.last_seen,
       name: `${coordType} pattern — ${campaign.name}`,
       description: `Behavioral coordination indicator for ${coordType}`,
       pattern_type: 'stix',
@@ -112,13 +144,20 @@ export class StixExporterService {
     }));
   }
 
-  private buildSightings(campaign: Record<string, any>, indicators: StixObject[], tlpId: string): StixObject[] {
+  private buildSightings(
+    campaign: Record<string, any>,
+    indicators: StixObject[],
+    tlpId: string
+  ): StixObject[] {
     return indicators.map((indicator: any) => ({
-      type: 'sighting', spec_version: '2.1',
+      type: 'sighting',
+      spec_version: '2.1',
       id: this.stixId('sighting', `${campaign.campaign_id}:${indicator.id}`),
-      created: campaign.first_seen, modified: campaign.confirmed_at ?? campaign.last_seen,
+      created: campaign.first_seen,
+      modified: campaign.confirmed_at ?? campaign.last_seen,
       sighting_of_ref: indicator.id,
-      first_seen: campaign.first_seen, last_seen: campaign.last_seen,
+      first_seen: campaign.first_seen,
+      last_seen: campaign.last_seen,
       count: campaign.observation_count,
       object_marking_refs: [tlpId],
       x_dissipate_platform: indicator.x_dissipate_platform,
@@ -126,9 +165,14 @@ export class StixExporterService {
     }));
   }
 
-  private buildReport(campaign: Record<string, any>, objects: StixObject[], tlpId: string): StixObject {
+  private buildReport(
+    campaign: Record<string, any>,
+    objects: StixObject[],
+    tlpId: string
+  ): StixObject {
     return {
-      type: 'report', spec_version: '2.1',
+      type: 'report',
+      spec_version: '2.1',
       id: this.stixId('report', campaign.campaign_id),
       created: campaign.confirmed_at ?? campaign.first_seen,
       modified: campaign.confirmed_at ?? campaign.last_seen,

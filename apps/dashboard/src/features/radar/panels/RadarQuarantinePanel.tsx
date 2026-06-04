@@ -33,17 +33,21 @@ function ScoreBar({ value, color }: { value: number; color: string }) {
 
 function ThreatRow({ account }: { account: FlaggedAccount }) {
   const style = SEVERITY_STYLES[account.severity] ?? SEVERITY_STYLES.low;
-  const truncatedHandle = account.handle.length > 18
-    ? `${account.handle.slice(0, 18)}...`
-    : account.handle;
+  const truncatedHandle =
+    account.handle.length > 18 ? `${account.handle.slice(0, 18)}...` : account.handle;
 
   return (
     <div className="px-3 py-2.5 hover:bg-[var(--bg-card-hover)] transition-colors">
       <div className="flex items-center gap-2 mb-1">
-        <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${style.bg} ${style.text}`}>
+        <span
+          className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${style.bg} ${style.text}`}
+        >
           {account.severity}
         </span>
-        <span className="text-xs font-mono text-[var(--text-secondary)] flex-1 truncate" title={account.handle}>
+        <span
+          className="text-xs font-mono text-[var(--text-secondary)] flex-1 truncate"
+          title={account.handle}
+        >
           {truncatedHandle}
         </span>
       </div>
@@ -97,7 +101,11 @@ function InfoTooltip({ text }: { text: string }) {
 
 export function RadarQuarantinePanel() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const { data: globalThreats, isLoading: globalLoading, error: globalError } = useRadarGlobalThreats();
+  const {
+    data: globalThreats,
+    isLoading: globalLoading,
+    error: globalError,
+  } = useRadarGlobalThreats();
   const { data: personalThreats, isLoading: personalLoading } = useRadarThreats();
   const { data: network } = useRadarNetwork();
 
@@ -105,7 +113,8 @@ export function RadarQuarantinePanel() {
 
   const sorted = useMemo(() => {
     const globalAccounts = globalThreats?.accounts ?? [];
-    const personalAccounts = (isAuthenticated && personalThreats?.accounts) ? personalThreats.accounts : [];
+    const personalAccounts =
+      isAuthenticated && personalThreats?.accounts ? personalThreats.accounts : [];
 
     // Merge: deduplicate by handle, personal entries take precedence
     const byHandle = new Map<string, FlaggedAccount>();
@@ -113,7 +122,7 @@ export function RadarQuarantinePanel() {
     for (const a of personalAccounts) byHandle.set(a.handle, a);
 
     return [...byHandle.values()].sort(
-      (a, b) => (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9),
+      (a, b) => (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9)
     );
   }, [globalThreats, personalThreats, isAuthenticated]);
 
@@ -128,10 +137,22 @@ export function RadarQuarantinePanel() {
   if (globalError) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
-        <svg className="h-8 w-8 text-[var(--accent-danger)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+        <svg
+          className="h-8 w-8 text-[var(--accent-danger)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+          />
         </svg>
-        <p className="text-xs text-[var(--accent-danger)] text-center">Failed to load threat data</p>
+        <p className="text-xs text-[var(--accent-danger)] text-center">
+          Failed to load threat data
+        </p>
         <p className="text-[10px] text-[var(--text-muted)] text-center">{globalError.message}</p>
       </div>
     );
@@ -141,13 +162,27 @@ export function RadarQuarantinePanel() {
     return (
       <div className="h-full flex flex-col">
         <div className="flex items-center justify-between border-b border-[var(--border-primary)] px-3 py-2">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Quarantine</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+            Quarantine
+          </span>
         </div>
         <div className="flex-1 flex flex-col items-center justify-center gap-2 p-4">
-          <svg className="h-8 w-8 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
+          <svg
+            className="h-8 w-8 text-[var(--text-muted)]"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={1.5}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"
+            />
           </svg>
-          <p className="text-xs text-[var(--text-muted)] text-center">No threats detected in your network</p>
+          <p className="text-xs text-[var(--text-muted)] text-center">
+            No threats detected in your network
+          </p>
           <p className="text-[10px] text-[var(--text-muted)] text-center max-w-[200px]">
             Run a scan to check your network for suspicious accounts
           </p>
@@ -156,7 +191,9 @@ export function RadarQuarantinePanel() {
     );
   }
 
-  const criticalCount = sorted.filter(a => a.severity === 'critical' || a.severity === 'high').length;
+  const criticalCount = sorted.filter(
+    (a) => a.severity === 'critical' || a.severity === 'high'
+  ).length;
   const scannedCount = network?.scanned_count ?? 0;
   const totalNetworkSize = network?.total_network_size ?? null;
 
@@ -166,8 +203,12 @@ export function RadarQuarantinePanel() {
       <div className="border-b border-[var(--border-primary)] px-3 py-2 shrink-0 space-y-1">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            {criticalCount > 0 && <div className="h-1.5 w-1.5 rounded-full bg-red-400 animate-pulse" />}
-            <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Quarantine</span>
+            {criticalCount > 0 && (
+              <div className="h-1.5 w-1.5 rounded-full bg-red-400 animate-pulse" />
+            )}
+            <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+              Quarantine
+            </span>
           </div>
           <span className="inline-flex items-center rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-mono font-bold text-[var(--text-secondary)]">
             {formatCompact(sorted.length)}

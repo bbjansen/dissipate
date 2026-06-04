@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState } from 'react';
 
 export function NewInvestigationModal({
   onClose,
@@ -6,50 +6,57 @@ export function NewInvestigationModal({
   isPending,
   error,
 }: {
-  onClose: () => void
-  onCreate: (data: { name: string; description?: string; severity?: string; tags?: string[] }) => void
-  isPending: boolean
-  error?: string | null
+  onClose: () => void;
+  onCreate: (data: {
+    name: string;
+    description?: string;
+    severity?: string;
+    tags?: string[];
+  }) => void;
+  isPending: boolean;
+  error?: string | null;
 }) {
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [severity, setSeverity] = useState('medium')
-  const [tagInput, setTagInput] = useState('')
-  const [tags, setTags] = useState<string[]>([])
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [severity, setSeverity] = useState('medium');
+  const [tagInput, setTagInput] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
 
   const handleTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if ((e.key === 'Enter' || e.key === ',') && tagInput.trim()) {
-      e.preventDefault()
-      const tag = tagInput.trim().toLowerCase()
+      e.preventDefault();
+      const tag = tagInput.trim().toLowerCase();
       if (!tags.includes(tag)) {
-        setTags([...tags, tag])
+        setTags([...tags, tag]);
       }
-      setTagInput('')
+      setTagInput('');
     }
     if (e.key === 'Backspace' && !tagInput && tags.length > 0) {
-      setTags(tags.slice(0, -1))
+      setTags(tags.slice(0, -1));
     }
-  }
+  };
 
   const removeTag = (tag: string) => {
-    setTags(tags.filter((t) => t !== tag))
-  }
+    setTags(tags.filter((t) => t !== tag));
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!name.trim()) return
+    e.preventDefault();
+    if (!name.trim()) return;
     onCreate({
       name: name.trim(),
       description: description.trim() || undefined,
       severity,
       tags: tags.length > 0 ? tags : undefined,
-    })
-  }
+    });
+  };
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <form
         onSubmit={handleSubmit}
@@ -57,7 +64,9 @@ export function NewInvestigationModal({
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-xs font-semibold text-content">New Investigation</h2>
-        <p className="mt-1 text-xs text-content-muted">Create a new case to collect evidence and track findings.</p>
+        <p className="mt-1 text-xs text-content-muted">
+          Create a new case to collect evidence and track findings.
+        </p>
 
         {error && (
           <div className="mt-3 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400">
@@ -125,7 +134,13 @@ export function NewInvestigationModal({
                     onClick={() => removeTag(tag)}
                     className="ml-0.5 text-content-muted hover:text-content"
                   >
-                    <svg className="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                    <svg
+                      className="h-2.5 w-2.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={3}
+                    >
                       <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                   </button>
@@ -162,5 +177,5 @@ export function NewInvestigationModal({
         </div>
       </form>
     </div>
-  )
+  );
 }

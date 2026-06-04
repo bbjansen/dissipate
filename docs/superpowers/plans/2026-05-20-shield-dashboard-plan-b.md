@@ -18,17 +18,17 @@
 
 All files are in `apps/dashboard/src/features/shield/panels/`. Each task creates one panel file and updates the index.
 
-| File | Panel |
-|---|---|
-| `ThreatFeedPanel.tsx` | Scrollable flagged items with severity/type |
-| `WatchlistPanel.tsx` | Suspicious accounts table |
-| `NarrativeExposurePanel.tsx` | Narrative categories with bars and trends |
-| `FilterRulesPanel.tsx` | Rule-based filter engine UI |
-| `NotificationsPanel.tsx` | Alert type toggles and thresholds |
-| `PlatformBreakdownPanel.tsx` | Donut chart by platform |
-| `ObservationTimelinePanel.tsx` | 24h line chart |
-| `NetworkMiniPanel.tsx` | Ego network force graph |
-| `SourceAnalysisPanel.tsx` | Source app breakdown |
+| File                           | Panel                                       |
+| ------------------------------ | ------------------------------------------- |
+| `ThreatFeedPanel.tsx`          | Scrollable flagged items with severity/type |
+| `WatchlistPanel.tsx`           | Suspicious accounts table                   |
+| `NarrativeExposurePanel.tsx`   | Narrative categories with bars and trends   |
+| `FilterRulesPanel.tsx`         | Rule-based filter engine UI                 |
+| `NotificationsPanel.tsx`       | Alert type toggles and thresholds           |
+| `PlatformBreakdownPanel.tsx`   | Donut chart by platform                     |
+| `ObservationTimelinePanel.tsx` | 24h line chart                              |
+| `NetworkMiniPanel.tsx`         | Ego network force graph                     |
+| `SourceAnalysisPanel.tsx`      | Source app breakdown                        |
 
 Also modify: `apps/dashboard/src/features/shield/panels/index.ts` (replace placeholders)
 
@@ -37,6 +37,7 @@ Also modify: `apps/dashboard/src/features/shield/panels/index.ts` (replace place
 ## Task 1: Threat Feed Panel
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/panels/ThreatFeedPanel.tsx`
 - Modify: `apps/dashboard/src/features/shield/panels/index.ts`
 
@@ -195,6 +196,7 @@ git commit -m "feat(shield): add ThreatFeedPanel — flagged observations with c
 ## Task 2: Watchlist Panel
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/panels/WatchlistPanel.tsx`
 
 - [ ] **Step 1: Implement WatchlistPanel**
@@ -276,6 +278,7 @@ git commit -m "feat(shield): add WatchlistPanel — tracked accounts table"
 ## Task 3: Narrative Exposure Panel
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/panels/NarrativeExposurePanel.tsx`
 
 - [ ] **Step 1: Implement NarrativeExposurePanel**
@@ -343,6 +346,7 @@ git commit -m "feat(shield): add NarrativeExposurePanel — hashtag categories w
 ## Task 4: Filter Rules Panel
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/panels/FilterRulesPanel.tsx`
 
 - [ ] **Step 1: Implement FilterRulesPanel**
@@ -521,6 +525,7 @@ git commit -m "feat(shield): add FilterRulesPanel — rule-based filter engine w
 ## Task 5: Notifications Panel
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/panels/NotificationsPanel.tsx`
 
 - [ ] **Step 1: Implement NotificationsPanel**
@@ -645,6 +650,7 @@ git commit -m "feat(shield): add NotificationsPanel — alert type toggles with 
 ## Task 6: Platform Breakdown Panel
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/panels/PlatformBreakdownPanel.tsx`
 
 - [ ] **Step 1: Implement PlatformBreakdownPanel**
@@ -730,6 +736,7 @@ git commit -m "feat(shield): add PlatformBreakdownPanel — stacked bar with leg
 ## Task 7: Observation Timeline Panel
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/panels/ObservationTimelinePanel.tsx`
 
 - [ ] **Step 1: Implement ObservationTimelinePanel**
@@ -813,6 +820,7 @@ git commit -m "feat(shield): add ObservationTimelinePanel — 24h bar chart"
 ## Task 8: Source Analysis Panel
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/panels/SourceAnalysisPanel.tsx`
 
 - [ ] **Step 1: Implement SourceAnalysisPanel**
@@ -887,6 +895,7 @@ git commit -m "feat(shield): add SourceAnalysisPanel — posting client breakdow
 ## Task 9: Network Mini Panel
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/panels/NetworkMiniPanel.tsx`
 
 - [ ] **Step 1: Implement NetworkMiniPanel**
@@ -964,6 +973,7 @@ git commit -m "feat(shield): add NetworkMiniPanel — bubble network of tracked 
 ## Task 10: Update Panel Index — Final Registry
 
 **Files:**
+
 - Modify: `apps/dashboard/src/features/shield/panels/index.ts`
 
 - [ ] **Step 1: Replace all placeholders with real components**
@@ -1019,6 +1029,7 @@ cd .. && docker compose -f docker-compose.dev.yml up -d --force-recreate dashboa
 - [ ] **Step 2: Test all panels**
 
 Navigate to `http://localhost:3002/shield` with extension active. Verify:
+
 - All 12 panels render without errors
 - Panels that need data show "No data yet" gracefully
 - Filter Rules panel can add/toggle/remove rules

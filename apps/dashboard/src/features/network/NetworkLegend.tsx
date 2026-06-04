@@ -3,8 +3,8 @@ import {
   EDGE_STYLE_MAP,
   EDGE_LABEL_MAP,
   EDGE_THICKNESS_MAP,
-} from './network.constants'
-import type { EdgeType } from './network.constants'
+} from './network.constants';
+import type { EdgeType } from './network.constants';
 
 const EDGE_TYPES: EdgeType[] = [
   'co_timing',
@@ -15,7 +15,7 @@ const EDGE_TYPES: EdgeType[] = [
   'co_replies_target',
   'semantic_similarity',
   'cross_platform',
-]
+];
 
 const NODE_COLORS = [
   { label: 'Critical (>80%)', color: '#ef4444' },
@@ -23,12 +23,12 @@ const NODE_COLORS = [
   { label: 'Medium (40-60%)', color: '#eab308' },
   { label: 'Low (20-40%)', color: '#22c55e' },
   { label: 'Minimal (<20%)', color: '#06b6d4' },
-]
+];
 
 function dashArray(style: 'solid' | 'dashed' | 'dotted'): string | undefined {
-  if (style === 'dashed') return '6 3'
-  if (style === 'dotted') return '2 2'
-  return undefined
+  if (style === 'dashed') return '6 3';
+  if (style === 'dotted') return '2 2';
+  return undefined;
 }
 
 export function NetworkLegend() {
@@ -45,9 +45,7 @@ export function NetworkLegend() {
               className="legend-pulse-dot inline-block h-2 w-2 shrink-0 rounded-full"
               style={{ backgroundColor: color }}
             />
-            <span className="text-[11px] leading-tight text-content-secondary">
-              {label}
-            </span>
+            <span className="text-[11px] leading-tight text-content-secondary">{label}</span>
           </div>
         ))}
       </div>
@@ -97,19 +95,43 @@ export function NetworkLegend() {
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-1.5">
           <svg width="24" height="6" className="shrink-0">
-            <line x1="0" y1="3" x2="24" y2="3" stroke="#6b7280" strokeWidth={1} strokeLinecap="round" />
+            <line
+              x1="0"
+              y1="3"
+              x2="24"
+              y2="3"
+              stroke="#6b7280"
+              strokeWidth={1}
+              strokeLinecap="round"
+            />
           </svg>
           <span className="text-[10px] text-content-muted">Weak</span>
         </div>
         <div className="flex items-center gap-1.5">
           <svg width="24" height="6" className="shrink-0">
-            <line x1="0" y1="3" x2="24" y2="3" stroke="#9ca3af" strokeWidth={2.5} strokeLinecap="round" />
+            <line
+              x1="0"
+              y1="3"
+              x2="24"
+              y2="3"
+              stroke="#9ca3af"
+              strokeWidth={2.5}
+              strokeLinecap="round"
+            />
           </svg>
           <span className="text-[10px] text-content-muted">Medium</span>
         </div>
         <div className="flex items-center gap-1.5">
           <svg width="24" height="6" className="shrink-0">
-            <line x1="0" y1="3" x2="24" y2="3" stroke="#d1d5db" strokeWidth={4.5} strokeLinecap="round" />
+            <line
+              x1="0"
+              y1="3"
+              x2="24"
+              y2="3"
+              stroke="#d1d5db"
+              strokeWidth={4.5}
+              strokeLinecap="round"
+            />
           </svg>
           <span className="text-[10px] text-content-muted">Strong</span>
         </div>
@@ -131,5 +153,5 @@ export function NetworkLegend() {
         .legend-pulse-dot:nth-child(5) { animation-delay: 1.6s; }
       `}</style>
     </div>
-  )
+  );
 }

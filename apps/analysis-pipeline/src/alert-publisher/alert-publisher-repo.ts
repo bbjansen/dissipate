@@ -9,7 +9,7 @@ import type { AlertPublisherRepository, PersistAlertInput } from './alert-publis
 export class AlertPublisherRepo implements AlertPublisherRepository {
   constructor(
     @InjectRepository(Collector) private readonly collectorRepo: Repository<Collector>,
-    @InjectRepository(Alert) private readonly alertRepo: Repository<Alert>,
+    @InjectRepository(Alert) private readonly alertRepo: Repository<Alert>
   ) {}
 
   async getSocketRoomForCollector(entityId: string): Promise<string | null> {

@@ -19,13 +19,11 @@ function loadHmacKeyFromEnv(): Buffer {
     throw new Error(
       'HMAC_KEY_ACTIVE env var is required (64 hex chars / 32 bytes). ' +
         'Generate with `openssl rand -hex 32` and set in your secret manager. ' +
-        'See docs/security/SECRET-ROTATION-2026-05-21.md.',
+        'See docs/security/SECRET-ROTATION-2026-05-21.md.'
     );
   }
   if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
-    throw new Error(
-      `HMAC_KEY_ACTIVE must be 64 hex chars (32 bytes); got length ${hex.length}.`,
-    );
+    throw new Error(`HMAC_KEY_ACTIVE must be 64 hex chars (32 bytes); got length ${hex.length}.`);
   }
   return importHmacKey(Buffer.from(hex, 'hex'));
 }
@@ -42,7 +40,7 @@ program
   .description('Run a single collection pass and exit')
   .option(
     '-s, --strategies <strategies>',
-    'Comma-separated strategy names to run (search,userTimeline,homeFeed,threadExpansion)',
+    'Comma-separated strategy names to run (search,userTimeline,homeFeed,threadExpansion)'
   )
   .option('-c, --config <path>', 'Path to config.yaml', 'config.yaml')
   .option('-d, --data-dir <path>', 'Path to data directory', 'data')

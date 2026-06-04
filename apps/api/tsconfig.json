@@ -18,5 +18,11 @@
       "@dissipate/infrastructure/*": ["../../infrastructure/src/*"]
     }
   },
-  "include": ["src/**/*", "test/**/*", "vitest.config.ts", "../../infrastructure/**/*", "../../libs/**/*"]
+  "include": [
+    "src/**/*",
+    "test/**/*",
+    "vitest.config.ts",
+    "../../infrastructure/**/*",
+    "../../libs/**/*"
+  ]
 }

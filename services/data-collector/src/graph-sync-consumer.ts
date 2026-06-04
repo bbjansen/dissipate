@@ -120,7 +120,7 @@ export class GraphSyncConsumer {
 
     logger.info(
       { userId: job.user_id, handle: job.handle, tier: job.tier, maxScrolls },
-      'processing graph-sync job',
+      'processing graph-sync job'
     );
 
     const sessionManager = new SessionManager();
@@ -155,8 +155,7 @@ export class GraphSyncConsumer {
           .json()
           .then((json) => {
             const accounts = parseGraphAccountsFromResponse(json, endpoint);
-            const relationship =
-              endpoint === 'Followers' ? 'followed_by' : 'follows';
+            const relationship = endpoint === 'Followers' ? 'followed_by' : 'follows';
 
             for (const account of accounts) {
               collectedAccounts.push({ account, relationship });
@@ -164,7 +163,7 @@ export class GraphSyncConsumer {
 
             logger.info(
               { endpoint, newAccounts: accounts.length, totalAccounts: collectedAccounts.length },
-              'graph accounts intercepted',
+              'graph accounts intercepted'
             );
           })
           .catch(() => {})
@@ -244,7 +243,10 @@ export class GraphSyncConsumer {
     });
 
     await uploader.upload(result);
-    logger.info({ handle: job.handle, accountCount: accountDtos.length }, 'graph accounts uploaded');
+    logger.info(
+      { handle: job.handle, accountCount: accountDtos.length },
+      'graph accounts uploaded'
+    );
   }
 
   async stop(): Promise<void> {

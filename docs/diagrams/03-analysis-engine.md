@@ -185,6 +185,7 @@ flowchart LR
 The campaign lifecycle runs from initial machine-generated `candidate` through analyst and Guardian review to one of two terminal states (`retracted` or `archived`). All transitions are recorded as immutable events in the event log.
 
 Key governance rules embedded in this diagram:
+
 - The `detected → confirmed` transition requires a Guardian quorum of 3 (confidence < 0.9) or 5 (confidence ≥ 0.9). Quorum is independent — recused Guardians are excluded. Bridging-weighted consensus must reach 0.66 with panel diversity entropy > 0.4.
 - The `confirmed → retracted` reversal requires a higher quorum of 5 Guardians with the same diversity constraints.
 - The `retracted → archived` terminal transition also requires 5 Guardians (or staff arbitration).

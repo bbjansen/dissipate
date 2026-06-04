@@ -1,19 +1,31 @@
-'use client'
+'use client';
 
-import { forwardRef, useRef, useState, useCallback, useImperativeHandle } from 'react'
-import { useRouter } from 'next/navigation'
-import type MultiGraph from 'graphology'
-import type Sigma from 'sigma'
-import type { EdgeType } from '../network.constants'
-import { CONTEXT_MENU_INITIAL } from '../NodeContextMenu'
-import type { ContextMenuState } from '../NodeContextMenu'
-import type { GlobalNetworkGraphHandle, GraphProps, GraphRefs, TooltipState, EdgeTooltipState } from './types'
-import { TOOLTIP_INITIAL, EDGE_TOOLTIP_INITIAL } from './types'
-import { useGraphInteraction } from './useGraphInteraction'
-import { useGraphSetup } from './useGraphSetup'
-import { NodeTooltip, EdgeTooltipOverlay, FlowGlowOverlay, SelectionBadge, BoxSelectOverlay } from './GraphOverlay'
-import { GraphControls } from './GraphControls'
-import { GraphContextMenu } from './GraphContextMenu'
+import { forwardRef, useRef, useState, useCallback, useImperativeHandle } from 'react';
+import { useRouter } from 'next/navigation';
+import type MultiGraph from 'graphology';
+import type Sigma from 'sigma';
+import type { EdgeType } from '../network.constants';
+import { CONTEXT_MENU_INITIAL } from '../NodeContextMenu';
+import type { ContextMenuState } from '../NodeContextMenu';
+import type {
+  GlobalNetworkGraphHandle,
+  GraphProps,
+  GraphRefs,
+  TooltipState,
+  EdgeTooltipState,
+} from './types';
+import { TOOLTIP_INITIAL, EDGE_TOOLTIP_INITIAL } from './types';
+import { useGraphInteraction } from './useGraphInteraction';
+import { useGraphSetup } from './useGraphSetup';
+import {
+  NodeTooltip,
+  EdgeTooltipOverlay,
+  FlowGlowOverlay,
+  SelectionBadge,
+  BoxSelectOverlay,
+} from './GraphOverlay';
+import { GraphControls } from './GraphControls';
+import { GraphContextMenu } from './GraphContextMenu';
 
 function EmptyState() {
   return (
@@ -37,15 +49,13 @@ function EmptyState() {
         <line x1="8.5" y1="6" x2="15.5" y2="6" />
       </svg>
       <div className="text-center">
-        <p className="text-xs font-medium text-content-secondary">
-          No network activity detected
-        </p>
+        <p className="text-xs font-medium text-content-secondary">No network activity detected</p>
         <p className="mt-1 text-xs text-content-muted">
           Adjust filters or expand the time window to surface connections
         </p>
       </div>
     </div>
-  )
+  );
 }
 
 export const GraphRenderer = forwardRef<GlobalNetworkGraphHandle, GraphProps>(
@@ -65,31 +75,37 @@ export const GraphRenderer = forwardRef<GlobalNetworkGraphHandle, GraphProps>(
       selectedNodes,
       onToggleNodeSelection,
       onBoxSelect,
-    } = props
+    } = props;
 
-    const containerRef = useRef<HTMLDivElement | null>(null)
-    const sigmaRef = useRef<Sigma | null>(null)
-    const graphRef = useRef<MultiGraph | null>(null)
-    const dragStateRef = useRef<{ node: string; isDragging: boolean } | null>(null)
-    const highlightedNodesRef = useRef<Set<string> | null>(null)
-    const hiddenEdgeTypesRef = useRef<Set<EdgeType>>(new Set())
-    const pathNodesRef = useRef<Set<string> | null>(null)
-    const pathEdgesRef = useRef<Set<string> | null>(null)
-    const animateFlowsRef = useRef<boolean>(false)
-    const replayCutoffRef = useRef<number | null>(null)
-    const hiddenNodesRef = useRef<Set<string> | null>(null)
-    const selectedNodesRef = useRef<Set<string> | null>(null)
-    const boxSelectRef = useRef<{ startX: number; startY: number; active: boolean } | null>(null)
+    const containerRef = useRef<HTMLDivElement | null>(null);
+    const sigmaRef = useRef<Sigma | null>(null);
+    const graphRef = useRef<MultiGraph | null>(null);
+    const dragStateRef = useRef<{ node: string; isDragging: boolean } | null>(null);
+    const highlightedNodesRef = useRef<Set<string> | null>(null);
+    const hiddenEdgeTypesRef = useRef<Set<EdgeType>>(new Set());
+    const pathNodesRef = useRef<Set<string> | null>(null);
+    const pathEdgesRef = useRef<Set<string> | null>(null);
+    const animateFlowsRef = useRef<boolean>(false);
+    const replayCutoffRef = useRef<number | null>(null);
+    const hiddenNodesRef = useRef<Set<string> | null>(null);
+    const selectedNodesRef = useRef<Set<string> | null>(null);
+    const boxSelectRef = useRef<{ startX: number; startY: number; active: boolean } | null>(null);
 
-    const [contextMenu, setContextMenu] = useState<ContextMenuState>(CONTEXT_MENU_INITIAL)
-    const [boxRect, setBoxRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
-    const router = useRouter()
-    const [tooltip, setTooltip] = useState<TooltipState>(TOOLTIP_INITIAL)
-    const [edgeTooltip, setEdgeTooltip] = useState<EdgeTooltipState>(EDGE_TOOLTIP_INITIAL)
+    const [contextMenu, setContextMenu] = useState<ContextMenuState>(CONTEXT_MENU_INITIAL);
+    const [boxRect, setBoxRect] = useState<{ x: number; y: number; w: number; h: number } | null>(
+      null
+    );
+    const router = useRouter();
+    const [tooltip, setTooltip] = useState<TooltipState>(TOOLTIP_INITIAL);
+    const [edgeTooltip, setEdgeTooltip] = useState<EdgeTooltipState>(EDGE_TOOLTIP_INITIAL);
 
-    useImperativeHandle(ref, () => ({
-      getGraph: () => graphRef.current,
-    }), [])
+    useImperativeHandle(
+      ref,
+      () => ({
+        getGraph: () => graphRef.current,
+      }),
+      []
+    );
 
     const refs: GraphRefs = {
       containerRef,
@@ -105,7 +121,7 @@ export const GraphRenderer = forwardRef<GlobalNetworkGraphHandle, GraphProps>(
       hiddenNodesRef,
       selectedNodesRef,
       boxSelectRef,
-    }
+    };
 
     // Keep refs in sync with props for Sigma reducers
     useGraphInteraction(refs, {
@@ -117,18 +133,18 @@ export const GraphRenderer = forwardRef<GlobalNetworkGraphHandle, GraphProps>(
       replayCutoff,
       hiddenNodes,
       selectedNodes,
-    })
+    });
 
     const handleNodeClick = useCallback(
       (nodeId: string) => {
-        router.push(`/accounts/${nodeId}`)
+        router.push(`/accounts/${nodeId}`);
       },
-      [router],
-    )
+      [router]
+    );
 
     const handleCloseContextMenu = useCallback(() => {
-      setContextMenu(CONTEXT_MENU_INITIAL)
-    }, [])
+      setContextMenu(CONTEXT_MENU_INITIAL);
+    }, []);
 
     // Set up Sigma instance and all event handlers
     useGraphSetup({
@@ -143,19 +159,15 @@ export const GraphRenderer = forwardRef<GlobalNetworkGraphHandle, GraphProps>(
       setEdgeTooltip,
       setContextMenu,
       setBoxRect,
-    })
+    });
 
     if (data.nodes.length === 0) {
-      return <EmptyState />
+      return <EmptyState />;
     }
 
     return (
       <div className="relative h-full w-full">
-        <div
-          ref={containerRef}
-          className="h-full w-full"
-          style={{ backgroundColor: '#030712' }}
-        />
+        <div ref={containerRef} className="h-full w-full" style={{ backgroundColor: '#030712' }} />
         <FlowGlowOverlay animateFlows={animateFlows} />
         <GraphControls />
         <NodeTooltip tooltip={tooltip} />
@@ -168,8 +180,8 @@ export const GraphRenderer = forwardRef<GlobalNetworkGraphHandle, GraphProps>(
         <BoxSelectOverlay boxRect={boxRect} />
         <SelectionBadge selectedNodes={selectedNodes} />
       </div>
-    )
-  },
-)
+    );
+  }
+);
 
-GraphRenderer.displayName = 'GraphRenderer'
+GraphRenderer.displayName = 'GraphRenderer';

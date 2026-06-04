@@ -42,7 +42,9 @@ const cryptoRng: LaplaceRng = {
 /** Laplace scale `b` for L1 sensitivity `sensitivity` and budget `epsilon`. */
 export function laplaceScale(sensitivity: number, epsilon: number): number {
   if (!(sensitivity > 0) || !Number.isFinite(sensitivity)) {
-    throw new Error(`laplaceScale: sensitivity must be a positive finite number (got ${sensitivity})`);
+    throw new Error(
+      `laplaceScale: sensitivity must be a positive finite number (got ${sensitivity})`
+    );
   }
   if (!(epsilon > 0) || !Number.isFinite(epsilon)) {
     throw new Error(`laplaceScale: epsilon must be a positive finite number (got ${epsilon})`);
@@ -78,7 +80,7 @@ export function laplaceNoise(
   value: number,
   sensitivity: number,
   epsilon: number,
-  rng: LaplaceRng = cryptoRng,
+  rng: LaplaceRng = cryptoRng
 ): number {
   return value + laplaceSample(laplaceScale(sensitivity, epsilon), rng);
 }
@@ -93,7 +95,7 @@ export function laplaceNoiseVector(
   vector: readonly number[],
   sensitivity: number,
   epsilon: number,
-  rng: LaplaceRng = cryptoRng,
+  rng: LaplaceRng = cryptoRng
 ): number[] {
   const scale = laplaceScale(sensitivity, epsilon);
   const out = new Array<number>(vector.length);

@@ -47,9 +47,12 @@ describe('PrivacyService', () => {
 
     it('returns banded count, never exact count', async () => {
       mockDb.findByPseudonym.mockResolvedValue({
-        pseudonym: 'a'.repeat(64), observation_count: 450,
-        earliest_observation: '2026-01-01', latest_observation: '2026-05-01',
-        campaign_membership: 'none', score_suppressed: false,
+        pseudonym: 'a'.repeat(64),
+        observation_count: 450,
+        earliest_observation: '2026-01-01',
+        latest_observation: '2026-05-01',
+        campaign_membership: 'none',
+        score_suppressed: false,
         data_categories: ['behavioral_metadata'],
       });
       mockRedis.get.mockResolvedValue(null);
@@ -62,9 +65,12 @@ describe('PrivacyService', () => {
 
     it('sets score_suppressed: true when DSAR pending Redis key exists', async () => {
       mockDb.findByPseudonym.mockResolvedValue({
-        pseudonym: 'b'.repeat(64), observation_count: 5,
-        earliest_observation: '2026-01-01', latest_observation: '2026-05-01',
-        campaign_membership: 'none', score_suppressed: false,
+        pseudonym: 'b'.repeat(64),
+        observation_count: 5,
+        earliest_observation: '2026-01-01',
+        latest_observation: '2026-05-01',
+        campaign_membership: 'none',
+        score_suppressed: false,
         data_categories: [],
       });
       mockRedis.get.mockResolvedValue('DSAR-2026-001'); // pending DSAR
@@ -76,7 +82,8 @@ describe('PrivacyService', () => {
   describe('submitObjection', () => {
     it('creates DSAR case and sets Redis pending key when pseudonym provided', async () => {
       mockDb.createDsarCase.mockResolvedValue({
-        dsar_case_id: 'uuid-1', case_reference: 'DSAR-2026-00001',
+        dsar_case_id: 'uuid-1',
+        case_reference: 'DSAR-2026-00001',
         sla_deadline: '2026-06-16T00:00:00Z',
       });
       mockNotifier.sendAcknowledgement.mockResolvedValue(undefined);
@@ -91,9 +98,14 @@ describe('PrivacyService', () => {
 
       expect(result.status).toBe('received');
       expect(mockRedis.set).toHaveBeenCalledWith(
-        `dsar:pending:${'c'.repeat(64)}`, 'uuid-1', expect.any(Number),
+        `dsar:pending:${'c'.repeat(64)}`,
+        'uuid-1',
+        expect.any(Number)
       );
-      expect(mockNotifier.sendAcknowledgement).toHaveBeenCalledWith('user@example.com', expect.any(Object));
+      expect(mockNotifier.sendAcknowledgement).toHaveBeenCalledWith(
+        'user@example.com',
+        expect.any(Object)
+      );
     });
   });
 });

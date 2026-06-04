@@ -1,6 +1,9 @@
-import type { DockviewApi } from 'dockview-react'
-import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+import type { DockviewApi } from 'dockview-react';
+import type {
+  PanelDefinition,
+  LayoutPresetDefinition,
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 export const INVESTIGATION_DETAIL_PANELS: PanelDefinition[] = [
   {
@@ -43,7 +46,7 @@ export const INVESTIGATION_DETAIL_PANELS: PanelDefinition[] = [
     icon: 'settings',
     size: 'small',
   },
-]
+];
 
 export const INVESTIGATION_DETAIL_PRESETS: LayoutPresetDefinition[] = [
   {
@@ -74,22 +77,22 @@ export const INVESTIGATION_DETAIL_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const INVESTIGATION_DETAIL_DEFAULT_PRESET = 'evidence-gathered'
+export const INVESTIGATION_DETAIL_DEFAULT_PRESET = 'evidence-gathered';
 
 export function buildInvestigationDetailPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'evidence-gathered':
-      return buildEvidenceGathered(api)
+      return buildEvidenceGathered(api);
     case 'case-overview':
-      return buildCaseOverview(api)
+      return buildCaseOverview(api);
     case 'write-up':
-      return buildWriteUp(api)
+      return buildWriteUp(api);
     case 'all-widgets':
-      return buildAllWidgets(api, INVESTIGATION_DETAIL_PANELS)
+      return buildAllWidgets(api, INVESTIGATION_DETAIL_PANELS);
     default:
-      return buildEvidenceGathered(api)
+      return buildEvidenceGathered(api);
   }
 }
 
@@ -98,20 +101,20 @@ function buildEvidenceGathered(api: DockviewApi) {
     id: 'evidence-board',
     component: 'evidence-board',
     title: 'Evidence Board',
-  })
+  });
   const notes = api.addPanel({
     id: 'investigation-notes',
     component: 'investigation-notes',
     title: 'Notes',
     position: { referencePanel: evidence, direction: 'right' },
-  })
+  });
   api.addPanel({
     id: 'investigation-timeline',
     component: 'investigation-timeline',
     title: 'Timeline',
     position: { referencePanel: notes, direction: 'within' },
     inactive: true,
-  })
+  });
 }
 
 function buildCaseOverview(api: DockviewApi) {
@@ -119,19 +122,19 @@ function buildCaseOverview(api: DockviewApi) {
     id: 'investigation-summary',
     component: 'investigation-summary',
     title: 'Summary',
-  })
+  });
   api.addPanel({
     id: 'investigation-timeline',
     component: 'investigation-timeline',
     title: 'Timeline',
     position: { referencePanel: summary, direction: 'below' },
-  })
+  });
   api.addPanel({
     id: 'investigation-actions',
     component: 'investigation-actions',
     title: 'Actions',
     position: { referencePanel: summary, direction: 'right' },
-  })
+  });
 }
 
 function buildWriteUp(api: DockviewApi) {
@@ -139,17 +142,17 @@ function buildWriteUp(api: DockviewApi) {
     id: 'investigation-notes',
     component: 'investigation-notes',
     title: 'Notes',
-  })
+  });
   api.addPanel({
     id: 'evidence-board',
     component: 'evidence-board',
     title: 'Evidence Board',
     position: { referencePanel: notes, direction: 'right' },
-  })
+  });
   api.addPanel({
     id: 'investigation-summary',
     component: 'investigation-summary',
     title: 'Summary',
     position: { referencePanel: notes, direction: 'below' },
-  })
+  });
 }

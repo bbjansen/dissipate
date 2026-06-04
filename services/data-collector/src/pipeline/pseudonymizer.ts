@@ -1,9 +1,7 @@
 import { createHmac, createHash, randomBytes } from 'node:crypto';
 
 export function hmacHex(data: string, key: Buffer): string {
-  return createHmac('sha256', key)
-    .update(data.toLowerCase())
-    .digest('hex');
+  return createHmac('sha256', key).update(data.toLowerCase()).digest('hex');
 }
 
 export function sha256Hex(data: string): string {

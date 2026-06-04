@@ -1,6 +1,6 @@
-import { workspaceAccountDetailPanels } from './AccountDetailPanels'
-import { workspaceCampaignDetailPanels } from './CampaignDetailPanels'
-import { workspaceEntityDetailPanels } from './EntityDetailPanels'
+import { workspaceAccountDetailPanels } from './AccountDetailPanels';
+import { workspaceCampaignDetailPanels } from './CampaignDetailPanels';
+import { workspaceEntityDetailPanels } from './EntityDetailPanels';
 
 /**
  * All detail panel components for the universal workspace.
@@ -11,4 +11,4 @@ export const workspaceDetailPanelComponents: Record<string, React.FC> = {
   ...workspaceAccountDetailPanels,
   ...workspaceCampaignDetailPanels,
   ...workspaceEntityDetailPanels,
-}
+};

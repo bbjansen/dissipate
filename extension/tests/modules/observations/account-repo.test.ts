@@ -11,7 +11,7 @@ const FAKE_ACCOUNT: StoredAccount = {
   author_id_hash: AUTHOR_HASH,
   platform: 'x_twitter',
   first_seen_at: '2026-06-01T09:00:00.000Z',
-  last_seen_at:  '2026-06-01T09:00:00.000Z',
+  last_seen_at: '2026-06-01T09:00:00.000Z',
   obs_count: 0,
   followers: 1200,
   following: 300,
@@ -57,7 +57,7 @@ describe('AccountRepo', () => {
   it('incrementObsCount updates last_seen_at', async () => {
     const before = await repo.findById(AUTHOR_HASH);
     const lastSeenBefore = before?.last_seen_at ?? '';
-    await new Promise(r => setTimeout(r, 5));
+    await new Promise((r) => setTimeout(r, 5));
     await repo.incrementObsCount(AUTHOR_HASH);
     const after = await repo.findById(AUTHOR_HASH);
     expect(after?.last_seen_at).not.toBe(lastSeenBefore);
