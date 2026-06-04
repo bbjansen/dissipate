@@ -1,6 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuditLog } from '@dissipate/infrastructure/database/entities/audit-log.entity';
+import { AuditLog } from '@dissipate/persistence/database/entities/audit-log.entity';
 import { AuditRepository } from './audit.repository';
 import { AuditService } from './audit.service';
 import { AuditController } from './audit.controller';

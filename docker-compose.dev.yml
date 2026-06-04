@@ -144,12 +144,12 @@ services:
     # Runs TypeORM migrations (extensions → schema → views) then seeds dev
     # data. Both prod and dev go through the same migration runner; only the
     # seed step is dev-only.
-    # SWC_NODE_PROJECT: points swc-node at the infrastructure tsconfig that
+    # SWC_NODE_PROJECT: points swc-node at the persistence tsconfig that
     # enables experimentalDecorators + emitDecoratorMetadata. Without this,
     # swc-node picks up the root tsconfig (no decorators) and fails to parse
     # the entity files.
     environment:
-      SWC_NODE_PROJECT: /app/infrastructure/tsconfig.json
+      SWC_NODE_PROJECT: /app/libs/persistence/tsconfig.json
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       API_KEY_LOOKUP_PEPPER: ${API_KEY_LOOKUP_PEPPER:?API_KEY_LOOKUP_PEPPER must be set in .env}
       NODE_ENV: development
@@ -177,7 +177,6 @@ services:
       nodemon
         --watch src
         --watch ../../libs
-        --watch ../../infrastructure
         --ext ts,json
         --legacy-watch
         --exec "node -r @swc-node/register -r reflect-metadata src/main.ts"

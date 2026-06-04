@@ -5,4 +5,6 @@ packages:
   - '!services/llm-router'
   - '!services/data-collector'
   - 'extension'
-  - 'infrastructure'
+  # The former 'infrastructure' top-level workspace was renamed to
+  # 'libs/persistence/' under sub-project C and is covered by the
+  # 'libs/*' glob above.

@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { EventLog as Event } from '@dissipate/infrastructure/database/entities/event-log.entity';
-import { Observation } from '@dissipate/infrastructure/database/entities/observation.entity';
-import { Outbox } from '@dissipate/infrastructure/database/entities/outbox.entity';
+import { EventLog as Event } from '@dissipate/persistence/database/entities/event-log.entity';
+import { Observation } from '@dissipate/persistence/database/entities/observation.entity';
+import { Outbox } from '@dissipate/persistence/database/entities/outbox.entity';
 import { ObservationController } from './controllers/observation.controller';
 import { ObservationIngestion } from './ingestion/observation.ingestion';
 import { Tier3IngestionService } from './ingestion/tier3-ingestion.service';

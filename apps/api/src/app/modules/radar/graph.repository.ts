@@ -1,8 +1,9 @@
+/* eslint-disable max-params -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { UserGraph } from '@dissipate/infrastructure/database/entities/user-graph.entity';
-import { CommunityUser } from '@dissipate/infrastructure/database/entities/community-user.entity';
+import { UserGraph } from '@dissipate/persistence/database/entities/user-graph.entity';
+import { CommunityUser } from '@dissipate/persistence/database/entities/community-user.entity';
 
 @Injectable()
 export class GraphRepository {

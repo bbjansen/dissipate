@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ModelSnapshot as ModelSnapshotEntity } from '@dissipate/infrastructure/database/entities/model-snapshot.entity';
+import { ModelSnapshot as ModelSnapshotEntity } from '@dissipate/persistence/database/entities/model-snapshot.entity';
 import type { FedRecoverRepository, ModelSnapshot } from './fed-recover.service';
 
 @Injectable()

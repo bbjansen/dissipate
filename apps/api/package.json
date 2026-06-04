@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@dissipate/common": "workspace:*",
-    "@dissipate/infrastructure": "workspace:*",
+    "@dissipate/persistence": "workspace:*",
     "@fastify/cookie": "11.0.2",
     "@fastify/helmet": "13.0.2",
     "@fastify/static": "9.1.3",
@@ -48,7 +48,7 @@
     "@dissipate/common": {
       "injected": true
     },
-    "@dissipate/infrastructure": {
+    "@dissipate/persistence": {
       "injected": true
     }
   },

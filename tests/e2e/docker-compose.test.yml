@@ -67,10 +67,10 @@ services:
   test-runner:
     build:
       context: ../../
-      dockerfile: tests/integration/Dockerfile.testrunner
+      dockerfile: tests/e2e/Dockerfile.testrunner
     environment:
       API_URL: http://api-test:3000
       RABBITMQ_URL: amqp://test:test@rabbitmq-test:5672
       DATABASE_URL: postgres://dissipate_test:test_only@timescaledb-test:5432/dissipate_test
     depends_on: [api-test]
-    command: pnpm vitest run tests/integration/e2e-pipeline.test.ts
+    command: pnpm vitest run tests/e2e/pipeline.e2e-spec.ts

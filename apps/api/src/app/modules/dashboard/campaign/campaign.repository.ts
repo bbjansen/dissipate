@@ -1,3 +1,4 @@
+/* eslint-disable max-params -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -5,7 +6,7 @@ import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialE
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
 import { PaginatedQuery, PaginatedResponse } from '@dissipate/common/database/pagination.dto';
-import { Campaign } from '@dissipate/infrastructure/database/entities/campaign.entity';
+import { Campaign } from '@dissipate/persistence/database/entities/campaign.entity';
 
 export interface FindCampaignsParams {
   status?: string | undefined;

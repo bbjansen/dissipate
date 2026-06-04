@@ -4,8 +4,8 @@ import { Repository, MoreThanOrEqual, IsNull, Not } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { Collector } from '@dissipate/infrastructure/database/entities/collector.entity';
-import { CommunityUser } from '@dissipate/infrastructure/database/entities/community-user.entity';
+import { Collector } from '@dissipate/persistence/database/entities/collector.entity';
+import { CommunityUser } from '@dissipate/persistence/database/entities/community-user.entity';
 
 export type { CommunityUser };
 

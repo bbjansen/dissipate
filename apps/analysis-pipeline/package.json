@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@dissipate/common": "workspace:*",
-    "@dissipate/infrastructure": "workspace:*",
+    "@dissipate/persistence": "workspace:*",
     "@nestjs/common": "11.1.24",
     "@nestjs/config": "4.0.4",
     "@nestjs/core": "11.1.24",
@@ -31,7 +31,7 @@
     "@dissipate/common": {
       "injected": true
     },
-    "@dissipate/infrastructure": {
+    "@dissipate/persistence": {
       "injected": true
     }
   },

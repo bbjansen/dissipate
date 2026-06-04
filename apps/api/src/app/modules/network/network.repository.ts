@@ -3,8 +3,8 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, In } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { Edge } from '@dissipate/infrastructure/database/entities/edge.entity';
-import { Account } from '@dissipate/infrastructure/database/entities/account.entity';
+import { Edge } from '@dissipate/persistence/database/entities/edge.entity';
+import { Account } from '@dissipate/persistence/database/entities/account.entity';
 
 export interface GraphParams {
   min_weight?: number;

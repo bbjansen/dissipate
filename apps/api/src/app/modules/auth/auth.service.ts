@@ -1,10 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, max-params -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 // apps/api/src/app/modules/auth/auth.service.ts
 import { HttpException, Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import Redis from 'ioredis';
 import { TokenService } from '@dissipate/common/services/token.service';
 import type { JwtRefreshPayload } from '@dissipate/domain/auth/jwt-payload.interface';
-import { REDIS_AUTH_CONNECTION } from '@dissipate/infrastructure/database/tokens';
+import { REDIS_AUTH_CONNECTION } from '@dissipate/persistence/database/tokens';
 import { AuthAccountRepository } from './auth-account.repository';
 import { verifyPassword } from '../../../../../../libs/crypto/src/password';
 

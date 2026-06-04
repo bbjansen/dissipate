@@ -11,8 +11,8 @@
 // there is exactly one definition.
 
 import 'reflect-metadata';
-import dataSource from '../../infrastructure/src/database/data-source';
-import { Collector } from '../../infrastructure/src/database/entities/collector.entity';
+import dataSource from '../../libs/persistence/src/database/data-source';
+import { Collector } from '../../libs/persistence/src/database/entities/collector.entity';
 import { computeApiKeyLookupHash } from '../../libs/crypto/src/api-key-hash';
 
 const DEV_COLLECTOR_KEY = 'test-collector-dev-key-hash-64chars-xxxxxxxxxxxxxxxxxxxxxxxxxx';

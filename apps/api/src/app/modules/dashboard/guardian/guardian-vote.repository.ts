@@ -4,8 +4,8 @@ import { DataSource } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { GuardianVote } from '@dissipate/infrastructure/database/entities/guardian-vote.entity';
-import { Campaign } from '@dissipate/infrastructure/database/entities/campaign.entity';
+import { GuardianVote } from '@dissipate/persistence/database/entities/guardian-vote.entity';
+import { Campaign } from '@dissipate/persistence/database/entities/campaign.entity';
 
 export interface RecordVoteParams {
   campaign_id: string;

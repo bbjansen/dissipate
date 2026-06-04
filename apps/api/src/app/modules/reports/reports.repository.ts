@@ -5,8 +5,8 @@ import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialE
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
 import { PaginatedQuery, PaginatedResponse } from '@dissipate/common/database/pagination.dto';
-import { ReportSchedule } from '@dissipate/infrastructure/database/entities/report-schedule.entity';
-import { GeneratedReport } from '@dissipate/infrastructure/database/entities/generated-report.entity';
+import { ReportSchedule } from '@dissipate/persistence/database/entities/report-schedule.entity';
+import { GeneratedReport } from '@dissipate/persistence/database/entities/generated-report.entity';
 
 export interface CreateScheduleData {
   name: string;

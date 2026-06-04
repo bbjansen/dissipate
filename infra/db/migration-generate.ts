@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 // Wrapper around `typeorm migration:generate` that strips diff lines for
 // schema objects we own by hand (HNSW indexes, GIN trgm indexes,
 // TimescaleDB-managed indexes, idempotent enum DO blocks, materialized
@@ -8,7 +9,7 @@
 //   pnpm migration:generate AddSomeColumn
 //
 // The generated file is written to
-//   infrastructure/src/database/migrations/<timestamp>-AddSomeColumn.ts
+//   libs/persistence/src/database/migrations/<timestamp>-AddSomeColumn.ts
 //
 // Stripping rules (extend HAND_WRITTEN_PATTERNS when you add new
 // hand-written DDL):
@@ -26,9 +27,9 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
-const MIGRATIONS_DIR = path.resolve(__dirname, '../../infrastructure/src/database/migrations');
-const DATA_SOURCE = 'infrastructure/src/database/data-source.ts';
-const TSCONFIG = path.resolve(__dirname, '../../infrastructure/tsconfig.json');
+const MIGRATIONS_DIR = path.resolve(__dirname, '../../libs/persistence/src/database/migrations');
+const DATA_SOURCE = 'libs/persistence/src/database/data-source.ts';
+const TSCONFIG = path.resolve(__dirname, '../../libs/persistence/tsconfig.json');
 
 const HAND_WRITTEN_INDEX_NAMES = new Set([
   // HNSW vector indexes (1780486994200-CreateVectorIndexes)

@@ -15,10 +15,10 @@
       "@/*": ["src/*"],
       "@dissipate/common": ["../../libs/common/src/index.ts"],
       "@dissipate/common/*": ["../../libs/common/src/*"],
-      "@dissipate/infrastructure": ["../../infrastructure/src/index.ts"],
-      "@dissipate/infrastructure/*": ["../../infrastructure/src/*"]
+      "@dissipate/persistence": ["../../libs/persistence/src/index.ts"],
+      "@dissipate/persistence/*": ["../../libs/persistence/src/*"]
     }
   },
-  "include": ["src/**/*", "test/**/*", "../../infrastructure/**/*"],
+  "include": ["src/**/*", "test/**/*", "../../libs/persistence/**/*"],
   "exclude": ["node_modules", "dist"]
 }

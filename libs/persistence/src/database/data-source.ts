@@ -38,10 +38,10 @@ const fromUrl = parseDatabaseUrl();
  * Mirrors the NestJS `DatabaseModule` config so the entity set is shared.
  *
  * Generate new migrations with:
- *   pnpm typeorm migration:generate -d infrastructure/src/database/data-source.ts \
- *     infrastructure/src/database/migrations/<Name>
+ *   pnpm typeorm migration:generate -d libs/persistence/src/database/data-source.ts \
+ *     libs/persistence/src/database/migrations/<Name>
  * Apply pending migrations with:
- *   pnpm typeorm migration:run -d infrastructure/src/database/data-source.ts
+ *   pnpm typeorm migration:run -d libs/persistence/src/database/data-source.ts
  */
 const dataSource = new DataSource({
   type: 'postgres',

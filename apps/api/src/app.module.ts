@@ -5,7 +5,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
 import Redis from 'ioredis';
 import { ingestionConfigSchema } from './config/ingestion-config.schema';
-import { REDIS_AUTH_CONNECTION } from '@dissipate/infrastructure/database/tokens';
+import { REDIS_AUTH_CONNECTION } from '@dissipate/persistence/database/tokens';
 import { InfrastructureModule } from './app/modules/infrastructure/infrastructure.module';
 import { ObservationModule } from './app/modules/observation/observation.module';
 import { DeletionModule } from './app/modules/deletion/deletion.module';

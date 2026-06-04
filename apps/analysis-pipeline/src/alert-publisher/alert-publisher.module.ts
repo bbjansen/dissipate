@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Collector } from '@dissipate/infrastructure/database/entities/collector.entity';
-import { Alert } from '@dissipate/infrastructure/database/entities/alert.entity';
+import { Collector } from '@dissipate/persistence/database/entities/collector.entity';
+import { Alert } from '@dissipate/persistence/database/entities/alert.entity';
 import { AlertPublisherWorker } from './alert-publisher.worker';
 import { AlertPublisherRepo } from './alert-publisher-repo';
 import { ALERT_PUBLISHER_REPO } from './alert-publisher-repo.token';

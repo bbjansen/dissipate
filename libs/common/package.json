@@ -32,6 +32,7 @@
   },
   "dependencies": {
     "@dissipate/domain": "workspace:*",
+    "@dissipate/persistence": "workspace:*",
     "@keyv/redis": "5.1.6",
     "amqp-connection-manager": "5.0.0",
     "amqplib": "0.10.8",

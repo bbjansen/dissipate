@@ -17,12 +17,11 @@ COPY apps/api/package.json                apps/api/package.json
 COPY apps/analysis-pipeline/package.json  apps/analysis-pipeline/package.json
 COPY apps/websocket-gateway/package.json  apps/websocket-gateway/package.json
 
-COPY libs/common/package.json  libs/common/package.json
-COPY libs/crypto/package.json  libs/crypto/package.json
-COPY libs/domain/package.json  libs/domain/package.json
-COPY libs/queues/package.json  libs/queues/package.json
-
-COPY infrastructure/package.json  infrastructure/package.json
+COPY libs/common/package.json       libs/common/package.json
+COPY libs/crypto/package.json       libs/crypto/package.json
+COPY libs/domain/package.json       libs/domain/package.json
+COPY libs/queues/package.json       libs/queues/package.json
+COPY libs/persistence/package.json  libs/persistence/package.json
 
 # Install all workspace deps for the target Linux platform.
 # node-linker=hoisted in .npmrc creates a flat node_modules (npm-classic

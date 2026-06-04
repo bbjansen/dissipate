@@ -9,5 +9,5 @@
     "outDir": "dist",
     "declaration": true
   },
-  "include": ["vitest.config.ts", "scripts/**/*"]
+  "include": ["scripts/**/*"]
 }

@@ -4,7 +4,7 @@
 //   node -r @swc-node/register -r reflect-metadata infra/db/migrate.ts
 
 import 'reflect-metadata';
-import dataSource from '../../infrastructure/src/database/data-source';
+import dataSource from '../../libs/persistence/src/database/data-source';
 
 async function main(): Promise<void> {
   console.log('[migrate] initializing data source');

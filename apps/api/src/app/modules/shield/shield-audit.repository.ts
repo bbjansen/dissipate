@@ -5,7 +5,7 @@ import {
   CursorPaginatedResponse,
   CURSOR_MAX_LIMIT,
 } from '@dissipate/common/database/pagination.dto';
-import { ShieldAuditEvent } from '@dissipate/infrastructure/database/entities/shield-audit-event.entity';
+import { ShieldAuditEvent } from '@dissipate/persistence/database/entities/shield-audit-event.entity';
 import type { AccountScoreItem, ShieldAuditEventDto } from './dto/shield-audit.dto';
 
 @Injectable()

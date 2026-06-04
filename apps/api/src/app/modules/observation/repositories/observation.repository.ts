@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { Observation } from '@dissipate/infrastructure/database/entities/observation.entity';
+import { Observation } from '@dissipate/persistence/database/entities/observation.entity';
 import { PlatformType } from '../../../../../../../libs/domain/src/enums/platform-type.enum';
 
 export type NewObservation = Partial<Observation>;

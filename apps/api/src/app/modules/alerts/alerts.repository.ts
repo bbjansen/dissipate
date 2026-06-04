@@ -7,7 +7,7 @@ import {
   PaginatedResponse,
   parseOffsetPagination,
 } from '@dissipate/common/database/pagination.dto';
-import { Alert } from '@dissipate/infrastructure/database/entities/alert.entity';
+import { Alert } from '@dissipate/persistence/database/entities/alert.entity';
 
 export interface FindAllParams {
   page?: number;

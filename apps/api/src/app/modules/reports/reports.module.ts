@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ReportSchedule } from '@dissipate/infrastructure/database/entities/report-schedule.entity';
-import { GeneratedReport } from '@dissipate/infrastructure/database/entities/generated-report.entity';
+import { ReportSchedule } from '@dissipate/persistence/database/entities/report-schedule.entity';
+import { GeneratedReport } from '@dissipate/persistence/database/entities/generated-report.entity';
 import { ReportsController } from './reports.controller';
 import { ReportsRepository } from './reports.repository';
 

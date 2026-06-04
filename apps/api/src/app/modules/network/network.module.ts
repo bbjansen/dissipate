@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Edge } from '@dissipate/infrastructure/database/entities/edge.entity';
-import { Account } from '@dissipate/infrastructure/database/entities/account.entity';
+import { Edge } from '@dissipate/persistence/database/entities/edge.entity';
+import { Account } from '@dissipate/persistence/database/entities/account.entity';
 import { NetworkController } from './network.controller';
 import { NetworkRepository } from './network.repository';
 

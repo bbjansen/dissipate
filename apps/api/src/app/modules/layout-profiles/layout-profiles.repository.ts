@@ -4,7 +4,7 @@ import { FindOptionsWhere, Repository, IsNull } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { LayoutProfile } from '@dissipate/infrastructure/database/entities/layout-profile.entity';
+import { LayoutProfile } from '@dissipate/persistence/database/entities/layout-profile.entity';
 
 type LayoutProfileInsert = Partial<LayoutProfile>;
 

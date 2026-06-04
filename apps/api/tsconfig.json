@@ -14,15 +14,9 @@
       "@dissipate/crypto/*": ["../../libs/crypto/src/*"],
       "@dissipate/domain": ["../../libs/domain/src/index.ts"],
       "@dissipate/domain/*": ["../../libs/domain/src/*"],
-      "@dissipate/infrastructure": ["../../infrastructure/src/index.ts"],
-      "@dissipate/infrastructure/*": ["../../infrastructure/src/*"]
+      "@dissipate/persistence": ["../../libs/persistence/src/index.ts"],
+      "@dissipate/persistence/*": ["../../libs/persistence/src/*"]
     }
   },
-  "include": [
-    "src/**/*",
-    "test/**/*",
-    "vitest.config.ts",
-    "../../infrastructure/**/*",
-    "../../libs/**/*"
-  ]
+  "include": ["src/**/*", "test/**/*", "vitest.config.ts", "../../libs/**/*"]
 }

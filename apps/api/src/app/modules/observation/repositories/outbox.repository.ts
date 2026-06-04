@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { Outbox } from '@dissipate/infrastructure/database/entities/outbox.entity';
+import { Outbox } from '@dissipate/persistence/database/entities/outbox.entity';
 
 export type NewOutboxRow = Partial<Outbox>;
 

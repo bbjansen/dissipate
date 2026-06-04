@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Test } from '@nestjs/testing';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
-import { CacheService } from '@dissipate/common/cache/cache.service';
+import { CacheService } from './cache.service';
 
 describe('CacheService', () => {
   let service: CacheService;

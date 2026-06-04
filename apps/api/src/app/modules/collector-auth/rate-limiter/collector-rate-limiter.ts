@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import type { Redis } from 'ioredis';
-import { REDIS_RATELIMIT_CONNECTION } from '@dissipate/infrastructure/database/tokens';
+import { REDIS_RATELIMIT_CONNECTION } from '@dissipate/persistence/database/tokens';
 import { CollectorTier } from '../dto/collector-meta.dto';
 
 interface RateLimitConfig {

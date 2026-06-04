@@ -7,12 +7,12 @@ import {
   PaginatedResponse,
   parseOffsetPagination,
 } from '@dissipate/common/database/pagination.dto';
-import { Account } from '@dissipate/infrastructure/database/entities/account.entity';
-import { Observation } from '@dissipate/infrastructure/database/entities/observation.entity';
-import { Edge } from '@dissipate/infrastructure/database/entities/edge.entity';
-import { AccountScoreSnapshot } from '@dissipate/infrastructure/database/entities/account-score-snapshot.entity';
-import { Campaign } from '@dissipate/infrastructure/database/entities/campaign.entity';
-import { CampaignObservation } from '@dissipate/infrastructure/database/entities/campaign-observation.entity';
+import { Account } from '@dissipate/persistence/database/entities/account.entity';
+import { Observation } from '@dissipate/persistence/database/entities/observation.entity';
+import { Edge } from '@dissipate/persistence/database/entities/edge.entity';
+import { AccountScoreSnapshot } from '@dissipate/persistence/database/entities/account-score-snapshot.entity';
+import { Campaign } from '@dissipate/persistence/database/entities/campaign.entity';
+import { CampaignObservation } from '@dissipate/persistence/database/entities/campaign-observation.entity';
 
 export interface FindAllParams {
   page?: number;

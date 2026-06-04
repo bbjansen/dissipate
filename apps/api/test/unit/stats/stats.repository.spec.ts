@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { StatsRepository } from '../../../src/app/modules/stats/stats.repository';
-import { DRIZZLE_CONNECTION } from '@dissipate/infrastructure/database/tokens';
+import { DRIZZLE_CONNECTION } from '@dissipate/persistence/database/tokens';
 
 const mockExecute = vi.fn();
 

@@ -1,8 +1,8 @@
 import { Global, Module } from '@nestjs/common';
 import { TypeOrmModule, type TypeOrmModuleOptions } from '@nestjs/typeorm';
-import { ENTITIES } from '@dissipate/infrastructure/database/database.config';
+import { ENTITIES } from '@dissipate/persistence/database/database.config';
 
-// DatabaseModule is owned by the app (not the @dissipate/infrastructure
+// DatabaseModule is owned by the app (not the @dissipate/persistence
 // workspace package) on purpose. NestJS's @Module decorator metadata is
 // resolved via the consuming process's require/cache chain; defining it
 // in the workspace pkg causes ModuleRef resolution issues in pnpm

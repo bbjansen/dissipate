@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ModelSnapshot } from '@dissipate/infrastructure/database/entities/model-snapshot.entity';
+import { ModelSnapshot } from '@dissipate/persistence/database/entities/model-snapshot.entity';
 import { FedRecoverService } from './fed-recover.service';
 import { FedRecoverMonitor } from './fed-recover.monitor';
 import { FedRecoverRepo } from './fed-recover-repo';
