@@ -13,3 +13,5 @@ package-lock.json
 yarn.lock
 .husky/_
 .git
+extension/content-scripts/
+extension/dist/
