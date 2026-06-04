@@ -235,13 +235,20 @@ services:
     container_name: dissipate-websocket-gateway
     restart: on-failure
     working_dir: /app/apps/websocket-gateway
+    # Use @swc-node/register (root devDep, hoisted to /app/node_modules) via
+    # plain `node`, matching the api service pattern. Avoids the
+    # node_modules/.bin/ts-node lookup that fails because gw_app_modules masks
+    # /app/apps/websocket-gateway/node_modules with an empty named volume on
+    # first start. ts-node lives at /app/node_modules/.bin/ (hoisted) but
+    # nodemon's relative resolution can't reach it; @swc-node/register
+    # resolves through Node's normal upward module lookup which does.
     command: >
       nodemon
         --watch src
         --watch ../../libs
         --ext ts,json
         --legacy-watch
-        --exec "pnpm exec ts-node -r tsconfig-paths/register src/main.ts"
+        --exec "node -r @swc-node/register -r reflect-metadata src/main.ts"
     environment:
       NODE_ENV: development
       PORT: "3001"
@@ -281,13 +288,16 @@ services:
     container_name: dissipate-analysis-pipeline
     restart: on-failure
     working_dir: /app/apps/analysis-pipeline
+    # Same fix as websocket-gateway: @swc-node/register via plain `node`
+    # rather than ts-node via the app-level node_modules/.bin lookup that
+    # fails under the hoisted-pnpm + named-volume layout.
     command: >
       nodemon
         --watch src
         --watch ../../libs
         --ext ts,json
         --legacy-watch
-        --exec "pnpm exec ts-node -r tsconfig-paths/register src/main.ts"
+        --exec "node -r @swc-node/register -r reflect-metadata src/main.ts"
     environment:
       NODE_ENV: development
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
