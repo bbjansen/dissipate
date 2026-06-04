@@ -17,7 +17,12 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # The timescale/timescaledb-ha image sets PGDATA=/home/postgres/pgdata/data,
+      # NOT the upstream postgres image's /var/lib/postgresql/data. Mounting the
+      # wrong path makes the volume look mounted but actually shadow nothing —
+      # data sits in the container's ephemeral writable layer and is lost on
+      # `docker rm`. Always verify with `docker exec <pg> env | grep PGDATA`.
+      - pgdata:/home/postgres/pgdata/data
       - ./infra/docker-compose/init/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
@@ -102,6 +107,33 @@ services:
     networks:
       - dissipate-dev
 
+  # ── RabbitMQ topology init (declares all exchanges/queues/bindings, then exits) ──
+  # Runs BEFORE any consumer so queues exist with their canonical arguments
+  # (quorum type, x-message-ttl, DLX routing). Consumers passively declare
+  # and bind. Single source of truth = infra/rmq/setup-topology.ts, mirrored
+  # in apps/analysis-pipeline/src/topology/topology.module.ts.
+  rmq-init:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: dissipate-rmq-init
+    working_dir: /app
+    environment:
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
+    command: >
+      sh -c "node -r @swc-node/register infra/rmq/setup-topology.ts"
+    volumes:
+      - .:/app
+      - api_root_modules:/app/node_modules
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - dissipate-dev
+    restart: "no"
+
   # ── Database init (runs migrations + seed, then exits — gate for all DB-bound services) ──
   db-init:
     build:
@@ -109,15 +141,20 @@ services:
       dockerfile: Dockerfile.dev
     container_name: dissipate-db-init
     working_dir: /app
-    # Dev: sync schema directly from @Entity classes (no migration files yet).
-    # For prod, switch to: `pnpm --filter @dissipate/api typeorm migration:run -d
-    # infrastructure/src/database/data-source.ts` after generating proper
-    # migrations.
-    command: >
-      sh -c "cd /app/apps/api && node -r @swc-node/register -r reflect-metadata ../../infra/db/sync-dev.ts && cd /app && node infra/db/seed-dev.mjs"
+    # Runs TypeORM migrations (extensions → schema → views) then seeds dev
+    # data. Both prod and dev go through the same migration runner; only the
+    # seed step is dev-only.
+    # SWC_NODE_PROJECT: points swc-node at the infrastructure tsconfig that
+    # enables experimentalDecorators + emitDecoratorMetadata. Without this,
+    # swc-node picks up the root tsconfig (no decorators) and fails to parse
+    # the entity files.
     environment:
-      NODE_ENV: development
+      SWC_NODE_PROJECT: /app/infrastructure/tsconfig.json
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
+      API_KEY_LOOKUP_PEPPER: ${API_KEY_LOOKUP_PEPPER:?API_KEY_LOOKUP_PEPPER must be set in .env}
+      NODE_ENV: development
+    command: >
+      sh -c "node -r @swc-node/register -r reflect-metadata infra/db/migrate.ts && node -r @swc-node/register -r reflect-metadata infra/db/seed-dev.ts"
     volumes:
       - .:/app
       - api_root_modules:/app/node_modules
@@ -153,6 +190,10 @@ services:
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?JWT_PRIVATE_KEY must be set in .env}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY must be set in .env}
       COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set in .env}
+      API_KEY_LOOKUP_PEPPER: ${API_KEY_LOOKUP_PEPPER:?API_KEY_LOOKUP_PEPPER must be set in .env}
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
+      DP_EPSILON_DAILY_CAP: ${DP_EPSILON_DAILY_CAP:-5.0}
       X_CLIENT_ID: ${X_CLIENT_ID}
       X_CLIENT_SECRET: ${X_CLIENT_SECRET}
       X_CALLBACK_URL: ${X_CALLBACK_URL:-http://localhost:3000/v1/auth/x/callback}
@@ -165,7 +206,10 @@ services:
       - api_root_modules:/app/node_modules
       - api_app_modules:/app/apps/api/node_modules
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/v1/stats/overview').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      # /health/live is the @Public-decorated liveness probe (no auth, no DB
+      # query). /v1/stats/overview is auth-gated and was returning 401 from
+      # the healthcheck, leaving the container stuck in "health: starting".
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health/live').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -175,6 +219,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       redis-ephemeral:
         condition: service_healthy
       db-init:
@@ -195,12 +241,14 @@ services:
         --watch ../../libs
         --ext ts,json
         --legacy-watch
-        --exec "node_modules/.bin/ts-node -r tsconfig-paths/register src/main.ts"
+        --exec "pnpm exec ts-node -r tsconfig-paths/register src/main.ts"
     environment:
       NODE_ENV: development
       PORT: "3001"
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       REDIS_URL: redis://redis-ephemeral:6379
       CORS_ORIGINS: "http://localhost:3000,http://localhost:5173"
       # No default — must be a secret shared with the dashboard via .env.
@@ -217,6 +265,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       redis-ephemeral:
         condition: service_healthy
       db-init:
@@ -237,12 +287,14 @@ services:
         --watch ../../libs
         --ext ts,json
         --legacy-watch
-        --exec "node_modules/.bin/ts-node -r tsconfig-paths/register src/main.ts"
+        --exec "pnpm exec ts-node -r tsconfig-paths/register src/main.ts"
     environment:
       NODE_ENV: development
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
       REDIS_URL: redis://redis-ephemeral:6379
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
     volumes:
       - .:/app
       - pipeline_root_modules:/app/node_modules
@@ -252,6 +304,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       redis-ephemeral:
         condition: service_healthy
       db-init:
@@ -299,12 +353,16 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       PREFETCH_COUNT: "10"
     depends_on:
       postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       db-init:
         condition: service_completed_successfully
     networks:
@@ -319,12 +377,16 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       PREFETCH_COUNT: "10"
     depends_on:
       postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       db-init:
         condition: service_completed_successfully
     networks:
@@ -402,6 +464,8 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       REDIS_URL: redis://redis-ephemeral:6379
       LLM_ROUTER_URL: http://llm-router:3457
       OPENAI_DIRECT_API_KEY: ${OPENAI_DIRECT_API_KEY:-}
@@ -415,6 +479,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       redis-ephemeral:
         condition: service_healthy
       llm-router:
@@ -433,12 +499,16 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       PREFETCH_COUNT: "4"
     depends_on:
       postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       db-init:
         condition: service_completed_successfully
     networks:
@@ -453,12 +523,16 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       PREFETCH_COUNT: "2"
     depends_on:
       postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       db-init:
         condition: service_completed_successfully
     networks:
@@ -473,12 +547,16 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       PREFETCH_COUNT: "10"
     depends_on:
       postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       db-init:
         condition: service_completed_successfully
     networks:
@@ -492,6 +570,8 @@ services:
     restart: on-failure
     environment:
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       LAYER2_INTERVAL_S: "300"
     depends_on:
@@ -499,6 +579,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       db-init:
         condition: service_completed_successfully
     networks:
@@ -513,6 +595,8 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       LLM_ROUTER_URL: http://llm-router:3457
       PREFETCH_COUNT: "2"
     depends_on:
@@ -520,6 +604,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       db-init:
         condition: service_completed_successfully
     networks:
@@ -533,6 +619,8 @@ services:
     restart: on-failure
     environment:
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       # No `generate-me` placeholder: VAPID keypair must be generated and set
       # explicitly. Use `npx web-push generate-vapid-keys` or the rotation
@@ -546,6 +634,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       db-init:
         condition: service_completed_successfully
     networks:
@@ -559,12 +649,16 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       REDIS_URL: redis://redis-ephemeral:6379
     depends_on:
       postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       redis-ephemeral:
         condition: service_healthy
       db-init:
@@ -581,12 +675,16 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       REDIS_URL: redis://redis-ephemeral:6379
     depends_on:
       postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       redis-ephemeral:
         condition: service_healthy
       db-init:
@@ -606,15 +704,17 @@ services:
       - "127.0.0.1:9090:9090"
     command:
       - --config.file=/etc/prometheus/prometheus.yml
-      # Disable the management API and lifecycle endpoint — no remote
-      # reload/flush from the docker host.
-      - --web.enable-lifecycle=false
-      - --web.enable-admin-api=false
+      # The management API and lifecycle endpoint are OFF by default in
+      # Prometheus. Boolean flags don't accept `=false` — passing
+      # `--web.enable-lifecycle=false` makes Prometheus exit with
+      # "unexpected false". Omit the flag entirely to keep them disabled.
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     depends_on:
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
     networks:
@@ -733,6 +833,8 @@ services:
     command: ["node", "dist/main.js", "graph-sync", "--config", "/app/config.yaml"]
     environment:
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
+      MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
+      MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       # Audit 2026-05-21 CRITICAL-3: see data-collector service above.
       HMAC_KEY_ACTIVE: ${HMAC_KEY_ACTIVE:?HMAC_KEY_ACTIVE must be set in .env}
       HMAC_KEY_PREVIOUS: ${HMAC_KEY_PREVIOUS:-}
@@ -742,6 +844,8 @@ services:
     depends_on:
       rabbitmq:
         condition: service_healthy
+      rmq-init:
+        condition: service_completed_successfully
       api:
         condition: service_started
       db-init:
