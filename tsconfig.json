@@ -9,5 +9,5 @@
     "outDir": "dist",
     "declaration": true
   },
-  "include": ["src/**/*", "drizzle.config.ts", "vitest.config.ts", "scripts/**/*"]
+  "include": ["vitest.config.ts", "scripts/**/*"]
 }

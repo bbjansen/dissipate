@@ -33,42 +33,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
+          cache: 'pnpm'
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
-      - name: Install PostgreSQL extensions
+      - name: Apply TypeORM migrations
+        run: pnpm run migration:run
+
+      - name: Static privacy-checks (no raw text / embeddings / cookies / HMAC / pseudo-IDs)
         run: |
-          psql "$DATABASE_URL" -c "CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"
-          psql "$DATABASE_URL" -c "CREATE EXTENSION IF NOT EXISTS vector;"
-          psql "$DATABASE_URL" -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
-          psql "$DATABASE_URL" -c "CREATE EXTENSION IF NOT EXISTS btree_gin;"
-          psql "$DATABASE_URL" -c "CREATE EXTENSION IF NOT EXISTS pgcrypto;"
+          pnpm run test:privacy:no-raw-text
+          pnpm run test:privacy:no-raw-embeddings
+          pnpm run test:privacy:no-hmac-keys
+          pnpm run test:privacy:no-plaintext-cookies
+          pnpm run test:privacy:pseudonymized-ids
 
-      - name: Apply migrations
-        run: DATABASE_URL="$DATABASE_URL" bash src/infrastructure/database/migrations/apply-migration.sh
-
-      - name: Apply HNSW indexes
-        run: psql "$DATABASE_URL" -f src/infrastructure/database/migrations/0002_hnsw_indexes.sql
-
-      - name: Apply retention policies
-        run: psql "$DATABASE_URL" -f src/infrastructure/database/migrations/0003_retention_policies.sql
-
-      - name: Seed test data
-        run: npm run db:seed:test
-
-      - name: Privacy invariant checks
-        run: |
-          npm run test:privacy:no-raw-text
-          npm run test:privacy:no-raw-embeddings
-          npm run test:privacy:no-hmac-keys
-          npm run test:privacy:no-plaintext-cookies
-          npm run test:privacy:pseudonymized-ids
-
-      - name: Run privacy invariant tests
-        run: npx vitest run src/infrastructure/database/privacy-invariant.test.ts
+      - name: Runtime privacy invariant spec
+        run: pnpm exec vitest run infrastructure/src/database/privacy-invariant.spec.ts

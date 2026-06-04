@@ -42,7 +42,7 @@ kubectl run migrate-job \
   --image="ghcr.io/$(basename "${GITHUB_REPOSITORY:-dissipate/dissipate}")/api:${SHA}" \
   --restart=Never \
   --namespace=dissipate-data \
-  --command -- pnpm tsx scripts/migrate.ts
+  --command -- pnpm run migration:run
 kubectl wait --for=condition=complete pod/migrate-job -n dissipate-data --timeout=120s
 kubectl delete pod/migrate-job -n dissipate-data
 
