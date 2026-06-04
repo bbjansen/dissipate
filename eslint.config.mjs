@@ -51,7 +51,8 @@ export default tseslint.config(
       '**/next-env.d.ts',
       // Python services are not in scope for TS lint
       'services/**',
-      // Build artifacts in extension
+      // Build artifacts in extension (Vite-built minified bundles)
+      'extension/content-scripts/**',
       'extension/dist/**',
     ],
   },
