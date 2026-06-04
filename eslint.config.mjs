@@ -54,6 +54,13 @@ export default tseslint.config(
       // Build artifacts in extension (Vite-built minified bundles)
       'extension/content-scripts/**',
       'extension/dist/**',
+      // Nested git worktrees created by parallel agents contain checked-out
+      // historical commits of the dashboard that pre-date the current
+      // eslint.config.mjs ruleset (e.g. inline `eslint-disable` directives
+      // referencing rules that this config does not register at those paths
+      // because the dashboard override is scoped to top-level `apps/dashboard/**`).
+      // Lint each worktree from its own root; never traverse them from here.
+      '.claude/worktrees/**',
     ],
   },
 
