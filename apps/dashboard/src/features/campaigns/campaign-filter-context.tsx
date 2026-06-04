@@ -1,5 +1,4 @@
 'use client';
-/* eslint-disable @typescript-eslint/no-explicit-any, max-params -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 
 import {
   createClientFilterContext,
@@ -99,14 +98,21 @@ const { Context, Provider, useFilters } = createClientFilterContext<
 
     return true;
   },
+  // eslint-disable-next-line max-params -- factory contract requires (a, b, sort, order) callback shape
   sortFn: (a, b, sort, order) => {
     const dir = order === 'asc' ? 1 : -1;
-    const va = (a as any)[sort];
-    const vb = (b as any)[sort];
+    const va = (a as unknown as Record<string, unknown>)[sort];
+    const vb = (b as unknown as Record<string, unknown>)[sort];
     if (va == null && vb == null) return 0;
     if (va == null) return 1;
     if (vb == null) return -1;
-    return (va > vb ? 1 : va < vb ? -1 : 0) * dir;
+    return (
+      ((va as number | string) > (vb as number | string)
+        ? 1
+        : (va as number | string) < (vb as number | string)
+          ? -1
+          : 0) * dir
+    );
   },
 });
 
