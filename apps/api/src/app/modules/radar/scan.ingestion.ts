@@ -1,4 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
+import { GraphQueryReadModel } from './graph-query.read-model';
 import { GraphRepository } from './graph.repository';
 import { ScanDispatcher } from './scan.dispatcher';
 import type { ScanResultPayloadDto } from './dto/scan-result.dto';
@@ -15,8 +16,10 @@ import { RabbitmqPublisher } from '@dissipate/common/rabbitmq/rabbitmq.publisher
  */
 @Injectable()
 export class ScanIngestion {
+  // eslint-disable-next-line max-params -- 4th dep is the read-model split sibling of GraphRepository (R1); facade-style usage, exempt per spec §3.6.
   constructor(
     private readonly graphRepo: GraphRepository,
+    private readonly graphQueries: GraphQueryReadModel,
     private readonly dispatcher: ScanDispatcher,
     @Inject(RabbitmqPublisher) private readonly rmq: RabbitmqPublisher
   ) {}
@@ -57,7 +60,7 @@ export class ScanIngestion {
       );
 
       // Cross-reference for flagged accounts
-      const flagged = await this.graphRepo.getFlaggedAccounts(user_id);
+      const flagged = await this.graphQueries.getFlaggedAccounts(user_id);
 
       // Update state to complete
       await this.dispatcher.updateScanState(user_id, 'complete', inserted, flagged.length);

@@ -1,4 +1,14 @@
-/* eslint-disable max-params -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+/**
+ * EXEMPT from the 200-LOC service rule per
+ * docs/audits/2026-06-04-monorepo-refactor-gap-audit.md §2.2 (R3 row).
+ * This class is a pure data-access mapper with one SQL per public method;
+ * the 200-LOC rule targets god services with business logic, not query
+ * mappers. The `max-lines` eslint rule already raises its budget to 500
+ * for `*.repository.ts` files, so no disable is needed for that — the
+ * `max-params` disable is kept narrow for the few signature-wide methods
+ * the repository surface intentionally exposes.
+ */
+/* eslint-disable max-params -- repository signature breadth is intentional (see header JSDoc + audit §2.2 R3 exemption). */
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';

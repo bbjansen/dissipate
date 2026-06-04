@@ -9,9 +9,12 @@ import { NetworkModule } from '../network/network.module';
 import { RadarController } from './radar.controller';
 import { RadarWatchlistRepository } from './radar-watchlist.repository';
 import { RadarEventRepository } from './radar-event.repository';
+import { GraphQueryReadModel } from './graph-query.read-model';
 import { GraphRepository } from './graph.repository';
 import { GraphFetcher } from './graph-fetcher';
-import { GraphScanner } from './graph-scanner';
+import { GraphFetchResultProcessor } from './graph-fetch-result.processor';
+import { GraphScanScheduler } from './graph-scan.scheduler';
+import { UserGraphSyncer } from './user-graph.syncer';
 import { ScanDispatcher, GRAPH_SCANNER_TOKEN } from './scan.dispatcher';
 import { ScanIngestion } from './scan.ingestion';
 
@@ -28,15 +31,24 @@ import { ScanIngestion } from './scan.ingestion';
     RadarWatchlistRepository,
     RadarEventRepository,
     GraphRepository,
+    GraphQueryReadModel,
     GraphFetcher,
-    GraphScanner,
+    GraphFetchResultProcessor,
+    UserGraphSyncer,
+    GraphScanScheduler,
     ScanIngestion,
     ScanDispatcher,
     {
       provide: GRAPH_SCANNER_TOKEN,
-      useExisting: GraphScanner,
+      useExisting: GraphScanScheduler,
     },
   ],
-  exports: [RadarWatchlistRepository, GraphRepository, ScanDispatcher, ScanIngestion],
+  exports: [
+    RadarWatchlistRepository,
+    GraphRepository,
+    GraphQueryReadModel,
+    ScanDispatcher,
+    ScanIngestion,
+  ],
 })
 export class RadarModule {}

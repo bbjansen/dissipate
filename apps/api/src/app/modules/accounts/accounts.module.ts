@@ -7,7 +7,8 @@ import { AccountScoreSnapshot } from '@dissipate/persistence/database/entities/a
 import { Campaign } from '@dissipate/persistence/database/entities/campaign.entity';
 import { CampaignObservation } from '@dissipate/persistence/database/entities/campaign-observation.entity';
 import { AccountsController } from './accounts.controller';
-import { AccountsRepository } from './accounts.repository';
+import { AccountsListReadModel } from './accounts-list.read-model';
+import { AccountsSearcher } from './accounts.searcher';
 
 @Module({
   imports: [
@@ -21,6 +22,6 @@ import { AccountsRepository } from './accounts.repository';
     ]),
   ],
   controllers: [AccountsController],
-  providers: [AccountsRepository],
+  providers: [AccountsListReadModel, AccountsSearcher],
 })
 export class AccountsModule {}

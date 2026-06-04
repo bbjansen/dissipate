@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '@dissipate/common/decorators/public.decorator';
-import { AccountsRepository } from './accounts.repository';
+import { AccountsListReadModel } from './accounts-list.read-model';
 
 /**
  * Account read endpoints are part of the public free dashboard. Personal
@@ -21,8 +21,9 @@ import { AccountsRepository } from './accounts.repository';
 @ApiTags('Accounts')
 @Controller({ path: 'accounts', version: '1' })
 export class AccountsController {
-  constructor(private readonly repo: AccountsRepository) {}
+  constructor(private readonly repo: AccountsListReadModel) {}
 
+  // eslint-disable-next-line max-params -- HTTP query parameter surface; each @Query() decorator maps a distinct query-string key.
   @Get()
   @ApiOperation({ summary: 'List accounts with pagination and filtering' })
   findAll(
@@ -38,7 +39,9 @@ export class AccountsController {
     return this.repo.findAll({
       page,
       limit,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- DTO sort/order are validated downstream; controller forwards the raw query value.
       sort: sort as any,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- DTO sort/order are validated downstream; controller forwards the raw query value.
       order: order as any,
       ...(minScore !== undefined ? { min_score: parseFloat(minScore) } : {}),
       ...(minCoordinationScore !== undefined

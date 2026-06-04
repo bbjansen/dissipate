@@ -86,7 +86,7 @@ describe('TweetFetchResultProcessor', () => {
       USER as never
     );
     expect(transformer.transform).toHaveBeenCalledTimes(2);
-    const author2 = transformer.transform.mock.calls[1]![1];
+    const author2 = (transformer.transform.mock.calls[1] as unknown[])[1];
     expect(author2).toBe(knownAuthor);
   });
 });

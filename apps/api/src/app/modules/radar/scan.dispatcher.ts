@@ -8,7 +8,7 @@ import {
 import { REDIS_EPHEMERAL } from '@dissipate/common/redis/redis.module';
 import { RabbitmqPublisher } from '@dissipate/common/rabbitmq/rabbitmq.publisher';
 import Redis from 'ioredis';
-import type { GraphScanner } from './graph-scanner';
+import type { GraphScanScheduler } from './graph-scan.scheduler';
 
 const SYNC_STATE_PREFIX = 'graph_sync:state:';
 const SYNC_RATE_LIMIT_PREFIX = 'graph_sync:rate:';
@@ -33,8 +33,9 @@ export interface ScanState {
 }
 
 /**
- * Token used for lazy injection of GraphScanner to break circular dependency.
- * GraphScanner depends on ScanDispatcher, and ScanDispatcher triggers GraphScanner.
+ * Token used for lazy injection of GraphScanScheduler to break circular
+ * dependency. GraphScanScheduler depends on ScanDispatcher (through
+ * UserGraphSyncer), and ScanDispatcher triggers GraphScanScheduler.scanUser.
  */
 export const GRAPH_SCANNER_TOKEN = Symbol('GRAPH_SCANNER');
 
@@ -43,7 +44,7 @@ export class ScanDispatcher {
   constructor(
     @Inject(REDIS_EPHEMERAL) private readonly redis: Redis,
     @Inject(forwardRef(() => GRAPH_SCANNER_TOKEN))
-    private readonly graphScanner: GraphScanner,
+    private readonly graphScanner: GraphScanScheduler,
     private readonly rabbitmq: RabbitmqPublisher
   ) {}
 
