@@ -1,15 +1,15 @@
 import { Module } from '@nestjs/common';
 import { ApiKeyResolver, ApiKeyResolverOptions } from './api-key.resolver';
 import { AuthHandshakeGuard } from './auth-handshake.guard';
-import { DrizzleDbService } from '../db/drizzle-db.service';
+import { PostgresDbService } from '../db/postgres-db.service';
 import { loadAndValidateConfig } from '../config/gateway.config';
 
 @Module({
   providers: [
-    DrizzleDbService,
+    PostgresDbService,
     {
       provide: ApiKeyResolver,
-      useFactory: (db: DrizzleDbService): ApiKeyResolver => {
+      useFactory: (db: PostgresDbService): ApiKeyResolver => {
         const config = loadAndValidateConfig();
         const options: ApiKeyResolverOptions = {
           databaseUrl: config.DATABASE_URL,
@@ -19,7 +19,7 @@ import { loadAndValidateConfig } from '../config/gateway.config';
         };
         return new ApiKeyResolver(options, db);
       },
-      inject: [DrizzleDbService],
+      inject: [PostgresDbService],
     },
     AuthHandshakeGuard,
   ],

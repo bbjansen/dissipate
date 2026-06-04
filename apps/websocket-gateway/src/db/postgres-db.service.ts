@@ -8,9 +8,16 @@ export interface CollectorRow {
   is_active: boolean;
 }
 
+/**
+ * Lightweight Postgres client wrapper used by the websocket-gateway auth path.
+ *
+ * Historically named `DrizzleDbService` but never depended on Drizzle ORM — it
+ * uses the `postgres` driver directly. Renamed during the Drizzle removal
+ * sub-project to remove the misleading name.
+ */
 @Injectable()
-export class DrizzleDbService implements OnModuleInit, OnModuleDestroy {
-  private readonly logger = new Logger(DrizzleDbService.name);
+export class PostgresDbService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(PostgresDbService.name);
   private sql!: ReturnType<typeof postgres>;
 
   async onModuleInit(): Promise<void> {
