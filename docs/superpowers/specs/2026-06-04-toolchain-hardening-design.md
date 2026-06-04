@@ -1,11 +1,13 @@
 # Toolchain Hardening — Design (DRAFT)
 
-**Status:** DRAFT — awaiting user approval per Q1–Q4 of `docs/audits/2026-06-04-monorepo-refactor-gap-audit.md`. Specifically this spec assumes **Q2 = a (toolchain first)**. If a different sub-project is chosen, this spec is shelved without prejudice.
+**Status:** DRAFT — awaiting user batch approval alongside specs for B, C, D, E. User decisions (per audit doc Section 6, 2026-06-04 update): Q1 = Nest 11 mandatory (E in scope), Q2 = fan out all 5, Q3 = per-sub-project branch, Q4 = dashboard full scope incl. React standards.
 
 **Sub-project ID:** A (per gap-audit decomposition)
-**Goal:** Make NestJS/TypeScript standards mechanically enforceable across all TS workspaces. No source-code refactor in this sub-project — only configuration, scripts, and pre-commit pipeline.
+**Goal:** Make NestJS/TypeScript/React standards mechanically enforceable across all TS workspaces. No source-code refactor in this sub-project — only configuration, scripts, and pre-commit pipeline.
 
-**Standards refs:** `~/.claude/coding-standards/PACKAGE-JSON-STANDARDS.md`, `NESTJS-STANDARDS-FULL.md` §Linting and Formatting, §Package Management.
+**Standards refs:** `~/.claude/coding-standards/PACKAGE-JSON-STANDARDS.md`, `NESTJS-STANDARDS-FULL.md` §Linting and Formatting, §Package Management, `REACT-NEXTJS-STANDARDS.md` §Linting (for dashboard).
+
+**Integration order vs other sub-projects (per audit Section 6 update):** A merges FIRST so B/C/D/E land into an enforced repo. E (Nest 11) is the only peer that may require lockstep with A's ESLint plugin pins (`@typescript-eslint/*` may need a v8 → v9 jump alongside Nest 11's `reflect-metadata`/`rxjs` peer-dep shifts).
 
 ---
 
@@ -64,8 +66,8 @@ From the gap audit:
   - `@eslint/js` recommended
   - `typescript-eslint` recommended-type-checked
   - NestJS-specific rules: no service classes >200 LOC enforced via `max-lines` per-file; no `private` methods on `@Injectable()` classes enforced via custom rule (use `eslint-plugin-no-secrets`-style approach, or document as review-only if no clean rule exists — pick during implementation)
-  - React rules for `apps/dashboard/**` only (per Q4 outcome)
-  - Test files (`**/*.spec.ts`, `**/*.test.ts`): relax `max-lines`, allow `any` for mocks
+  - React rules for `apps/dashboard/**` (per Q4 = full scope): `eslint-plugin-react` recommended, `eslint-plugin-react-hooks` recommended, `eslint-plugin-jsx-a11y` recommended, plus `REACT-NEXTJS-STANDARDS.md` rules: `max-lines: 200` per component file, no private/local functions in components (extract to hooks/utilities — enforce via `max-lines-per-function`), descriptive file suffixes (`.hook.ts`, `.provider.tsx`, `.context.tsx`).
+  - Test files (`**/*.spec.ts`, `**/*.test.ts`, `**/*.e2e-spec.ts`): relax `max-lines`, allow `any` for mocks
 
 ### Prettier config
 - 2-space indent, single quotes, trailing commas (es5), 100-col line width — match prevailing style in existing source. Confirm during implementation by sampling 10 random files.
@@ -186,3 +188,43 @@ Per brainstorming skill, this draft is presented for user review. The user must:
 4. Approve or request changes to Sections 2–7.
 
 On approval, this draft is renamed to remove the "(DRAFT)" suffix, committed, and the workflow proceeds to `superpowers:writing-plans` per the brainstorming skill terminal state.
+
+---
+
+## 11. Self-Review Patches (2026-06-04)
+
+Cross-spec self-review (per brainstorming skill step 7) surfaced the following overrides/clarifications. These take precedence over earlier sections.
+
+### 11.1 ESLint `max-lines` config (clarifies §3)
+The repo-wide line-count rule MUST be configured as:
+```js
+'max-lines': ['error', { max: 200, skipBlankLines: true, skipComments: true, skipImports: true }]
+```
+Rationale: sub-project D's LOC inventory (`auth.service.ts` 208, etc.) was computed against raw line counts. Without `skipBlankLines`/`skipComments`/`skipImports`, A would mis-flag files that D considers compliant or vice versa. The `skipImports` option requires `eslint-plugin-import` or equivalent (verify during implementation).
+
+### 11.2 Exempt dependency list (clarifies §3 "≤3 deps" rule)
+The `max-params` (or custom dep-count) rule MUST exempt these symbols when counting constructor parameters:
+- `Logger` (NestJS built-in)
+- `ConfigService` (NestJS)
+- `DataSource` (TypeORM)
+- `Reflector` (NestJS)
+- `EventEmitter2` (NestJS event-emitter, when used)
+- `ModuleRef` (NestJS DI introspection)
+
+These symbols are infrastructure-level and may appear in any service without counting toward the 3-dep business limit.
+
+### 11.3 Facade exemption posture (resolves D §6 Q7)
+The `max-params` constraint MUST be configured as **warn**, not error, until D's facade taxonomy is finalized. After D ships, promote to error and codify facade classes via a per-file `// eslint-disable-next-line max-params` with a TODO ref to a permanent facade allow-list.
+
+### 11.4 React file-name convention (clarifies §3 React rules)
+Per `REACT-NEXTJS-STANDARDS.md`, dashboard component files MUST be kebab-case (`campaign-bubble-view.tsx`), not PascalCase. A's lint MUST include `unicorn/filename-case: [error, { case: 'kebabCase' }]` for `apps/dashboard/**/*.{ts,tsx}`. D's rename plan in §4 is the formal migration; until D runs, the rule must be `warn` to avoid blocking unrelated PRs.
+
+### 11.5 Pre-existing typecheck errors — folded into A as Phase 0 (user decision)
+User decision: fold pre-existing typecheck fixes into A as **Phase 0**, which runs BEFORE A's main toolchain work. Phase 0 owns:
+- Decorator-signature errors in `apps/api/src/app/modules/stats/stats.controller.ts` and `apps/api/src/app/modules/config/config-store.controller.ts` (root cause: `experimentalDecorators` mismatch or `@nestjs/swagger` decorator signature drift — diagnose during implementation).
+- Type errors in `apps/dashboard/src/features/reports/ExecutiveSummaryReport.tsx` (`AlertsResponse.items` missing, etc.) and any other dashboard files surfaced by the LSP diagnostics in conversation history.
+- Cruft cleanup: remove `ts-node` and `tsconfig-paths` from `apps/websocket-gateway/package.json` and `apps/analysis-pipeline/package.json` devDeps (the 2026-06-04 docker-compose fix made them unused).
+- Remove the `"ts-node": { "transpileOnly": true }` block from `apps/analysis-pipeline/tsconfig.json` (dead config).
+- Delete `apps/analysis-pipeline/package-lock.json` (npm leakage in a pnpm-only monorepo; conflicts with `pnpm-lock.yaml`).
+
+Phase 0 ships as its OWN commit at the start of A's PR (subject: `chore(repo): pre-A cleanup — typecheck + dev-tooling cruft`). Phase 1+ (config/lint/format/husky/version unification) ships in subsequent commits. The Phase 0 commit must independently pass `pnpm -r typecheck` before Phase 1 begins.
