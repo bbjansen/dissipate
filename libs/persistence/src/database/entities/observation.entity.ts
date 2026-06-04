@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+/* eslint-disable max-lines -- TypeORM entity with column-per-property decorators; the 200-LOC service rule does not apply to data-only files. */
 import { Column, CreateDateColumn, Entity, Index, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
 import {

@@ -95,7 +95,7 @@ const THROTTLER_BUCKETS = [
   providers: [
     {
       provide: APP_GUARD,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: sub-project D — align Redis client types between ioredis and the JwtAuthGuard signature once D lands
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ioredis client type vs JwtAuthGuard's Redis-like contract differ on minor surface; out of D1 scope.
       useFactory: (reflector: Reflector, redis: Redis) => new JwtAuthGuard(reflector, redis as any),
       inject: [Reflector, REDIS_AUTH_CONNECTION],
     },

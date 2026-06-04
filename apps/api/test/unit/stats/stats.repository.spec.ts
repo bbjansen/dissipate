@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+/* eslint-disable @typescript-eslint/no-unused-vars -- TODO: pre-existing Drizzle-style spec; re-author for TypeORM (analogue of D §11.6 x-auth re-author). Out of D1 N1-N5/R1-R4 punch-list scope. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { StatsRepository } from '../../../src/app/modules/stats/stats.repository';
 import { DRIZZLE_CONNECTION } from '@dissipate/persistence/database/tokens';

@@ -75,13 +75,13 @@ async function bootstrap() {
 
   // Security headers first. CSP defaults to enforced; relaxed to report-only off-prod so the
   // browser doesn't block legitimate dev tooling (Vite HMR, sourcemaps, etc).
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: sub-project D — strongly type the helmet plugin import once D lands
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- @fastify/helmet plugin type signature mismatches Fastify v5 register(); out of D1 scope.
   await app.register(helmet as any, {
     contentSecurityPolicy: isProd ? undefined : { reportOnly: true },
     crossOriginEmbedderPolicy: false, // Avoid breaking embedded analytics widgets.
   });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: sub-project D — strongly type the cookie plugin import once D lands
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- @fastify/cookie plugin type signature mismatches Fastify v5 register(); out of D1 scope.
   await app.register(cookie as any, {
     secret: cookieSecret,
     parseOptions: {},
