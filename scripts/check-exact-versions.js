@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS pre-commit script intentionally dep-free; node:fs/node:path stay as require() */
 /**
  * Enforces PACKAGE-JSON-STANDARDS.md: no version-range specifiers in
  * dependencies / devDependencies / peerDependencies / optionalDependencies.
