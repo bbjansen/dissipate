@@ -28,44 +28,27 @@ services:
     networks:
       - dissipate-dev
 
-  # Audit 2026-05-21 HIGH-16: Redis must require authentication. The default
-  # user holds REDIS_DEFAULT_PASSWORD; per-service ACL users (api, auth,
-  # workers, observability) are provisioned via the mounted users.acl
-  # template (same template used by infra/docker-compose/docker-compose.yml).
+  # Dev only: no Redis ACL/auth (per worktree D scope — per-service ACL users
+  # removed). Production compose retains the ACL template + per-service users.
   redis-ephemeral:
     image: redis:7.2-alpine
     container_name: dissipate-redis-ephemeral
-    environment:
-      REDIS_DEFAULT_PASSWORD: ${REDIS_DEFAULT_PASSWORD:?REDIS_DEFAULT_PASSWORD must be set in .env}
-      REDIS_API_PASSWORD: ${REDIS_API_PASSWORD:?REDIS_API_PASSWORD must be set in .env}
-      REDIS_AUTH_PASSWORD: ${REDIS_AUTH_PASSWORD:?REDIS_AUTH_PASSWORD must be set in .env}
-      REDIS_WORKERS_PASSWORD: ${REDIS_WORKERS_PASSWORD:?REDIS_WORKERS_PASSWORD must be set in .env}
-      REDIS_OBSERVABILITY_PASSWORD: ${REDIS_OBSERVABILITY_PASSWORD:?REDIS_OBSERVABILITY_PASSWORD must be set in .env}
-    volumes:
-      - ./infra/redis/users.acl:/etc/redis/users.acl.template:ro
-    entrypoint: ["/bin/sh", "-c"]
     command:
-      - |
-        set -eu
-        sed -e 's/^#.*$$//' -e '/^[[:space:]]*$$/d' /etc/redis/users.acl.template \
-          | sed \
-              -e "s|\$${REDIS_DEFAULT_PASSWORD}|$$REDIS_DEFAULT_PASSWORD|g" \
-              -e "s|\$${REDIS_API_PASSWORD}|$$REDIS_API_PASSWORD|g" \
-              -e "s|\$${REDIS_AUTH_PASSWORD}|$$REDIS_AUTH_PASSWORD|g" \
-              -e "s|\$${REDIS_WORKERS_PASSWORD}|$$REDIS_WORKERS_PASSWORD|g" \
-              -e "s|\$${REDIS_OBSERVABILITY_PASSWORD}|$$REDIS_OBSERVABILITY_PASSWORD|g" \
-          > /tmp/users.acl
-        exec redis-server \
-          --appendonly no \
-          --save "" \
-          --maxmemory 512mb \
-          --maxmemory-policy allkeys-lru \
-          --aclfile /tmp/users.acl \
-          --requirepass "$$REDIS_DEFAULT_PASSWORD"
+      - redis-server
+      - --appendonly
+      - "no"
+      - --save
+      - ""
+      - --maxmemory
+      - 512mb
+      - --maxmemory-policy
+      - allkeys-lru
     ports:
-      - "6379:6379"
+      # Loopback-only: dev compose strips Redis ACL, so do NOT expose unauthenticated
+      # Redis on 0.0.0.0 (matches the 127.0.0.1:15672 pattern used for rabbitmq-mgmt).
+      - "127.0.0.1:6379:6379"
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_DEFAULT_PASSWORD\" --no-auth-warning ping"]
+      test: ["CMD-SHELL", "redis-cli ping"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -75,38 +58,22 @@ services:
   redis-auth:
     image: redis:7.2-alpine
     container_name: dissipate-redis-auth
-    environment:
-      REDIS_DEFAULT_PASSWORD: ${REDIS_DEFAULT_PASSWORD:?REDIS_DEFAULT_PASSWORD must be set in .env}
-      REDIS_API_PASSWORD: ${REDIS_API_PASSWORD:?REDIS_API_PASSWORD must be set in .env}
-      REDIS_AUTH_PASSWORD: ${REDIS_AUTH_PASSWORD:?REDIS_AUTH_PASSWORD must be set in .env}
-      REDIS_WORKERS_PASSWORD: ${REDIS_WORKERS_PASSWORD:?REDIS_WORKERS_PASSWORD must be set in .env}
-      REDIS_OBSERVABILITY_PASSWORD: ${REDIS_OBSERVABILITY_PASSWORD:?REDIS_OBSERVABILITY_PASSWORD must be set in .env}
     volumes:
       - redis_auth_data:/data
-      - ./infra/redis/users.acl:/etc/redis/users.acl.template:ro
-    entrypoint: ["/bin/sh", "-c"]
     command:
-      - |
-        set -eu
-        sed -e 's/^#.*$$//' -e '/^[[:space:]]*$$/d' /etc/redis/users.acl.template \
-          | sed \
-              -e "s|\$${REDIS_DEFAULT_PASSWORD}|$$REDIS_DEFAULT_PASSWORD|g" \
-              -e "s|\$${REDIS_API_PASSWORD}|$$REDIS_API_PASSWORD|g" \
-              -e "s|\$${REDIS_AUTH_PASSWORD}|$$REDIS_AUTH_PASSWORD|g" \
-              -e "s|\$${REDIS_WORKERS_PASSWORD}|$$REDIS_WORKERS_PASSWORD|g" \
-              -e "s|\$${REDIS_OBSERVABILITY_PASSWORD}|$$REDIS_OBSERVABILITY_PASSWORD|g" \
-          > /tmp/users.acl
-        exec redis-server \
-          --appendonly yes \
-          --appendfsync everysec \
-          --maxmemory 256mb \
-          --maxmemory-policy noeviction \
-          --aclfile /tmp/users.acl \
-          --requirepass "$$REDIS_DEFAULT_PASSWORD"
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
     ports:
-      - "6380:6379"
+      - "127.0.0.1:6380:6379"
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_DEFAULT_PASSWORD\" --no-auth-warning ping"]
+      test: ["CMD-SHELL", "redis-cli ping"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -120,38 +87,11 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?missing}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?missing}
       RABBITMQ_DEFAULT_VHOST: dissipate
-      RABBITMQ_DEFINITIONS_FILE: /etc/rabbitmq/definitions.json
-      RABBITMQ_API_PASSWORD: ${RABBITMQ_API_PASSWORD:?missing}
-      RABBITMQ_ANALYSIS_PIPELINE_PASSWORD: ${RABBITMQ_ANALYSIS_PIPELINE_PASSWORD:?missing}
-      RABBITMQ_CAMPAIGN_DETECTION_PASSWORD: ${RABBITMQ_CAMPAIGN_DETECTION_PASSWORD:?missing}
-      RABBITMQ_GRAPH_PASSWORD: ${RABBITMQ_GRAPH_PASSWORD:?missing}
-      RABBITMQ_TEMPORAL_PASSWORD: ${RABBITMQ_TEMPORAL_PASSWORD:?missing}
-      RABBITMQ_COGNITIVE_PASSWORD: ${RABBITMQ_COGNITIVE_PASSWORD:?missing}
-      RABBITMQ_CLIP_PASSWORD: ${RABBITMQ_CLIP_PASSWORD:?missing}
-      RABBITMQ_STEGO_PASSWORD: ${RABBITMQ_STEGO_PASSWORD:?missing}
-      RABBITMQ_ML_SCORE_PASSWORD: ${RABBITMQ_ML_SCORE_PASSWORD:?missing}
-      RABBITMQ_DEEP_ANALYSIS_PASSWORD: ${RABBITMQ_DEEP_ANALYSIS_PASSWORD:?missing}
-      RABBITMQ_RADAR_PASSWORD: ${RABBITMQ_RADAR_PASSWORD:?missing}
-      RABBITMQ_SHIELD_PASSWORD: ${RABBITMQ_SHIELD_PASSWORD:?missing}
-      RABBITMQ_PUSH_NOTIFICATION_PASSWORD: ${RABBITMQ_PUSH_NOTIFICATION_PASSWORD:?missing}
-      RABBITMQ_DATA_COLLECTOR_PASSWORD: ${RABBITMQ_DATA_COLLECTOR_PASSWORD:?missing}
-      RABBITMQ_WEBSOCKET_PASSWORD: ${RABBITMQ_WEBSOCKET_PASSWORD:?missing}
-    entrypoint:
-      - /bin/sh
-      - -c
-      - |
-        set -eu
-        /etc/rabbitmq/init/render-definitions.sh \
-          /etc/rabbitmq/init/definitions.template.json \
-          > /etc/rabbitmq/definitions.json
-        exec docker-entrypoint.sh rabbitmq-server
     ports:
       - "5672:5672"
       - "127.0.0.1:15672:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
-      - ./infra/docker-compose/init/rabbitmq/definitions.template.json:/etc/rabbitmq/init/definitions.template.json:ro
-      - ./infra/docker-compose/init/rabbitmq/render-definitions.sh:/etc/rabbitmq/init/render-definitions.sh:ro
       - ./infra/docker-compose/init/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
@@ -162,16 +102,21 @@ services:
     networks:
       - dissipate-dev
 
-  # ── Database migrations (run once: docker compose -f docker-compose.dev.yml run --rm migrate) ──
-  migrate:
+  # ── Database init (runs migrations + seed, then exits — gate for all DB-bound services) ──
+  db-init:
     build:
       context: .
       dockerfile: Dockerfile.dev
-    container_name: dissipate-migrate
+    container_name: dissipate-db-init
     working_dir: /app
+    # Dev: sync schema directly from @Entity classes (no migration files yet).
+    # For prod, switch to: `pnpm --filter @dissipate/api typeorm migration:run -d
+    # infrastructure/src/database/data-source.ts` after generating proper
+    # migrations.
     command: >
-      sh -c "pnpm run db:migrate && node infra/db/seed-dev.mjs"
+      sh -c "cd /app/apps/api && node -r @swc-node/register -r reflect-metadata ../../infra/db/sync-dev.ts && cd /app && node infra/db/seed-dev.mjs"
     environment:
+      NODE_ENV: development
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
     volumes:
       - .:/app
@@ -182,8 +127,6 @@ services:
     networks:
       - dissipate-dev
     restart: "no"
-    profiles:
-      - migrate
 
   # ── Application services ─────────────────────────────────────────────────
   api:
@@ -205,12 +148,11 @@ services:
       NODE_ENV: development
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
-      # Audit 2026-05-21 HIGH-16: Redis URLs embed the per-service ACL user
-      # provisioned in infra/redis/users.acl (`api` for the API gateway).
-      REDIS_URL: redis://api:${REDIS_API_PASSWORD:?REDIS_API_PASSWORD must be set in .env}@redis-ephemeral:6379
-      REDIS_AUTH_URL: redis://auth:${REDIS_AUTH_PASSWORD:?REDIS_AUTH_PASSWORD must be set in .env}@redis-auth:6379
-      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
-      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+      REDIS_URL: redis://redis-ephemeral:6379
+      REDIS_AUTH_URL: redis://redis-auth:6379
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?JWT_PRIVATE_KEY must be set in .env}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY must be set in .env}
+      COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set in .env}
       X_CLIENT_ID: ${X_CLIENT_ID}
       X_CLIENT_SECRET: ${X_CLIENT_SECRET}
       X_CALLBACK_URL: ${X_CALLBACK_URL:-http://localhost:3000/v1/auth/x/callback}
@@ -235,6 +177,8 @@ services:
         condition: service_healthy
       redis-ephemeral:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
 
@@ -257,8 +201,7 @@ services:
       PORT: "3001"
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
-      # socket.io adapter shares the api ACL user. See infra/redis/users.acl.
-      REDIS_URL: redis://api:${REDIS_API_PASSWORD:?REDIS_API_PASSWORD must be set in .env}@redis-ephemeral:6379
+      REDIS_URL: redis://redis-ephemeral:6379
       CORS_ORIGINS: "http://localhost:3000,http://localhost:5173"
       # No default — must be a secret shared with the dashboard via .env.
       INTERNAL_WS_KEY: ${INTERNAL_WS_KEY:?INTERNAL_WS_KEY must be set in .env}
@@ -276,6 +219,8 @@ services:
         condition: service_healthy
       redis-ephemeral:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
 
@@ -297,7 +242,7 @@ services:
       NODE_ENV: development
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
-      REDIS_URL: redis://workers:${REDIS_WORKERS_PASSWORD:?REDIS_WORKERS_PASSWORD must be set in .env}@redis-ephemeral:6379
+      REDIS_URL: redis://redis-ephemeral:6379
     volumes:
       - .:/app
       - pipeline_root_modules:/app/node_modules
@@ -309,6 +254,8 @@ services:
         condition: service_healthy
       redis-ephemeral:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
 
@@ -337,6 +284,8 @@ services:
         condition: service_healthy
       websocket-gateway:
         condition: service_started
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
 
@@ -356,6 +305,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
 
@@ -374,6 +325,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
 
@@ -449,7 +402,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
-      REDIS_URL: redis://workers:${REDIS_WORKERS_PASSWORD:?REDIS_WORKERS_PASSWORD must be set in .env}@redis-ephemeral:6379
+      REDIS_URL: redis://redis-ephemeral:6379
       LLM_ROUTER_URL: http://llm-router:3457
       OPENAI_DIRECT_API_KEY: ${OPENAI_DIRECT_API_KEY:-}
       LLM_MAX_CONCURRENT: ${LLM_MAX_CONCURRENT:-2}
@@ -466,6 +419,8 @@ services:
         condition: service_healthy
       llm-router:
         condition: service_started
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
 
@@ -484,6 +439,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
 
@@ -502,6 +459,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
 
@@ -520,6 +479,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
 
@@ -538,6 +499,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
 
@@ -557,6 +520,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
 
@@ -581,6 +546,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
 
@@ -592,7 +559,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
-      REDIS_URL: redis://workers:${REDIS_WORKERS_PASSWORD:?REDIS_WORKERS_PASSWORD must be set in .env}@redis-ephemeral:6379
+      REDIS_URL: redis://redis-ephemeral:6379
     depends_on:
       postgres:
         condition: service_healthy
@@ -600,6 +567,8 @@ services:
         condition: service_healthy
       redis-ephemeral:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     restart: unless-stopped
     networks:
       - dissipate-dev
@@ -612,7 +581,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
-      REDIS_URL: redis://workers:${REDIS_WORKERS_PASSWORD:?REDIS_WORKERS_PASSWORD must be set in .env}@redis-ephemeral:6379
+      REDIS_URL: redis://redis-ephemeral:6379
     depends_on:
       postgres:
         condition: service_healthy
@@ -620,6 +589,8 @@ services:
         condition: service_healthy
       redis-ephemeral:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     restart: unless-stopped
     networks:
       - dissipate-dev
@@ -718,11 +689,9 @@ services:
   redis-exporter:
     image: oliver006/redis_exporter:v1.61.0
     container_name: dissipate-redis-exporter
-    # HIGH-16: connect as the read-only `observability` ACL user.
+    # Dev only: no ACL/auth on redis-ephemeral, so no user/password needed.
     environment:
       REDIS_ADDR: redis://redis-ephemeral:6379
-      REDIS_USER: observability
-      REDIS_PASSWORD: ${REDIS_OBSERVABILITY_PASSWORD:?REDIS_OBSERVABILITY_PASSWORD must be set in .env}
     depends_on:
       redis-ephemeral:
         condition: service_healthy
@@ -748,6 +717,8 @@ services:
     depends_on:
       api:
         condition: service_started
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
     profiles:
@@ -773,6 +744,8 @@ services:
         condition: service_healthy
       api:
         condition: service_started
+      db-init:
+        condition: service_completed_successfully
     networks:
       - dissipate-dev
     profiles:

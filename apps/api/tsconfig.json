@@ -9,7 +9,9 @@
     "rootDir": "../..",
     "paths": {
       "@dissipate/common": ["../../libs/common/src/index.ts"],
-      "@dissipate/common/*": ["../../libs/common/src/*"]
+      "@dissipate/common/*": ["../../libs/common/src/*"],
+      "@dissipate/infrastructure": ["../../infrastructure/src/index.ts"],
+      "@dissipate/infrastructure/*": ["../../infrastructure/src/*"]
     }
   },
   "include": ["src/**/*", "test/**/*", "vitest.config.ts", "../../infrastructure/**/*", "../../libs/**/*"]

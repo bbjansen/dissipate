@@ -136,7 +136,10 @@ class ShieldWorker:
         # Consumer channel
         self._channel = await self._connection.channel()
         await self._channel.set_qos(prefetch_count=get_prefetch_count())
-        queue = await self._channel.declare_queue(CONSUME_QUEUE, durable=True, passive=True)
+        # Self-declare for defence in depth — TopologyModule owns the
+        # canonical declaration; this idempotent assert lets the worker
+        # start cleanly even when topology recovery is in flight.
+        queue = await self._channel.declare_queue(CONSUME_QUEUE, durable=True)
         await queue.consume(self._on_message)
 
         # Publisher channel

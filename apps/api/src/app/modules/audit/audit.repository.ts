@@ -1,9 +1,11 @@
-import { Injectable } from '@nestjs/common';
-import { eq, and, gte, lte, desc, count, SQL } from 'drizzle-orm';
+import { Injectable, Optional } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, FindOptionsWhere, Between, MoreThanOrEqual, LessThanOrEqual } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
-import { auditLog } from '../../../../../../infrastructure/database/schema/audit-log.schema';
+import { CacheService } from '@dissipate/common/cache/cache.service';
+import { AuditLog } from '@dissipate/infrastructure/database/entities/audit-log.entity';
 
-type AuditEntry = typeof auditLog.$inferSelect;
+type AuditEntry = AuditLog;
 
 export interface LogEntryParams {
   actor_id: string;
@@ -30,70 +32,60 @@ export interface FindAllParams {
 export class AuditRepository extends BaseRepository {
   protected readonly cachePrefix = 'audit';
 
-  async log(params: LogEntryParams): Promise<AuditEntry> {
-    const [entry] = await this.db
-      .insert(auditLog)
-      .values({
-        actor_id: params.actor_id,
-        actor_email: params.actor_email ?? null,
-        actor_role: params.actor_role ?? 'system',
-        action: params.action,
-        resource_type: params.resource_type ?? null,
-        resource_id: params.resource_id ?? null,
-        details: params.details ?? {},
-        ip_address: params.ip_address ?? null,
-      })
-      .returning();
+  constructor(
+    @InjectRepository(AuditLog) private readonly repo: Repository<AuditLog>,
+    @Optional() cache?: CacheService,
+  ) {
+    super(cache);
+  }
 
-    return entry!;
+  async log(params: LogEntryParams): Promise<AuditEntry> {
+    const entity = this.repo.create({
+      actor_id: params.actor_id,
+      actor_email: params.actor_email ?? null,
+      actor_role: params.actor_role ?? 'system',
+      action: params.action,
+      resource_type: params.resource_type ?? null,
+      resource_id: params.resource_id ?? null,
+      details: params.details ?? {},
+      ip_address: params.ip_address ?? null,
+    });
+    return this.repo.save(entity);
   }
 
   async findAll(params: FindAllParams) {
-    const conditions: SQL[] = [];
-
-    if (params.actor_id) {
-      conditions.push(eq(auditLog.actor_id, params.actor_id));
-    }
-    if (params.action) {
-      conditions.push(eq(auditLog.action, params.action));
-    }
-    if (params.resource_type) {
-      conditions.push(eq(auditLog.resource_type, params.resource_type));
-    }
-    if (params.from) {
-      conditions.push(gte(auditLog.created_at, new Date(params.from)));
-    }
-    if (params.to) {
-      conditions.push(lte(auditLog.created_at, new Date(params.to)));
+    const where: FindOptionsWhere<AuditLog> = {};
+    if (params.actor_id) where.actor_id = params.actor_id;
+    if (params.action) where.action = params.action;
+    if (params.resource_type) where.resource_type = params.resource_type;
+    if (params.from && params.to) {
+      where.created_at = Between(new Date(params.from), new Date(params.to));
+    } else if (params.from) {
+      where.created_at = MoreThanOrEqual(new Date(params.from));
+    } else if (params.to) {
+      where.created_at = LessThanOrEqual(new Date(params.to));
     }
 
-    const where = conditions.length > 0 ? and(...conditions) : undefined;
     const offset = (params.page - 1) * params.limit;
 
-    const [items, totalResult] = await Promise.all([
-      this.db
-        .select()
-        .from(auditLog)
-        .where(where)
-        .orderBy(desc(auditLog.created_at))
-        .limit(params.limit)
-        .offset(offset),
-      this.db
-        .select({ count: count() })
-        .from(auditLog)
-        .where(where),
-    ]);
+    const [items, total] = await this.repo.findAndCount({
+      where,
+      order: { created_at: 'DESC' },
+      take: params.limit,
+      skip: offset,
+    });
 
-    const total = totalResult[0]?.count ?? 0;
-
-    return this.buildPaginatedResponse(items, total, { page: params.page, limit: params.limit, skip: offset });
+    return this.buildPaginatedResponse(items, total, {
+      page: params.page,
+      limit: params.limit,
+      skip: offset,
+    });
   }
 
   async findByResource(type: string, id: string): Promise<AuditEntry[]> {
-    return this.db
-      .select()
-      .from(auditLog)
-      .where(and(eq(auditLog.resource_type, type), eq(auditLog.resource_id, id)))
-      .orderBy(desc(auditLog.created_at));
+    return this.repo.find({
+      where: { resource_type: type, resource_id: id },
+      order: { created_at: 'DESC' },
+    });
   }
 }

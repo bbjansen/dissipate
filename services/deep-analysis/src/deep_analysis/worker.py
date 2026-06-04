@@ -442,8 +442,10 @@ async def main() -> None:
 
     worker = DeepAnalysisWorker(pool, channel, signing_config, replay_cache)
 
-    # Declare queue (passive=False — create if not exists)
-    queue = await channel.declare_queue(QUEUE_NAME, durable=True, passive=True)
+    # Self-declare for defence in depth — TopologyModule owns the
+    # canonical declaration; this idempotent assert lets the worker
+    # start cleanly even when topology recovery is in flight.
+    queue = await channel.declare_queue(QUEUE_NAME, durable=True)
     await queue.consume(worker.handle_message)
 
     # Start health check server

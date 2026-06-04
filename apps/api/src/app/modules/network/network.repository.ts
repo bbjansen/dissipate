@@ -1,11 +1,10 @@
-import { Injectable } from '@nestjs/common';
-import { sql, gte, and, inArray } from 'drizzle-orm';
+import { Injectable, Optional } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource, In } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
-import { edges } from '../../../../../../infrastructure/database/schema/edges.schema';
-import { accounts } from '../../../../../../infrastructure/database/schema/accounts.schema';
-
-type Account = typeof accounts.$inferSelect;
-type Edge = typeof edges.$inferSelect;
+import { CacheService } from '@dissipate/common/cache/cache.service';
+import { Edge } from '@dissipate/infrastructure/database/entities/edge.entity';
+import { Account } from '@dissipate/infrastructure/database/entities/account.entity';
 
 export interface GraphParams {
   min_weight?: number;
@@ -34,6 +33,13 @@ const CACHE_TTL_MS = 20_000; // 20 seconds
 export class NetworkRepository extends BaseRepository {
   protected readonly cachePrefix = 'network';
 
+  constructor(
+    @InjectDataSource() private readonly ds: DataSource,
+    @Optional() cache?: CacheService,
+  ) {
+    super(cache);
+  }
+
   async getGraph(params: GraphParams): Promise<GraphResult> {
     const minWeight = params.min_weight ?? 0.5;
     const hours = params.hours ?? 24;
@@ -49,22 +55,21 @@ export class NetworkRepository extends BaseRepository {
       cacheKey,
       CACHE_TTL_MS,
       async () => {
-        const conditions = [
-          gte(edges.weight, String(minWeight)),
-        ];
+        const edgeRepo = this.ds.getRepository(Edge);
+        const accountRepo = this.ds.getRepository(Account);
+
+        const qb = edgeRepo
+          .createQueryBuilder('e')
+          .where('e.weight >= :minWeight', { minWeight: String(minWeight) });
 
         if (fromDate && toDate) {
-          conditions.push(gte(edges.window_start, sql`${fromDate}::timestamptz`));
-          conditions.push(sql`${edges.window_end} <= ${toDate}::timestamptz`);
+          qb.andWhere('e.window_start >= :fromDate::timestamptz', { fromDate })
+            .andWhere('e.window_end <= :toDate::timestamptz', { toDate });
         } else {
-          conditions.push(gte(edges.window_start, sql`now() - ${`${hours} hours`}::interval`));
+          qb.andWhere(`e.window_start >= now() - (:hours || ' hours')::interval`, { hours });
         }
 
-        const edgeRows = await this.db
-          .select()
-          .from(edges)
-          .where(and(...conditions))
-          .limit(limit);
+        const edgeRows = await qb.limit(limit).getMany();
 
         if (edgeRows.length === 0) {
           return {
@@ -80,10 +85,9 @@ export class NetworkRepository extends BaseRepository {
           authorIds.add(edge.target_platform_author_id);
         }
 
-        const nodeRows = await this.db
-          .select()
-          .from(accounts)
-          .where(inArray(accounts.platform_author_id, [...authorIds]));
+        const nodeRows = await accountRepo.find({
+          where: { platform_author_id: In([...authorIds]) },
+        });
 
         return {
           nodes: nodeRows,

@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /app
 
-COPY services/data-collector/package.json ./
+COPY services/data-collector/package.json services/data-collector/pnpm-lock.yaml ./
 
 RUN corepack enable && corepack prepare pnpm@10.10.0 --activate
 RUN pnpm install --frozen-lockfile --ignore-scripts

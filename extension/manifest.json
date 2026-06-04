@@ -9,25 +9,25 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_popup": "src/popup/popup.html",
+    "default_popup": "src/entry/popup/popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",
       "48": "icons/icon-48.png"
     }
   },
   "background": {
-    "service_worker": "src/background/service-worker.ts",
+    "service_worker": "src/entry/service-worker.ts",
     "type": "module"
   },
   "content_scripts": [
     {
       "matches": ["*://x.com/*", "*://twitter.com/*"],
-      "js": ["src/content-scripts/bootstrap.ts"],
+      "js": ["src/entry/content-scripts/x-feed.ts"],
       "run_at": "document_start"
     },
     {
       "matches": ["http://localhost:*/*", "https://dissipate.io/*", "https://*.dissipate.io/*"],
-      "js": ["src/content-scripts/dashboard-bridge.ts"],
+      "js": ["src/entry/content-scripts/dashboard-bridge.ts"],
       "run_at": "document_start"
     }
   ],

@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
+
 import {
   authoriseMessage,
   classifySender,
   validateApiBaseUrl,
   validateJwtToken,
-} from '../src/background/message-policy';
+} from '../src/modules/config/message-policy';
 
 const OUR_ID = 'dissipate-test-extension-id';
 

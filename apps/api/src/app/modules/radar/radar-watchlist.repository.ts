@@ -1,25 +1,21 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { sql, type SQL } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../../../../infrastructure/database/tokens';
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { RadarWatchlist } from '@dissipate/infrastructure/database/entities/radar-watchlist.entity';
 import type { WatchlistItemResponse } from './dto/watchlist-item.dto';
 
 @Injectable()
 export class RadarWatchlistRepository {
   constructor(
-    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
+    @InjectRepository(RadarWatchlist) private readonly repo: Repository<RadarWatchlist>,
   ) {}
 
   async findAllForUser(userId: string): Promise<WatchlistItemResponse[]> {
-    const result = await this.db.execute(sql`
-      SELECT id, item_type, item_value, label, enabled, min_severity,
-             track_sentiment, volume_threshold, created_at, updated_at
-      FROM radar_watchlists
-      WHERE user_id = ${userId}
-      ORDER BY created_at DESC
-    `);
-
-    return (result.rows ?? []).map((row: any) => this.mapRow(row));
+    const rows = await this.repo.find({
+      where: { user_id: userId },
+      order: { created_at: 'DESC' },
+    });
+    return rows.map((row) => this.mapRow(row));
   }
 
   async create(
@@ -33,21 +29,17 @@ export class RadarWatchlistRepository {
       min_severity?: string;
     },
   ): Promise<WatchlistItemResponse> {
-    const result = await this.db.execute(sql`
-      INSERT INTO radar_watchlists (user_id, item_type, item_value, label, track_sentiment, volume_threshold, min_severity)
-      VALUES (
-        ${userId},
-        ${dto.item_type},
-        ${dto.item_value},
-        ${dto.label ?? null},
-        ${dto.track_sentiment ?? false},
-        ${dto.volume_threshold ?? 3.0},
-        ${dto.min_severity ?? 'medium'}
-      )
-      RETURNING id, item_type, item_value, label, enabled, min_severity, track_sentiment, volume_threshold, created_at, updated_at
-    `);
-
-    return this.mapRow((result.rows ?? [])[0]);
+    const entity = this.repo.create({
+      user_id: userId,
+      item_type: dto.item_type,
+      item_value: dto.item_value,
+      label: dto.label ?? null,
+      track_sentiment: dto.track_sentiment ?? false,
+      volume_threshold: dto.volume_threshold ?? 3.0,
+      min_severity: dto.min_severity ?? 'medium',
+    } as unknown as Partial<RadarWatchlist>);
+    const saved = await this.repo.save(entity);
+    return this.mapRow(saved);
   }
 
   async update(
@@ -61,62 +53,46 @@ export class RadarWatchlistRepository {
       min_severity?: string;
     },
   ): Promise<WatchlistItemResponse | null> {
-    const updates: SQL[] = [];
+    const updates: Partial<RadarWatchlist> = {};
+    if (dto.label !== undefined) updates.label = dto.label;
+    if (dto.enabled !== undefined) (updates as Record<string, unknown>)['enabled'] = dto.enabled;
+    if (dto.track_sentiment !== undefined) (updates as Record<string, unknown>)['track_sentiment'] = dto.track_sentiment;
+    if (dto.volume_threshold !== undefined) (updates as Record<string, unknown>)['volume_threshold'] = dto.volume_threshold;
+    if (dto.min_severity !== undefined) (updates as Record<string, unknown>)['min_severity'] = dto.min_severity;
 
-    if (dto.label !== undefined) updates.push(sql`label = ${dto.label}`);
-    if (dto.enabled !== undefined) updates.push(sql`enabled = ${dto.enabled}`);
-    if (dto.track_sentiment !== undefined) updates.push(sql`track_sentiment = ${dto.track_sentiment}`);
-    if (dto.volume_threshold !== undefined) updates.push(sql`volume_threshold = ${dto.volume_threshold}`);
-    if (dto.min_severity !== undefined) updates.push(sql`min_severity = ${dto.min_severity}`);
+    if (Object.keys(updates).length === 0) return this.findById(userId, itemId);
 
-    if (updates.length === 0) return this.findById(userId, itemId);
+    (updates as Record<string, unknown>)['updated_at'] = new Date();
 
-    updates.push(sql`updated_at = NOW()`);
-    const setFragment = sql.join(updates, sql`, `);
+    const result = await this.repo.update({ id: itemId, user_id: userId }, updates);
+    if (!result.affected) return null;
 
-    const result = await this.db.execute(sql`
-      UPDATE radar_watchlists
-      SET ${setFragment}
-      WHERE id = ${itemId} AND user_id = ${userId}
-      RETURNING id, item_type, item_value, label, enabled, min_severity, track_sentiment, volume_threshold, created_at, updated_at
-    `);
-
-    const row = (result.rows ?? [])[0];
-    return row ? this.mapRow(row) : null;
+    return this.findById(userId, itemId);
   }
 
   async delete(userId: string, itemId: string): Promise<boolean> {
-    const result = await this.db.execute(sql`
-      DELETE FROM radar_watchlists WHERE id = ${itemId} AND user_id = ${userId}
-    `);
-
-    return ((result as any).rowCount ?? 0) > 0;
+    const result = await this.repo.delete({ id: itemId, user_id: userId });
+    return (result.affected ?? 0) > 0;
   }
 
   private async findById(userId: string, itemId: string): Promise<WatchlistItemResponse | null> {
-    const result = await this.db.execute(sql`
-      SELECT id, item_type, item_value, label, enabled, min_severity,
-             track_sentiment, volume_threshold, created_at, updated_at
-      FROM radar_watchlists
-      WHERE id = ${itemId} AND user_id = ${userId}
-    `);
-
-    const row = (result.rows ?? [])[0];
+    const row = await this.repo.findOne({ where: { id: itemId, user_id: userId } });
     return row ? this.mapRow(row) : null;
   }
 
-  private mapRow(row: any): WatchlistItemResponse {
+  private mapRow(row: RadarWatchlist): WatchlistItemResponse {
+    const r = row as unknown as Record<string, unknown>;
     return {
-      id: row.id,
-      item_type: row.item_type,
-      item_value: row.item_value,
-      label: row.label,
-      enabled: row.enabled,
-      min_severity: row.min_severity,
-      track_sentiment: row.track_sentiment,
-      volume_threshold: Number(row.volume_threshold),
-      created_at: new Date(row.created_at).toISOString(),
-      updated_at: new Date(row.updated_at).toISOString(),
+      id: r['id'] as string,
+      item_type: r['item_type'] as string,
+      item_value: r['item_value'] as string,
+      label: r['label'] as string | null,
+      enabled: r['enabled'] as boolean,
+      min_severity: r['min_severity'] as string,
+      track_sentiment: r['track_sentiment'] as boolean,
+      volume_threshold: Number(r['volume_threshold']),
+      created_at: new Date(r['created_at'] as string | Date).toISOString(),
+      updated_at: new Date(r['updated_at'] as string | Date).toISOString(),
     };
   }
 }

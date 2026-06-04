@@ -1,16 +1,12 @@
-import { Injectable, Logger, Inject } from '@nestjs/common';
-import { sql, and, eq } from 'drizzle-orm';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { ObservationValidator } from '../validators/observation.validator';
 import { ObservationDedupChecker } from '../dedup/observation-dedup.checker';
 import { ObservationPublisher } from '../publishers/observation.publisher';
 import { ObservationItemDto } from '../dto/request/observation-item.dto';
 import { ObservationResultDto } from '../dto/response/batch-ingest-result.response.dto';
-import { DRIZZLE_CONNECTION, EXCHANGE } from '../../../../../../../infrastructure/database/tokens';
-import { collectors } from '../../../../../../../infrastructure/database/schema/collectors.schema';
-import { events } from '../../../../../../../infrastructure/database/schema/events.schema';
-import { observations } from '../../../../../../../infrastructure/database/schema/observations.schema';
-import { outbox } from '../../../../../../../infrastructure/database/schema/outbox.schema';
+import { EXCHANGE } from '../../../../../../../infrastructure/database/tokens';
 import { StegoTriage } from '../../../../../../../libs/domain/src/enums/stego-triage.enum';
 import type { IngestRawMessage } from '../../../../../../../libs/queues/src/schemas/ingest-raw.message';
 import { EpsilonBudgetService } from '../budget/epsilon-budget.service';
@@ -29,7 +25,7 @@ export class ObservationIngestion {
   constructor(
     private readonly validator: ObservationValidator,
     private readonly dedupChecker: ObservationDedupChecker,
-    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
+    @InjectDataSource() private readonly ds: DataSource,
     private readonly publisher: ObservationPublisher,
     private readonly epsilonBudget: EpsilonBudgetService,
     private readonly metrics: IngestionMetrics,
@@ -70,133 +66,166 @@ export class ObservationIngestion {
     void text_excerpt; void cc_citing;
 
     // spec §9.1: event insert + observation insert + outbox insert MUST be atomic
-    const { eventId, observationId } = await this.db.transaction(async (tx) => {
+    const { eventId, observationId } = await this.ds.transaction(async (tx: EntityManager) => {
       // 1. Insert event row
-      const [eventRow] = await tx.insert(events).values({
-        collector_id: collector.collector_id,
-        platform: item.platform,
-        platform_post_id: item.platform_post_id,
-        event_type: 'observation',
-        payload_hash: contentHash,
-        payload_size: JSON.stringify(item).length,
-        deduplicated: isDuplicate,
-        raw_payload: safePayload as unknown as Record<string, unknown>,
-      }).returning();
+      const eventRows: Array<{ event_id: string }> = await tx.query(
+        `INSERT INTO events_log
+           (collector_id, platform, platform_post_id, event_type, payload_hash, payload_size, deduplicated, raw_payload)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
+         RETURNING event_id`,
+        [
+          collector.collector_id,
+          item.platform,
+          item.platform_post_id,
+          'observation',
+          contentHash,
+          JSON.stringify(item).length,
+          isDuplicate,
+          JSON.stringify(safePayload),
+        ],
+      );
+      const eventRowId = eventRows[0]?.event_id;
+      if (!eventRowId) {
+        throw new Error('Failed to insert event_log row');
+      }
 
       // 2. Upsert account row — ensures downstream workers can find the author
-      await tx.execute(sql`
-        INSERT INTO accounts (platform_author_id, platform, first_seen_at, last_seen_at, observation_count)
-        VALUES (${item.platform_author_id}, ${item.platform}, now(), now(), 1)
-        ON CONFLICT (platform_author_id) DO UPDATE SET
-          last_seen_at = now(),
-          observation_count = accounts.observation_count + 1,
-          updated_at = now()
-      `);
+      await tx.query(
+        `INSERT INTO accounts (platform_author_id, platform, first_seen_at, last_seen_at, observation_count)
+         VALUES ($1, $2, now(), now(), 1)
+         ON CONFLICT (platform_author_id) DO UPDATE SET
+           last_seen_at = now(),
+           observation_count = accounts.observation_count + 1,
+           updated_at = now()`,
+        [item.platform_author_id, item.platform],
+      );
 
       let obsId: string | null = null;
 
       if (!isDuplicate) {
-        // 3. Insert observation row
-        const [obsRow] = await tx.insert(observations).values({
-          platform: item.platform as any,
-          platform_post_id: item.platform_post_id,
-          platform_author_id: item.platform_author_id,
-          observed_at: new Date(item.observed_at),
-          first_seen_at: new Date(receivedAt),
-          last_seen_at: new Date(receivedAt),
-          obs_type: item.obs_type,
-          dp_epsilon: item.dp_epsilon,
-          first_collector_id: collector.collector_id,
-          language: item.language,
-          text_excerpt: null, // Privacy: text is processed in-flight by LLM, never persisted
-          text_hash: item.text_hash,
-          text_length: item.text_length,
-          cc_who: item.cc_who,
-          cc_whom: item.cc_whom,
-          cc_citing: null, // Privacy: cc_citing is stripped from raw_payload (line 48), never persisted
-          cc_sentiment: item.cc_sentiment,
-          cascade_depth: item.cascade_depth ?? 0,
-          cascade_root_id: item.cascade_root_id,
-          reply_to_id: item.reply_to_id ?? null,
-          repost_of_id: item.repost_of_id ?? null,
-          likes: item.likes,
-          reposts: item.reposts,
-          replies: item.replies,
-          quotes: item.quotes,
-          views: item.views,
-          bookmarks: item.bookmarks,
-          media_count: item.media_count ?? 0,
-          has_url: item.has_url ?? false,
-          has_media: item.has_media ?? false,
-          hashtags: item.hashtags ?? [],
-          urls: item.urls ?? [],
-          stego_flag: (item.stego_flag ?? 'not_checked') as any,
-          stego_score: item.stego_score,
-          source_app: item.source_app ?? null,
-          conversation_id: item.conversation_id ?? null,
-          possibly_sensitive: item.possibly_sensitive ?? null,
-          media_keys: item.media_keys ?? null,
-          platform_data: item.platform_data != null ? JSON.stringify(item.platform_data) : null,
-        }).onConflictDoUpdate({
-          // observations is a TimescaleDB hypertable partitioned by observed_at;
-          // the unique index (uq_observations_platform_post) must include the
-          // partition key, so all three columns are required for ON CONFLICT.
-          target: [observations.platform, observations.platform_post_id, observations.observed_at],
-          set: {
-            collector_count: sql`${observations.collector_count} + 1`,
-            last_seen_at: sql`now()`,
-            updated_at: sql`now()`,
-          },
-        }).returning();
-        obsId = obsRow?.observation_id ?? null;
+        // 3. Insert observation row — observations is a TimescaleDB hypertable
+        // partitioned by observed_at; the unique index must include the partition
+        // key so all three columns are part of ON CONFLICT.
+        const obsRows: Array<{ observation_id: string }> = await tx.query(
+          `INSERT INTO observations (
+             platform, platform_post_id, platform_author_id, observed_at,
+             first_seen_at, last_seen_at, obs_type, dp_epsilon, first_collector_id,
+             language, text_excerpt, text_hash, text_length,
+             cc_who, cc_whom, cc_citing, cc_sentiment,
+             cascade_depth, cascade_root_id, reply_to_id, repost_of_id,
+             likes, reposts, replies, quotes, views, bookmarks,
+             media_count, has_url, has_media, hashtags, urls,
+             stego_flag, stego_score, source_app, conversation_id,
+             possibly_sensitive, media_keys, platform_data
+           ) VALUES (
+             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+             $14, $15, $16, $17, $18, $19, $20, $21,
+             $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32,
+             $33, $34, $35, $36, $37, $38, $39
+           )
+           ON CONFLICT (platform, platform_post_id, observed_at) DO UPDATE SET
+             collector_count = observations.collector_count + 1,
+             last_seen_at = now(),
+             updated_at = now()
+           RETURNING observation_id`,
+          [
+            item.platform,
+            item.platform_post_id,
+            item.platform_author_id,
+            new Date(item.observed_at),
+            new Date(receivedAt),
+            new Date(receivedAt),
+            item.obs_type,
+            item.dp_epsilon,
+            collector.collector_id,
+            item.language ?? null,
+            null, // text_excerpt: privacy — never persisted
+            item.text_hash ?? null,
+            item.text_length ?? null,
+            item.cc_who ?? null,
+            item.cc_whom ?? null,
+            null, // cc_citing: privacy — never persisted
+            item.cc_sentiment ?? null,
+            item.cascade_depth ?? 0,
+            item.cascade_root_id ?? null,
+            item.reply_to_id ?? null,
+            item.repost_of_id ?? null,
+            item.likes ?? null,
+            item.reposts ?? null,
+            item.replies ?? null,
+            item.quotes ?? null,
+            item.views ?? null,
+            item.bookmarks ?? null,
+            item.media_count ?? 0,
+            item.has_url ?? false,
+            item.has_media ?? false,
+            item.hashtags ?? [],
+            item.urls ?? [],
+            item.stego_flag ?? 'not_checked',
+            item.stego_score ?? null,
+            item.source_app ?? null,
+            item.conversation_id ?? null,
+            item.possibly_sensitive ?? null,
+            item.media_keys ?? null,
+            item.platform_data != null ? JSON.stringify(item.platform_data) : null,
+          ],
+        );
+        obsId = obsRows[0]?.observation_id ?? null;
       } else {
-        await tx.update(observations)
-          .set({
-            collector_count: sql`${observations.collector_count} + 1`,
-            last_seen_at: sql`now()`,
-            updated_at: sql`now()`,
-          })
-          .where(and(eq(observations.platform, item.platform as any), eq(observations.platform_post_id, item.platform_post_id)));
+        await tx.query(
+          `UPDATE observations
+           SET collector_count = collector_count + 1,
+               last_seen_at = now(),
+               updated_at = now()
+           WHERE platform = $1 AND platform_post_id = $2`,
+          [item.platform, item.platform_post_id],
+        );
       }
 
       // 3. Update collector stats atomically
-      await tx.update(collectors)
-        .set({
-          total_submissions:    sql`${collectors.total_submissions} + 1`,
-          accepted_submissions: isDuplicate ? sql`${collectors.accepted_submissions}` : sql`${collectors.accepted_submissions} + 1`,
-          unique_observations:  isDuplicate ? sql`${collectors.unique_observations}` : sql`${collectors.unique_observations} + 1`,
-          last_active_at:       sql`now()`,
-          updated_at:           sql`now()`,
-        })
-        .where(eq(collectors.collector_id, collector.collector_id));
+      await tx.query(
+        `UPDATE collectors
+         SET total_submissions = total_submissions + 1,
+             accepted_submissions = accepted_submissions + (CASE WHEN $1 THEN 0 ELSE 1 END),
+             unique_observations = unique_observations + (CASE WHEN $1 THEN 0 ELSE 1 END),
+             last_active_at = now(),
+             updated_at = now()
+         WHERE collector_id = $2`,
+        [isDuplicate, collector.collector_id],
+      );
 
       // 4. Insert outbox row (ensures at-least-once delivery even if broker is down at publish time)
-      await tx.insert(outbox).values({
-        exchange: EXCHANGE.INGEST_RAW,
-        routing_key: `${item.platform}.tier${tier}`,
-        payload: {
-          event_id: eventRow!.event_id,
-          collector_id: collector.collector_id,
-          tier: `tier${tier}`,
+      const outboxPayload = {
+        event_id: eventRowId,
+        collector_id: collector.collector_id,
+        tier: `tier${tier}`,
+        platform: item.platform,
+        observation: {
+          platform_post_id: item.platform_post_id,
+          platform_author_id: item.platform_author_id,
           platform: item.platform,
-          observation: {
-            platform_post_id: item.platform_post_id,
-            platform_author_id: item.platform_author_id,
-            platform: item.platform,
-            observed_at: item.observed_at,
-            obs_type: item.obs_type,
-            dp_epsilon: item.dp_epsilon,
-          },
-          received_at: receivedAt,
-          extension_version: extensionVersion,
-          content_hash: contentHash,
-          is_duplicate: isDuplicate,
-          collector_trust_score: collector.trust_score,
-          trace_id: null,
-        } as Record<string, unknown>,
-      });
+          observed_at: item.observed_at,
+          obs_type: item.obs_type,
+          dp_epsilon: item.dp_epsilon,
+        },
+        received_at: receivedAt,
+        extension_version: extensionVersion,
+        content_hash: contentHash,
+        is_duplicate: isDuplicate,
+        collector_trust_score: collector.trust_score,
+        trace_id: null,
+      };
+      await tx.query(
+        `INSERT INTO outbox (exchange, routing_key, payload)
+         VALUES ($1, $2, $3::jsonb)`,
+        [
+          EXCHANGE.INGEST_RAW,
+          `${item.platform}.tier${tier}`,
+          JSON.stringify(outboxPayload),
+        ],
+      );
 
-      return { eventId: eventRow!.event_id as string, observationId: obsId };
+      return { eventId: eventRowId, observationId: obsId };
     });
 
     // 4. Publish to RabbitMQ AFTER transaction commits (outside tx)
@@ -276,6 +305,7 @@ export class ObservationIngestion {
       // Outbox row was already written inside the transaction above — the OutboxPublisherJob
       // will retry delivery. Log and continue so the HTTP response is not affected.
       this.logger.warn(`Broker unavailable after transaction commit for event ${eventId} — outbox will relay`);
+      void err;
     }
 
     return {

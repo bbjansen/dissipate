@@ -4,9 +4,9 @@
 // Gated by JWT auth + role=staff (the closest existing role to "admin" in the
 // current role taxonomy; see libs/common/decorators/roles.decorator.ts).
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
-import { JwtAuthGuard } from '../../../../../../../libs/common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../../../../../../libs/common/guards/roles.guard';
-import { Roles } from '../../../../../../../libs/common/decorators/roles.decorator';
+import { JwtAuthGuard } from '@dissipate/common/guards/jwt-auth.guard';
+import { RolesGuard } from '@dissipate/common/guards/roles.guard';
+import { Roles } from '@dissipate/common/decorators/roles.decorator';
 import { EpsilonBudgetService, BudgetSnapshot } from '../../observation/budget/epsilon-budget.service';
 import { IngestionMetrics } from '../../observation/metrics/ingestion.metrics';
 

@@ -7,9 +7,8 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { sql } from 'drizzle-orm';
-import { DRIZZLE_CONNECTION } from '../../../../infrastructure/database/tokens';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import {
   REQUIRED_TIER_KEY,
@@ -36,7 +35,7 @@ export class TierGuard implements CanActivate {
 
   constructor(
     @Inject(Reflector) private readonly reflector: Reflector,
-    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
+    @InjectDataSource() private readonly ds: DataSource,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -104,17 +103,18 @@ export class TierGuard implements CanActivate {
    * on the community_users table and get the trust_score from collectors.
    */
   private async resolveCommunityUserScore(userId: string): Promise<number> {
-    const rows = await this.db.execute<{ trust_score: number }>(
-      sql`SELECT c.trust_score
-          FROM community_users cu
-          JOIN collectors c ON c.collector_hash = cu.collector_key_hash
-          WHERE cu.id = ${userId}
-            AND c.active = true
-            AND c.deleted_at IS NULL
-          LIMIT 1`,
+    const rows: Array<{ trust_score: number }> = await this.ds.query(
+      `SELECT c.trust_score
+       FROM community_users cu
+       JOIN collectors c ON c.collector_hash = cu.collector_key_hash
+       WHERE cu.id = $1
+         AND c.active = true
+         AND c.deleted_at IS NULL
+       LIMIT 1`,
+      [userId],
     );
 
-    const row = (rows as any).rows?.[0] ?? (rows as any)[0];
+    const row = rows[0];
     if (!row) {
       this.logger.warn(`No collector record found for community user ${userId}`);
       return 0;

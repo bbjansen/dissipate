@@ -1,11 +1,15 @@
 import {
+  BeforeApplicationShutdown,
   Injectable,
   Logger,
-  OnModuleInit,
   OnModuleDestroy,
-  BeforeApplicationShutdown,
+  OnModuleInit,
 } from '@nestjs/common';
 import * as amqp from 'amqplib';
+import amqpManager, {
+  type AmqpConnectionManager,
+  type ChannelWrapper,
+} from 'amqp-connection-manager';
 import { createHash, createHmac, randomBytes } from 'crypto';
 
 /**
@@ -44,21 +48,33 @@ function resolveRabbitmqUrl(): string {
  * keys.  Production keys are 32 bytes (64 hex chars).
  */
 function loadHmacKey(value: string): Buffer {
-  // 64 hex chars = 32-byte key; everything else is treated as raw bytes.
   if (/^[0-9a-fA-F]{2,}$/.test(value) && value.length % 2 === 0) {
     return Buffer.from(value, 'hex');
   }
   return Buffer.from(value, 'utf-8');
 }
 
+export type ExchangeType = 'topic' | 'fanout' | 'direct' | 'headers';
+
+/**
+ * RabbitMQ service backed by ``amqp-connection-manager`` (auto-reconnect,
+ * keepalive heartbeats, message buffering).  Single shared connection;
+ * one ``ChannelWrapper`` for publishing; raw consumer channels are
+ * minted on demand via :meth:`createChannel` so callers retain full
+ * control over prefetch / consume / ack / nack semantics.
+ *
+ * Topology is declared exclusively by ``TopologyModule`` in
+ * ``apps/analysis-pipeline`` (single source of truth) — no JSON
+ * definition files are loaded by the broker.
+ */
 @Injectable()
-export class RabbitmqService implements OnModuleInit, OnModuleDestroy, BeforeApplicationShutdown {
+export class RabbitmqService
+  implements OnModuleInit, OnModuleDestroy, BeforeApplicationShutdown
+{
   private readonly logger = new Logger(RabbitmqService.name);
-  private channelModel: amqp.Connection | null = null;
-  private publishChannel: amqp.Channel | null = null;
-  private connectionState: 'disconnected' | 'connecting' | 'connected' = 'disconnected';
+  private manager: AmqpConnectionManager | null = null;
+  private publishChannel: ChannelWrapper | null = null;
   private isShuttingDown = false;
-  private readonly drainTimeoutMs = 30_000;
 
   /** HMAC key bytes (loaded once at construction; null when disabled). */
   private readonly signingKey: Buffer | null;
@@ -84,7 +100,7 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy, BeforeApp
   }
 
   isConnected(): boolean {
-    return this.connectionState === 'connected' && this.publishChannel !== null;
+    return this.manager?.isConnected() === true && this.publishChannel !== null;
   }
 
   async onModuleInit(): Promise<void> {
@@ -92,6 +108,9 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy, BeforeApp
   }
 
   async onModuleDestroy(): Promise<void> {
+    // Mark shutdown so reconnect handlers stop firing.  Connection close
+    // happens in beforeApplicationShutdown so consumer channels (which
+    // close in their own onModuleDestroy) drain cleanly first.
     this.isShuttingDown = true;
   }
 
@@ -99,6 +118,12 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy, BeforeApp
     await this.close();
   }
 
+  /**
+   * Open the connection with bounded retries.  ``amqp-connection-manager``
+   * already retries forever in the background, but the initial connect()
+   * call may swallow errors silently if the broker is briefly unreachable —
+   * so we wrap it in our own exponential-backoff loop for fail-loud startup.
+   */
   private async connectWithRetry(maxRetries = 10): Promise<void> {
     let lastError: Error | null = null;
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -117,75 +142,49 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy, BeforeApp
   }
 
   private async connect(): Promise<void> {
-    this.connectionState = 'connecting';
     const url = resolveRabbitmqUrl();
-
-    this.channelModel = await amqp.connect(url);
-    this.publishChannel = await this.channelModel.createChannel();
-    this.connectionState = 'connected';
-
-    this.publishChannel!.on('error', (err: Error) => {
-      this.logger.error(`Publish channel error: ${err.message}`);
-    });
-    this.publishChannel!.on('close', () => {
-      this.publishChannel = null;
-      if (!this.isShuttingDown && this.channelModel) {
-        setTimeout(() => void this.recoverPublishChannel(), 5_000);
-      }
+    this.manager = amqpManager.connect([url], {
+      heartbeatIntervalInSeconds: 30,
+      reconnectTimeInSeconds: 5,
     });
 
-    this.channelModel.on('error', (err: Error) => {
-      this.logger.error(`RabbitMQ connection error: ${err.message}`);
-      this.connectionState = 'disconnected';
+    this.manager.on('connect', () => this.logger.log('Connected to RabbitMQ'));
+    this.manager.on('disconnect', ({ err }) =>
+      this.logger.warn(`RabbitMQ disconnected: ${err?.message ?? 'unknown'}`),
+    );
+    this.manager.on('connectFailed', ({ err }) =>
+      this.logger.warn(`RabbitMQ connect failed: ${err.message}`),
+    );
+
+    // ``amqp-connection-manager`` connect() resolves on first success or
+    // initial timeout.  We await the first successful TCP/AMQP handshake
+    // so onModuleInit fails loudly when the broker is unreachable.
+    await this.manager.connect({ timeout: 10_000 });
+
+    // Publish ChannelWrapper.  This wraps an amqplib Channel that is
+    // re-created on every reconnect; ``addSetup`` re-runs setup logic
+    // after each reconnect (currently none — topology is declared by
+    // TopologyModule).  Plain (non-confirm) channel matches the previous
+    // semantics of the raw publish() path.
+    this.publishChannel = this.manager.createChannel({
+      name: 'rabbitmq-service.publish',
+      confirm: false,
+      json: false,
     });
-    this.channelModel.on('close', () => {
+
+    this.publishChannel.on('error', (err) =>
+      this.logger.error(`Publish channel error: ${err.message}`),
+    );
+    this.publishChannel.on('close', () => {
+      // ChannelWrapper auto-reconnects underlying channel; we just log.
       if (!this.isShuttingDown) {
-        this.connectionState = 'disconnected';
-        setTimeout(
-          () =>
-            void this.connectWithRetry().catch((e: Error) =>
-              this.logger.error(`Reconnect failed: ${e.message}`),
-            ),
-          5_000,
-        );
+        this.logger.warn('Publish channel closed — will reconnect');
       }
     });
 
-    this.logger.log('Connected to RabbitMQ');
-  }
-
-  private async recoverPublishChannel(): Promise<void> {
-    if (this.isShuttingDown || !this.channelModel) return;
-    try {
-      this.publishChannel = await this.channelModel.createChannel();
-      this.publishChannel!.on('error', (err: Error) =>
-        this.logger.error(`Publish channel error: ${err.message}`),
-      );
-      this.publishChannel!.on('close', () => {
-        this.publishChannel = null;
-        if (!this.isShuttingDown && this.channelModel) {
-          setTimeout(() => void this.recoverPublishChannel(), 5_000);
-        }
-      });
-      this.logger.log('Publish channel recovered');
-    } catch (err) {
-      this.logger.error(`Failed to recover publish channel: ${(err as Error).message}`);
-      if (!this.isShuttingDown) setTimeout(() => void this.recoverPublishChannel(), 5_000);
-    }
-  }
-
-  async publishToExchange(exchange: string, routingKey: string, message: unknown): Promise<void> {
-    if (this.connectionState !== 'connected' || !this.publishChannel) {
-      throw new Error(`RabbitMQ not connected (state: ${this.connectionState})`);
-    }
-    const content = Buffer.from(JSON.stringify(message));
-    const headers = this.buildSigningHeaders(content);
-    const ok = this.publishChannel.publish(exchange, routingKey, content, {
-      persistent: true,
-      contentType: 'application/json',
-      ...(headers ? { headers } : {}),
-    });
-    if (!ok) await this.waitForDrain();
+    // Wait for the underlying channel to be ready before returning so
+    // callers can publish immediately after onModuleInit().
+    await this.publishChannel.waitForConnect();
   }
 
   /**
@@ -227,45 +226,113 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy, BeforeApp
     return headers;
   }
 
-  private waitForDrain(): Promise<void> {
-    return new Promise<void>((resolve, reject) => {
-      if (!this.publishChannel) {
-        reject(new Error('Channel closed'));
-        return;
-      }
-      const timeout = setTimeout(() => {
-        cleanup();
-        reject(new Error(`Drain timeout after ${this.drainTimeoutMs}ms`));
-      }, this.drainTimeoutMs);
-      const onDrain = (): void => {
-        cleanup();
-        resolve();
-      };
-      const onClose = (): void => {
-        cleanup();
-        reject(new Error('Channel closed during drain'));
-      };
-      const cleanup = (): void => {
-        clearTimeout(timeout);
-        this.publishChannel?.removeListener('drain', onDrain);
-        this.publishChannel?.removeListener('close', onClose);
-      };
-      this.publishChannel.once('drain', onDrain);
-      this.publishChannel.once('close', onClose);
+  /**
+   * Publish a JSON payload to an exchange.  Adds HMAC signing headers,
+   * blocks on broker back-pressure via the underlying drain handling
+   * inside ``ChannelWrapper``.
+   */
+  async publish(
+    exchange: string,
+    routingKey: string,
+    payload: unknown,
+    options: amqp.Options.Publish = {},
+  ): Promise<void> {
+    if (!this.publishChannel) {
+      throw new Error('RabbitMQ publish channel not initialized');
+    }
+    const content = Buffer.from(JSON.stringify(payload));
+    const signingHeaders = this.buildSigningHeaders(content);
+    const mergedHeaders = {
+      ...(options.headers ?? {}),
+      ...(signingHeaders ?? {}),
+    };
+    await this.publishChannel.publish(exchange, routingKey, content, {
+      persistent: true,
+      contentType: 'application/json',
+      ...options,
+      headers: mergedHeaders,
     });
   }
 
+  /**
+   * Backward-compat alias for the legacy publish entry point.  Existing
+   * callers in ``apps/api`` and ``apps/analysis-pipeline`` invoke this
+   * name; new code should prefer :meth:`publish`.
+   */
+  async publishToExchange(
+    exchange: string,
+    routingKey: string,
+    message: unknown,
+  ): Promise<void> {
+    await this.publish(exchange, routingKey, message);
+  }
+
+  /**
+   * Subscribe to a queue.  Setup is replayed automatically on reconnect
+   * by ``amqp-connection-manager``, so callers do not need to re-register
+   * the consumer after a broker bounce.  Each call creates an isolated
+   * ChannelWrapper so prefetch / cancellation are per-consumer.
+   */
+  async consume(
+    queue: string,
+    handler: (msg: amqp.ConsumeMessage) => Promise<void> | void,
+    options: amqp.Options.Consume & { prefetch?: number } = {},
+  ): Promise<ChannelWrapper> {
+    if (!this.manager) {
+      throw new Error('RabbitMQ connection not initialized');
+    }
+    const { prefetch, ...consumeOpts } = options;
+    const wrapper = this.manager.createChannel({
+      name: `rabbitmq-service.consume.${queue}`,
+      confirm: false,
+      setup: async (ch: amqp.Channel | amqp.ConfirmChannel) => {
+        if (prefetch !== undefined) {
+          await ch.prefetch(prefetch);
+        }
+      },
+    });
+    await wrapper.waitForConnect();
+    await wrapper.consume(
+      queue,
+      (msg) => {
+        if (msg) void handler(msg);
+      },
+      consumeOpts,
+    );
+    return wrapper;
+  }
+
+  /**
+   * Mint a raw amqplib ``Channel`` for callers that need direct control
+   * (prefetch / consume / ack / nack).  The channel lives on the
+   * currently-connected amqplib ``Connection``; if the broker reconnects,
+   * existing channels are closed and callers must recreate them.
+   *
+   * Returned to maintain backward compatibility with consumers in
+   * ``apps/analysis-pipeline`` that manage their own consume loop.
+   */
+  async createChannel(): Promise<amqp.Channel> {
+    const connection = this.manager?.connection;
+    if (!connection) {
+      throw new Error('RabbitMQ connection not initialized or currently disconnected');
+    }
+    return connection.createChannel();
+  }
+
+  /**
+   * Backward-compat alias.  ``createConsumerChannel`` was the original
+   * method name; keep it so existing workers compile unchanged.
+   */
   async createConsumerChannel(): Promise<amqp.Channel> {
-    if (!this.channelModel) throw new Error('RabbitMQ connection not initialized');
-    return this.channelModel.createChannel();
+    return this.createChannel();
   }
 
   async assertExchange(
     exchange: string,
-    type: 'topic' | 'fanout' | 'direct' | 'headers',
+    type: ExchangeType,
     options: amqp.Options.AssertExchange = { durable: true },
   ): Promise<void> {
-    if (!this.publishChannel) throw new Error('Channel not initialized');
+    if (!this.publishChannel) throw new Error('Publish channel not initialized');
     await this.publishChannel.assertExchange(exchange, type, options);
   }
 
@@ -273,24 +340,24 @@ export class RabbitmqService implements OnModuleInit, OnModuleDestroy, BeforeApp
     queue: string,
     options: amqp.Options.AssertQueue = { durable: true },
   ): Promise<void> {
-    if (!this.publishChannel) throw new Error('Channel not initialized');
+    if (!this.publishChannel) throw new Error('Publish channel not initialized');
     await this.publishChannel.assertQueue(queue, options);
   }
 
   async bindQueue(queue: string, exchange: string, routingKey: string): Promise<void> {
-    if (!this.publishChannel) throw new Error('Channel not initialized');
+    if (!this.publishChannel) throw new Error('Publish channel not initialized');
     await this.publishChannel.bindQueue(queue, exchange, routingKey);
   }
 
   async bindExchange(destination: string, source: string, routingKey: string): Promise<void> {
-    if (!this.publishChannel) throw new Error('Channel not initialized');
+    if (!this.publishChannel) throw new Error('Publish channel not initialized');
     await this.publishChannel.bindExchange(destination, source, routingKey);
   }
 
   private async close(): Promise<void> {
     try {
       await this.publishChannel?.close();
-      await this.channelModel?.close();
+      await this.manager?.close();
       this.logger.log('RabbitMQ connection closed');
     } catch (err) {
       this.logger.error(`Error closing RabbitMQ: ${(err as Error).message}`);

@@ -17,14 +17,13 @@
 //      still performed in the same query so older rows continue to verify
 //      until rotated. A follow-up migration drops the legacy column once
 //      all keys have rolled over.
-import { Injectable, Inject, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { DRIZZLE_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { CacheService } from '@dissipate/common/cache/cache.service';
 import { CollectorMetaDto, CollectorTier } from '../dto/collector-meta.dto';
-import { sql } from 'drizzle-orm';
 import { computeApiKeyLookupHash } from '../../../../../../../libs/crypto/src/api-key-hash';
 
 const API_KEY_CACHE_TTL_MS = 60_000; // 60 seconds
@@ -50,7 +49,7 @@ export class ApiKeyResolver {
 
   constructor(
     private readonly cache: CacheService,
-    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
+    @InjectDataSource() private readonly ds: DataSource,
     config: ConfigService,
   ) {
     this.pepper = config.get<string>('API_KEY_LOOKUP_PEPPER');
@@ -85,20 +84,21 @@ export class ApiKeyResolver {
       // peppered is non-null, OR the legacy `collector_hash` index. Both
       // columns are checked in one query to avoid an extra round-trip and to
       // keep timing constant across migration states.
-      const rows = await this.db.execute<{
+      const rows: Array<{
         collector_id: string; trust_tier: string; trust_score: number; active: boolean;
-      }>(
-        sql`SELECT collector_id, trust_tier, trust_score, active
-            FROM collectors
-            WHERE (
-              (${peppered}::text IS NOT NULL AND api_key_lookup_hash = ${peppered})
-              OR collector_hash = ${legacy}
-            )
-            AND deleted_at IS NULL
-            LIMIT 1`,
+      }> = await this.ds.query(
+        `SELECT collector_id, trust_tier, trust_score, active
+         FROM collectors
+         WHERE (
+           ($1::text IS NOT NULL AND api_key_lookup_hash = $1)
+           OR collector_hash = $2
+         )
+         AND deleted_at IS NULL
+         LIMIT 1`,
+        [peppered, legacy],
       );
 
-      const row = (rows as any).rows?.[0];
+      const row = rows[0];
       if (!row || !row.active) return null;
 
       return {
