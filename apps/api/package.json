@@ -5,7 +5,8 @@
     "start": "node dist/main",
     "start:dev": "node -r @swc-node/register -r reflect-metadata src/main.ts",
     "test": "vitest run",
-    "test:e2e": "vitest run tests/e2e"
+    "test:e2e": "vitest run tests/e2e",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@dissipate/common": "workspace:*",
