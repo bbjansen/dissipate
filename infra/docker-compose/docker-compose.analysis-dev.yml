@@ -1,10 +1,10 @@
-# docker/docker-compose.analysis-dev.yml
+# infra/docker-compose/docker-compose.analysis-dev.yml
 # Dev analysis stack. All credentials sourced from a colocated .env file
 # (gitignored). Uses ${VAR:?missing} fail-loud syntax so compose refuses
 # to start when a required secret is unset.
 #
-# Copy ../.env.example into this directory as .env (or run with
-# `--env-file ../.env`) before `docker compose up`.
+# Copy ./.env.example into this directory as .env (or run with
+# `--env-file ./.env`) before `docker compose up`.
 version: '3.9'
 services:
   rabbitmq:
