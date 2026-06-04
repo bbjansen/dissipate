@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, max-params -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
@@ -46,6 +45,7 @@ function validateTier3(dto: Tier3SignalDto): Tier3ValidationResult {
 export class Tier3IngestionService {
   private readonly logger = new Logger(Tier3IngestionService.name);
 
+  // eslint-disable-next-line max-params -- 4 deps; DataSource is framework-provided (TypeORM exemption per NESTJS-STANDARDS §DI Rule 3). Tier 3 has no orchestration siblings to share a facade with; out of D1 reshaping scope.
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
     private readonly publisher: ObservationPublisher,
@@ -145,6 +145,7 @@ export class Tier3IngestionService {
         event_id: eventId,
         collector_id: collector.collector_id,
         tier: 'tier3',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- platform enum is validated upstream by class-validator; cast preserves pre-split message contract.
         platform: dto.platform as any,
         observation: {
           platform: dto.platform,

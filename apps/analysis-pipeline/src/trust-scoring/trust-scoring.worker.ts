@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy, Inject } from '@nestjs/common';
 import type * as amqp from 'amqplib';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqConsumer } from '@dissipate/common/rabbitmq/rabbitmq.consumer';
 import { BaseWorker } from '../common/base.worker';
 import { ObservationPayload } from '../common/observation-payload.interface';
 import { QUEUE_NAMES } from '../topology/topology.module';
@@ -44,11 +44,12 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
   private readonly logger = new Logger(TrustScoringWorker.name);
   private channel: amqp.Channel | null = null;
 
+  // eslint-disable-next-line max-params -- pre-existing 4-dep ctor; out of D1 scope (worker is a leaf consumer).
   constructor(
     @Inject(TRUST_SCORING_REPO) private readonly repo: TrustScoringRepository,
     private readonly flTrust: FLTrustService,
     private readonly flDetector: FLDetectorService,
-    private readonly rabbitmq: RabbitmqService
+    private readonly rabbitmq: RabbitmqConsumer
   ) {
     super();
   }

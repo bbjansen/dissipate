@@ -1,25 +1,28 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Test } from '@nestjs/testing';
 import { Module } from '@nestjs/common';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqPublisher } from '@dissipate/common/rabbitmq/rabbitmq.publisher';
+import { RabbitmqConsumer } from '@dissipate/common/rabbitmq/rabbitmq.consumer';
 import { AnalysisPipelineModule } from '../../src/analysis-pipeline.module';
 import { TopologyModule } from '../../src/topology/topology.module';
 
-const mockRabbitmq = {
+const mockPublisher = {
   publishToExchange: vi.fn(),
+  publish: vi.fn(),
+  assertExchange: vi.fn(),
+  assertQueue: vi.fn(),
+  bindQueue: vi.fn(),
+  bindExchange: vi.fn(),
+  isConnected: vi.fn().mockReturnValue(true),
+};
+
+const mockConsumer = {
+  consume: vi.fn(),
+  createChannel: vi.fn().mockResolvedValue({ prefetch: vi.fn(), consume: vi.fn(), close: vi.fn() }),
   createConsumerChannel: vi
     .fn()
     .mockResolvedValue({ prefetch: vi.fn(), consume: vi.fn(), close: vi.fn() }),
-  onModuleInit: vi.fn(),
-  onModuleDestroy: vi.fn(),
-  beforeApplicationShutdown: vi.fn(),
 };
-
-@Module({
-  providers: [{ provide: RabbitmqService, useValue: mockRabbitmq }],
-  exports: [RabbitmqService],
-})
-class RabbitmqModuleStub {}
 
 @Module({})
 class TopologyModuleStub {}
@@ -31,8 +34,10 @@ describe('AnalysisPipelineModule', () => {
     })
       .overrideModule(TopologyModule)
       .useModule(TopologyModuleStub)
-      .overrideProvider(RabbitmqService)
-      .useValue(mockRabbitmq)
+      .overrideProvider(RabbitmqPublisher)
+      .useValue(mockPublisher)
+      .overrideProvider(RabbitmqConsumer)
+      .useValue(mockConsumer)
       .compile();
 
     expect(module).toBeDefined();

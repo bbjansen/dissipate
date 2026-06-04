@@ -1,6 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, FindOptionsWhere, MoreThanOrEqual, In } from 'typeorm';
+import { DataSource, FindOptionsWhere, In, MoreThanOrEqual } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
 import {
@@ -13,6 +13,7 @@ import { Edge } from '@dissipate/persistence/database/entities/edge.entity';
 import { AccountScoreSnapshot } from '@dissipate/persistence/database/entities/account-score-snapshot.entity';
 import { Campaign } from '@dissipate/persistence/database/entities/campaign.entity';
 import { CampaignObservation } from '@dissipate/persistence/database/entities/campaign-observation.entity';
+import { AccountsSearcher } from './accounts.searcher.js';
 
 export interface FindAllParams {
   page?: number;
@@ -33,12 +34,19 @@ const SORT_COLUMNS = {
 
 const CACHE_TTL_MS = 30_000; // 30 seconds
 
+/**
+ * Read-side projection over `accounts` + linked observations / edges /
+ * entities. Owns the paginated list, single-account lookup, and
+ * analytical aggregations the dashboard consumes. The write-side mutation
+ * surface lives in {@link AccountsRepository} (per spec §3.6 R2).
+ */
 @Injectable()
-export class AccountsRepository extends BaseRepository {
+export class AccountsListReadModel extends BaseRepository {
   protected readonly cachePrefix = 'accounts';
 
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
+    private readonly searcher: AccountsSearcher,
     @Optional() cache?: CacheService
   ) {
     super(cache);
@@ -50,9 +58,8 @@ export class AccountsRepository extends BaseRepository {
       SORT_COLUMNS[params.sort ?? 'automation_score'] ?? SORT_COLUMNS.automation_score;
     const orderDir = params.order === 'asc' ? 'ASC' : 'DESC';
 
-    // Dev search: resolve username -> account via entity links or hash prefix
     if (params.search) {
-      return this._searchAccounts(params.search, page, limit);
+      return this.searcher.search(params.search, page, limit);
     }
 
     const repo = this.ds.getRepository(Account);
@@ -67,7 +74,6 @@ export class AccountsRepository extends BaseRepository {
       where.platform = params.platform as Account['platform'];
     }
 
-    // Use query builder for NULLS LAST ordering
     const qb = repo.createQueryBuilder('a');
     if (params.min_score !== undefined)
       qb.andWhere('a.automation_score >= :ms', { ms: params.min_score });
@@ -89,54 +95,6 @@ export class AccountsRepository extends BaseRepository {
     return new PaginatedResponse(data, total, page, limit);
   }
 
-  async _searchAccounts(
-    query: string,
-    page: number,
-    limit: number
-  ): Promise<PaginatedResponse<Account>> {
-    const offset = (page - 1) * limit;
-    const isHash = /^[0-9a-f]{8,64}$/i.test(query);
-
-    if (isHash) {
-      const rows: Account[] = await this.ds.query(
-        `SELECT * FROM accounts
-         WHERE platform_author_id LIKE $1
-         ORDER BY observation_count DESC
-         LIMIT $2 OFFSET $3`,
-        [query + '%', limit, offset]
-      );
-      const countResult: Array<{ count: number }> = await this.ds.query(
-        `SELECT COUNT(*)::int AS count FROM accounts
-         WHERE platform_author_id LIKE $1`,
-        [query + '%']
-      );
-      const total = countResult[0]?.count ?? 0;
-      return new PaginatedResponse(rows, total, page, limit);
-    }
-
-    const term = `%${query}%`;
-    const rows: Account[] = await this.ds.query(
-      `SELECT DISTINCT a.* FROM accounts a
-       JOIN observations o ON o.platform_author_id = a.platform_author_id
-       JOIN entity_mentions em ON em.observation_id = o.observation_id
-       JOIN entities e ON e.entity_id = em.entity_id
-       WHERE e.name ILIKE $1 OR e.normalized ILIKE $1
-       ORDER BY a.observation_count DESC
-       LIMIT $2 OFFSET $3`,
-      [term, limit, offset]
-    );
-    const countResult: Array<{ count: number }> = await this.ds.query(
-      `SELECT COUNT(DISTINCT a.platform_author_id)::int AS count FROM accounts a
-       JOIN observations o ON o.platform_author_id = a.platform_author_id
-       JOIN entity_mentions em ON em.observation_id = o.observation_id
-       JOIN entities e ON e.entity_id = em.entity_id
-       WHERE e.name ILIKE $1 OR e.normalized ILIKE $1`,
-      [term]
-    );
-    const total = countResult[0]?.count ?? 0;
-    return new PaginatedResponse(rows, total, page, limit);
-  }
-
   async findById(platformAuthorId: string): Promise<Account | null> {
     return this.cached<Account | null>(`id:${platformAuthorId}`, CACHE_TTL_MS, async () => {
       return this.ds
@@ -150,7 +108,6 @@ export class AccountsRepository extends BaseRepository {
     params: { page?: number; limit?: number }
   ): Promise<PaginatedResponse<Observation>> {
     const { page, limit, offset } = parseOffsetPagination(params);
-
     const repo = this.ds.getRepository(Observation);
     const [data, total] = await repo.findAndCount({
       where: { platform_author_id: platformAuthorId },
@@ -158,7 +115,6 @@ export class AccountsRepository extends BaseRepository {
       take: limit,
       skip: offset,
     });
-
     return new PaginatedResponse(data, total, page, limit);
   }
 
@@ -196,22 +152,16 @@ export class AccountsRepository extends BaseRepository {
         select: ['observation_id'],
         take: 500,
       });
-
       if (accountObs.length === 0) return [];
-
       const obsIds = accountObs.map((o) => o.observation_id);
-
       const linkRows = await this.ds
         .getRepository(CampaignObservation)
         .createQueryBuilder('co')
         .select('DISTINCT co.campaign_id', 'campaign_id')
         .where('co.observation_id IN (:...ids)', { ids: obsIds })
         .getRawMany<{ campaign_id: string }>();
-
       if (linkRows.length === 0) return [];
-
       const campaignIds = linkRows.map((c) => c.campaign_id);
-
       return this.ds.getRepository(Campaign).find({
         where: { campaign_id: In(campaignIds) },
         order: { coordination_score: 'DESC' },
@@ -219,13 +169,10 @@ export class AccountsRepository extends BaseRepository {
     });
   }
 
-  async getEntities(platformAuthorId: string): Promise<
-    Array<{
-      entity_id: string;
-      entity_type: string;
-      name: string;
-      mention_count: number;
-    }>
+  async getEntities(
+    platformAuthorId: string
+  ): Promise<
+    Array<{ entity_id: string; entity_type: string; name: string; mention_count: number }>
   > {
     return this.cached(`entities:${platformAuthorId}`, CACHE_TTL_MS, async () => {
       const rows: Array<{

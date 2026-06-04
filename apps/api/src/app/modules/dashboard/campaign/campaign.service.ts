@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqPublisher } from '@dissipate/common/rabbitmq/rabbitmq.publisher';
 import { CampaignRepository } from './campaign.repository';
 import { CampaignAuditRepository } from './campaign-audit.repository';
 import { AuditService } from '../../audit/audit.service';
@@ -14,11 +14,12 @@ const RETRACTABLE = ['under_review', 'confirmed', 'disputed'];
 
 @Injectable()
 export class CampaignService {
+  // eslint-disable-next-line max-params -- pre-existing 4-dep ctor; out of D1 scope, see D follow-up.
   constructor(
     private readonly repo: CampaignRepository,
     private readonly auditRepo: CampaignAuditRepository,
     private readonly auditService: AuditService,
-    @Optional() private readonly queue?: RabbitmqService
+    @Optional() private readonly queue?: RabbitmqPublisher
   ) {}
 
   async listCampaigns(query: CampaignListQueryDto) {

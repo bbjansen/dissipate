@@ -24,7 +24,7 @@ import {
 import { CollectorAuthModule } from '../../src/app/modules/collector-auth/collector-auth.module';
 import { ObservationModule } from '../../src/app/modules/observation/observation.module';
 import { DeletionModule } from '../../src/app/modules/deletion/deletion.module';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqPublisher } from '@dissipate/common/rabbitmq/rabbitmq.publisher';
 import { CacheService } from '@dissipate/common/cache/cache.service';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 
@@ -96,11 +96,11 @@ const mockRabbitmq = {
   providers: [
     { provide: REDIS_RATELIMIT_CONNECTION, useValue: mockRedis },
     { provide: DRIZZLE_CONNECTION, useValue: mockDb },
-    { provide: RabbitmqService, useValue: mockRabbitmq },
+    { provide: RabbitmqPublisher, useValue: mockRabbitmq },
     { provide: CACHE_MANAGER, useValue: mockCacheManager },
     CacheService,
   ],
-  exports: [REDIS_RATELIMIT_CONNECTION, DRIZZLE_CONNECTION, RabbitmqService, CacheService],
+  exports: [REDIS_RATELIMIT_CONNECTION, DRIZZLE_CONNECTION, RabbitmqPublisher, CacheService],
 })
 class MockInfrastructureModule {}
 

@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy, Inject } from '@nestjs/common';
 import type * as amqp from 'amqplib';
-import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
+import { RabbitmqConsumer } from '@dissipate/common/rabbitmq/rabbitmq.consumer';
 import { BaseWorker } from '../common/base.worker';
 import { ScorePushbackDto } from '../common/score-pushback.dto';
 import { QUEUE_NAMES } from '../topology/topology.module';
@@ -34,7 +34,7 @@ export class AlertPublisherWorker extends BaseWorker implements OnModuleInit, On
   constructor(
     @Inject(ALERT_PUBLISHER_REPO) private readonly repo: AlertPublisherRepository,
     @Inject(SCORE_PUSH_GATEWAY) private readonly gateway: ScorePushGateway,
-    private readonly rabbitmq: RabbitmqService
+    private readonly rabbitmq: RabbitmqConsumer
   ) {
     super();
   }

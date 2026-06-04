@@ -5,6 +5,14 @@ import { Observation } from '@dissipate/persistence/database/entities/observatio
 import { Outbox } from '@dissipate/persistence/database/entities/outbox.entity';
 import { ObservationController } from './controllers/observation.controller';
 import { ObservationIngestion } from './ingestion/observation.ingestion';
+import { ObservationInputChecker } from './ingestion/observation-input.checker';
+import { ObservationPublishDispatcher } from './ingestion/observation-publish.dispatcher';
+import { TransactionalIngestWriter } from './ingestion/transactional-ingest.writer';
+import { AccountUpserter } from './ingestion/writers/account.upserter';
+import { CollectorStatsUpdater } from './ingestion/writers/collector-stats.updater';
+import { EventLogWriter } from './ingestion/writers/event-log.writer';
+import { ObservationWriter } from './ingestion/writers/observation.writer';
+import { OutboxWriter } from './ingestion/writers/outbox.writer';
 import { Tier3IngestionService } from './ingestion/tier3-ingestion.service';
 import { ObservationValidator } from './validators/observation.validator';
 import { ObservationDedupChecker } from './dedup/observation-dedup.checker';
@@ -24,6 +32,14 @@ import { IngestionMetrics } from './metrics/ingestion.metrics';
   controllers: [ObservationController],
   providers: [
     ObservationIngestion,
+    ObservationInputChecker,
+    ObservationPublishDispatcher,
+    TransactionalIngestWriter,
+    EventLogWriter,
+    AccountUpserter,
+    ObservationWriter,
+    CollectorStatsUpdater,
+    OutboxWriter,
     Tier3IngestionService,
     ObservationValidator,
     ObservationDedupChecker,

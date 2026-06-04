@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -27,6 +26,7 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
     }
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- passport-jwt extractor signature predates Fastify; req is an opaque Request bag here.
         (req: any) => req.cookies?.[REFRESH_COOKIE_NAME] ?? null,
       ]),
       ignoreExpiration: false,
@@ -36,6 +36,7 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
     });
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- passport `validate(req, payload)` callback contract is `any` for the request bag.
   async validate(_req: any, payload: JwtRefreshPayload): Promise<JwtRefreshPayload> {
     const stored = await this.redis.get(`refresh:${payload.jti}`);
     if (!stored) {

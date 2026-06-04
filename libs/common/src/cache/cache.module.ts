@@ -5,9 +5,9 @@ import KeyvRedis from '@keyv/redis';
 import { CacheService } from './cache.service';
 
 export interface CacheModuleOptions {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: sub-project D — replace `any` with a generic factory typing once D lands
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- DynamicModule factory signature is variadic by Nest design.
   useFactory: (...args: any[]) => any | Promise<any>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: sub-project D — narrow inject token type once D lands
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- inject tokens are heterogeneous (class | symbol | string); Nest DI sees them as `any`.
   inject?: any[];
 }
 
