@@ -174,9 +174,9 @@ importers:
       '@dissipate/common':
         specifier: workspace:*
         version: file:libs/common(bfeede11dbef70204bbdd716eab85f29)
-      '@dissipate/infrastructure':
+      '@dissipate/persistence':
         specifier: workspace:*
-        version: file:infrastructure(@nestjs/config@4.0.4(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2))(@nestjs/typeorm@11.0.1(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.17.12)(typescript@5.8.3))))(dotenv@16.4.5)(pg@8.14.1)(reflect-metadata@0.2.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.17.12)(typescript@5.8.3)))
+        version: file:libs/persistence(@nestjs/config@4.0.4(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2))(@nestjs/typeorm@11.0.1(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.17.12)(typescript@5.8.3))))(dotenv@16.4.5)(pg@8.14.1)(reflect-metadata@0.2.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.17.12)(typescript@5.8.3)))
       '@nestjs/common':
         specifier: 11.1.24
         version: 11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -216,7 +216,7 @@ importers:
     dependenciesMeta:
       '@dissipate/common':
         injected: true
-      '@dissipate/infrastructure':
+      '@dissipate/persistence':
         injected: true
     devDependencies:
       '@nestjs/testing':
@@ -240,9 +240,9 @@ importers:
       '@dissipate/common':
         specifier: workspace:*
         version: file:libs/common(e5a7a77ba0f60fa80b900cb3c5b43e68)
-      '@dissipate/infrastructure':
+      '@dissipate/persistence':
         specifier: workspace:*
-        version: file:infrastructure(@nestjs/config@4.0.4(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2))(@nestjs/typeorm@11.0.1(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.14.2)(typescript@5.8.3))))(dotenv@16.4.5)(pg@8.14.1)(reflect-metadata@0.2.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.14.2)(typescript@5.8.3)))
+        version: file:libs/persistence(@nestjs/config@4.0.4(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2))(@nestjs/typeorm@11.0.1(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.14.2)(typescript@5.8.3))))(dotenv@16.4.5)(pg@8.14.1)(reflect-metadata@0.2.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.14.2)(typescript@5.8.3)))
       '@fastify/cookie':
         specifier: 11.0.2
         version: 11.0.2
@@ -342,7 +342,7 @@ importers:
     dependenciesMeta:
       '@dissipate/common':
         injected: true
-      '@dissipate/infrastructure':
+      '@dissipate/persistence':
         injected: true
     devDependencies:
       '@nestjs/testing':
@@ -616,30 +616,6 @@ importers:
         specifier: 5.4.21
         version: 5.4.21(@types/node@25.8.0)
 
-  infrastructure:
-    dependencies:
-      '@nestjs/config':
-        specifier: 4.0.4
-        version: 4.0.4(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2)
-      '@nestjs/typeorm':
-        specifier: 11.0.1
-        version: 11.0.1(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.30(ioredis@5.6.1)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@25.8.0)(typescript@5.8.3)))
-      dotenv:
-        specifier: 16.4.5
-        version: 16.4.5
-      pg:
-        specifier: 8.14.1
-        version: 8.14.1
-      pgvector:
-        specifier: 0.3.0
-        version: 0.3.0
-      reflect-metadata:
-        specifier: 0.2.2
-        version: 0.2.2
-      typeorm:
-        specifier: 0.3.30
-        version: 0.3.30(ioredis@5.6.1)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@25.8.0)(typescript@5.8.3))
-
   libs/common:
     dependencies:
       '@dissipate/domain':
@@ -722,6 +698,30 @@ importers:
   libs/crypto: {}
 
   libs/domain: {}
+
+  libs/persistence:
+    dependencies:
+      '@nestjs/config':
+        specifier: 4.0.4
+        version: 4.0.4(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@nestjs/typeorm':
+        specifier: 11.0.1
+        version: 11.0.1(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.30(ioredis@5.6.1)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@25.8.0)(typescript@5.8.3)))
+      dotenv:
+        specifier: 16.4.5
+        version: 16.4.5
+      pg:
+        specifier: 8.14.1
+        version: 8.14.1
+      pgvector:
+        specifier: 0.3.0
+        version: 0.3.0
+      reflect-metadata:
+        specifier: 0.2.2
+        version: 0.2.2
+      typeorm:
+        specifier: 0.3.30
+        version: 0.3.30(ioredis@5.6.1)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@25.8.0)(typescript@5.8.3))
 
   libs/queues:
     dependencies:
@@ -890,8 +890,8 @@ packages:
       '@nestjs/typeorm': 11.0.1
       typeorm: 0.3.30
 
-  '@dissipate/infrastructure@file:infrastructure':
-    resolution: {directory: infrastructure, type: directory}
+  '@dissipate/persistence@file:libs/persistence':
+    resolution: {directory: libs/persistence, type: directory}
     peerDependencies:
       '@nestjs/config': 4.0.4
       '@nestjs/typeorm': 11.0.1
@@ -7024,7 +7024,7 @@ snapshots:
       - pg-native
       - supports-color
 
-  '@dissipate/infrastructure@file:infrastructure(@nestjs/config@4.0.4(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2))(@nestjs/typeorm@11.0.1(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.14.2)(typescript@5.8.3))))(dotenv@16.4.5)(pg@8.14.1)(reflect-metadata@0.2.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.14.2)(typescript@5.8.3)))':
+  '@dissipate/persistence@file:libs/persistence(@nestjs/config@4.0.4(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2))(@nestjs/typeorm@11.0.1(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.14.2)(typescript@5.8.3))))(dotenv@16.4.5)(pg@8.14.1)(reflect-metadata@0.2.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.14.2)(typescript@5.8.3)))':
     dependencies:
       '@nestjs/config': 4.0.4(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2)
       '@nestjs/typeorm': 11.0.1(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.14.2)(typescript@5.8.3)))
@@ -7034,7 +7034,7 @@ snapshots:
       reflect-metadata: 0.2.2
       typeorm: 0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.14.2)(typescript@5.8.3))
 
-  '@dissipate/infrastructure@file:infrastructure(@nestjs/config@4.0.4(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2))(@nestjs/typeorm@11.0.1(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.17.12)(typescript@5.8.3))))(dotenv@16.4.5)(pg@8.14.1)(reflect-metadata@0.2.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.17.12)(typescript@5.8.3)))':
+  '@dissipate/persistence@file:libs/persistence(@nestjs/config@4.0.4(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2))(@nestjs/typeorm@11.0.1(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.17.12)(typescript@5.8.3))))(dotenv@16.4.5)(pg@8.14.1)(reflect-metadata@0.2.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.17.12)(typescript@5.8.3)))':
     dependencies:
       '@nestjs/config': 4.0.4(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2)
       '@nestjs/typeorm': 11.0.1(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.30(ioredis@5.3.2)(pg@8.14.1)(redis@4.7.1)(ts-node@10.9.2(@swc/core@1.15.33(@swc/helpers@0.5.17))(@types/node@20.17.12)(typescript@5.8.3)))
