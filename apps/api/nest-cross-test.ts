@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { Module } from '@nestjs/common';
-import { DatabaseModule } from '../../infrastructure/src/database/database.module';
+import { DatabaseModule } from '@dissipate/persistence/database/database.module';
 
 @Module({
   imports: [DatabaseModule],

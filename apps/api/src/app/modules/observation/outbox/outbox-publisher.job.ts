@@ -3,7 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThan, Repository } from 'typeorm';
 import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
-import { Outbox } from '@dissipate/infrastructure/database/entities/outbox.entity';
+import { Outbox } from '@dissipate/persistence/database/entities/outbox.entity';
 
 const MAX_ATTEMPTS = 5;
 const BATCH_SIZE = 50;

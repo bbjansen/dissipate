@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
 import Redis from 'ioredis';
-import { REDIS_AUTH_CONNECTION } from '@dissipate/infrastructure/database/tokens';
+import { REDIS_AUTH_CONNECTION } from '@dissipate/persistence/database/tokens';
 import type { AnalystRole } from '@dissipate/domain/auth/jwt-payload.interface';
 
 const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes

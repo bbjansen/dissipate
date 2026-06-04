@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Collector } from '@dissipate/infrastructure/database/entities/collector.entity';
-import { Alert } from '@dissipate/infrastructure/database/entities/alert.entity';
+import { Collector } from '@dissipate/persistence/database/entities/collector.entity';
+import { Alert } from '@dissipate/persistence/database/entities/alert.entity';
 import type { AlertPublisherRepository, PersistAlertInput } from './alert-publisher.worker';
 
 @Injectable()

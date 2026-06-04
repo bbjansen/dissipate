@@ -5,7 +5,7 @@ import { scrypt, randomBytes, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { DashboardUser } from '@dissipate/infrastructure/database/entities/dashboard-user.entity';
+import { DashboardUser } from '@dissipate/persistence/database/entities/dashboard-user.entity';
 
 const scryptAsync = promisify(scrypt);
 const KEY_LENGTH = 64;

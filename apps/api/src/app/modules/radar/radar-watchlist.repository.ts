@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { RadarWatchlist } from '@dissipate/infrastructure/database/entities/radar-watchlist.entity';
+import { RadarWatchlist } from '@dissipate/persistence/database/entities/radar-watchlist.entity';
 import type { WatchlistItemResponse } from './dto/watchlist-item.dto';
 
 @Injectable()

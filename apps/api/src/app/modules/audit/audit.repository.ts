@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, FindOptionsWhere, Between, MoreThanOrEqual, LessThanOrEqual } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { AuditLog } from '@dissipate/infrastructure/database/entities/audit-log.entity';
+import { AuditLog } from '@dissipate/persistence/database/entities/audit-log.entity';
 
 type AuditEntry = AuditLog;
 

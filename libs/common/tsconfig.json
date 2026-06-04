@@ -9,7 +9,8 @@
     "moduleResolution": "node",
     "baseUrl": ".",
     "paths": {
-      "@dissipate/domain/*": ["./node_modules/@dissipate/domain/src/*"]
+      "@dissipate/domain/*": ["./node_modules/@dissipate/domain/src/*"],
+      "@dissipate/persistence/*": ["./node_modules/@dissipate/persistence/src/*"]
     }
   },
   "include": ["src"]

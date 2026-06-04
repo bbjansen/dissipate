@@ -1,4 +1,4 @@
-// infrastructure/src/database/privacy-invariant.spec.ts
+// libs/persistence/src/database/privacy-invariant.spec.ts
 //
 // Authoritative privacy invariant verification (TypeORM port of the legacy
 // Drizzle-based `src/infrastructure/database/privacy-invariant.test.ts`).

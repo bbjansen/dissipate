@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ENTITIES } from '../../infrastructure/src/database/database.config';
+import { ENTITIES } from '@dissipate/persistence/database/database.config';
 
 @Module({
   imports: [

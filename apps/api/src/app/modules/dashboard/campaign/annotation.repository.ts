@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { ObservationAnnotation } from '@dissipate/infrastructure/database/entities/observation-annotation.entity';
+import { ObservationAnnotation } from '@dissipate/persistence/database/entities/observation-annotation.entity';
 
 type Annotation = ObservationAnnotation;
 

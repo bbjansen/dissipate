@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { DashboardUser } from '@dissipate/infrastructure/database/entities/dashboard-user.entity';
+import { DashboardUser } from '@dissipate/persistence/database/entities/dashboard-user.entity';
 import { AuthAccountRepository } from './auth-account.repository';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';

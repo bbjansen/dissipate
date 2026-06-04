@@ -1,11 +1,11 @@
-/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+/* eslint-disable max-lines, max-params, @typescript-eslint/no-explicit-any -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 import { Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import Redis from 'ioredis';
-import { REDIS_AUTH_CONNECTION } from '@dissipate/infrastructure/database/tokens';
+import { REDIS_AUTH_CONNECTION } from '@dissipate/persistence/database/tokens';
 import { TokenService } from '@dissipate/common/services/token.service';
 import { computeApiKeyLookupHash } from '@dissipate/crypto/api-key-hash';
 import { XAuthRepository, CommunityUser } from './x-auth.repository';

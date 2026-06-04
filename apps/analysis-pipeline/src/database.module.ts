@@ -1,10 +1,10 @@
 import { Global, Module } from '@nestjs/common';
 import { TypeOrmModule, type TypeOrmModuleOptions } from '@nestjs/typeorm';
-import { ENTITIES } from '@dissipate/infrastructure/database/database.config';
+import { ENTITIES } from '@dissipate/persistence/database/database.config';
 
 // Per-app DatabaseModule (mirrors apps/api/src/database.module.ts). NestJS
 // resolves @Module decorator metadata through the consuming process's
-// module graph; placing this wiring in the @dissipate/infrastructure
+// module graph; placing this wiring in the @dissipate/persistence
 // workspace package would tie analysis-pipeline's class identity to a
 // different @nestjs/common instance than the one its decorators emit
 // against — which breaks DI under pnpm. Entity classes themselves stay in

@@ -621,6 +621,9 @@ importers:
       '@dissipate/domain':
         specifier: workspace:*
         version: link:../domain
+      '@dissipate/persistence':
+        specifier: workspace:*
+        version: link:../persistence
       '@keyv/redis':
         specifier: 5.1.6
         version: 5.1.6(keyv@5.6.0)
@@ -6967,6 +6970,7 @@ snapshots:
   '@dissipate/common@file:libs/common(bfeede11dbef70204bbdd716eab85f29)':
     dependencies:
       '@dissipate/domain': link:libs/domain
+      '@dissipate/persistence': link:libs/persistence
       '@keyv/redis': 5.1.6(keyv@5.6.0)
       '@nestjs/cache-manager': 3.1.2(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(cache-manager@7.2.8)(keyv@5.6.0)(rxjs@7.8.2)
       '@nestjs/common': 11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -6997,6 +7001,7 @@ snapshots:
   '@dissipate/common@file:libs/common(e5a7a77ba0f60fa80b900cb3c5b43e68)':
     dependencies:
       '@dissipate/domain': link:libs/domain
+      '@dissipate/persistence': link:libs/persistence
       '@keyv/redis': 5.1.6(keyv@5.6.0)
       '@nestjs/cache-manager': 3.1.2(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(cache-manager@7.2.8)(keyv@5.6.0)(rxjs@7.8.2)
       '@nestjs/common': 11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2)

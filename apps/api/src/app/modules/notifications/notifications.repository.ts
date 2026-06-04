@@ -4,8 +4,8 @@ import { DataSource } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { UserSubscription } from '@dissipate/infrastructure/database/entities/user-subscription.entity';
-import { PushNotificationLog } from '@dissipate/infrastructure/database/entities/push-notification-log.entity';
+import { UserSubscription } from '@dissipate/persistence/database/entities/user-subscription.entity';
+import { PushNotificationLog } from '@dissipate/persistence/database/entities/push-notification-log.entity';
 import { SubscribeDto } from './dto/subscribe.dto';
 import { UpdatePreferencesDto } from './dto/preferences.dto';
 

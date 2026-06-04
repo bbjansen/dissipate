@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, LessThan } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { CampaignAnalysis } from '@dissipate/infrastructure/database/entities/campaign-analysis.entity';
+import { CampaignAnalysis } from '@dissipate/persistence/database/entities/campaign-analysis.entity';
 
 /** Fields returned to the client — excludes raw_llm_response. */
 const PUBLIC_FIELDS = [

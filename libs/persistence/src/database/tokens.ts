@@ -1,7 +1,7 @@
 // Shared infrastructure-layer DI tokens and constants.
 //
 // Symbols are intentionally constructed once at module load and re-exported
-// from `@dissipate/infrastructure` (or via deep-path `@dissipate/infrastructure/database/tokens`)
+// from `@dissipate/persistence` (or via deep-path `@dissipate/persistence/database/tokens`)
 // so every workspace references the same identity at runtime.
 //
 // Historical note: `DRIZZLE_CONNECTION` is retained for now because some apps
@@ -14,7 +14,7 @@ export const REDIS_AUTH_CONNECTION = Symbol('REDIS_AUTH_CONNECTION');
 export const REDIS_RATELIMIT_CONNECTION = Symbol('REDIS_RATELIMIT_CONNECTION');
 
 // Re-export canonical exchange names for modules that import from
-// `@dissipate/infrastructure/database/tokens`.
+// `@dissipate/persistence/database/tokens`.
 // Canonical source: libs/queues/src/exchanges.ts.
 export const EXCHANGE = {
   INGEST_RAW: 'ingest.raw',

@@ -7,7 +7,7 @@ import {
   PaginatedResponse,
   parseOffsetPagination,
 } from '@dissipate/common/database/pagination.dto';
-import { EntityRecord as EntityRow } from '@dissipate/infrastructure/database/entities/entity.entity';
+import { EntityRecord as EntityRow } from '@dissipate/persistence/database/entities/entity.entity';
 
 export interface FindAllParams {
   page?: number;

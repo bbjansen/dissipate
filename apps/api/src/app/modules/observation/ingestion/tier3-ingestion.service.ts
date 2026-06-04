@@ -1,10 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, max-params -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { ObservationPublisher } from '../publishers/observation.publisher';
 import { Tier3SignalDto } from '../dto/request/tier3-signal.dto';
 import { Tier3IngestResultResponseDto } from '../dto/response/tier3-ingest-result.response.dto';
-import { EXCHANGE } from '@dissipate/infrastructure/database/tokens';
+import { EXCHANGE } from '@dissipate/persistence/database/tokens';
 import { createHash } from 'crypto';
 import { EpsilonBudgetService } from '../budget/epsilon-budget.service';
 import { EpsilonBudgetExhaustedException } from '../budget/epsilon-budget-exhausted.exception';

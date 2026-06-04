@@ -1,11 +1,11 @@
 // apps/api/src/app/modules/dashboard/dashboard.module.ts
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Campaign } from '@dissipate/infrastructure/database/entities/campaign.entity';
-import { CampaignAnalysis } from '@dissipate/infrastructure/database/entities/campaign-analysis.entity';
-import { CampaignAuditLog } from '@dissipate/infrastructure/database/entities/campaign-audit-log.entity';
-import { ObservationAnnotation } from '@dissipate/infrastructure/database/entities/observation-annotation.entity';
-import { GuardianVote } from '@dissipate/infrastructure/database/entities/guardian-vote.entity';
+import { Campaign } from '@dissipate/persistence/database/entities/campaign.entity';
+import { CampaignAnalysis } from '@dissipate/persistence/database/entities/campaign-analysis.entity';
+import { CampaignAuditLog } from '@dissipate/persistence/database/entities/campaign-audit-log.entity';
+import { ObservationAnnotation } from '@dissipate/persistence/database/entities/observation-annotation.entity';
+import { GuardianVote } from '@dissipate/persistence/database/entities/guardian-vote.entity';
 import { CampaignController } from './campaign/campaign.controller';
 import { CampaignRepository } from './campaign/campaign.repository';
 import { CampaignService } from './campaign/campaign.service';

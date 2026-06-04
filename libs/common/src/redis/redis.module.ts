@@ -4,7 +4,7 @@ import Redis from 'ioredis';
 import {
   REDIS_AUTH_CONNECTION,
   REDIS_RATELIMIT_CONNECTION,
-} from '@dissipate/infrastructure/database/tokens';
+} from '@dissipate/persistence/database/tokens';
 
 export const REDIS_EPHEMERAL = Symbol('REDIS_EPHEMERAL');
 

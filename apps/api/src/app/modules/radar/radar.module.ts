@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { RadarWatchlist } from '@dissipate/infrastructure/database/entities/radar-watchlist.entity';
-import { RadarEvent } from '@dissipate/infrastructure/database/entities/radar-event.entity';
-import { UserGraph } from '@dissipate/infrastructure/database/entities/user-graph.entity';
-import { CommunityUser } from '@dissipate/infrastructure/database/entities/community-user.entity';
+import { RadarWatchlist } from '@dissipate/persistence/database/entities/radar-watchlist.entity';
+import { RadarEvent } from '@dissipate/persistence/database/entities/radar-event.entity';
+import { UserGraph } from '@dissipate/persistence/database/entities/user-graph.entity';
+import { CommunityUser } from '@dissipate/persistence/database/entities/community-user.entity';
 import { XAuthModule } from '../x-auth/x-auth.module';
 import { NetworkModule } from '../network/network.module';
 import { RadarController } from './radar.controller';

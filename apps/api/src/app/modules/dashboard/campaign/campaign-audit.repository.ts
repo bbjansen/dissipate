@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { CampaignAuditLog } from '@dissipate/infrastructure/database/entities/campaign-audit-log.entity';
+import { CampaignAuditLog } from '@dissipate/persistence/database/entities/campaign-audit-log.entity';
 
 type AuditEntry = CampaignAuditLog;
 

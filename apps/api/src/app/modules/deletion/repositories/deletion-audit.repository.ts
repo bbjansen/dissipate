@@ -4,7 +4,7 @@ import { FindOptionsWhere, Repository } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { DeletionAudit } from '@dissipate/infrastructure/database/entities/deletion-audit.entity';
+import { DeletionAudit } from '@dissipate/persistence/database/entities/deletion-audit.entity';
 
 export type NewDeletionAudit = Partial<DeletionAudit>;
 export type { DeletionAudit };

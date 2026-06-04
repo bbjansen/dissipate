@@ -59,4 +59,4 @@ jobs:
           pnpm run test:privacy:pseudonymized-ids
 
       - name: Runtime privacy invariant spec
-        run: pnpm exec vitest run infrastructure/src/database/privacy-invariant.spec.ts
+        run: pnpm exec vitest run libs/persistence/src/database/privacy-invariant.spec.ts
