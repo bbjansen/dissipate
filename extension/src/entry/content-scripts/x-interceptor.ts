@@ -1,4 +1,3 @@
-/* eslint-disable max-params -- TODO: extension file split deferred from D2b. ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 // MAIN world content script — executes in the page's JavaScript context.
 // Has NO access to chrome.* extension APIs.
 // Communicates with the isolated-world bootstrap.ts bridge via window.postMessage.
@@ -111,6 +110,10 @@ const nativeXhrSend = XMLHttpRequest.prototype.send;
 
 type XHRWithMeta = XMLHttpRequest & { _dUrl?: string };
 
+// max-params: this override matches the native XMLHttpRequest.open signature
+// (method, url, async?, user?, password?) — we cannot reduce the arity without
+// breaking pages that call open() with 3+ positional args.
+// eslint-disable-next-line max-params
 XMLHttpRequest.prototype.open = function (
   this: XHRWithMeta,
   method: string,
