@@ -139,8 +139,10 @@ export default tseslint.config(
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
       // Enforce kebab-case filenames in the dashboard per
-      // REACT-NEXTJS-STANDARDS.md §Naming.
-      'unicorn/filename-case': ['warn', { case: 'kebabCase' }],
+      // REACT-NEXTJS-STANDARDS.md §Naming. Promoted from warn to error in
+      // sub-project D2 (kebab-case rename pass) so future drift is blocked
+      // at lint-staged time. Dashboard is at full compliance as of D2.
+      'unicorn/filename-case': ['error', { case: 'kebabCase' }],
     },
   },
 
