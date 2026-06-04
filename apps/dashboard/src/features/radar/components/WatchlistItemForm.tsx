@@ -1,3 +1,4 @@
+/* eslint-disable jsx-a11y/label-has-associated-control -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { useState } from 'react';
@@ -54,12 +55,21 @@ export function WatchlistItemForm({
     'w-full rounded-md border border-[var(--border-primary)] bg-[var(--bg-card)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-blue-500/50';
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 p-3 rounded-lg border border-blue-500/20 bg-blue-500/[0.03]">
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-3 p-3 rounded-lg border border-blue-500/20 bg-blue-500/[0.03]"
+    >
       <div className="grid grid-cols-2 gap-3">
         {/* Item Type */}
         <div>
-          <label className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block mb-1">Type</label>
-          <select value={itemType} onChange={(e) => setItemType(e.target.value)} className={inputClass}>
+          <label className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block mb-1">
+            Type
+          </label>
+          <select
+            value={itemType}
+            onChange={(e) => setItemType(e.target.value)}
+            className={inputClass}
+          >
             <option value="hashtag">Hashtag</option>
             <option value="keyword">Keyword</option>
             <option value="account">Account</option>
@@ -68,8 +78,14 @@ export function WatchlistItemForm({
 
         {/* Min Severity */}
         <div>
-          <label className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block mb-1">Min Severity</label>
-          <select value={minSeverity} onChange={(e) => setMinSeverity(e.target.value)} className={inputClass}>
+          <label className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block mb-1">
+            Min Severity
+          </label>
+          <select
+            value={minSeverity}
+            onChange={(e) => setMinSeverity(e.target.value)}
+            className={inputClass}
+          >
             <option value="low">Low</option>
             <option value="medium">Medium</option>
             <option value="high">High</option>
@@ -80,12 +96,16 @@ export function WatchlistItemForm({
 
       {/* Value */}
       <div>
-        <label className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block mb-1">Value</label>
+        <label className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block mb-1">
+          Value
+        </label>
         <input
           type="text"
           value={itemValue}
           onChange={(e) => setItemValue(e.target.value)}
-          placeholder={itemType === 'hashtag' ? '#example' : itemType === 'account' ? '@username' : 'keyword'}
+          placeholder={
+            itemType === 'hashtag' ? '#example' : itemType === 'account' ? '@username' : 'keyword'
+          }
           className={inputClass}
           required
         />
@@ -93,7 +113,9 @@ export function WatchlistItemForm({
 
       {/* Label */}
       <div>
-        <label className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block mb-1">Label (optional)</label>
+        <label className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block mb-1">
+          Label (optional)
+        </label>
         <input
           type="text"
           value={label}

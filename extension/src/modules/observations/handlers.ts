@@ -49,7 +49,7 @@ export function createObservationHandlers(deps: ObservationHandlerDeps) {
      * `COLLECT_OBSERVATION` — accepts a single `RawObservation` (already
      * batched by the collector), pseudonymises it, and persists it locally.
      */
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- _ctx present for router type compat
+
     COLLECT_OBSERVATION: async (msg: { type: string; payload: unknown }, _ctx?: unknown) => {
       const raw = msg.payload as RawObservation;
 
@@ -81,7 +81,7 @@ export function createObservationHandlers(deps: ObservationHandlerDeps) {
      * `GET_OBSERVATION_STATS` — returns high-level aggregate counts for the
      * popup and diagnostics module.
      */
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- params present for router type compat; handler does not use them
+
     GET_OBSERVATION_STATS: async (_msg?: unknown, _ctx?: unknown) => {
       const [totalObservations, totalAccounts] = await Promise.all([
         deps.countObservations(),

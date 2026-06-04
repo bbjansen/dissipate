@@ -3,7 +3,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 
 @Injectable()
 export class PlatformConfigService {
-  constructor(private readonly db: any, private readonly gateway: any) {}
+  constructor(
+    private readonly db: any,
+    private readonly gateway: any
+  ) {}
 
   async getCurrentConfig(platform: string) {
     const config = await this.db.findCurrentConfig(platform);

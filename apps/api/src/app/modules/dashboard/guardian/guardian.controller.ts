@@ -17,7 +17,7 @@ export class GuardianController {
   constructor(
     private readonly voteService: GuardianVoteService,
     private readonly campaignService: CampaignService,
-    private readonly rabbitmq: RabbitmqService,
+    private readonly rabbitmq: RabbitmqService
   ) {}
 
   @Get('queue')
@@ -36,10 +36,10 @@ export class GuardianController {
   async escalate(@Body() dto: GuardianEscalateDto, @Request() req: any) {
     const escalated_at = new Date().toISOString();
     await this.rabbitmq.publishToExchange('campaigns', 'campaign.escalation', {
-      campaign_id:   dto.campaign_id,
-      escalated_by:  req.user.sub,
+      campaign_id: dto.campaign_id,
+      escalated_by: req.user.sub,
       escalated_at,
-      reason:        dto.escalation_reason,
+      reason: dto.escalation_reason,
     });
     return { campaign_id: dto.campaign_id, escalated_at };
   }

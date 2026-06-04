@@ -60,7 +60,7 @@ export const syncHandlers = defineHandlers({
     return {
       wsState: wsClient.state,
       queueDepth,
-      lastUploadAt: null,   // populated by service-worker when it records sync timestamps
+      lastUploadAt: null, // populated by service-worker when it records sync timestamps
       lastUploadError: null, // populated by service-worker
     };
   },

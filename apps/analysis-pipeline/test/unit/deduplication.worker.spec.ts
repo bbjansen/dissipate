@@ -33,13 +33,26 @@ function makePayload(overrides: Partial<ObservationPayload> = {}): ObservationPa
     text_length: 120,
     text_excerpt: 'Some post text',
     language: 'en',
-    likes: 10, reposts: 5, replies: 2, quotes: 1, views: 500,
-    hashtags: ['#news'], urls: [],
-    cascade_depth: 0, cascade_root_id: null, reply_to_id: null,
-    media_count: 0, has_url: false, has_media: false,
-    phash: null, dhash: null,
-    stego_flag: false, stego_score: null,
-    account_creation_date: null, followers: 1000, following: 200,
+    likes: 10,
+    reposts: 5,
+    replies: 2,
+    quotes: 1,
+    views: 500,
+    hashtags: ['#news'],
+    urls: [],
+    cascade_depth: 0,
+    cascade_root_id: null,
+    reply_to_id: null,
+    media_count: 0,
+    has_url: false,
+    has_media: false,
+    phash: null,
+    dhash: null,
+    stego_flag: false,
+    stego_score: null,
+    account_creation_date: null,
+    followers: 1000,
+    following: 200,
     posting_regularity: null,
     ...overrides,
   };
@@ -62,13 +75,13 @@ describe('DeduplicationWorker', () => {
 
     expect(mockInsertOutboxEntry).toHaveBeenCalledWith(
       expect.objectContaining({
-        exchange:    'analysis.ready',
+        exchange: 'analysis.ready',
         routing_key: 'x_twitter.tier2',
         payload: expect.objectContaining({
           observation_id: 'obs-uuid-1',
-          platform:       'x_twitter',
+          platform: 'x_twitter',
         }),
-      }),
+      })
     );
   });
 
@@ -92,9 +105,9 @@ describe('DeduplicationWorker', () => {
     expect(mockInsertEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         observation_id: 'obs-uuid-1',
-        event_type:     'received',
-        deduplicated:   false,
-      }),
+        event_type: 'received',
+        deduplicated: false,
+      })
     );
   });
 
@@ -107,9 +120,9 @@ describe('DeduplicationWorker', () => {
     expect(mockInsertEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         observation_id: 'obs-uuid-1',
-        event_type:     'received',
-        deduplicated:   true,
-      }),
+        event_type: 'received',
+        deduplicated: true,
+      })
     );
   });
 });

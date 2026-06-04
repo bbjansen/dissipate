@@ -18,7 +18,11 @@ export interface DeduplicationRepository {
     deduplicated: boolean;
     payload: ObservationPayload;
   }): Promise<void>;
-  insertOutboxEntry(entry: { exchange: string; routing_key: string; payload: unknown }): Promise<void>;
+  insertOutboxEntry(entry: {
+    exchange: string;
+    routing_key: string;
+    payload: unknown;
+  }): Promise<void>;
 }
 
 /**
@@ -53,7 +57,7 @@ export class DeduplicationWorker extends BaseWorker implements OnModuleInit, OnM
 
   constructor(
     @Inject(DEDUPLICATION_REPO) private readonly repo: DeduplicationRepository,
-    private readonly rabbitmq: RabbitmqService,
+    private readonly rabbitmq: RabbitmqService
   ) {
     super();
   }
@@ -64,7 +68,9 @@ export class DeduplicationWorker extends BaseWorker implements OnModuleInit, OnM
     await this.channel.consume(this.queueName, async (msg) => {
       if (!msg) return;
       try {
-        const payload: ObservationPayload = JSON.parse(msg.content.toString()) as ObservationPayload;
+        const payload: ObservationPayload = JSON.parse(
+          msg.content.toString()
+        ) as ObservationPayload;
         await this.handleDedup(payload);
         this.channel!.ack(msg);
       } catch (err) {
@@ -85,12 +91,14 @@ export class DeduplicationWorker extends BaseWorker implements OnModuleInit, OnM
 
   async handleDedup(payload: ObservationPayload): Promise<void> {
     const { isNew } = await this.repo.upsertObservation(payload);
-    this.logger.log(`handleDedup: obs=${payload.observation_id} platform=${payload.platform} isNew=${isNew}`);
+    this.logger.log(
+      `handleDedup: obs=${payload.observation_id} platform=${payload.platform} isNew=${isNew}`
+    );
 
     await this.repo.insertEvent({
       observation_id: payload.observation_id,
-      event_type:     'received',
-      deduplicated:   !isNew,
+      event_type: 'received',
+      deduplicated: !isNew,
       payload,
     });
 
@@ -99,21 +107,28 @@ export class DeduplicationWorker extends BaseWorker implements OnModuleInit, OnM
 
       // AnalysisReadyMessage format expected by Python feature workers
       const analysisReady = {
-        observation_id:  payload.observation_id,
-        platform:        payload.platform,
-        analysis_stages: payload.analysis_stages ?? ['graph_edges', 'temporal', 'cognitive', 'clip', 'stego', 'ml_score'],
-        priority:        5,
-        trace_id:        null,
+        observation_id: payload.observation_id,
+        platform: payload.platform,
+        analysis_stages: payload.analysis_stages ?? [
+          'graph_edges',
+          'temporal',
+          'cognitive',
+          'clip',
+          'stego',
+          'ml_score',
+        ],
+        priority: 5,
+        trace_id: null,
         // Transient text — carried in-flight for LLM enrichment, never persisted
-        text_excerpt:    payload.text_excerpt ?? null,
-        text_length:     payload.text_length ?? null,
-        language:        payload.language ?? null,
+        text_excerpt: payload.text_excerpt ?? null,
+        text_length: payload.text_length ?? null,
+        language: payload.language ?? null,
       };
 
       await this.repo.insertOutboxEntry({
-        exchange:    EXCHANGE_NAMES.ANALYSIS_READY,
+        exchange: EXCHANGE_NAMES.ANALYSIS_READY,
         routing_key: `${payload.platform}.${payload.tier}`,
-        payload:     analysisReady,
+        payload: analysisReady,
       });
     }
   }

@@ -22,7 +22,7 @@ async function main(): Promise<void> {
   if (!pepper) {
     throw new Error(
       'API_KEY_LOOKUP_PEPPER is required to seed the dev collector. ' +
-        'Generate one with: openssl rand -hex 32',
+        'Generate one with: openssl rand -hex 32'
     );
   }
 
@@ -39,7 +39,7 @@ async function main(): Promise<void> {
         trust_score: 0.5,
         active: true,
       },
-      ['api_key_lookup_hash'],
+      ['api_key_lookup_hash']
     );
 
     console.log('[seed] dev collector ready');

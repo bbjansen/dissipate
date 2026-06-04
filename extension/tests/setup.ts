@@ -9,7 +9,9 @@ if (typeof globalThis.Worker === 'undefined') {
     terminate() {}
     addEventListener() {}
     removeEventListener() {}
-    dispatchEvent() { return true; }
+    dispatchEvent() {
+      return true;
+    }
     onmessage = null;
     onerror = null;
     onmessageerror = null;
@@ -36,7 +38,10 @@ function makeStorageArea(backing: Map<string, unknown>) {
   }
 
   return {
-    get: (keys: string[] | string | Record<string, unknown>, cb?: (result: Record<string, unknown>) => void): Promise<Record<string, unknown>> | void => {
+    get: (
+      keys: string[] | string | Record<string, unknown>,
+      cb?: (result: Record<string, unknown>) => void
+    ): Promise<Record<string, unknown>> | void => {
       const result = resolveGet(keys);
       if (typeof cb === 'function') {
         cb(result);
@@ -106,17 +111,15 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise
     const setupDir = new URL(import.meta.url).pathname;
     // Probe: extension/node_modules, then walk up to workspace root node_modules
     const candidates = [
-      resolve(setupDir, '../../node_modules/wa-sqlite/dist'),       // extension/node_modules
-      resolve(setupDir, '../../../node_modules/wa-sqlite/dist'),     // workspace root (worktree)
-      resolve(setupDir, '../../../../node_modules/wa-sqlite/dist'),  // monorepo root
+      resolve(setupDir, '../../node_modules/wa-sqlite/dist'), // extension/node_modules
+      resolve(setupDir, '../../../node_modules/wa-sqlite/dist'), // workspace root (worktree)
+      resolve(setupDir, '../../../../node_modules/wa-sqlite/dist'), // monorepo root
     ];
     for (const wasmDir of candidates) {
       const filePath = resolve(wasmDir, filename);
       try {
         const buffer = readFileSync(filePath);
-        const contentType = filename.endsWith('.wasm')
-          ? 'application/wasm'
-          : 'text/javascript';
+        const contentType = filename.endsWith('.wasm') ? 'application/wasm' : 'text/javascript';
         return new Response(buffer, {
           status: 200,
           headers: { 'Content-Type': contentType },

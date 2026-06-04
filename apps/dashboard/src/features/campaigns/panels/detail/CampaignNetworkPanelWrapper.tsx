@@ -1,12 +1,12 @@
-'use client'
+'use client';
 
-import { PanelShell, type IDockviewPanelProps } from '@/shared/components/DockviewWorkspace'
-import { useCampaignDetailContext } from '@/features/campaigns/CampaignDetailContext'
+import { PanelShell, type IDockviewPanelProps } from '@/shared/components/DockviewWorkspace';
+import { useCampaignDetailContext } from '@/features/campaigns/CampaignDetailContext';
 
-import { CoordinationNetworkGraph } from '@/features/network/CoordinationNetworkGraph'
+import { CoordinationNetworkGraph } from '@/features/network/CoordinationNetworkGraph';
 
 export function CampaignNetworkPanelWrapper(_props: IDockviewPanelProps) {
-  const { graphData } = useCampaignDetailContext()
+  const { graphData } = useCampaignDetailContext();
 
   if (!graphData) {
     return (
@@ -15,12 +15,12 @@ export function CampaignNetworkPanelWrapper(_props: IDockviewPanelProps) {
           Loading graph...
         </div>
       </PanelShell>
-    )
+    );
   }
 
   return (
     <PanelShell>
       <CoordinationNetworkGraph dto={graphData} />
     </PanelShell>
-  )
+  );
 }

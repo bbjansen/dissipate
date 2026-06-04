@@ -90,6 +90,7 @@ This document maps the mathematical and statistical techniques from the [evenwic
 > φₕₕ is the correlation between Xₜ and Xₜ₊ₕ after removing the linear influence of Xₜ₊₁, …, Xₜ₊ₕ₋₁.
 >
 > **Model identification rule (Remark 21.16 / 21.19):**
+>
 > - AR(p): ACF decays geometrically, PACF cuts off at lag p.
 > - MA(q): ACF cuts off at lag q, PACF decays geometrically.
 
@@ -240,33 +241,33 @@ A campaign with R̂₀ > 1 is growing; one with R̂₀ < 1 is self-limiting. Thi
 
 ## 7. Cross-Reference to Detection Pipeline
 
-| Mathematical tool | Evenwicht ref | Where used in Dissipate |
-|---|---|---|
-| Z-score burst detection | Ch.15 Rmk 15.19, Alg 15.23 | Layer 1 temporal; Temporal Feature Worker |
-| IQR outlier bounds | Ch.15 Def 15.8 | Layer 1 account-age clustering |
-| Welford streaming variance | Ch.15 Alg 15.23 | Temporal Feature Worker (streaming) |
-| Bonferroni correction | Ch.16 Rmk 16.27 | Layer 1 multi-flag combination |
-| ACF / PACF | Ch.21 Def 21.5–21.6 | Layer 1 posting-regularity signal |
-| Exponential smoothing | Ch.21 Def 21.9–21.10 | Adaptive baseline for burst z-score |
-| Shannon entropy H(X) | Ch.28 Def 28.2 | Bot-scoring feature (time, hashtag regularity) |
-| KL divergence D_KL(P ‖ Q) | Ch.28 Thm 28.11 | Account behavioral drift alerting |
-| Mutual information I(X; Y) | Ch.28 Def 28.8 | Soft coordination detection |
-| SIR / R₀ | Ch.30 Def 30.5, 30.8 | Campaign propagation scoring (Layer 4) |
-| Graph Laplacian L = D − A | Ch.31 Def 31.6 | Cluster cohesion; near-zero eigenvalue count |
-| Walk counting Aᵏ | Ch.31 Thm 31.3 | 2-hop clique detection |
-| Eigenvector centrality | Ch.31 Def 31.10 | Amplifier identification in cluster |
-| PageRank | Ch.31 Def 31.13–31.14 | Directed repost/retweet graph scoring |
-| Fiedler vector / spectral bisection | Ch.31 Def 31.20–31.21 | Layer 2 initial partition; campaign cohesion |
+| Mathematical tool                   | Evenwicht ref              | Where used in Dissipate                        |
+| ----------------------------------- | -------------------------- | ---------------------------------------------- |
+| Z-score burst detection             | Ch.15 Rmk 15.19, Alg 15.23 | Layer 1 temporal; Temporal Feature Worker      |
+| IQR outlier bounds                  | Ch.15 Def 15.8             | Layer 1 account-age clustering                 |
+| Welford streaming variance          | Ch.15 Alg 15.23            | Temporal Feature Worker (streaming)            |
+| Bonferroni correction               | Ch.16 Rmk 16.27            | Layer 1 multi-flag combination                 |
+| ACF / PACF                          | Ch.21 Def 21.5–21.6        | Layer 1 posting-regularity signal              |
+| Exponential smoothing               | Ch.21 Def 21.9–21.10       | Adaptive baseline for burst z-score            |
+| Shannon entropy H(X)                | Ch.28 Def 28.2             | Bot-scoring feature (time, hashtag regularity) |
+| KL divergence D_KL(P ‖ Q)           | Ch.28 Thm 28.11            | Account behavioral drift alerting              |
+| Mutual information I(X; Y)          | Ch.28 Def 28.8             | Soft coordination detection                    |
+| SIR / R₀                            | Ch.30 Def 30.5, 30.8       | Campaign propagation scoring (Layer 4)         |
+| Graph Laplacian L = D − A           | Ch.31 Def 31.6             | Cluster cohesion; near-zero eigenvalue count   |
+| Walk counting Aᵏ                    | Ch.31 Thm 31.3             | 2-hop clique detection                         |
+| Eigenvector centrality              | Ch.31 Def 31.10            | Amplifier identification in cluster            |
+| PageRank                            | Ch.31 Def 31.13–31.14      | Directed repost/retweet graph scoring          |
+| Fiedler vector / spectral bisection | Ch.31 Def 31.20–31.21      | Layer 2 initial partition; campaign cohesion   |
 
 ---
 
 ## Sources
 
-- B.P. Welford, "Note on a Method for Calculating Corrected Sums of Squares and Products," *Technometrics*, 4(3), 1962
-- Kermack, W.O. & McKendrick, A.G., "A Contribution to the Mathematical Theory of Epidemics," *Proc. Royal Society A*, 115(772), 1927
+- B.P. Welford, "Note on a Method for Calculating Corrected Sums of Squares and Products," _Technometrics_, 4(3), 1962
+- Kermack, W.O. & McKendrick, A.G., "A Contribution to the Mathematical Theory of Epidemics," _Proc. Royal Society A_, 115(772), 1927
 - Bonferroni, C.E., "Il calcolo delle assicurazioni su gruppi di teste," 1935
-- Shannon, C.E., "A Mathematical Theory of Communication," *Bell System Technical Journal*, 27(3), 1948
-- Kullback, S. & Leibler, R.A., "On Information and Sufficiency," *Annals of Mathematical Statistics*, 22(1), 1951
-- Brin, S. & Page, L., "The Anatomy of a Large-Scale Hypertextual Web Search Engine," *Proc. WWW*, 1998
-- Traag, V.A., Waltman, L. & van Eck, N.J., "From Louvain to Leiden," *Scientific Reports*, 9, 2019
+- Shannon, C.E., "A Mathematical Theory of Communication," _Bell System Technical Journal_, 27(3), 1948
+- Kullback, S. & Leibler, R.A., "On Information and Sufficiency," _Annals of Mathematical Statistics_, 22(1), 1951
+- Brin, S. & Page, L., "The Anatomy of a Large-Scale Hypertextual Web Search Engine," _Proc. WWW_, 1998
+- Traag, V.A., Waltman, L. & van Eck, N.J., "From Louvain to Leiden," _Scientific Reports_, 9, 2019
 - [evenwicht quantitative methods library](https://github.com/bbjansen/evenwicht): Chapters 15, 16, 21, 28, 30, 31 — `docs/domains/`

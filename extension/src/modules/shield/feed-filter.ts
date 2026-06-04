@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 /// <reference types="chrome"/>
 
 /**
@@ -12,8 +13,8 @@ import { filterRulesStore } from '../../storage/kv/namespaces/notifications.kv';
 
 export interface FilterRule {
   id: string;
-  type: string;       // 'automation_score' | 'account_age' | 'text' | 'source' | 'location' | 'coordinated'
-  operator: string;   // '>' | '<' | '=' | 'contains'
+  type: string; // 'automation_score' | 'account_age' | 'text' | 'source' | 'location' | 'coordinated'
+  operator: string; // '>' | '<' | '=' | 'contains'
   value: string;
   action: 'flag' | 'hide' | 'allow';
   enabled: boolean;
@@ -25,11 +26,14 @@ let filterRules: FilterRule[] = [];
 
 /** Load rules from the KV namespace and subscribe to changes. */
 export function initFilterRules(): void {
-  filterRulesStore.get().then((stored) => {
-    filterRules = (stored as FilterRule[] | null) ?? [];
-  }).catch(() => {
-    filterRules = [];
-  });
+  filterRulesStore
+    .get()
+    .then((stored) => {
+      filterRules = (stored as FilterRule[] | null) ?? [];
+    })
+    .catch(() => {
+      filterRules = [];
+    });
 
   filterRulesStore.onChange((next) => {
     filterRules = (next as FilterRule[] | null) ?? [];
@@ -46,9 +50,7 @@ export function getFilterRules(): FilterRule[] {
  * Example: `*crypto*` becomes a case-insensitive regex matching "crypto" anywhere.
  */
 function wildcardToRegex(pattern: string): RegExp {
-  const escaped = pattern
-    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-    .replace(/\*/g, '.*');
+  const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
   return new RegExp(escaped, 'i');
 }
 
@@ -56,10 +58,7 @@ function wildcardToRegex(pattern: string): RegExp {
  * Evaluate a single rule against observation fields.
  * Returns true if the rule matches the observation.
  */
-function matchesRule(
-  rule: FilterRule,
-  fields: ObservationFields,
-): boolean {
+function matchesRule(rule: FilterRule, fields: ObservationFields): boolean {
   switch (rule.type) {
     case 'text': {
       if (!fields.rawText) return false;
@@ -146,7 +145,8 @@ function matchesRule(
     }
 
     case 'follower_ratio': {
-      if (fields.followers == null || fields.following == null || fields.following === 0) return false;
+      if (fields.followers == null || fields.following == null || fields.following === 0)
+        return false;
       const ratio = fields.followers / fields.following;
       const threshold = parseFloat(rule.value);
       if (Number.isNaN(threshold)) return false;
@@ -184,10 +184,10 @@ function matchesRule(
       if (!fields.hashtags || fields.hashtags.length === 0) return false;
       const val = rule.value.toLowerCase();
       if (rule.operator === 'contains') {
-        return fields.hashtags.some(h => h.toLowerCase().includes(val));
+        return fields.hashtags.some((h) => h.toLowerCase().includes(val));
       }
       if (rule.operator === '=') {
-        return fields.hashtags.some(h => h.toLowerCase() === val);
+        return fields.hashtags.some((h) => h.toLowerCase() === val);
       }
       return false;
     }
@@ -255,7 +255,7 @@ export interface ObservationFields {
   reposts: number;
   views: number;
   hashtags: string[];
-  obsType: string | null;         // 'post' | 'reply' | 'repost' | 'quote'
+  obsType: string | null; // 'post' | 'reply' | 'repost' | 'quote'
   language: string | null;
   possiblySensitive: boolean;
   platform: string | null;
@@ -270,7 +270,7 @@ export interface ObservationFields {
  * Returns null if no rule matched.
  */
 export function evaluateRules(fields: ObservationFields): FilterAction {
-  const enabled = filterRules.filter(r => r.enabled);
+  const enabled = filterRules.filter((r) => r.enabled);
   if (enabled.length === 0) return null;
 
   let resultAction: FilterAction = null;
@@ -303,7 +303,7 @@ export interface FilterResult {
  * Same precedence as evaluateRules: allow > hide > flag.
  */
 export function evaluateRulesDetailed(fields: ObservationFields): FilterResult {
-  const enabled = filterRules.filter(r => r.enabled);
+  const enabled = filterRules.filter((r) => r.enabled);
   if (enabled.length === 0) return { action: null, matchedRule: null, matchedValue: '' };
 
   let resultAction: FilterAction = null;
@@ -314,7 +314,11 @@ export function evaluateRulesDetailed(fields: ObservationFields): FilterResult {
     if (!matchesRule(rule, fields)) continue;
 
     if (rule.action === 'allow') {
-      return { action: 'allow', matchedRule: rule, matchedValue: resolveMatchedValue(rule, fields) };
+      return {
+        action: 'allow',
+        matchedRule: rule,
+        matchedValue: resolveMatchedValue(rule, fields),
+      };
     }
 
     if (rule.action === 'hide') {
@@ -337,30 +341,49 @@ export function evaluateRulesDetailed(fields: ObservationFields): FilterResult {
  */
 function resolveMatchedValue(rule: FilterRule, fields: ObservationFields): string {
   switch (rule.type) {
-    case 'automation_score': return String(fields.botScore ?? '');
-    case 'coordination_score': return String(fields.coordinationScore ?? '');
-    case 'identical_posts': return String(fields.identicalPostCount ?? '');
-    case 'repost': return String(fields.obsType ?? '');
-    case 'account_age': return fields.accountCreationDate ?? '';
-    case 'text': return (fields.rawText ?? '').slice(0, 100);
-    case 'source': return fields.sourceApp ?? '';
-    case 'location': return fields.location ?? '';
-    case 'followers': return String(fields.followers ?? '');
-    case 'following': return String(fields.following ?? '');
+    case 'automation_score':
+      return String(fields.botScore ?? '');
+    case 'coordination_score':
+      return String(fields.coordinationScore ?? '');
+    case 'identical_posts':
+      return String(fields.identicalPostCount ?? '');
+    case 'repost':
+      return String(fields.obsType ?? '');
+    case 'account_age':
+      return fields.accountCreationDate ?? '';
+    case 'text':
+      return (fields.rawText ?? '').slice(0, 100);
+    case 'source':
+      return fields.sourceApp ?? '';
+    case 'location':
+      return fields.location ?? '';
+    case 'followers':
+      return String(fields.followers ?? '');
+    case 'following':
+      return String(fields.following ?? '');
     case 'follower_ratio': {
       if (fields.followers != null && fields.following != null && fields.following !== 0) {
         return String((fields.followers / fields.following).toFixed(2));
       }
       return '';
     }
-    case 'engagement': return String(fields.likes + fields.reposts);
-    case 'views': return String(fields.views);
-    case 'has_links': return String(fields.hasUrl);
-    case 'has_media': return String(fields.hasMedia);
-    case 'hashtag': return fields.hashtags.join(', ');
-    case 'content_type': return fields.obsType ?? '';
-    case 'language': return fields.language ?? '';
-    case 'sensitive': return String(fields.possiblySensitive);
-    default: return '';
+    case 'engagement':
+      return String(fields.likes + fields.reposts);
+    case 'views':
+      return String(fields.views);
+    case 'has_links':
+      return String(fields.hasUrl);
+    case 'has_media':
+      return String(fields.hasMedia);
+    case 'hashtag':
+      return fields.hashtags.join(', ');
+    case 'content_type':
+      return fields.obsType ?? '';
+    case 'language':
+      return fields.language ?? '';
+    case 'sensitive':
+      return String(fields.possiblySensitive);
+    default:
+      return '';
   }
 }

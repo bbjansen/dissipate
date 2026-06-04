@@ -18,7 +18,7 @@ export class ScanIngestion {
   constructor(
     private readonly graphRepo: GraphRepository,
     private readonly dispatcher: ScanDispatcher,
-    @Inject(RabbitmqService) private readonly rmq: RabbitmqService,
+    @Inject(RabbitmqService) private readonly rmq: RabbitmqService
   ) {}
 
   /**
@@ -53,22 +53,17 @@ export class ScanIngestion {
       const inserted = await this.graphRepo.upsertRelationships(
         user_id,
         platform as 'x_twitter',
-        entries,
+        entries
       );
 
       // Cross-reference for flagged accounts
       const flagged = await this.graphRepo.getFlaggedAccounts(user_id);
 
       // Update state to complete
-      await this.dispatcher.updateScanState(
-        user_id,
-        'complete',
-        inserted,
-        flagged.length,
-      );
+      await this.dispatcher.updateScanState(user_id, 'complete', inserted, flagged.length);
 
       console.log(
-        `[scan-ingestion] Ingested ${inserted} relationships for user ${user_id}, ${flagged.length} flagged`,
+        `[scan-ingestion] Ingested ${inserted} relationships for user ${user_id}, ${flagged.length} flagged`
       );
 
       // Publish alerts for flagged accounts so Shield/Push workers notify the user
@@ -90,7 +85,9 @@ export class ScanIngestion {
           });
         }
 
-        console.log(`[scan-ingestion] Published ${Math.min(flagged.length, 10)} threat alerts for user ${user_id}`);
+        console.log(
+          `[scan-ingestion] Published ${Math.min(flagged.length, 10)} threat alerts for user ${user_id}`
+        );
       }
 
       return { inserted, flagged: flagged.length };

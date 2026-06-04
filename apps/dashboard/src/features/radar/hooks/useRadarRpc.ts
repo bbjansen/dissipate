@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api/api.client';
 
@@ -53,14 +54,18 @@ export function useRadarWatchlists() {
 export function useCreateWatchlistItem() {
   const queryClient = useQueryClient();
 
-  return useMutation<WatchlistItem, Error, {
-    item_type: string;
-    item_value: string;
-    label?: string;
-    track_sentiment?: boolean;
-    volume_threshold?: number;
-    min_severity?: string;
-  }>({
+  return useMutation<
+    WatchlistItem,
+    Error,
+    {
+      item_type: string;
+      item_value: string;
+      label?: string;
+      track_sentiment?: boolean;
+      volume_threshold?: number;
+      min_severity?: string;
+    }
+  >({
     mutationFn: (params) =>
       apiClient<WatchlistItem>(`${RADAR_BASE}/watchlists`, {
         method: 'POST',
@@ -76,14 +81,18 @@ export function useCreateWatchlistItem() {
 export function useUpdateWatchlistItem() {
   const queryClient = useQueryClient();
 
-  return useMutation<WatchlistItem, Error, {
-    id: string;
-    label?: string;
-    enabled?: boolean;
-    track_sentiment?: boolean;
-    volume_threshold?: number;
-    min_severity?: string;
-  }>({
+  return useMutation<
+    WatchlistItem,
+    Error,
+    {
+      id: string;
+      label?: string;
+      enabled?: boolean;
+      track_sentiment?: boolean;
+      volume_threshold?: number;
+      min_severity?: string;
+    }
+  >({
     mutationFn: ({ id, ...params }) =>
       apiClient<WatchlistItem>(`${RADAR_BASE}/watchlists/${id}`, {
         method: 'PUT',
@@ -99,8 +108,7 @@ export function useDeleteWatchlistItem() {
   const queryClient = useQueryClient();
 
   return useMutation<void, Error, string>({
-    mutationFn: (id) =>
-      apiClient<void>(`${RADAR_BASE}/watchlists/${id}`, { method: 'DELETE' }),
+    mutationFn: (id) => apiClient<void>(`${RADAR_BASE}/watchlists/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['radar', 'watchlists'] });
       queryClient.invalidateQueries({ queryKey: ['radar', 'events', 'stats'] });
@@ -111,10 +119,7 @@ export function useDeleteWatchlistItem() {
 export function useRadarEvents(limit?: number) {
   return useQuery<RadarEvent[]>({
     queryKey: ['radar', 'events', { limit }],
-    queryFn: () =>
-      apiClient<RadarEvent[]>(
-        `${RADAR_BASE}/events${limit ? `?limit=${limit}` : ''}`,
-      ),
+    queryFn: () => apiClient<RadarEvent[]>(`${RADAR_BASE}/events${limit ? `?limit=${limit}` : ''}`),
     staleTime: 15_000,
     retry: false,
   });
@@ -134,7 +139,7 @@ export function useRadarTrends(itemId: string | null, hours?: number) {
     queryKey: ['radar', 'trends', itemId, hours],
     queryFn: () =>
       apiClient<RadarTrendDataPoint[]>(
-        `${RADAR_BASE}/trends/${itemId}${hours ? `?hours=${hours}` : ''}`,
+        `${RADAR_BASE}/trends/${itemId}${hours ? `?hours=${hours}` : ''}`
       ),
     staleTime: 60_000,
     retry: false,

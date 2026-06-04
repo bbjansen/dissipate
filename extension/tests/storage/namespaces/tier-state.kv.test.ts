@@ -7,7 +7,10 @@ import {
   overlayMinSeverityStore,
 } from '../../../src/storage/kv/namespaces/tier-state.kv';
 
-type ChangeListener = (changes: Record<string, { newValue?: unknown; oldValue?: unknown }>, area: string) => void;
+type ChangeListener = (
+  changes: Record<string, { newValue?: unknown; oldValue?: unknown }>,
+  area: string
+) => void;
 
 function makeStorage() {
   const listeners = new Set<ChangeListener>();
@@ -41,7 +44,7 @@ function makeStorage() {
 
 beforeEach(() => {
   (globalThis as Record<string, unknown>).chrome = {
-    ...((globalThis as Record<string, unknown>).chrome as Record<string, unknown> ?? {}),
+    ...(((globalThis as Record<string, unknown>).chrome as Record<string, unknown>) ?? {}),
     storage: makeStorage(),
   };
 });
@@ -58,7 +61,9 @@ describe('tierStore', () => {
     expect(await tierStore.get()).toBeNull();
   });
   it('invalid tier value returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.local.get.mockResolvedValueOnce({ 'tier:current': 99 });
     expect(await tierStore.get()).toBeNull();
   });
@@ -75,7 +80,9 @@ describe('shieldEnabledStore', () => {
     expect(await shieldEnabledStore.get()).toBeNull();
   });
   it('invalid shape returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.local.get.mockResolvedValueOnce({ 'tier:shield-enabled': 'yes' });
     expect(await shieldEnabledStore.get()).toBeNull();
   });
@@ -108,7 +115,9 @@ describe('overlayMinSeverityStore', () => {
     expect(await overlayMinSeverityStore.get()).toBeNull();
   });
   it('invalid severity returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.local.get.mockResolvedValueOnce({ 'tier:overlay-min-severity': 'extreme' });
     expect(await overlayMinSeverityStore.get()).toBeNull();
   });

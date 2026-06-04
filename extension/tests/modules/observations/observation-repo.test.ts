@@ -7,14 +7,14 @@ import { openInMemorySqlite, type SqliteDriver } from '../../../src/storage/sqli
 import { runMigrations } from '../../../src/storage/sqlite/migration-runner';
 
 const AUTHOR_HASH = 'd'.repeat(64);
-const POST_HASH   = 'e'.repeat(64);
-const TEXT_HASH   = 'f'.repeat(64);
+const POST_HASH = 'e'.repeat(64);
+const TEXT_HASH = 'f'.repeat(64);
 
 const FAKE_ACCOUNT: StoredAccount = {
   author_id_hash: AUTHOR_HASH,
   platform: 'x_twitter',
   first_seen_at: '2026-06-01T10:00:00.000Z',
-  last_seen_at:  '2026-06-01T10:00:00.000Z',
+  last_seen_at: '2026-06-01T10:00:00.000Z',
   obs_count: 0,
   followers: null,
   following: null,

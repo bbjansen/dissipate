@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 /// <reference types="chrome"/>
 
 // The MAIN world fetch interceptor (content-scripts/interceptor.js) is
@@ -7,13 +8,22 @@
 
 import { keyManager } from '../../modules/config';
 import { initInteractionReporter } from '../../modules/diagnostics/interaction-reporter';
-import { initFilterRules, evaluateRules, evaluateRulesDetailed } from '../../modules/shield/feed-filter';
+import {
+  initFilterRules,
+  evaluateRules,
+  evaluateRulesDetailed,
+} from '../../modules/shield/feed-filter';
 import type { ObservationFields } from '../../modules/shield/feed-filter';
 import { FeedOverlayUI } from '../../modules/shield/feed-overlay';
 import { initShieldOverlay } from '../../modules/shield/init';
 import { platformRegistry } from '../../platform/platform.registry';
 import { TwitterAdapter } from '../../platform/twitter/twitter.adapter';
-import { hideTweetByPostId, flagTweetByPostId, clearAllFilterDecorations, findTweetArticle } from '../../platform/twitter/twitter.dom';
+import {
+  hideTweetByPostId,
+  flagTweetByPostId,
+  clearAllFilterDecorations,
+  findTweetArticle,
+} from '../../platform/twitter/twitter.dom';
 import { sha256Hex } from '../../shared/crypto/hmac';
 import type { RawObservation } from '../../shared/types/observation.types';
 import { filterRulesStore } from '../../storage/kv/namespaces/notifications.kv';
@@ -244,7 +254,11 @@ async function applyFilters(batch: RawObservation[]): Promise<void> {
 
   // Collect bot scores for overlay rendering (separate from filter actions).
   // Scores below 0.4 are hidden by FeedOverlayUI so we skip them here too.
-  const botScorePending: Array<{ postId: string; botScore: number; coordinationScore: number | null }> = [];
+  const botScorePending: Array<{
+    postId: string;
+    botScore: number;
+    coordinationScore: number | null;
+  }> = [];
 
   for (const obs of batch) {
     const fields = await extractFields(obs);
@@ -282,8 +296,7 @@ async function applyFilters(batch: RawObservation[]): Promise<void> {
       // Apply filter hide/flag actions
       for (const { postId, action } of pending) {
         if (appliedFilters.has(postId)) continue;
-        const ok =
-          action === 'hide' ? hideTweetByPostId(postId) : flagTweetByPostId(postId);
+        const ok = action === 'hide' ? hideTweetByPostId(postId) : flagTweetByPostId(postId);
         if (ok) appliedFilters.add(postId);
       }
 
@@ -336,16 +349,13 @@ window.addEventListener('message', (event: MessageEvent) => {
   applyFilters(batch).catch(console.debug);
 
   try {
-    chrome.runtime.sendMessage(
-      { type: 'OBSERVATION_BATCH', payload: batch },
-      () => {
-        if (chrome.runtime.lastError) {
-          updateStatus('error', chrome.runtime.lastError.message ?? 'SW error');
-        } else {
-          updateStatus('ok', `${obsTotal} collected`);
-        }
-      },
-    );
+    chrome.runtime.sendMessage({ type: 'OBSERVATION_BATCH', payload: batch }, () => {
+      if (chrome.runtime.lastError) {
+        updateStatus('error', chrome.runtime.lastError.message ?? 'SW error');
+      } else {
+        updateStatus('ok', `${obsTotal} collected`);
+      }
+    });
   } catch (err) {
     updateStatus('error', String(err));
   }

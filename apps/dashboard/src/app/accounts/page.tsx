@@ -1,7 +1,7 @@
-import { Suspense } from 'react'
-import { AccountFilterProvider } from '@/features/accounts/AccountFilterContext'
-import { AccountsPageInner } from '@/features/accounts/accounts.page'
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback'
+import { Suspense } from 'react';
+import { AccountFilterProvider } from '@/features/accounts/AccountFilterContext';
+import { AccountsPageInner } from '@/features/accounts/accounts.page';
+import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback';
 
 export default function AccountsPage() {
   return (
@@ -10,5 +10,5 @@ export default function AccountsPage() {
         <AccountsPageInner />
       </AccountFilterProvider>
     </Suspense>
-  )
+  );
 }

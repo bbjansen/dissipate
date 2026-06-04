@@ -42,10 +42,9 @@ export class ObservationCollector {
 
     const validationResult = this.config.adapter.validateSelectors();
     try {
-      chrome.runtime.sendMessage(
-        { type: 'SELECTOR_VALIDATION', payload: validationResult },
-        () => { void chrome.runtime.lastError; },
-      );
+      chrome.runtime.sendMessage({ type: 'SELECTOR_VALIDATION', payload: validationResult }, () => {
+        void chrome.runtime.lastError;
+      });
     } catch {
       // Extension context invalidated — ignore
     }
@@ -91,10 +90,9 @@ export class ObservationCollector {
     if (this.queue.length === 0) return;
     const batch = this.queue.splice(0);
     try {
-      chrome.runtime.sendMessage(
-        { type: 'OBSERVATION_BATCH', payload: batch },
-        () => { void chrome.runtime.lastError; },
-      );
+      chrome.runtime.sendMessage({ type: 'OBSERVATION_BATCH', payload: batch }, () => {
+        void chrome.runtime.lastError;
+      });
     } catch {
       // Extension context invalidated (e.g. extension reloaded) — drop batch silently
     }

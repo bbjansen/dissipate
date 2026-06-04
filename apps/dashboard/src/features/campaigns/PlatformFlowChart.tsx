@@ -1,30 +1,31 @@
-'use client'
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
 
-import { useMemo, useState } from 'react'
-import type { GraphDto } from '@/features/network/network.util'
+import { useMemo, useState } from 'react';
+import type { GraphDto } from '@/features/network/network.util';
 
 interface PlatformPair {
-  platformA: string
-  platformB: string
-  edgeCount: number
+  platformA: string;
+  platformB: string;
+  edgeCount: number;
 }
 
 interface ChordArc {
-  platform: string
-  startAngle: number
-  endAngle: number
-  color: string
-  edgeCount: number
+  platform: string;
+  startAngle: number;
+  endAngle: number;
+  color: string;
+  edgeCount: number;
 }
 
 interface ChordLink {
-  source: { platform: string; startAngle: number; endAngle: number }
-  target: { platform: string; startAngle: number; endAngle: number }
-  edgeCount: number
+  source: { platform: string; startAngle: number; endAngle: number };
+  target: { platform: string; startAngle: number; endAngle: number };
+  edgeCount: number;
 }
 
 interface Props {
-  graphData: GraphDto
+  graphData: GraphDto;
 }
 
 const PLATFORM_COLORS: Record<string, string> = {
@@ -41,25 +42,25 @@ const PLATFORM_COLORS: Record<string, string> = {
   mastodon: '#6364ff',
   threads: '#9ca3af',
   unknown: '#6b7280',
-}
+};
 
 function getPlatformColor(platform: string): string {
-  return PLATFORM_COLORS[platform.toLowerCase()] ?? '#6b7280'
+  return PLATFORM_COLORS[platform.toLowerCase()] ?? '#6b7280';
 }
 
 function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
-  const angleRad = ((angleDeg - 90) * Math.PI) / 180
+  const angleRad = ((angleDeg - 90) * Math.PI) / 180;
   return {
     x: cx + r * Math.cos(angleRad),
     y: cy + r * Math.sin(angleRad),
-  }
+  };
 }
 
 function arcPath(cx: number, cy: number, r: number, startAngle: number, endAngle: number): string {
-  const start = polarToCartesian(cx, cy, r, endAngle)
-  const end = polarToCartesian(cx, cy, r, startAngle)
-  const largeArcFlag = endAngle - startAngle > 180 ? 1 : 0
-  return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x} ${end.y}`
+  const start = polarToCartesian(cx, cy, r, endAngle);
+  const end = polarToCartesian(cx, cy, r, startAngle);
+  const largeArcFlag = endAngle - startAngle > 180 ? 1 : 0;
+  return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x} ${end.y}`;
 }
 
 function chordPath(
@@ -69,15 +70,15 @@ function chordPath(
   sourceStart: number,
   sourceEnd: number,
   targetStart: number,
-  targetEnd: number,
+  targetEnd: number
 ): string {
-  const s1 = polarToCartesian(cx, cy, r, sourceStart)
-  const s2 = polarToCartesian(cx, cy, r, sourceEnd)
-  const t1 = polarToCartesian(cx, cy, r, targetStart)
-  const t2 = polarToCartesian(cx, cy, r, targetEnd)
+  const s1 = polarToCartesian(cx, cy, r, sourceStart);
+  const s2 = polarToCartesian(cx, cy, r, sourceEnd);
+  const t1 = polarToCartesian(cx, cy, r, targetStart);
+  const t2 = polarToCartesian(cx, cy, r, targetEnd);
 
-  const largeArcSource = sourceEnd - sourceStart > 180 ? 1 : 0
-  const largeArcTarget = targetEnd - targetStart > 180 ? 1 : 0
+  const largeArcSource = sourceEnd - sourceStart > 180 ? 1 : 0;
+  const largeArcTarget = targetEnd - targetStart > 180 ? 1 : 0;
 
   return [
     `M ${s1.x} ${s1.y}`,
@@ -86,65 +87,65 @@ function chordPath(
     `A ${r} ${r} 0 ${largeArcTarget} 1 ${t2.x} ${t2.y}`,
     `Q ${cx} ${cy} ${s1.x} ${s1.y}`,
     'Z',
-  ].join(' ')
+  ].join(' ');
 }
 
 export function PlatformFlowChart({ graphData }: Props) {
-  const [hoveredLink, setHoveredLink] = useState<PlatformPair | null>(null)
-  const [hoveredArc, setHoveredArc] = useState<string | null>(null)
+  const [hoveredLink, setHoveredLink] = useState<PlatformPair | null>(null);
+  const [hoveredArc, setHoveredArc] = useState<string | null>(null);
 
   const { arcs, links, totalCrossEdges } = useMemo(() => {
     if (graphData.nodes.length === 0 || graphData.edges.length === 0) {
-      return { arcs: [], links: [], totalCrossEdges: 0 }
+      return { arcs: [], links: [], totalCrossEdges: 0 };
     }
 
     // Build node platform lookup
-    const nodePlatform = new Map<string, string>()
+    const nodePlatform = new Map<string, string>();
     for (const node of graphData.nodes) {
-      nodePlatform.set(node.id, (node.platform ?? 'unknown').toLowerCase())
+      nodePlatform.set(node.id, (node.platform ?? 'unknown').toLowerCase());
     }
 
     // Count cross-platform edges
-    const pairCounts = new Map<string, number>()
-    const platformEdgeTotals = new Map<string, number>()
-    let totalCross = 0
+    const pairCounts = new Map<string, number>();
+    const platformEdgeTotals = new Map<string, number>();
+    let totalCross = 0;
 
     for (const edge of graphData.edges) {
-      const pA = nodePlatform.get(edge.source) ?? 'unknown'
-      const pB = nodePlatform.get(edge.target) ?? 'unknown'
-      if (pA === pB) continue
+      const pA = nodePlatform.get(edge.source) ?? 'unknown';
+      const pB = nodePlatform.get(edge.target) ?? 'unknown';
+      if (pA === pB) continue;
 
-      totalCross++
-      const key = [pA, pB].sort().join('|')
-      pairCounts.set(key, (pairCounts.get(key) ?? 0) + 1)
-      platformEdgeTotals.set(pA, (platformEdgeTotals.get(pA) ?? 0) + 1)
-      platformEdgeTotals.set(pB, (platformEdgeTotals.get(pB) ?? 0) + 1)
+      totalCross++;
+      const key = [pA, pB].sort().join('|');
+      pairCounts.set(key, (pairCounts.get(key) ?? 0) + 1);
+      platformEdgeTotals.set(pA, (platformEdgeTotals.get(pA) ?? 0) + 1);
+      platformEdgeTotals.set(pB, (platformEdgeTotals.get(pB) ?? 0) + 1);
     }
 
     if (totalCross === 0) {
-      return { arcs: [], links: [], totalCrossEdges: 0 }
+      return { arcs: [], links: [], totalCrossEdges: 0 };
     }
 
     // Sorted platforms by total edges for consistent layout
     const platforms = Array.from(platformEdgeTotals.entries())
       .sort((a, b) => b[1] - a[1])
-      .map(([p]) => p)
+      .map(([p]) => p);
 
     // Build arcs
-    const totalWeight = Array.from(platformEdgeTotals.values()).reduce((a, b) => a + b, 0)
-    const gapDegrees = 6
-    const totalGap = gapDegrees * platforms.length
-    const availableDegrees = 360 - totalGap
+    const totalWeight = Array.from(platformEdgeTotals.values()).reduce((a, b) => a + b, 0);
+    const gapDegrees = 6;
+    const totalGap = gapDegrees * platforms.length;
+    const availableDegrees = 360 - totalGap;
 
-    let currentAngle = 0
-    const arcData: ChordArc[] = []
-    const arcLookup = new Map<string, { start: number; end: number; span: number }>()
+    let currentAngle = 0;
+    const arcData: ChordArc[] = [];
+    const arcLookup = new Map<string, { start: number; end: number; span: number }>();
 
     for (const platform of platforms) {
-      const weight = platformEdgeTotals.get(platform) ?? 0
-      const span = Math.max(8, (weight / totalWeight) * availableDegrees)
-      const start = currentAngle
-      const end = currentAngle + span
+      const weight = platformEdgeTotals.get(platform) ?? 0;
+      const span = Math.max(8, (weight / totalWeight) * availableDegrees);
+      const start = currentAngle;
+      const end = currentAngle + span;
 
       arcData.push({
         platform,
@@ -152,40 +153,40 @@ export function PlatformFlowChart({ graphData }: Props) {
         endAngle: end,
         color: getPlatformColor(platform),
         edgeCount: weight,
-      })
-      arcLookup.set(platform, { start, end, span })
-      currentAngle = end + gapDegrees
+      });
+      arcLookup.set(platform, { start, end, span });
+      currentAngle = end + gapDegrees;
     }
 
     // Build chord links
     // Each platform's arc span is subdivided proportionally among its connections
-    const platformSubAngle = new Map<string, number>()
+    const platformSubAngle = new Map<string, number>();
     for (const platform of platforms) {
-      const arc = arcLookup.get(platform)!
-      platformSubAngle.set(platform, arc.start)
+      const arc = arcLookup.get(platform)!;
+      platformSubAngle.set(platform, arc.start);
     }
 
     const pairsArray: PlatformPair[] = Array.from(pairCounts.entries())
       .map(([key, count]) => {
-        const [pA, pB] = key.split('|')
-        return { platformA: pA, platformB: pB, edgeCount: count }
+        const [pA, pB] = key.split('|');
+        return { platformA: pA, platformB: pB, edgeCount: count };
       })
-      .sort((a, b) => b.edgeCount - a.edgeCount)
+      .sort((a, b) => b.edgeCount - a.edgeCount);
 
-    const chordLinks: ChordLink[] = []
+    const chordLinks: ChordLink[] = [];
     for (const pair of pairsArray) {
-      const arcA = arcLookup.get(pair.platformA)
-      const arcB = arcLookup.get(pair.platformB)
-      if (!arcA || !arcB) continue
+      const arcA = arcLookup.get(pair.platformA);
+      const arcB = arcLookup.get(pair.platformB);
+      if (!arcA || !arcB) continue;
 
-      const totalA = platformEdgeTotals.get(pair.platformA) ?? 1
-      const totalB = platformEdgeTotals.get(pair.platformB) ?? 1
+      const totalA = platformEdgeTotals.get(pair.platformA) ?? 1;
+      const totalB = platformEdgeTotals.get(pair.platformB) ?? 1;
 
-      const spanA = (pair.edgeCount / totalA) * arcA.span
-      const spanB = (pair.edgeCount / totalB) * arcB.span
+      const spanA = (pair.edgeCount / totalA) * arcA.span;
+      const spanB = (pair.edgeCount / totalB) * arcB.span;
 
-      const startA = platformSubAngle.get(pair.platformA) ?? arcA.start
-      const startB = platformSubAngle.get(pair.platformB) ?? arcB.start
+      const startA = platformSubAngle.get(pair.platformA) ?? arcA.start;
+      const startB = platformSubAngle.get(pair.platformB) ?? arcB.start;
 
       chordLinks.push({
         source: {
@@ -199,21 +200,18 @@ export function PlatformFlowChart({ graphData }: Props) {
           endAngle: startB + spanB,
         },
         edgeCount: pair.edgeCount,
-      })
+      });
 
-      platformSubAngle.set(pair.platformA, startA + spanA)
-      platformSubAngle.set(pair.platformB, startB + spanB)
+      platformSubAngle.set(pair.platformA, startA + spanA);
+      platformSubAngle.set(pair.platformB, startB + spanB);
     }
 
-    return { arcs: arcData, links: chordLinks, totalCrossEdges: totalCross }
-  }, [graphData])
+    return { arcs: arcData, links: chordLinks, totalCrossEdges: totalCross };
+  }, [graphData]);
 
   if (arcs.length === 0) {
     return (
-      <section
-        aria-label="Platform coordination flow"
-        className="space-y-3"
-      >
+      <section aria-label="Platform coordination flow" className="space-y-3">
         <div className="flex h-32 flex-col items-center justify-center text-center">
           <p className="text-xs text-content-muted">No cross-platform edges</p>
           <p className="mt-1 text-xs text-content-muted">
@@ -221,21 +219,18 @@ export function PlatformFlowChart({ graphData }: Props) {
           </p>
         </div>
       </section>
-    )
+    );
   }
 
-  const svgSize = 360
-  const cx = svgSize / 2
-  const cy = svgSize / 2
-  const outerRadius = 140
-  const innerRadius = 130
-  const labelRadius = 155
+  const svgSize = 360;
+  const cx = svgSize / 2;
+  const cy = svgSize / 2;
+  const outerRadius = 140;
+  const innerRadius = 130;
+  const labelRadius = 155;
 
   return (
-    <section
-      aria-label="Platform coordination flow"
-      className="space-y-3"
-    >
+    <section aria-label="Platform coordination flow" className="space-y-3">
       <div className="flex items-center justify-end">
         <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-content-secondary">
           {totalCrossEdges} cross-platform edges
@@ -253,22 +248,23 @@ export function PlatformFlowChart({ graphData }: Props) {
           {links.map((link, i) => {
             const isHovered =
               hoveredLink?.platformA === link.source.platform &&
-              hoveredLink?.platformB === link.target.platform
+              hoveredLink?.platformB === link.target.platform;
             const isArcHovered =
-              hoveredArc === link.source.platform ||
-              hoveredArc === link.target.platform
+              hoveredArc === link.source.platform || hoveredArc === link.target.platform;
 
-            const sourceColor = getPlatformColor(link.source.platform)
+            const sourceColor = getPlatformColor(link.source.platform);
 
             return (
               <path
                 key={i}
                 d={chordPath(
-                  cx, cy, innerRadius,
+                  cx,
+                  cy,
+                  innerRadius,
                   link.source.startAngle,
                   link.source.endAngle,
                   link.target.startAngle,
-                  link.target.endAngle,
+                  link.target.endAngle
                 )}
                 fill={isHovered ? '#22d3ee' : sourceColor}
                 fillOpacity={isHovered ? 0.5 : isArcHovered ? 0.25 : 0.12}
@@ -284,14 +280,14 @@ export function PlatformFlowChart({ graphData }: Props) {
                 onMouseLeave={() => setHoveredLink(null)}
                 className="cursor-pointer transition-all duration-150"
               />
-            )
+            );
           })}
 
           {/* Platform arcs */}
           {arcs.map((arc) => {
-            const isHovered = hoveredArc === arc.platform
-            const midAngle = (arc.startAngle + arc.endAngle) / 2
-            const labelPos = polarToCartesian(cx, cy, labelRadius, midAngle)
+            const isHovered = hoveredArc === arc.platform;
+            const midAngle = (arc.startAngle + arc.endAngle) / 2;
+            const labelPos = polarToCartesian(cx, cy, labelRadius, midAngle);
 
             return (
               <g
@@ -321,7 +317,7 @@ export function PlatformFlowChart({ graphData }: Props) {
                   {arc.platform}
                 </text>
               </g>
-            )
+            );
           })}
         </svg>
       </div>
@@ -364,5 +360,5 @@ export function PlatformFlowChart({ graphData }: Props) {
         </div>
       )}
     </section>
-  )
+  );
 }

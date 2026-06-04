@@ -12,10 +12,7 @@ import { buildRedisAdapter } from '../../src/redis-adapter/redis-adapter.factory
 // Helper: publish a message to q.alert.push via the exchange.
 // NestJS RMQ transport expects a { pattern, data } wrapper so the consumer handler
 // can be matched by pattern. The raw alert envelope is placed in `data`.
-async function publishAlert(
-  channel: amqplib.Channel,
-  payload: object,
-): Promise<void> {
+async function publishAlert(channel: amqplib.Channel, payload: object): Promise<void> {
   const nestPacket = { pattern: 'q.alert.push', data: payload };
   const message = JSON.stringify(nestPacket);
   channel.publish('alerts.trigger', 'alert.score.low', Buffer.from(message), {
@@ -27,7 +24,10 @@ async function publishAlert(
 // Helper: wait for a Socket.IO event with timeout
 function waitForEvent<T>(client: ClientSocket, eventName: string, timeoutMs = 3000): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`Timeout waiting for event '${eventName}'`)), timeoutMs);
+    const timer = setTimeout(
+      () => reject(new Error(`Timeout waiting for event '${eventName}'`)),
+      timeoutMs
+    );
     client.once(eventName, (data: T) => {
       clearTimeout(timer);
       resolve(data);
@@ -65,12 +65,8 @@ describe('WebSocket Gateway Integration', () => {
   beforeAll(async () => {
     // Start infrastructure containers in parallel
     [rabbitContainer, redisContainer] = await Promise.all([
-      new GenericContainer('rabbitmq:3.13-management')
-        .withExposedPorts(5672)
-        .start(),
-      new GenericContainer('redis:7.4-alpine')
-        .withExposedPorts(6379)
-        .start(),
+      new GenericContainer('rabbitmq:3.13-management').withExposedPorts(5672).start(),
+      new GenericContainer('redis:7.4-alpine').withExposedPorts(6379).start(),
     ]);
 
     const rabbitUrl = `amqp://guest:guest@localhost:${rabbitContainer.getMappedPort(5672)}`;
@@ -161,7 +157,9 @@ describe('WebSocket Gateway Integration', () => {
 
     // B should NOT receive collector A's event
     let bReceived = false;
-    clientB.on('scores:batch', () => { bReceived = true; });
+    clientB.on('scores:batch', () => {
+      bReceived = true;
+    });
 
     const [received] = await Promise.all([
       waitForEvent<Record<string, unknown>>(clientA, 'scores:batch', 3000),
@@ -169,7 +167,9 @@ describe('WebSocket Gateway Integration', () => {
     ]);
 
     // scores:batch uses canonical ScoreUpdatePayload shape (batched)
-    expect((received['scores'] as Array<Record<string, unknown>>)[0]?.['account_pseudonym']).toBe('eeeeeeee-0000-0000-0000-000000000010');
+    expect((received['scores'] as Array<Record<string, unknown>>)[0]?.['account_pseudonym']).toBe(
+      'eeeeeeee-0000-0000-0000-000000000010'
+    );
     // Give B a moment to receive if it was going to
     await new Promise((r) => setTimeout(r, 500));
     expect(bReceived).toBe(false);

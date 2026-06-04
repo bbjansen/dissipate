@@ -22,13 +22,13 @@
 #   * grafana_readonly has SELECT-only privileges on schema public, a 10-conn
 #     limit and a 30s statement_timeout — dashboards cannot lock out the
 #     production workload.
-version: "3.9"
+version: '3.9'
 
 x-logging: &default-logging
   driver: json-file
   options:
-    max-size: "10m"
-    max-file: "3"
+    max-size: '10m'
+    max-file: '3'
 
 services:
   postgres:
@@ -57,7 +57,7 @@ services:
     ports:
       # Loopback only — never expose Prometheus on 0.0.0.0. Use port-forward
       # for ad-hoc access.
-      - "127.0.0.1:9090:9090"
+      - '127.0.0.1:9090:9090'
     logging: *default-logging
     networks:
       - dissipate-dev
@@ -73,28 +73,28 @@ services:
       # HIGH-15: anonymous access DISABLED. Public dashboards (org-level)
       # remain available via the dedicated public-dashboards feature when an
       # operator explicitly shares one.
-      GF_AUTH_ANONYMOUS_ENABLED: "false"
-      GF_AUTH_BASIC_ENABLED: "true"
-      GF_AUTH_DISABLE_LOGIN_FORM: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_AUTH_BASIC_ENABLED: 'true'
+      GF_AUTH_DISABLE_LOGIN_FORM: 'false'
       # HIGH-15: no admin/admin. Both username and password must be set.
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?missing}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?missing}
       # ── Users / orgs ───────────────────────────────────────────────────
-      GF_USERS_ALLOW_SIGN_UP: "false"
-      GF_USERS_ALLOW_ORG_CREATE: "false"
-      GF_USERS_AUTO_ASSIGN_ORG: "true"
-      GF_USERS_AUTO_ASSIGN_ORG_ROLE: "Viewer"
-      GF_USERS_VIEWERS_CAN_EDIT: "false"
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_USERS_ALLOW_ORG_CREATE: 'false'
+      GF_USERS_AUTO_ASSIGN_ORG: 'true'
+      GF_USERS_AUTO_ASSIGN_ORG_ROLE: 'Viewer'
+      GF_USERS_VIEWERS_CAN_EDIT: 'false'
       # ── Cookies / browser security ─────────────────────────────────────
       # HIGH-15: secure cookies in transit; strict SameSite to defeat CSRF.
-      GF_SECURITY_COOKIE_SECURE: "true"
-      GF_SECURITY_COOKIE_SAMESITE: "strict"
-      GF_SECURITY_CONTENT_TYPE_PROTECTION: "true"
-      GF_SECURITY_X_CONTENT_TYPE_OPTIONS: "true"
-      GF_SECURITY_X_XSS_PROTECTION: "true"
-      GF_SECURITY_STRICT_TRANSPORT_SECURITY: "true"
-      GF_SECURITY_STRICT_TRANSPORT_SECURITY_MAX_AGE_SECONDS: "31536000"
-      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_SECURITY_COOKIE_SECURE: 'true'
+      GF_SECURITY_COOKIE_SAMESITE: 'strict'
+      GF_SECURITY_CONTENT_TYPE_PROTECTION: 'true'
+      GF_SECURITY_X_CONTENT_TYPE_OPTIONS: 'true'
+      GF_SECURITY_X_XSS_PROTECTION: 'true'
+      GF_SECURITY_STRICT_TRANSPORT_SECURITY: 'true'
+      GF_SECURITY_STRICT_TRANSPORT_SECURITY_MAX_AGE_SECONDS: '31536000'
+      GF_SECURITY_DISABLE_GRAVATAR: 'true'
       # ── Datasource passwords ───────────────────────────────────────────
       # Grafana substitutes ${VAR} in provisioning YAML at startup.
       GRAFANA_POSTGRES_PASSWORD: ${GRAFANA_POSTGRES_PASSWORD:?missing}
@@ -105,9 +105,9 @@ services:
       GRAFANA_POSTGRES_SSLMODE: ${GRAFANA_POSTGRES_SSLMODE:-prefer}
       GRAFANA_PROMETHEUS_URL: ${GRAFANA_PROMETHEUS_URL:-http://prometheus:9090}
       # ── Misc hardening ─────────────────────────────────────────────────
-      GF_ANALYTICS_REPORTING_ENABLED: "false"
-      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
-      GF_INSTALL_PLUGINS: ""
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_INSTALL_PLUGINS: ''
     volumes:
       - ../grafana/provisioning:/etc/grafana/provisioning:ro
       - ../grafana/dashboards:/var/lib/grafana/dashboards:ro
@@ -115,7 +115,7 @@ services:
     ports:
       # HIGH-15 + HIGH-17 alignment: loopback-only host binding so the Grafana
       # UI cannot be reached from outside the docker host.
-      - "127.0.0.1:3000:3000"
+      - '127.0.0.1:3000:3000'
     logging: *default-logging
     networks:
       - dissipate-dev

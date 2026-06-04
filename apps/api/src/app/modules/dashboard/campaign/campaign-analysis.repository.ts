@@ -32,7 +32,7 @@ export class CampaignAnalysisRepository extends BaseRepository {
   constructor(
     @InjectRepository(CampaignAnalysis)
     private readonly repo: Repository<CampaignAnalysis>,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }
@@ -65,7 +65,7 @@ export class CampaignAnalysisRepository extends BaseRepository {
    */
   async findRecent(
     cursor: string | undefined,
-    limit: number,
+    limit: number
   ): Promise<{
     items: PublicAnalysis[];
     next_cursor: string | null;
@@ -83,9 +83,7 @@ export class CampaignAnalysisRepository extends BaseRepository {
 
     const hasMore = rows.length > limit;
     const items = hasMore ? rows.slice(0, limit) : rows;
-    const next_cursor = hasMore
-      ? items[items.length - 1]!.created_at.toISOString()
-      : null;
+    const next_cursor = hasMore ? items[items.length - 1]!.created_at.toISOString() : null;
 
     return { items, next_cursor };
   }

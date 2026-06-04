@@ -21,7 +21,4 @@ import { localKv } from '../local-area';
 const StoredObservationSchema = z.record(z.unknown());
 const UploadQueueSchema = z.array(z.array(StoredObservationSchema));
 export type UploadQueue = z.infer<typeof UploadQueueSchema>;
-export const uploadQueueStore = localKv<UploadQueue>(
-  'sync:upload-queue',
-  UploadQueueSchema,
-);
+export const uploadQueueStore = localKv<UploadQueue>('sync:upload-queue', UploadQueueSchema);

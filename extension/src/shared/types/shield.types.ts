@@ -54,11 +54,11 @@ export interface FlaggedAccount {
  * Stripped down from FlaggedAccount for fast lookup.
  */
 export interface FlaggedAccountCacheEntry {
-  s: ShieldSeverity;             // severity
-  a: number;                     // automation_score
-  c: number;                     // coordination_score
-  r: string;                     // reason_summary
-  cam: string[];                 // campaign_ids
+  s: ShieldSeverity; // severity
+  a: number; // automation_score
+  c: number; // coordination_score
+  r: string; // reason_summary
+  cam: string[]; // campaign_ids
 }
 
 /**

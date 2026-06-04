@@ -56,7 +56,7 @@ const nativeFetch = window.fetch.bind(window);
 Object.defineProperty(window, 'fetch', {
   value: async function dissipateWrappedFetch(
     input: RequestInfo | URL,
-    init?: RequestInit,
+    init?: RequestInit
   ): Promise<Response> {
     const response = await nativeFetch(input, init);
 
@@ -79,7 +79,12 @@ Object.defineProperty(window, 'fetch', {
             const body: unknown = JSON.parse(text);
             const observations = parseXTimelineResponse(body, SESSION_ID);
             if (observations.length > 0) {
-              console.log('[DISSIPATE D3] parsed', observations.length, 'observations from', url.slice(url.lastIndexOf('/') + 1, url.indexOf('?')));
+              console.log(
+                '[DISSIPATE D3] parsed',
+                observations.length,
+                'observations from',
+                url.slice(url.lastIndexOf('/') + 1, url.indexOf('?'))
+              );
               deduplicateAndPost(observations);
             }
           })
@@ -105,7 +110,7 @@ const nativeXhrSend = XMLHttpRequest.prototype.send;
 
 type XHRWithMeta = XMLHttpRequest & { _dUrl?: string };
 
-XMLHttpRequest.prototype.open = function(
+XMLHttpRequest.prototype.open = function (
   this: XHRWithMeta,
   method: string,
   url: string | URL,
@@ -117,9 +122,9 @@ XMLHttpRequest.prototype.open = function(
   (nativeXhrOpen as any).call(this, method, url, ...rest);
 };
 
-XMLHttpRequest.prototype.send = function(
+XMLHttpRequest.prototype.send = function (
   this: XHRWithMeta,
-  body?: Document | XMLHttpRequestBodyInit | null,
+  body?: Document | XMLHttpRequestBodyInit | null
 ): void {
   const url = this._dUrl ?? '';
   const matched = isXTimelineUrl(url);
@@ -133,8 +138,15 @@ XMLHttpRequest.prototype.send = function(
         const data = JSON.parse(text) as unknown;
         const observations = parseXTimelineResponse(data, SESSION_ID);
         if (observations.length > 0) {
-          console.log('[DISSIPATE D3x] XHR parsed', observations.length, 'observations from',
-            url.slice(url.lastIndexOf('/') + 1, url.indexOf('?') === -1 ? undefined : url.indexOf('?')));
+          console.log(
+            '[DISSIPATE D3x] XHR parsed',
+            observations.length,
+            'observations from',
+            url.slice(
+              url.lastIndexOf('/') + 1,
+              url.indexOf('?') === -1 ? undefined : url.indexOf('?')
+            )
+          );
           deduplicateAndPost(observations);
         }
       } catch {

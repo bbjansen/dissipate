@@ -26,11 +26,11 @@ export interface TrustComponents {
 }
 
 /** Weights from spec §4.5 / ADR-008. */
-const W1 = 0.30; // acceptance_rate
+const W1 = 0.3; // acceptance_rate
 const W2 = 0.22; // consistency_score
 const W3 = 0.15; // freshness_score
 const W4 = 0.13; // unique_observation_ratio
-const W5 = 0.20; // cross_validation_bonus
+const W5 = 0.2; // cross_validation_bonus
 const DECAY = 0.01;
 const ALPHA = 0.1; // EMA smoothing factor
 
@@ -48,8 +48,8 @@ export class FLTrustService {
     let normV = 0;
     let normC = 0;
     for (let i = 0; i < 12; i++) {
-      dot   += v[i]  * ck[i];
-      normV += v[i]  * v[i];
+      dot += v[i] * ck[i];
+      normV += v[i] * v[i];
       normC += ck[i] * ck[i];
     }
     if (normV === 0 || normC === 0) return 0.0;
@@ -83,12 +83,12 @@ export class FLTrustService {
    */
   computeTrustScore(components: TrustComponents): number {
     const raw =
-      W1 * components.acceptance_rate
-      + W2 * components.consistency_score
-      + W3 * components.freshness_score
-      + W4 * components.unique_observation_ratio
-      + W5 * components.cross_validation_bonus
-      - DECAY * components.days_since_last_contribution;
+      W1 * components.acceptance_rate +
+      W2 * components.consistency_score +
+      W3 * components.freshness_score +
+      W4 * components.unique_observation_ratio +
+      W5 * components.cross_validation_bonus -
+      DECAY * components.days_since_last_contribution;
 
     return Math.min(1.0, Math.max(0.0, raw));
   }
@@ -118,7 +118,7 @@ export class FLTrustService {
   computeCrossValidationBonus(
     collectorAvgScore: number,
     globalAvgScore: number,
-    overlapCount: number,
+    overlapCount: number
   ): number {
     // Not enough overlap to meaningfully compare — return neutral
     if (overlapCount < 2) return 0.5;
@@ -148,20 +148,17 @@ export class FLTrustService {
     stego_flag: boolean;
     cc_sentiment: 'positive' | 'negative' | 'neutral' | 'mixed' | null;
   }): FeatureVector {
-    const followerRatio = opts.following > 0
-      ? opts.followers / opts.following
-      : opts.followers;
+    const followerRatio = opts.following > 0 ? opts.followers / opts.following : opts.followers;
 
-    const engagementRatio = opts.followers > 0
-      ? (opts.likes + opts.reposts) / opts.followers
-      : 0;
+    const engagementRatio = opts.followers > 0 ? (opts.likes + opts.reposts) / opts.followers : 0;
 
     const sentimentMap: Record<string, number> = {
-      negative: -1, neutral: 0, positive: 1, mixed: 0.5,
+      negative: -1,
+      neutral: 0,
+      positive: 1,
+      mixed: 0.5,
     };
-    const sentimentEncoded = opts.cc_sentiment
-      ? (sentimentMap[opts.cc_sentiment] ?? 0)
-      : 0;
+    const sentimentEncoded = opts.cc_sentiment ? (sentimentMap[opts.cc_sentiment] ?? 0) : 0;
 
     return [
       opts.posting_regularity,

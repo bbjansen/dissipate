@@ -1,5 +1,5 @@
-import type { LLMProvider, Message, CompletionOptions, LLMResult } from "./types.js";
-import { logger } from "../index.js";
+import type { LLMProvider, Message, CompletionOptions, LLMResult } from './types.js';
+import { logger } from '../index.js';
 
 interface OpenAIResponse {
   id: string;
@@ -30,7 +30,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
 
   constructor(name: string, baseUrl: string, apiKey?: string, knownModels: string[] = []) {
     this.name = name;
-    this.baseUrl = baseUrl.replace(/\/$/, "");
+    this.baseUrl = baseUrl.replace(/\/$/, '');
     this.apiKey = apiKey;
     this.knownModels = knownModels;
   }
@@ -46,20 +46,18 @@ export class OpenAICompatibleProvider implements LLMProvider {
     };
 
     if (options.jsonMode) {
-      body["response_format"] = { type: "json_object" };
+      body['response_format'] = { type: 'json_object' };
     }
 
     const response = await fetch(`${this.baseUrl}/chat/completions`, {
-      method: "POST",
+      method: 'POST',
       headers: this.buildHeaders(),
       body: JSON.stringify(body),
     });
 
     if (!response.ok) {
-      const errorText = await response.text().catch(() => "unknown");
-      throw new Error(
-        `Provider ${this.name} returned ${response.status}: ${errorText}`
-      );
+      const errorText = await response.text().catch(() => 'unknown');
+      throw new Error(`Provider ${this.name} returned ${response.status}: ${errorText}`);
     }
 
     const data = (await response.json()) as OpenAIResponse;
@@ -82,7 +80,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
   async healthCheck(): Promise<boolean> {
     try {
       const response = await fetch(`${this.baseUrl}/models`, {
-        method: "GET",
+        method: 'GET',
         headers: this.buildHeaders(),
         signal: AbortSignal.timeout(5000),
       });
@@ -95,30 +93,30 @@ export class OpenAICompatibleProvider implements LLMProvider {
   async listModels(): Promise<string[]> {
     try {
       const response = await fetch(`${this.baseUrl}/models`, {
-        method: "GET",
+        method: 'GET',
         headers: this.buildHeaders(),
         signal: AbortSignal.timeout(5000),
       });
 
       if (!response.ok) {
-        logger.warn({ provider: this.name, status: response.status }, "Failed to list models");
+        logger.warn({ provider: this.name, status: response.status }, 'Failed to list models');
         return this.knownModels;
       }
 
       const data = (await response.json()) as OpenAIModelsResponse;
       return data.data.map((m) => m.id);
     } catch (err) {
-      logger.warn({ provider: this.name, err }, "Error listing models, returning known models");
+      logger.warn({ provider: this.name, err }, 'Error listing models, returning known models');
       return this.knownModels;
     }
   }
 
   private buildHeaders(): Record<string, string> {
     const headers: Record<string, string> = {
-      "Content-Type": "application/json",
+      'Content-Type': 'application/json',
     };
     if (this.apiKey) {
-      headers["Authorization"] = `Bearer ${this.apiKey}`;
+      headers['Authorization'] = `Bearer ${this.apiKey}`;
     }
     return headers;
   }

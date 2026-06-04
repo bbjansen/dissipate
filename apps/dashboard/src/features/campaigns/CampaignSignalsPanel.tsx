@@ -1,10 +1,10 @@
-'use client'
+'use client';
 
-import type { SignalFlag } from './campaign.types'
-import { THREAT_COLORS, getThreatLevel } from './campaign.types'
+import type { SignalFlag } from './campaign.types';
+import { THREAT_COLORS, getThreatLevel } from './campaign.types';
 
 interface Props {
-  signals: SignalFlag[]
+  signals: SignalFlag[];
 }
 
 const SIGNAL_LABELS: Record<string, string> = {
@@ -16,7 +16,7 @@ const SIGNAL_LABELS: Record<string, string> = {
   burst: 'Burst',
   temporal_co_action: 'Temporal Co-Action',
   leiden_community: 'Leiden Community',
-}
+};
 
 const SIGNAL_STYLES: Record<string, { bg: string; text: string; ring: string }> = {
   co_text_paraphrase: {
@@ -44,25 +44,22 @@ const SIGNAL_STYLES: Record<string, { bg: string; text: string; ring: string }> 
     text: 'text-orange-400',
     ring: 'ring-orange-500/20',
   },
-}
+};
 
 const DEFAULT_SIGNAL_STYLE = {
   bg: 'bg-cyan-500/10',
   text: 'text-accent',
   ring: 'ring-cyan-500/20',
-}
+};
 
 function getSignalStyle(type: string) {
-  return SIGNAL_STYLES[type] ?? DEFAULT_SIGNAL_STYLE
+  return SIGNAL_STYLES[type] ?? DEFAULT_SIGNAL_STYLE;
 }
 
 export function CampaignSignalsPanel({ signals }: Props) {
   if (!signals || signals.length === 0) {
     return (
-      <section
-        aria-label="Detection signals"
-        className="space-y-5"
-      >
+      <section aria-label="Detection signals" className="space-y-5">
         <div className="flex h-32 flex-col items-center justify-center text-center">
           <p className="text-xs text-content-muted">No detection signals recorded</p>
           <p className="mt-1 text-xs text-content-muted">
@@ -70,22 +67,19 @@ export function CampaignSignalsPanel({ signals }: Props) {
           </p>
         </div>
       </section>
-    )
+    );
   }
 
   // Group signals by type
   const grouped = signals.reduce<Record<string, SignalFlag[]>>((acc, sig) => {
-    const key = sig.type
-    if (!acc[key]) acc[key] = []
-    acc[key].push(sig)
-    return acc
-  }, {})
+    const key = sig.type;
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(sig);
+    return acc;
+  }, {});
 
   return (
-    <section
-      aria-label="Detection signals"
-      className="space-y-5"
-    >
+    <section aria-label="Detection signals" className="space-y-5">
       <div className="flex items-center justify-end">
         <span className="rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium text-content-secondary">
           {signals.length} signal{signals.length !== 1 ? 's' : ''}
@@ -94,14 +88,14 @@ export function CampaignSignalsPanel({ signals }: Props) {
 
       <div className="space-y-3">
         {Object.entries(grouped).map(([type, flags]) => {
-          const style = getSignalStyle(type)
-          const label = SIGNAL_LABELS[type] ?? type.replace(/_/g, ' ')
-          const bestConfidence = Math.max(...flags.map(f => f.confidence))
+          const style = getSignalStyle(type);
+          const label = SIGNAL_LABELS[type] ?? type.replace(/_/g, ' ');
+          const bestConfidence = Math.max(...flags.map((f) => f.confidence));
           const totalPeers = flags.reduce((sum, f) => {
-            const count = f.peer_count ?? f.peer_ids?.length ?? 0
-            return sum + count
-          }, 0)
-          const threatLevel = getThreatLevel(bestConfidence)
+            const count = f.peer_count ?? f.peer_ids?.length ?? 0;
+            return sum + count;
+          }, 0);
+          const threatLevel = getThreatLevel(bestConfidence);
 
           return (
             <div
@@ -116,9 +110,7 @@ export function CampaignSignalsPanel({ signals }: Props) {
                     {label}
                   </span>
                   {flags.length > 1 && (
-                    <span className="text-[10px] text-content-muted">
-                      x{flags.length}
-                    </span>
+                    <span className="text-[10px] text-content-muted">x{flags.length}</span>
                   )}
                 </div>
                 {totalPeers > 0 && (
@@ -132,7 +124,10 @@ export function CampaignSignalsPanel({ signals }: Props) {
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-content-muted">Confidence</span>
-                  <span className="font-mono font-medium" style={{ color: THREAT_COLORS[threatLevel] }}>
+                  <span
+                    className="font-mono font-medium"
+                    style={{ color: THREAT_COLORS[threatLevel] }}
+                  >
                     {Math.round(bestConfidence * 100)}%
                   </span>
                 </div>
@@ -147,9 +142,9 @@ export function CampaignSignalsPanel({ signals }: Props) {
                 </div>
               </div>
             </div>
-          )
+          );
         })}
       </div>
     </section>
-  )
+  );
 }

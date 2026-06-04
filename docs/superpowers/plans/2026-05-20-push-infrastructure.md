@@ -7,6 +7,7 @@
 **Architecture:** The push notification worker consumes messages from `q.push.deliver` (published by the Shield worker, which is out of scope for this plan). For Web Push delivery, it VAPID-signs payloads and POSTs to browser push endpoints. For extension delivery, it publishes to the `push.extension` routing key on the existing `alerts.trigger` exchange, which the WebSocket gateway relays to connected extension clients. The NestJS API provides subscription CRUD and notification preference management. The dashboard registers a service worker that subscribes to Web Push and handles incoming push events.
 
 **Tech Stack:**
+
 - Push worker: Python 3.11+, pywebpush 2.0.1, aio-pika 9.4.3, asyncpg 0.29.0, pydantic 2.11.4, structlog 24.4.0
 - API: NestJS, TypeScript, Drizzle ORM
 - Dashboard: Next.js, TypeScript, Service Worker API, Push API
@@ -72,6 +73,7 @@ apps/api/src/app.module.ts        # MODIFY — import NotificationsModule
 ## Task 1: RabbitMQ Queue Setup
 
 **Files:**
+
 - Modify: `infra/docker-compose/init/rabbitmq/definitions.json`
 
 - [ ] **Step 1: Add `q.push.deliver` queue and DLQ to definitions.json**
@@ -122,6 +124,7 @@ curl -s -u dissipate_dev:dissipate_dev http://localhost:15672/api/queues/dissipa
 ```
 
 Expected output:
+
 ```
 "q.push.deliver"
 "quorum"
@@ -139,6 +142,7 @@ git commit -m "infra(rabbitmq): add q.push.deliver quorum queue and DLQ"
 ## Task 2: Database Schema — `user_subscriptions` Table
 
 **Files:**
+
 - Create: `infrastructure/database/schema/user-subscriptions.schema.ts`
 - Modify: `infrastructure/database/schema/index.ts`
 
@@ -147,28 +151,48 @@ git commit -m "infra(rabbitmq): add q.push.deliver quorum queue and DLQ"
 Create `infrastructure/database/schema/user-subscriptions.schema.ts`:
 
 ```typescript
-import { pgTable, uuid, timestamp, text, boolean, integer, jsonb, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  timestamp,
+  text,
+  boolean,
+  integer,
+  jsonb,
+  index,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
-export const userSubscriptions = pgTable('user_subscriptions', {
-  id:               uuid('id').defaultRandom().primaryKey(),
-  user_id:          uuid('user_id').notNull(),
-  endpoint:         text('endpoint').notNull(),
-  p256dh:           text('p256dh').notNull(),
-  auth:             text('auth').notNull(),
-  channel:          text('channel').notNull().default('web_push'),
-  categories:       jsonb('categories').notNull().default(sql`'{}'::jsonb`),
-  severity_floor:   text('severity_floor').notNull().default('medium'),
-  digest_enabled:   boolean('digest_enabled').notNull().default(true),
-  digest_interval:  integer('digest_interval').notNull().default(300),
-  created_at:       timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-  updated_at:       timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
-  expires_at:       timestamp('expires_at', { withTimezone: true }),
-}, (table) => ({
-  userIdIdx:       index('idx_user_subscriptions_user_id').on(table.user_id),
-  endpointIdx:     uniqueIndex('idx_user_subscriptions_endpoint').on(table.endpoint),
-  channelIdx:      index('idx_user_subscriptions_channel').on(table.user_id, table.channel),
-}));
+export const userSubscriptions = pgTable(
+  'user_subscriptions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    user_id: uuid('user_id').notNull(),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    channel: text('channel').notNull().default('web_push'),
+    categories: jsonb('categories')
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    severity_floor: text('severity_floor').notNull().default('medium'),
+    digest_enabled: boolean('digest_enabled').notNull().default(true),
+    digest_interval: integer('digest_interval').notNull().default(300),
+    created_at: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updated_at: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    expires_at: timestamp('expires_at', { withTimezone: true }),
+  },
+  (table) => ({
+    userIdIdx: index('idx_user_subscriptions_user_id').on(table.user_id),
+    endpointIdx: uniqueIndex('idx_user_subscriptions_endpoint').on(table.endpoint),
+    channelIdx: index('idx_user_subscriptions_channel').on(table.user_id, table.channel),
+  })
+);
 ```
 
 - [ ] **Step 2: Export from schema barrel**
@@ -207,6 +231,7 @@ git commit -m "feat(schema): add user_subscriptions table for push notification 
 ## Task 3: Database Schema — `push_notification_log` Table
 
 **Files:**
+
 - Create: `infrastructure/database/schema/push-notification-log.schema.ts`
 - Modify: `infrastructure/database/schema/index.ts`
 
@@ -218,22 +243,28 @@ Create `infrastructure/database/schema/push-notification-log.schema.ts`:
 import { pgTable, uuid, timestamp, text, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
-export const pushNotificationLog = pgTable('push_notification_log', {
-  id:            uuid('id').defaultRandom().primaryKey(),
-  user_id:       uuid('user_id').notNull(),
-  alert_type:    text('alert_type').notNull(),
-  entity_id:     text('entity_id'),
-  severity:      text('severity').notNull(),
-  channel:       text('channel').notNull(),
-  status:        text('status').notNull().default('pending'),
-  delivered_at:  timestamp('delivered_at', { withTimezone: true }),
-  clicked_at:    timestamp('clicked_at', { withTimezone: true }),
-  created_at:    timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-}, (table) => ({
-  userIdIdx:     index('idx_push_log_user_id').on(table.user_id, table.created_at),
-  statusIdx:     index('idx_push_log_status').on(table.status),
-  alertTypeIdx:  index('idx_push_log_alert_type').on(table.alert_type, table.created_at),
-}));
+export const pushNotificationLog = pgTable(
+  'push_notification_log',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    user_id: uuid('user_id').notNull(),
+    alert_type: text('alert_type').notNull(),
+    entity_id: text('entity_id'),
+    severity: text('severity').notNull(),
+    channel: text('channel').notNull(),
+    status: text('status').notNull().default('pending'),
+    delivered_at: timestamp('delivered_at', { withTimezone: true }),
+    clicked_at: timestamp('clicked_at', { withTimezone: true }),
+    created_at: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (table) => ({
+    userIdIdx: index('idx_push_log_user_id').on(table.user_id, table.created_at),
+    statusIdx: index('idx_push_log_status').on(table.status),
+    alertTypeIdx: index('idx_push_log_alert_type').on(table.alert_type, table.created_at),
+  })
+);
 ```
 
 - [ ] **Step 2: Export from schema barrel**
@@ -272,6 +303,7 @@ git commit -m "feat(schema): add push_notification_log table for delivery tracki
 ## Task 4: Push Worker — Project Scaffolding
 
 **Files:**
+
 - Create: `services/push-notification/pyproject.toml`
 - Create: `services/push-notification/src/push_worker/__init__.py`
 - Create: `services/push-notification/src/push_worker/__main__.py`
@@ -411,6 +443,7 @@ def get_retry_base_delay_seconds() -> float:
 Create `services/push-notification/tests/__init__.py`:
 
 ```python
+
 ```
 
 Create `services/push-notification/tests/conftest.py`:
@@ -470,6 +503,7 @@ git commit -m "feat(push-worker): scaffold push notification worker service"
 ## Task 5: Push Worker — Pydantic Models
 
 **Files:**
+
 - Create: `services/push-notification/src/push_worker/models.py`
 - Create: `services/push-notification/tests/test_models.py`
 
@@ -710,6 +744,7 @@ git commit -m "feat(push-worker): add Pydantic models for push delivery messages
 ## Task 6: Push Worker — Database Access Layer
 
 **Files:**
+
 - Create: `services/push-notification/src/push_worker/db.py`
 
 - [ ] **Step 1: Implement database access**
@@ -864,6 +899,7 @@ git commit -m "feat(push-worker): add asyncpg database access layer"
 ## Task 7: Push Worker — Web Push Delivery
 
 **Files:**
+
 - Create: `services/push-notification/src/push_worker/web_push.py`
 - Create: `services/push-notification/tests/test_web_push.py`
 
@@ -1122,6 +1158,7 @@ git commit -m "feat(push-worker): add Web Push VAPID delivery with 410/429 handl
 ## Task 8: Push Worker — Extension Relay
 
 **Files:**
+
 - Create: `services/push-notification/src/push_worker/extension_relay.py`
 - Create: `services/push-notification/tests/test_extension_relay.py`
 
@@ -1311,6 +1348,7 @@ git commit -m "feat(push-worker): add extension relay for WebSocket gateway deli
 ## Task 9: Push Worker — Main Worker (Message Consumer + Delivery Orchestration)
 
 **Files:**
+
 - Create: `services/push-notification/tests/test_worker.py`
 - Implement: `services/push-notification/src/push_worker/worker.py`
 
@@ -1741,6 +1779,7 @@ git commit -m "feat(push-worker): add main worker with severity gating, retry, a
 ## Task 10: Docker Compose — Push Worker Service
 
 **Files:**
+
 - Modify: `docker-compose.dev.yml`
 
 - [ ] **Step 1: Add push-worker service to docker-compose.dev.yml**
@@ -1748,28 +1787,28 @@ git commit -m "feat(push-worker): add main worker with severity gating, retry, a
 Add the following service definition in the Python Feature Workers section (after `campaign-detection`):
 
 ```yaml
-  push-worker:
-    build:
-      context: .
-      dockerfile: services/push-notification/Dockerfile
-    container_name: dissipate-push-worker
-    restart: on-failure
-    environment:
-      DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
-      RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
-      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
-      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
-      VAPID_CONTACT_EMAIL: mailto:bobjansen@pm.me
-      PREFETCH_COUNT: "10"
-      PUSH_MAX_RETRIES: "3"
-      PUSH_RETRY_BASE_DELAY_S: "2.0"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-    networks:
-      - dissipate-dev
+push-worker:
+  build:
+    context: .
+    dockerfile: services/push-notification/Dockerfile
+  container_name: dissipate-push-worker
+  restart: on-failure
+  environment:
+    DATABASE_URL: postgresql://dissipate:dissipate_dev@postgres:5432/dissipate_dev
+    RABBITMQ_URL: amqp://dissipate_dev:dissipate_dev@rabbitmq:5672/dissipate
+    VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+    VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+    VAPID_CONTACT_EMAIL: mailto:bobjansen@pm.me
+    PREFETCH_COUNT: '10'
+    PUSH_MAX_RETRIES: '3'
+    PUSH_RETRY_BASE_DELAY_S: '2.0'
+  depends_on:
+    postgres:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+  networks:
+    - dissipate-dev
 ```
 
 - [ ] **Step 2: Verify Dockerfile builds**
@@ -1793,6 +1832,7 @@ git commit -m "infra(compose): add push-worker service to dev environment"
 ## Task 11: NestJS API — Notifications Module (Scaffold + DTOs)
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/notifications/notifications.module.ts`
 - Create: `apps/api/src/app/modules/notifications/dto/subscribe.dto.ts`
 - Create: `apps/api/src/app/modules/notifications/dto/preferences.dto.ts`
@@ -1835,7 +1875,14 @@ Create `apps/api/src/app/modules/notifications/dto/preferences.dto.ts`:
 
 ```typescript
 import {
-  IsOptional, IsString, IsBoolean, IsInt, Min, Max, IsObject, IsEnum,
+  IsOptional,
+  IsString,
+  IsBoolean,
+  IsInt,
+  Min,
+  Max,
+  IsObject,
+  IsEnum,
 } from 'class-validator';
 
 export class UpdatePreferencesDto {
@@ -1887,6 +1934,7 @@ git commit -m "feat(api): scaffold notifications module with DTOs"
 ## Task 12: NestJS API — Notifications Repository
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/notifications/notifications.repository.ts`
 
 - [ ] **Step 1: Implement the repository**
@@ -1922,7 +1970,7 @@ export class NotificationsRepository extends BaseRepository {
     endpoint: string,
     p256dh: string,
     auth: string,
-    channel: string = 'web_push',
+    channel: string = 'web_push'
   ): Promise<Subscription> {
     // Upsert: if endpoint already exists, update keys and user
     const [row] = await this.db
@@ -1951,12 +1999,7 @@ export class NotificationsRepository extends BaseRepository {
   async unsubscribe(userId: string, endpoint: string): Promise<boolean> {
     const result = await this.db
       .delete(userSubscriptions)
-      .where(
-        and(
-          eq(userSubscriptions.user_id, userId),
-          eq(userSubscriptions.endpoint, endpoint),
-        ),
-      )
+      .where(and(eq(userSubscriptions.user_id, userId), eq(userSubscriptions.endpoint, endpoint)))
       .returning();
     return result.length > 0;
   }
@@ -1966,10 +2009,7 @@ export class NotificationsRepository extends BaseRepository {
   // ------------------------------------------------------------------
 
   async getPreferences(userId: string): Promise<Subscription[]> {
-    return this.db
-      .select()
-      .from(userSubscriptions)
-      .where(eq(userSubscriptions.user_id, userId));
+    return this.db.select().from(userSubscriptions).where(eq(userSubscriptions.user_id, userId));
   }
 
   async updatePreferences(
@@ -1979,7 +2019,7 @@ export class NotificationsRepository extends BaseRepository {
       severity_floor?: string;
       digest_enabled?: boolean;
       digest_interval?: number;
-    },
+    }
   ): Promise<Subscription[]> {
     const setClause: Partial<Record<string, unknown>> = {
       updated_at: new Date(),
@@ -2002,7 +2042,7 @@ export class NotificationsRepository extends BaseRepository {
 
   async getHistory(
     userId: string,
-    params: { page?: number; limit?: number; since?: string },
+    params: { page?: number; limit?: number; since?: string }
   ): Promise<{ data: NotificationLog[]; meta: PaginationMeta }> {
     const page = params.page ?? 1;
     const limit = Math.min(params.limit ?? 25, 100);
@@ -2044,6 +2084,7 @@ git commit -m "feat(api): add notifications repository with subscription CRUD an
 ## Task 13: NestJS API — Notifications Controller
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/notifications/notifications.controller.ts`
 
 - [ ] **Step 1: Implement the controller**
@@ -2052,8 +2093,18 @@ Create `apps/api/src/app/modules/notifications/notifications.controller.ts`:
 
 ```typescript
 import {
-  Controller, Get, Post, Put, Delete, Body, Query, Request,
-  ParseIntPipe, DefaultValuePipe, HttpCode, HttpStatus,
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Query,
+  Request,
+  ParseIntPipe,
+  DefaultValuePipe,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { NotificationsRepository } from './notifications.repository';
 import { SubscribeDto, UnsubscribeDto } from './dto/subscribe.dto';
@@ -2076,7 +2127,7 @@ export class NotificationsController {
       dto.endpoint,
       dto.p256dh,
       dto.auth,
-      dto.channel ?? 'web_push',
+      dto.channel ?? 'web_push'
     );
     return { ok: true, subscription };
   }
@@ -2110,10 +2161,7 @@ export class NotificationsController {
    * for all subscriptions belonging to the user.
    */
   @Put('preferences')
-  async updatePreferences(
-    @Body() dto: UpdatePreferencesDto,
-    @Request() req: any,
-  ) {
+  async updatePreferences(@Body() dto: UpdatePreferencesDto, @Request() req: any) {
     const userId = req.user.sub;
     const updated = await this.repo.updatePreferences(userId, {
       categories: dto.categories,
@@ -2133,7 +2181,7 @@ export class NotificationsController {
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(25), ParseIntPipe) limit: number,
     @Query('since') since?: string,
-    @Request() req?: any,
+    @Request() req?: any
   ) {
     const userId = req.user.sub;
     return this.repo.getHistory(userId, { page, limit, since });
@@ -2153,6 +2201,7 @@ git commit -m "feat(api): add notifications controller with subscribe/unsubscrib
 ## Task 14: NestJS API — Register Module
 
 **Files:**
+
 - Modify: `apps/api/src/app.module.ts`
 
 - [ ] **Step 1: Import NotificationsModule in AppModule**
@@ -2194,6 +2243,7 @@ git commit -m "feat(api): register NotificationsModule in AppModule"
 ## Task 15: Dashboard — Service Worker for Web Push
 
 **Files:**
+
 - Create: `apps/dashboard/public/push-sw.js`
 
 - [ ] **Step 1: Create the service worker**
@@ -2285,6 +2335,7 @@ git commit -m "feat(dashboard): add Web Push service worker for browser notifica
 ## Task 16: Dashboard — Push Subscription Registration
 
 **Files:**
+
 - Create: `apps/dashboard/src/lib/push-subscription.ts`
 
 - [ ] **Step 1: Implement push subscription registration logic**
@@ -2336,7 +2387,7 @@ export function isPushSupported(): boolean {
  * @returns The PushSubscription object, or null if registration failed
  */
 export async function registerPushSubscription(
-  authToken: string,
+  authToken: string
 ): Promise<PushSubscription | null> {
   if (!isPushSupported()) {
     console.warn('[push] Web Push not supported in this browser');
@@ -2402,9 +2453,7 @@ export async function registerPushSubscription(
  *
  * @param authToken - JWT bearer token for the authenticated user
  */
-export async function unregisterPushSubscription(
-  authToken: string,
-): Promise<boolean> {
+export async function unregisterPushSubscription(authToken: string): Promise<boolean> {
   if (!isPushSupported()) return false;
 
   const registration = await navigator.serviceWorker.getRegistration('/');
@@ -2444,6 +2493,7 @@ git commit -m "feat(dashboard): add push subscription registration and VAPID key
 ## Task 17: VAPID Key Generation Script
 
 **Files:**
+
 - Create: `scripts/generate-vapid-keys.sh`
 
 - [ ] **Step 1: Create the VAPID key generation script**
@@ -2528,6 +2578,7 @@ docker exec dissipate-postgres psql -U dissipate -d dissipate_dev -c "SELECT tab
 ```
 
 Expected:
+
 ```
  push_notification_log
  user_subscriptions
@@ -2540,6 +2591,7 @@ curl -s -u dissipate_dev:dissipate_dev http://localhost:15672/api/queues/dissipa
 ```
 
 Expected:
+
 ```
 q.alert.push
 q.alert.push.dlq
@@ -2589,24 +2641,24 @@ No code changes — this task is verification only.
 
 ## Summary
 
-| Task | Component | Files | Est. Time |
-|------|-----------|-------|-----------|
-| 1 | RabbitMQ queue setup | 1 modified | 3 min |
-| 2 | user_subscriptions schema | 2 created, 1 modified | 4 min |
-| 3 | push_notification_log schema | 2 created, 1 modified | 3 min |
-| 4 | Push worker scaffolding | 7 created | 5 min |
-| 5 | Pydantic models + tests | 2 created | 5 min |
-| 6 | Database access layer | 1 created | 4 min |
-| 7 | Web Push delivery + tests | 2 created | 5 min |
-| 8 | Extension relay + tests | 2 created | 5 min |
-| 9 | Main worker + tests | 2 created | 5 min |
-| 10 | Docker Compose service | 1 modified | 3 min |
-| 11 | NestJS module + DTOs | 4 created | 4 min |
-| 12 | NestJS repository | 1 created | 5 min |
-| 13 | NestJS controller | 1 created | 4 min |
-| 14 | Register module in AppModule | 1 modified | 2 min |
-| 15 | Dashboard service worker | 1 created | 4 min |
-| 16 | Push subscription registration | 1 created | 5 min |
-| 17 | VAPID key generation script | 1 created | 3 min |
-| 18 | Integration verification | 0 (verification) | 5 min |
-| **Total** | | **~30 files** | **~74 min** |
+| Task      | Component                      | Files                 | Est. Time   |
+| --------- | ------------------------------ | --------------------- | ----------- |
+| 1         | RabbitMQ queue setup           | 1 modified            | 3 min       |
+| 2         | user_subscriptions schema      | 2 created, 1 modified | 4 min       |
+| 3         | push_notification_log schema   | 2 created, 1 modified | 3 min       |
+| 4         | Push worker scaffolding        | 7 created             | 5 min       |
+| 5         | Pydantic models + tests        | 2 created             | 5 min       |
+| 6         | Database access layer          | 1 created             | 4 min       |
+| 7         | Web Push delivery + tests      | 2 created             | 5 min       |
+| 8         | Extension relay + tests        | 2 created             | 5 min       |
+| 9         | Main worker + tests            | 2 created             | 5 min       |
+| 10        | Docker Compose service         | 1 modified            | 3 min       |
+| 11        | NestJS module + DTOs           | 4 created             | 4 min       |
+| 12        | NestJS repository              | 1 created             | 5 min       |
+| 13        | NestJS controller              | 1 created             | 4 min       |
+| 14        | Register module in AppModule   | 1 modified            | 2 min       |
+| 15        | Dashboard service worker       | 1 created             | 4 min       |
+| 16        | Push subscription registration | 1 created             | 5 min       |
+| 17        | VAPID key generation script    | 1 created             | 3 min       |
+| 18        | Integration verification       | 0 (verification)      | 5 min       |
+| **Total** |                                | **~30 files**         | **~74 min** |

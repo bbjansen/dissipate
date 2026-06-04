@@ -1,31 +1,39 @@
-'use client'
+/* eslint-disable react-hooks/set-state-in-effect -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
 
-import { useState, useEffect } from 'react'
-import clsx from 'clsx'
-import Link from 'next/link'
-import type { Route } from 'next'
-import type { SuspiciousAccount } from './hooks/useStats'
+import { useState, useEffect } from 'react';
+import clsx from 'clsx';
+import Link from 'next/link';
+import type { Route } from 'next';
+import type { SuspiciousAccount } from './hooks/useStats';
 
 function truncateHash(hash: string | null | undefined, len = 8): string {
-  if (!hash) return '\u2014'
-  if (hash.length <= len * 2 + 3) return hash
-  return `${hash.slice(0, len)}\u2026${hash.slice(-len)}`
+  if (!hash) return '\u2014';
+  if (hash.length <= len * 2 + 3) return hash;
+  return `${hash.slice(0, len)}\u2026${hash.slice(-len)}`;
 }
 
 function getScoreLevel(score: number) {
-  if (score >= 0.8) return { textClass: 'text-red-400', borderClass: 'border-l-red-500', barColor: '#ef4444' }
-  if (score >= 0.6) return { textClass: 'text-orange-400', borderClass: 'border-l-orange-500', barColor: '#f97316' }
-  if (score >= 0.4) return { textClass: 'text-amber-400', borderClass: 'border-l-amber-500', barColor: '#f59e0b' }
-  return { textClass: 'text-cyan-400', borderClass: 'border-l-cyan-500/30', barColor: '#06b6d4' }
+  if (score >= 0.8)
+    return { textClass: 'text-red-400', borderClass: 'border-l-red-500', barColor: '#ef4444' };
+  if (score >= 0.6)
+    return {
+      textClass: 'text-orange-400',
+      borderClass: 'border-l-orange-500',
+      barColor: '#f97316',
+    };
+  if (score >= 0.4)
+    return { textClass: 'text-amber-400', borderClass: 'border-l-amber-500', barColor: '#f59e0b' };
+  return { textClass: 'text-cyan-400', borderClass: 'border-l-cyan-500/30', barColor: '#06b6d4' };
 }
 
 interface TopSuspiciousAccountsProps {
-  accounts: SuspiciousAccount[]
-  total: number
-  limit: number
-  page: number
-  pageSize: number
-  onPageChange: (page: number) => void
+  accounts: SuspiciousAccount[];
+  total: number;
+  limit: number;
+  page: number;
+  pageSize: number;
+  onPageChange: (page: number) => void;
 }
 
 export function TopSuspiciousAccounts({
@@ -36,10 +44,10 @@ export function TopSuspiciousAccounts({
   pageSize,
   onPageChange,
 }: TopSuspiciousAccountsProps) {
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
-  const totalPages = Math.ceil(total / limit)
+  const totalPages = Math.ceil(total / limit);
 
   return (
     <div suppressHydrationWarning>
@@ -59,18 +67,26 @@ export function TopSuspiciousAccounts({
       {/* Column headers */}
       <div className="grid grid-cols-12 gap-2 px-3 pb-1">
         <span className="col-span-1 text-[9px] font-mono uppercase text-content-muted">#</span>
-        <span className="col-span-4 text-[9px] font-mono uppercase text-content-muted">Account</span>
-        <span className="col-span-2 text-[9px] font-mono uppercase text-content-muted">Platform</span>
-        <span className="col-span-3 text-[9px] font-mono uppercase text-content-muted text-right">Coord.</span>
-        <span className="col-span-2 text-[9px] font-mono uppercase text-content-muted text-right">Obs</span>
+        <span className="col-span-4 text-[9px] font-mono uppercase text-content-muted">
+          Account
+        </span>
+        <span className="col-span-2 text-[9px] font-mono uppercase text-content-muted">
+          Platform
+        </span>
+        <span className="col-span-3 text-[9px] font-mono uppercase text-content-muted text-right">
+          Coord.
+        </span>
+        <span className="col-span-2 text-[9px] font-mono uppercase text-content-muted text-right">
+          Obs
+        </span>
       </div>
 
       {/* Rows */}
       <div className="space-y-0.5">
         {accounts.map((account, idx) => {
-          const score = account.coordination_score ?? 0
-          const level = getScoreLevel(score)
-          const rank = (page - 1) * pageSize + idx + 1
+          const score = account.coordination_score ?? 0;
+          const level = getScoreLevel(score);
+          const rank = (page - 1) * pageSize + idx + 1;
 
           return (
             <Link
@@ -79,7 +95,7 @@ export function TopSuspiciousAccounts({
               className={clsx(
                 'group grid grid-cols-12 gap-2 items-center rounded px-3 py-1.5 border-l-2 transition-colors',
                 level.borderClass,
-                'hover:bg-white/[0.04]',
+                'hover:bg-white/[0.04]'
               )}
             >
               <span className="col-span-1 text-[9px] font-mono text-content-muted">{rank}</span>
@@ -91,9 +107,20 @@ export function TopSuspiciousAccounts({
               </span>
               <div className="col-span-3 flex items-center justify-end gap-1.5">
                 <div className="w-12 h-1 rounded-full bg-surface-secondary overflow-hidden">
-                  <div className="h-full rounded-full" style={{ width: `${Math.round(score * 100)}%`, backgroundColor: level.barColor }} />
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${Math.round(score * 100)}%`,
+                      backgroundColor: level.barColor,
+                    }}
+                  />
                 </div>
-                <span className={clsx('font-mono text-[10px] font-bold tabular-nums w-7 text-right', level.textClass)}>
+                <span
+                  className={clsx(
+                    'font-mono text-[10px] font-bold tabular-nums w-7 text-right',
+                    level.textClass
+                  )}
+                >
                   {Math.round(score * 100)}%
                 </span>
               </div>
@@ -101,7 +128,7 @@ export function TopSuspiciousAccounts({
                 {account.observation_count.toLocaleString()}
               </span>
             </Link>
-          )
+          );
         })}
       </div>
 
@@ -116,19 +143,22 @@ export function TopSuspiciousAccounts({
             Prev
           </button>
           {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
-            const p = totalPages <= 7 ? i + 1 : page <= 4 ? i + 1 : Math.min(page - 3 + i, totalPages)
+            const p =
+              totalPages <= 7 ? i + 1 : page <= 4 ? i + 1 : Math.min(page - 3 + i, totalPages);
             return (
               <button
                 key={p}
                 onClick={() => onPageChange(p)}
                 className={clsx(
                   'rounded px-1.5 py-0.5 text-[10px] font-mono transition-colors',
-                  p === page ? 'bg-cyan-500/20 text-accent' : 'text-content-muted hover:bg-white/[0.04]',
+                  p === page
+                    ? 'bg-cyan-500/20 text-accent'
+                    : 'text-content-muted hover:bg-white/[0.04]'
                 )}
               >
                 {p}
               </button>
-            )
+            );
           })}
           <button
             onClick={() => onPageChange(Math.min(totalPages, page + 1))}
@@ -140,5 +170,5 @@ export function TopSuspiciousAccounts({
         </div>
       )}
     </div>
-  )
+  );
 }

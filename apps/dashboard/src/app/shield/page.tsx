@@ -1,3 +1,4 @@
+/* eslint-disable max-lines, react/no-unescaped-entities -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
@@ -30,7 +31,6 @@ function useExtensionDetection() {
       clearTimeout(timeout);
       window.removeEventListener('message', handleMessage);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return { state };
@@ -42,27 +42,51 @@ function ShieldIcon({ className = '' }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 64 64" fill="none">
       <defs>
-        <linearGradient id="shield-grad" x1="32" y1="0" x2="32" y2="64" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="shield-grad"
+          x1="32"
+          y1="0"
+          x2="32"
+          y2="64"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.9" />
           <stop offset="100%" stopColor="#0891b2" stopOpacity="0.4" />
         </linearGradient>
         <filter id="shield-glow">
           <feGaussianBlur stdDeviation="3" result="blur" />
-          <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
         </filter>
       </defs>
       <path
         d="M32 4L8 16v16c0 14.4 10.24 27.84 24 32 13.76-4.16 24-17.6 24-32V16L32 4z"
-        stroke="url(#shield-grad)" strokeWidth="2" fill="none" filter="url(#shield-glow)"
+        stroke="url(#shield-grad)"
+        strokeWidth="2"
+        fill="none"
+        filter="url(#shield-glow)"
       />
-      <path d="M24 32l5.5 5.5L40 26" stroke="#06b6d4" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M24 32l5.5 5.5L40 26"
+        stroke="#06b6d4"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
 
 // ── Feature Card ────────────────────────────────────────────────────────────
 
-function FeatureCard({ icon, title, description, tag }: {
+function FeatureCard({
+  icon,
+  title,
+  description,
+  tag,
+}: {
   icon: React.ReactNode;
   title: string;
   description: string;
@@ -92,7 +116,9 @@ function FeatureCard({ icon, title, description, tag }: {
 
 function ThreatBadge({ label, color }: { label: string; color: string }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${color}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${color}`}
+    >
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {label}
     </span>
@@ -124,8 +150,8 @@ function InstallPage() {
             Your Social Media Firewall
           </h1>
           <p className="mt-4 text-sm text-[var(--text-secondary)] leading-relaxed max-w-xl mx-auto">
-            Real-time protection against bots, scams, coordinated attacks, propaganda, and malicious actors.
-            All analysis runs locally on your device — nothing leaves your browser.
+            Real-time protection against bots, scams, coordinated attacks, propaganda, and malicious
+            actors. All analysis runs locally on your device — nothing leaves your browser.
           </p>
 
           {/* Threat types */}
@@ -153,7 +179,9 @@ function InstallPage() {
               </svg>
               Add to Chrome — It's Free
             </a>
-            <span className="text-[10px] text-[var(--text-muted)]">Chrome, Edge, Brave, and all Chromium browsers</span>
+            <span className="text-[10px] text-[var(--text-muted)]">
+              Chrome, Edge, Brave, and all Chromium browsers
+            </span>
           </div>
         </div>
       </div>
@@ -161,39 +189,125 @@ function InstallPage() {
       {/* Features Grid */}
       <div className="max-w-3xl mx-auto px-6 py-12">
         <div className="text-center mb-8">
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-400">What You Get</span>
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-400">
+            What You Get
+          </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FeatureCard
-            icon={<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126z" /></svg>}
+            icon={
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.5}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126z"
+                />
+              </svg>
+            }
             title="Real-Time Threat Detection"
             description="Flags bots, scams, phishing links, and coordinated manipulation as they appear in your timeline. Instant alerts."
           />
           <FeatureCard
-            icon={<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 01-.659 1.591l-5.432 5.432a2.25 2.25 0 00-.659 1.591v2.927a2.25 2.25 0 01-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 00-.659-1.591L3.659 7.409A2.25 2.25 0 013 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0112 3z" /></svg>}
+            icon={
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.5}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 01-.659 1.591l-5.432 5.432a2.25 2.25 0 00-.659 1.591v2.927a2.25 2.25 0 01-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 00-.659-1.591L3.659 7.409A2.25 2.25 0 013 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0112 3z"
+                />
+              </svg>
+            }
             title="Smart Feed Filtering"
             description="Automatically hide spam, scam accounts, and malicious content from your timeline. Configurable sensitivity and whitelist controls."
             tag="Power Tool"
           />
           <FeatureCard
-            icon={<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" /></svg>}
+            icon={
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.5}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"
+                />
+              </svg>
+            }
             title="Notification Alerts"
             description="Get warned instantly when you interact with flagged accounts, click suspicious links, or encounter coordinated campaigns."
           />
           <FeatureCard
-            icon={<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5" /></svg>}
+            icon={
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.5}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5"
+                />
+              </svg>
+            }
             title="Feed Health Dashboard"
             description="See your personal threat landscape — feed health score, bots detected, narrative exposure, and suspicious interaction tracking."
           />
           <FeatureCard
-            icon={<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" /></svg>}
+            icon={
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.5}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"
+                />
+              </svg>
+            }
             title="Account Risk Badges"
             description="See risk scores overlaid directly on profiles and tweets. Know at a glance who's suspicious before you engage."
             tag="Coming Soon"
           />
           <FeatureCard
-            icon={<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>}
+            icon={
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.5}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"
+                />
+              </svg>
+            }
             title="100% Private by Default"
             description="All analysis runs locally in your browser. No data sent anywhere. No account required. Upgrade to Tier 2 only if you choose."
           />
@@ -204,7 +318,9 @@ function InstallPage() {
       <div className="border-t border-[var(--border-primary)]">
         <div className="max-w-3xl mx-auto px-6 py-12">
           <div className="text-center mb-8">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-400">Privacy Architecture</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-400">
+              Privacy Architecture
+            </span>
           </div>
 
           <div className="grid grid-cols-3 gap-4">
@@ -215,8 +331,12 @@ function InstallPage() {
                 </div>
               </div>
               <p className="text-sm font-semibold text-[var(--text-primary)]">Tier 1</p>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 mt-1">Local Only</p>
-              <p className="text-[10px] text-[var(--text-muted)] mt-2 leading-relaxed">Nothing leaves your device. Ever. No account needed.</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 mt-1">
+                Local Only
+              </p>
+              <p className="text-[10px] text-[var(--text-muted)] mt-2 leading-relaxed">
+                Nothing leaves your device. Ever. No account needed.
+              </p>
               <p className="text-[10px] font-semibold text-emerald-400 mt-3">Default</p>
             </div>
             <div className="rounded-xl border border-blue-500/20 bg-blue-500/[0.03] p-5 text-center">
@@ -226,8 +346,12 @@ function InstallPage() {
                 </div>
               </div>
               <p className="text-sm font-semibold text-[var(--text-primary)]">Tier 2</p>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-blue-400 mt-1">Server Sync</p>
-              <p className="text-[10px] text-[var(--text-muted)] mt-2 leading-relaxed">Pseudonymized data syncs. Earn tokens. Get enriched insights.</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-blue-400 mt-1">
+                Server Sync
+              </p>
+              <p className="text-[10px] text-[var(--text-muted)] mt-2 leading-relaxed">
+                Pseudonymized data syncs. Earn tokens. Get enriched insights.
+              </p>
               <p className="text-[10px] font-semibold text-blue-400 mt-3">Opt-in</p>
             </div>
             <div className="rounded-xl border border-purple-500/20 bg-purple-500/[0.03] p-5 text-center">
@@ -237,8 +361,12 @@ function InstallPage() {
                 </div>
               </div>
               <p className="text-sm font-semibold text-[var(--text-primary)]">Tier 3</p>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-purple-400 mt-1">Anonymous</p>
-              <p className="text-[10px] text-[var(--text-muted)] mt-2 leading-relaxed">Cryptographic aggregation. Maximum privacy + collective benefit.</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-purple-400 mt-1">
+                Anonymous
+              </p>
+              <p className="text-[10px] text-[var(--text-muted)] mt-2 leading-relaxed">
+                Cryptographic aggregation. Maximum privacy + collective benefit.
+              </p>
               <p className="text-[10px] font-semibold text-purple-400 mt-3">Opt-in</p>
             </div>
           </div>
@@ -249,7 +377,9 @@ function InstallPage() {
       <div className="border-t border-[var(--border-primary)]">
         <div className="max-w-3xl mx-auto px-6 py-12">
           <div className="text-center mb-8">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]">Two Layers of Protection</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+              Two Layers of Protection
+            </span>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -257,16 +387,29 @@ function InstallPage() {
               <div className="flex items-center gap-3 mb-3">
                 <ShieldIcon className="h-5 w-5" />
                 <span className="text-sm font-semibold text-emerald-400">Extension</span>
-                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] font-bold text-emerald-400">YOU ARE HERE</span>
+                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] font-bold text-emerald-400">
+                  YOU ARE HERE
+                </span>
               </div>
               <p className="text-xs text-[var(--text-muted)] leading-relaxed">
                 Real-time firewall. Blocks threats as you browse. Filters your feed. Runs locally.
               </p>
-              <span className="inline-block mt-3 text-[10px] font-semibold text-emerald-400">Install above ↑</span>
+              <span className="inline-block mt-3 text-[10px] font-semibold text-emerald-400">
+                Install above ↑
+              </span>
             </div>
-            <Link href="/radar" className="rounded-xl border border-blue-500/20 bg-blue-500/[0.03] p-6 transition-all hover:bg-blue-500/[0.06] hover:border-blue-500/30">
+            <Link
+              href="/radar"
+              className="rounded-xl border border-blue-500/20 bg-blue-500/[0.03] p-6 transition-all hover:bg-blue-500/[0.06] hover:border-blue-500/30"
+            >
               <div className="flex items-center gap-3 mb-3">
-                <svg className="h-5 w-5 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
+                <svg
+                  className="h-5 w-5 text-blue-400"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.5}
+                >
                   <circle cx="12" cy="12" r="10" />
                   <circle cx="12" cy="12" r="6" strokeOpacity="0.4" />
                   <circle cx="12" cy="12" r="2" strokeOpacity="0.3" />
@@ -274,9 +417,12 @@ function InstallPage() {
                 <span className="text-sm font-semibold text-blue-400">Threat Watcher</span>
               </div>
               <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                Background monitoring. Scans your network while you're away. Detects patterns and changes.
+                Background monitoring. Scans your network while you're away. Detects patterns and
+                changes.
               </p>
-              <span className="inline-block mt-3 text-[10px] font-semibold text-blue-400">Learn more →</span>
+              <span className="inline-block mt-3 text-[10px] font-semibold text-blue-400">
+                Learn more →
+              </span>
             </Link>
           </div>
         </div>
@@ -298,7 +444,6 @@ function InstallPage() {
             >
               Add to Chrome — It's Free
             </a>
-
           </div>
 
           <div className="flex justify-center gap-6 pt-4">

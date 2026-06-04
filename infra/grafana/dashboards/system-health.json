@@ -14,19 +14,23 @@
       "type": "timeseries",
       "gridPos": { "h": 6, "w": 8, "x": 0, "y": 1 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "targets": [{
-        "expr": "pg_stat_activity_count",
-        "legendFormat": "{{state}}"
-      }]
+      "targets": [
+        {
+          "expr": "pg_stat_activity_count",
+          "legendFormat": "{{state}}"
+        }
+      ]
     },
     {
       "title": "PostgreSQL Database Size",
       "type": "stat",
       "gridPos": { "h": 6, "w": 4, "x": 8, "y": 1 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "targets": [{
-        "expr": "pg_database_size_bytes{datname=\"dissipate_dev\"}"
-      }],
+      "targets": [
+        {
+          "expr": "pg_database_size_bytes{datname=\"dissipate_dev\"}"
+        }
+      ],
       "fieldConfig": { "defaults": { "unit": "bytes" } }
     },
     {
@@ -34,10 +38,12 @@
       "type": "timeseries",
       "gridPos": { "h": 6, "w": 6, "x": 12, "y": 1 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "targets": [{
-        "expr": "redis_memory_used_bytes",
-        "legendFormat": "Used"
-      }],
+      "targets": [
+        {
+          "expr": "redis_memory_used_bytes",
+          "legendFormat": "Used"
+        }
+      ],
       "fieldConfig": { "defaults": { "unit": "bytes" } }
     },
     {
@@ -45,9 +51,11 @@
       "type": "stat",
       "gridPos": { "h": 6, "w": 6, "x": 18, "y": 1 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "targets": [{
-        "expr": "sum(redis_db_keys)"
-      }]
+      "targets": [
+        {
+          "expr": "sum(redis_db_keys)"
+        }
+      ]
     },
     {
       "title": "Message Queues",
@@ -60,10 +68,12 @@
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "targets": [{
-        "expr": "rabbitmq_queue_messages_ready",
-        "legendFormat": "{{queue}}"
-      }]
+      "targets": [
+        {
+          "expr": "rabbitmq_queue_messages_ready",
+          "legendFormat": "{{queue}}"
+        }
+      ]
     },
     {
       "title": "Message Throughput (msg/s)",
@@ -96,20 +106,24 @@
       "type": "table",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 17 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT relname AS \"Table\", n_live_tup AS \"Rows\" FROM pg_stat_user_tables ORDER BY n_live_tup DESC LIMIT 20",
-        "format": "table"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT relname AS \"Table\", n_live_tup AS \"Rows\" FROM pg_stat_user_tables ORDER BY n_live_tup DESC LIMIT 20",
+          "format": "table"
+        }
+      ]
     },
     {
       "title": "Table Size (MB)",
       "type": "table",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 17 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT tablename AS \"Table\", ROUND(pg_total_relation_size(schemaname || '.' || tablename) / 1048576.0, 2) AS \"Size (MB)\" FROM pg_tables WHERE schemaname = 'public' ORDER BY pg_total_relation_size(schemaname || '.' || tablename) DESC LIMIT 20",
-        "format": "table"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT tablename AS \"Table\", ROUND(pg_total_relation_size(schemaname || '.' || tablename) / 1048576.0, 2) AS \"Size (MB)\" FROM pg_tables WHERE schemaname = 'public' ORDER BY pg_total_relation_size(schemaname || '.' || tablename) DESC LIMIT 20",
+          "format": "table"
+        }
+      ]
     },
     {
       "title": "API Health",
@@ -122,30 +136,36 @@
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 26 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT date_trunc('hour', created_at) AS time, action AS metric, COUNT(*) AS value FROM audit_log WHERE $__timeFilter(created_at) GROUP BY 1, 2 ORDER BY 1",
-        "format": "time_series"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT date_trunc('hour', created_at) AS time, action AS metric, COUNT(*) AS value FROM audit_log WHERE $__timeFilter(created_at) GROUP BY 1, 2 ORDER BY 1",
+          "format": "time_series"
+        }
+      ]
     },
     {
       "title": "Active Community Users (7d)",
       "type": "stat",
       "gridPos": { "h": 4, "w": 4, "x": 12, "y": 26 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT COUNT(*) AS value FROM community_users WHERE updated_at >= NOW() - INTERVAL '7 days'",
-        "format": "table"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(*) AS value FROM community_users WHERE updated_at >= NOW() - INTERVAL '7 days'",
+          "format": "table"
+        }
+      ]
     },
     {
       "title": "Total Observations",
       "type": "stat",
       "gridPos": { "h": 4, "w": 4, "x": 16, "y": 26 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT COUNT(*) AS value FROM observations",
-        "format": "table"
-      }],
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(*) AS value FROM observations",
+          "format": "table"
+        }
+      ],
       "fieldConfig": { "defaults": { "unit": "short" } }
     },
     {
@@ -153,54 +173,66 @@
       "type": "stat",
       "gridPos": { "h": 4, "w": 4, "x": 20, "y": 26 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT COUNT(*) AS value FROM accounts",
-        "format": "table"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(*) AS value FROM accounts",
+          "format": "table"
+        }
+      ]
     },
     {
       "title": "Active Campaigns",
       "type": "stat",
       "gridPos": { "h": 4, "w": 4, "x": 12, "y": 30 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT COUNT(*) AS value FROM campaigns WHERE status NOT IN ('archived', 'retracted')",
-        "format": "table"
-      }],
-      "fieldConfig": { "defaults": { "thresholds": { "steps": [{ "color": "blue", "value": null }] } } }
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(*) AS value FROM campaigns WHERE status NOT IN ('archived', 'retracted')",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "thresholds": { "steps": [{ "color": "blue", "value": null }] } }
+      }
     },
     {
       "title": "Entities Detected",
       "type": "stat",
       "gridPos": { "h": 4, "w": 4, "x": 16, "y": 30 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT COUNT(DISTINCT entity_text) AS value FROM entity_mentions",
-        "format": "table"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(DISTINCT entity_text) AS value FROM entity_mentions",
+          "format": "table"
+        }
+      ]
     },
     {
       "title": "Edges (Network)",
       "type": "stat",
       "gridPos": { "h": 4, "w": 4, "x": 20, "y": 30 },
       "datasource": { "type": "postgres", "uid": "PostgreSQL" },
-      "targets": [{
-        "rawSql": "SELECT COUNT(*) AS value FROM edges",
-        "format": "table"
-      }]
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(*) AS value FROM edges",
+          "format": "table"
+        }
+      ]
     }
   ],
   "refresh": "5m",
   "schemaVersion": 39,
   "tags": ["system", "health", "infrastructure"],
   "templating": {
-    "list": [{
-      "name": "DS_PROMETHEUS",
-      "type": "datasource",
-      "query": "prometheus",
-      "current": { "text": "Prometheus", "value": "Prometheus" },
-      "hide": 2
-    }]
+    "list": [
+      {
+        "name": "DS_PROMETHEUS",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": { "text": "Prometheus", "value": "Prometheus" },
+        "hide": 2
+      }
+    ]
   },
   "time": { "from": "now-24h", "to": "now" },
   "timepicker": {},

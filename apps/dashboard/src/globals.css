@@ -7,15 +7,28 @@
 /* ─── Design Token System ─── */
 
 /* Theme-aware subtle overlays — replaces bg-white/[0.02] pattern */
-.bg-tint { background: rgba(255, 255, 255, 0.02); }
-.bg-tint-hover { background: rgba(255, 255, 255, 0.04); }
-.hover\:bg-tint:hover { background: rgba(255, 255, 255, 0.04); }
-[data-theme="arctic"] .bg-tint { background: rgba(0, 0, 0, 0.03); }
-[data-theme="arctic"] .bg-tint-hover { background: rgba(0, 0, 0, 0.05); }
-[data-theme="arctic"] .hover\:bg-tint:hover { background: rgba(0, 0, 0, 0.05); }
+.bg-tint {
+  background: rgba(255, 255, 255, 0.02);
+}
+.bg-tint-hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.hover\:bg-tint:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+[data-theme='arctic'] .bg-tint {
+  background: rgba(0, 0, 0, 0.03);
+}
+[data-theme='arctic'] .bg-tint-hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+[data-theme='arctic'] .hover\:bg-tint:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
 
 /* Default: Midnight (current dark theme) */
-:root, [data-theme="midnight"] {
+:root,
+[data-theme='midnight'] {
   --bg-primary: #030712;
   --bg-secondary: #0f172a;
   --bg-card: rgba(17, 24, 39, 0.8);
@@ -36,7 +49,7 @@
 }
 
 /* Arctic Light */
-[data-theme="arctic"] {
+[data-theme='arctic'] {
   --bg-primary: #f8fafc;
   --bg-secondary: #e2e8f0;
   --bg-card: rgba(255, 255, 255, 0.9);
@@ -57,7 +70,7 @@
 }
 
 /* Military Green */
-[data-theme="military"] {
+[data-theme='military'] {
   --bg-primary: #0a0f0a;
   --bg-secondary: #1a2e1a;
   --bg-card: rgba(20, 40, 20, 0.8);
@@ -78,7 +91,7 @@
 }
 
 /* Corporate Blue */
-[data-theme="corporate"] {
+[data-theme='corporate'] {
   --bg-primary: #0c1220;
   --bg-secondary: #1e293b;
   --bg-card: rgba(30, 41, 59, 0.8);
@@ -156,7 +169,7 @@
 }
 
 /* Theme-responsive dockview — adapt to design tokens */
-[data-theme="arctic"] .dockview-theme-dissipate {
+[data-theme='arctic'] .dockview-theme-dissipate {
   --dv-background-color: #f8fafc;
   --dv-tabs-and-actions-container-background-color: #e2e8f0;
   --dv-activegroup-visiblepanel-tab-background-color: #ffffff;
@@ -174,11 +187,11 @@
   --dv-floating-box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
 }
 
-[data-theme="arctic"] .dockview-theme-dissipate .dv-groupview-content {
+[data-theme='arctic'] .dockview-theme-dissipate .dv-groupview-content {
   background: #f8fafc;
 }
 
-[data-theme="military"] .dockview-theme-dissipate {
+[data-theme='military'] .dockview-theme-dissipate {
   --dv-background-color: #0a0f0a;
   --dv-tabs-and-actions-container-background-color: #1a2e1a;
   --dv-activegroup-visiblepanel-tab-background-color: #1f3a1f;
@@ -191,7 +204,7 @@
   --dv-group-view-background-color: #0a0f0a;
 }
 
-[data-theme="corporate"] .dockview-theme-dissipate {
+[data-theme='corporate'] .dockview-theme-dissipate {
   --dv-background-color: #0c1220;
   --dv-tabs-and-actions-container-background-color: #1e293b;
   --dv-activegroup-visiblepanel-tab-background-color: #334155;
@@ -224,22 +237,22 @@
 
 /* Also apply to panel shells globally */
 .dockview-panel-shell::-webkit-scrollbar,
-[class*="overflow-auto"]::-webkit-scrollbar,
-[class*="overflow-y-auto"]::-webkit-scrollbar {
+[class*='overflow-auto']::-webkit-scrollbar,
+[class*='overflow-y-auto']::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-[class*="overflow-auto"]::-webkit-scrollbar-track,
-[class*="overflow-y-auto"]::-webkit-scrollbar-track {
+[class*='overflow-auto']::-webkit-scrollbar-track,
+[class*='overflow-y-auto']::-webkit-scrollbar-track {
   background: transparent;
 }
-[class*="overflow-auto"]::-webkit-scrollbar-thumb,
-[class*="overflow-y-auto"]::-webkit-scrollbar-thumb {
+[class*='overflow-auto']::-webkit-scrollbar-thumb,
+[class*='overflow-y-auto']::-webkit-scrollbar-thumb {
   background: rgba(75, 85, 99, 0.3);
   border-radius: 3px;
 }
-[class*="overflow-auto"]::-webkit-scrollbar-thumb:hover,
-[class*="overflow-y-auto"]::-webkit-scrollbar-thumb:hover {
+[class*='overflow-auto']::-webkit-scrollbar-thumb:hover,
+[class*='overflow-y-auto']::-webkit-scrollbar-thumb:hover {
   background: rgba(107, 114, 128, 0.5);
 }
 
@@ -248,13 +261,13 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(75, 85, 99, 0.4) transparent;
 }
-[data-theme="arctic"] * {
+[data-theme='arctic'] * {
   scrollbar-color: rgba(148, 163, 184, 0.5) transparent;
 }
-[data-theme="arctic"] ::-webkit-scrollbar-thumb {
+[data-theme='arctic'] ::-webkit-scrollbar-thumb {
   background: rgba(148, 163, 184, 0.4) !important;
 }
-[data-theme="arctic"] ::-webkit-scrollbar-thumb:hover {
+[data-theme='arctic'] ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.6) !important;
 }
 
@@ -293,7 +306,7 @@
   height: 20px;
 }
 .react-grid-item > .react-resizable-handle::after {
-  content: "";
+  content: '';
   position: absolute;
   right: 3px;
   bottom: 3px;
@@ -422,11 +435,13 @@
 
   /* Hide the screen UI within the React root */
   body > div > :not(.print-report),
-  nav, aside, header,
-  [class*="Sidebar"],
-  [class*="CommandPalette"],
-  [class*="Toaster"],
-  [class*="toast"] {
+  nav,
+  aside,
+  header,
+  [class*='Sidebar'],
+  [class*='CommandPalette'],
+  [class*='Toaster'],
+  [class*='toast'] {
     display: none !important;
   }
 

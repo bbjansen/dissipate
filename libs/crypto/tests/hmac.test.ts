@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { pseudonymize, pseudonymizeBatch } from '../src/index.js';
 
-const KEY = 'a'.repeat(64);  // 32-byte hex key for testing
+const KEY = 'a'.repeat(64); // 32-byte hex key for testing
 
 describe('pseudonymize', () => {
   it('returns 64-char lowercase hex', async () => {

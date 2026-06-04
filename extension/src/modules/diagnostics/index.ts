@@ -40,20 +40,11 @@
 export type { DebugStats, AuditEvent, BadgeState } from './types';
 
 // Badge
-export {
-  buildBadgeState,
-  formatBadgeText,
-  applyBadgeState,
-  updateBadge,
-} from './badge';
+export { buildBadgeState, formatBadgeText, applyBadgeState, updateBadge } from './badge';
 
 // Stats collector
 export type { StatsDeps } from './stats-collector';
-export {
-  collectDebugStats,
-  readStorageBytes,
-  readLastUploadError,
-} from './stats-collector';
+export { collectDebugStats, readStorageBytes, readLastUploadError } from './stats-collector';
 
 // Handle resolver
 export {

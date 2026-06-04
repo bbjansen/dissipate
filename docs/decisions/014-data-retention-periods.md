@@ -27,18 +27,18 @@ The following retention periods are adopted for all Tier 2/3 server-side data st
 
 ### Server-Side Retention Schedule
 
-| Data type | Retention period | Legal basis | Enforcement mechanism |
-|---|---|---|---|
-| `events.raw_payload` | 72 hours after ingestion | Data minimization (Art. 5(1)(c)); raw payload needed only for deduplication and validation window | TimescaleDB chunk deletion policy; `raw_payload` NULLed after 72h, event metadata retained |
-| Individual observations (pseudonymized) | 12 months from collection date | Legitimate interest (Art. 6(1)(f)); coordination patterns require temporal context; annual election campaigns require 12-month lookback | TimescaleDB retention policy on `observations` hypertable (7-day chunks, drop after 52 weeks) |
-| Account scores | 12 months from last score update | Same as observations; scores are derived from observations and have same retention justification | Scheduled deletion job; `accounts` rows deleted when `last_updated_at` < 12 months ago and `observation_count = 0` |
-| Coordination graph edges | 12 months from edge creation | Same as observations; edges are derived from observed interactions within the observation retention window | TimescaleDB retention policy or scheduled deletion on `edges` table; edge `created_at` used as reference |
-| DP-noised embeddings | 12 months from creation | Same as observations; embeddings are derived from observations and are meaningless without the observation context | Cascaded deletion with observations; `embeddings` rows deleted when parent `observation_id` is deleted |
-| Campaign objects | 36 months from last confirmation | Public interest research exemption (Art. 89); confirmed campaigns are historical records of coordinated inauthentic behavior that inform future research, platform policy, and regulatory analysis | Scheduled review at 36 months; supersession chain preserved; individual observation references removed at 12-month mark per above |
-| Audit logs (GDPR compliance) | 36 months | Legal obligation (Art. 5(2) accountability principle); logs must be available to defend compliance if challenged by supervisory authority | Write-protected audit log table; no application-layer deletion; infrastructure-level backup with 36-month retention |
-| HMAC keys (for pseudonymization rotation) | Until superseded + 30 days | Key management; old key retained only long enough to verify re-pseudonymization of any observations that may reference the old pseudonym | Key management service with automatic expiry; old keys marked as retired, not deleted immediately |
-| Collector trust scores | 12 months from last contribution | Same as observations; trust scores are derived from collector contributions | Deleted with associated collector record when last contribution exceeds 12 months |
-| Redis cached scores | 1 hour (score cache) / 24 hours (session) | Operational TTL; not personal data retention in the GDPR sense, but documented for completeness | Native Redis TTL on each key type (design spec Section 6.8) |
+| Data type                                 | Retention period                          | Legal basis                                                                                                                                                                                        | Enforcement mechanism                                                                                                             |
+| ----------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `events.raw_payload`                      | 72 hours after ingestion                  | Data minimization (Art. 5(1)(c)); raw payload needed only for deduplication and validation window                                                                                                  | TimescaleDB chunk deletion policy; `raw_payload` NULLed after 72h, event metadata retained                                        |
+| Individual observations (pseudonymized)   | 12 months from collection date            | Legitimate interest (Art. 6(1)(f)); coordination patterns require temporal context; annual election campaigns require 12-month lookback                                                            | TimescaleDB retention policy on `observations` hypertable (7-day chunks, drop after 52 weeks)                                     |
+| Account scores                            | 12 months from last score update          | Same as observations; scores are derived from observations and have same retention justification                                                                                                   | Scheduled deletion job; `accounts` rows deleted when `last_updated_at` < 12 months ago and `observation_count = 0`                |
+| Coordination graph edges                  | 12 months from edge creation              | Same as observations; edges are derived from observed interactions within the observation retention window                                                                                         | TimescaleDB retention policy or scheduled deletion on `edges` table; edge `created_at` used as reference                          |
+| DP-noised embeddings                      | 12 months from creation                   | Same as observations; embeddings are derived from observations and are meaningless without the observation context                                                                                 | Cascaded deletion with observations; `embeddings` rows deleted when parent `observation_id` is deleted                            |
+| Campaign objects                          | 36 months from last confirmation          | Public interest research exemption (Art. 89); confirmed campaigns are historical records of coordinated inauthentic behavior that inform future research, platform policy, and regulatory analysis | Scheduled review at 36 months; supersession chain preserved; individual observation references removed at 12-month mark per above |
+| Audit logs (GDPR compliance)              | 36 months                                 | Legal obligation (Art. 5(2) accountability principle); logs must be available to defend compliance if challenged by supervisory authority                                                          | Write-protected audit log table; no application-layer deletion; infrastructure-level backup with 36-month retention               |
+| HMAC keys (for pseudonymization rotation) | Until superseded + 30 days                | Key management; old key retained only long enough to verify re-pseudonymization of any observations that may reference the old pseudonym                                                           | Key management service with automatic expiry; old keys marked as retired, not deleted immediately                                 |
+| Collector trust scores                    | 12 months from last contribution          | Same as observations; trust scores are derived from collector contributions                                                                                                                        | Deleted with associated collector record when last contribution exceeds 12 months                                                 |
+| Redis cached scores                       | 1 hour (score cache) / 24 hours (session) | Operational TTL; not personal data retention in the GDPR sense, but documented for completeness                                                                                                    | Native Redis TTL on each key type (design spec Section 6.8)                                                                       |
 
 ### Rationale for 12-Month Individual Observation Retention
 
@@ -60,6 +60,7 @@ At the 12-month mark, individual observation references within campaign objects 
 ### Rationale for 72-Hour `raw_payload` Retention
 
 The `raw_payload` field in the `events` table is the raw observation submission from the extension. It is retained for 72 hours to enable:
+
 - Deduplication validation (multiple collectors may submit the same observation; deduplication runs within a 24-hour window).
 - Replay of failed processing jobs (DLQ retry window is configured with exponential backoff over 24–48 hours).
 
@@ -78,11 +79,11 @@ Retention enforcement must be automated and auditable:
 
 For Tier 1 (local-only) data stored in the extension's SQLite/OPFS database:
 
-| Setting | Retention period |
-|---|---|
-| User-configurable options | 7, 14, 30, 60, or 90 days |
-| Default | 30 days |
-| Automatic pruning | Oldest observations deleted when approaching the 500MB storage limit |
+| Setting                   | Retention period                                                     |
+| ------------------------- | -------------------------------------------------------------------- |
+| User-configurable options | 7, 14, 30, 60, or 90 days                                            |
+| Default                   | 30 days                                                              |
+| Automatic pruning         | Oldest observations deleted when approaching the 500MB storage limit |
 
 The user controls their own device data. Dissipate has no role as controller for Tier 1 data (see ADR-013). The configurable retention settings are a user-experience feature, not a GDPR compliance obligation on Dissipate's part. The privacy notice should nonetheless document these options clearly so users understand their control.
 

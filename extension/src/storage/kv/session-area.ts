@@ -2,7 +2,7 @@ import type { z } from 'zod';
 
 import type { KVStore } from './kv.contract';
 
-export const sessionKv = <T,>(key: string, schema: z.ZodType<T>): KVStore<T> => ({
+export const sessionKv = <T>(key: string, schema: z.ZodType<T>): KVStore<T> => ({
   key,
   async get() {
     const raw = await chrome.storage.session.get(key);
@@ -22,8 +22,8 @@ export const sessionKv = <T,>(key: string, schema: z.ZodType<T>): KVStore<T> => 
     const listener = (changes: Record<string, chrome.storage.StorageChange>, areaName: string) => {
       if (areaName !== 'session' || !(key in changes)) return;
       const { newValue, oldValue } = changes[key]!;
-      const next = newValue === undefined ? null : schema.safeParse(newValue).data ?? null;
-      const prev = oldValue === undefined ? null : schema.safeParse(oldValue).data ?? null;
+      const next = newValue === undefined ? null : (schema.safeParse(newValue).data ?? null);
+      const prev = oldValue === undefined ? null : (schema.safeParse(oldValue).data ?? null);
       cb(next, prev);
     };
     chrome.storage.onChanged.addListener(listener);

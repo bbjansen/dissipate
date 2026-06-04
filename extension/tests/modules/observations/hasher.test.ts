@@ -8,7 +8,9 @@ const HMAC_ALGORITHM = { name: 'HMAC', hash: 'SHA-256' } as const;
 
 /** Creates an extractable HMAC key suitable for export/import round-trips in tests. */
 async function makeExtractableKey(): Promise<CryptoKey> {
-  return crypto.subtle.generateKey(HMAC_ALGORITHM, /* extractable */ true, ['sign']) as Promise<CryptoKey>;
+  return crypto.subtle.generateKey(HMAC_ALGORITHM, /* extractable */ true, [
+    'sign',
+  ]) as Promise<CryptoKey>;
 }
 
 function makeRaw(overrides: Partial<RawObservation> = {}): RawObservation {
@@ -142,7 +144,7 @@ describe('pseudonymize', () => {
   it('maps urls to urls_hashed array', async () => {
     const stored = await pseudonymize(
       makeRaw({ urls: ['https://example.com', 'https://other.com'] }),
-      key,
+      key
     );
     expect(stored.urls_hashed).toHaveLength(2);
     for (const h of stored.urls_hashed) {

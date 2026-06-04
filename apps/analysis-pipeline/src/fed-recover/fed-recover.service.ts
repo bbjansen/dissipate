@@ -17,7 +17,9 @@ export interface ModelSnapshot {
 }
 
 export interface FedRecoverRepository {
-  saveSnapshot(snapshot: Omit<ModelSnapshot, 'snapshot_id'>): Promise<Pick<ModelSnapshot, 'snapshot_id'>>;
+  saveSnapshot(
+    snapshot: Omit<ModelSnapshot, 'snapshot_id'>
+  ): Promise<Pick<ModelSnapshot, 'snapshot_id'>>;
   getSnapshot(snapshotId: string): Promise<ModelSnapshot | null>;
   markSnapshotActive(snapshotId: string): Promise<void>;
 }
@@ -30,7 +32,7 @@ export interface FedRecoverAmqp {
 export class FedRecoverService {
   constructor(
     @Inject(FED_RECOVER_REPO) private readonly repo: FedRecoverRepository,
-    @Inject(FED_RECOVER_AMQP) private readonly amqp: FedRecoverAmqp,
+    @Inject(FED_RECOVER_AMQP) private readonly amqp: FedRecoverAmqp
   ) {}
 
   /**
@@ -38,7 +40,7 @@ export class FedRecoverService {
    * Called when the Retraining Pipeline produces a new validated checkpoint.
    */
   async saveSnapshot(
-    snapshot: Omit<ModelSnapshot, 'snapshot_id'>,
+    snapshot: Omit<ModelSnapshot, 'snapshot_id'>
   ): Promise<Pick<ModelSnapshot, 'snapshot_id'>> {
     return this.repo.saveSnapshot(snapshot);
   }
@@ -61,15 +63,11 @@ export class FedRecoverService {
 
     await this.repo.markSnapshotActive(snapshotId);
 
-    await this.amqp.publish(
-      'model.events',
-      `model.rollback.${snapshot.model_type}`,
-      {
-        snapshot_id: snapshot.snapshot_id,
-        model_type: snapshot.model_type,
-        weights_location: snapshot.weights_location,
-        rolled_back_at: new Date().toISOString(),
-      },
-    );
+    await this.amqp.publish('model.events', `model.rollback.${snapshot.model_type}`, {
+      snapshot_id: snapshot.snapshot_id,
+      model_type: snapshot.model_type,
+      weights_location: snapshot.weights_location,
+      rolled_back_at: new Date().toISOString(),
+    });
   }
 }

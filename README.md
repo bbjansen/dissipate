@@ -19,23 +19,23 @@ Every consumer user who opts in becomes a sensor in the global intelligence netw
 
 Users choose their participation level at install and can change it any time:
 
-| Tier | Name | Data leaves device | Account required |
-|---|---|---|---|
-| 1 | **Local-Only** | No | No |
-| 2 | **Server Sync** | Yes (pseudonymized) | Yes (free) |
-| 3 | **Anonymous Contribution** | Yes (aggregated signals only, Nebula-style crypto thresholding) | Yes (free) |
+| Tier | Name                       | Data leaves device                                              | Account required |
+| ---- | -------------------------- | --------------------------------------------------------------- | ---------------- |
+| 1    | **Local-Only**             | No                                                              | No               |
+| 2    | **Server Sync**            | Yes (pseudonymized)                                             | Yes (free)       |
+| 3    | **Anonymous Contribution** | Yes (aggregated signals only, Nebula-style crypto thresholding) | Yes (free)       |
 
 ## Tech Stack
 
-| Layer | Technology |
-|---|---|
+| Layer             | Technology                                                              |
+| ----------------- | ----------------------------------------------------------------------- |
 | Browser extension | TypeScript, wa-sqlite + OPFS, Transformers.js (ONNX), WebExtensions API |
-| API & ingestion | NestJS (TypeScript), PostgreSQL + TimescaleDB, Drizzle ORM |
-| Message bus | RabbitMQ |
-| Analysis | Python workers — NetworkX, scikit-learn, Flower (federated learning) |
-| Real-time | Socket.IO over WebSocket, Redis adapter |
-| Vector search | pgvector (→ Qdrant at scale) |
-| Infrastructure | Kubernetes, Terraform, Prometheus + Grafana |
+| API & ingestion   | NestJS (TypeScript), PostgreSQL + TimescaleDB, Drizzle ORM              |
+| Message bus       | RabbitMQ                                                                |
+| Analysis          | Python workers — NetworkX, scikit-learn, Flower (federated learning)    |
+| Real-time         | Socket.IO over WebSocket, Redis adapter                                 |
+| Vector search     | pgvector (→ Qdrant at scale)                                            |
+| Infrastructure    | Kubernetes, Terraform, Prometheus + Grafana                             |
 
 ## Status
 
@@ -58,9 +58,11 @@ docs/
 ## Key Documents
 
 ### Design
+
 - [Master Design Spec](docs/specs/2026-05-17-dissipate-design.md)
 
 ### Architecture Decisions
+
 - [ADR-002 — TimescaleDB single-node](docs/decisions/002-timescaledb-single-node.md)
 - [ADR-005 — AGPL/MIT dual license](docs/decisions/005-agpl-mit-dual-license.md)
 - [ADR-006 — HMAC + DP over k-anonymity](docs/decisions/006-hmac-dp-over-k-anonymity.md)
@@ -70,6 +72,7 @@ docs/
 - [All ADRs →](docs/decisions/)
 
 ### Research
+
 - [001 — Domain landscape & prior work](docs/research/001-domain-landscape.md)
 - [002 — Detection methods](docs/research/002-detection-methods.md)
 - [003 — Privacy & data engineering](docs/research/003-privacy-data-engineering.md)
@@ -77,6 +80,7 @@ docs/
 - [All research →](docs/research/)
 
 ### Implementation Plans
+
 - [Project setup](docs/plans/2026-05-17-project-setup-plan.md)
 - [Data layer](docs/plans/2026-05-17-data-layer-plan.md)
 - [Ingestion service](docs/plans/2026-05-17-ingestion-service-plan.md)

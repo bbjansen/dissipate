@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+pnpm exec lint-staged
+pnpm test:privacy:no-raw-text && pnpm test:privacy:no-raw-embeddings && pnpm test:privacy:no-hmac-keys && pnpm test:privacy:no-plaintext-cookies && pnpm test:privacy:pseudonymized-ids

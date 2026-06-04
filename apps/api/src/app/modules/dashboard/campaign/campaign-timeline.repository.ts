@@ -18,7 +18,7 @@ export class CampaignTimelineRepository extends BaseRepository {
 
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }
@@ -36,7 +36,7 @@ export class CampaignTimelineRepository extends BaseRepository {
         WHERE co.campaign_id = $1::uuid
         GROUP BY 1
         ORDER BY 1`,
-        [campaignId],
+        [campaignId]
       );
     });
   }

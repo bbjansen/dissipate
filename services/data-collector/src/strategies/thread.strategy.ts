@@ -9,7 +9,7 @@ export class ThreadStrategy implements Strategy {
 
   constructor(
     private readonly config: ThreadExpansionStrategyConfig,
-    private readonly timing: TimingConfig,
+    private readonly timing: TimingConfig
   ) {}
 
   enqueue(url: string): void {

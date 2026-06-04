@@ -47,8 +47,18 @@ export function NarrativeExposurePanel() {
   if (error) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
-        <svg className="h-8 w-8 text-[var(--accent-danger)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+        <svg
+          className="h-8 w-8 text-[var(--accent-danger)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+          />
         </svg>
         <p className="text-xs text-[var(--accent-danger)] text-center">Failed to load narratives</p>
         <p className="text-[10px] text-[var(--text-muted)] text-center">{error.message}</p>
@@ -57,14 +67,24 @@ export function NarrativeExposurePanel() {
   }
 
   const items = data?.items ?? [];
-  const maxCount = Math.max(...items.map(i => i.count), 1);
+  const maxCount = Math.max(...items.map((i) => i.count), 1);
   const totalCount = items.reduce((sum, i) => sum + i.count, 0);
 
   if (items.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
-        <svg className="h-8 w-8 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.076-4.076a1.526 1.526 0 0 1 1.037-.443 48.282 48.282 0 0 0 5.68-.494c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
+        <svg
+          className="h-8 w-8 text-[var(--text-muted)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.076-4.076a1.526 1.526 0 0 1 1.037-.443 48.282 48.282 0 0 0 5.68-.494c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"
+          />
         </svg>
         <p className="text-xs text-[var(--text-muted)] text-center">No narratives detected yet</p>
         <p className="text-[10px] text-[var(--text-muted)] text-center max-w-[200px]">
@@ -84,7 +104,9 @@ export function NarrativeExposurePanel() {
           <div key={n.category}>
             <div className="flex items-center gap-2 mb-1">
               <div className={`h-2 w-2 rounded-full shrink-0 ${barColor}`} />
-              <span className="text-xs text-[var(--text-secondary)] flex-1 truncate">{n.category}</span>
+              <span className="text-xs text-[var(--text-secondary)] flex-1 truncate">
+                {n.category}
+              </span>
               <span className="text-[10px] text-[var(--text-muted)]">{pct}%</span>
               <span className="text-xs font-mono text-[var(--text-primary)] w-8 text-right shrink-0">
                 {formatCompact(n.count)}

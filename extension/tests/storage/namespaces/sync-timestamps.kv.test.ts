@@ -8,7 +8,10 @@ import {
   lastUploadErrorStore,
 } from '../../../src/storage/kv/namespaces/sync-timestamps.kv';
 
-type ChangeListener = (changes: Record<string, { newValue?: unknown; oldValue?: unknown }>, area: string) => void;
+type ChangeListener = (
+  changes: Record<string, { newValue?: unknown; oldValue?: unknown }>,
+  area: string
+) => void;
 
 function makeStorage() {
   const listeners = new Set<ChangeListener>();
@@ -42,7 +45,7 @@ function makeStorage() {
 
 beforeEach(() => {
   (globalThis as Record<string, unknown>).chrome = {
-    ...((globalThis as Record<string, unknown>).chrome as Record<string, unknown> ?? {}),
+    ...(((globalThis as Record<string, unknown>).chrome as Record<string, unknown>) ?? {}),
     storage: makeStorage(),
   };
 });
@@ -68,7 +71,9 @@ describe('shieldScoreSyncTimestampStore', () => {
     expect(await shieldScoreSyncTimestampStore.get()).toBeNull();
   });
   it('invalid shape returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.local.get.mockResolvedValueOnce({ 'sync:shield-score-last-sync': 42 });
     expect(await shieldScoreSyncTimestampStore.get()).toBeNull();
   });
@@ -122,7 +127,9 @@ describe('pendingSyncStore', () => {
     expect(await pendingSyncStore.get()).toBeNull();
   });
   it('invalid shape returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.local.get.mockResolvedValueOnce({ 'sync:pending-count': 'many' });
     expect(await pendingSyncStore.get()).toBeNull();
   });

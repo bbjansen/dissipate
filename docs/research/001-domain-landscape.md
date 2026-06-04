@@ -14,22 +14,22 @@ Survey of the current state of CIB (Coordinated Inauthentic Behavior) detection 
 
 ### Active / Maintained
 
-| Tool | Maintainer | What it does | Limitations |
-|---|---|---|---|
-| CooRTweet | Righetti & Balluff (2025) | R package for coordination analysis using any social media data source | Analysis only; no data collection |
-| CIB Mango Tree | cibmangotree.org | Open-source library for detecting unsophisticated CIB | Limited to unsophisticated campaigns |
-| Bot Sentinel v3.0 | Bot Sentinel | AI-based detection, network analysis, narrative tracking | Single-platform (X); relaunching May 2026 |
-| Coordination Network Toolkit | QUT Digital Observatory | Python toolkit with 6 coordination detection methods (co-retweet, co-tweet, co-similarity, co-link, co-reply, co-post) | Analysis only; requires pre-collected data; primarily Twitter-focused |
-| EU DisinfoLab CIB Detection Tree | EU DisinfoLab / veraAI | 50-indicator framework across 4 branches (Coordination, Source, Impact, Authenticity) | Manual assessment framework, not automated tooling |
+| Tool                             | Maintainer                | What it does                                                                                                           | Limitations                                                           |
+| -------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| CooRTweet                        | Righetti & Balluff (2025) | R package for coordination analysis using any social media data source                                                 | Analysis only; no data collection                                     |
+| CIB Mango Tree                   | cibmangotree.org          | Open-source library for detecting unsophisticated CIB                                                                  | Limited to unsophisticated campaigns                                  |
+| Bot Sentinel v3.0                | Bot Sentinel              | AI-based detection, network analysis, narrative tracking                                                               | Single-platform (X); relaunching May 2026                             |
+| Coordination Network Toolkit     | QUT Digital Observatory   | Python toolkit with 6 coordination detection methods (co-retweet, co-tweet, co-similarity, co-link, co-reply, co-post) | Analysis only; requires pre-collected data; primarily Twitter-focused |
+| EU DisinfoLab CIB Detection Tree | EU DisinfoLab / veraAI    | 50-indicator framework across 4 branches (Coordination, Source, Impact, Authenticity)                                  | Manual assessment framework, not automated tooling                    |
 
 ### Defunct / Severely Diminished
 
-| Tool | What happened | Year |
-|---|---|---|
-| Stanford Internet Observatory | Dismantled after political/legal attacks | 2024 |
-| CrowdTangle | Killed by Meta; replacement (Meta Content Library) has ~1% of features | August 2024 |
-| Botometer | Broken since Twitter API restrictions | 2023 |
-| NYU Ad Observer / Ad Observatory | Mothballed; Facebook disabled researcher accounts | 2021-2023 |
+| Tool                             | What happened                                                          | Year        |
+| -------------------------------- | ---------------------------------------------------------------------- | ----------- |
+| Stanford Internet Observatory    | Dismantled after political/legal attacks                               | 2024        |
+| CrowdTangle                      | Killed by Meta; replacement (Meta Content Library) has ~1% of features | August 2024 |
+| Botometer                        | Broken since Twitter API restrictions                                  | 2023        |
+| NYU Ad Observer / Ad Observatory | Mothballed; Facebook disabled researcher accounts                      | 2021-2023   |
 
 ## 2. Identified Gap
 

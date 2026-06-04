@@ -1,41 +1,33 @@
-'use client'
+'use client';
 
-import { useMemo, useCallback, useState } from 'react'
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from 'recharts'
-import { useAccountObservations } from './hooks/useAccounts'
-import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
+import { useMemo, useCallback, useState } from 'react';
+import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { useAccountObservations } from './hooks/useAccounts';
+import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton';
 
 // Recharts does not publicly export the Legend payload type, so we define a
 // minimal compatible shape for the onClick / formatter callbacks.
 interface LegendPayload {
-  value?: string
-  dataKey?: string | number | ((obj: unknown) => unknown)
-  color?: string
-  inactive?: boolean
+  value?: string;
+  dataKey?: string | number | ((obj: unknown) => unknown);
+  color?: string;
+  inactive?: boolean;
 }
 
 interface Props {
-  accountId: string
+  accountId: string;
 }
 
 interface DayPoint {
-  date: string
-  likes: number
-  reposts: number
-  replies: number
-  quotes: number
-  views: number
+  date: string;
+  likes: number;
+  reposts: number;
+  replies: number;
+  quotes: number;
+  views: number;
 }
 
-type MetricKey = 'likes' | 'reposts' | 'replies' | 'quotes' | 'views'
+type MetricKey = 'likes' | 'reposts' | 'replies' | 'quotes' | 'views';
 
 const METRICS: { key: MetricKey; color: string; label: string }[] = [
   { key: 'likes', color: '#ef4444', label: 'Likes' },
@@ -43,23 +35,23 @@ const METRICS: { key: MetricKey; color: string; label: string }[] = [
   { key: 'replies', color: '#3b82f6', label: 'Replies' },
   { key: 'quotes', color: '#8b5cf6', label: 'Quotes' },
   { key: 'views', color: '#10b981', label: 'Views' },
-]
+];
 
 interface TooltipPayloadEntry {
-  name: string
-  value: number
-  color: string
-  dataKey: string
+  name: string;
+  value: number;
+  color: string;
+  dataKey: string;
 }
 
 interface CustomTooltipProps {
-  active?: boolean
-  label?: string
-  payload?: TooltipPayloadEntry[]
+  active?: boolean;
+  label?: string;
+  payload?: TooltipPayloadEntry[];
 }
 
 function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
-  if (!active || !payload?.length) return null
+  if (!active || !payload?.length) return null;
   return (
     <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 text-xs shadow-xl">
       <p className="mb-2 text-xs font-semibold text-content-secondary">{label}</p>
@@ -72,36 +64,33 @@ function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
             />
             <span className="text-content-secondary">{p.name}</span>
           </span>
-          <span
-            className="font-mono tabular-nums font-semibold"
-            style={{ color: p.color }}
-          >
+          <span className="font-mono tabular-nums font-semibold" style={{ color: p.color }}>
             {p.value.toLocaleString()}
           </span>
         </div>
       ))}
     </div>
-  )
+  );
 }
 
 export function AccountEngagementChart({ accountId }: Props) {
-  const { data, isLoading, isError, refetch } = useAccountObservations(accountId)
-  const [hiddenMetrics, setHiddenMetrics] = useState<Set<MetricKey>>(new Set())
+  const { data, isLoading, isError, refetch } = useAccountObservations(accountId);
+  const [hiddenMetrics, setHiddenMetrics] = useState<Set<MetricKey>>(new Set());
 
   const chartData = useMemo<DayPoint[]>(() => {
-    const observations = data?.items ?? []
-    const buckets: Record<string, DayPoint> = {}
+    const observations = data?.items ?? [];
+    const buckets: Record<string, DayPoint> = {};
 
     for (const obs of observations) {
-      const day = obs.observed_at.slice(0, 10)
+      const day = obs.observed_at.slice(0, 10);
       if (!buckets[day]) {
-        buckets[day] = { date: day, likes: 0, reposts: 0, replies: 0, quotes: 0, views: 0 }
+        buckets[day] = { date: day, likes: 0, reposts: 0, replies: 0, quotes: 0, views: 0 };
       }
-      buckets[day].likes += obs.likes ?? 0
-      buckets[day].reposts += obs.reposts ?? 0
-      buckets[day].replies += obs.replies ?? 0
-      buckets[day].quotes += obs.quotes ?? 0
-      buckets[day].views += obs.views ?? 0
+      buckets[day].likes += obs.likes ?? 0;
+      buckets[day].reposts += obs.reposts ?? 0;
+      buckets[day].replies += obs.replies ?? 0;
+      buckets[day].quotes += obs.quotes ?? 0;
+      buckets[day].views += obs.views ?? 0;
     }
 
     return Object.values(buckets)
@@ -109,26 +98,26 @@ export function AccountEngagementChart({ accountId }: Props) {
       .map((p) => ({
         ...p,
         date: new Date(p.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      }))
-  }, [data])
+      }));
+  }, [data]);
 
   const handleLegendClick = useCallback((data: LegendPayload) => {
-    const raw = data.dataKey
-    if (!raw || typeof raw !== 'string') return
-    const key = raw as MetricKey
+    const raw = data.dataKey;
+    if (!raw || typeof raw !== 'string') return;
+    const key = raw as MetricKey;
     setHiddenMetrics((prev) => {
-      const next = new Set(prev)
+      const next = new Set(prev);
       if (next.has(key)) {
-        next.delete(key)
+        next.delete(key);
       } else {
-        next.add(key)
+        next.add(key);
       }
-      return next
-    })
-  }, [])
+      return next;
+    });
+  }, []);
 
   if (isLoading) {
-    return <LoadingSkeleton count={1} className="h-[200px]" />
+    return <LoadingSkeleton count={1} className="h-[200px]" />;
   }
 
   if (isError) {
@@ -142,7 +131,7 @@ export function AccountEngagementChart({ accountId }: Props) {
           Retry
         </button>
       </div>
-    )
+    );
   }
 
   if (chartData.length === 0) {
@@ -150,7 +139,7 @@ export function AccountEngagementChart({ accountId }: Props) {
       <p className="py-8 text-center text-xs text-content-muted">
         No engagement data for this account.
       </p>
-    )
+    );
   }
 
   return (
@@ -179,17 +168,14 @@ export function AccountEngagementChart({ accountId }: Props) {
             iconSize={8}
             onClick={handleLegendClick as any}
             formatter={(value: string, entry: LegendPayload) => {
-              const raw = entry.dataKey
-              const key = typeof raw === 'string' ? (raw as MetricKey) : undefined
-              const dimmed = key ? hiddenMetrics.has(key) : false
+              const raw = entry.dataKey;
+              const key = typeof raw === 'string' ? (raw as MetricKey) : undefined;
+              const dimmed = key ? hiddenMetrics.has(key) : false;
               return (
-                <span
-                  className="text-content-secondary"
-                  style={{ opacity: dimmed ? 0.3 : 1 }}
-                >
+                <span className="text-content-secondary" style={{ opacity: dimmed ? 0.3 : 1 }}>
                   {value}
                 </span>
-              )
+              );
             }}
           />
           {METRICS.map((m) => (
@@ -209,5 +195,5 @@ export function AccountEngagementChart({ accountId }: Props) {
         </LineChart>
       </ResponsiveContainer>
     </div>
-  )
+  );
 }

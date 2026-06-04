@@ -1,6 +1,10 @@
-import type { DockviewApi } from 'dockview-react'
-import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+import type { DockviewApi } from 'dockview-react';
+import type {
+  PanelDefinition,
+  LayoutPresetDefinition,
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 export const RADAR_PANELS: PanelDefinition[] = [
   {
@@ -67,7 +71,7 @@ export const RADAR_PANELS: PanelDefinition[] = [
     icon: 'history',
     size: 'large',
   },
-]
+];
 
 export const RADAR_PRESETS: LayoutPresetDefinition[] = [
   {
@@ -105,85 +109,123 @@ export const RADAR_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const RADAR_DEFAULT_PRESET = 'whats-spiking'
+export const RADAR_DEFAULT_PRESET = 'whats-spiking';
 
-export const guestPanels: string[] = []
+export const guestPanels: string[] = [];
 
 export function buildRadarPreset(api: DockviewApi, key: string): void {
   switch (key) {
     case 'whats-spiking':
-      return buildWhatsSpiking(api)
+      return buildWhatsSpiking(api);
     case 'network-healthy':
-      return buildNetworkHealthy(api)
+      return buildNetworkHealthy(api);
     case 'what-watching':
-      return buildWhatWatching(api)
+      return buildWhatWatching(api);
     case 'scan-status':
-      return buildScanStatus(api)
+      return buildScanStatus(api);
     case 'all-widgets':
-      return buildAllWidgets(api, RADAR_PANELS)
+      return buildAllWidgets(api, RADAR_PANELS);
     default:
-      return buildWhatsSpiking(api)
+      return buildWhatsSpiking(api);
   }
 }
 
 function buildWhatsSpiking(api: DockviewApi) {
-  const summary = api.addPanel({ id: 'radar-summary', component: 'radar-summary', title: 'Radar Summary' })
+  const summary = api.addPanel({
+    id: 'radar-summary',
+    component: 'radar-summary',
+    title: 'Radar Summary',
+  });
   const trends = api.addPanel({
-    id: 'radar-trends', component: 'radar-trends', title: 'Trend Chart',
+    id: 'radar-trends',
+    component: 'radar-trends',
+    title: 'Trend Chart',
     position: { referencePanel: summary, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'radar-alerts', component: 'radar-alerts', title: 'Radar Alert Feed',
+    id: 'radar-alerts',
+    component: 'radar-alerts',
+    title: 'Radar Alert Feed',
     position: { referencePanel: trends, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'radar-watchlists', component: 'radar-watchlists', title: 'Watchlists',
+    id: 'radar-watchlists',
+    component: 'radar-watchlists',
+    title: 'Watchlists',
     position: { referencePanel: trends, direction: 'right' },
-  })
+  });
 }
 
 function buildNetworkHealthy(api: DockviewApi) {
-  const health = api.addPanel({ id: 'radar-network-health', component: 'radar-network-health', title: 'Network Health' })
+  const health = api.addPanel({
+    id: 'radar-network-health',
+    component: 'radar-network-health',
+    title: 'Network Health',
+  });
   const summary = api.addPanel({
-    id: 'radar-summary', component: 'radar-summary', title: 'Radar Summary',
+    id: 'radar-summary',
+    component: 'radar-summary',
+    title: 'Radar Summary',
     position: { referencePanel: health, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'radar-scan-status', component: 'radar-scan-status', title: 'Scan Status',
+    id: 'radar-scan-status',
+    component: 'radar-scan-status',
+    title: 'Scan Status',
     position: { referencePanel: summary, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'radar-quarantine', component: 'radar-quarantine', title: 'Quarantine',
+    id: 'radar-quarantine',
+    component: 'radar-quarantine',
+    title: 'Quarantine',
     position: { referencePanel: health, direction: 'below' },
-  })
+  });
 }
 
 function buildWhatWatching(api: DockviewApi) {
-  const watchlists = api.addPanel({ id: 'radar-watchlists', component: 'radar-watchlists', title: 'Watchlists' })
+  const watchlists = api.addPanel({
+    id: 'radar-watchlists',
+    component: 'radar-watchlists',
+    title: 'Watchlists',
+  });
   const trends = api.addPanel({
-    id: 'radar-trends', component: 'radar-trends', title: 'Trend Chart',
+    id: 'radar-trends',
+    component: 'radar-trends',
+    title: 'Trend Chart',
     position: { referencePanel: watchlists, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'radar-alerts', component: 'radar-alerts', title: 'Radar Alert Feed',
+    id: 'radar-alerts',
+    component: 'radar-alerts',
+    title: 'Radar Alert Feed',
     position: { referencePanel: trends, direction: 'below' },
-  })
+  });
 }
 
 function buildScanStatus(api: DockviewApi) {
-  const scan = api.addPanel({ id: 'radar-scan-status', component: 'radar-scan-status', title: 'Scan Status' })
+  const scan = api.addPanel({
+    id: 'radar-scan-status',
+    component: 'radar-scan-status',
+    title: 'Scan Status',
+  });
   const summary = api.addPanel({
-    id: 'radar-summary', component: 'radar-summary', title: 'Radar Summary',
+    id: 'radar-summary',
+    component: 'radar-summary',
+    title: 'Radar Summary',
     position: { referencePanel: scan, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'radar-network-health', component: 'radar-network-health', title: 'Network Health',
+    id: 'radar-network-health',
+    component: 'radar-network-health',
+    title: 'Network Health',
     position: { referencePanel: summary, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'radar-scan-history', component: 'radar-scan-history', title: 'Scan History',
+    id: 'radar-scan-history',
+    component: 'radar-scan-history',
+    title: 'Scan History',
     position: { referencePanel: scan, direction: 'below' },
-  })
+  });
 }

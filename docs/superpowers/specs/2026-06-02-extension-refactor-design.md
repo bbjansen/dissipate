@@ -124,14 +124,14 @@ extension/
 
 Enforced by `eslint-plugin-boundaries` (or equivalent custom rule):
 
-| Layer | May import from |
-|---|---|
-| `shared/`, `messaging/envelope.ts` | nothing else in `src/` |
-| `storage/` | `shared/` only |
-| `platform/` | `shared/` only |
-| `messaging/router.ts`, `handler-registry.ts` | `shared/`, `messaging/envelope.ts` |
-| `modules/<X>/` | `shared/`, `storage/`, `platform/`, `messaging/`, internals of `modules/<X>/` — **not other modules** |
-| `entry/` | everything (composition root) |
+| Layer                                        | May import from                                                                                       |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `shared/`, `messaging/envelope.ts`           | nothing else in `src/`                                                                                |
+| `storage/`                                   | `shared/` only                                                                                        |
+| `platform/`                                  | `shared/` only                                                                                        |
+| `messaging/router.ts`, `handler-registry.ts` | `shared/`, `messaging/envelope.ts`                                                                    |
+| `modules/<X>/`                               | `shared/`, `storage/`, `platform/`, `messaging/`, internals of `modules/<X>/` — **not other modules** |
+| `entry/`                                     | everything (composition root)                                                                         |
 
 Cross-module communication uses the message router (see §5.4), not direct imports.
 
@@ -148,48 +148,53 @@ __tests__/
 ```
 
 #### `modules/observations/`
-| File | Responsibility |
-|---|---|
-| `collector.ts` | Reads DOM via the active platform adapter; produces `RawObservation`. |
-| `hasher.ts` | HMAC-hashes post/author IDs and text. |
-| `dp-noise.ts` | Applies Laplace noise to engagement counts (uses primitive from `shared/crypto/dp-noise.ts`). |
-| `observation.repo.ts` | SQLite read/write for `observations` and `accounts`. |
-| `upload.ts` | Sends `ENQUEUE_UPLOAD` message to `sync` module. |
-| `handlers.ts` | `COLLECT_OBSERVATION`, `GET_OBSERVATION_STATS`. |
+
+| File                  | Responsibility                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------- |
+| `collector.ts`        | Reads DOM via the active platform adapter; produces `RawObservation`.                         |
+| `hasher.ts`           | HMAC-hashes post/author IDs and text.                                                         |
+| `dp-noise.ts`         | Applies Laplace noise to engagement counts (uses primitive from `shared/crypto/dp-noise.ts`). |
+| `observation.repo.ts` | SQLite read/write for `observations` and `accounts`.                                          |
+| `upload.ts`           | Sends `ENQUEUE_UPLOAD` message to `sync` module.                                              |
+| `handlers.ts`         | `COLLECT_OBSERVATION`, `GET_OBSERVATION_STATS`.                                               |
 
 #### `modules/shield/`
-| File | Responsibility |
-|---|---|
-| `score-cache.ts` | In-memory + KV-backed cache (from `shield-cache.ts`). |
-| `feed-observer.ts` | MutationObserver lifecycle on feed (from `shield-overlay.ts`). |
-| `overlay-renderer.ts` | DOM writes for hide/blur/warn (from `shield-overlay.ts`). |
-| `score-sync.ts` | Pulls scores via `sync` module; decodes shield-specific WS payloads. |
-| `audit.ts` | Audit logging for shield decisions (from `shield-audit.ts`). |
-| `handlers.ts` | `GET_SHIELD_DECISION`, `SHIELD_FEEDBACK`, etc. |
+
+| File                  | Responsibility                                                       |
+| --------------------- | -------------------------------------------------------------------- |
+| `score-cache.ts`      | In-memory + KV-backed cache (from `shield-cache.ts`).                |
+| `feed-observer.ts`    | MutationObserver lifecycle on feed (from `shield-overlay.ts`).       |
+| `overlay-renderer.ts` | DOM writes for hide/blur/warn (from `shield-overlay.ts`).            |
+| `score-sync.ts`       | Pulls scores via `sync` module; decodes shield-specific WS payloads. |
+| `audit.ts`            | Audit logging for shield decisions (from `shield-audit.ts`).         |
+| `handlers.ts`         | `GET_SHIELD_DECISION`, `SHIELD_FEEDBACK`, etc.                       |
 
 #### `modules/sync/`
-| File | Responsibility |
-|---|---|
-| `ws-client.ts` | WebSocket transport: connect, reconnect, heartbeat (from `shield-ws.ts`). |
-| `upload-queue.ts` | Persistent queue backed by `upload-queue.kv.ts`. |
-| `api-client.ts` | REST calls; attaches auth from `config` via message. |
-| `handlers.ts` | `ENQUEUE_UPLOAD`, `FORCE_FLUSH`. |
+
+| File              | Responsibility                                                            |
+| ----------------- | ------------------------------------------------------------------------- |
+| `ws-client.ts`    | WebSocket transport: connect, reconnect, heartbeat (from `shield-ws.ts`). |
+| `upload-queue.ts` | Persistent queue backed by `upload-queue.kv.ts`.                          |
+| `api-client.ts`   | REST calls; attaches auth from `config` via message.                      |
+| `handlers.ts`     | `ENQUEUE_UPLOAD`, `FORCE_FLUSH`.                                          |
 
 #### `modules/config/`
-| File | Responsibility |
-|---|---|
-| `key-manager.ts` | HMAC key generation + retrieval (from `key-store.ts` + parts of `config.manager.ts`). |
-| `auth.ts` | JWT handling. |
-| `tier.ts` | Tier read/write + change events. |
-| `runtime-flags.ts` | Debug toggles, feature flags. |
-| `handlers.ts` | `GET_CONFIG`, `SET_TIER`, `ROTATE_KEYS`. |
+
+| File               | Responsibility                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `key-manager.ts`   | HMAC key generation + retrieval (from `key-store.ts` + parts of `config.manager.ts`). |
+| `auth.ts`          | JWT handling.                                                                         |
+| `tier.ts`          | Tier read/write + change events.                                                      |
+| `runtime-flags.ts` | Debug toggles, feature flags.                                                         |
+| `handlers.ts`      | `GET_CONFIG`, `SET_TIER`, `ROTATE_KEYS`.                                              |
 
 #### `modules/diagnostics/`
-| File | Responsibility |
-|---|---|
-| `stats-collector.ts` | Roll-up for popup display. |
-| `audit-log.ts` | Append-only event log. |
-| `handlers.ts` | `GET_DEBUG_STATS`, `GET_AUDIT_LOG`. |
+
+| File                 | Responsibility                      |
+| -------------------- | ----------------------------------- |
+| `stats-collector.ts` | Roll-up for popup display.          |
+| `audit-log.ts`       | Append-only event log.              |
+| `handlers.ts`        | `GET_DEBUG_STATS`, `GET_AUDIT_LOG`. |
 
 ### 5.4 Messaging — Router & Handler Registry
 
@@ -202,8 +207,12 @@ __tests__/
 import { defineHandlers } from '@/messaging/handler-registry';
 
 export const shieldHandlers = defineHandlers({
-  GET_SHIELD_DECISION: async (msg, ctx) => { /* ... */ },
-  SHIELD_FEEDBACK:     async (msg, ctx) => { /* ... */ },
+  GET_SHIELD_DECISION: async (msg, ctx) => {
+    /* ... */
+  },
+  SHIELD_FEEDBACK: async (msg, ctx) => {
+    /* ... */
+  },
 });
 ```
 
@@ -221,7 +230,7 @@ router.register(
   observationHandlers,
   syncHandlers,
   configHandlers,
-  diagnosticsHandlers,
+  diagnosticsHandlers
 );
 router.listen();
 ```
@@ -268,6 +277,7 @@ storage/sqlite/
 5. **Drift test** (`storage/sqlite/__tests__/schema-drift.test.ts`) runs all migrations on a fresh in-memory DB and asserts the resulting `sqlite_schema` table matches the declarations in `schema/*.sql`. If they diverge, either a migration is missing or `schema/` is stale.
 
 **Why split `schema/` and `migrations/`:**
+
 - `schema/` answers "what does the DB look like right now?" without reading 50 migration files.
 - `migrations/` is the append-only history. Repos depend on `migrations/` (via runner); the drift test keeps `schema/` honest.
 
@@ -304,7 +314,7 @@ export const authKeysStore = localKv<AuthKeys>('config:auth-keys', AuthKeysSchem
 ```ts
 // platform.contract.ts
 export interface PlatformAdapter {
-  readonly name: string;             // "twitter" | "reddit" | ...
+  readonly name: string; // "twitter" | "reddit" | ...
   matches(hostname: string): boolean;
   extractPost(node: Element): RawPost | null;
   // ...
@@ -312,7 +322,9 @@ export interface PlatformAdapter {
 
 // platform.registry.ts
 export const platformRegistry = {
-  resolve(hostname: string): PlatformAdapter | null { /* ... */ },
+  resolve(hostname: string): PlatformAdapter | null {
+    /* ... */
+  },
 };
 ```
 
@@ -320,25 +332,26 @@ Only `twitter/` is implemented in this refactor. `adapter.registry.ts` (currentl
 
 ## 6. Naming Conventions
 
-| Kind | Convention | Example |
-|---|---|---|
-| Folders | kebab-case, singular for modules | `modules/shield/`, `platform/twitter/` |
-| Files | kebab-case, descriptive noun(-suffix) | `score-cache.ts`, `ws-client.ts` |
-| File suffixes (applied where meaningful) | `.repo.ts` (SQLite repo), `.kv.ts` (chrome.storage namespace), `.adapter.ts` (platform adapter), `.contract.ts` (interface only), `.sql` (schema/migration) | `observation.repo.ts`, `auth-keys.kv.ts`, `twitter.adapter.ts`, `kv.contract.ts` |
-| Reserved file-suffixes (NOT to use) | `.service.ts`, `.util.ts` (use `shared/util/<specific>.ts`), `.manager.ts` as a generic suffix (e.g., `foo.manager.ts` is banned; `key-manager.ts` as a single kebab name is allowed when "manage" is the literal role) | — |
-| Types files | `types.ts` for module-local; `shared/types/<concept>.ts` for shared | `modules/shield/types.ts`, `shared/types/platform.ts` |
-| Classes | PascalCase. Avoid `Service` suffix entirely. Avoid `Manager` suffix unless the class genuinely manages a lifecycle (open/close, register/deregister, rotate). | `ScoreCache`, `WsClient`, `KeyManager` (allowed — manages key rotation lifecycle) |
-| Functions | camelCase, verb-first | `collectObservation()`, `applyDpNoise()` |
-| Constants | SCREAMING_SNAKE for module-level immutable | `SHIELD_CACHE_TTL_MS` |
-| Message types | SCREAMING_SNAKE, verb-noun | `GET_SHIELD_DECISION`, `ENQUEUE_UPLOAD` |
-| `chrome.storage` keys | `<module>:<concept>` namespaced | `shield:cache`, `config:auth-keys`, `sync:upload-queue` |
-| SQL tables | snake_case, plural | `observations`, `accounts` |
-| SQL columns | snake_case | `author_id_hash`, `first_seen_at` |
-| Migration files | `NNNN_snake_case_description.sql` | `0001_baseline.sql`, `0002_add_cascade_columns.sql` |
-| Test files | mirror source path under `__tests__/`, suffixed `.test.ts` | `modules/shield/__tests__/score-cache.test.ts` |
-| Entry-point files | platform/context name only | `entry/content-scripts/x-feed.ts`, `entry/service-worker.ts` |
+| Kind                                     | Convention                                                                                                                                                                                                              | Example                                                                           |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Folders                                  | kebab-case, singular for modules                                                                                                                                                                                        | `modules/shield/`, `platform/twitter/`                                            |
+| Files                                    | kebab-case, descriptive noun(-suffix)                                                                                                                                                                                   | `score-cache.ts`, `ws-client.ts`                                                  |
+| File suffixes (applied where meaningful) | `.repo.ts` (SQLite repo), `.kv.ts` (chrome.storage namespace), `.adapter.ts` (platform adapter), `.contract.ts` (interface only), `.sql` (schema/migration)                                                             | `observation.repo.ts`, `auth-keys.kv.ts`, `twitter.adapter.ts`, `kv.contract.ts`  |
+| Reserved file-suffixes (NOT to use)      | `.service.ts`, `.util.ts` (use `shared/util/<specific>.ts`), `.manager.ts` as a generic suffix (e.g., `foo.manager.ts` is banned; `key-manager.ts` as a single kebab name is allowed when "manage" is the literal role) | —                                                                                 |
+| Types files                              | `types.ts` for module-local; `shared/types/<concept>.ts` for shared                                                                                                                                                     | `modules/shield/types.ts`, `shared/types/platform.ts`                             |
+| Classes                                  | PascalCase. Avoid `Service` suffix entirely. Avoid `Manager` suffix unless the class genuinely manages a lifecycle (open/close, register/deregister, rotate).                                                           | `ScoreCache`, `WsClient`, `KeyManager` (allowed — manages key rotation lifecycle) |
+| Functions                                | camelCase, verb-first                                                                                                                                                                                                   | `collectObservation()`, `applyDpNoise()`                                          |
+| Constants                                | SCREAMING_SNAKE for module-level immutable                                                                                                                                                                              | `SHIELD_CACHE_TTL_MS`                                                             |
+| Message types                            | SCREAMING_SNAKE, verb-noun                                                                                                                                                                                              | `GET_SHIELD_DECISION`, `ENQUEUE_UPLOAD`                                           |
+| `chrome.storage` keys                    | `<module>:<concept>` namespaced                                                                                                                                                                                         | `shield:cache`, `config:auth-keys`, `sync:upload-queue`                           |
+| SQL tables                               | snake_case, plural                                                                                                                                                                                                      | `observations`, `accounts`                                                        |
+| SQL columns                              | snake_case                                                                                                                                                                                                              | `author_id_hash`, `first_seen_at`                                                 |
+| Migration files                          | `NNNN_snake_case_description.sql`                                                                                                                                                                                       | `0001_baseline.sql`, `0002_add_cascade_columns.sql`                               |
+| Test files                               | mirror source path under `__tests__/`, suffixed `.test.ts`                                                                                                                                                              | `modules/shield/__tests__/score-cache.test.ts`                                    |
+| Entry-point files                        | platform/context name only                                                                                                                                                                                              | `entry/content-scripts/x-feed.ts`, `entry/service-worker.ts`                      |
 
 **ESLint enforcement (`eslint.config.ts`):**
+
 - `unicorn/filename-case`: kebab-case.
 - `eslint-plugin-boundaries`: import rules from §5.2.
 - `no-restricted-syntax`: blocks raw `chrome.storage.*.get/set` outside `storage/kv/`.
@@ -347,15 +360,16 @@ Only `twitter/` is implemented in this refactor. `adapter.registry.ts` (currentl
 
 ## 7. Hot-File Decomposition
 
-| File | LOC today | Splits into |
-|---|---|---|
-| `background/message-router.ts` | 590 | `messaging/router.ts` (~50) + `messaging/handler-registry.ts` (~40) + each module's `handlers.ts` |
-| `content-scripts/shield-overlay.ts` | 632 | `modules/shield/feed-observer.ts` + `modules/shield/overlay-renderer.ts` + `modules/shield/score-cache.ts` |
-| `background/shield-ws.ts` | 422 | `modules/sync/ws-client.ts` (transport) + `modules/shield/score-sync.ts` (shield decode/dispatch) + key-cleanup → `modules/config/key-manager.ts` |
-| `background/config.manager.ts` | 279 | `modules/config/key-manager.ts` + `auth.ts` + `tier.ts` + `runtime-flags.ts` |
-| `background/dp-noise.ts` + `shared/crypto/dp-noise.ts` (duplicate) | — | `shared/crypto/dp-noise.ts` (primitive) + `modules/observations/dp-noise.ts` (applies to `RawObservation`) |
+| File                                                               | LOC today | Splits into                                                                                                                                       |
+| ------------------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `background/message-router.ts`                                     | 590       | `messaging/router.ts` (~50) + `messaging/handler-registry.ts` (~40) + each module's `handlers.ts`                                                 |
+| `content-scripts/shield-overlay.ts`                                | 632       | `modules/shield/feed-observer.ts` + `modules/shield/overlay-renderer.ts` + `modules/shield/score-cache.ts`                                        |
+| `background/shield-ws.ts`                                          | 422       | `modules/sync/ws-client.ts` (transport) + `modules/shield/score-sync.ts` (shield decode/dispatch) + key-cleanup → `modules/config/key-manager.ts` |
+| `background/config.manager.ts`                                     | 279       | `modules/config/key-manager.ts` + `auth.ts` + `tier.ts` + `runtime-flags.ts`                                                                      |
+| `background/dp-noise.ts` + `shared/crypto/dp-noise.ts` (duplicate) | —         | `shared/crypto/dp-noise.ts` (primitive) + `modules/observations/dp-noise.ts` (applies to `RawObservation`)                                        |
 
 **Dead code removed:**
+
 - `src/workers/pipeline.worker.ts` — declared in `vite.config.ts` rollupOptions but never instantiated. Delete file and Vite reference.
 - `src/content-scripts/adapters/adapter.registry.ts` — consolidates into `platform/platform.registry.ts`.
 

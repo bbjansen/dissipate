@@ -8,7 +8,7 @@ export class SearchStrategy implements Strategy {
 
   constructor(
     private readonly config: SearchStrategyConfig,
-    private readonly timing: TimingConfig,
+    private readonly timing: TimingConfig
   ) {}
 
   buildSearchUrls(): string[] {

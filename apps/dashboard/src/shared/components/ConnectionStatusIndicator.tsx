@@ -1,6 +1,6 @@
-'use client'
+'use client';
 
-import { useSocket } from '@/shared/hooks/useSocket.hook'
+import { useSocket } from '@/shared/hooks/useSocket.hook';
 
 const STATUS_CONFIG = {
   connected: {
@@ -30,11 +30,11 @@ const STATUS_CONFIG = {
     label: 'OFFLINE',
     animate: false,
   },
-} as const
+} as const;
 
 export function ConnectionStatusIndicator() {
-  const { status } = useSocket()
-  const config = STATUS_CONFIG[status]
+  const { status } = useSocket();
+  const config = STATUS_CONFIG[status];
 
   return (
     <div
@@ -43,13 +43,17 @@ export function ConnectionStatusIndicator() {
     >
       <span className="relative flex h-2 w-2">
         {config.animate && (
-          <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-50 ${config.dotColor}`} />
+          <span
+            className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-50 ${config.dotColor}`}
+          />
         )}
-        <span className={`relative inline-flex h-2 w-2 rounded-full ring-2 ${config.dotColor} ${config.ringColor}`} />
+        <span
+          className={`relative inline-flex h-2 w-2 rounded-full ring-2 ${config.dotColor} ${config.ringColor}`}
+        />
       </span>
       <span className={`text-[10px] font-mono font-bold tracking-widest ${config.textColor}`}>
         {config.label}
       </span>
     </div>
-  )
+  );
 }

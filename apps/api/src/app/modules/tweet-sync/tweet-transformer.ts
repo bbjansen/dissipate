@@ -147,7 +147,10 @@ export class TweetTransformer {
     return 'post';
   }
 
-  private getReferencedTweetId(tweet: XApiTweet, obsType: RawObservation['obs_type']): string | null {
+  private getReferencedTweetId(
+    tweet: XApiTweet,
+    obsType: RawObservation['obs_type']
+  ): string | null {
     const refs = tweet.referenced_tweets;
     if (!refs || refs.length === 0) return null;
 

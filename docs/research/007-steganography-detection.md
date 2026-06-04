@@ -18,28 +18,28 @@ Simple LSB (Least Significant Bit) embedding is destroyed by platform compressio
 
 ### Methods That Survive
 
-| Method | Mechanism | Resilience |
-|---|---|---|
-| DCT Residual Modulation | Manipulates DCT coefficient residuals that persist through JPEG recompression | High — designed for social media |
-| Spread spectrum | Distributes payload across frequency domain | Medium-High |
-| Platform-specific trained models | Deep learning encoder trained on target platform's compression profile | High |
-| CEDAR algorithm (2025) | Targets downward recompression on social networking platforms | High |
-| Robust audio steganography (RASF) | Psychoacoustic window control + error correction for AAC re-encoding | High — near-zero bit error |
+| Method                            | Mechanism                                                                     | Resilience                       |
+| --------------------------------- | ----------------------------------------------------------------------------- | -------------------------------- |
+| DCT Residual Modulation           | Manipulates DCT coefficient residuals that persist through JPEG recompression | High — designed for social media |
+| Spread spectrum                   | Distributes payload across frequency domain                                   | Medium-High                      |
+| Platform-specific trained models  | Deep learning encoder trained on target platform's compression profile        | High                             |
+| CEDAR algorithm (2025)            | Targets downward recompression on social networking platforms                 | High                             |
+| Robust audio steganography (RASF) | Psychoacoustic window control + error correction for AAC re-encoding          | High — near-zero bit error       |
 
 ### Platform Resilience Matrix
 
-| Platform | Image stego survival | Audio stego survival | Notes |
-|---|---|---|---|
-| Telegram | Very high | Very high | Lossless file-sharing mode preserves all payloads |
-| Discord | Very high | Very high | Lossless file-sharing available |
-| X/Twitter | Low (simple), Medium (DCT) | Unknown | JPEG recompression, but DCT methods survive |
-| Facebook | Low (simple), Medium (DCT) | Unknown | Aggressive recompression |
-| Instagram | Low (simple), Medium (DCT) | Unknown | Heavy image processing |
-| TikTok | Low (spatial) | Medium (robust) | Video re-encoding, but audio methods emerging |
+| Platform  | Image stego survival       | Audio stego survival | Notes                                             |
+| --------- | -------------------------- | -------------------- | ------------------------------------------------- |
+| Telegram  | Very high                  | Very high            | Lossless file-sharing mode preserves all payloads |
+| Discord   | Very high                  | Very high            | Lossless file-sharing available                   |
+| X/Twitter | Low (simple), Medium (DCT) | Unknown              | JPEG recompression, but DCT methods survive       |
+| Facebook  | Low (simple), Medium (DCT) | Unknown              | Aggressive recompression                          |
+| Instagram | Low (simple), Medium (DCT) | Unknown              | Heavy image processing                            |
+| TikTok    | Low (spatial)              | Medium (robust)      | Video re-encoding, but audio methods emerging     |
 
 ### Academic References
 
-- DCT Residual Modulation — *Signal Processing*, 2024
+- DCT Residual Modulation — _Signal Processing_, 2024
 - Platform-specific robustness classifier — EURASIP 2023
 - CEDAR algorithm — Springer Multimedia Tools, 2025
 - RASF audio framework — ACM IH&MMSec 2025
@@ -48,13 +48,13 @@ Simple LSB (Least Significant Bit) embedding is destroyed by platform compressio
 
 ### Deep Learning Classifiers
 
-| Architecture | Accuracy (standard benchmarks) | Robustness to compression | Compute |
-|---|---|---|---|
-| SRNet | ~70-90% (varies by embedding method) | Moderate | GPU required |
-| YedroudjNet | High on clean images | Degrades significantly under compression | GPU required |
-| EfficientNet-based | Good | Best robustness to image transformations | Moderate GPU |
-| MobileNet (lightweight) | 63.8% | Poor | CPU feasible |
-| ShuffleNet (lightweight) | ~50% (random guessing) | Very poor | CPU feasible |
+| Architecture             | Accuracy (standard benchmarks)       | Robustness to compression                | Compute      |
+| ------------------------ | ------------------------------------ | ---------------------------------------- | ------------ |
+| SRNet                    | ~70-90% (varies by embedding method) | Moderate                                 | GPU required |
+| YedroudjNet              | High on clean images                 | Degrades significantly under compression | GPU required |
+| EfficientNet-based       | Good                                 | Best robustness to image transformations | Moderate GPU |
+| MobileNet (lightweight)  | 63.8%                                | Poor                                     | CPU feasible |
+| ShuffleNet (lightweight) | ~50% (random guessing)               | Very poor                                | CPU feasible |
 
 ### Key Limitations
 
@@ -81,12 +81,12 @@ Simple LSB (Least Significant Bit) embedding is destroyed by platform compressio
 
 ### APT Groups
 
-| Actor | Method | Year | Details |
-|---|---|---|---|
-| APT28 (Fancy Bear) | PNG payloads with AES-CBC encrypted shellcode in pixel LSBs | 2026 | Targeting European military/government |
-| OilRig | BMP attachments for email-based C2 | Recent | Commands hidden in bitmap images |
-| Tuoni C2 | Steganography + AI-enhanced loaders | 2026 | Combined techniques |
-| Quasar RAT | Image steganography for malware delivery | Recent | Documented by Splunk |
+| Actor              | Method                                                      | Year   | Details                                |
+| ------------------ | ----------------------------------------------------------- | ------ | -------------------------------------- |
+| APT28 (Fancy Bear) | PNG payloads with AES-CBC encrypted shellcode in pixel LSBs | 2026   | Targeting European military/government |
+| OilRig             | BMP attachments for email-based C2                          | Recent | Commands hidden in bitmap images       |
+| Tuoni C2           | Steganography + AI-enhanced loaders                         | 2026   | Combined techniques                    |
+| Quasar RAT         | Image steganography for malware delivery                    | Recent | Documented by Splunk                   |
 
 ### Terrorist Organizations
 
@@ -101,6 +101,7 @@ Simple LSB (Least Significant Bit) embedding is destroyed by platform compressio
 **NOT feasible for full steganalysis.** Lightweight models (MobileNet, ShuffleNet) perform at or near random guessing. Full SRNet/EfficientNet requires GPU resources.
 
 **Feasible as triage signal:**
+
 - Statistical anomaly flags (unusual DCT coefficient distributions, entropy deviations)
 - Known-stego image matching via perceptual hash database
 - Flag suspicious media for server-side analysis
@@ -108,6 +109,7 @@ Simple LSB (Least Significant Bit) embedding is destroyed by platform compressio
 ### Server-Side
 
 **Feasible with GPU resources.**
+
 - SRNet or EfficientNet inference for flagged media
 - Batch processing of media fingerprints against stego signatures
 - Requires dedicated GPU workers in the processing pipeline

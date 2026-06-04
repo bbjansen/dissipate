@@ -59,7 +59,7 @@ describe('ScorePushbackGateway', () => {
       mockAuthGuard as unknown as AuthHandshakeGuard,
       mockEmitter as unknown as FanOutEmitter,
       mockRedisAdapterFactory,
-      DEFAULT_CONFIG,
+      DEFAULT_CONFIG
     );
   });
 
@@ -208,7 +208,7 @@ describe('ScorePushbackGateway', () => {
         'analyst:collector-abc',
         'score_update',
         message.dto,
-        'trace-123',
+        'trace-123'
       );
     });
   });
@@ -222,14 +222,13 @@ describe('ScorePushbackGateway', () => {
 
       expect(server.to).toHaveBeenCalledWith('campaign:camp-1');
       expect(server.to).toHaveBeenCalledWith('campaign:camp-2');
-      expect((server as unknown as { _mockEmit: ReturnType<typeof vi.fn> })._mockEmit).toHaveBeenCalledWith(
-        'campaign_state_reset',
-        {
-          campaign_ids: ['camp-1', 'camp-2'],
-          reason: 'model_rollback',
-          model_version: 'v2.1',
-        },
-      );
+      expect(
+        (server as unknown as { _mockEmit: ReturnType<typeof vi.fn> })._mockEmit
+      ).toHaveBeenCalledWith('campaign_state_reset', {
+        campaign_ids: ['camp-1', 'camp-2'],
+        reason: 'model_rollback',
+        model_version: 'v2.1',
+      });
     });
 
     it('handles empty campaign list without error', () => {

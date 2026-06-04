@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { CursorPaginatedResponse, CURSOR_MAX_LIMIT } from '@dissipate/common/database/pagination.dto';
+import {
+  CursorPaginatedResponse,
+  CURSOR_MAX_LIMIT,
+} from '@dissipate/common/database/pagination.dto';
 import type {
   RadarEventResponse,
   RadarEventStatsResponse,
@@ -28,7 +31,7 @@ export class RadarEventRepository {
   async findRecentForUser(
     userId: string,
     limit = 50,
-    cursor?: string,
+    cursor?: string
   ): Promise<CursorPaginatedResponse<RadarEventResponse>> {
     const clampedLimit = Math.min(limit, CURSOR_MAX_LIMIT);
 
@@ -49,14 +52,12 @@ export class RadarEventRepository {
          ${cursorClause}
        ORDER BY created_at DESC
        LIMIT $${limitIdx}`,
-      params,
+      params
     );
 
     const rows = rawRows.map((row) => this.mapRow(row));
     const hasMore = rows.length === clampedLimit;
-    const nextCursor = hasMore && rows.length > 0
-      ? rows[rows.length - 1]!.created_at
-      : null;
+    const nextCursor = hasMore && rows.length > 0 ? rows[rows.length - 1]!.created_at : null;
 
     return new CursorPaginatedResponse(rows, nextCursor, hasMore);
   }
@@ -67,7 +68,7 @@ export class RadarEventRepository {
        FROM radar_events
        WHERE user_id = $1
          AND created_at > NOW() - INTERVAL '24 hours'`,
-      [userId],
+      [userId]
     );
 
     const byTypeRows: Array<{ alert_type: string; cnt: string }> = await this.ds.query(
@@ -76,7 +77,7 @@ export class RadarEventRepository {
        WHERE user_id = $1
          AND created_at > NOW() - INTERVAL '24 hours'
        GROUP BY alert_type`,
-      [userId],
+      [userId]
     );
 
     const byItemRows: Array<{ watchlist_item_id: string; cnt: string }> = await this.ds.query(
@@ -86,7 +87,7 @@ export class RadarEventRepository {
          AND created_at > NOW() - INTERVAL '24 hours'
          AND watchlist_item_id IS NOT NULL
        GROUP BY watchlist_item_id`,
-      [userId],
+      [userId]
     );
 
     const by_type: Record<string, number> = {};
@@ -106,16 +107,12 @@ export class RadarEventRepository {
     };
   }
 
-  async getTrends(
-    userId: string,
-    itemId: string,
-    hours = 24,
-  ): Promise<RadarTrendDataPoint[]> {
+  async getTrends(userId: string, itemId: string, hours = 24): Promise<RadarTrendDataPoint[]> {
     const itemRows: Array<{ item_type: string; item_value: string }> = await this.ds.query(
       `SELECT item_type, item_value
        FROM radar_watchlists
        WHERE id = $1 AND user_id = $2`,
-      [itemId, userId],
+      [itemId, userId]
     );
 
     const item = itemRows[0];
@@ -139,7 +136,7 @@ export class RadarEventRepository {
           AND deleted_at IS NULL
         GROUP BY DATE_TRUNC('hour', observed_at)
         ORDER BY ts`,
-        [hours, searchValue],
+        [hours, searchValue]
       );
 
     return rows.map((r) => ({

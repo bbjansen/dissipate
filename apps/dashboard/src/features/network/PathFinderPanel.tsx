@@ -1,81 +1,83 @@
-'use client'
+/* eslint-disable jsx-a11y/label-has-associated-control, max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
 
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
-import type MultiGraph from 'graphology'
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import type MultiGraph from 'graphology';
 
 /** BFS shortest path — no external dependency needed */
 function bfsShortestPath(graph: MultiGraph, source: string, target: string): string[] | null {
-  if (source === target) return [source]
-  const visited = new Set<string>([source])
-  const prev = new Map<string, string>()
-  const queue = [source]
+  if (source === target) return [source];
+  const visited = new Set<string>([source]);
+  const prev = new Map<string, string>();
+  const queue = [source];
   while (queue.length > 0) {
-    const current = queue.shift()!
+    const current = queue.shift()!;
     for (const neighbor of graph.neighbors(current)) {
-      if (visited.has(neighbor)) continue
-      visited.add(neighbor)
-      prev.set(neighbor, current)
+      if (visited.has(neighbor)) continue;
+      visited.add(neighbor);
+      prev.set(neighbor, current);
       if (neighbor === target) {
-        const path: string[] = [target]
-        let node = target
-        while (prev.has(node)) { node = prev.get(node)!; path.unshift(node) }
-        return path
+        const path: string[] = [target];
+        let node = target;
+        while (prev.has(node)) {
+          node = prev.get(node)!;
+          path.unshift(node);
+        }
+        return path;
       }
-      queue.push(neighbor)
+      queue.push(neighbor);
     }
   }
-  return null
+  return null;
 }
 
 function edgesBetweenPath(graph: MultiGraph, nodePath: string[]): string[] {
-  const edges: string[] = []
+  const edges: string[] = [];
   for (let i = 0; i < nodePath.length - 1; i++) {
-    const edge = graph.edge(nodePath[i], nodePath[i + 1]) ?? graph.edge(nodePath[i + 1], nodePath[i])
-    if (edge) edges.push(edge)
+    const edge =
+      graph.edge(nodePath[i], nodePath[i + 1]) ?? graph.edge(nodePath[i + 1], nodePath[i]);
+    if (edge) edges.push(edge);
   }
-  return edges
+  return edges;
 }
 
 interface PathResult {
-  nodePath: string[]
-  edgePath: string[]
-  hopCount: number
-  totalWeight: number
-  intermediateNodes: { id: string; label: string; platform: string }[]
+  nodePath: string[];
+  edgePath: string[];
+  hopCount: number;
+  totalWeight: number;
+  intermediateNodes: { id: string; label: string; platform: string }[];
 }
 
 interface Props {
   /** The live graphology instance backing the Sigma renderer */
-  graph: MultiGraph | null
+  graph: MultiGraph | null;
   /**
    * Callback to apply path highlight. Receives the set of node IDs on the
    * path and the set of edge keys, or null to clear.
    */
-  onHighlightPath: (
-    pathNodes: Set<string> | null,
-    pathEdges: Set<string> | null,
-  ) => void
+  onHighlightPath: (pathNodes: Set<string> | null, pathEdges: Set<string> | null) => void;
 }
 
 function useNodeSearch(graph: MultiGraph | null, query: string): string[] {
   return useMemo(() => {
-    if (!graph || query.length < 2) return []
-    const q = query.toLowerCase()
-    const results: string[] = []
+    if (!graph || query.length < 2) return [];
+    const q = query.toLowerCase();
+    const results: string[] = [];
     graph.forEachNode((node) => {
-      const label = (graph.getNodeAttribute(node, 'label') as string) ?? ''
-      const pseudonym = (graph.getNodeAttribute(node, 'pseudonym') as string) ?? label
+      const label = (graph.getNodeAttribute(node, 'label') as string) ?? '';
+      const pseudonym = (graph.getNodeAttribute(node, 'pseudonym') as string) ?? label;
       if (
         label.toLowerCase().includes(q) ||
         pseudonym.toLowerCase().includes(q) ||
         node.toLowerCase().includes(q)
       ) {
-        results.push(node)
+        results.push(node);
       }
-      if (results.length >= 20) return false
-    })
-    return results
-  }, [graph, query])
+      if (results.length >= 20) return false;
+    });
+    return results;
+  }, [graph, query]);
 }
 
 function DropdownList({
@@ -83,23 +85,23 @@ function DropdownList({
   graph,
   onSelect,
 }: {
-  items: string[]
-  graph: MultiGraph
-  onSelect: (id: string) => void
+  items: string[];
+  graph: MultiGraph;
+  onSelect: (id: string) => void;
 }) {
-  if (items.length === 0) return null
+  if (items.length === 0) return null;
   return (
     <ul className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-md border border-border/50 bg-gray-800 shadow-lg">
       {items.map((id) => {
-        const label = (graph.getNodeAttribute(id, 'label') as string) ?? id
-        const platform = (graph.getNodeAttribute(id, 'platform') as string) ?? ''
+        const label = (graph.getNodeAttribute(id, 'label') as string) ?? id;
+        const platform = (graph.getNodeAttribute(id, 'platform') as string) ?? '';
         return (
           <li key={id}>
             <button
               type="button"
               onMouseDown={(e) => {
-                e.preventDefault()
-                onSelect(id)
+                e.preventDefault();
+                onSelect(id);
               }}
               className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors hover:bg-white/[0.04]"
             >
@@ -111,91 +113,91 @@ function DropdownList({
               )}
             </button>
           </li>
-        )
+        );
       })}
     </ul>
-  )
+  );
 }
 
 export function PathFinderPanel({ graph, onHighlightPath }: Props) {
-  const [collapsed, setCollapsed] = useState(true)
-  const [sourceQuery, setSourceQuery] = useState('')
-  const [targetQuery, setTargetQuery] = useState('')
-  const [sourceId, setSourceId] = useState<string | null>(null)
-  const [targetId, setTargetId] = useState<string | null>(null)
-  const [sourceFocused, setSourceFocused] = useState(false)
-  const [targetFocused, setTargetFocused] = useState(false)
-  const [pathResult, setPathResult] = useState<PathResult | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const sourceRef = useRef<HTMLInputElement>(null)
-  const targetRef = useRef<HTMLInputElement>(null)
+  const [collapsed, setCollapsed] = useState(true);
+  const [sourceQuery, setSourceQuery] = useState('');
+  const [targetQuery, setTargetQuery] = useState('');
+  const [sourceId, setSourceId] = useState<string | null>(null);
+  const [targetId, setTargetId] = useState<string | null>(null);
+  const [sourceFocused, setSourceFocused] = useState(false);
+  const [targetFocused, setTargetFocused] = useState(false);
+  const [pathResult, setPathResult] = useState<PathResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const sourceRef = useRef<HTMLInputElement>(null);
+  const targetRef = useRef<HTMLInputElement>(null);
 
-  const sourceResults = useNodeSearch(graph, sourceId ? '' : sourceQuery)
-  const targetResults = useNodeSearch(graph, targetId ? '' : targetQuery)
+  const sourceResults = useNodeSearch(graph, sourceId ? '' : sourceQuery);
+  const targetResults = useNodeSearch(graph, targetId ? '' : targetQuery);
 
   const handleSelectSource = useCallback(
     (id: string) => {
-      if (!graph) return
-      setSourceId(id)
-      const label = (graph.getNodeAttribute(id, 'label') as string) ?? id
-      setSourceQuery(label)
-      setSourceFocused(false)
+      if (!graph) return;
+      setSourceId(id);
+      const label = (graph.getNodeAttribute(id, 'label') as string) ?? id;
+      setSourceQuery(label);
+      setSourceFocused(false);
     },
-    [graph],
-  )
+    [graph]
+  );
 
   const handleSelectTarget = useCallback(
     (id: string) => {
-      if (!graph) return
-      setTargetId(id)
-      const label = (graph.getNodeAttribute(id, 'label') as string) ?? id
-      setTargetQuery(label)
-      setTargetFocused(false)
+      if (!graph) return;
+      setTargetId(id);
+      const label = (graph.getNodeAttribute(id, 'label') as string) ?? id;
+      setTargetQuery(label);
+      setTargetFocused(false);
     },
-    [graph],
-  )
+    [graph]
+  );
 
   const handleFindPath = useCallback(() => {
-    setError(null)
-    setPathResult(null)
+    setError(null);
+    setPathResult(null);
 
     if (!graph) {
-      setError('No graph data available')
-      return
+      setError('No graph data available');
+      return;
     }
     if (!sourceId || !targetId) {
-      setError('Select both a source and target account')
-      return
+      setError('Select both a source and target account');
+      return;
     }
     if (!graph.hasNode(sourceId) || !graph.hasNode(targetId)) {
-      setError('One or both accounts are not in the current graph')
-      return
+      setError('One or both accounts are not in the current graph');
+      return;
     }
     if (sourceId === targetId) {
-      setError('Source and target must be different accounts')
-      return
+      setError('Source and target must be different accounts');
+      return;
     }
 
-    const nodePath = bfsShortestPath(graph, sourceId, targetId)
+    const nodePath = bfsShortestPath(graph, sourceId, targetId);
     if (!nodePath) {
-      setError('No path exists between these accounts in the current graph')
-      onHighlightPath(null, null)
-      return
+      setError('No path exists between these accounts in the current graph');
+      onHighlightPath(null, null);
+      return;
     }
 
-    const edgePath = edgesBetweenPath(graph, nodePath)
+    const edgePath = edgesBetweenPath(graph, nodePath);
 
-    let totalWeight = 0
+    let totalWeight = 0;
     for (const edgeKey of edgePath) {
-      const w = graph.getEdgeAttribute(edgeKey, 'weight') as number
-      totalWeight += typeof w === 'number' ? w : 0
+      const w = graph.getEdgeAttribute(edgeKey, 'weight') as number;
+      totalWeight += typeof w === 'number' ? w : 0;
     }
 
     const intermediateNodes = nodePath.slice(1, -1).map((id) => ({
       id,
       label: (graph.getNodeAttribute(id, 'label') as string) ?? id,
       platform: (graph.getNodeAttribute(id, 'platform') as string) ?? 'unknown',
-    }))
+    }));
 
     const result: PathResult = {
       nodePath,
@@ -203,26 +205,26 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
       hopCount: nodePath.length - 1,
       totalWeight,
       intermediateNodes,
-    }
+    };
 
-    setPathResult(result)
-    onHighlightPath(new Set(nodePath), new Set(edgePath))
-  }, [graph, sourceId, targetId, onHighlightPath])
+    setPathResult(result);
+    onHighlightPath(new Set(nodePath), new Set(edgePath));
+  }, [graph, sourceId, targetId, onHighlightPath]);
 
   const handleClear = useCallback(() => {
-    setSourceQuery('')
-    setTargetQuery('')
-    setSourceId(null)
-    setTargetId(null)
-    setPathResult(null)
-    setError(null)
-    onHighlightPath(null, null)
-  }, [onHighlightPath])
+    setSourceQuery('');
+    setTargetQuery('');
+    setSourceId(null);
+    setTargetId(null);
+    setPathResult(null);
+    setError(null);
+    onHighlightPath(null, null);
+  }, [onHighlightPath]);
 
   // Clear highlight on unmount
   useEffect(() => {
-    return () => onHighlightPath(null, null)
-  }, [onHighlightPath])
+    return () => onHighlightPath(null, null);
+  }, [onHighlightPath]);
 
   return (
     <div>
@@ -273,8 +275,8 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
               type="text"
               value={sourceQuery}
               onChange={(e) => {
-                setSourceQuery(e.target.value)
-                setSourceId(null)
+                setSourceQuery(e.target.value);
+                setSourceId(null);
               }}
               onFocus={() => setSourceFocused(true)}
               onBlur={() => setTimeout(() => setSourceFocused(false), 150)}
@@ -301,8 +303,8 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
               type="text"
               value={targetQuery}
               onChange={(e) => {
-                setTargetQuery(e.target.value)
-                setTargetId(null)
+                setTargetQuery(e.target.value);
+                setTargetId(null);
               }}
               onFocus={() => setTargetFocused(true)}
               onBlur={() => setTimeout(() => setTargetFocused(false), 150)}
@@ -366,9 +368,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
 
           {/* Error message */}
           {error && (
-            <div className="rounded-md bg-red-900/20 px-3 py-2 text-xs text-red-400">
-              {error}
-            </div>
+            <div className="rounded-md bg-red-900/20 px-3 py-2 text-xs text-red-400">{error}</div>
           )}
 
           {/* Path result */}
@@ -430,7 +430,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
                 </span>
                 <div className="flex flex-wrap items-center gap-1 text-[11px]">
                   {pathResult.nodePath.map((id, i) => {
-                    const label = graph?.getNodeAttribute(id, 'label') as string ?? id
+                    const label = (graph?.getNodeAttribute(id, 'label') as string) ?? id;
                     return (
                       <span key={id} className="flex items-center gap-1">
                         <span className="font-mono text-cyan-300">{label}</span>
@@ -452,7 +452,7 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
                           </svg>
                         )}
                       </span>
-                    )
+                    );
                   })}
                 </div>
               </div>
@@ -461,5 +461,5 @@ export function PathFinderPanel({ graph, onHighlightPath }: Props) {
         </div>
       )}
     </div>
-  )
+  );
 }

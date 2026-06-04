@@ -1,4 +1,10 @@
-import { Injectable, ConflictException, ForbiddenException, Inject, forwardRef } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  forwardRef,
+} from '@nestjs/common';
 import { REDIS_EPHEMERAL } from '@dissipate/common/redis/redis.module';
 import { RabbitmqService } from '@dissipate/common/rabbitmq/rabbitmq.service';
 import Redis from 'ioredis';
@@ -38,7 +44,7 @@ export class ScanDispatcher {
     @Inject(REDIS_EPHEMERAL) private readonly redis: Redis,
     @Inject(forwardRef(() => GRAPH_SCANNER_TOKEN))
     private readonly graphScanner: GraphScanner,
-    private readonly rabbitmq: RabbitmqService,
+    private readonly rabbitmq: RabbitmqService
   ) {}
 
   /** Map tier to priority (higher number = higher priority). */
@@ -53,7 +59,7 @@ export class ScanDispatcher {
     userId: string,
     handle: string,
     tier: number,
-    isTokenPurchase = false,
+    isTokenPurchase = false
   ): Promise<void> {
     // Check tier gate — tier 2+ required
     if (tier < 2 && !isTokenPurchase) {
@@ -105,13 +111,15 @@ export class ScanDispatcher {
         });
         console.log(`[scan-dispatcher] Published to q.graph.sync for ${handle}`);
       } catch (fallbackErr) {
-        console.error(`[scan-dispatcher] Playwright fallback also failed for ${handle}: ${fallbackErr}`);
+        console.error(
+          `[scan-dispatcher] Playwright fallback also failed for ${handle}: ${fallbackErr}`
+        );
         await this.updateScanState(userId, 'failed');
       }
     });
 
     console.log(
-      `[scan-dispatcher] Scan started for ${handle} (user: ${userId}, priority: ${this.priorityForTier(tier, isTokenPurchase)})`,
+      `[scan-dispatcher] Scan started for ${handle} (user: ${userId}, priority: ${this.priorityForTier(tier, isTokenPurchase)})`
     );
   }
 
@@ -136,7 +144,7 @@ export class ScanDispatcher {
     userId: string,
     status: ScanStatus,
     accountsDiscovered?: number,
-    flaggedAccounts?: number,
+    flaggedAccounts?: number
   ): Promise<void> {
     const stateKey = `${SYNC_STATE_PREFIX}${userId}`;
     const raw = await this.redis.get(stateKey);

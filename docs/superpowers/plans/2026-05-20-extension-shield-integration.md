@@ -18,28 +18,29 @@
 
 ### New files
 
-| File | Purpose |
-|---|---|
-| `extension/src/background/shield-ws.ts` | WebSocket client — connects to gateway, handles `shield_alert` messages, creates chrome.notifications |
-| `extension/src/background/shield-cache.ts` | Flagged accounts cache — periodic sync from API, chrome.storage.local, message handler for content script queries |
-| `extension/src/content-scripts/shield-overlay.ts` | In-page overlay system — DOM mutation watching, avatar rings, profile banners, tooltips |
-| `extension/src/content-scripts/interaction-reporter.ts` | Detects user interactions (like, reply, retweet) and reports to API |
-| `extension/src/shared/types/shield.types.ts` | Type definitions for Shield alert messages, flagged account entries, interaction reports |
+| File                                                    | Purpose                                                                                                           |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `extension/src/background/shield-ws.ts`                 | WebSocket client — connects to gateway, handles `shield_alert` messages, creates chrome.notifications             |
+| `extension/src/background/shield-cache.ts`              | Flagged accounts cache — periodic sync from API, chrome.storage.local, message handler for content script queries |
+| `extension/src/content-scripts/shield-overlay.ts`       | In-page overlay system — DOM mutation watching, avatar rings, profile banners, tooltips                           |
+| `extension/src/content-scripts/interaction-reporter.ts` | Detects user interactions (like, reply, retweet) and reports to API                                               |
+| `extension/src/shared/types/shield.types.ts`            | Type definitions for Shield alert messages, flagged account entries, interaction reports                          |
 
 ### Modified files
 
-| File | Change |
-|---|---|
-| `extension/manifest.json` | Add `notifications` permission, update CSP for WebSocket |
+| File                                         | Change                                                                                     |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `extension/manifest.json`                    | Add `notifications` permission, update CSP for WebSocket                                   |
 | `extension/src/background/service-worker.ts` | Import and initialize shield-ws, shield-cache; add message routing for `SHIELD_*` messages |
-| `extension/src/background/config.manager.ts` | Add JWT token storage (get/set/clear), WebSocket gateway URL config |
-| `extension/src/content-scripts/bootstrap.ts` | Import and initialize shield-overlay and interaction-reporter modules |
+| `extension/src/background/config.manager.ts` | Add JWT token storage (get/set/clear), WebSocket gateway URL config                        |
+| `extension/src/content-scripts/bootstrap.ts` | Import and initialize shield-overlay and interaction-reporter modules                      |
 
 ---
 
 ## Task 1: Shield Type Definitions
 
 **Files:**
+
 - New: `extension/src/shared/types/shield.types.ts`
 
 - [ ] **Step 1: Create shield.types.ts**
@@ -103,11 +104,11 @@ export interface FlaggedAccount {
  * Stripped down from FlaggedAccount for fast lookup.
  */
 export interface FlaggedAccountCacheEntry {
-  s: ShieldSeverity;             // severity
-  a: number;                     // automation_score
-  c: number;                     // coordination_score
-  r: string;                     // reason_summary
-  cam: string[];                 // campaign_ids
+  s: ShieldSeverity; // severity
+  a: number; // automation_score
+  c: number; // coordination_score
+  r: string; // reason_summary
+  cam: string[]; // campaign_ids
 }
 
 /**
@@ -171,6 +172,7 @@ git commit -m "feat(extension): add Shield type definitions for alerts, cache, a
 ## Task 2: ConfigManager Extensions
 
 **Files:**
+
 - Modify: `extension/src/background/config.manager.ts`
 
 - [ ] **Step 1: Add JWT and WebSocket gateway URL storage**
@@ -252,6 +254,7 @@ git commit -m "feat(extension): add JWT, WebSocket gateway, and Shield toggle to
 ## Task 3: Manifest Changes
 
 **Files:**
+
 - Modify: `extension/manifest.json`
 
 - [ ] **Step 1: Add notifications permission**
@@ -300,6 +303,7 @@ git commit -m "feat(extension): add notifications permission and WebSocket CSP t
 ## Task 4: WebSocket Client (Service Worker)
 
 **Files:**
+
 - New: `extension/src/background/shield-ws.ts`
 
 This module manages a persistent WebSocket connection from the service worker to the Shield notification gateway. It handles authentication, reconnection with exponential backoff, keep-alive pings, and dispatches incoming `shield_alert` messages as chrome.notifications.
@@ -334,10 +338,7 @@ let isShutdown = false;
  * 2s, 4s, 8s, 16s, 32s, capped at 60s.
  */
 function reconnectDelay(): number {
-  const base = Math.min(
-    RECONNECT_BASE_MS * Math.pow(2, reconnectAttempts),
-    RECONNECT_MAX_MS,
-  );
+  const base = Math.min(RECONNECT_BASE_MS * Math.pow(2, reconnectAttempts), RECONNECT_MAX_MS);
   // Add 0-25% jitter to prevent thundering herd
   const jitter = base * 0.25 * Math.random();
   return base + jitter;
@@ -386,9 +387,12 @@ function showNotification(alert: ShieldAlertMessage): void {
   chrome.storage.local.set({ [actionUrlKey]: alert.action_url });
 
   // Clean up the stored action URL after 5 minutes (notification likely expired)
-  setTimeout(() => {
-    chrome.storage.local.remove(actionUrlKey);
-  }, 5 * 60 * 1000);
+  setTimeout(
+    () => {
+      chrome.storage.local.remove(actionUrlKey);
+    },
+    5 * 60 * 1000
+  );
 }
 
 /**
@@ -408,9 +412,7 @@ function handleNotificationClick(notifId: string): void {
     // Dashboard URL is the API base URL's origin (same host, different path)
     // In production this will be the dashboard domain; for dev it's localhost:3000
     const dashboardOrigin = new URL(apiBaseUrl).origin;
-    const targetUrl = actionPath
-      ? `${dashboardOrigin}${actionPath}`
-      : dashboardOrigin;
+    const targetUrl = actionPath ? `${dashboardOrigin}${actionPath}` : dashboardOrigin;
 
     // Try to find an existing dashboard tab and update it
     chrome.tabs.query({ url: `${dashboardOrigin}/*` }, (tabs) => {
@@ -511,7 +513,10 @@ function scheduleReconnect(): void {
 
   const delay = reconnectDelay();
   reconnectAttempts++;
-  console.log(LOG_PREFIX, `Reconnecting in ${Math.round(delay / 1000)}s (attempt ${reconnectAttempts})`);
+  console.log(
+    LOG_PREFIX,
+    `Reconnecting in ${Math.round(delay / 1000)}s (attempt ${reconnectAttempts})`
+  );
 
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
@@ -530,7 +535,10 @@ async function connect(): Promise<void> {
   const configManager = new ConfigManager();
   const jwtToken = await configManager.getJwtToken();
   if (!jwtToken) {
-    console.log(LOG_PREFIX, 'No JWT token — skipping WebSocket connection (user not authenticated)');
+    console.log(
+      LOG_PREFIX,
+      'No JWT token — skipping WebSocket connection (user not authenticated)'
+    );
     return;
   }
 
@@ -557,10 +565,12 @@ async function connect(): Promise<void> {
       isConnecting = false;
       console.log(LOG_PREFIX, 'Connected — sending auth');
       // Authenticate immediately after connection
-      ws!.send(JSON.stringify({
-        type: 'auth',
-        token: jwtToken,
-      }));
+      ws!.send(
+        JSON.stringify({
+          type: 'auth',
+          token: jwtToken,
+        })
+      );
       startPingInterval();
     };
 
@@ -696,6 +706,7 @@ git commit -m "feat(extension): add Shield WebSocket client with auth, reconnect
 ## Task 5: Flagged Accounts Cache
 
 **Files:**
+
 - New: `extension/src/background/shield-cache.ts`
 
 This module manages a local cache of flagged account IDs synced from the API every 5 minutes. Content scripts query the cache via `chrome.runtime.sendMessage` to determine whether accounts visible in the feed are flagged.
@@ -748,10 +759,13 @@ async function loadCacheFromStorage(): Promise<void> {
  */
 async function saveCacheToStorage(): Promise<void> {
   return new Promise((resolve) => {
-    chrome.storage.local.set({
-      [CACHE_STORAGE_KEY]: memoryCache,
-      [CACHE_LAST_SYNC_KEY]: new Date().toISOString(),
-    }, resolve);
+    chrome.storage.local.set(
+      {
+        [CACHE_STORAGE_KEY]: memoryCache,
+        [CACHE_LAST_SYNC_KEY]: new Date().toISOString(),
+      },
+      resolve
+    );
   });
 }
 
@@ -800,7 +814,7 @@ async function syncFromApi(): Promise<void> {
     console.log(LOG_PREFIX, 'Syncing flagged accounts from', url);
     const response = await fetch(url, {
       headers: {
-        'Authorization': `Bearer ${jwtToken}`,
+        Authorization: `Bearer ${jwtToken}`,
         'Content-Type': 'application/json',
       },
     });
@@ -817,7 +831,7 @@ async function syncFromApi(): Promise<void> {
       return;
     }
 
-    const data = await response.json() as { accounts: FlaggedAccount[] };
+    const data = (await response.json()) as { accounts: FlaggedAccount[] };
     const accounts = data.accounts ?? [];
 
     // Rebuild the cache from scratch (full replace, not merge)
@@ -891,7 +905,7 @@ export function initShieldCache(): void {
 
   // Set up periodic sync via chrome.alarms (survives service worker restarts)
   chrome.alarms.create(SYNC_ALARM_NAME, {
-    delayInMinutes: 0.1,  // First sync ~6 seconds after startup
+    delayInMinutes: 0.1, // First sync ~6 seconds after startup
     periodInMinutes: SYNC_INTERVAL_MINUTES,
   });
 
@@ -924,6 +938,7 @@ git commit -m "feat(extension): add Shield flagged accounts cache with periodic 
 ## Task 6: Service Worker Integration
 
 **Files:**
+
 - Modify: `extension/src/background/service-worker.ts`
 
 Wire shield-ws and shield-cache into the service worker. Add message routing for Shield-related messages from content scripts.
@@ -1010,7 +1025,13 @@ In the `routeMessage` function's `switch (message.type)` block, before the `defa
 In the `handleRpc` function's `case 'ping':` block, update the return statement to include Shield status. Change:
 
 ```typescript
-return { data: { version: EXTENSION_VERSION, tier, capabilities: ['rpc', 'observations', 'stats', 'settings'] } };
+return {
+  data: {
+    version: EXTENSION_VERSION,
+    tier,
+    capabilities: ['rpc', 'observations', 'stats', 'settings'],
+  },
+};
 ```
 
 To:
@@ -1040,6 +1061,7 @@ git commit -m "feat(extension): integrate Shield WS and cache into service worke
 ## Task 7: In-Page Overlay — Shield Overlay Content Script
 
 **Files:**
+
 - New: `extension/src/content-scripts/shield-overlay.ts`
 
 This module runs in the ISOLATED content script world on X pages. It watches DOM mutations for account elements (avatars, profile headers) and injects visual indicators for flagged accounts. It communicates with the service worker via `chrome.runtime.sendMessage` to check the flagged accounts cache.
@@ -1131,7 +1153,9 @@ async function checkHandle(rawHandle: string): Promise<FlaggedAccountCacheEntry 
   if (!key) return null;
 
   const hash = await hmacHex(rawHandle.toLowerCase(), key);
-  const result = await sendToSW<ShieldCacheResponse>('SHIELD_CHECK_ACCOUNT', { author_id_hash: hash });
+  const result = await sendToSW<ShieldCacheResponse>('SHIELD_CHECK_ACCOUNT', {
+    author_id_hash: hash,
+  });
 
   const entry = result?.flagged ? result.entry : null;
 
@@ -1148,7 +1172,9 @@ async function checkHandle(rawHandle: string): Promise<FlaggedAccountCacheEntry 
 /**
  * Check multiple handles in bulk. More efficient than individual checks.
  */
-async function checkHandlesBulk(rawHandles: string[]): Promise<Map<string, FlaggedAccountCacheEntry>> {
+async function checkHandlesBulk(
+  rawHandles: string[]
+): Promise<Map<string, FlaggedAccountCacheEntry>> {
   const key = await getHmacKey();
   if (!key) return new Map();
 
@@ -1172,10 +1198,9 @@ async function checkHandlesBulk(rawHandles: string[]): Promise<Map<string, Flagg
     return results;
   }
 
-  const response = await sendToSW<ShieldCacheBulkResponse>(
-    'SHIELD_CHECK_ACCOUNTS_BULK',
-    { author_id_hashes: hashes },
-  );
+  const response = await sendToSW<ShieldCacheBulkResponse>('SHIELD_CHECK_ACCOUNTS_BULK', {
+    author_id_hashes: hashes,
+  });
 
   const results = new Map<string, FlaggedAccountCacheEntry>();
 
@@ -1212,10 +1237,14 @@ async function checkHandlesBulk(rawHandles: string[]): Promise<Map<string, Flagg
  */
 function severityColor(severity: ShieldSeverity): string {
   switch (severity) {
-    case 'critical': return '#dc2626'; // red-600
-    case 'high': return '#dc2626';     // red-600
-    case 'medium': return '#d97706';   // amber-600
-    case 'low': return '#6b7280';      // gray-500
+    case 'critical':
+      return '#dc2626'; // red-600
+    case 'high':
+      return '#dc2626'; // red-600
+    case 'medium':
+      return '#d97706'; // amber-600
+    case 'low':
+      return '#6b7280'; // gray-500
   }
 }
 
@@ -1234,8 +1263,9 @@ function applyAvatarRing(avatarEl: HTMLElement, entry: FlaggedAccountCacheEntry)
   const alwaysShow = isAlwaysVisible(entry.s);
 
   // The avatar container — usually the parent of the img element
-  const container = avatarEl.closest('[data-testid="Tweet-User-Avatar"]') as HTMLElement
-    ?? avatarEl.parentElement;
+  const container =
+    (avatarEl.closest('[data-testid="Tweet-User-Avatar"]') as HTMLElement) ??
+    avatarEl.parentElement;
   if (!container) return;
 
   container.style.outline = `3px solid ${color}`;
@@ -1416,7 +1446,9 @@ function extractHandlesFromArticle(article: Element): string | null {
 
   const handle = match[1]!.toLowerCase();
   // Filter out non-user paths
-  if (['home', 'explore', 'search', 'notifications', 'messages', 'settings', 'i'].includes(handle)) {
+  if (
+    ['home', 'explore', 'search', 'notifications', 'messages', 'settings', 'i'].includes(handle)
+  ) {
     return null;
   }
   return handle;
@@ -1430,7 +1462,9 @@ function getProfilePageHandle(): string | null {
   const match = path.match(/^\/([^/?]+)\/?$/);
   if (!match) return null;
   const handle = match[1]!.toLowerCase();
-  if (['home', 'explore', 'search', 'notifications', 'messages', 'settings', 'i'].includes(handle)) {
+  if (
+    ['home', 'explore', 'search', 'notifications', 'messages', 'settings', 'i'].includes(handle)
+  ) {
     return null;
   }
   return handle;
@@ -1451,8 +1485,9 @@ async function processArticle(article: Element): Promise<void> {
   if (!entry) return;
 
   // Find the avatar element within this article
-  const avatarEl = article.querySelector('[data-testid="Tweet-User-Avatar"]') as HTMLElement
-    ?? article.querySelector('img[src*="profile_images"]')?.parentElement as HTMLElement;
+  const avatarEl =
+    (article.querySelector('[data-testid="Tweet-User-Avatar"]') as HTMLElement) ??
+    (article.querySelector('img[src*="profile_images"]')?.parentElement as HTMLElement);
 
   if (avatarEl) {
     applyAvatarRing(avatarEl, entry);
@@ -1507,8 +1542,10 @@ function startObserver(): void {
     for (const mutation of mutations) {
       for (const node of mutation.addedNodes) {
         if (!(node instanceof Element)) continue;
-        if (node.matches('article[data-testid="tweet"]') ||
-            node.querySelector('article[data-testid="tweet"]')) {
+        if (
+          node.matches('article[data-testid="tweet"]') ||
+          node.querySelector('article[data-testid="tweet"]')
+        ) {
           hasNewArticles = true;
           break;
         }
@@ -1627,6 +1664,7 @@ git commit -m "feat(extension): add Shield in-page overlay — avatar rings, pro
 ## Task 8: Interaction Reporter Content Script
 
 **Files:**
+
 - New: `extension/src/content-scripts/interaction-reporter.ts`
 
 This module detects when the user performs interactions (like, reply, retweet) on X and reports them to the Shield API. These create `relationship: 'interaction'` entries in the `user_graph` table so Shield can alert if an interacted account gets flagged later.
@@ -1689,7 +1727,9 @@ function extractAuthorHandle(article: Element): string | null {
   const match = href.match(/x\.com\/([^/?]+)/);
   if (!match) return null;
   const handle = match[1]!.toLowerCase();
-  if (['home', 'explore', 'search', 'notifications', 'messages', 'settings', 'i'].includes(handle)) {
+  if (
+    ['home', 'explore', 'search', 'notifications', 'messages', 'settings', 'i'].includes(handle)
+  ) {
     return null;
   }
   return handle;
@@ -1701,7 +1741,7 @@ function extractAuthorHandle(article: Element): string | null {
 async function reportInteraction(
   interactionType: InteractionReport['interaction_type'],
   rawAuthorHandle: string,
-  rawPostId: string,
+  rawPostId: string
 ): Promise<void> {
   // Dedup check
   const dedupeKey = `${interactionType}:${rawPostId}`;
@@ -1735,10 +1775,9 @@ async function reportInteraction(
   };
 
   try {
-    chrome.runtime.sendMessage(
-      { type: 'SHIELD_REPORT_INTERACTION', payload: report },
-      () => { void chrome.runtime.lastError; },
-    );
+    chrome.runtime.sendMessage({ type: 'SHIELD_REPORT_INTERACTION', payload: report }, () => {
+      void chrome.runtime.lastError;
+    });
   } catch {
     // Extension context invalidated — ignore
   }
@@ -1810,6 +1849,7 @@ git commit -m "feat(extension): add interaction reporter — detects likes, repl
 ## Task 9: Service Worker — Interaction Report Forwarding
 
 **Files:**
+
 - Modify: `extension/src/background/service-worker.ts`
 
 Add a message handler that receives interaction reports from the content script and forwards them to the API.
@@ -1872,6 +1912,7 @@ git commit -m "feat(extension): forward Shield interaction reports to API"
 ## Task 10: Bootstrap Integration
 
 **Files:**
+
 - Modify: `extension/src/content-scripts/bootstrap.ts`
 
 Wire the shield-overlay and interaction-reporter into the bootstrap script that runs on X pages.
@@ -1926,6 +1967,7 @@ cd extension && npm run build
 - [ ] **Step 3: Load in Chrome and verify**
 
 Manual verification steps:
+
 1. Load the unpacked extension from `extension/dist/`
 2. Open the service worker devtools (chrome://extensions > Dissipate > service worker)
 3. Verify no console errors on startup
@@ -1945,17 +1987,17 @@ git commit -m "feat(extension): complete Shield integration — WS alerts, overl
 
 ## Summary of Changes
 
-| Component | What it does | Files |
-|---|---|---|
-| **Type definitions** | Shared types for alerts, cache, interactions, WS messages | `extension/src/shared/types/shield.types.ts` |
-| **ConfigManager** | JWT token, WS gateway URL, Shield toggle storage | `extension/src/background/config.manager.ts` |
-| **Manifest** | `notifications` permission, WebSocket CSP | `extension/manifest.json` |
-| **WebSocket client** | Connects to gateway, authenticates, receives alerts, creates OS notifications, handles clicks | `extension/src/background/shield-ws.ts` |
-| **Flagged accounts cache** | Periodic sync from API, in-memory + chrome.storage, bulk/single lookups | `extension/src/background/shield-cache.ts` |
-| **Service worker routing** | Message handlers for all Shield operations, RPC extensions | `extension/src/background/service-worker.ts` |
-| **In-page overlay** | MutationObserver, avatar rings, profile banners, tooltips, severity-based styling | `extension/src/content-scripts/shield-overlay.ts` |
-| **Interaction reporter** | Click event delegation, dedup, HMAC hashing, API forwarding | `extension/src/content-scripts/interaction-reporter.ts` |
-| **Bootstrap** | Initialize overlay + reporter on X pages | `extension/src/content-scripts/bootstrap.ts` |
+| Component                  | What it does                                                                                  | Files                                                   |
+| -------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **Type definitions**       | Shared types for alerts, cache, interactions, WS messages                                     | `extension/src/shared/types/shield.types.ts`            |
+| **ConfigManager**          | JWT token, WS gateway URL, Shield toggle storage                                              | `extension/src/background/config.manager.ts`            |
+| **Manifest**               | `notifications` permission, WebSocket CSP                                                     | `extension/manifest.json`                               |
+| **WebSocket client**       | Connects to gateway, authenticates, receives alerts, creates OS notifications, handles clicks | `extension/src/background/shield-ws.ts`                 |
+| **Flagged accounts cache** | Periodic sync from API, in-memory + chrome.storage, bulk/single lookups                       | `extension/src/background/shield-cache.ts`              |
+| **Service worker routing** | Message handlers for all Shield operations, RPC extensions                                    | `extension/src/background/service-worker.ts`            |
+| **In-page overlay**        | MutationObserver, avatar rings, profile banners, tooltips, severity-based styling             | `extension/src/content-scripts/shield-overlay.ts`       |
+| **Interaction reporter**   | Click event delegation, dedup, HMAC hashing, API forwarding                                   | `extension/src/content-scripts/interaction-reporter.ts` |
+| **Bootstrap**              | Initialize overlay + reporter on X pages                                                      | `extension/src/content-scripts/bootstrap.ts`            |
 
 ### Dependency Order
 

@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-import { getTier, setTier, onTierChange, broadcastTierChange } from '../../../src/modules/config/tier';
+import {
+  getTier,
+  setTier,
+  onTierChange,
+  broadcastTierChange,
+} from '../../../src/modules/config/tier';
 import type { Tier } from '../../../src/modules/config/types';
 
 // chrome stub is provided by tests/setup.ts
@@ -9,9 +14,13 @@ import type { Tier } from '../../../src/modules/config/types';
 function resetLocalStorage(): void {
   // Access the backing Map via the chrome stub (set up in setup.ts).
   // The stub's `set` with undefined clears; using the KV namespace key.
-  (globalThis as unknown as {
-    chrome: { storage: { local: { set: (items: Record<string, unknown>, cb?: () => void) => void } } }
-  }).chrome.storage.local.set({ 'tier:current': undefined });
+  (
+    globalThis as unknown as {
+      chrome: {
+        storage: { local: { set: (items: Record<string, unknown>, cb?: () => void) => void } };
+      };
+    }
+  ).chrome.storage.local.set({ 'tier:current': undefined });
 }
 
 describe('tier', () => {
@@ -31,9 +40,13 @@ describe('tier', () => {
 
     it('returns 1 for invalid stored values', async () => {
       // Seed storage directly with an invalid value using the KV namespace key.
-      (globalThis as unknown as {
-        chrome: { storage: { local: { set: (items: Record<string, unknown>, cb?: () => void) => void } } }
-      }).chrome.storage.local.set({ 'tier:current': 99 });
+      (
+        globalThis as unknown as {
+          chrome: {
+            storage: { local: { set: (items: Record<string, unknown>, cb?: () => void) => void } };
+          };
+        }
+      ).chrome.storage.local.set({ 'tier:current': 99 });
       expect(await getTier()).toBe(1);
     });
   });
@@ -109,16 +122,24 @@ describe('tier', () => {
       broadcastTierChange(2);
 
       const result = await new Promise<Record<string, unknown>>((resolve) => {
-        (globalThis as unknown as {
-          chrome: { storage: { local: { get: (keys: string[], cb: (r: Record<string, unknown>) => void) => void } } }
-        }).chrome.storage.local.get(['notifications:broadcast'], resolve);
+        (
+          globalThis as unknown as {
+            chrome: {
+              storage: {
+                local: { get: (keys: string[], cb: (r: Record<string, unknown>) => void) => void };
+              };
+            };
+          }
+        ).chrome.storage.local.get(['notifications:broadcast'], resolve);
       });
 
-      const broadcast = result['notifications:broadcast'] as {
-        type: string;
-        tier: number;
-        ts: number;
-      } | undefined;
+      const broadcast = result['notifications:broadcast'] as
+        | {
+            type: string;
+            tier: number;
+            ts: number;
+          }
+        | undefined;
       expect(broadcast).toBeDefined();
       expect(broadcast?.type).toBe('dissipate:tier-changed');
       expect(broadcast?.tier).toBe(2);

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 /// <reference types="chrome"/>
 
 import type {
@@ -34,7 +35,10 @@ let overlayMinSeverity: ShieldSeverity = 'low';
 
 // Cache of already-checked handles to avoid repeated message passing.
 // Maps raw handle -> { entry, ts } or null-entry with TTL-based expiry.
-interface CacheValue { entry: FlaggedAccountCacheEntry | null; ts: number }
+interface CacheValue {
+  entry: FlaggedAccountCacheEntry | null;
+  ts: number;
+}
 const localCheckCache = new Map<string, CacheValue>();
 const LOCAL_CHECK_CACHE_TTL_MS = 60_000; // 60 seconds
 
@@ -91,7 +95,9 @@ async function checkHandle(rawHandle: string): Promise<FlaggedAccountCacheEntry 
   if (cached) localCheckCache.delete(normalised);
   evictStaleCacheEntries();
 
-  const result = await sendToSW<ShieldCacheResponse>('SHIELD_CHECK_ACCOUNT', { handle: normalised });
+  const result = await sendToSW<ShieldCacheResponse>('SHIELD_CHECK_ACCOUNT', {
+    handle: normalised,
+  });
 
   const entry = result?.flagged ? result.entry : null;
 
@@ -120,10 +126,14 @@ function evictStaleCacheEntries(): void {
  */
 function severityColor(severity: ShieldSeverity): string {
   switch (severity) {
-    case 'critical': return '#dc2626'; // red-600
-    case 'high': return '#dc2626';     // red-600
-    case 'medium': return '#d97706';   // amber-600
-    case 'low': return '#6b7280';      // gray-500
+    case 'critical':
+      return '#dc2626'; // red-600
+    case 'high':
+      return '#dc2626'; // red-600
+    case 'medium':
+      return '#d97706'; // amber-600
+    case 'low':
+      return '#6b7280'; // gray-500
   }
 }
 
@@ -142,8 +152,9 @@ function applyAvatarRing(avatarEl: HTMLElement, entry: FlaggedAccountCacheEntry)
   const alwaysShow = isAlwaysVisible(entry.s);
 
   // The avatar container — usually the parent of the img element
-  const container = avatarEl.closest('[data-testid="Tweet-User-Avatar"]') as HTMLElement
-    ?? avatarEl.parentElement;
+  const container =
+    (avatarEl.closest('[data-testid="Tweet-User-Avatar"]') as HTMLElement) ??
+    avatarEl.parentElement;
   if (!container) return;
 
   // Create an AbortController for this container's listeners
@@ -157,12 +168,20 @@ function applyAvatarRing(avatarEl: HTMLElement, entry: FlaggedAccountCacheEntry)
   if (!alwaysShow) {
     // Medium/Low — show ring on hover only
     container.style.outline = 'none';
-    container.addEventListener('mouseenter', () => {
-      container.style.outline = `3px solid ${color}`;
-    }, { signal: ac.signal });
-    container.addEventListener('mouseleave', () => {
-      container.style.outline = 'none';
-    }, { signal: ac.signal });
+    container.addEventListener(
+      'mouseenter',
+      () => {
+        container.style.outline = `3px solid ${color}`;
+      },
+      { signal: ac.signal }
+    );
+    container.addEventListener(
+      'mouseleave',
+      () => {
+        container.style.outline = 'none';
+      },
+      { signal: ac.signal }
+    );
   }
 
   // Add small warning badge next to the avatar (guard against duplicates)
@@ -203,63 +222,75 @@ function applyAvatarRing(avatarEl: HTMLElement, entry: FlaggedAccountCacheEntry)
 /**
  * Add a hover tooltip showing why the account is flagged.
  */
-function addTooltip(targetEl: HTMLElement, entry: FlaggedAccountCacheEntry, signal: AbortSignal): void {
+function addTooltip(
+  targetEl: HTMLElement,
+  entry: FlaggedAccountCacheEntry,
+  signal: AbortSignal
+): void {
   let tooltipEl: HTMLElement | null = null;
 
-  targetEl.addEventListener('mouseenter', () => {
-    tooltipEl = document.createElement('div');
-    tooltipEl.className = SHIELD_TOOLTIP_CLASS;
+  targetEl.addEventListener(
+    'mouseenter',
+    () => {
+      tooltipEl = document.createElement('div');
+      tooltipEl.className = SHIELD_TOOLTIP_CLASS;
 
-    const lines: string[] = [
-      `Shield Alert (${entry.s.toUpperCase()})`,
-      `Automation: ${(entry.a * 100).toFixed(0)}%`,
-      `Coordination: ${(entry.c * 100).toFixed(0)}%`,
-    ];
-    if (entry.cam.length > 0) {
-      lines.push(`Campaigns: ${entry.cam.length}`);
-    }
-    if (entry.r) {
-      lines.push(entry.r);
-    }
+      const lines: string[] = [
+        `Shield Alert (${entry.s.toUpperCase()})`,
+        `Automation: ${(entry.a * 100).toFixed(0)}%`,
+        `Coordination: ${(entry.c * 100).toFixed(0)}%`,
+      ];
+      if (entry.cam.length > 0) {
+        lines.push(`Campaigns: ${entry.cam.length}`);
+      }
+      if (entry.r) {
+        lines.push(entry.r);
+      }
 
-    tooltipEl.textContent = lines.join(' | ');
+      tooltipEl.textContent = lines.join(' | ');
 
-    Object.assign(tooltipEl.style, {
-      position: 'absolute',
-      bottom: 'calc(100% + 8px)',
-      left: '50%',
-      transform: 'translateX(-50%)',
-      background: 'rgba(15, 15, 20, 0.95)',
-      color: '#e5e7eb',
-      padding: '6px 10px',
-      borderRadius: '6px',
-      fontSize: '11px',
-      fontFamily: 'system-ui, -apple-system, sans-serif',
-      lineHeight: '1.4',
-      whiteSpace: 'nowrap',
-      zIndex: '2147483647',
-      pointerEvents: 'none',
-      maxWidth: '350px',
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
-    });
+      Object.assign(tooltipEl.style, {
+        position: 'absolute',
+        bottom: 'calc(100% + 8px)',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        background: 'rgba(15, 15, 20, 0.95)',
+        color: '#e5e7eb',
+        padding: '6px 10px',
+        borderRadius: '6px',
+        fontSize: '11px',
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        lineHeight: '1.4',
+        whiteSpace: 'nowrap',
+        zIndex: '2147483647',
+        pointerEvents: 'none',
+        maxWidth: '350px',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
+      });
 
-    // Colored left border matching severity
-    tooltipEl.style.borderLeft = `3px solid ${severityColor(entry.s)}`;
+      // Colored left border matching severity
+      tooltipEl.style.borderLeft = `3px solid ${severityColor(entry.s)}`;
 
-    if (!targetEl.style.position || targetEl.style.position === 'static') {
-      targetEl.style.position = 'relative';
-    }
-    targetEl.appendChild(tooltipEl);
-  }, { signal });
+      if (!targetEl.style.position || targetEl.style.position === 'static') {
+        targetEl.style.position = 'relative';
+      }
+      targetEl.appendChild(tooltipEl);
+    },
+    { signal }
+  );
 
-  targetEl.addEventListener('mouseleave', () => {
-    if (tooltipEl) {
-      tooltipEl.remove();
-      tooltipEl = null;
-    }
-  }, { signal });
+  targetEl.addEventListener(
+    'mouseleave',
+    () => {
+      if (tooltipEl) {
+        tooltipEl.remove();
+        tooltipEl = null;
+      }
+    },
+    { signal }
+  );
 }
 
 /**
@@ -328,7 +359,9 @@ function extractHandlesFromArticle(article: Element): string | null {
 
   const handle = match[1]!.toLowerCase();
   // Filter out non-user paths
-  if (['home', 'explore', 'search', 'notifications', 'messages', 'settings', 'i'].includes(handle)) {
+  if (
+    ['home', 'explore', 'search', 'notifications', 'messages', 'settings', 'i'].includes(handle)
+  ) {
     return null;
   }
   return handle;
@@ -342,7 +375,9 @@ function getProfilePageHandle(): string | null {
   const match = path.match(/^\/([^/?]+)\/?$/);
   if (!match) return null;
   const handle = match[1]!.toLowerCase();
-  if (['home', 'explore', 'search', 'notifications', 'messages', 'settings', 'i'].includes(handle)) {
+  if (
+    ['home', 'explore', 'search', 'notifications', 'messages', 'settings', 'i'].includes(handle)
+  ) {
     return null;
   }
   return handle;
@@ -367,8 +402,9 @@ async function processArticle(article: Element): Promise<void> {
   if (SEVERITY_ORDER[entry.s] < SEVERITY_ORDER[overlayMinSeverity]) return;
 
   // Find the avatar element within this article
-  const avatarEl = article.querySelector('[data-testid="Tweet-User-Avatar"]') as HTMLElement
-    ?? article.querySelector('img[src*="profile_images"]')?.parentElement as HTMLElement;
+  const avatarEl =
+    (article.querySelector('[data-testid="Tweet-User-Avatar"]') as HTMLElement) ??
+    (article.querySelector('img[src*="profile_images"]')?.parentElement as HTMLElement);
 
   if (avatarEl) {
     applyAvatarRing(avatarEl, entry);
@@ -460,8 +496,10 @@ function startObserver(): void {
     for (const mutation of mutations) {
       for (const node of mutation.addedNodes) {
         if (!(node instanceof Element)) continue;
-        if (node.matches('article[data-testid="tweet"]') ||
-            node.querySelector('article[data-testid="tweet"]')) {
+        if (
+          node.matches('article[data-testid="tweet"]') ||
+          node.querySelector('article[data-testid="tweet"]')
+        ) {
           hasNewArticles = true;
           break;
         }
@@ -615,7 +653,13 @@ export function initShieldOverlay(): void {
 
   // Load settings first, then start if enabled
   loadOverlaySettings().then(() => {
-    console.log(LOG_PREFIX, 'Settings loaded: enabled =', overlayEnabled, ', minSeverity =', overlayMinSeverity);
+    console.log(
+      LOG_PREFIX,
+      'Settings loaded: enabled =',
+      overlayEnabled,
+      ', minSeverity =',
+      overlayMinSeverity
+    );
     if (overlayEnabled) {
       startObserver();
       processProfilePage();

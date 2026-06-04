@@ -27,6 +27,7 @@ When genuine horizontal scale is required — beyond what a single well-tuned no
 A critical operational rule applies to both single-node and Citus deployments: **never insert into compressed chunks**. Inserting into a compressed chunk triggers a decompression–recompression cycle that degrades throughput significantly. The `compress_after` policy must be set to at least 2× the chunk interval, ensuring active inserts always land in uncompressed chunks.
 
 The planned chunk intervals for Dissipate are:
+
 - **Events hypertable** (append-only audit log): 1-day chunks
 - **Observations hypertable** (the primary ingestion table): 7-day chunks
 

@@ -17,14 +17,14 @@ Deploy Dissipate across six Kubernetes namespaces, each containing workloads wit
 
 ### Namespace Topology
 
-| Namespace | Workloads | Rationale |
-|---|---|---|
-| `dissipate-api` | API gateway, WebSocket gateway, outbox publisher | User-facing services with HPA scaling on CPU/request rate |
-| `dissipate-data` | TimescaleDB (StatefulSet), Redis | Stateful data stores requiring persistent volumes and strict access control |
-| `dissipate-ingestion` | Validation worker, dedup worker, trust scoring worker | Pipeline stage 1: high-throughput, CPU-bound observation processing |
-| `dissipate-ml` | CLIP worker, steganalysis worker, ML ensemble worker, cognitive enrichment worker | GPU-accelerated workers requiring `nvidia.com/gpu` resource requests |
-| `dissipate-observability` | Prometheus, Grafana, Loki, OTEL Collector, Jaeger | Monitoring stack isolated from application workloads |
-| `dissipate-workers` | Campaign detection, graph features, temporal features, Shield worker, Radar worker, push notification worker, data collector | Non-GPU Python and TypeScript workers |
+| Namespace                 | Workloads                                                                                                                    | Rationale                                                                   |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `dissipate-api`           | API gateway, WebSocket gateway, outbox publisher                                                                             | User-facing services with HPA scaling on CPU/request rate                   |
+| `dissipate-data`          | TimescaleDB (StatefulSet), Redis                                                                                             | Stateful data stores requiring persistent volumes and strict access control |
+| `dissipate-ingestion`     | Validation worker, dedup worker, trust scoring worker                                                                        | Pipeline stage 1: high-throughput, CPU-bound observation processing         |
+| `dissipate-ml`            | CLIP worker, steganalysis worker, ML ensemble worker, cognitive enrichment worker                                            | GPU-accelerated workers requiring `nvidia.com/gpu` resource requests        |
+| `dissipate-observability` | Prometheus, Grafana, Loki, OTEL Collector, Jaeger                                                                            | Monitoring stack isolated from application workloads                        |
+| `dissipate-workers`       | Campaign detection, graph features, temporal features, Shield worker, Radar worker, push notification worker, data collector | Non-GPU Python and TypeScript workers                                       |
 
 ### Network Policies
 
@@ -43,13 +43,13 @@ TimescaleDB runs as a StatefulSet in `dissipate-data` with persistent volume cla
 
 ### HPA Scaling Targets
 
-| Workload | Metric | Target | Min/Max pods |
-|---|---|---|---|
-| API gateway | CPU utilization | 70% | 2 / 10 |
-| WebSocket gateway | Active connections per pod | 8,000 | 2 / 8 |
-| Ingestion workers | RabbitMQ queue depth | 1,000 messages | 1 / 5 |
-| ML workers | GPU utilization | 80% | 1 / 4 |
-| Campaign detection | RabbitMQ queue depth | 500 messages | 1 / 3 |
+| Workload           | Metric                     | Target         | Min/Max pods |
+| ------------------ | -------------------------- | -------------- | ------------ |
+| API gateway        | CPU utilization            | 70%            | 2 / 10       |
+| WebSocket gateway  | Active connections per pod | 8,000          | 2 / 8        |
+| Ingestion workers  | RabbitMQ queue depth       | 1,000 messages | 1 / 5        |
+| ML workers         | GPU utilization            | 80%            | 1 / 4        |
+| Campaign detection | RabbitMQ queue depth       | 500 messages   | 1 / 3        |
 
 Custom metrics (queue depth, WebSocket connections) are exposed to the HPA via the Prometheus adapter, which translates Prometheus metrics into Kubernetes custom metrics API responses.
 

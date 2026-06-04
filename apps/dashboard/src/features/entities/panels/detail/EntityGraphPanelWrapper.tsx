@@ -1,12 +1,12 @@
-'use client'
+'use client';
 
-import { PanelShell, type IDockviewPanelProps } from '@/shared/components/DockviewWorkspace'
-import { useEntityDetailContext } from '@/features/entities/EntityDetailContext'
+import { PanelShell, type IDockviewPanelProps } from '@/shared/components/DockviewWorkspace';
+import { useEntityDetailContext } from '@/features/entities/EntityDetailContext';
 
-import { EntityCoOccurrenceGraph } from '@/features/entities/EntityCoOccurrenceGraph'
+import { EntityCoOccurrenceGraph } from '@/features/entities/EntityCoOccurrenceGraph';
 
 export function EntityGraphPanelWrapper(_props: IDockviewPanelProps) {
-  const { entityId, entity, coOccurrences } = useEntityDetailContext()
+  const { entityId, entity, coOccurrences } = useEntityDetailContext();
 
   if (!entity || !coOccurrences || coOccurrences.length === 0) {
     return (
@@ -15,7 +15,7 @@ export function EntityGraphPanelWrapper(_props: IDockviewPanelProps) {
           No co-occurrence data to visualize
         </div>
       </PanelShell>
-    )
+    );
   }
 
   return (
@@ -27,5 +27,5 @@ export function EntityGraphPanelWrapper(_props: IDockviewPanelProps) {
         coOccurrences={coOccurrences}
       />
     </PanelShell>
-  )
+  );
 }

@@ -1,12 +1,12 @@
-'use client'
+'use client';
 
-import { PanelShell, type IDockviewPanelProps } from '@/shared/components/DockviewWorkspace'
-import { useCampaignDetailContext } from '@/features/campaigns/CampaignDetailContext'
-import { CampaignTimelinePanel } from '@/features/campaigns/CampaignTimelinePanel'
+import { PanelShell, type IDockviewPanelProps } from '@/shared/components/DockviewWorkspace';
+import { useCampaignDetailContext } from '@/features/campaigns/CampaignDetailContext';
+import { CampaignTimelinePanel } from '@/features/campaigns/CampaignTimelinePanel';
 
 export function CampaignTimelinePanelWrapper(_props: IDockviewPanelProps) {
-  const { campaign, timelineData } = useCampaignDetailContext()
-  if (!campaign) return null
+  const { campaign, timelineData } = useCampaignDetailContext();
+  if (!campaign) return null;
   return (
     <PanelShell>
       <CampaignTimelinePanel
@@ -16,5 +16,5 @@ export function CampaignTimelinePanelWrapper(_props: IDockviewPanelProps) {
         lastObserved={campaign.last_activity_at}
       />
     </PanelShell>
-  )
+  );
 }

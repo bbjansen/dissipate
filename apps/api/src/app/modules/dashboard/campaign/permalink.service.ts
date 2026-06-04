@@ -5,10 +5,15 @@ import { CampaignRepository } from './campaign.repository';
 function sortKeysDeep(obj: unknown): unknown {
   if (Array.isArray(obj)) return obj.map(sortKeysDeep);
   if (obj !== null && typeof obj === 'object') {
-    return Object.keys(obj as object).sort().reduce((acc, key) => {
-      acc[key] = sortKeysDeep((obj as Record<string, unknown>)[key]);
-      return acc;
-    }, {} as Record<string, unknown>);
+    return Object.keys(obj as object)
+      .sort()
+      .reduce(
+        (acc, key) => {
+          acc[key] = sortKeysDeep((obj as Record<string, unknown>)[key]);
+          return acc;
+        },
+        {} as Record<string, unknown>
+      );
   }
   return obj;
 }

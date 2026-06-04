@@ -46,6 +46,7 @@ apps/api/
 ## Task 1: SQL Migration — View, Function, Config, Edge Types
 
 **Files:**
+
 - Create: `services/campaign-detection/migrations/003_similarity.sql`
 
 This is the foundation everything else builds on.
@@ -140,6 +141,7 @@ git commit -m "feat(detection): add similarity migration — view, array_jaccard
 ## Task 2: Runtime Config Reader
 
 **Files:**
+
 - Create: `services/campaign-detection/src/campaign_detection/config.py`
 - Test: `services/campaign-detection/tests/test_config.py`
 
@@ -321,6 +323,7 @@ git commit -m "feat(detection): add runtime config reader for similarity thresho
 ## Task 3: `co_text_paraphrase` Signal
 
 **Files:**
+
 - Create: `services/campaign-detection/src/campaign_detection/layer1/similarity.py`
 - Test: `services/campaign-detection/tests/test_similarity.py`
 
@@ -679,6 +682,7 @@ git commit -m "feat(detection): add co_text_paraphrase and co_hashtag_variant si
 ## Task 4: Wire Signals into Detection Engine
 
 **Files:**
+
 - Modify: `services/campaign-detection/src/campaign_detection/main.py`
 
 - [ ] **Step 1: Read the current main.py to see exact import/call pattern**
@@ -694,7 +698,7 @@ from campaign_detection.layer1.similarity import detect_co_text_paraphrase, dete
 from campaign_detection.config import load_similarity_config, SimilarityConfig
 ```
 
-- [ ] **Step 3: Add config loading to DetectionEngine.__init__**
+- [ ] **Step 3: Add config loading to DetectionEngine.**init\*\*\*\*
 
 Add a `self._similarity_config` attribute initialized in the constructor:
 
@@ -714,7 +718,7 @@ async def _get_similarity_config(self) -> SimilarityConfig:
     return self._similarity_config
 ```
 
-- [ ] **Step 4: Add similarity signals to _run_layer1**
+- [ ] **Step 4: Add similarity signals to \_run_layer1**
 
 After the existing `co_signal_flags` and before the `if not all_flags` check, add:
 
@@ -773,6 +777,7 @@ git commit -m "feat(detection): wire co_text_paraphrase and co_hashtag_variant i
 ## Task 5: Campaign Consolidation — Hashtag/URL Jaccard Merge
 
 **Files:**
+
 - Modify: `services/campaign-detection/src/campaign_detection/candidate.py`
 - Test: `services/campaign-detection/tests/test_candidate.py` (add new test)
 
@@ -936,6 +941,7 @@ git commit -m "feat(detection): add hashtag/URL Jaccard merge to campaign consol
 ## Task 6: Pass Hashtag/URL Data from Layer 1 into Candidate Upsert
 
 **Files:**
+
 - Modify: `services/campaign-detection/src/campaign_detection/main.py`
 
 - [ ] **Step 1: Extract hashtags and URLs from the observation body**
@@ -995,6 +1001,7 @@ git commit -m "feat(detection): pass hashtags/URLs to consolidation, compute con
 ## Task 7: Related Campaigns Query (NestJS API)
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/dashboard/campaign/campaign.repository.ts`
 
 This is the only NestJS change — a query for the analyst dashboard to find campaigns with similar narratives.
@@ -1074,18 +1081,19 @@ git commit -m "chore: final verification fixes for similarity detection"
 
 ## Summary
 
-| Task | What it delivers |
-|------|------------------|
-| 1 | SQL migration: view update, array_jaccard(), config table, edge types |
-| 2 | Runtime config reader (cd_config → SimilarityConfig) |
-| 3 | `co_text_paraphrase` + `co_hashtag_variant` detection signals |
-| 4 | Signals wired into DetectionEngine._run_layer1 |
-| 5 | Hashtag/URL Jaccard merge in campaign consolidation |
-| 6 | Hashtag/URL data passed from Layer 1 to consolidation + content confidence |
-| 7 | findRelatedCampaigns() query for analyst dashboard |
-| 8 | Full verification |
+| Task | What it delivers                                                           |
+| ---- | -------------------------------------------------------------------------- |
+| 1    | SQL migration: view update, array_jaccard(), config table, edge types      |
+| 2    | Runtime config reader (cd_config → SimilarityConfig)                       |
+| 3    | `co_text_paraphrase` + `co_hashtag_variant` detection signals              |
+| 4    | Signals wired into DetectionEngine.\_run_layer1                            |
+| 5    | Hashtag/URL Jaccard merge in campaign consolidation                        |
+| 6    | Hashtag/URL data passed from Layer 1 to consolidation + content confidence |
+| 7    | findRelatedCampaigns() query for analyst dashboard                         |
+| 8    | Full verification                                                          |
 
 **Integration architecture:**
+
 - Python detection service reads `cd_observations` (VIEW over production `observations`) — now includes `text_excerpt` + `hashtags`
 - Python writes to `cd_campaigns` (staging table) — now includes `primary_hashtags` + `primary_urls`
 - Existing trigger `sync_detected_campaign()` syncs to production `campaigns` on state transition

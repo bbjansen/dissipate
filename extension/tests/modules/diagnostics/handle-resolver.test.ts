@@ -32,8 +32,8 @@ describe('initHandleResolver', () => {
     await new Promise<void>((resolve) =>
       chrome.storage.local.set(
         { 'shield:hash-to-handle': { abc123: 'alice', def456: 'bob' } },
-        resolve,
-      ),
+        resolve
+      )
     );
 
     await initHandleResolver();
@@ -154,7 +154,7 @@ describe('persistMappings', () => {
 
     // Verify storage was written using the KV namespace key
     const result = await new Promise<Record<string, unknown>>((resolve) =>
-      chrome.storage.local.get({ 'shield:hash-to-handle': null }, resolve),
+      chrome.storage.local.get({ 'shield:hash-to-handle': null }, resolve)
     );
     const stored = result['shield:hash-to-handle'] as Record<string, string>;
     expect(stored['persisted_hash']).toBe('saved_user');

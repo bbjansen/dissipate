@@ -1,12 +1,12 @@
-'use client'
+'use client';
 
-import { useOptionalContext } from '@/shared/hooks/useOptionalContext'
-import { AlertFilterContext } from '../AlertFilterContext'
-import { AlertFilters } from '../AlertFilters'
-import { PanelShellBasic } from '@/shared/components/PanelShell'
+import { useOptionalContext } from '@/shared/hooks/useOptionalContext';
+import { AlertFilterContext } from '../AlertFilterContext';
+import { AlertFilters } from '../AlertFilters';
+import { PanelShellBasic } from '@/shared/components/PanelShell';
 
 export function AlertFiltersPanel() {
-  const ctx = useOptionalContext(AlertFilterContext)
+  const ctx = useOptionalContext(AlertFilterContext);
 
   if (!ctx) {
     return (
@@ -15,17 +15,12 @@ export function AlertFiltersPanel() {
           <p className="text-xs">Use the Alerts page for full filter controls</p>
         </div>
       </PanelShellBasic>
-    )
+    );
   }
 
   return (
     <PanelShellBasic>
-      <AlertFilters
-        filters={ctx.filters}
-        onChange={ctx.setFilters}
-        total={ctx.total}
-        limit={20}
-      />
+      <AlertFilters filters={ctx.filters} onChange={ctx.setFilters} total={ctx.total} limit={20} />
     </PanelShellBasic>
-  )
+  );
 }

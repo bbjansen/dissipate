@@ -20,7 +20,7 @@ export class DeduplicationRepo implements DeduplicationRepository {
            updated_at = now()
        WHERE platform = $1 AND platform_post_id = $2
        RETURNING collector_count`,
-      [payload.platform, payload.platform_post_id],
+      [payload.platform, payload.platform_post_id]
     );
 
     if (updated.length === 0) {
@@ -61,7 +61,7 @@ export class DeduplicationRepo implements DeduplicationRepository {
         payloadJson.length,
         event.deduplicated,
         event.observation_id,
-      ],
+      ]
     );
   }
 
@@ -73,7 +73,7 @@ export class DeduplicationRepo implements DeduplicationRepository {
     await this.ds.query(
       `INSERT INTO outbox (exchange, routing_key, payload)
        VALUES ($1, $2, $3::jsonb)`,
-      [entry.exchange, entry.routing_key, JSON.stringify(entry.payload ?? {})],
+      [entry.exchange, entry.routing_key, JSON.stringify(entry.payload ?? {})]
     );
   }
 }

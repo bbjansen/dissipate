@@ -1,6 +1,10 @@
-import type { DockviewApi } from 'dockview-react'
-import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+import type { DockviewApi } from 'dockview-react';
+import type {
+  PanelDefinition,
+  LayoutPresetDefinition,
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 export const SHIELD_PANELS: PanelDefinition[] = [
   {
@@ -99,7 +103,7 @@ export const SHIELD_PANELS: PanelDefinition[] = [
     icon: 'database',
     size: 'medium',
   },
-]
+];
 
 export const SHIELD_PRESETS: LayoutPresetDefinition[] = [
   {
@@ -138,111 +142,160 @@ export const SHIELD_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const SHIELD_DEFAULT_PRESET = 'is-shield-protecting-me'
+export const SHIELD_DEFAULT_PRESET = 'is-shield-protecting-me';
 
 // Tier 1 (extension installed): all panels visible — Shield is the hook
-export const guestPanels: string[] = []
+export const guestPanels: string[] = [];
 
 // Panels that require Tier 2+ (gated by TierGate, not AuthGate)
 export const tier2Panels = [
-  'shield-filters', 'shield-notifications', 'shield-network', 'shield-sources',
-]
+  'shield-filters',
+  'shield-notifications',
+  'shield-network',
+  'shield-sources',
+];
 
 export function buildShieldPreset(api: DockviewApi, key: string): void {
   switch (key) {
     case 'is-shield-protecting-me':
-      return buildIsProtecting(api)
+      return buildIsProtecting(api);
     case 'threats-coming-through':
-      return buildThreatsComing(api)
+      return buildThreatsComing(api);
     case 'data-picture':
-      return buildDataPicture(api)
+      return buildDataPicture(api);
     case 'configure-and-control':
-      return buildConfigure(api)
+      return buildConfigure(api);
     case 'all-widgets':
-      return buildAllWidgets(api, SHIELD_PANELS)
+      return buildAllWidgets(api, SHIELD_PANELS);
     default:
-      return buildIsProtecting(api)
+      return buildIsProtecting(api);
   }
 }
 
 // -- Is Shield protecting me? — status strip + 3-up small row + timeline/narratives row
 function buildIsProtecting(api: DockviewApi) {
-  const status = api.addPanel({ id: 'shield-status', component: 'shield-status', title: 'Shield Status' })
+  const status = api.addPanel({
+    id: 'shield-status',
+    component: 'shield-status',
+    title: 'Shield Status',
+  });
   const health = api.addPanel({
-    id: 'shield-health', component: 'shield-health', title: 'Feed Health',
+    id: 'shield-health',
+    component: 'shield-health',
+    title: 'Feed Health',
     position: { referencePanel: status, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'shield-insights', component: 'shield-insights', title: 'Shield Insights',
+    id: 'shield-insights',
+    component: 'shield-insights',
+    title: 'Shield Insights',
     position: { referencePanel: health, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'shield-platforms', component: 'shield-platforms', title: 'Platform Breakdown',
+    id: 'shield-platforms',
+    component: 'shield-platforms',
+    title: 'Platform Breakdown',
     position: { referencePanel: health, direction: 'right' },
-  })
+  });
   const timeline = api.addPanel({
-    id: 'shield-timeline', component: 'shield-timeline', title: 'Observation Timeline',
+    id: 'shield-timeline',
+    component: 'shield-timeline',
+    title: 'Observation Timeline',
     position: { referencePanel: health, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'shield-narratives', component: 'shield-narratives', title: 'Narrative Exposure',
+    id: 'shield-narratives',
+    component: 'shield-narratives',
+    title: 'Narrative Exposure',
     position: { referencePanel: timeline, direction: 'right' },
-  })
+  });
 }
 
 // -- Threats coming through — threats hero, accounts + narratives + platforms right
 function buildThreatsComing(api: DockviewApi) {
-  const threats = api.addPanel({ id: 'shield-threats', component: 'shield-threats', title: 'Threat Feed' })
+  const threats = api.addPanel({
+    id: 'shield-threats',
+    component: 'shield-threats',
+    title: 'Threat Feed',
+  });
   const accounts = api.addPanel({
-    id: 'shield-accounts', component: 'shield-accounts', title: 'Watchlist',
+    id: 'shield-accounts',
+    component: 'shield-accounts',
+    title: 'Watchlist',
     position: { referencePanel: threats, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'shield-narratives', component: 'shield-narratives', title: 'Narrative Exposure',
+    id: 'shield-narratives',
+    component: 'shield-narratives',
+    title: 'Narrative Exposure',
     position: { referencePanel: accounts, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'shield-platforms', component: 'shield-platforms', title: 'Platform Breakdown',
+    id: 'shield-platforms',
+    component: 'shield-platforms',
+    title: 'Platform Breakdown',
     position: { referencePanel: accounts, direction: 'below' },
-  })
+  });
 }
 
 // -- Data picture — status strip + timeline hero + small breakdowns right
 function buildDataPicture(api: DockviewApi) {
-  const status = api.addPanel({ id: 'shield-status', component: 'shield-status', title: 'Shield Status' })
+  const status = api.addPanel({
+    id: 'shield-status',
+    component: 'shield-status',
+    title: 'Shield Status',
+  });
   const timeline = api.addPanel({
-    id: 'shield-timeline', component: 'shield-timeline', title: 'Observation Timeline',
+    id: 'shield-timeline',
+    component: 'shield-timeline',
+    title: 'Observation Timeline',
     position: { referencePanel: status, direction: 'below' },
-  })
+  });
   const platforms = api.addPanel({
-    id: 'shield-platforms', component: 'shield-platforms', title: 'Platform Breakdown',
+    id: 'shield-platforms',
+    component: 'shield-platforms',
+    title: 'Platform Breakdown',
     position: { referencePanel: timeline, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'shield-health', component: 'shield-health', title: 'Feed Health',
+    id: 'shield-health',
+    component: 'shield-health',
+    title: 'Feed Health',
     position: { referencePanel: platforms, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'shield-insights', component: 'shield-insights', title: 'Shield Insights',
+    id: 'shield-insights',
+    component: 'shield-insights',
+    title: 'Shield Insights',
     position: { referencePanel: platforms, direction: 'below' },
-  })
+  });
 }
 
 // -- Configure and control (Tier 2+) — filters hero, notifications + network + status right
 function buildConfigure(api: DockviewApi) {
-  const filters = api.addPanel({ id: 'shield-filters', component: 'shield-filters', title: 'Filter Rules' })
+  const filters = api.addPanel({
+    id: 'shield-filters',
+    component: 'shield-filters',
+    title: 'Filter Rules',
+  });
   const notif = api.addPanel({
-    id: 'shield-notifications', component: 'shield-notifications', title: 'Notifications',
+    id: 'shield-notifications',
+    component: 'shield-notifications',
+    title: 'Notifications',
     position: { referencePanel: filters, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'shield-network', component: 'shield-network', title: 'Network Mini',
+    id: 'shield-network',
+    component: 'shield-network',
+    title: 'Network Mini',
     position: { referencePanel: notif, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'shield-status', component: 'shield-status', title: 'Shield Status',
+    id: 'shield-status',
+    component: 'shield-status',
+    title: 'Shield Status',
     position: { referencePanel: notif, direction: 'below' },
-  })
+  });
 }

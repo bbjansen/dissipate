@@ -1,7 +1,8 @@
-'use client'
+/* eslint-disable react-hooks/refs, react-hooks/set-state-in-effect -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { useAuthStore } from '@/shared/stores/auth.store'
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useAuthStore } from '@/shared/stores/auth.store';
 
 /**
  * Minimal markdown-to-HTML converter.
@@ -11,184 +12,190 @@ import { useAuthStore } from '@/shared/stores/auth.store'
  * HTML entities are escaped before inline formatting is applied.
  */
 function markdownToHtml(md: string): string {
-  const lines = md.split('\n')
-  const html: string[] = []
-  let inList = false
+  const lines = md.split('\n');
+  const html: string[] = [];
+  let inList = false;
 
   for (let i = 0; i < lines.length; i++) {
-    let line = lines[i]
+    const line = lines[i];
 
     // Close list if we're in one and this line doesn't start with -
     if (inList && !line.match(/^\s*-\s/)) {
-      html.push('</ul>')
-      inList = false
+      html.push('</ul>');
+      inList = false;
     }
 
     // Headings
-    const h3Match = line.match(/^###\s+(.+)/)
+    const h3Match = line.match(/^###\s+(.+)/);
     if (h3Match) {
-      html.push(`<h3 class="text-xs font-semibold text-content mt-3 mb-1">${inlineFormat(h3Match[1])}</h3>`)
-      continue
+      html.push(
+        `<h3 class="text-xs font-semibold text-content mt-3 mb-1">${inlineFormat(h3Match[1])}</h3>`
+      );
+      continue;
     }
-    const h2Match = line.match(/^##\s+(.+)/)
+    const h2Match = line.match(/^##\s+(.+)/);
     if (h2Match) {
-      html.push(`<h2 class="text-base font-bold text-content mt-4 mb-1">${inlineFormat(h2Match[1])}</h2>`)
-      continue
+      html.push(
+        `<h2 class="text-base font-bold text-content mt-4 mb-1">${inlineFormat(h2Match[1])}</h2>`
+      );
+      continue;
     }
-    const h1Match = line.match(/^#\s+(.+)/)
+    const h1Match = line.match(/^#\s+(.+)/);
     if (h1Match) {
-      html.push(`<h1 class="text-lg font-bold text-content mt-4 mb-2">${inlineFormat(h1Match[1])}</h1>`)
-      continue
+      html.push(
+        `<h1 class="text-lg font-bold text-content mt-4 mb-2">${inlineFormat(h1Match[1])}</h1>`
+      );
+      continue;
     }
 
     // List items
-    const listMatch = line.match(/^\s*-\s+(.+)/)
+    const listMatch = line.match(/^\s*-\s+(.+)/);
     if (listMatch) {
       if (!inList) {
-        html.push('<ul class="list-disc list-inside space-y-0.5 text-xs text-content">')
-        inList = true
+        html.push('<ul class="list-disc list-inside space-y-0.5 text-xs text-content">');
+        inList = true;
       }
-      html.push(`<li>${inlineFormat(listMatch[1])}</li>`)
-      continue
+      html.push(`<li>${inlineFormat(listMatch[1])}</li>`);
+      continue;
     }
 
     // Empty line = break
     if (line.trim() === '') {
-      html.push('<br />')
-      continue
+      html.push('<br />');
+      continue;
     }
 
     // Paragraph
-    html.push(`<p class="text-xs text-content leading-relaxed">${inlineFormat(line)}</p>`)
+    html.push(`<p class="text-xs text-content leading-relaxed">${inlineFormat(line)}</p>`);
   }
 
   if (inList) {
-    html.push('</ul>')
+    html.push('</ul>');
   }
 
-  return html.join('\n')
+  return html.join('\n');
 }
 
 /** Apply inline formatting: bold, italic, code, links. HTML entities are escaped first. */
 function inlineFormat(text: string): string {
   // Escape HTML entities first to prevent injection
-  let result = text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
+  let result = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   // Inline code
-  result = result.replace(/`([^`]+)`/g, '<code class="rounded bg-gray-800 px-1 py-0.5 text-xs font-mono text-accent">$1</code>')
+  result = result.replace(
+    /`([^`]+)`/g,
+    '<code class="rounded bg-gray-800 px-1 py-0.5 text-xs font-mono text-accent">$1</code>'
+  );
 
   // Links [text](url)
   result = result.replace(
     /\[([^\]]+)\]\(([^)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-accent underline hover:text-cyan-300">$1</a>',
-  )
+    '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-accent underline hover:text-cyan-300">$1</a>'
+  );
 
   // Bold
-  result = result.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-content">$1</strong>')
+  result = result.replace(
+    /\*\*([^*]+)\*\*/g,
+    '<strong class="font-semibold text-content">$1</strong>'
+  );
 
   // Italic
-  result = result.replace(/\*([^*]+)\*/g, '<em class="italic text-content">$1</em>')
+  result = result.replace(/\*([^*]+)\*/g, '<em class="italic text-content">$1</em>');
 
-  return result
+  return result;
 }
 
 interface Props {
-  campaignId: string
-  onNoteSaved?: () => void
+  campaignId: string;
+  onNoteSaved?: () => void;
 }
 
 function getStorageKey(campaignId: string): string {
-  return `dissipate:notes:${campaignId}`
+  return `dissipate:notes:${campaignId}`;
 }
 
 export function CampaignNotesPanel({ campaignId, onNoteSaved }: Props) {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
-  const [notes, setNotes] = useState('')
-  const [lastSaved, setLastSaved] = useState<string | null>(null)
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const onSaveRef = useRef(onNoteSaved)
-  onSaveRef.current = onNoteSaved
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const [notes, setNotes] = useState('');
+  const [lastSaved, setLastSaved] = useState<string | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onSaveRef = useRef(onNoteSaved);
+  onSaveRef.current = onNoteSaved;
 
   // Load from localStorage on mount / campaignId change
   useEffect(() => {
-    const key = getStorageKey(campaignId)
+    const key = getStorageKey(campaignId);
     try {
-      const raw = localStorage.getItem(key)
+      const raw = localStorage.getItem(key);
       if (raw) {
-        const parsed = JSON.parse(raw) as { content: string; savedAt: string }
-        setNotes(parsed.content ?? '')
-        setLastSaved(parsed.savedAt ?? null)
+        const parsed = JSON.parse(raw) as { content: string; savedAt: string };
+        setNotes(parsed.content ?? '');
+        setLastSaved(parsed.savedAt ?? null);
       } else {
         // Migrate old format keys
-        const oldContent = localStorage.getItem(`dissipate_notes_${campaignId}`)
-        const oldTs = localStorage.getItem(`dissipate_notes_ts_${campaignId}`)
+        const oldContent = localStorage.getItem(`dissipate_notes_${campaignId}`);
+        const oldTs = localStorage.getItem(`dissipate_notes_ts_${campaignId}`);
         if (oldContent) {
-          setNotes(oldContent)
-          setLastSaved(oldTs)
+          setNotes(oldContent);
+          setLastSaved(oldTs);
           // Migrate to new format
-          localStorage.setItem(key, JSON.stringify({ content: oldContent, savedAt: oldTs }))
-          localStorage.removeItem(`dissipate_notes_${campaignId}`)
-          localStorage.removeItem(`dissipate_notes_ts_${campaignId}`)
+          localStorage.setItem(key, JSON.stringify({ content: oldContent, savedAt: oldTs }));
+          localStorage.removeItem(`dissipate_notes_${campaignId}`);
+          localStorage.removeItem(`dissipate_notes_ts_${campaignId}`);
         } else {
-          setNotes('')
-          setLastSaved(null)
+          setNotes('');
+          setLastSaved(null);
         }
       }
     } catch {
-      setNotes('')
-      setLastSaved(null)
+      setNotes('');
+      setLastSaved(null);
     }
-  }, [campaignId])
+  }, [campaignId]);
 
   const saveNotes = useCallback(
     (value: string) => {
-      const now = new Date().toISOString()
+      const now = new Date().toISOString();
       localStorage.setItem(
         getStorageKey(campaignId),
-        JSON.stringify({ content: value, savedAt: now }),
-      )
-      setLastSaved(now)
-      onSaveRef.current?.()
+        JSON.stringify({ content: value, savedAt: now })
+      );
+      setLastSaved(now);
+      onSaveRef.current?.();
     },
-    [campaignId],
-  )
+    [campaignId]
+  );
 
   const handleChange = useCallback(
     (value: string) => {
-      setNotes(value)
-      if (debounceRef.current) clearTimeout(debounceRef.current)
-      debounceRef.current = setTimeout(() => saveNotes(value), 500)
+      setNotes(value);
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => saveNotes(value), 500);
     },
-    [saveNotes],
-  )
+    [saveNotes]
+  );
 
   // Clean up debounce on unmount
   useEffect(() => {
     return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current)
-    }
-  }, [])
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, []);
 
   const formatTimestamp = (iso: string | null): string => {
-    if (!iso) return 'Not yet saved'
-    const d = new Date(iso)
+    if (!iso) return 'Not yet saved';
+    const d = new Date(iso);
     return d.toLocaleString('en-US', {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
-    })
-  }
+    });
+  };
 
   return (
-    <section
-      aria-label="Investigation notes"
-      className="space-y-4"
-    >
+    <section aria-label="Investigation notes" className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-end">
         <span className="text-xs text-content-muted">
@@ -205,8 +212,12 @@ export function CampaignNotesPanel({ campaignId, onNoteSaved }: Props) {
           </p>
           <textarea
             value={notes}
-            onChange={e => handleChange(e.target.value)}
-            placeholder={!isAuthenticated ? 'Connect with X to write notes...' : 'Write investigation notes in Markdown...'}
+            onChange={(e) => handleChange(e.target.value)}
+            placeholder={
+              !isAuthenticated
+                ? 'Connect with X to write notes...'
+                : 'Write investigation notes in Markdown...'
+            }
             disabled={!isAuthenticated}
             title={!isAuthenticated ? 'Connect with X to use this feature' : undefined}
             className={`h-64 w-full resize-y rounded-md border border-border bg-gray-800/60 px-3 py-2.5 text-xs text-content placeholder-content-muted transition-colors font-mono ${!isAuthenticated ? 'opacity-50 cursor-not-allowed' : 'focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/50'}`}
@@ -228,16 +239,17 @@ export function CampaignNotesPanel({ campaignId, onNoteSaved }: Props) {
 
       {/* Hint */}
       <p className="text-[10px] text-content-muted">
-        Supports **bold**, *italic*, `code`, ## headings, - lists, and [links](url). Auto-saves as you type.
+        Supports **bold**, *italic*, `code`, ## headings, - lists, and [links](url). Auto-saves as
+        you type.
       </p>
     </section>
-  )
+  );
 }
 
 /**
  * Retrieve stored notes for a campaign (used by report export).
  */
 export function getStoredNotes(campaignId: string): string {
-  if (typeof window === 'undefined') return ''
-  return localStorage.getItem(getStorageKey(campaignId)) ?? ''
+  if (typeof window === 'undefined') return '';
+  return localStorage.getItem(getStorageKey(campaignId)) ?? '';
 }

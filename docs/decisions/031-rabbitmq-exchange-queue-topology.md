@@ -21,19 +21,19 @@ All exchanges and queues are declared at startup by the `TopologyModule`. Exchan
 
 ### Exchange Topology
 
-| Exchange | Type | Purpose |
-|---|---|---|
-| `ingest.raw` | topic | Raw observations from ingestion API |
-| `ingest.valid` | topic | Validated, deduplicated observations |
-| `analysis.fanout` | fanout | Fans out to dedup + trust scoring simultaneously |
-| `analysis.ready` | topic | Triggers all feature extraction workers in parallel |
-| `analysis.complete` | topic | Feature extraction results for campaign consolidation |
-| `alerts.trigger` | topic | Alert events consumed by Shield (`q.alert.push`) and Radar (`q.radar.evaluate`) |
-| `push.deliver` | topic | Personalized push notifications from both Shield and Radar workers |
-| `dlq.quarantine` | fanout | Collects all dead-lettered messages for inspection |
-| `model.events` | topic | Model retraining and update events |
-| `dissipate.deletion` | topic | GDPR cascade deletion events |
-| `analysis.deep` | topic | Deep analysis triggers for campaign-level LLM analysis |
+| Exchange             | Type   | Purpose                                                                         |
+| -------------------- | ------ | ------------------------------------------------------------------------------- |
+| `ingest.raw`         | topic  | Raw observations from ingestion API                                             |
+| `ingest.valid`       | topic  | Validated, deduplicated observations                                            |
+| `analysis.fanout`    | fanout | Fans out to dedup + trust scoring simultaneously                                |
+| `analysis.ready`     | topic  | Triggers all feature extraction workers in parallel                             |
+| `analysis.complete`  | topic  | Feature extraction results for campaign consolidation                           |
+| `alerts.trigger`     | topic  | Alert events consumed by Shield (`q.alert.push`) and Radar (`q.radar.evaluate`) |
+| `push.deliver`       | topic  | Personalized push notifications from both Shield and Radar workers              |
+| `dlq.quarantine`     | fanout | Collects all dead-lettered messages for inspection                              |
+| `model.events`       | topic  | Model retraining and update events                                              |
+| `dissipate.deletion` | topic  | GDPR cascade deletion events                                                    |
+| `analysis.deep`      | topic  | Deep analysis triggers for campaign-level LLM analysis                          |
 
 ### Exchange-to-Exchange Binding
 

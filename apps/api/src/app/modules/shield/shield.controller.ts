@@ -1,13 +1,4 @@
-import {
-  Controller,
-  Post,
-  Get,
-  Body,
-  Query,
-  Req,
-  HttpCode,
-  HttpStatus,
-} from '@nestjs/common';
+import { Controller, Post, Get, Body, Query, Req, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { RequiredTier } from '@dissipate/common/decorators/required-tier.decorator';
 import { GraphRepository } from '../radar/graph.repository';
@@ -23,7 +14,7 @@ import { InteractionReportDto } from './dto/interaction-report.dto';
 export class ShieldController {
   constructor(
     private readonly graphRepo: GraphRepository,
-    private readonly auditRepo: ShieldAuditRepository,
+    private readonly auditRepo: ShieldAuditRepository
   ) {}
 
   /**
@@ -35,7 +26,7 @@ export class ShieldController {
   @HttpCode(HttpStatus.ACCEPTED)
   async reportInteraction(
     @Body() dto: InteractionReportDto,
-    @Req() req: any,
+    @Req() req: any
   ): Promise<{ message: string }> {
     const userId = req.user.sub ?? req.user.id;
     await this.graphRepo.upsertInteraction(
@@ -43,7 +34,7 @@ export class ShieldController {
       dto.platform,
       dto.target_author_id_hash,
       dto.interaction_type,
-      dto.observed_at,
+      dto.observed_at
     );
     return { message: 'Interaction recorded' };
   }
@@ -56,7 +47,7 @@ export class ShieldController {
   @Get('account-scores')
   @RequiredTier('hunter')
   async getAccountScores(
-    @Query() query: AccountScoreQueryDto,
+    @Query() query: AccountScoreQueryDto
   ): Promise<CursorPaginatedResponse<AccountScoreItem>> {
     const since = query.since ?? new Date(0).toISOString();
     const cursor = query.cursor ?? null;
@@ -73,7 +64,7 @@ export class ShieldController {
   @HttpCode(HttpStatus.CREATED)
   async submitAuditEvents(
     @Body() dto: BatchShieldAuditDto,
-    @Req() req: any,
+    @Req() req: any
   ): Promise<{ inserted: number }> {
     const userId = req.user.sub ?? req.user.id;
     const inserted = await this.auditRepo.insertAuditEvents(userId, dto.events);

@@ -27,7 +27,7 @@ describe('ApiKeyGuard', () => {
 
   it('throws 401 when key lacks dsp_col_ prefix', async () => {
     await expect(
-      guard.canActivate(makeContext({ 'x-api-key': 'dsp_ent_wrongprefix' })),
+      guard.canActivate(makeContext({ 'x-api-key': 'dsp_ent_wrongprefix' }))
     ).rejects.toMatchObject({ status: 401 });
     expect(mockRedis.get).not.toHaveBeenCalled();
   });
@@ -47,7 +47,7 @@ describe('ApiKeyGuard', () => {
   it('throws 401 for revoked key (null cached)', async () => {
     mockRedis.get.mockResolvedValue(null);
     await expect(
-      guard.canActivate(makeContext({ 'x-api-key': 'dsp_col_revokedkey' })),
+      guard.canActivate(makeContext({ 'x-api-key': 'dsp_col_revokedkey' }))
     ).rejects.toMatchObject({ status: 401 });
     expect(mockRepo.findByHash).not.toHaveBeenCalled();
   });
@@ -55,7 +55,10 @@ describe('ApiKeyGuard', () => {
   it('caches valid key for 300s and attaches payload', async () => {
     mockRedis.get.mockResolvedValue(undefined);
     mockRepo.findByHash.mockResolvedValue({
-      collectorId: 'c2', tier: 'free', deviceFingerprint: null, revokedAt: null,
+      collectorId: 'c2',
+      tier: 'free',
+      deviceFingerprint: null,
+      revokedAt: null,
     });
     const ctx = makeContext({ 'x-api-key': 'dsp_col_validkey123' });
     const result = await guard.canActivate(ctx);

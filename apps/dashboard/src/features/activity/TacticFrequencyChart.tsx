@@ -1,49 +1,40 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts'
-import type { ActivityFeedItem } from '@/features/home/hooks/useStats'
+import { useMemo } from 'react';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import type { ActivityFeedItem } from '@/features/home/hooks/useStats';
 
 function label(s: string): string {
-  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 interface Props {
-  items: ActivityFeedItem[]
+  items: ActivityFeedItem[];
 }
 
 export function TacticFrequencyChart({ items }: Props) {
   const data = useMemo(() => {
-    const counts: Record<string, number> = {}
+    const counts: Record<string, number> = {};
 
     for (const item of items) {
-      const tactics = (item.manipulation_tactics ?? []).filter(
-        (t) => t !== 'none',
-      )
+      const tactics = (item.manipulation_tactics ?? []).filter((t) => t !== 'none');
       for (const t of tactics) {
-        counts[t] = (counts[t] ?? 0) + 1
+        counts[t] = (counts[t] ?? 0) + 1;
       }
     }
 
     return Object.entries(counts)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 15)
-      .map(([name, count]) => ({ name: label(name), count }))
-  }, [items])
+      .map(([name, count]) => ({ name: label(name), count }));
+  }, [items]);
 
   if (data.length === 0) {
     return (
       <div className="flex h-full items-center justify-center">
         <p className="text-xs text-content-muted">No tactic data</p>
       </div>
-    )
+    );
   }
 
   return (
@@ -80,15 +71,10 @@ export function TacticFrequencyChart({ items }: Props) {
               itemStyle={{ color: '#d1d5db', fontSize: 10 }}
               cursor={{ fill: 'rgba(255,255,255,0.03)' }}
             />
-            <Bar
-              dataKey="count"
-              fill="#fbbf24"
-              radius={[0, 4, 4, 0]}
-              isAnimationActive={false}
-            />
+            <Bar dataKey="count" fill="#fbbf24" radius={[0, 4, 4, 0]} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>
     </div>
-  )
+  );
 }

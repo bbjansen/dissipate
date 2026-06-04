@@ -15,7 +15,7 @@ export class NotificationsRepository extends BaseRepository {
 
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }

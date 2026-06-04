@@ -15,6 +15,7 @@ Research on gamification mechanics for crowdsourced intelligence, community-driv
 ### CoSINT: The Strongest Reference
 
 **Venkatagiri, Mukhopadhyay, Hicks, Brantly, Luther (ACM DIS 2023)** — "CoSINT: Designing a Collaborative CTF for Misinformation Investigation"
+
 - Collaborative Capture-the-Flag (CoCTF) competitions for misinformation investigation
 - Four-month Research-through-Design process
 - Participants discovered, archived, verified, and reported hundreds of misinformation pieces
@@ -24,6 +25,7 @@ Research on gamification mechanics for crowdsourced intelligence, community-driv
 ### OSINT Research Studios
 
 **Mukhopadhyay, Venkatagiri, Luther (CSCW 2024)** — "OSINT Research Studios"
+
 - Sociotechnical system: novice crowds support professional investigators
 - Structured training + task decomposition
 - Evaluated with Amnesty International and Berkeley Human Rights Center
@@ -31,14 +33,14 @@ Research on gamification mechanics for crowdsourced intelligence, community-driv
 
 ### Gamification Mechanics — What Works
 
-| Mechanic | Short-term effect | Long-term effect | Research basis |
-|---|---|---|---|
-| Points/leaderboards | High engagement spike | Decays without redesign | CHI/CSCW meta-analyses |
-| Badges/titles | Moderate engagement | Status-driven motivation sustains for some users | Self-determination theory literature |
-| Mission-driven framing | Moderate initial engagement | Strongest long-term retention | CoSINT (DIS 2023) |
-| Competition + collaboration | High engagement | Sustained when paired with real impact | CoSINT (DIS 2023) |
-| Expert training/mentorship | Lower initial adoption | Highest quality contributions | OSINT Research Studios (CSCW 2024) |
-| Proof-of-contribution tokens | Untested in OSINT context | Potential for sustained engagement via tangible reward | WQCrowd (2023) |
+| Mechanic                     | Short-term effect           | Long-term effect                                       | Research basis                       |
+| ---------------------------- | --------------------------- | ------------------------------------------------------ | ------------------------------------ |
+| Points/leaderboards          | High engagement spike       | Decays without redesign                                | CHI/CSCW meta-analyses               |
+| Badges/titles                | Moderate engagement         | Status-driven motivation sustains for some users       | Self-determination theory literature |
+| Mission-driven framing       | Moderate initial engagement | Strongest long-term retention                          | CoSINT (DIS 2023)                    |
+| Competition + collaboration  | High engagement             | Sustained when paired with real impact                 | CoSINT (DIS 2023)                    |
+| Expert training/mentorship   | Lower initial adoption      | Highest quality contributions                          | OSINT Research Studios (CSCW 2024)   |
+| Proof-of-contribution tokens | Untested in OSINT context   | Potential for sustained engagement via tangible reward | WQCrowd (2023)                       |
 
 ### Recommended Gamification Design for Dissipate
 
@@ -58,11 +60,13 @@ Research on gamification mechanics for crowdsourced intelligence, community-driv
 ### Community Notes Vulnerabilities
 
 **Truong, Wu, Flammini, Menczer & Stewart (arXiv:2511.02615, 2025)** — "Community Notes Are Vulnerable to Rater Bias and Manipulation"
+
 - **5-20% coordinated bad raters can strategically suppress helpful notes**
 - Bridging algorithm is highly sensitive to polarization and in-group bias
 - Implication: pure crowd-voting is exploitable; Dissipate must use algorithmic detection as the primary signal, with crowd input as a secondary reinforcement
 
 **Arjmandi-Lari, Mantzarlis & Stafford (arXiv 2510.00650, 2024)** — "Threats to the Sustainability of Community Notes on X"
+
 - Average **75.5 hours** between post creation and note attachment
 - By that time, **96.7% of reposts have already occurred**
 - 30.2% of displayed notes later lose "helpful" status
@@ -71,6 +75,7 @@ Research on gamification mechanics for crowdsourced intelligence, community-driv
 ### Bridging Algorithms
 
 **Ovadya and Thorburn (King's College London)** — Bridging Systems Working Paper
+
 - Formalized "bridging algorithms" that elevate content resonating across ideological divides
 - Theoretical basis for Community Notes' matrix factorization approach
 - Potential application: weight community contributions by cross-partisan agreement
@@ -92,17 +97,18 @@ Research on gamification mechanics for crowdsourced intelligence, community-driv
 ### Threat Intelligence SaaS Patterns
 
 **Schlette et al. (Journal of Cybersecurity, Oxford, 2025)** — "Current Approaches for CTI Sharing"
+
 - Non-technical factors (trust, organizational culture, legal frameworks) shape outcomes as much as technical standards
 - Three sharing models: peer-to-peer, hub-spoke (TAXII servers), hybrid
 - STIX/TAXII interoperability remains a barrier for smaller organizations
 
 ### Industry Monetization Pattern
 
-| Tier | Features | Example pricing model |
-|---|---|---|
-| **Free / Community** | Public dashboard, basic IOC feeds, limited API calls | Free |
-| **Professional** | Full API access, alerting, integrations, historical data | Per-seat subscription |
-| **Enterprise** | Custom reporting, analyst support, dedicated feeds, SLA | Custom pricing |
+| Tier                 | Features                                                 | Example pricing model |
+| -------------------- | -------------------------------------------------------- | --------------------- |
+| **Free / Community** | Public dashboard, basic IOC feeds, limited API calls     | Free                  |
+| **Professional**     | Full API access, alerting, integrations, historical data | Per-seat subscription |
+| **Enterprise**       | Custom reporting, analyst support, dedicated feeds, SLA  | Custom pricing        |
 
 This matches Dissipate's planned trajectory: free public dashboard → paid SaaS with alerts, APIs, reports.
 

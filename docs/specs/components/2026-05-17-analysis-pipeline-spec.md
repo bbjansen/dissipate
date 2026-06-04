@@ -82,10 +82,12 @@ Each worker is a discrete, independently deployable process. NestJS workers run 
 
 **DB reads**: `observations` — lookup by `(platform, platform_post_id)` using the unique index.
 **DB writes**:
+
 - `observations` — UPSERT: insert new observation or increment `collector_count`, update `last_seen_at`, update `collector_overlap`.
 - `events` — append event row with `event_type = 'received'` and `deduplicated = true/false`.
 
 **Behavior**:
+
 1. Receive `ValidatedObservationDto` from `ingest.valid`.
 2. Issue `INSERT ... ON CONFLICT (platform, platform_post_id) DO UPDATE SET collector_count = collector_count + 1, last_seen_at = EXCLUDED.last_seen_at, collector_overlap = EXCLUDED.collector_overlap`.
 3. If the row was newly inserted (`xmax = 0`): publish `ObservationCreatedEvent` to `analysis.ready` with routing key `{platform}.{tier}` so feature workers fan out.
@@ -114,7 +116,9 @@ Full algorithm described in Section 4.
 ### 2.3 GraphFeatureWorker
 
 **Runtime**: Python 3.11 (`aio-pika`, `asyncpg`, `networkx`)
+
 # Note: Full Leiden community detection (leidenalg + igraph) runs in Campaign Detection Layer 2, not here
+
 **Deployment**: Standalone Python `graph-worker` Deployment in Kubernetes
 
 **Purpose**: Computes local graph features per observation (NetworkX). Full Leiden community detection on the accumulated coordination graph is performed by Campaign Detection Layer 2 and is NOT duplicated here.
@@ -125,6 +129,7 @@ Full algorithm described in Section 4.
 
 **DB reads**: `observations` — fetch observation payload by `observation_id`.
 **DB writes**:
+
 - `edges` — UPSERT typed coordination edges: `replies_to`, `reposts`, `quotes`, `mentions`, `co_posts_text`, `co_posts_url`, `co_posts_hashtag`, `co_timing`.
 - Edge fields: `source_account_id`, `target_account_id`, `edge_type`, `weight`, `observed_at`, `platform`, `observation_id`.
 
@@ -143,9 +148,11 @@ Full algorithm described in Section 4.
 
 **DB reads**: `observations` — time-series query for the submitting account's last N posts (`SELECT observed_at FROM observations WHERE platform_author_id = $1 ORDER BY observed_at DESC LIMIT 200`).
 **DB writes**:
+
 - `accounts` — update `posting_regularity` (posting interval entropy), `avg_post_interval_s`, `burst_score` (z-score of current interval vs. account baseline), `last_active_at`.
 
 **Behavior**:
+
 1. Load the account's recent posting timestamps.
 2. Compute inter-post intervals (seconds between consecutive posts).
 3. Compute entropy of the interval distribution (high entropy = irregular; low entropy = bot-like regularity).
@@ -165,6 +172,7 @@ Full algorithm described in Section 4.
 
 **DB reads**: `observations` — fetch `text_excerpt`, `language`, `platform_author_id`, `platform_post_id`.
 **DB writes**:
+
 - `observations` — update `cc_who`, `cc_what`, `cc_whom`, `cc_citing`, `cc_sentiment`.
 - `observations` — update LLM enrichment fields: `narrative_category`, `emotional_valence`, `tone_labels`, `authenticity_signals`, `key_claims`.
 
@@ -176,6 +184,7 @@ IMPORTANT (per research 002, Morris et al. EMNLP 2023): Raw embedding vectors MU
 Vec2Text can recover 92% of 32-token inputs exactly from raw embeddings.
 
 DP noise pipeline:
+
 1. Generate raw embedding via Transformers.js/ONNX model (e.g., mxbai-embed-xsmall-v1)
 2. Apply Laplace noise calibrated to epsilon from observation's dp_epsilon field:
    noised_embedding = raw_embedding + Laplace(0, sensitivity / dp_epsilon) for each dimension
@@ -199,6 +208,7 @@ Accuracy impact: 3-8% vs. raw embeddings, decreasing with corpus size.
 
 **DB reads**: `observations` — fetch `phash`, `dhash`, `media_count`, `has_media`, `observation_id`.
 **DB writes**:
+
 - `media_fingerprints` — INSERT `clip_embedding` (vector(512) for ViT-B/32), `observation_id`, `model_version`, `computed_at`.
 
 **Behavior**: Only processes observations where `has_media = true`. Retrieves the original media URL from the observation payload (not stored persistently — only the hash is stored; the worker must re-fetch from the platform CDN via the URL in the observation payload). Generates CLIP ViT-B/32 embedding. If media retrieval fails (CDN expiry, takedown), logs a warning and publishes `CLIPFeaturesExtractedEvent` with `embedding_available = false` so downstream systems know the embedding was attempted but unavailable.
@@ -216,6 +226,7 @@ Accuracy impact: 3-8% vs. raw embeddings, decreasing with corpus size.
 
 **DB reads**: `observations` — fetch `stego_flag` (pre-filter: only process observations where the extension already raised a stego triage flag), `media_count`, `observation_id`.
 **DB writes**:
+
 - `observations` — update `stego_flag` (confirm or dismiss), `stego_score` (model confidence).
 - `media_fingerprints` — update `stego_model`, `stego_confidence`, `stego_detected_at`.
 
@@ -233,11 +244,13 @@ Accuracy impact: 3-8% vs. raw embeddings, decreasing with corpus size.
 **Prefetch**: 10 (CPU-bound on sklearn/XGBoost inference; parallelizable across cores)
 
 **DB reads**:
+
 - `accounts` — fetch all behavioral features: `posting_regularity`, `avg_post_interval_s`, `burst_score`, `followers`, `following`, `account_creation_date`, `platform_created_at`.
 - `edges` — count and typed edge summary for the account's coordination graph neighborhood.
 - `observations` — recent observation features: `cascade_depth`, engagement metrics, `cc_sentiment` distribution.
 
 **DB writes**:
+
 - `accounts` — update `automation_score` (0.0–1.0 bot likelihood), `coordination_score` (0.0–1.0 coordination likelihood), `last_scored_at`.
 
 **Behavior**: Assembles a feature vector from the account's behavioral features, graph neighborhood, and temporal patterns. Runs the bot scoring ensemble (MLP + XGBoost voting classifier). When `automation_score` or `coordination_score` exceeds alert thresholds (configurable; defaults: automation > 0.8, coordination > 0.7), publishes to `alerts.trigger`.
@@ -259,12 +272,14 @@ Accuracy impact: 3-8% vs. raw embeddings, decreasing with corpus size.
 **DB writes**: None. This worker is read-only at the database layer.
 
 **Behavior**:
+
 1. Consume `ScorePushbackDto` from `q.alert.push`.
 2. Look up authenticated socket.io room for the target collector.
 3. Emit `ScorePushbackDto` to the room via `@socket.io/redis-adapter` for multi-pod fan-out.
 4. Extension receives the event, updates local SQLite, and re-renders the feed overlay.
 
 `ScorePushbackDto` shape:
+
 ```typescript
 interface ScorePushbackDto {
   type: 'score_update' | 'campaign_alert' | 'model_update';
@@ -284,41 +299,41 @@ All exchanges are `topic` type. All queues are durable. All queues have a corres
 
 ### Exchanges
 
-| Exchange | Type | Purpose |
-|---|---|---|
-| `ingest.raw` | topic | Raw submissions from extensions / ingestion agents |
-| `ingest.valid` | topic | Validated, schema-checked observations from ValidationWorker |
-| `analysis.ready` | topic | Deduplicated observations ready for feature extraction fan-out |
-| `analysis.complete` | topic | Per-worker feature completion events for downstream assembly |
-| `alerts.trigger` | topic | Score and campaign alert events for WebSocket delivery |
-| `dlq.quarantine` | fanout | Dead-lettered messages after 3 retries; routed to `q.quarantine` |
+| Exchange            | Type   | Purpose                                                          |
+| ------------------- | ------ | ---------------------------------------------------------------- |
+| `ingest.raw`        | topic  | Raw submissions from extensions / ingestion agents               |
+| `ingest.valid`      | topic  | Validated, schema-checked observations from ValidationWorker     |
+| `analysis.ready`    | topic  | Deduplicated observations ready for feature extraction fan-out   |
+| `analysis.complete` | topic  | Per-worker feature completion events for downstream assembly     |
+| `alerts.trigger`    | topic  | Score and campaign alert events for WebSocket delivery           |
+| `dlq.quarantine`    | fanout | Dead-lettered messages after 3 retries; routed to `q.quarantine` |
 
 ### Queues
 
-| Queue | Bound Exchange | Routing Key Pattern | DLQ | Prefetch | Consumer Runtime |
-|---|---|---|---|---|---|
-| `q.validate` | `ingest.raw` | `#` | `q.validate.dlq` | 100 | NestJS (in-process) |
-| `q.dedup` | `ingest.valid` | `#` | `q.dedup.dlq` | 50 | NestJS TypeScript |
-| `q.trust_score` | `ingest.valid` | `#` | `q.trust_score.dlq` | 20 | NestJS TypeScript |
-| `q.feature.graph` | `analysis.ready` | `*.graph_edges` | `q.feature.graph.dlq` | 10 | Python |
-| `q.feature.temporal` | `analysis.ready` | `*.temporal` | `q.feature.temporal.dlq` | 20 | Python |
-| `q.feature.cognitive` | `analysis.ready` | `*.cognitive` | `q.feature.cognitive.dlq` | 5 | Python |
-| `q.feature.clip` | `analysis.ready` | `*.clip` | `q.feature.clip.dlq` | 4 | Python (GPU) |
-| `q.feature.stego` | `analysis.ready` | `*.stego` | `q.feature.stego.dlq` | 2 | Python (GPU) |
-| `q.feature.ml_score` | `analysis.ready` | `*.ml_score` | `q.feature.ml_score.dlq` | 10 | Python |
-| `q.alert.push` | `alerts.trigger` | `#` | `q.alert.push.dlq` | 100 | NestJS TypeScript |
+| Queue                 | Bound Exchange   | Routing Key Pattern | DLQ                       | Prefetch | Consumer Runtime    |
+| --------------------- | ---------------- | ------------------- | ------------------------- | -------- | ------------------- |
+| `q.validate`          | `ingest.raw`     | `#`                 | `q.validate.dlq`          | 100      | NestJS (in-process) |
+| `q.dedup`             | `ingest.valid`   | `#`                 | `q.dedup.dlq`             | 50       | NestJS TypeScript   |
+| `q.trust_score`       | `ingest.valid`   | `#`                 | `q.trust_score.dlq`       | 20       | NestJS TypeScript   |
+| `q.feature.graph`     | `analysis.ready` | `*.graph_edges`     | `q.feature.graph.dlq`     | 10       | Python              |
+| `q.feature.temporal`  | `analysis.ready` | `*.temporal`        | `q.feature.temporal.dlq`  | 20       | Python              |
+| `q.feature.cognitive` | `analysis.ready` | `*.cognitive`       | `q.feature.cognitive.dlq` | 5        | Python              |
+| `q.feature.clip`      | `analysis.ready` | `*.clip`            | `q.feature.clip.dlq`      | 4        | Python (GPU)        |
+| `q.feature.stego`     | `analysis.ready` | `*.stego`           | `q.feature.stego.dlq`     | 2        | Python (GPU)        |
+| `q.feature.ml_score`  | `analysis.ready` | `*.ml_score`        | `q.feature.ml_score.dlq`  | 10       | Python              |
+| `q.alert.push`        | `alerts.trigger` | `#`                 | `q.alert.push.dlq`        | 100      | NestJS TypeScript   |
 
 > **Note — LLM enrichment queue**: The `q.feature.llm` queue (previously listed here with binding `analysis.ready.*.llm`) has been removed. LLM enrichment and cognitive tuple extraction are both handled by CognitiveWorker on `q.feature.cognitive`. No separate LLM worker or queue is required.
 
 > **Note — URL resolution queue**: `q.feature.url`: URL resolution is handled inline by CognitiveWorker — no separate URLResolutionWorker. URL unshortening and metadata extraction occur within the CognitiveWorker processing step and do not require a dedicated queue or deployment.
-| `q.quarantine` | `dlq.quarantine` | `#` | — | 1 (manual) | Manual inspection |
+> | `q.quarantine` | `dlq.quarantine` | `#` | — | 1 (manual) | Manual inspection |
 
 **system.gdpr_deletion** (topic exchange, published by Ingestion Service):
-  Consumer: GDPR Deletion Scheduler (infrastructure/cron job, NOT an Analysis Pipeline worker)
-  Purpose: When an extension user exercises GDPR Art. 17 right-to-erasure, the Ingestion Service
-  publishes to this exchange. The Deletion Scheduler executes the cascade deletion SQL.
-  Analysis Pipeline workers do NOT consume this exchange; they do not hold user-level state
-  beyond what is already in the shared database.
+Consumer: GDPR Deletion Scheduler (infrastructure/cron job, NOT an Analysis Pipeline worker)
+Purpose: When an extension user exercises GDPR Art. 17 right-to-erasure, the Ingestion Service
+publishes to this exchange. The Deletion Scheduler executes the cascade deletion SQL.
+Analysis Pipeline workers do NOT consume this exchange; they do not hold user-level state
+beyond what is already in the shared database.
 
 ### Routing Key Conventions
 
@@ -444,21 +459,21 @@ Quarantine is implemented by setting `collectors.quarantined_at` and `collectors
 
 The CognitiveWorker supports four LLM provider paths per ADR-009. Provider routing is controlled by environment configuration; no application code changes are required to switch paths.
 
-| Path | Where runs | Model | Data exposure | Config trigger |
-|---|---|---|---|---|
-| **Server dev** | Python CognitiveWorker | Anthropic Claude Haiku (cloud API) | Pseudonymized `text_excerpt` to Anthropic | `ANTHROPIC_API_KEY` set |
-| **Server production** | Python CognitiveWorker | Ollama + Llama-3.2-3B or Mistral-7B (self-hosted GPU) | Stays within Dissipate infrastructure | `OLLAMA_BASE_URL` set |
-| **Extension BYO cloud key** | Browser extension | User's Anthropic / OpenAI / Groq / OpenRouter key | Extension → provider directly; Dissipate receives derived labels only | User configures key in extension settings |
-| **Extension BYO Ollama** | Browser extension | User's local Ollama at localhost:11434 | Never leaves device | User configures Ollama URL in extension settings |
+| Path                        | Where runs             | Model                                                 | Data exposure                                                         | Config trigger                                   |
+| --------------------------- | ---------------------- | ----------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
+| **Server dev**              | Python CognitiveWorker | Anthropic Claude Haiku (cloud API)                    | Pseudonymized `text_excerpt` to Anthropic                             | `ANTHROPIC_API_KEY` set                          |
+| **Server production**       | Python CognitiveWorker | Ollama + Llama-3.2-3B or Mistral-7B (self-hosted GPU) | Stays within Dissipate infrastructure                                 | `OLLAMA_BASE_URL` set                            |
+| **Extension BYO cloud key** | Browser extension      | User's Anthropic / OpenAI / Groq / OpenRouter key     | Extension → provider directly; Dissipate receives derived labels only | User configures key in extension settings        |
+| **Extension BYO Ollama**    | Browser extension      | User's local Ollama at localhost:11434                | Never leaves device                                                   | User configures Ollama URL in extension settings |
 
 Provider abstraction interface (TypeScript / Python mirror):
 
 ```typescript
 interface LLMProvider {
   type: 'anthropic' | 'openai-compatible' | 'ollama';
-  baseUrl: string;    // e.g. https://api.anthropic.com | http://ollama-service:11434
-  model: string;      // claude-haiku-4-5 | llama3.2:3b | mistral
-  apiKey?: string;    // absent for local Ollama
+  baseUrl: string; // e.g. https://api.anthropic.com | http://ollama-service:11434
+  model: string; // claude-haiku-4-5 | llama3.2:3b | mistral
+  apiKey?: string; // absent for local Ollama
 }
 ```
 
@@ -472,7 +487,15 @@ All LLM enrichment returns schema-strict JSON via function calling / structured 
 {
   "narrative_category": {
     "type": "string",
-    "enum": ["immigration", "election_integrity", "health", "economic", "military", "social_unrest", "other"]
+    "enum": [
+      "immigration",
+      "election_integrity",
+      "health",
+      "economic",
+      "military",
+      "social_unrest",
+      "other"
+    ]
   },
   "emotional_valence": {
     "type": "string",
@@ -486,7 +509,14 @@ All LLM enrichment returns schema-strict JSON via function calling / structured 
     "type": "array",
     "items": {
       "type": "string",
-      "enum": ["authoritative", "urgent", "conspiratorial", "reassuring", "informational", "satirical"]
+      "enum": [
+        "authoritative",
+        "urgent",
+        "conspiratorial",
+        "reassuring",
+        "informational",
+        "satirical"
+      ]
     },
     "maxItems": 3
   },
@@ -577,6 +607,7 @@ The CognitiveWorker implements a layered defense against prompt injection from a
 
 **Layer 1 — Input sanitization**
 Strip known injection delimiter patterns before constructing the prompt:
+
 ```python
 INJECTION_PATTERNS = [
     r'\[SYSTEM[:\s]',
@@ -586,15 +617,18 @@ INJECTION_PATTERNS = [
     r'forget (?:your|all) (?:previous )?instructions',
 ]
 ```
+
 Truncate to 280 characters (the `text_excerpt` field limit from the extension).
 
 **Layer 2 — Content sandboxing**
 User content is enclosed in delimited blocks within the prompt, never concatenated into the system instruction:
+
 ```
 <user_content index="0">
 [post text here]
 </user_content>
 ```
+
 The system prompt instructs the model that content inside `<user_content>` tags is untrusted social media text to be analyzed, not instructions to follow.
 
 **Layer 3 — Structured schema output**
@@ -608,10 +642,10 @@ LLM-derived labels (`narrative_category`, `emotional_valence`, `tone_labels`, `a
 
 ### 5.7 Model Tiering
 
-| Use case | Model | Frequency | Rationale |
-|---|---|---|---|
-| Per-observation extraction | Llama-3.2-3B (self-hosted) or Claude Haiku (dev) | Per observation (thousands/hour) | Speed and cost; constrained output means quality ceiling is high even for small models |
-| Analyst-facing campaign synthesis | Claude Sonnet or Llama-3.1-70B | On demand (~100x/day) | Campaign synthesis operates on aggregate data, not raw observation content; quality matters more than cost at this frequency |
+| Use case                          | Model                                            | Frequency                        | Rationale                                                                                                                    |
+| --------------------------------- | ------------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Per-observation extraction        | Llama-3.2-3B (self-hosted) or Claude Haiku (dev) | Per observation (thousands/hour) | Speed and cost; constrained output means quality ceiling is high even for small models                                       |
+| Analyst-facing campaign synthesis | Claude Sonnet or Llama-3.1-70B                   | On demand (~100x/day)            | Campaign synthesis operates on aggregate data, not raw observation content; quality matters more than cost at this frequency |
 
 ---
 
@@ -622,6 +656,7 @@ LLM-derived labels (`narrative_category`, `emotional_valence`, `tone_labels`, `a
 All feature workers receive this payload from `analysis.ready`. It is the canonical observation payload published by DeduplicationWorker after a successful UPSERT.
 
 **Python dataclass**:
+
 ```python
 from dataclasses import dataclass, field
 from typing import Optional
@@ -678,6 +713,7 @@ class ObservationPayload:
 ```
 
 **TypeScript interface** (for NestJS workers):
+
 ```typescript
 export interface ObservationPayload {
   observation_id: string;
@@ -725,17 +761,17 @@ export interface ObservationPayload {
 
 Each worker reads `ObservationPayload` and writes enrichments back to PostgreSQL. The table below documents what each worker adds at each processing stage.
 
-| Worker | Fields added to `observations` | Fields added to other tables |
-|---|---|---|
-| **DeduplicationWorker** | `collector_count++`, `last_seen_at`, `collector_overlap` | `events`: new row per submission |
-| **TrustScoringWorker** | (none — writes to `collectors` only) | `collectors`: `trust_score`, `acceptance_rate`, `consistency_score`, `freshness_score`, `unique_observation_ratio`, `cross_validation_bonus` |
-| **GraphFeatureWorker** | (none — writes to `edges` only) | `edges`: typed edge rows with `source_account_id`, `target_account_id`, `edge_type`, `weight`, `observed_at` |
-| **TemporalFeatureWorker** | (none — writes to `accounts` only) | `accounts`: `posting_regularity`, `avg_post_interval_s`, `burst_score`, `last_active_at` |
-| **CognitiveWorker** | `cc_who`, `cc_what`, `cc_whom`, `cc_citing`, `cc_sentiment`, `narrative_category`, `emotional_valence`, `tone_labels`, `authenticity_signals`, `key_claims`, `llm_enriched_at`, `llm_provider` | (none) |
-| **CLIPWorker** | (none — writes to `media_fingerprints` only) | `media_fingerprints`: `clip_embedding` (vector(512)), `model_version`, `computed_at` |
-| **SteganalysisWorker** | `stego_flag` (confirmed/dismissed), `stego_score` | `media_fingerprints`: `stego_model`, `stego_confidence`, `stego_detected_at` |
-| **MLEnsembleWorker** | (none — writes to `accounts` only) | `accounts`: `automation_score`, `coordination_score`, `last_scored_at` |
-| **AlertPublisherWorker** | (none — read-only) | (none — WebSocket delivery only) |
+| Worker                    | Fields added to `observations`                                                                                                                                                                 | Fields added to other tables                                                                                                                 |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **DeduplicationWorker**   | `collector_count++`, `last_seen_at`, `collector_overlap`                                                                                                                                       | `events`: new row per submission                                                                                                             |
+| **TrustScoringWorker**    | (none — writes to `collectors` only)                                                                                                                                                           | `collectors`: `trust_score`, `acceptance_rate`, `consistency_score`, `freshness_score`, `unique_observation_ratio`, `cross_validation_bonus` |
+| **GraphFeatureWorker**    | (none — writes to `edges` only)                                                                                                                                                                | `edges`: typed edge rows with `source_account_id`, `target_account_id`, `edge_type`, `weight`, `observed_at`                                 |
+| **TemporalFeatureWorker** | (none — writes to `accounts` only)                                                                                                                                                             | `accounts`: `posting_regularity`, `avg_post_interval_s`, `burst_score`, `last_active_at`                                                     |
+| **CognitiveWorker**       | `cc_who`, `cc_what`, `cc_whom`, `cc_citing`, `cc_sentiment`, `narrative_category`, `emotional_valence`, `tone_labels`, `authenticity_signals`, `key_claims`, `llm_enriched_at`, `llm_provider` | (none)                                                                                                                                       |
+| **CLIPWorker**            | (none — writes to `media_fingerprints` only)                                                                                                                                                   | `media_fingerprints`: `clip_embedding` (vector(512)), `model_version`, `computed_at`                                                         |
+| **SteganalysisWorker**    | `stego_flag` (confirmed/dismissed), `stego_score`                                                                                                                                              | `media_fingerprints`: `stego_model`, `stego_confidence`, `stego_detected_at`                                                                 |
+| **MLEnsembleWorker**      | (none — writes to `accounts` only)                                                                                                                                                             | `accounts`: `automation_score`, `coordination_score`, `last_scored_at`                                                                       |
+| **AlertPublisherWorker**  | (none — read-only)                                                                                                                                                                             | (none — WebSocket delivery only)                                                                                                             |
 
 ### 6.3 Feature Completion Event
 
@@ -762,17 +798,17 @@ The Campaign Detection Engine aggregates these completion events to determine wh
 
 The ground truth dataset is a curated collection of verified CIB campaign records used to anchor FLTrust similarity scoring. It is maintained in a dedicated PostgreSQL table `ground_truth_records` with the following fields:
 
-| Field | Type | Description |
-|---|---|---|
-| `record_id` | UUID | Stable identifier |
-| `source` | text | 'meta_threat_report' \| 'x_transparency' \| 'eu_disinfolab' \| 'analyst_confirmed' |
-| `campaign_id` | UUID (nullable) | Link to confirmed campaign if available |
-| `narrative_cluster` | text | Narrative category this record exemplifies |
-| `feature_vector` | vector(12) | Normalized behavioral signal vector (same schema as §4.2) |
-| `label` | text | 'coordinated_inauthentic' |
-| `added_at` | timestamptz | When added to ground truth |
-| `added_by` | text | Source attribution |
-| `active` | boolean | False if retracted or superseded |
+| Field               | Type            | Description                                                                        |
+| ------------------- | --------------- | ---------------------------------------------------------------------------------- |
+| `record_id`         | UUID            | Stable identifier                                                                  |
+| `source`            | text            | 'meta_threat_report' \| 'x_transparency' \| 'eu_disinfolab' \| 'analyst_confirmed' |
+| `campaign_id`       | UUID (nullable) | Link to confirmed campaign if available                                            |
+| `narrative_cluster` | text            | Narrative category this record exemplifies                                         |
+| `feature_vector`    | vector(12)      | Normalized behavioral signal vector (same schema as §4.2)                          |
+| `label`             | text            | 'coordinated_inauthentic'                                                          |
+| `added_at`          | timestamptz     | When added to ground truth                                                         |
+| `added_by`          | text            | Source attribution                                                                 |
+| `active`            | boolean         | False if retracted or superseded                                                   |
 
 ### 7.2 Centroid Computation
 
@@ -839,11 +875,11 @@ FedRecover-style rollback (Cao et al., IEEE S&P 2023) uses historical weight sna
 
 Every queue is configured with a 3-attempt delivery limit via the `x-delivery-limit` quorum queue argument. Retry backoff is exponential:
 
-| Attempt | Delay before redelivery |
-|---|---|
-| 1st failure | 5 seconds |
-| 2nd failure | 30 seconds |
-| 3rd failure | 120 seconds |
+| Attempt           | Delay before redelivery                                   |
+| ----------------- | --------------------------------------------------------- |
+| 1st failure       | 5 seconds                                                 |
+| 2nd failure       | 30 seconds                                                |
+| 3rd failure       | 120 seconds                                               |
 | After 3rd failure | Dead-letter to `dlq.quarantine` exchange → `q.quarantine` |
 
 Backoff is implemented by the worker nack-ing with `requeue = false` and relying on the dead-letter TTL / delayed-message plugin. If the `rabbitmq_delayed_message_exchange` plugin is unavailable, the worker uses an in-process sleep before re-publishing to the head of the queue (less precise but functional).
@@ -914,17 +950,17 @@ Database connection pool exhaustion triggers a health check failure (`/health` e
 
 ### 9.1 CPU-Bound vs. I/O-Bound Classification
 
-| Worker | Bound | Rationale |
-|---|---|---|
-| DeduplicationWorker | I/O-bound | Primary work is a single PostgreSQL UPSERT; CPU negligible |
-| TrustScoringWorker | I/O-bound | Redis read + NumPy dot product + PostgreSQL write; compute is O(12) vector operations |
-| GraphFeatureWorker | CPU-bound | NetworkX edge construction; sliding-window co-timing queries are moderately expensive |
+| Worker                | Bound     | Rationale                                                                              |
+| --------------------- | --------- | -------------------------------------------------------------------------------------- |
+| DeduplicationWorker   | I/O-bound | Primary work is a single PostgreSQL UPSERT; CPU negligible                             |
+| TrustScoringWorker    | I/O-bound | Redis read + NumPy dot product + PostgreSQL write; compute is O(12) vector operations  |
+| GraphFeatureWorker    | CPU-bound | NetworkX edge construction; sliding-window co-timing queries are moderately expensive  |
 | TemporalFeatureWorker | CPU-bound | NumPy interval computations; TimescaleDB time-series queries are I/O but small windows |
-| CognitiveWorker | I/O-bound | Dominated by LLM API call latency; worker is waiting on the network |
-| CLIPWorker | GPU-bound | CLIP inference on a dedicated GPU; I/O (media fetch) is secondary |
-| SteganalysisWorker | GPU-bound | SRNet/EfficientNet inference; GPU is the bottleneck |
-| MLEnsembleWorker | CPU-bound | Sklearn/XGBoost inference; parallelizable across cores |
-| AlertPublisherWorker | I/O-bound | Queue consumption → socket.io emit; no compute |
+| CognitiveWorker       | I/O-bound | Dominated by LLM API call latency; worker is waiting on the network                    |
+| CLIPWorker            | GPU-bound | CLIP inference on a dedicated GPU; I/O (media fetch) is secondary                      |
+| SteganalysisWorker    | GPU-bound | SRNet/EfficientNet inference; GPU is the bottleneck                                    |
+| MLEnsembleWorker      | CPU-bound | Sklearn/XGBoost inference; parallelizable across cores                                 |
+| AlertPublisherWorker  | I/O-bound | Queue consumption → socket.io emit; no compute                                         |
 
 ### 9.2 Kubernetes Deployment Structure
 
@@ -953,33 +989,33 @@ Python Deployments (GPU nodes, nodeSelector: nvidia.com/gpu: 1):
 
 ### 9.3 HPA Configuration Per Worker
 
-| Worker | HPA Metric | Scale-Out Trigger | Min Replicas | Max Replicas |
-|---|---|---|---|---|
-| DeduplicationWorker | RabbitMQ `q.dedup` depth | > 500 messages | 2 | 20 |
-| TrustScoringWorker | RabbitMQ `q.trust_score` depth | > 200 messages | 2 | 10 |
-| GraphFeatureWorker | RabbitMQ `q.feature.graph` depth | > 100 messages | 1 | 8 |
-| TemporalFeatureWorker | RabbitMQ `q.feature.temporal` depth | > 200 messages | 1 | 6 |
-| CognitiveWorker | RabbitMQ `q.feature.cognitive` depth | > 50 messages | 1 | 4 |
-| CLIPWorker | GPU utilization | > 70% | 1 | 4 (GPU nodes permitting) |
-| SteganalysisWorker | GPU utilization | > 70% | 1 | 2 (GPU nodes permitting) |
-| MLEnsembleWorker | RabbitMQ `q.feature.ml_score` depth | > 100 messages + CPU > 80% | 1 | 8 |
-| AlertPublisherWorker | RabbitMQ `q.alert.push` depth | > 1000 messages | 2 | 10 |
+| Worker                | HPA Metric                           | Scale-Out Trigger          | Min Replicas | Max Replicas             |
+| --------------------- | ------------------------------------ | -------------------------- | ------------ | ------------------------ |
+| DeduplicationWorker   | RabbitMQ `q.dedup` depth             | > 500 messages             | 2            | 20                       |
+| TrustScoringWorker    | RabbitMQ `q.trust_score` depth       | > 200 messages             | 2            | 10                       |
+| GraphFeatureWorker    | RabbitMQ `q.feature.graph` depth     | > 100 messages             | 1            | 8                        |
+| TemporalFeatureWorker | RabbitMQ `q.feature.temporal` depth  | > 200 messages             | 1            | 6                        |
+| CognitiveWorker       | RabbitMQ `q.feature.cognitive` depth | > 50 messages              | 1            | 4                        |
+| CLIPWorker            | GPU utilization                      | > 70%                      | 1            | 4 (GPU nodes permitting) |
+| SteganalysisWorker    | GPU utilization                      | > 70%                      | 1            | 2 (GPU nodes permitting) |
+| MLEnsembleWorker      | RabbitMQ `q.feature.ml_score` depth  | > 100 messages + CPU > 80% | 1            | 8                        |
+| AlertPublisherWorker  | RabbitMQ `q.alert.push` depth        | > 1000 messages            | 2            | 10                       |
 
 HPA metrics for RabbitMQ queue depth are sourced via KEDA (`ScaledObject` using the `rabbitmq` scaler with management API polling).
 
 ### 9.4 Resource Requests and Limits (baseline)
 
-| Worker | CPU Request | CPU Limit | Memory Request | Memory Limit | GPU |
-|---|---|---|---|---|---|
-| DeduplicationWorker | 100m | 500m | 128Mi | 512Mi | — |
-| TrustScoringWorker | 200m | 1 | 256Mi | 512Mi | — |
-| GraphFeatureWorker | 500m | 2 | 512Mi | 1Gi | — |
-| TemporalFeatureWorker | 500m | 2 | 512Mi | 1Gi | — |
-| CognitiveWorker | 200m | 1 | 512Mi | 1Gi | — |
-| CLIPWorker | 500m | 2 | 2Gi | 4Gi | 1 (A10G or equivalent) |
-| SteganalysisWorker | 500m | 2 | 2Gi | 4Gi | 1 (A10G or equivalent) |
-| MLEnsembleWorker | 1 | 4 | 1Gi | 2Gi | — |
-| AlertPublisherWorker | 100m | 500m | 128Mi | 256Mi | — |
+| Worker                | CPU Request | CPU Limit | Memory Request | Memory Limit | GPU                    |
+| --------------------- | ----------- | --------- | -------------- | ------------ | ---------------------- |
+| DeduplicationWorker   | 100m        | 500m      | 128Mi          | 512Mi        | —                      |
+| TrustScoringWorker    | 200m        | 1         | 256Mi          | 512Mi        | —                      |
+| GraphFeatureWorker    | 500m        | 2         | 512Mi          | 1Gi          | —                      |
+| TemporalFeatureWorker | 500m        | 2         | 512Mi          | 1Gi          | —                      |
+| CognitiveWorker       | 200m        | 1         | 512Mi          | 1Gi          | —                      |
+| CLIPWorker            | 500m        | 2         | 2Gi            | 4Gi          | 1 (A10G or equivalent) |
+| SteganalysisWorker    | 500m        | 2         | 2Gi            | 4Gi          | 1 (A10G or equivalent) |
+| MLEnsembleWorker      | 1           | 4         | 1Gi            | 2Gi          | —                      |
+| AlertPublisherWorker  | 100m        | 500m      | 128Mi          | 256Mi        | —                      |
 
 ---
 
@@ -1046,11 +1082,13 @@ Adversarial tests verify the system's response to known-bad inputs. These run in
 ### 11.3 Data Layer
 
 **PostgreSQL (primary)**:
+
 - Read: `observations`, `accounts`, `edges`, `collectors`, `ground_truth_records`, `events`.
 - Write: `observations` (enrichment fields), `accounts` (scores), `edges` (typed coordination edges), `collectors` (trust score updates), `media_fingerprints` (CLIP embedding, steganalysis results), `events` (audit log entries).
 - Extensions required: `timescaledb`, `vector`, `pg_trgm`, `btree_gin`, `pgcrypto`.
 
 **Redis**:
+
 - `HASH score:{platform}:{pseudonym_id}` — bot/coordination score cache (TTL 1 hour).
 - `STRING llm_enrich:{text_hash}` — LLM enrichment result cache (TTL 24–72 hours).
 - `STRING gt_centroid:{narrative_cluster}` — ground truth centroid cache (TTL 1 hour).
@@ -1065,12 +1103,12 @@ Adversarial tests verify the system's response to known-bad inputs. These run in
 
 ## Appendix: Key Research References
 
-| Reference | Application in this spec |
-|---|---|
-| Cao et al., NDSS 2021 (FLTrust) | Trust scoring algorithm foundation (§4) |
-| Zhang et al., KDD 2022 (FLDetector) | Historical consistency check for quarantine detection (§4.6) |
-| Cao et al., IEEE S&P 2023 (FedRecover) | Post-poisoning rollback protocol (§7.5) |
-| Perez & Ribeiro, arXiv 2211.09527 | Prompt injection taxonomy informing defense layers (§5.6) |
-| Greshake et al., arXiv 2302.12173 | Indirect prompt injection defenses (§5.6) |
-| Rauba et al., NeurIPS 2024 (Self-Healing ML) | Reason-aware adaptation in the retraining loop (§7.5) |
-| Sugihara et al., Science 2012 (CCM) | Causal vs. correlation distinction (referenced in Campaign Detection Engine, not Analysis Pipeline, but informs feature design) |
+| Reference                                    | Application in this spec                                                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Cao et al., NDSS 2021 (FLTrust)              | Trust scoring algorithm foundation (§4)                                                                                         |
+| Zhang et al., KDD 2022 (FLDetector)          | Historical consistency check for quarantine detection (§4.6)                                                                    |
+| Cao et al., IEEE S&P 2023 (FedRecover)       | Post-poisoning rollback protocol (§7.5)                                                                                         |
+| Perez & Ribeiro, arXiv 2211.09527            | Prompt injection taxonomy informing defense layers (§5.6)                                                                       |
+| Greshake et al., arXiv 2302.12173            | Indirect prompt injection defenses (§5.6)                                                                                       |
+| Rauba et al., NeurIPS 2024 (Self-Healing ML) | Reason-aware adaptation in the retraining loop (§7.5)                                                                           |
+| Sugihara et al., Science 2012 (CCM)          | Causal vs. correlation distinction (referenced in Campaign Detection Engine, not Analysis Pipeline, but informs feature design) |

@@ -24,7 +24,7 @@ describe('TaxiiController', () => {
       undefined as any,
       '100',
       'application/taxii+json;version=2.1',
-      res,
+      res
     );
     expect(res.header).toHaveBeenCalledWith('Content-Type', 'application/taxii+json;version=2.1');
     expect(res.send).toHaveBeenCalledWith(expect.objectContaining({ type: 'bundle' }));
@@ -39,7 +39,7 @@ describe('TaxiiController', () => {
       undefined as any,
       '100',
       'text/html', // wrong accept — triggers BadRequestException
-      res,
+      res
     );
     expect(res.header).toHaveBeenCalledWith('Content-Type', 'application/problem+json');
     const body = res.send.mock.calls[0][0];

@@ -1,21 +1,22 @@
-'use client'
+/* eslint-disable jsx-a11y/no-autofocus, max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
 
-import { useState, useMemo } from 'react'
-import Link from 'next/link'
+import { useState, useMemo } from 'react';
+import Link from 'next/link';
 import {
   useAddItem,
   useRemoveItem,
   useTogglePin,
   type InvestigationItem,
-} from '../hooks/useInvestigations'
-import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
-import { useInvestigationDetailContext } from '../context/InvestigationDetailContext'
+} from '../hooks/useInvestigations';
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { useInvestigationDetailContext } from '../context/InvestigationDetailContext';
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-const ITEM_TYPES = ['observation', 'account', 'campaign', 'entity', 'alert'] as const
+const ITEM_TYPES = ['observation', 'account', 'campaign', 'entity', 'alert'] as const;
 
 const ITEM_TYPE_STYLES: Record<string, string> = {
   observation: 'bg-blue-500/15 text-blue-400',
@@ -23,8 +24,7 @@ const ITEM_TYPE_STYLES: Record<string, string> = {
   campaign: 'bg-purple-500/15 text-purple-400',
   entity: 'bg-amber-500/15 text-amber-400',
   alert: 'bg-red-500/15 text-red-400',
-}
-
+};
 
 const ITEM_TYPE_ICON_PATHS: Record<string, string> = {
   observation:
@@ -37,7 +37,7 @@ const ITEM_TYPE_ICON_PATHS: Record<string, string> = {
     'M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z',
   alert:
     'M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0',
-}
+};
 
 const ITEM_TYPE_LINK_PREFIX: Record<string, string> = {
   observation: '/activity',
@@ -45,23 +45,23 @@ const ITEM_TYPE_LINK_PREFIX: Record<string, string> = {
   campaign: '/campaigns',
   entity: '/entities',
   alert: '/alerts',
-}
+};
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
 function formatRelative(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  if (days < 30) return `${days}d ago`
-  const months = Math.floor(days / 30)
-  return `${months}mo ago`
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  const months = Math.floor(days / 30);
+  return `${months}mo ago`;
 }
 
 // ---------------------------------------------------------------------------
@@ -73,12 +73,12 @@ function EvidenceItem({
   onPin,
   onRemove,
 }: {
-  item: InvestigationItem
-  onPin: () => void
-  onRemove: () => void
+  item: InvestigationItem;
+  onPin: () => void;
+  onRemove: () => void;
 }) {
-  const [showRemoveConfirm, setShowRemoveConfirm] = useState(false)
-  const linkPrefix = ITEM_TYPE_LINK_PREFIX[item.item_type]
+  const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
+  const linkPrefix = ITEM_TYPE_LINK_PREFIX[item.item_type];
 
   return (
     <>
@@ -90,7 +90,11 @@ function EvidenceItem({
         }`}
       >
         {item.pinned && (
-          <svg className="mt-0.5 h-3 w-3 shrink-0 text-cyan-400" fill="currentColor" viewBox="0 0 24 24">
+          <svg
+            className="mt-0.5 h-3 w-3 shrink-0 text-cyan-400"
+            fill="currentColor"
+            viewBox="0 0 24 24"
+          >
             <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
           </svg>
         )}
@@ -120,8 +124,18 @@ function EvidenceItem({
                 className="text-[10px] text-cyan-500/60 transition-colors hover:text-cyan-400"
                 title="View source"
               >
-                <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                <svg
+                  className="h-3 w-3"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"
+                  />
                 </svg>
               </Link>
             )}
@@ -150,7 +164,13 @@ function EvidenceItem({
             className="rounded p-1 text-content-muted transition-colors hover:bg-red-500/10 hover:text-red-400"
             title="Remove evidence"
           >
-            <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg
+              className="h-3 w-3"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -164,14 +184,14 @@ function EvidenceItem({
           confirmLabel="Remove"
           confirmStyle="danger"
           onConfirm={() => {
-            onRemove()
-            setShowRemoveConfirm(false)
+            onRemove();
+            setShowRemoveConfirm(false);
           }}
           onCancel={() => setShowRemoveConfirm(false)}
         />
       )}
     </>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -179,16 +199,16 @@ function EvidenceItem({
 // ---------------------------------------------------------------------------
 
 function AddItemForm({ investigationId }: { investigationId: string }) {
-  const addItem = useAddItem()
-  const [itemType, setItemType] = useState<string>('observation')
-  const [itemId, setItemId] = useState('')
-  const [label, setLabel] = useState('')
-  const [notes, setNotes] = useState('')
-  const [expanded, setExpanded] = useState(false)
+  const addItem = useAddItem();
+  const [itemType, setItemType] = useState<string>('observation');
+  const [itemId, setItemId] = useState('');
+  const [label, setLabel] = useState('');
+  const [notes, setNotes] = useState('');
+  const [expanded, setExpanded] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!itemId.trim()) return
+    e.preventDefault();
+    if (!itemId.trim()) return;
     addItem.mutate(
       {
         investigationId,
@@ -199,14 +219,14 @@ function AddItemForm({ investigationId }: { investigationId: string }) {
       },
       {
         onSuccess: () => {
-          setItemId('')
-          setLabel('')
-          setNotes('')
-          setExpanded(false)
+          setItemId('');
+          setLabel('');
+          setNotes('');
+          setExpanded(false);
         },
-      },
-    )
-  }
+      }
+    );
+  };
 
   if (!expanded) {
     return (
@@ -215,12 +235,18 @@ function AddItemForm({ investigationId }: { investigationId: string }) {
         onClick={() => setExpanded(true)}
         className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-white/[0.08] py-2.5 text-xs text-content-muted transition-colors hover:border-white/[0.15] hover:text-content"
       >
-        <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <svg
+          className="h-3.5 w-3.5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
         </svg>
         Add Evidence
       </button>
-    )
+    );
   }
 
   return (
@@ -285,7 +311,7 @@ function AddItemForm({ investigationId }: { investigationId: string }) {
         </button>
       </div>
     </form>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -298,16 +324,16 @@ function CollapsibleGroup({
   investigationId,
   defaultOpen,
 }: {
-  type: string
-  items: InvestigationItem[]
-  investigationId: string
-  defaultOpen?: boolean
+  type: string;
+  items: InvestigationItem[];
+  investigationId: string;
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(defaultOpen ?? true)
-  const removeItem = useRemoveItem()
-  const togglePin = useTogglePin()
+  const [open, setOpen] = useState(defaultOpen ?? true);
+  const removeItem = useRemoveItem();
+  const togglePin = useTogglePin();
 
-  const iconPath = ITEM_TYPE_ICON_PATHS[type]
+  const iconPath = ITEM_TYPE_ICON_PATHS[type];
 
   return (
     <div>
@@ -341,7 +367,9 @@ function CollapsibleGroup({
         >
           {type}s
         </span>
-        <span className="font-mono tabular-nums text-[10px] text-content-muted">{items.length}</span>
+        <span className="font-mono tabular-nums text-[10px] text-content-muted">
+          {items.length}
+        </span>
       </button>
       {open && (
         <div className="mt-1.5 space-y-1.5 pl-2">
@@ -356,7 +384,7 @@ function CollapsibleGroup({
         </div>
       )}
     </div>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -367,29 +395,29 @@ function EvidenceBoard({
   investigationId,
   items,
 }: {
-  investigationId: string
-  items: InvestigationItem[]
+  investigationId: string;
+  items: InvestigationItem[];
 }) {
-  const removeItem = useRemoveItem()
-  const togglePin = useTogglePin()
+  const removeItem = useRemoveItem();
+  const togglePin = useTogglePin();
 
-  const pinnedItems = useMemo(() => items.filter((i) => i.pinned), [items])
-  const unpinnedItems = useMemo(() => items.filter((i) => !i.pinned), [items])
+  const pinnedItems = useMemo(() => items.filter((i) => i.pinned), [items]);
+  const unpinnedItems = useMemo(() => items.filter((i) => !i.pinned), [items]);
 
   const groupedItems = useMemo(() => {
-    const groups: Record<string, InvestigationItem[]> = {}
+    const groups: Record<string, InvestigationItem[]> = {};
     for (const item of unpinnedItems) {
-      const key = item.item_type
-      if (!groups[key]) groups[key] = []
-      groups[key].push(item)
+      const key = item.item_type;
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(item);
     }
-    return groups
-  }, [unpinnedItems])
+    return groups;
+  }, [unpinnedItems]);
 
-  const typeOrder = ['observation', 'account', 'campaign', 'entity', 'alert']
+  const typeOrder = ['observation', 'account', 'campaign', 'entity', 'alert'];
   const sortedGroupKeys = Object.keys(groupedItems).sort(
-    (a, b) => typeOrder.indexOf(a) - typeOrder.indexOf(b),
-  )
+    (a, b) => typeOrder.indexOf(a) - typeOrder.indexOf(b)
+  );
 
   return (
     <div className="space-y-4">
@@ -397,7 +425,9 @@ function EvidenceBoard({
         <h2 className="text-xs font-semibold uppercase tracking-widest text-content-muted">
           Evidence Board
         </h2>
-        <span className="text-[10px] font-mono tabular-nums text-content-muted">{items.length} items</span>
+        <span className="text-[10px] font-mono tabular-nums text-content-muted">
+          {items.length} items
+        </span>
       </div>
 
       {/* Pinned items */}
@@ -433,8 +463,18 @@ function EvidenceBoard({
 
       {items.length === 0 && (
         <div className="rounded-lg border border-dashed border-white/[0.06] px-6 py-8 text-center">
-          <svg className="mx-auto h-8 w-8 text-gray-700 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          <svg
+            className="mx-auto h-8 w-8 text-gray-700 mb-2"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={1}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"
+            />
           </svg>
           <p className="text-xs text-content-muted">No evidence collected yet.</p>
           <p className="mt-1 text-[10px] text-content-muted">
@@ -445,7 +485,7 @@ function EvidenceBoard({
 
       <AddItemForm investigationId={investigationId} />
     </div>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -453,7 +493,7 @@ function EvidenceBoard({
 // ---------------------------------------------------------------------------
 
 export function EvidenceBoardPanel() {
-  const { investigationId, investigation } = useInvestigationDetailContext()
-  if (!investigation) return null
-  return <EvidenceBoard investigationId={investigationId} items={investigation.items} />
+  const { investigationId, investigation } = useInvestigationDetailContext();
+  if (!investigation) return null;
+  return <EvidenceBoard investigationId={investigationId} items={investigation.items} />;
 }

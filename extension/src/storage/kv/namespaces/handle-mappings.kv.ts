@@ -17,5 +17,5 @@ const HandleMappingsSchema = z.record(z.string());
 export type HandleMappings = z.infer<typeof HandleMappingsSchema>;
 export const handleMappingsStore = localKv<HandleMappings>(
   'shield:hash-to-handle',
-  HandleMappingsSchema,
+  HandleMappingsSchema
 );

@@ -13,6 +13,7 @@
 ## File Map
 
 ### New files
+
 ```
 infrastructure/database/schema/alerts.schema.ts
 infrastructure/database/schema/account-score-snapshots.schema.ts
@@ -40,6 +41,7 @@ apps/api/test/unit/network/network.repository.spec.ts
 ```
 
 ### Modified files
+
 ```
 infrastructure/database/schema/index.ts                          — add new schema exports
 apps/api/src/app.module.ts                                       — register new modules
@@ -53,6 +55,7 @@ infra/docker-compose/init/postgres/01-init.sql                   — add new tab
 ### Task 1: Alerts DB Schema
 
 **Files:**
+
 - Create: `infrastructure/database/schema/alerts.schema.ts`
 - Modify: `infrastructure/database/schema/index.ts`
 
@@ -63,29 +66,36 @@ infra/docker-compose/init/postgres/01-init.sql                   — add new tab
 import { pgTable, uuid, timestamp, text, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
-export const alerts = pgTable('alerts', {
-  alert_id:        uuid('alert_id').defaultRandom().primaryKey(),
-  type:            text('type').notNull(),
-  severity:        text('severity').notNull(),
-  title:           text('title').notNull(),
-  body:            text('body'),
-  account_id:      text('account_id'),
-  campaign_id:     uuid('campaign_id'),
-  created_at:      timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-  acknowledged_at: timestamp('acknowledged_at', { withTimezone: true }),
-  acknowledged_by: uuid('acknowledged_by'),
-  dismissed_at:    timestamp('dismissed_at', { withTimezone: true }),
-  dismissed_by:    uuid('dismissed_by'),
-}, (table) => ({
-  severityIdx: index('idx_alerts_severity').on(table.severity, table.created_at),
-  typeIdx:     index('idx_alerts_type').on(table.type, table.created_at),
-  createdIdx:  index('idx_alerts_created').on(table.created_at),
-}));
+export const alerts = pgTable(
+  'alerts',
+  {
+    alert_id: uuid('alert_id').defaultRandom().primaryKey(),
+    type: text('type').notNull(),
+    severity: text('severity').notNull(),
+    title: text('title').notNull(),
+    body: text('body'),
+    account_id: text('account_id'),
+    campaign_id: uuid('campaign_id'),
+    created_at: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    acknowledged_at: timestamp('acknowledged_at', { withTimezone: true }),
+    acknowledged_by: uuid('acknowledged_by'),
+    dismissed_at: timestamp('dismissed_at', { withTimezone: true }),
+    dismissed_by: uuid('dismissed_by'),
+  },
+  (table) => ({
+    severityIdx: index('idx_alerts_severity').on(table.severity, table.created_at),
+    typeIdx: index('idx_alerts_type').on(table.type, table.created_at),
+    createdIdx: index('idx_alerts_created').on(table.created_at),
+  })
+);
 ```
 
 - [ ] **Step 2: Add to barrel export**
 
 Add to `infrastructure/database/schema/index.ts`:
+
 ```typescript
 export { alerts } from './alerts.schema.js';
 ```
@@ -102,6 +112,7 @@ git commit -m "feat(schema): add alerts table"
 ### Task 2: Account Score Snapshots DB Schema
 
 **Files:**
+
 - Create: `infrastructure/database/schema/account-score-snapshots.schema.ts`
 - Modify: `infrastructure/database/schema/index.ts`
 
@@ -112,20 +123,27 @@ git commit -m "feat(schema): add alerts table"
 import { pgTable, bigserial, text, real, timestamp, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
-export const accountScoreSnapshots = pgTable('account_score_snapshots', {
-  id:                 bigserial('id', { mode: 'number' }).primaryKey(),
-  platform_author_id: text('platform_author_id').notNull(),
-  automation_score:   real('automation_score').notNull(),
-  coordination_score: real('coordination_score').notNull(),
-  computed_at:        timestamp('computed_at', { withTimezone: true }).notNull().default(sql`now()`),
-}, (table) => ({
-  authorIdx: index('idx_score_snapshots_author').on(table.platform_author_id, table.computed_at),
-}));
+export const accountScoreSnapshots = pgTable(
+  'account_score_snapshots',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    platform_author_id: text('platform_author_id').notNull(),
+    automation_score: real('automation_score').notNull(),
+    coordination_score: real('coordination_score').notNull(),
+    computed_at: timestamp('computed_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (table) => ({
+    authorIdx: index('idx_score_snapshots_author').on(table.platform_author_id, table.computed_at),
+  })
+);
 ```
 
 - [ ] **Step 2: Add to barrel export**
 
 Add to `infrastructure/database/schema/index.ts`:
+
 ```typescript
 export { accountScoreSnapshots } from './account-score-snapshots.schema.js';
 ```
@@ -142,6 +160,7 @@ git commit -m "feat(schema): add account_score_snapshots table"
 ### Task 3: SQL Migration — New Tables + Materialized Views
 
 **Files:**
+
 - Modify: `infra/docker-compose/init/postgres/01-init.sql`
 
 - [ ] **Step 1: Add new tables and materialized views to init SQL**
@@ -212,6 +231,7 @@ git commit -m "feat(db): add alerts, score_snapshots tables and materialized vie
 ### Task 4: Alert-Publisher Worker — Persist Alerts to DB
 
 **Files:**
+
 - Modify: `apps/analysis-pipeline/src/alert-publisher/alert-publisher.worker.ts`
 - Modify: `apps/analysis-pipeline/src/alert-publisher/alert-publisher.module.ts`
 - Test: `apps/analysis-pipeline/test/unit/alert-publisher.worker.spec.ts`
@@ -219,6 +239,7 @@ git commit -m "feat(db): add alerts, score_snapshots tables and materialized vie
 - [ ] **Step 1: Read current alert-publisher worker and module**
 
 Read these files to understand current structure before modifying:
+
 - `apps/analysis-pipeline/src/alert-publisher/alert-publisher.worker.ts`
 - `apps/analysis-pipeline/src/alert-publisher/alert-publisher.module.ts`
 - `apps/analysis-pipeline/src/alert-publisher/alert-publisher-repo.drizzle.ts`
@@ -304,7 +325,7 @@ it('persists alert to DB before emitting to WebSocket', async () => {
       type: 'score_threshold',
       severity: 'high',
       account_id: 'acc-1',
-    }),
+    })
   );
   expect(mockGateway.emitToRoom).toHaveBeenCalled();
 });
@@ -327,13 +348,14 @@ git commit -m "feat(alert-publisher): persist alerts to DB before WebSocket push
 ### Task 5: ML Ensemble Worker — Insert Score Snapshots
 
 **Files:**
+
 - Modify: `services/ml-ensemble/src/ml_ensemble_worker/worker.py`
 
 - [ ] **Step 1: Read current worker**
 
 Read `services/ml-ensemble/src/ml_ensemble_worker/worker.py` to find the `_update_account_scores` method.
 
-- [ ] **Step 2: Add _insert_score_snapshot method**
+- [ ] **Step 2: Add \_insert_score_snapshot method**
 
 Add after `_update_account_scores`:
 
@@ -358,7 +380,7 @@ async def _insert_score_snapshot(
         )
 ```
 
-- [ ] **Step 3: Call from process() after _update_account_scores**
+- [ ] **Step 3: Call from process() after \_update_account_scores**
 
 Find the line calling `_update_account_scores` and add immediately after:
 
@@ -380,6 +402,7 @@ git commit -m "feat(ml-ensemble): append score snapshots on each recompute"
 ### Task 6: Stats Repository + Tests
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/stats/stats.repository.ts`
 - Create: `apps/api/test/unit/stats/stats.repository.spec.ts`
 
@@ -404,10 +427,15 @@ describe('StatsRepository', () => {
   });
 
   it('getOverview returns aggregate counts', async () => {
-    mockDb.execute.mockResolvedValue([{
-      observations: 219, accounts: 185, edges: 121,
-      collectors: 1, alerts_24h: 5,
-    }]);
+    mockDb.execute.mockResolvedValue([
+      {
+        observations: 219,
+        accounts: 185,
+        edges: 121,
+        collectors: 1,
+        alerts_24h: 5,
+      },
+    ]);
     const result = await repo.getOverview();
     expect(result).toHaveProperty('observations');
     expect(result).toHaveProperty('accounts');
@@ -513,6 +541,7 @@ git commit -m "feat(api): add stats repository with overview, throughput, score 
 ### Task 7: Stats Controller + Module
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/stats/stats.controller.ts`
 - Create: `apps/api/src/app/modules/stats/stats.module.ts`
 - Create: `apps/api/test/unit/stats/stats.controller.spec.ts`
@@ -633,6 +662,7 @@ git commit -m "feat(api): add stats controller with overview, throughput, score 
 ### Task 8: Accounts Repository + Tests
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/accounts/accounts.repository.ts`
 - Create: `apps/api/test/unit/accounts/accounts.repository.spec.ts`
 
@@ -655,17 +685,25 @@ describe('AccountsRepository', () => {
 
   it('findAll returns paginated accounts', async () => {
     mockDb.execute.mockResolvedValue([
-      { platform_author_id: 'abc', automation_score: 0.7, coordination_score: 0.5, observation_count: 10 },
+      {
+        platform_author_id: 'abc',
+        automation_score: 0.7,
+        coordination_score: 0.5,
+        observation_count: 10,
+      },
     ]);
-    const result = await repo.findAll({ page: 1, limit: 20, sort: 'automation_score', order: 'desc' });
+    const result = await repo.findAll({
+      page: 1,
+      limit: 20,
+      sort: 'automation_score',
+      order: 'desc',
+    });
     expect(result.data).toHaveLength(1);
     expect(result.data[0]).toHaveProperty('automation_score');
   });
 
   it('findById returns single account', async () => {
-    mockDb.execute.mockResolvedValue([
-      { platform_author_id: 'abc', automation_score: 0.7 },
-    ]);
+    mockDb.execute.mockResolvedValue([{ platform_author_id: 'abc', automation_score: 0.7 }]);
     const result = await repo.findById('abc');
     expect(result).toHaveProperty('platform_author_id', 'abc');
   });
@@ -734,7 +772,9 @@ export class AccountsRepository {
   async findAll(params: PaginationParams) {
     const { page, limit, sort = 'automation_score', order = 'desc', min_score } = params;
     const offset = (page - 1) * limit;
-    const sortCol = ['automation_score', 'coordination_score', 'observation_count'].includes(sort) ? sort : 'automation_score';
+    const sortCol = ['automation_score', 'coordination_score', 'observation_count'].includes(sort)
+      ? sort
+      : 'automation_score';
     const sortDir = order === 'asc' ? sql`ASC` : sql`DESC`;
     const scoreFilter = min_score != null ? sql`AND automation_score >= ${min_score}` : sql``;
 
@@ -817,6 +857,7 @@ git commit -m "feat(api): add accounts repository with pagination, edges, score 
 ### Task 9: Accounts Controller + Module
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/accounts/accounts.controller.ts`
 - Create: `apps/api/src/app/modules/accounts/accounts.module.ts`
 - Create: `apps/api/test/unit/accounts/accounts.controller.spec.ts`
@@ -848,7 +889,12 @@ describe('AccountsController', () => {
   it('GET /accounts returns paginated list', async () => {
     const data = { data: [{ platform_author_id: 'abc' }], meta: { total: 1, page: 1, limit: 20 } };
     mockRepo.findAll.mockResolvedValue(data);
-    const result = await controller.findAll({ page: '1', limit: '20', sort: 'automation_score', order: 'desc' });
+    const result = await controller.findAll({
+      page: '1',
+      limit: '20',
+      sort: 'automation_score',
+      order: 'desc',
+    });
     expect(result).toEqual(data);
   });
 
@@ -883,7 +929,16 @@ export class AccountsController {
   constructor(private readonly repo: AccountsRepository) {}
 
   @Get()
-  findAll(@Query() query: { page?: string; limit?: string; sort?: string; order?: string; min_score?: string }) {
+  findAll(
+    @Query()
+    query: {
+      page?: string;
+      limit?: string;
+      sort?: string;
+      order?: string;
+      min_score?: string;
+    }
+  ) {
     return this.repo.findAll({
       page: parseInt(query.page ?? '1', 10),
       limit: Math.min(parseInt(query.limit ?? '20', 10), 100),
@@ -954,6 +1009,7 @@ git commit -m "feat(api): add accounts controller with list, detail, observation
 ### Task 10: Alerts Repository + Tests
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/alerts/alerts.repository.ts`
 - Create: `apps/api/test/unit/alerts/alerts.repository.spec.ts`
 
@@ -976,7 +1032,13 @@ describe('AlertsRepository', () => {
 
   it('findAll returns paginated alerts', async () => {
     mockDb.execute.mockResolvedValue([
-      { alert_id: 'a1', type: 'score_threshold', severity: 'high', title: 'test', created_at: '2026-05-18T10:00:00Z' },
+      {
+        alert_id: 'a1',
+        type: 'score_threshold',
+        severity: 'high',
+        title: 'test',
+        created_at: '2026-05-18T10:00:00Z',
+      },
     ]);
     const result = await repo.findAll({ page: 1, limit: 20 });
     expect(result.data).toHaveLength(1);
@@ -1070,6 +1132,7 @@ git commit -m "feat(api): add alerts repository with pagination, acknowledge, di
 ### Task 11: Alerts Controller + Module
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/alerts/alerts.controller.ts`
 - Create: `apps/api/src/app/modules/alerts/alerts.module.ts`
 - Create: `apps/api/test/unit/alerts/alerts.controller.spec.ts`
@@ -1103,7 +1166,10 @@ describe('AlertsController', () => {
   });
 
   it('POST /alerts/:id/acknowledge returns updated alert', async () => {
-    mockRepo.acknowledge.mockResolvedValue({ alert_id: 'a1', acknowledged_at: '2026-05-18T10:00:00Z' });
+    mockRepo.acknowledge.mockResolvedValue({
+      alert_id: 'a1',
+      acknowledged_at: '2026-05-18T10:00:00Z',
+    });
     const result = await controller.acknowledge('a1', { user: { sub: 'user-1' } } as any);
     expect(result).toHaveProperty('acknowledged_at');
     expect(mockRepo.acknowledge).toHaveBeenCalledWith('a1', 'user-1');
@@ -1182,6 +1248,7 @@ git commit -m "feat(api): add alerts controller with list, acknowledge, dismiss 
 ### Task 12: Network Repository + Controller + Module
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/network/network.repository.ts`
 - Create: `apps/api/src/app/modules/network/network.controller.ts`
 - Create: `apps/api/src/app/modules/network/network.module.ts`
@@ -1320,6 +1387,7 @@ git commit -m "feat(api): add network controller with global graph endpoint"
 ### Task 13: Materialized View Refresh Cron Job
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/stats/stats.module.ts`
 - Modify: `apps/api/src/app/modules/stats/stats.repository.ts`
 

@@ -1,6 +1,9 @@
-import type { DockviewApi } from 'dockview-react'
-import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+import type { DockviewApi } from 'dockview-react';
+import type {
+  PanelDefinition,
+  LayoutPresetDefinition,
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 export const ENTITIES_PANELS: PanelDefinition[] = [
   {
@@ -19,7 +22,7 @@ export const ENTITIES_PANELS: PanelDefinition[] = [
     icon: 'table',
     size: 'large',
   },
-]
+];
 
 export const ENTITIES_PRESETS: LayoutPresetDefinition[] = [
   {
@@ -36,27 +39,33 @@ export const ENTITIES_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const ENTITIES_DEFAULT_PRESET = 'browse-entities'
+export const ENTITIES_DEFAULT_PRESET = 'browse-entities';
 
-export const guestPanels: string[] = []
+export const guestPanels: string[] = [];
 
 export function buildEntitiesPreset(api: DockviewApi, key: string) {
   switch (key) {
     case 'browse-entities':
-      return buildBrowse(api)
+      return buildBrowse(api);
     case 'all-widgets':
-      return buildAllWidgets(api, ENTITIES_PANELS)
+      return buildAllWidgets(api, ENTITIES_PANELS);
     default:
-      return buildBrowse(api)
+      return buildBrowse(api);
   }
 }
 
 function buildBrowse(api: DockviewApi) {
-  const table = api.addPanel({ id: 'entity-table', component: 'entity-table', title: 'Entity Table' })
+  const table = api.addPanel({
+    id: 'entity-table',
+    component: 'entity-table',
+    title: 'Entity Table',
+  });
   api.addPanel({
-    id: 'entity-graph', component: 'entity-graph', title: 'Entity Graph',
+    id: 'entity-graph',
+    component: 'entity-graph',
+    title: 'Entity Graph',
     position: { referencePanel: table, direction: 'right' },
-  })
+  });
 }

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { useRadarScanStatus, useRequestRadarScan, useRadarNetwork } from '../hooks/useRadarRpc';
@@ -33,7 +34,13 @@ function isAuthError(error: Error | null): boolean {
 function UnauthenticatedState() {
   return (
     <div className="h-full flex flex-col items-center justify-center p-6 gap-4">
-      <svg className="h-12 w-12 text-[var(--text-muted)]" fill="none" viewBox="0 0 64 64" stroke="currentColor" strokeWidth={1.5}>
+      <svg
+        className="h-12 w-12 text-[var(--text-muted)]"
+        fill="none"
+        viewBox="0 0 64 64"
+        stroke="currentColor"
+        strokeWidth={1.5}
+      >
         <circle cx="32" cy="32" r="28" />
         <circle cx="32" cy="32" r="18" strokeOpacity="0.4" />
         <circle cx="32" cy="32" r="8" strokeOpacity="0.3" />
@@ -55,9 +62,32 @@ function ReadyToScanState({ onScan, isPending }: { onScan: () => void; isPending
       {/* Status indicator */}
       <div className="flex items-center gap-3">
         <svg className="h-10 w-10" viewBox="0 0 64 64" fill="none">
-          <circle cx="32" cy="32" r="28" stroke="var(--accent-success)" strokeWidth="1.5" fill="none" />
-          <circle cx="32" cy="32" r="18" stroke="var(--accent-success)" strokeWidth="1" strokeOpacity="0.4" fill="none" />
-          <circle cx="32" cy="32" r="8" stroke="var(--accent-success)" strokeWidth="1" strokeOpacity="0.3" fill="none" />
+          <circle
+            cx="32"
+            cy="32"
+            r="28"
+            stroke="var(--accent-success)"
+            strokeWidth="1.5"
+            fill="none"
+          />
+          <circle
+            cx="32"
+            cy="32"
+            r="18"
+            stroke="var(--accent-success)"
+            strokeWidth="1"
+            strokeOpacity="0.4"
+            fill="none"
+          />
+          <circle
+            cx="32"
+            cy="32"
+            r="8"
+            stroke="var(--accent-success)"
+            strokeWidth="1"
+            strokeOpacity="0.3"
+            fill="none"
+          />
         </svg>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
@@ -75,7 +105,8 @@ function ReadyToScanState({ onScan, isPending }: { onScan: () => void; isPending
           Your account is connected and ready to scan
         </p>
         <p className="text-[10px] text-[var(--text-muted)] text-center max-w-[220px]">
-          Start your first scan to analyze your network for suspicious accounts, bots, and coordinated campaigns
+          Start your first scan to analyze your network for suspicious accounts, bots, and
+          coordinated campaigns
         </p>
       </div>
 
@@ -134,10 +165,22 @@ export function RadarScanStatusPanel() {
   if (error) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
-        <svg className="h-8 w-8 text-[var(--accent-danger)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+        <svg
+          className="h-8 w-8 text-[var(--accent-danger)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+          />
         </svg>
-        <p className="text-xs text-[var(--accent-danger)] text-center">Failed to load scan status</p>
+        <p className="text-xs text-[var(--accent-danger)] text-center">
+          Failed to load scan status
+        </p>
         <p className="text-[10px] text-[var(--text-muted)] text-center">{error.message}</p>
       </div>
     );
@@ -165,12 +208,56 @@ export function RadarScanStatusPanel() {
       <div className="flex items-center gap-3">
         <div className="relative">
           <svg className="h-10 w-10" viewBox="0 0 64 64" fill="none">
-            <circle cx="32" cy="32" r="28" stroke={isScanning ? 'var(--accent-primary)' : scanStatus === 'complete' ? 'var(--accent-success)' : 'var(--text-muted)'} strokeWidth="1.5" fill="none" />
-            <circle cx="32" cy="32" r="18" stroke="var(--accent-primary)" strokeWidth="1" strokeOpacity="0.4" fill="none" />
-            <circle cx="32" cy="32" r="8" stroke="var(--accent-primary)" strokeWidth="1" strokeOpacity="0.3" fill="none" />
+            <circle
+              cx="32"
+              cy="32"
+              r="28"
+              stroke={
+                isScanning
+                  ? 'var(--accent-primary)'
+                  : scanStatus === 'complete'
+                    ? 'var(--accent-success)'
+                    : 'var(--text-muted)'
+              }
+              strokeWidth="1.5"
+              fill="none"
+            />
+            <circle
+              cx="32"
+              cy="32"
+              r="18"
+              stroke="var(--accent-primary)"
+              strokeWidth="1"
+              strokeOpacity="0.4"
+              fill="none"
+            />
+            <circle
+              cx="32"
+              cy="32"
+              r="8"
+              stroke="var(--accent-primary)"
+              strokeWidth="1"
+              strokeOpacity="0.3"
+              fill="none"
+            />
             {isScanning && (
-              <line x1="32" y1="32" x2="32" y2="6" stroke="var(--accent-primary)" strokeWidth="1.5" strokeOpacity="0.6">
-                <animateTransform attributeName="transform" type="rotate" from="0 32 32" to="360 32 32" dur="4s" repeatCount="indefinite" />
+              <line
+                x1="32"
+                y1="32"
+                x2="32"
+                y2="6"
+                stroke="var(--accent-primary)"
+                strokeWidth="1.5"
+                strokeOpacity="0.6"
+              >
+                <animateTransform
+                  attributeName="transform"
+                  type="rotate"
+                  from="0 32 32"
+                  to="360 32 32"
+                  dur="4s"
+                  repeatCount="indefinite"
+                />
               </line>
             )}
           </svg>
@@ -180,7 +267,9 @@ export function RadarScanStatusPanel() {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${style.bg} ${style.text}`}>
+            <span
+              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${style.bg} ${style.text}`}
+            >
               {style.label}
             </span>
           </div>
@@ -199,26 +288,36 @@ export function RadarScanStatusPanel() {
       {/* Stats grid */}
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Requested</span>
+          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">
+            Requested
+          </span>
           <p className="text-sm font-mono font-bold text-[var(--text-primary)] mt-1">
             {formatTimeAgo(status?.requested_at ?? null)}
           </p>
         </div>
         <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Completed</span>
+          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">
+            Completed
+          </span>
           <p className="text-sm font-mono font-bold text-[var(--text-primary)] mt-1">
             {formatTimeAgo(status?.completed_at ?? null)}
           </p>
         </div>
         <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Discovered</span>
+          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">
+            Discovered
+          </span>
           <p className="text-lg font-mono font-bold text-[var(--accent-primary)] mt-1">
             {status?.accounts_discovered ?? '-'}
           </p>
         </div>
         <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Flagged</span>
-          <p className={`text-lg font-mono font-bold mt-1 ${(status?.flagged_accounts ?? 0) > 0 ? 'text-[var(--accent-danger)]' : 'text-[var(--text-muted)]'}`}>
+          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">
+            Flagged
+          </span>
+          <p
+            className={`text-lg font-mono font-bold mt-1 ${(status?.flagged_accounts ?? 0) > 0 ? 'text-[var(--accent-danger)]' : 'text-[var(--text-muted)]'}`}
+          >
             {status?.flagged_accounts ?? '-'}
           </p>
         </div>
@@ -228,7 +327,9 @@ export function RadarScanStatusPanel() {
       {scanStatus === 'complete' && network && network.scanned_count > 0 && (
         <div className="rounded-lg bg-[var(--bg-subtle)] p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Coverage</span>
+            <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">
+              Coverage
+            </span>
             {network.scan_coverage_pct !== null && (
               <span className="text-[10px] font-mono font-bold text-blue-400">
                 {network.scan_coverage_pct}%
@@ -243,7 +344,8 @@ export function RadarScanStatusPanel() {
               : ' accounts'}
           </p>
           <p className="text-[10px] text-[var(--text-muted)]">
-            {network.scanned_followers.toLocaleString()} followers, {network.scanned_following.toLocaleString()} following scanned
+            {network.scanned_followers.toLocaleString()} followers,{' '}
+            {network.scanned_following.toLocaleString()} following scanned
           </p>
           <p className="text-[10px] text-[var(--text-muted)] italic">
             Next scan will continue from where it left off

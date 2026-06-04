@@ -24,11 +24,11 @@ Both pages follow the same pattern established by home, accounts, campaigns, etc
 
 ### Panels
 
-| Panel ID | Component | Description |
-|---|---|---|
-| `investigation-list` | `InvestigationListPanel` | Card list of investigations with inline empty state + "Create First Investigation" CTA |
-| `investigation-filters` | `InvestigationFiltersPanel` | Search, status filter, severity filter, sort key + order |
-| `investigation-stats` | `InvestigationStatsPanel` | Summary stats bar: total, open, in-progress, items, notes |
+| Panel ID                | Component                   | Description                                                                            |
+| ----------------------- | --------------------------- | -------------------------------------------------------------------------------------- |
+| `investigation-list`    | `InvestigationListPanel`    | Card list of investigations with inline empty state + "Create First Investigation" CTA |
+| `investigation-filters` | `InvestigationFiltersPanel` | Search, status filter, severity filter, sort key + order                               |
+| `investigation-stats`   | `InvestigationStatsPanel`   | Summary stats bar: total, open, in-progress, items, notes                              |
 
 ### Context
 
@@ -36,11 +36,11 @@ Both pages follow the same pattern established by home, accounts, campaigns, etc
 
 ### Presets
 
-| Key | Name | Description | Layout |
-|---|---|---|---|
-| `case-manager` | Case Manager | Default working view | Filters (30% left) + List (70% right) |
-| `triage` | Triage | Quick scan, no filters sidebar | Stats strip (top) + Full-width list (below) |
-| `minimal` | Minimal | Just the list | Full-width list only |
+| Key            | Name         | Description                    | Layout                                      |
+| -------------- | ------------ | ------------------------------ | ------------------------------------------- |
+| `case-manager` | Case Manager | Default working view           | Filters (30% left) + List (70% right)       |
+| `triage`       | Triage       | Quick scan, no filters sidebar | Stats strip (top) + Full-width list (below) |
+| `minimal`      | Minimal      | Just the list                  | Full-width list only                        |
 
 ### Header
 
@@ -67,23 +67,23 @@ Both pages follow the same pattern established by home, accounts, campaigns, etc
 
 ### Panels
 
-| Panel ID | Component | Description |
-|---|---|---|
-| `evidence-board` | `EvidenceBoardPanel` | Grouped evidence items (collapsible by type), pinning, add evidence form |
-| `investigation-notes` | `InvestigationNotesPanel` | Analyst notes feed + add note form |
-| `investigation-timeline` | `InvestigationTimelinePanel` | Chronological activity timeline |
-| `investigation-summary` | `InvestigationSummaryPanel` | Case summary: severity, evidence breakdown bar chart, top labels, date range, analyst activity |
-| `investigation-actions` | `InvestigationActionsPanel` | Close, export report, archive buttons |
+| Panel ID                 | Component                    | Description                                                                                    |
+| ------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| `evidence-board`         | `EvidenceBoardPanel`         | Grouped evidence items (collapsible by type), pinning, add evidence form                       |
+| `investigation-notes`    | `InvestigationNotesPanel`    | Analyst notes feed + add note form                                                             |
+| `investigation-timeline` | `InvestigationTimelinePanel` | Chronological activity timeline                                                                |
+| `investigation-summary`  | `InvestigationSummaryPanel`  | Case summary: severity, evidence breakdown bar chart, top labels, date range, analyst activity |
+| `investigation-actions`  | `InvestigationActionsPanel`  | Close, export report, archive buttons                                                          |
 
 ### Presets (Investigation Types)
 
-| Key | Name | Description | Layout |
-|---|---|---|---|
-| `cyber` | Cyber Investigation | Network-focused case analysis | Evidence Board (60% left) + Notes (25% right-top) + Timeline (25% right-bottom, tabbed with Summary) |
-| `legal` | Legal / Compliance | Evidence chain with detailed annotations | Notes (50% left, dominant for legal annotations) + Evidence Board (50% right-top) + Summary (right-bottom) |
-| `technical` | Technical Analysis | Data-driven with summary stats | Evidence Board (50% left) + Summary (25% right-top) + Timeline (25% right-bottom) |
-| `triage` | Quick Triage | Fast scan, evidence-first | Evidence Board (70% left) + Actions + Summary (30% right) |
-| `full` | Full View | All panels visible | Evidence Board (40% left) + Notes (30% center) + Timeline/Summary (30% right, tabbed) |
+| Key         | Name                | Description                              | Layout                                                                                                     |
+| ----------- | ------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `cyber`     | Cyber Investigation | Network-focused case analysis            | Evidence Board (60% left) + Notes (25% right-top) + Timeline (25% right-bottom, tabbed with Summary)       |
+| `legal`     | Legal / Compliance  | Evidence chain with detailed annotations | Notes (50% left, dominant for legal annotations) + Evidence Board (50% right-top) + Summary (right-bottom) |
+| `technical` | Technical Analysis  | Data-driven with summary stats           | Evidence Board (50% left) + Summary (25% right-top) + Timeline (25% right-bottom)                          |
+| `triage`    | Quick Triage        | Fast scan, evidence-first                | Evidence Board (70% left) + Actions + Summary (30% right)                                                  |
+| `full`      | Full View           | All panels visible                       | Evidence Board (40% left) + Notes (30% center) + Timeline/Summary (30% right, tabbed)                      |
 
 ### Header
 

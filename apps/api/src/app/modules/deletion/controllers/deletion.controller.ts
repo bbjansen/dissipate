@@ -1,4 +1,12 @@
-import { Controller, Delete, Body, UseGuards, Req, HttpCode, UnauthorizedException } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Body,
+  UseGuards,
+  Req,
+  HttpCode,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ApiTags, ApiSecurity, ApiOperation } from '@nestjs/swagger';
 import { ApiKeyGuard } from '../../collector-auth/guards/api-key.guard';
 import { Public } from '@dissipate/common/decorators/public.decorator';
@@ -17,17 +25,22 @@ export class DeletionController {
   constructor(
     private readonly cascade: DeletionCascadeExecutor,
     private readonly auditRepo: DeletionAuditRepository,
-    private readonly publisher: DeletionPublisher,
+    private readonly publisher: DeletionPublisher
   ) {}
 
   @Delete('data')
   @HttpCode(202)
   @ApiOperation({ summary: 'Request deletion of collector data (GDPR)' })
-  async delete(@Body() dto: DeletionRequestDto, @Req() req: any): Promise<DeletionResultResponseDto> {
+  async delete(
+    @Body() dto: DeletionRequestDto,
+    @Req() req: any
+  ): Promise<DeletionResultResponseDto> {
     const collector = req.collector;
 
     if (dto.confirm_collector_id !== collector.collector_id) {
-      throw new UnauthorizedException('confirm_collector_id does not match authenticated collector');
+      throw new UnauthorizedException(
+        'confirm_collector_id does not match authenticated collector'
+      );
     }
 
     const audit = await this.auditRepo.insert({
@@ -38,7 +51,11 @@ export class DeletionController {
 
     const result = await this.cascade.execute(collector.collector_id, dto.immediate ?? false);
 
-    const status = result.regulatory_hold ? 'queued' : (dto.immediate ? 'hard_deleted' : 'soft_deleted');
+    const status = result.regulatory_hold
+      ? 'queued'
+      : dto.immediate
+        ? 'hard_deleted'
+        : 'soft_deleted';
 
     // Update audit record with final status and completion timestamp
     await this.auditRepo.updateStatus(audit.deletion_audit_id, status, new Date());
@@ -57,7 +74,9 @@ export class DeletionController {
       status,
       deletion_audit_id: audit.deletion_audit_id,
       observation_count: result.observationsSoftDeleted + result.observationsHardDeleted,
-      ...(result.regulatory_hold ? { estimated_completion_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() } : {}),
+      ...(result.regulatory_hold
+        ? { estimated_completion_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() }
+        : {}),
     };
   }
 }

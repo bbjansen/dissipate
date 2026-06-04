@@ -30,6 +30,7 @@ services/cognitive-enrichment/tests/
 ### Task 1: Replace ENRICHMENT_JSON_SCHEMA with expanded schema
 
 **Files:**
+
 - Modify: `services/cognitive-enrichment/src/cognitive_worker/prompt.py:10-301`
 
 - [ ] **Step 1: Replace the entire ENRICHMENT_JSON_SCHEMA dict**
@@ -571,6 +572,7 @@ git commit -m "feat(cognitive): expand enrichment schema to 52 fields — narrat
 ### Task 2: Update derived constants, triage fields, defaults, and system messages
 
 **Files:**
+
 - Modify: `services/cognitive-enrichment/src/cognitive_worker/prompt.py` (everything after the schema dict)
 
 - [ ] **Step 1: Replace the derived constant sets**
@@ -801,6 +803,7 @@ git commit -m "feat(cognitive): update triage fields, defaults, system messages 
 ### Task 3: Update schema.py validation
 
 **Files:**
+
 - Modify: `services/cognitive-enrichment/src/cognitive_worker/schema.py`
 
 - [ ] **Step 1: Update the narrative auto-correct logic**
@@ -829,9 +832,10 @@ git commit -m "feat(cognitive): update schema validation for narrative_domain/na
 
 ---
 
-### Task 4: Verify _TRIAGE_SCHEMA in pool.py auto-adapts
+### Task 4: Verify \_TRIAGE_SCHEMA in pool.py auto-adapts
 
 **Files:**
+
 - Verify: `services/cognitive-enrichment/src/cognitive_worker/llm/pool.py`
 
 - [ ] **Step 1: Verify the triage schema builder**
@@ -865,6 +869,7 @@ No commit expected — this should work automatically.
 ### Task 5: Update test fixtures
 
 **Files:**
+
 - Modify: `services/cognitive-enrichment/tests/test_schema.py`
 - Modify: `services/cognitive-enrichment/tests/test_prompt.py`
 
@@ -905,6 +910,7 @@ For each test fixture that builds a complete enrichment dict, add:
 ```
 
 And remove:
+
 ```python
     "narrative_category": ...,  # removed
     "narrative_sub": ...,       # removed
@@ -913,6 +919,7 @@ And remove:
 - [ ] **Step 2: Update triage interesting tests**
 
 For test cases that check `is_triage_interesting`, update:
+
 - Replace `"narrative_category": "health"` with `"narrative_domain": "health"`
 - Add test case for criminal_indicators triggering interesting
 - Add test case for covert_communication triggering interesting

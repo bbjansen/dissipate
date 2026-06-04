@@ -7,7 +7,7 @@ describe('RabbitMQ constants', () => {
       .filter(([k]) => k.startsWith('DLQ_'))
       .map(([, v]) => v as string);
     expect(dlqs.length).toBeGreaterThan(0);
-    dlqs.forEach(name => expect(name).toMatch(/\.dlq$/));
+    dlqs.forEach((name) => expect(name).toMatch(/\.dlq$/));
   });
 
   it('routing key builder produces expected pattern', () => {

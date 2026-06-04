@@ -1,4 +1,13 @@
-import { IsString, IsArray, IsOptional, IsISO8601, ValidateNested, MaxLength, ArrayMinSize, ArrayMaxSize } from 'class-validator';
+import {
+  IsString,
+  IsArray,
+  IsOptional,
+  IsISO8601,
+  ValidateNested,
+  MaxLength,
+  ArrayMinSize,
+  ArrayMaxSize,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class ShieldAuditEventDto {

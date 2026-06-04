@@ -20,5 +20,8 @@ class InlineDbModule {}
 class AppModule {}
 
 NestFactory.create(AppModule, { logger: ['error'] })
-  .then(app => { console.log('INLINE BOOT OK'); return app.close(); })
-  .catch(e => console.log('FAIL:', e.message));
+  .then((app) => {
+    console.log('INLINE BOOT OK');
+    return app.close();
+  })
+  .catch((e) => console.log('FAIL:', e.message));

@@ -28,7 +28,6 @@ import { VALID_TIERS } from './types';
 import type { Tier } from './types';
 import type { ConfigSnapshot } from './types';
 
-
 // ── Handler result type ───────────────────────────────────────────────────────
 
 export interface HandlerResult {

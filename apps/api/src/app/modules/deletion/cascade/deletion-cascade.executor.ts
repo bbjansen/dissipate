@@ -74,7 +74,7 @@ export class DeletionCascadeExecutor {
     // and the cascade-on-hold-lift job will retry once the hold clears.
     const holdRows: Array<{ regulatory_hold: boolean }> = await this.ds.query(
       `SELECT regulatory_hold FROM collectors WHERE collector_id = $1::uuid`,
-      [collectorId],
+      [collectorId]
     );
     const regulatory_hold: boolean = holdRows[0]?.regulatory_hold ?? false;
 
@@ -85,7 +85,7 @@ export class DeletionCascadeExecutor {
          SELECT observation_id FROM observations
          WHERE first_collector_id = $1::uuid AND collector_count = 1
        )`,
-      [collectorId],
+      [collectorId]
     );
     const affectedCampaignIds = campaignsRows.map((r) => r.campaign_id);
 
@@ -113,7 +113,7 @@ export class DeletionCascadeExecutor {
         `DELETE FROM embeddings
          WHERE observation_id IN ${obsSubquery}
          RETURNING id`,
-        [collectorId],
+        [collectorId]
       );
       embeddingsDeleted = embResult.length;
 
@@ -122,7 +122,7 @@ export class DeletionCascadeExecutor {
         `DELETE FROM media_fingerprints
          WHERE observation_id IN ${obsSubquery}
          RETURNING id`,
-        [collectorId],
+        [collectorId]
       );
       mediaFingerprintsDeleted = mediaResult.length;
 
@@ -141,7 +141,7 @@ export class DeletionCascadeExecutor {
            WHERE first_collector_id = $1::uuid
          )
          RETURNING id`,
-        [collectorId],
+        [collectorId]
       );
       edgesDeleted = edgesResult.length;
 
@@ -152,7 +152,7 @@ export class DeletionCascadeExecutor {
         `DELETE FROM campaign_observations
          WHERE observation_id IN ${obsSubquery}
          RETURNING campaign_id`,
-        [collectorId],
+        [collectorId]
       );
       campaignObservationsRemoved = coResult.length;
 
@@ -162,7 +162,7 @@ export class DeletionCascadeExecutor {
           `DELETE FROM observations
            WHERE first_collector_id = $1::uuid AND collector_count = 1
            RETURNING observation_id`,
-          [collectorId],
+          [collectorId]
         );
         observationsHardDeleted = hardResult.length;
       } else {
@@ -173,7 +173,7 @@ export class DeletionCascadeExecutor {
              AND collector_count = 1
              AND deleted_at IS NULL
            RETURNING observation_id`,
-          [collectorId],
+          [collectorId]
         );
         observationsSoftDeleted = softResult.length;
       }
@@ -190,19 +190,18 @@ export class DeletionCascadeExecutor {
         `UPDATE events
          SET collector_id = '00000000-0000-0000-0000-000000000000', raw_payload = NULL
          WHERE collector_id = $1::uuid`,
-        [collectorId],
+        [collectorId]
       );
       // TypeORM raw query for UPDATE returns [rows, affected] (postgres driver)
-      eventsTombstoned = Array.isArray(tombResult) && typeof tombResult[1] === 'number'
-        ? tombResult[1]
-        : 0;
+      eventsTombstoned =
+        Array.isArray(tombResult) && typeof tombResult[1] === 'number' ? tombResult[1] : 0;
 
       try {
         const logResult = await tx.query(
           `UPDATE events_log
            SET collector_id = '00000000-0000-0000-0000-000000000000', raw_payload = NULL
            WHERE collector_id = $1::uuid`,
-          [collectorId],
+          [collectorId]
         );
         if (Array.isArray(logResult) && typeof logResult[1] === 'number') {
           eventsTombstoned += logResult[1];
@@ -218,36 +217,31 @@ export class DeletionCascadeExecutor {
       const outboxResult = await tx.query(
         `DELETE FROM outbox
          WHERE payload::text LIKE $1`,
-        ['%' + collectorId + '%'],
+        ['%' + collectorId + '%']
       );
-      outboxScrubbed = Array.isArray(outboxResult) && typeof outboxResult[1] === 'number'
-        ? outboxResult[1]
-        : 0;
+      outboxScrubbed =
+        Array.isArray(outboxResult) && typeof outboxResult[1] === 'number' ? outboxResult[1] : 0;
 
       // 8. DP epsilon ledger — single-day rows for this collector.
       const ledgerResult = await tx.query(
         `DELETE FROM dp_epsilon_ledger
          WHERE collector_id = $1::uuid`,
-        [collectorId],
+        [collectorId]
       );
-      epsilonLedgerDeleted = Array.isArray(ledgerResult) && typeof ledgerResult[1] === 'number'
-        ? ledgerResult[1]
-        : 0;
+      epsilonLedgerDeleted =
+        Array.isArray(ledgerResult) && typeof ledgerResult[1] === 'number' ? ledgerResult[1] : 0;
 
       // 9. The collector profile itself. Hard-delete when `immediate`;
       //    otherwise mark deleted_at + active=false so the API returns a 404
       //    and Tier-3 aggregation excludes the row.
       if (immediate) {
-        await tx.query(
-          `DELETE FROM collectors WHERE collector_id = $1::uuid`,
-          [collectorId],
-        );
+        await tx.query(`DELETE FROM collectors WHERE collector_id = $1::uuid`, [collectorId]);
       } else {
         await tx.query(
           `UPDATE collectors
            SET deleted_at = now(), active = false, deletion_reason = 'gdpr_erasure'
            WHERE collector_id = $1::uuid`,
-          [collectorId],
+          [collectorId]
         );
       }
     });
@@ -261,13 +255,13 @@ export class DeletionCascadeExecutor {
            SET observation_count = GREATEST(0, observation_count - 1),
                updated_at = now()
            WHERE campaign_id = ANY($1::uuid[])`,
-          [affectedCampaignIds],
+          [affectedCampaignIds]
         );
       } catch (err) {
         this.logger.warn(
           `Cascade post-step campaign recount failed for ${affectedCampaignIds.length} campaign(s): ${
             (err as Error).message
-          }`,
+          }`
         );
       }
     }

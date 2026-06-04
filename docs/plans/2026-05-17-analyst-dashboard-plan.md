@@ -86,6 +86,7 @@ apps/dashboard/
 ## Task 1: Next.js 14 Scaffold + Tailwind + Auth Session
 
 **Files:**
+
 - Create: `apps/dashboard/package.json`
 - Create: `apps/dashboard/tsconfig.json`
 - Create: `apps/dashboard/next.config.ts`
@@ -100,39 +101,37 @@ apps/dashboard/
 
 ```tsx
 // apps/dashboard/src/app/login/page.test.tsx
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import LoginPage from './page'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import LoginPage from './page';
 
 // Mock next/navigation
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 describe('LoginPage', () => {
   it('renders email and password fields', () => {
-    render(<LoginPage />)
-    expect(screen.getByLabelText(/email/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/password/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument()
-  })
+    render(<LoginPage />);
+    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
+  });
 
   it('shows validation error when fields are empty on submit', async () => {
-    render(<LoginPage />)
-    fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
-    await waitFor(() =>
-      expect(screen.getByText(/email is required/i)).toBeInTheDocument()
-    )
-  })
+    render(<LoginPage />);
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    await waitFor(() => expect(screen.getByText(/email is required/i)).toBeInTheDocument());
+  });
 
   it('calls POST /api/auth/login and redirects on success', async () => {
-    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
-    const push = vi.fn()
-    vi.spyOn(require('next/navigation'), 'useRouter').mockReturnValue({ push })
-    render(<LoginPage />)
-    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'a@b.com' } })
-    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'secret' } })
-    fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/campaigns'))
-  })
-})
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    const push = vi.fn();
+    vi.spyOn(require('next/navigation'), 'useRouter').mockReturnValue({ push });
+    render(<LoginPage />);
+    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'a@b.com' } });
+    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/campaigns'));
+  });
+});
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -220,50 +219,50 @@ Expected: FAIL — `LoginPage` module not found.
 
 ```ts
 // apps/dashboard/next.config.ts
-import type { NextConfig } from 'next'
+import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
   experimental: { typedRoutes: true },
-}
+};
 
-export default nextConfig
+export default nextConfig;
 ```
 
 - [ ] **Step 6: Create tailwind.config.ts**
 
 ```ts
 // apps/dashboard/tailwind.config.ts
-import type { Config } from 'tailwindcss'
+import type { Config } from 'tailwindcss';
 
 const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        'state-detected': '#3b82f6',       // blue-500
-        'state-under-review': '#f59e0b',   // amber-500
-        'state-confirmed': '#22c55e',      // green-500
-        'state-disputed': '#f97316',       // orange-500
-        'state-retracted': '#ef4444',      // red-500
-        'state-archived': '#374151',       // gray-700
-        'state-superseded': '#8b5cf6',     // violet-500
+        'state-detected': '#3b82f6', // blue-500
+        'state-under-review': '#f59e0b', // amber-500
+        'state-confirmed': '#22c55e', // green-500
+        'state-disputed': '#f97316', // orange-500
+        'state-retracted': '#ef4444', // red-500
+        'state-archived': '#374151', // gray-700
+        'state-superseded': '#8b5cf6', // violet-500
       },
     },
   },
   plugins: [],
-}
+};
 
-export default config
+export default config;
 ```
 
 - [ ] **Step 7: Create vitest.config.ts**
 
 ```ts
 // apps/dashboard/vitest.config.ts
-import { defineConfig } from 'vitest/config'
-import react from '@vitejs/plugin-react'
-import path from 'path'
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
@@ -275,30 +274,33 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },
-})
+});
 ```
 
 - [ ] **Step 8: Create test setup**
 
 ```ts
 // apps/dashboard/src/test-setup.ts
-import '@testing-library/jest-dom'
+import '@testing-library/jest-dom';
 ```
 
 - [ ] **Step 9: Create root layout**
 
 ```tsx
 // apps/dashboard/src/app/layout.tsx
-'use client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Toaster } from 'react-hot-toast'
-import '../globals.css'
+'use client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Toaster } from 'react-hot-toast';
+import '../globals.css';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const [queryClient] = useState(() => new QueryClient({
-    defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
-  }))
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
+      })
+  );
 
   return (
     <html lang="en">
@@ -309,7 +311,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </QueryClientProvider>
       </body>
     </html>
-  )
+  );
 }
 ```
 
@@ -326,21 +328,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 ```ts
 // apps/dashboard/src/shared/hooks/useAuth.hook.ts
-import { useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query';
 
-export type UserRole = 'analyst' | 'guardian' | 'staff'
+export type UserRole = 'analyst' | 'guardian' | 'staff';
 
 export interface AuthUser {
-  id: string
-  email: string
-  role: UserRole
-  trust_score: number
+  id: string;
+  email: string;
+  role: UserRole;
+  trust_score: number;
 }
 
 async function fetchMe(): Promise<AuthUser> {
-  const res = await fetch('/api/me', { credentials: 'include' })
-  if (!res.ok) throw new Error('Unauthenticated')
-  return res.json()
+  const res = await fetch('/api/me', { credentials: 'include' });
+  if (!res.ok) throw new Error('Unauthenticated');
+  return res.json();
 }
 
 export function useAuth() {
@@ -349,7 +351,7 @@ export function useAuth() {
     queryFn: fetchMe,
     retry: false,
     staleTime: 60_000,
-  })
+  });
 }
 ```
 
@@ -357,73 +359,90 @@ export function useAuth() {
 
 ```tsx
 // apps/dashboard/src/app/login/page.tsx
-'use client'
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+'use client';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 interface FormState {
-  email: string
-  password: string
-  error: string | null
-  loading: boolean
+  email: string;
+  password: string;
+  error: string | null;
+  loading: boolean;
 }
 
 export default function LoginPage() {
-  const router = useRouter()
+  const router = useRouter();
   const [form, setForm] = useState<FormState>({
-    email: '', password: '', error: null, loading: false,
-  })
-  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
+    email: '',
+    password: '',
+    error: null,
+    loading: false,
+  });
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
 
   async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    const errors: { email?: string; password?: string } = {}
-    if (!form.email) errors.email = 'Email is required'
-    if (!form.password) errors.password = 'Password is required'
-    if (Object.keys(errors).length > 0) { setFieldErrors(errors); return }
-    setFieldErrors({})
-    setForm(f => ({ ...f, loading: true, error: null }))
+    e.preventDefault();
+    const errors: { email?: string; password?: string } = {};
+    if (!form.email) errors.email = 'Email is required';
+    if (!form.password) errors.password = 'Password is required';
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+    setFieldErrors({});
+    setForm((f) => ({ ...f, loading: true, error: null }));
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: form.email, password: form.password }),
         credentials: 'include',
-      })
+      });
       if (!res.ok) {
-        const data = await res.json()
-        setForm(f => ({ ...f, loading: false, error: data.message ?? 'Login failed' }))
-        return
+        const data = await res.json();
+        setForm((f) => ({ ...f, loading: false, error: data.message ?? 'Login failed' }));
+        return;
       }
-      router.push('/campaigns')
+      router.push('/campaigns');
     } catch {
-      setForm(f => ({ ...f, loading: false, error: 'Network error. Please try again.' }))
+      setForm((f) => ({ ...f, loading: false, error: 'Network error. Please try again.' }));
     }
   }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-gray-950">
-      <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4 rounded-xl bg-gray-900 p-8 shadow-xl">
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-sm space-y-4 rounded-xl bg-gray-900 p-8 shadow-xl"
+      >
         <h1 className="text-2xl font-bold text-white">Dissipate</h1>
         <p className="text-sm text-gray-400">Analyst Dashboard — Sign in</p>
 
         <div className="space-y-1">
-          <label htmlFor="email" className="block text-sm font-medium text-gray-300">Email</label>
+          <label htmlFor="email" className="block text-sm font-medium text-gray-300">
+            Email
+          </label>
           <input
-            id="email" type="email" autoComplete="email"
+            id="email"
+            type="email"
+            autoComplete="email"
             value={form.email}
-            onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+            onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
             className="w-full rounded-lg bg-gray-800 px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           {fieldErrors.email && <p className="text-xs text-red-400">{fieldErrors.email}</p>}
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="password" className="block text-sm font-medium text-gray-300">Password</label>
+          <label htmlFor="password" className="block text-sm font-medium text-gray-300">
+            Password
+          </label>
           <input
-            id="password" type="password" autoComplete="current-password"
+            id="password"
+            type="password"
+            autoComplete="current-password"
             value={form.password}
-            onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
+            onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
             className="w-full rounded-lg bg-gray-800 px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           {fieldErrors.password && <p className="text-xs text-red-400">{fieldErrors.password}</p>}
@@ -432,14 +451,15 @@ export default function LoginPage() {
         {form.error && <p className="text-sm text-red-400">{form.error}</p>}
 
         <button
-          type="submit" disabled={form.loading}
+          type="submit"
+          disabled={form.loading}
           className="w-full rounded-lg bg-blue-600 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {form.loading ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
     </main>
-  )
+  );
 }
 ```
 
@@ -463,6 +483,7 @@ git commit -m "feat(dashboard): scaffold Next.js 14 app with Tailwind and login 
 ## Task 2: Typed API Client + React Query Provider
 
 **Files:**
+
 - Create: `apps/dashboard/src/shared/api/api.client.ts`
 - Create: `apps/dashboard/src/features/campaigns/campaign.types.ts`
 - Test: `apps/dashboard/src/shared/api/api.client.test.ts`
@@ -471,40 +492,45 @@ git commit -m "feat(dashboard): scaffold Next.js 14 app with Tailwind and login 
 
 ```ts
 // apps/dashboard/src/shared/api/api.client.test.ts
-import { apiClient, ApiError } from './api.client'
+import { apiClient, ApiError } from './api.client';
 
 describe('apiClient', () => {
-  beforeEach(() => { global.fetch = vi.fn() })
+  beforeEach(() => {
+    global.fetch = vi.fn();
+  });
 
   it('returns parsed JSON on 2xx', async () => {
     (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
       json: async () => ({ id: '1', name: 'Test' }),
-    })
-    const result = await apiClient<{ id: string; name: string }>('/campaigns')
-    expect(result).toEqual({ id: '1', name: 'Test' })
+    });
+    const result = await apiClient<{ id: string; name: string }>('/campaigns');
+    expect(result).toEqual({ id: '1', name: 'Test' });
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/campaigns'),
       expect.objectContaining({ credentials: 'include' })
-    )
-  })
+    );
+  });
 
   it('throws ApiError with status on non-2xx', async () => {
     (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: false,
       status: 401,
       json: async () => ({ message: 'Unauthorized' }),
-    })
-    await expect(apiClient('/me')).rejects.toThrow(ApiError)
-    await expect(apiClient('/me')).rejects.toMatchObject({ status: 401 })
-  })
+    });
+    await expect(apiClient('/me')).rejects.toThrow(ApiError);
+    await expect(apiClient('/me')).rejects.toMatchObject({ status: 401 });
+  });
 
   it('includes JSON body and Content-Type on POST', async () => {
-    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: true, json: async () => ({}) })
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: async () => ({}),
+    });
     await apiClient('/campaigns/abc/confirm', {
       method: 'POST',
       body: { confidence_annotation: 0.9 },
-    })
+    });
     expect(global.fetch).toHaveBeenCalledWith(
       expect.any(String),
       expect.objectContaining({
@@ -512,9 +538,9 @@ describe('apiClient', () => {
         headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ confidence_annotation: 0.9 }),
       })
-    )
-  })
-})
+    );
+  });
+});
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -529,38 +555,44 @@ Expected: FAIL — `api.client` not found.
 
 ```ts
 // apps/dashboard/src/shared/api/api.client.ts
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000'
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
-    super(message)
-    this.name = 'ApiError'
+  constructor(
+    public status: number,
+    message: string
+  ) {
+    super(message);
+    this.name = 'ApiError';
   }
 }
 
 interface RequestOptions {
-  method?: string
-  body?: unknown
-  headers?: Record<string, string>
+  method?: string;
+  body?: unknown;
+  headers?: Record<string, string>;
 }
 
 export async function apiClient<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, headers = {} } = options
+  const { method = 'GET', body, headers = {} } = options;
   const fetchOptions: RequestInit = {
     method,
     credentials: 'include',
     headers: { ...headers },
-  }
+  };
   if (body !== undefined) {
-    fetchOptions.headers = { ...fetchOptions.headers as Record<string, string>, 'Content-Type': 'application/json' }
-    fetchOptions.body = JSON.stringify(body)
+    fetchOptions.headers = {
+      ...(fetchOptions.headers as Record<string, string>),
+      'Content-Type': 'application/json',
+    };
+    fetchOptions.body = JSON.stringify(body);
   }
-  const res = await fetch(`${BASE_URL}${path}`, fetchOptions)
+  const res = await fetch(`${BASE_URL}${path}`, fetchOptions);
   if (!res.ok) {
-    const data = await res.json().catch(() => ({ message: res.statusText }))
-    throw new ApiError(res.status, data.message ?? res.statusText)
+    const data = await res.json().catch(() => ({ message: res.statusText }));
+    throw new ApiError(res.status, data.message ?? res.statusText);
   }
-  return res.json() as Promise<T>
+  return res.json() as Promise<T>;
 }
 ```
 
@@ -575,53 +607,53 @@ export type CampaignState =
   | 'disputed'
   | 'retracted'
   | 'archived'
-  | 'superseded'
+  | 'superseded';
 
 export interface CampaignListItemDto {
-  id: string
-  name: string
-  status: CampaignState
-  confidence_score: number
-  platforms: string[]
-  account_count: number
-  observation_count: number
-  first_observed_at: string
-  last_observed_at: string
-  activity_sparkline: number[]   // observation counts per day, length 14
-  dsar_flagged: boolean
+  id: string;
+  name: string;
+  status: CampaignState;
+  confidence_score: number;
+  platforms: string[];
+  account_count: number;
+  observation_count: number;
+  first_observed_at: string;
+  last_observed_at: string;
+  activity_sparkline: number[]; // observation counts per day, length 14
+  dsar_flagged: boolean;
 }
 
 export interface ConfidenceBreakdown {
-  structural: number
-  temporal: number
-  content: number
-  behavioral: number
+  structural: number;
+  temporal: number;
+  content: number;
+  behavioral: number;
 }
 
 export interface GuardianVoteDto {
-  guardian_pseudonym: string
-  decision: 'confirmed' | 'retracted' | 'abstained'
-  bridging_score_at_review: number
-  voted_at: string
+  guardian_pseudonym: string;
+  decision: 'confirmed' | 'retracted' | 'abstained';
+  bridging_score_at_review: number;
+  voted_at: string;
 }
 
 export interface GuardianReviewDto {
-  votes: GuardianVoteDto[]
-  quorum_required: number
-  panel_diversity_score: number
-  weighted_vote: number
-  consensus_reached: boolean
+  votes: GuardianVoteDto[];
+  quorum_required: number;
+  panel_diversity_score: number;
+  weighted_vote: number;
+  consensus_reached: boolean;
 }
 
 export interface CampaignDto extends CampaignListItemDto {
-  confidence_breakdown: ConfidenceBreakdown
-  peak_activity: string
-  primary_narratives: string[]
-  hashtags: string[]
-  target_entities: string[]
-  permalink_url: string | null
-  recused: boolean
-  guardian_review: GuardianReviewDto
+  confidence_breakdown: ConfidenceBreakdown;
+  peak_activity: string;
+  primary_narratives: string[];
+  hashtags: string[];
+  target_entities: string[];
+  permalink_url: string | null;
+  recused: boolean;
+  guardian_review: GuardianReviewDto;
 }
 ```
 
@@ -645,6 +677,7 @@ git commit -m "feat(dashboard): add typed API client and campaign DTOs"
 ## Task 3: Campaign List Page — GET /v1/campaigns with State + Platform Filtering
 
 **Files:**
+
 - Create: `apps/dashboard/src/store/ui.store.ts`
 - Create: `apps/dashboard/src/features/campaigns/CampaignListView.hook.ts`
 - Create: `apps/dashboard/src/features/campaigns/CampaignListFilters.tsx`
@@ -656,52 +689,70 @@ git commit -m "feat(dashboard): add typed API client and campaign DTOs"
 
 ```tsx
 // apps/dashboard/src/features/campaigns/CampaignListView.test.tsx
-import { render, screen, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import CampaignListView from './CampaignListView'
-import { apiClient } from '@/shared/api/api.client'
+import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import CampaignListView from './CampaignListView';
+import { apiClient } from '@/shared/api/api.client';
 
-vi.mock('@/shared/api/api.client')
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('@/shared/api/api.client');
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const mockCampaigns = [
-  { id: '1', name: 'Op Alpha', status: 'detected', confidence_score: 0.87,
-    platforms: ['twitter'], account_count: 120, observation_count: 540,
-    first_observed_at: '2026-05-01T00:00:00Z', last_observed_at: '2026-05-10T00:00:00Z',
-    activity_sparkline: Array(14).fill(10), dsar_flagged: false },
-  { id: '2', name: 'Op Beta', status: 'confirmed', confidence_score: 0.95,
-    platforms: ['facebook'], account_count: 80, observation_count: 300,
-    first_observed_at: '2026-04-20T00:00:00Z', last_observed_at: '2026-05-05T00:00:00Z',
-    activity_sparkline: Array(14).fill(5), dsar_flagged: false },
-]
+  {
+    id: '1',
+    name: 'Op Alpha',
+    status: 'detected',
+    confidence_score: 0.87,
+    platforms: ['twitter'],
+    account_count: 120,
+    observation_count: 540,
+    first_observed_at: '2026-05-01T00:00:00Z',
+    last_observed_at: '2026-05-10T00:00:00Z',
+    activity_sparkline: Array(14).fill(10),
+    dsar_flagged: false,
+  },
+  {
+    id: '2',
+    name: 'Op Beta',
+    status: 'confirmed',
+    confidence_score: 0.95,
+    platforms: ['facebook'],
+    account_count: 80,
+    observation_count: 300,
+    first_observed_at: '2026-04-20T00:00:00Z',
+    last_observed_at: '2026-05-05T00:00:00Z',
+    activity_sparkline: Array(14).fill(5),
+    dsar_flagged: false,
+  },
+];
 
 function wrapper({ children }: { children: React.ReactNode }) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
 }
 
 describe('CampaignListView', () => {
   it('renders campaign rows after data loads', async () => {
-    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockCampaigns)
-    render(<CampaignListView />, { wrapper })
-    await waitFor(() => expect(screen.getByText('Op Alpha')).toBeInTheDocument())
-    expect(screen.getByText('Op Beta')).toBeInTheDocument()
-  })
+    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockCampaigns);
+    render(<CampaignListView />, { wrapper });
+    await waitFor(() => expect(screen.getByText('Op Alpha')).toBeInTheDocument());
+    expect(screen.getByText('Op Beta')).toBeInTheDocument();
+  });
 
   it('calls apiClient with status filter when filter is set', async () => {
-    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue([mockCampaigns[0]])
-    render(<CampaignListView />, { wrapper })
-    await waitFor(() => expect(apiClient).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/campaigns')
-    ))
-  })
+    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue([mockCampaigns[0]]);
+    render(<CampaignListView />, { wrapper });
+    await waitFor(() =>
+      expect(apiClient).toHaveBeenCalledWith(expect.stringContaining('/v1/campaigns'))
+    );
+  });
 
   it('shows loading skeleton while fetching', () => {
-    (apiClient as ReturnType<typeof vi.fn>).mockReturnValue(new Promise(() => {}))
-    render(<CampaignListView />, { wrapper })
-    expect(screen.getByTestId('campaigns-loading')).toBeInTheDocument()
-  })
-})
+    (apiClient as ReturnType<typeof vi.fn>).mockReturnValue(new Promise(() => {}));
+    render(<CampaignListView />, { wrapper });
+    expect(screen.getByTestId('campaigns-loading')).toBeInTheDocument();
+  });
+});
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -716,29 +767,35 @@ Expected: FAIL — `CampaignListView` not found.
 
 ```ts
 // apps/dashboard/src/store/ui.store.ts
-import { create } from 'zustand'
-import type { CampaignState } from '@/features/campaigns/campaign.types'
+import { create } from 'zustand';
+import type { CampaignState } from '@/features/campaigns/campaign.types';
 
 export interface CampaignFilters {
-  status: CampaignState | null
-  platform: string | null
-  confidence_min: number
-  confidence_max: number
+  status: CampaignState | null;
+  platform: string | null;
+  confidence_min: number;
+  confidence_max: number;
 }
 
 export interface SortConfig {
-  column: 'confidence_score' | 'last_observed_at' | 'account_count'
-  direction: 'asc' | 'desc'
+  column: 'confidence_score' | 'last_observed_at' | 'account_count';
+  direction: 'asc' | 'desc';
 }
 
 interface UiStore {
-  filters: CampaignFilters
-  sortConfig: SortConfig
-  setFilters: (filters: Partial<CampaignFilters>) => void
-  setSortConfig: (config: SortConfig) => void
+  filters: CampaignFilters;
+  sortConfig: SortConfig;
+  setFilters: (filters: Partial<CampaignFilters>) => void;
+  setSortConfig: (config: SortConfig) => void;
   // live score updates keyed by account_pseudonym
-  liveScores: Record<string, { automation_score: number; coordination_score: number; updated_at: string }>
-  upsertLiveScore: (pseudonym: string, data: { automation_score: number; coordination_score: number; updated_at: string }) => void
+  liveScores: Record<
+    string,
+    { automation_score: number; coordination_score: number; updated_at: string }
+  >;
+  upsertLiveScore: (
+    pseudonym: string,
+    data: { automation_score: number; coordination_score: number; updated_at: string }
+  ) => void;
 }
 
 export const useUiStore = create<UiStore>((set) => ({
@@ -749,41 +806,41 @@ export const useUiStore = create<UiStore>((set) => ({
   liveScores: {},
   upsertLiveScore: (pseudonym, data) =>
     set((s) => ({ liveScores: { ...s.liveScores, [pseudonym]: data } })),
-}))
+}));
 ```
 
 - [ ] **Step 4: Create CampaignListView.hook.ts**
 
 ```ts
 // apps/dashboard/src/features/campaigns/CampaignListView.hook.ts
-import { useQuery } from '@tanstack/react-query'
-import { apiClient } from '@/shared/api/api.client'
-import { useUiStore } from '@/store/ui.store'
-import type { CampaignListItemDto } from './campaign.types'
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api/api.client';
+import { useUiStore } from '@/store/ui.store';
+import type { CampaignListItemDto } from './campaign.types';
 
 export function useCampaignList() {
-  const { filters, sortConfig, setFilters, setSortConfig } = useUiStore()
+  const { filters, sortConfig, setFilters, setSortConfig } = useUiStore();
 
-  const params = new URLSearchParams()
-  if (filters.status) params.set('status', filters.status)
-  if (filters.platform) params.set('platform', filters.platform)
-  if (filters.confidence_min > 0) params.set('confidence_min', String(filters.confidence_min))
-  if (filters.confidence_max < 1) params.set('confidence_max', String(filters.confidence_max))
-  const qs = params.toString()
+  const params = new URLSearchParams();
+  if (filters.status) params.set('status', filters.status);
+  if (filters.platform) params.set('platform', filters.platform);
+  if (filters.confidence_min > 0) params.set('confidence_min', String(filters.confidence_min));
+  if (filters.confidence_max < 1) params.set('confidence_max', String(filters.confidence_max));
+  const qs = params.toString();
 
   const query = useQuery<CampaignListItemDto[]>({
     queryKey: ['campaigns', filters],
     queryFn: () => apiClient<CampaignListItemDto[]>(`/v1/campaigns${qs ? `?${qs}` : ''}`),
     staleTime: 30_000,
-  })
+  });
 
   const sorted = [...(query.data ?? [])].sort((a, b) => {
-    const dir = sortConfig.direction === 'asc' ? 1 : -1
-    const col = sortConfig.column
-    return (a[col] > b[col] ? 1 : -1) * dir
-  })
+    const dir = sortConfig.direction === 'asc' ? 1 : -1;
+    const col = sortConfig.column;
+    return (a[col] > b[col] ? 1 : -1) * dir;
+  });
 
-  return { ...query, campaigns: sorted, filters, setFilters, sortConfig, setSortConfig }
+  return { ...query, campaigns: sorted, filters, setFilters, sortConfig, setSortConfig };
 }
 ```
 
@@ -791,45 +848,63 @@ export function useCampaignList() {
 
 ```tsx
 // apps/dashboard/src/features/campaigns/CampaignListFilters.tsx
-import { useUiStore } from '@/store/ui.store'
-import type { CampaignState } from './campaign.types'
+import { useUiStore } from '@/store/ui.store';
+import type { CampaignState } from './campaign.types';
 
-const STATES: CampaignState[] = ['detected','under_review','confirmed','disputed','retracted','archived','superseded']
-const PLATFORMS = ['twitter','facebook','instagram','telegram','youtube','reddit']
+const STATES: CampaignState[] = [
+  'detected',
+  'under_review',
+  'confirmed',
+  'disputed',
+  'retracted',
+  'archived',
+  'superseded',
+];
+const PLATFORMS = ['twitter', 'facebook', 'instagram', 'telegram', 'youtube', 'reddit'];
 
 export function CampaignListFilters() {
-  const { filters, setFilters } = useUiStore()
+  const { filters, setFilters } = useUiStore();
 
   return (
     <div className="flex flex-wrap gap-3 p-4 bg-gray-900 rounded-lg">
       <select
         aria-label="Filter by status"
         value={filters.status ?? ''}
-        onChange={e => setFilters({ status: (e.target.value as CampaignState) || null })}
+        onChange={(e) => setFilters({ status: (e.target.value as CampaignState) || null })}
         className="rounded bg-gray-800 px-3 py-1.5 text-sm text-white"
       >
         <option value="">All statuses</option>
-        {STATES.map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
+        {STATES.map((s) => (
+          <option key={s} value={s}>
+            {s.replace('_', ' ')}
+          </option>
+        ))}
       </select>
 
       <select
         aria-label="Filter by platform"
         value={filters.platform ?? ''}
-        onChange={e => setFilters({ platform: e.target.value || null })}
+        onChange={(e) => setFilters({ platform: e.target.value || null })}
         className="rounded bg-gray-800 px-3 py-1.5 text-sm text-white"
       >
         <option value="">All platforms</option>
-        {PLATFORMS.map(p => <option key={p} value={p}>{p}</option>)}
+        {PLATFORMS.map((p) => (
+          <option key={p} value={p}>
+            {p}
+          </option>
+        ))}
       </select>
 
       <button
-        onClick={() => setFilters({ status: null, platform: null, confidence_min: 0, confidence_max: 1 })}
+        onClick={() =>
+          setFilters({ status: null, platform: null, confidence_min: 0, confidence_max: 1 })
+        }
         className="rounded bg-gray-700 px-3 py-1.5 text-sm text-gray-300 hover:bg-gray-600"
       >
         Clear filters
       </button>
     </div>
-  )
+  );
 }
 ```
 
@@ -837,12 +912,12 @@ export function CampaignListFilters() {
 
 ```tsx
 // apps/dashboard/src/features/campaigns/CampaignListView.tsx
-import { useCampaignList } from './CampaignListView.hook'
-import { CampaignListFilters } from './CampaignListFilters'
-import { CampaignListRow } from './CampaignListRow'
+import { useCampaignList } from './CampaignListView.hook';
+import { CampaignListFilters } from './CampaignListFilters';
+import { CampaignListRow } from './CampaignListRow';
 
 export default function CampaignListView() {
-  const { campaigns, isLoading, isError } = useCampaignList()
+  const { campaigns, isLoading, isError } = useCampaignList();
 
   if (isLoading) {
     return (
@@ -851,15 +926,13 @@ export default function CampaignListView() {
           <div key={i} className="h-16 animate-pulse rounded-lg bg-gray-800" />
         ))}
       </div>
-    )
+    );
   }
 
   if (isError) {
     return (
-      <div className="p-6 text-center text-red-400">
-        Failed to load campaigns. Please refresh.
-      </div>
-    )
+      <div className="p-6 text-center text-red-400">Failed to load campaigns. Please refresh.</div>
+    );
   }
 
   return (
@@ -870,10 +943,12 @@ export default function CampaignListView() {
         {campaigns.length === 0 && (
           <p className="text-gray-400 text-sm">No campaigns match your filters.</p>
         )}
-        {campaigns.map(c => <CampaignListRow key={c.id} campaign={c} />)}
+        {campaigns.map((c) => (
+          <CampaignListRow key={c.id} campaign={c} />
+        ))}
       </div>
     </div>
-  )
+  );
 }
 ```
 
@@ -897,6 +972,7 @@ git commit -m "feat(dashboard): add campaign list with filter and sort"
 ## Task 4: CampaignCard Component — StatusBadge + ConfidenceBar
 
 **Files:**
+
 - Create: `apps/dashboard/src/shared/components/StatusBadge.tsx`
 - Create: `apps/dashboard/src/shared/components/ConfidenceBar.tsx`
 - Create: `apps/dashboard/src/features/campaigns/CampaignListRow.tsx`
@@ -907,62 +983,68 @@ git commit -m "feat(dashboard): add campaign list with filter and sort"
 
 ```tsx
 // apps/dashboard/src/shared/components/StatusBadge.test.tsx
-import { render, screen } from '@testing-library/react'
-import { StatusBadge } from './StatusBadge'
+import { render, screen } from '@testing-library/react';
+import { StatusBadge } from './StatusBadge';
 
 describe('StatusBadge', () => {
   it.each([
-    ['detected',    'Detected',     'bg-blue-500'],
-    ['under_review','Under Review', 'bg-amber-500'],
-    ['confirmed',   'Confirmed',    'bg-green-500'],
-    ['disputed',    'Disputed',     'bg-orange-500'],
-    ['retracted',   'Retracted',    'bg-red-500'],
-    ['archived',    'Archived',     'bg-gray-700'],
-    ['superseded',  'Superseded',   'bg-violet-500'],
+    ['detected', 'Detected', 'bg-blue-500'],
+    ['under_review', 'Under Review', 'bg-amber-500'],
+    ['confirmed', 'Confirmed', 'bg-green-500'],
+    ['disputed', 'Disputed', 'bg-orange-500'],
+    ['retracted', 'Retracted', 'bg-red-500'],
+    ['archived', 'Archived', 'bg-gray-700'],
+    ['superseded', 'Superseded', 'bg-violet-500'],
   ] as const)('renders %s with correct label and color class', (state, label, cls) => {
-    const { container } = render(<StatusBadge status={state} />)
-    expect(screen.getByText(label)).toBeInTheDocument()
-    expect(container.firstChild).toHaveClass(cls)
-  })
-})
+    const { container } = render(<StatusBadge status={state} />);
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(container.firstChild).toHaveClass(cls);
+  });
+});
 ```
 
 ```tsx
 // apps/dashboard/src/features/campaigns/CampaignListRow.test.tsx
-import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { CampaignListRow } from './CampaignListRow'
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { CampaignListRow } from './CampaignListRow';
 
-const mockPush = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }))
+const mockPush = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
 
 const campaign = {
-  id: 'c1', name: 'Op Alpha', status: 'under_review' as const,
-  confidence_score: 0.76, platforms: ['twitter','facebook'],
-  account_count: 120, observation_count: 540,
-  first_observed_at: '2026-05-01T00:00:00Z', last_observed_at: '2026-05-10T00:00:00Z',
-  activity_sparkline: Array(14).fill(10), dsar_flagged: false,
-}
+  id: 'c1',
+  name: 'Op Alpha',
+  status: 'under_review' as const,
+  confidence_score: 0.76,
+  platforms: ['twitter', 'facebook'],
+  account_count: 120,
+  observation_count: 540,
+  first_observed_at: '2026-05-01T00:00:00Z',
+  last_observed_at: '2026-05-10T00:00:00Z',
+  activity_sparkline: Array(14).fill(10),
+  dsar_flagged: false,
+};
 
 describe('CampaignListRow', () => {
   it('renders campaign name, "Under Review" badge, and confidence bar', () => {
-    render(<CampaignListRow campaign={campaign} />)
-    expect(screen.getByText('Op Alpha')).toBeInTheDocument()
-    expect(screen.getByText('Under Review')).toBeInTheDocument()
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '76')
-  })
+    render(<CampaignListRow campaign={campaign} />);
+    expect(screen.getByText('Op Alpha')).toBeInTheDocument();
+    expect(screen.getByText('Under Review')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '76');
+  });
 
   it('navigates to campaign detail on click', async () => {
-    render(<CampaignListRow campaign={campaign} />)
-    await userEvent.click(screen.getByRole('button', { name: /op alpha/i }))
-    expect(mockPush).toHaveBeenCalledWith('/campaigns/c1')
-  })
+    render(<CampaignListRow campaign={campaign} />);
+    await userEvent.click(screen.getByRole('button', { name: /op alpha/i }));
+    expect(mockPush).toHaveBeenCalledWith('/campaigns/c1');
+  });
 
   it('shows DSAR badge when dsar_flagged is true', () => {
-    render(<CampaignListRow campaign={{ ...campaign, dsar_flagged: true }} />)
-    expect(screen.getByText(/⚠️ DSAR/)).toBeInTheDocument()
-  })
-})
+    render(<CampaignListRow campaign={{ ...campaign, dsar_flagged: true }} />);
+    expect(screen.getByText(/⚠️ DSAR/)).toBeInTheDocument();
+  });
+});
 ```
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -977,28 +1059,35 @@ Expected: FAIL — modules not found.
 
 ```tsx
 // apps/dashboard/src/shared/components/StatusBadge.tsx
-import type { CampaignState } from '@/features/campaigns/campaign.types'
-import clsx from 'clsx'
+import type { CampaignState } from '@/features/campaigns/campaign.types';
+import clsx from 'clsx';
 
 const STATE_CONFIG: Record<CampaignState, { label: string; cls: string }> = {
-  detected:     { label: 'Detected',     cls: 'bg-blue-500' },
+  detected: { label: 'Detected', cls: 'bg-blue-500' },
   under_review: { label: 'Under Review', cls: 'bg-amber-500' },
-  confirmed:    { label: 'Confirmed',    cls: 'bg-green-500' },
-  disputed:     { label: 'Disputed',     cls: 'bg-orange-500' },  // orange per spec
-  retracted:    { label: 'Retracted',    cls: 'bg-red-500' },    // red per spec
-  archived:     { label: 'Archived',     cls: 'bg-gray-700' },
-  superseded:   { label: 'Superseded',   cls: 'bg-violet-500' },
+  confirmed: { label: 'Confirmed', cls: 'bg-green-500' },
+  disputed: { label: 'Disputed', cls: 'bg-orange-500' }, // orange per spec
+  retracted: { label: 'Retracted', cls: 'bg-red-500' }, // red per spec
+  archived: { label: 'Archived', cls: 'bg-gray-700' },
+  superseded: { label: 'Superseded', cls: 'bg-violet-500' },
+};
+
+interface Props {
+  status: CampaignState;
 }
 
-interface Props { status: CampaignState }
-
 export function StatusBadge({ status }: Props) {
-  const { label, cls } = STATE_CONFIG[status]
+  const { label, cls } = STATE_CONFIG[status];
   return (
-    <span className={clsx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium text-white', cls)}>
+    <span
+      className={clsx(
+        'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium text-white',
+        cls
+      )}
+    >
       {label}
     </span>
-  )
+  );
 }
 ```
 
@@ -1006,11 +1095,13 @@ export function StatusBadge({ status }: Props) {
 
 ```tsx
 // apps/dashboard/src/shared/components/ConfidenceBar.tsx
-interface Props { value: number }   // 0.0 – 1.0
+interface Props {
+  value: number;
+} // 0.0 – 1.0
 
 export function ConfidenceBar({ value }: Props) {
-  const pct = Math.round(value * 100)
-  const color = pct >= 80 ? 'bg-green-500' : pct >= 50 ? 'bg-yellow-500' : 'bg-red-500'
+  const pct = Math.round(value * 100);
+  const color = pct >= 80 ? 'bg-green-500' : pct >= 50 ? 'bg-yellow-500' : 'bg-red-500';
   return (
     <div className="flex items-center gap-2">
       <div
@@ -1024,7 +1115,7 @@ export function ConfidenceBar({ value }: Props) {
       </div>
       <span className="text-xs text-gray-400">{pct}%</span>
     </div>
-  )
+  );
 }
 ```
 
@@ -1032,15 +1123,17 @@ export function ConfidenceBar({ value }: Props) {
 
 ```tsx
 // apps/dashboard/src/features/campaigns/CampaignListRow.tsx
-import { useRouter } from 'next/navigation'
-import { StatusBadge } from '@/shared/components/StatusBadge'
-import { ConfidenceBar } from '@/shared/components/ConfidenceBar'
-import type { CampaignListItemDto } from './campaign.types'
+import { useRouter } from 'next/navigation';
+import { StatusBadge } from '@/shared/components/StatusBadge';
+import { ConfidenceBar } from '@/shared/components/ConfidenceBar';
+import type { CampaignListItemDto } from './campaign.types';
 
-interface Props { campaign: CampaignListItemDto }
+interface Props {
+  campaign: CampaignListItemDto;
+}
 
 export function CampaignListRow({ campaign }: Props) {
-  const router = useRouter()
+  const router = useRouter();
   return (
     <button
       aria-label={campaign.name}
@@ -1064,7 +1157,7 @@ export function CampaignListRow({ campaign }: Props) {
         <span>{campaign.account_count.toLocaleString()} accounts</span>
       </div>
     </button>
-  )
+  );
 }
 ```
 
@@ -1088,6 +1181,7 @@ git commit -m "feat(dashboard): add StatusBadge (7 states), ConfidenceBar, and C
 ## Task 5: Campaign Detail Page — Auto-POST /open on Mount
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/campaigns/CampaignDetailView.hook.ts`
 - Create: `apps/dashboard/src/features/campaigns/CampaignDetailView.tsx`
 - Create: `apps/dashboard/src/features/campaigns/CampaignSummaryPanel.tsx`
@@ -1098,56 +1192,75 @@ git commit -m "feat(dashboard): add StatusBadge (7 states), ConfidenceBar, and C
 
 ```tsx
 // apps/dashboard/src/features/campaigns/CampaignDetailView.test.tsx
-import { render, screen, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import CampaignDetailView from './CampaignDetailView'
-import { apiClient } from '@/shared/api/api.client'
+import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import CampaignDetailView from './CampaignDetailView';
+import { apiClient } from '@/shared/api/api.client';
 
-vi.mock('@/shared/api/api.client')
+vi.mock('@/shared/api/api.client');
 vi.mock('next/navigation', () => ({
   useParams: () => ({ id: 'c1' }),
   useRouter: () => ({ push: vi.fn() }),
-}))
+}));
 
 const mockCampaign = {
-  id: 'c1', name: 'Op Alpha', status: 'detected', confidence_score: 0.87,
+  id: 'c1',
+  name: 'Op Alpha',
+  status: 'detected',
+  confidence_score: 0.87,
   confidence_breakdown: { structural: 0.9, temporal: 0.85, content: 0.82, behavioral: 0.88 },
-  platforms: ['twitter'], account_count: 120, observation_count: 540,
-  first_observed_at: '2026-05-01T00:00:00Z', last_observed_at: '2026-05-10T00:00:00Z',
-  peak_activity: '2026-05-07T14:00:00Z', activity_sparkline: Array(14).fill(10),
-  primary_narratives: ['Election fraud'], hashtags: ['#stealect'],
-  target_entities: [], permalink_url: null, dsar_flagged: false,
+  platforms: ['twitter'],
+  account_count: 120,
+  observation_count: 540,
+  first_observed_at: '2026-05-01T00:00:00Z',
+  last_observed_at: '2026-05-10T00:00:00Z',
+  peak_activity: '2026-05-07T14:00:00Z',
+  activity_sparkline: Array(14).fill(10),
+  primary_narratives: ['Election fraud'],
+  hashtags: ['#stealect'],
+  target_entities: [],
+  permalink_url: null,
+  dsar_flagged: false,
   recused: false,
-  guardian_review: { votes: [], quorum_required: 3, panel_diversity_score: 0, weighted_vote: 0, consensus_reached: false },
-}
+  guardian_review: {
+    votes: [],
+    quorum_required: 3,
+    panel_diversity_score: 0,
+    weighted_vote: 0,
+    consensus_reached: false,
+  },
+};
 
 function wrapper({ children }: { children: React.ReactNode }) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
 }
 
 describe('CampaignDetailView', () => {
   it('calls GET /v1/campaigns/:id and renders campaign name', async () => {
-    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockCampaign)
-    render(<CampaignDetailView />, { wrapper })
-    await waitFor(() => expect(screen.getByText('Op Alpha')).toBeInTheDocument())
-  })
+    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockCampaign);
+    render(<CampaignDetailView />, { wrapper });
+    await waitFor(() => expect(screen.getByText('Op Alpha')).toBeInTheDocument());
+  });
 
   it('fires POST /campaigns/:id/open when status is detected', async () => {
-    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockCampaign)
-    render(<CampaignDetailView />, { wrapper })
+    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockCampaign);
+    render(<CampaignDetailView />, { wrapper });
     await waitFor(() =>
       expect(apiClient).toHaveBeenCalledWith('/v1/campaigns/c1/open', { method: 'POST' })
-    )
-  })
+    );
+  });
 
   it('does NOT call /open when status is already under_review', async () => {
-    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue({ ...mockCampaign, status: 'under_review' })
-    render(<CampaignDetailView />, { wrapper })
-    await waitFor(() => expect(screen.getByText('Op Alpha')).toBeInTheDocument())
-    expect(apiClient).not.toHaveBeenCalledWith('/v1/campaigns/c1/open', expect.anything())
-  })
-})
+    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ...mockCampaign,
+      status: 'under_review',
+    });
+    render(<CampaignDetailView />, { wrapper });
+    await waitFor(() => expect(screen.getByText('Op Alpha')).toBeInTheDocument());
+    expect(apiClient).not.toHaveBeenCalledWith('/v1/campaigns/c1/open', expect.anything());
+  });
+});
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -1162,35 +1275,41 @@ Expected: FAIL — `CampaignDetailView` not found.
 
 ```ts
 // apps/dashboard/src/features/campaigns/CampaignDetailView.hook.ts
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
-import { apiClient } from '@/shared/api/api.client'
-import { useUiStore } from '@/store/ui.store'
-import type { CampaignDto } from './campaign.types'
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { apiClient } from '@/shared/api/api.client';
+import { useUiStore } from '@/store/ui.store';
+import type { CampaignDto } from './campaign.types';
 
 export function useCampaignDetail(id: string) {
-  const queryClient = useQueryClient()
-  const { setFilters } = useUiStore()
-  const [timeWindowFilter, setTimeWindowFilter] = useState<{ from: string; to: string } | null>(null)
+  const queryClient = useQueryClient();
+  const { setFilters } = useUiStore();
+  const [timeWindowFilter, setTimeWindowFilter] = useState<{ from: string; to: string } | null>(
+    null
+  );
 
   const query = useQuery<CampaignDto>({
     queryKey: ['campaign', id],
     queryFn: () => apiClient<CampaignDto>(`/v1/campaigns/${id}`),
     staleTime: 30_000,
     enabled: Boolean(id),
-  })
+  });
 
   useEffect(() => {
     if (query.data?.status === 'detected') {
       // fire-and-forget; does not block render
-      apiClient(`/v1/campaigns/${id}/open`, { method: 'POST' }).then(() => {
-        queryClient.invalidateQueries({ queryKey: ['campaign', id] })
-      }).catch(() => { /* ignore open failures */ })
+      apiClient(`/v1/campaigns/${id}/open`, { method: 'POST' })
+        .then(() => {
+          queryClient.invalidateQueries({ queryKey: ['campaign', id] });
+        })
+        .catch(() => {
+          /* ignore open failures */
+        });
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query.data?.status, id])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query.data?.status, id]);
 
-  return { ...query, campaign: query.data ?? null, timeWindowFilter, setTimeWindowFilter }
+  return { ...query, campaign: query.data ?? null, timeWindowFilter, setTimeWindowFilter };
 }
 ```
 
@@ -1198,14 +1317,16 @@ export function useCampaignDetail(id: string) {
 
 ```tsx
 // apps/dashboard/src/features/campaigns/CampaignSummaryPanel.tsx
-import { StatusBadge } from '@/shared/components/StatusBadge'
-import { ConfidenceBar } from '@/shared/components/ConfidenceBar'
-import type { CampaignDto } from './campaign.types'
+import { StatusBadge } from '@/shared/components/StatusBadge';
+import { ConfidenceBar } from '@/shared/components/ConfidenceBar';
+import type { CampaignDto } from './campaign.types';
 
-interface Props { campaign: CampaignDto }
+interface Props {
+  campaign: CampaignDto;
+}
 
 export function CampaignSummaryPanel({ campaign }: Props) {
-  const fmt = (d: string) => new Date(d).toLocaleDateString()
+  const fmt = (d: string) => new Date(d).toLocaleDateString();
   return (
     <section aria-label="Campaign summary" className="rounded-lg bg-gray-900 p-5 space-y-3">
       <div className="flex items-center justify-between">
@@ -1219,7 +1340,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-sm">
-        {(['structural','temporal','content','behavioral'] as const).map(k => (
+        {(['structural', 'temporal', 'content', 'behavioral'] as const).map((k) => (
           <div key={k} className="flex items-center justify-between">
             <span className="capitalize text-gray-400">{k}</span>
             <ConfidenceBar value={campaign.confidence_breakdown[k]} />
@@ -1249,7 +1370,7 @@ export function CampaignSummaryPanel({ campaign }: Props) {
         </a>
       )}
     </section>
-  )
+  );
 }
 ```
 
@@ -1257,14 +1378,14 @@ export function CampaignSummaryPanel({ campaign }: Props) {
 
 ```tsx
 // apps/dashboard/src/features/campaigns/CampaignDetailView.tsx
-'use client'
-import { useParams } from 'next/navigation'
-import { useCampaignDetail } from './CampaignDetailView.hook'
-import { CampaignSummaryPanel } from './CampaignSummaryPanel'
+'use client';
+import { useParams } from 'next/navigation';
+import { useCampaignDetail } from './CampaignDetailView.hook';
+import { CampaignSummaryPanel } from './CampaignSummaryPanel';
 
 export default function CampaignDetailView() {
-  const { id } = useParams<{ id: string }>()
-  const { campaign, isLoading, isError } = useCampaignDetail(id)
+  const { id } = useParams<{ id: string }>();
+  const { campaign, isLoading, isError } = useCampaignDetail(id);
 
   if (isLoading) {
     return (
@@ -1273,11 +1394,11 @@ export default function CampaignDetailView() {
           <div key={i} className="h-40 animate-pulse rounded-lg bg-gray-800" />
         ))}
       </div>
-    )
+    );
   }
 
   if (isError || !campaign) {
-    return <div className="p-6 text-red-400">Campaign not found or access denied.</div>
+    return <div className="p-6 text-red-400">Campaign not found or access denied.</div>;
   }
 
   return (
@@ -1287,11 +1408,9 @@ export default function CampaignDetailView() {
       <div className="rounded-lg bg-gray-900 p-5 text-gray-400 text-sm">
         Timeline panel (Task 6)
       </div>
-      <div className="rounded-lg bg-gray-900 p-5 text-gray-400 text-sm">
-        Evidence feed (Task 6)
-      </div>
+      <div className="rounded-lg bg-gray-900 p-5 text-gray-400 text-sm">Evidence feed (Task 6)</div>
     </div>
-  )
+  );
 }
 ```
 
@@ -1299,10 +1418,10 @@ export default function CampaignDetailView() {
 
 ```tsx
 // apps/dashboard/src/app/campaigns/[id]/page.tsx
-import CampaignDetailView from '@/features/campaigns/CampaignDetailView'
+import CampaignDetailView from '@/features/campaigns/CampaignDetailView';
 
 export default function CampaignDetailPage() {
-  return <CampaignDetailView />
+  return <CampaignDetailView />;
 }
 ```
 
@@ -1326,6 +1445,7 @@ git commit -m "feat(dashboard): campaign detail page with auto-POST /open on det
 ## Task 6: Evidence Chain Component (Timeline of Evidence Events)
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/campaigns/CampaignEvidenceFeed.tsx`
 - Create: `apps/dashboard/src/features/campaigns/CampaignTimelinePanel.tsx`
 - Test: `apps/dashboard/src/features/campaigns/CampaignEvidenceFeed.test.tsx`
@@ -1334,57 +1454,67 @@ git commit -m "feat(dashboard): campaign detail page with auto-POST /open on det
 
 ```tsx
 // apps/dashboard/src/features/campaigns/CampaignEvidenceFeed.test.tsx
-import { render, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { CampaignEvidenceFeed } from './CampaignEvidenceFeed'
-import { apiClient } from '@/shared/api/api.client'
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { CampaignEvidenceFeed } from './CampaignEvidenceFeed';
+import { apiClient } from '@/shared/api/api.client';
 
-vi.mock('@/shared/api/api.client')
+vi.mock('@/shared/api/api.client');
 
 const mockObservations = [
-  { id: 'o1', author_pseudonym: 'user_a1b2', platform: 'twitter',
-    timestamp: '2026-05-07T14:23:00Z', text_excerpt: 'Coordinated message text',
-    coordination_signals: ['co_timing', 'co_posts_text'], is_hypothetical: false },
-  { id: 'o2', author_pseudonym: 'user_c3d4', platform: 'facebook',
-    timestamp: '2026-05-07T14:24:00Z', text_excerpt: 'Similar phrasing found',
-    coordination_signals: ['semantic_similarity'], is_hypothetical: true },
-]
+  {
+    id: 'o1',
+    author_pseudonym: 'user_a1b2',
+    platform: 'twitter',
+    timestamp: '2026-05-07T14:23:00Z',
+    text_excerpt: 'Coordinated message text',
+    coordination_signals: ['co_timing', 'co_posts_text'],
+    is_hypothetical: false,
+  },
+  {
+    id: 'o2',
+    author_pseudonym: 'user_c3d4',
+    platform: 'facebook',
+    timestamp: '2026-05-07T14:24:00Z',
+    text_excerpt: 'Similar phrasing found',
+    coordination_signals: ['semantic_similarity'],
+    is_hypothetical: true,
+  },
+];
 
 function wrapper({ children }: { children: React.ReactNode }) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
 }
 
 describe('CampaignEvidenceFeed', () => {
   it('renders observation list', async () => {
-    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockObservations)
-    render(<CampaignEvidenceFeed campaignId="c1" />, { wrapper })
-    await waitFor(() => expect(screen.getByText('user_a1b2')).toBeInTheDocument())
-    expect(screen.getByText('user_c3d4')).toBeInTheDocument()
-  })
+    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockObservations);
+    render(<CampaignEvidenceFeed campaignId="c1" />, { wrapper });
+    await waitFor(() => expect(screen.getByText('user_a1b2')).toBeInTheDocument());
+    expect(screen.getByText('user_c3d4')).toBeInTheDocument();
+  });
 
   it('shows [HYPOTHETICAL MATCH] badge on hypothetical observations', async () => {
-    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockObservations)
-    render(<CampaignEvidenceFeed campaignId="c1" />, { wrapper })
-    await waitFor(() =>
-      expect(screen.getByText('[HYPOTHETICAL MATCH]')).toBeInTheDocument()
-    )
-  })
+    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockObservations);
+    render(<CampaignEvidenceFeed campaignId="c1" />, { wrapper });
+    await waitFor(() => expect(screen.getByText('[HYPOTHETICAL MATCH]')).toBeInTheDocument());
+  });
 
   it('calls POST /observations/:id/flag when flag button clicked', async () => {
-    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockObservations)
-    const flagMock = vi.fn().mockResolvedValue({})
-    ;(apiClient as ReturnType<typeof vi.fn>).mockImplementation((path: string) => {
-      if (path.includes('/flag')) return flagMock()
-      return Promise.resolve(mockObservations)
-    })
-    render(<CampaignEvidenceFeed campaignId="c1" />, { wrapper })
-    await waitFor(() => screen.getAllByRole('button', { name: /flag/i }))
-    await userEvent.click(screen.getAllByRole('button', { name: /flag/i })[0])
-    expect(flagMock).toHaveBeenCalledTimes(1)
-  })
-})
+    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockObservations);
+    const flagMock = vi.fn().mockResolvedValue({});
+    (apiClient as ReturnType<typeof vi.fn>).mockImplementation((path: string) => {
+      if (path.includes('/flag')) return flagMock();
+      return Promise.resolve(mockObservations);
+    });
+    render(<CampaignEvidenceFeed campaignId="c1" />, { wrapper });
+    await waitFor(() => screen.getAllByRole('button', { name: /flag/i }));
+    await userEvent.click(screen.getAllByRole('button', { name: /flag/i })[0]);
+    expect(flagMock).toHaveBeenCalledTimes(1);
+  });
+});
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -1399,40 +1529,42 @@ Expected: FAIL — `CampaignEvidenceFeed` not found.
 
 ```tsx
 // apps/dashboard/src/features/campaigns/CampaignEvidenceFeed.tsx
-import { useQuery } from '@tanstack/react-query'
-import { apiClient } from '@/shared/api/api.client'
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api/api.client';
 
 interface ObservationDto {
-  id: string
-  author_pseudonym: string
-  platform: string
-  timestamp: string
-  text_excerpt: string
-  coordination_signals: string[]
-  is_hypothetical: boolean
+  id: string;
+  author_pseudonym: string;
+  platform: string;
+  timestamp: string;
+  text_excerpt: string;
+  coordination_signals: string[];
+  is_hypothetical: boolean;
 }
 
-interface Props { campaignId: string }
+interface Props {
+  campaignId: string;
+}
 
 export function CampaignEvidenceFeed({ campaignId }: Props) {
   const { data: observations = [], isLoading } = useQuery<ObservationDto[]>({
     queryKey: ['campaign-observations', campaignId],
     queryFn: () => apiClient<ObservationDto[]>(`/v1/campaigns/${campaignId}/observations`),
     staleTime: 60_000,
-  })
+  });
 
   async function flagObservation(observationId: string) {
-    await apiClient(`/v1/observations/${observationId}/flag`, { method: 'POST' })
+    await apiClient(`/v1/observations/${observationId}/flag`, { method: 'POST' });
   }
 
   if (isLoading) {
-    return <div className="animate-pulse rounded-lg bg-gray-800 h-40" />
+    return <div className="animate-pulse rounded-lg bg-gray-800 h-40" />;
   }
 
   return (
     <section aria-label="Evidence feed" className="space-y-2">
       <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Evidence Feed</h3>
-      {observations.map(obs => (
+      {observations.map((obs) => (
         <div key={obs.id} className="rounded-lg bg-gray-900 p-3 space-y-1">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-xs text-blue-300">{obs.author_pseudonym}</span>
@@ -1448,7 +1580,7 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
           </div>
           <p className="text-sm text-gray-300">{obs.text_excerpt}</p>
           <div className="flex flex-wrap gap-1">
-            {obs.coordination_signals.map(sig => (
+            {obs.coordination_signals.map((sig) => (
               <span key={sig} className="rounded bg-gray-800 px-1.5 py-0.5 text-xs text-gray-400">
                 {sig}
               </span>
@@ -1464,7 +1596,7 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
         </div>
       ))}
     </section>
-  )
+  );
 }
 ```
 
@@ -1473,26 +1605,37 @@ export function CampaignEvidenceFeed({ campaignId }: Props) {
 ```tsx
 // apps/dashboard/src/features/campaigns/CampaignTimelinePanel.tsx
 import {
-  ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, ReferenceLine,
-  ResponsiveContainer, Legend,
-} from 'recharts'
+  ComposedChart,
+  Bar,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ReferenceLine,
+  ResponsiveContainer,
+  Legend,
+} from 'recharts';
 
 interface TimelinePoint {
-  timestamp: string
-  observation_count: number
-  coordination_score: number
+  timestamp: string;
+  observation_count: number;
+  coordination_score: number;
 }
 
 interface Props {
-  data: TimelinePoint[]
-  peakActivity: string
-  firstObserved: string
-  lastObserved: string
-  onTimePointClick?: (timestamp: string) => void
+  data: TimelinePoint[];
+  peakActivity: string;
+  firstObserved: string;
+  lastObserved: string;
+  onTimePointClick?: (timestamp: string) => void;
 }
 
 export function CampaignTimelinePanel({
-  data, peakActivity, firstObserved, lastObserved, onTimePointClick,
+  data,
+  peakActivity,
+  firstObserved,
+  lastObserved,
+  onTimePointClick,
 }: Props) {
   return (
     <section aria-label="Activity timeline" className="rounded-lg bg-gray-900 p-5">
@@ -1500,25 +1643,55 @@ export function CampaignTimelinePanel({
         Activity Timeline
       </h3>
       <ResponsiveContainer width="100%" height={200}>
-        <ComposedChart data={data} onClick={e => {
-          if (e?.activePayload?.[0]?.payload?.timestamp && onTimePointClick) {
-            onTimePointClick(e.activePayload[0].payload.timestamp)
-          }
-        }}>
+        <ComposedChart
+          data={data}
+          onClick={(e) => {
+            if (e?.activePayload?.[0]?.payload?.timestamp && onTimePointClick) {
+              onTimePointClick(e.activePayload[0].payload.timestamp);
+            }
+          }}
+        >
           <XAxis dataKey="timestamp" tick={{ fontSize: 10, fill: '#9ca3af' }} />
           <YAxis yAxisId="left" tick={{ fontSize: 10, fill: '#9ca3af' }} />
-          <YAxis yAxisId="right" orientation="right" domain={[0, 1]} tick={{ fontSize: 10, fill: '#9ca3af' }} />
+          <YAxis
+            yAxisId="right"
+            orientation="right"
+            domain={[0, 1]}
+            tick={{ fontSize: 10, fill: '#9ca3af' }}
+          />
           <Tooltip contentStyle={{ background: '#1f2937', border: 'none', color: '#f9fafb' }} />
           <Legend />
           <Bar yAxisId="left" dataKey="observation_count" fill="#3b82f6" name="Observations" />
-          <Line yAxisId="right" type="monotone" dataKey="coordination_score" stroke="#f59e0b" name="Coord. score" dot={false} />
-          <ReferenceLine yAxisId="left" x={peakActivity} stroke="#ef4444" label={{ value: 'Peak', fill: '#ef4444', fontSize: 10 }} />
-          <ReferenceLine yAxisId="left" x={firstObserved} stroke="#22c55e" label={{ value: 'First', fill: '#22c55e', fontSize: 10 }} />
-          <ReferenceLine yAxisId="left" x={lastObserved} stroke="#6b7280" label={{ value: 'Last', fill: '#6b7280', fontSize: 10 }} />
+          <Line
+            yAxisId="right"
+            type="monotone"
+            dataKey="coordination_score"
+            stroke="#f59e0b"
+            name="Coord. score"
+            dot={false}
+          />
+          <ReferenceLine
+            yAxisId="left"
+            x={peakActivity}
+            stroke="#ef4444"
+            label={{ value: 'Peak', fill: '#ef4444', fontSize: 10 }}
+          />
+          <ReferenceLine
+            yAxisId="left"
+            x={firstObserved}
+            stroke="#22c55e"
+            label={{ value: 'First', fill: '#22c55e', fontSize: 10 }}
+          />
+          <ReferenceLine
+            yAxisId="left"
+            x={lastObserved}
+            stroke="#6b7280"
+            label={{ value: 'Last', fill: '#6b7280', fontSize: 10 }}
+          />
         </ComposedChart>
       </ResponsiveContainer>
     </section>
-  )
+  );
 }
 ```
 
@@ -1542,6 +1715,7 @@ git commit -m "feat(dashboard): add evidence feed with hypothetical match badges
 ## Task 7: Guardian Voting Panel — Weighted Quorum + Confirm/Dispute/Retract
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/guardian/GuardianWorkflowPanel.hook.ts`
 - Create: `apps/dashboard/src/features/guardian/QuorumCounter.tsx`
 - Create: `apps/dashboard/src/features/guardian/RecusalNotice.tsx`
@@ -1558,91 +1732,156 @@ git commit -m "feat(dashboard): add evidence feed with hypothetical match badges
 
 ```tsx
 // apps/dashboard/src/features/guardian/GuardianWorkflowPanel.test.tsx
-import { render, screen } from '@testing-library/react'
-import { QuorumCounter } from './QuorumCounter'
-import { computeWeightedQuorum } from './GuardianWorkflowPanel.hook'
-import type { GuardianVoteDto } from '@/features/campaigns/campaign.types'
+import { render, screen } from '@testing-library/react';
+import { QuorumCounter } from './QuorumCounter';
+import { computeWeightedQuorum } from './GuardianWorkflowPanel.hook';
+import type { GuardianVoteDto } from '@/features/campaigns/campaign.types';
 
 describe('QuorumCounter', () => {
   it('shows weighted vote progress bar', () => {
     const votes: GuardianVoteDto[] = [
-      { guardian_pseudonym: 'g1', decision: 'confirmed', bridging_score_at_review: 0.8, voted_at: '' },
-      { guardian_pseudonym: 'g2', decision: 'confirmed', bridging_score_at_review: 0.6, voted_at: '' },
-    ]
-    render(<QuorumCounter votes={votes} requiredQuorum={3} />)
-    expect(screen.getByRole('progressbar')).toBeInTheDocument()
+      {
+        guardian_pseudonym: 'g1',
+        decision: 'confirmed',
+        bridging_score_at_review: 0.8,
+        voted_at: '',
+      },
+      {
+        guardian_pseudonym: 'g2',
+        decision: 'confirmed',
+        bridging_score_at_review: 0.6,
+        voted_at: '',
+      },
+    ];
+    render(<QuorumCounter votes={votes} requiredQuorum={3} />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
     // Weighted vote = (1*0.8 + 1*0.6) / (0.8+0.6) = 1.0 — but only 2 of 3 quorum members present
-    expect(screen.getByText(/2\s*\/\s*3/)).toBeInTheDocument()
-  })
+    expect(screen.getByText(/2\s*\/\s*3/)).toBeInTheDocument();
+  });
 
   it('shows quorum met when weighted_vote >= 0.66 and count >= required', () => {
     const votes: GuardianVoteDto[] = [
-      { guardian_pseudonym: 'g1', decision: 'confirmed', bridging_score_at_review: 0.9, voted_at: '' },
-      { guardian_pseudonym: 'g2', decision: 'confirmed', bridging_score_at_review: 0.7, voted_at: '' },
-      { guardian_pseudonym: 'g3', decision: 'confirmed', bridging_score_at_review: 0.8, voted_at: '' },
-    ]
-    render(<QuorumCounter votes={votes} requiredQuorum={3} />)
-    expect(screen.getByText(/quorum met/i)).toBeInTheDocument()
-  })
-})
+      {
+        guardian_pseudonym: 'g1',
+        decision: 'confirmed',
+        bridging_score_at_review: 0.9,
+        voted_at: '',
+      },
+      {
+        guardian_pseudonym: 'g2',
+        decision: 'confirmed',
+        bridging_score_at_review: 0.7,
+        voted_at: '',
+      },
+      {
+        guardian_pseudonym: 'g3',
+        decision: 'confirmed',
+        bridging_score_at_review: 0.8,
+        voted_at: '',
+      },
+    ];
+    render(<QuorumCounter votes={votes} requiredQuorum={3} />);
+    expect(screen.getByText(/quorum met/i)).toBeInTheDocument();
+  });
+});
 
 describe('computeWeightedQuorum — retraction quorum', () => {
   it('retraction from detected state requires quorum=5, not 3', () => {
     // Even in a non-confirmed state (where CONFIRM_QUORUM=3), retraction requires 5
     const votes: GuardianVoteDto[] = [
-      { guardian_pseudonym: 'g1', decision: 'confirmed', bridging_score_at_review: 0.9, voted_at: '' },
-      { guardian_pseudonym: 'g2', decision: 'confirmed', bridging_score_at_review: 0.8, voted_at: '' },
-      { guardian_pseudonym: 'g3', decision: 'confirmed', bridging_score_at_review: 0.7, voted_at: '' },
-    ]
+      {
+        guardian_pseudonym: 'g1',
+        decision: 'confirmed',
+        bridging_score_at_review: 0.9,
+        voted_at: '',
+      },
+      {
+        guardian_pseudonym: 'g2',
+        decision: 'confirmed',
+        bridging_score_at_review: 0.8,
+        voted_at: '',
+      },
+      {
+        guardian_pseudonym: 'g3',
+        decision: 'confirmed',
+        bridging_score_at_review: 0.7,
+        voted_at: '',
+      },
+    ];
     // Only 3 votes — quorum NOT met for retraction (requires 5)
-    const result = computeWeightedQuorum(votes, 5)
-    expect(result.quorum_met).toBe(false)
-    expect(result.requiredQuorum).toBe(5)
-  })
+    const result = computeWeightedQuorum(votes, 5);
+    expect(result.quorum_met).toBe(false);
+    expect(result.requiredQuorum).toBe(5);
+  });
 
   it('retraction requires all 5 votes to meet quorum', () => {
     const votes: GuardianVoteDto[] = [
-      { guardian_pseudonym: 'g1', decision: 'confirmed', bridging_score_at_review: 0.9, voted_at: '' },
-      { guardian_pseudonym: 'g2', decision: 'confirmed', bridging_score_at_review: 0.8, voted_at: '' },
-      { guardian_pseudonym: 'g3', decision: 'confirmed', bridging_score_at_review: 0.7, voted_at: '' },
-      { guardian_pseudonym: 'g4', decision: 'confirmed', bridging_score_at_review: 0.85, voted_at: '' },
-      { guardian_pseudonym: 'g5', decision: 'confirmed', bridging_score_at_review: 0.75, voted_at: '' },
-    ]
-    const result = computeWeightedQuorum(votes, 5)
-    expect(result.quorum_met).toBe(true)
-    expect(result.requiredQuorum).toBe(5)
-  })
-})
+      {
+        guardian_pseudonym: 'g1',
+        decision: 'confirmed',
+        bridging_score_at_review: 0.9,
+        voted_at: '',
+      },
+      {
+        guardian_pseudonym: 'g2',
+        decision: 'confirmed',
+        bridging_score_at_review: 0.8,
+        voted_at: '',
+      },
+      {
+        guardian_pseudonym: 'g3',
+        decision: 'confirmed',
+        bridging_score_at_review: 0.7,
+        voted_at: '',
+      },
+      {
+        guardian_pseudonym: 'g4',
+        decision: 'confirmed',
+        bridging_score_at_review: 0.85,
+        voted_at: '',
+      },
+      {
+        guardian_pseudonym: 'g5',
+        decision: 'confirmed',
+        bridging_score_at_review: 0.75,
+        voted_at: '',
+      },
+    ];
+    const result = computeWeightedQuorum(votes, 5);
+    expect(result.quorum_met).toBe(true);
+    expect(result.requiredQuorum).toBe(5);
+  });
+});
 ```
 
 ```tsx
 // apps/dashboard/src/features/review/RetractConfirmModal.test.tsx
-import { render, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { RetractConfirmModal } from './RetractConfirmModal'
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { RetractConfirmModal } from './RetractConfirmModal';
 
 describe('RetractConfirmModal', () => {
   it('keeps submit disabled until "RETRACT" is typed exactly', async () => {
-    const onConfirm = vi.fn()
-    render(<RetractConfirmModal onConfirm={onConfirm} onCancel={vi.fn()} />)
-    const input = screen.getByRole('textbox')
-    const btn = screen.getByRole('button', { name: /confirm retraction/i })
-    expect(btn).toBeDisabled()
-    await userEvent.type(input, 'retract')
-    expect(btn).toBeDisabled()
-    await userEvent.clear(input)
-    await userEvent.type(input, 'RETRACT')
-    expect(btn).not.toBeDisabled()
-  })
+    const onConfirm = vi.fn();
+    render(<RetractConfirmModal onConfirm={onConfirm} onCancel={vi.fn()} />);
+    const input = screen.getByRole('textbox');
+    const btn = screen.getByRole('button', { name: /confirm retraction/i });
+    expect(btn).toBeDisabled();
+    await userEvent.type(input, 'retract');
+    expect(btn).toBeDisabled();
+    await userEvent.clear(input);
+    await userEvent.type(input, 'RETRACT');
+    expect(btn).not.toBeDisabled();
+  });
 
   it('calls onConfirm when submit clicked after typing RETRACT', async () => {
-    const onConfirm = vi.fn()
-    render(<RetractConfirmModal onConfirm={onConfirm} onCancel={vi.fn()} />)
-    await userEvent.type(screen.getByRole('textbox'), 'RETRACT')
-    await userEvent.click(screen.getByRole('button', { name: /confirm retraction/i }))
-    expect(onConfirm).toHaveBeenCalledTimes(1)
-  })
-})
+    const onConfirm = vi.fn();
+    render(<RetractConfirmModal onConfirm={onConfirm} onCancel={vi.fn()} />);
+    await userEvent.type(screen.getByRole('textbox'), 'RETRACT');
+    await userEvent.click(screen.getByRole('button', { name: /confirm retraction/i }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+});
 ```
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -1657,37 +1896,37 @@ Expected: FAIL — modules not found.
 
 ```ts
 // apps/dashboard/src/features/guardian/GuardianWorkflowPanel.hook.ts
-import type { GuardianVoteDto } from '@/features/campaigns/campaign.types'
+import type { GuardianVoteDto } from '@/features/campaigns/campaign.types';
 
 export interface WeightedQuorum {
-  weighted_vote: number          // 0.0–1.0
-  vote_count: number
-  requiredQuorum: number
-  quorum_met: boolean
-  progress_pct: number           // for progress bar, 0–100
+  weighted_vote: number; // 0.0–1.0
+  vote_count: number;
+  requiredQuorum: number;
+  quorum_met: boolean;
+  progress_pct: number; // for progress bar, 0–100
 }
 
 export function computeWeightedQuorum(
   votes: GuardianVoteDto[],
-  requiredQuorum: number,
+  requiredQuorum: number
 ): WeightedQuorum {
   if (votes.length === 0) {
-    return { weighted_vote: 0, vote_count: 0, requiredQuorum, quorum_met: false, progress_pct: 0 }
+    return { weighted_vote: 0, vote_count: 0, requiredQuorum, quorum_met: false, progress_pct: 0 };
   }
   // Positive votes = confirmed; negative = retracted/abstained
   const sumWeightedVotes = votes.reduce((acc, v) => {
-    const positive = v.decision === 'confirmed' ? 1 : 0
-    return acc + positive * v.bridging_score_at_review
-  }, 0)
-  const sumBridging = votes.reduce((acc, v) => acc + v.bridging_score_at_review, 0)
-  const weighted_vote = sumBridging > 0 ? sumWeightedVotes / sumBridging : 0
-  const quorum_met = votes.length >= requiredQuorum && weighted_vote >= 0.66
-  const progress_pct = Math.min(100, Math.round((votes.length / requiredQuorum) * 100))
-  return { weighted_vote, vote_count: votes.length, requiredQuorum, quorum_met, progress_pct }
+    const positive = v.decision === 'confirmed' ? 1 : 0;
+    return acc + positive * v.bridging_score_at_review;
+  }, 0);
+  const sumBridging = votes.reduce((acc, v) => acc + v.bridging_score_at_review, 0);
+  const weighted_vote = sumBridging > 0 ? sumWeightedVotes / sumBridging : 0;
+  const quorum_met = votes.length >= requiredQuorum && weighted_vote >= 0.66;
+  const progress_pct = Math.min(100, Math.round((votes.length / requiredQuorum) * 100));
+  return { weighted_vote, vote_count: votes.length, requiredQuorum, quorum_met, progress_pct };
 }
 
 export function useGuardianWorkflow(votes: GuardianVoteDto[], requiredQuorum: number) {
-  return computeWeightedQuorum(votes, requiredQuorum)
+  return computeWeightedQuorum(votes, requiredQuorum);
 }
 ```
 
@@ -1695,18 +1934,26 @@ export function useGuardianWorkflow(votes: GuardianVoteDto[], requiredQuorum: nu
 
 ```tsx
 // apps/dashboard/src/features/guardian/QuorumCounter.tsx
-import { computeWeightedQuorum } from './GuardianWorkflowPanel.hook'
-import type { GuardianVoteDto } from '@/features/campaigns/campaign.types'
+import { computeWeightedQuorum } from './GuardianWorkflowPanel.hook';
+import type { GuardianVoteDto } from '@/features/campaigns/campaign.types';
 
-interface Props { votes: GuardianVoteDto[]; requiredQuorum: number }
+interface Props {
+  votes: GuardianVoteDto[];
+  requiredQuorum: number;
+}
 
 export function QuorumCounter({ votes, requiredQuorum }: Props) {
-  const { weighted_vote, vote_count, quorum_met, progress_pct } = computeWeightedQuorum(votes, requiredQuorum)
+  const { weighted_vote, vote_count, quorum_met, progress_pct } = computeWeightedQuorum(
+    votes,
+    requiredQuorum
+  );
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-sm">
         <span className="text-gray-400">Guardian votes</span>
-        <span className="font-mono text-white">{vote_count} / {requiredQuorum}</span>
+        <span className="font-mono text-white">
+          {vote_count} / {requiredQuorum}
+        </span>
       </div>
       <div
         role="progressbar"
@@ -1725,7 +1972,7 @@ export function QuorumCounter({ votes, requiredQuorum }: Props) {
         {quorum_met && <span className="font-semibold text-green-400">Quorum met</span>}
       </div>
     </div>
-  )
+  );
 }
 ```
 
@@ -1735,11 +1982,14 @@ export function QuorumCounter({ votes, requiredQuorum }: Props) {
 // apps/dashboard/src/features/guardian/RecusalNotice.tsx
 export function RecusalNotice() {
   return (
-    <div role="alert" className="rounded-lg border border-yellow-700 bg-yellow-950 p-4 text-sm text-yellow-300">
+    <div
+      role="alert"
+      className="rounded-lg border border-yellow-700 bg-yellow-950 p-4 text-sm text-yellow-300"
+    >
       <strong>Recused:</strong> You contributed observations to this campaign and cannot review it.
       This is enforced programmatically and cannot be waived.
     </div>
-  )
+  );
 }
 ```
 
@@ -1747,35 +1997,42 @@ export function RecusalNotice() {
 
 ```tsx
 // apps/dashboard/src/features/guardian/GuardianWorkflowPanel.tsx
-import { QuorumCounter } from './QuorumCounter'
-import { RecusalNotice } from './RecusalNotice'
-import type { CampaignDto } from '@/features/campaigns/campaign.types'
+import { QuorumCounter } from './QuorumCounter';
+import { RecusalNotice } from './RecusalNotice';
+import type { CampaignDto } from '@/features/campaigns/campaign.types';
 
-interface Props { campaign: CampaignDto; userTrustScore: number; action?: 'confirm' | 'retract' }
+interface Props {
+  campaign: CampaignDto;
+  userTrustScore: number;
+  action?: 'confirm' | 'retract';
+}
 
 export function GuardianWorkflowPanel({ campaign, userTrustScore, action }: Props) {
-  const isGuardian = userTrustScore >= 0.8
+  const isGuardian = userTrustScore >= 0.8;
   // Retraction ALWAYS requires 5 Guardians regardless of current campaign state
-  const RETRACT_QUORUM = 5
-  const CONFIRM_QUORUM = campaign.status === 'confirmed' ? 5 : 3
-  const requiredQuorum = action === 'retract' ? RETRACT_QUORUM : CONFIRM_QUORUM
+  const RETRACT_QUORUM = 5;
+  const CONFIRM_QUORUM = campaign.status === 'confirmed' ? 5 : 3;
+  const requiredQuorum = action === 'retract' ? RETRACT_QUORUM : CONFIRM_QUORUM;
 
-  if (campaign.recused) return <RecusalNotice />
+  if (campaign.recused) return <RecusalNotice />;
 
   return (
     <section aria-label="Guardian governance" className="rounded-lg bg-gray-900 p-5 space-y-4">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Guardian Governance</h3>
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
+        Guardian Governance
+      </h3>
       <QuorumCounter votes={campaign.guardian_review.votes} requiredQuorum={requiredQuorum} />
       {!isGuardian && (
         <p className="text-xs text-gray-500">
-          Guardian rank (trust score ≥ 0.8) required to vote. Your score: {userTrustScore.toFixed(2)}
+          Guardian rank (trust score ≥ 0.8) required to vote. Your score:{' '}
+          {userTrustScore.toFixed(2)}
         </p>
       )}
       <p className="text-xs text-gray-500">
         Retraction always requires 5 Guardians regardless of current state.
       </p>
     </section>
-  )
+  );
 }
 ```
 
@@ -1783,35 +2040,48 @@ export function GuardianWorkflowPanel({ campaign, userTrustScore, action }: Prop
 
 ```tsx
 // apps/dashboard/src/features/review/RetractConfirmModal.tsx
-import { useState } from 'react'
+import { useState } from 'react';
 
-interface Props { onConfirm: () => void; onCancel: () => void }
+interface Props {
+  onConfirm: () => void;
+  onCancel: () => void;
+}
 
 export function RetractConfirmModal({ onConfirm, onCancel }: Props) {
-  const [typed, setTyped] = useState('')
-  const confirmed = typed === 'RETRACT'
+  const [typed, setTyped] = useState('');
+  const confirmed = typed === 'RETRACT';
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Confirm retraction"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Confirm retraction"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70"
+    >
       <div className="w-full max-w-md rounded-xl bg-gray-900 p-6 shadow-2xl space-y-4">
         <h2 className="text-lg font-bold text-red-400">Confirm Retraction</h2>
         <p className="text-sm text-gray-300">
-          Retraction permanently records that this campaign was incorrectly detected. All API subscribers
-          who received data for this campaign will be notified within 48 hours. This campaign will be
-          tombstoned at its evidence permalink. This action cannot be undone without staff intervention.
+          Retraction permanently records that this campaign was incorrectly detected. All API
+          subscribers who received data for this campaign will be notified within 48 hours. This
+          campaign will be tombstoned at its evidence permalink. This action cannot be undone
+          without staff intervention.
         </p>
         <div className="space-y-1">
-          <label className="text-sm text-gray-400">Type <strong className="text-white">RETRACT</strong> to confirm</label>
+          <label className="text-sm text-gray-400">
+            Type <strong className="text-white">RETRACT</strong> to confirm
+          </label>
           <input
             type="text"
             value={typed}
-            onChange={e => setTyped(e.target.value)}
+            onChange={(e) => setTyped(e.target.value)}
             className="w-full rounded-lg bg-gray-800 px-3 py-2 font-mono text-white focus:outline-none focus:ring-2 focus:ring-red-500"
           />
         </div>
         <div className="flex gap-3 justify-end">
-          <button onClick={onCancel} className="rounded-lg px-4 py-2 text-sm text-gray-400 hover:text-white">
+          <button
+            onClick={onCancel}
+            className="rounded-lg px-4 py-2 text-sm text-gray-400 hover:text-white"
+          >
             Cancel
           </button>
           <button
@@ -1824,7 +2094,7 @@ export function RetractConfirmModal({ onConfirm, onCancel }: Props) {
         </div>
       </div>
     </div>
-  )
+  );
 }
 ```
 
@@ -1832,7 +2102,7 @@ export function RetractConfirmModal({ onConfirm, onCancel }: Props) {
 
 ```tsx
 // apps/dashboard/src/features/review/DisputeReasonForm.tsx
-import { useForm } from 'react-hook-form'
+import { useForm } from 'react-hook-form';
 
 const DISPUTE_REASONS = [
   { value: 'false_positive_organic', label: 'Organic behavior, not coordination' },
@@ -1840,25 +2110,35 @@ const DISPUTE_REASONS = [
   { value: 'insufficient_evidence', label: 'Evidence does not meet confidence threshold' },
   { value: 'data_quality', label: 'Collector errors in underlying observations' },
   { value: 'other', label: 'Other (explain below)' },
-] as const
+] as const;
 
 export interface DisputeFormValues {
-  dispute_reason: string
-  review_note: string
-  confidence_annotation: number
+  dispute_reason: string;
+  review_note: string;
+  confidence_annotation: number;
 }
 
-interface Props { onSubmit: (values: DisputeFormValues) => void; onCancel: () => void }
+interface Props {
+  onSubmit: (values: DisputeFormValues) => void;
+  onCancel: () => void;
+}
 
 export function DisputeReasonForm({ onSubmit, onCancel }: Props) {
-  const { register, handleSubmit, watch, formState: { errors } } = useForm<DisputeFormValues>({
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors },
+  } = useForm<DisputeFormValues>({
     defaultValues: { dispute_reason: '', review_note: '', confidence_annotation: 0.5 },
-  })
-  const reason = watch('dispute_reason')
+  });
+  const reason = watch('dispute_reason');
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 rounded-lg bg-gray-900 p-4">
-      <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide">Dispute Reason</h3>
+      <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide">
+        Dispute Reason
+      </h3>
       <div className="space-y-1">
         <label className="text-sm text-gray-300">Reason</label>
         <select
@@ -1866,35 +2146,52 @@ export function DisputeReasonForm({ onSubmit, onCancel }: Props) {
           className="w-full rounded bg-gray-800 px-3 py-2 text-white"
         >
           <option value="">Select…</option>
-          {DISPUTE_REASONS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+          {DISPUTE_REASONS.map((r) => (
+            <option key={r.value} value={r.value}>
+              {r.label}
+            </option>
+          ))}
         </select>
-        {errors.dispute_reason && <p className="text-xs text-red-400">{errors.dispute_reason.message}</p>}
+        {errors.dispute_reason && (
+          <p className="text-xs text-red-400">{errors.dispute_reason.message}</p>
+        )}
       </div>
       <div className="space-y-1">
         <label className="text-sm text-gray-300">
           Notes {reason === 'other' && <span className="text-red-400">*</span>}
         </label>
         <textarea
-          {...register('review_note', { maxLength: { value: 1000, message: 'Max 1,000 characters' } })}
+          {...register('review_note', {
+            maxLength: { value: 1000, message: 'Max 1,000 characters' },
+          })}
           rows={3}
           className="w-full rounded bg-gray-800 px-3 py-2 text-white"
         />
       </div>
       <div className="space-y-1">
         <label className="text-sm text-gray-300">Confidence annotation</label>
-        <input type="range" min={0} max={1} step={0.01}
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.01}
           {...register('confidence_annotation', { valueAsNumber: true })}
           className="w-full"
         />
       </div>
       <div className="flex gap-3 justify-end">
-        <button type="button" onClick={onCancel} className="text-sm text-gray-400 hover:text-white">Cancel</button>
-        <button type="submit" className="rounded bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700">
+        <button type="button" onClick={onCancel} className="text-sm text-gray-400 hover:text-white">
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className="rounded bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+        >
           Submit Dispute
         </button>
       </div>
     </form>
-  )
+  );
 }
 ```
 
@@ -1902,53 +2199,75 @@ export function DisputeReasonForm({ onSubmit, onCancel }: Props) {
 
 ```ts
 // apps/dashboard/src/features/review/AnalystReviewPanel.hook.ts
-import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { apiClient } from '@/shared/api/api.client'
-import toast from 'react-hot-toast'
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api/api.client';
+import toast from 'react-hot-toast';
 
-type ReviewAction = 'confirm' | 'dispute' | 'retract' | 'defer' | null
+type ReviewAction = 'confirm' | 'dispute' | 'retract' | 'defer' | null;
 
 export function useAnalystReview(campaignId: string) {
-  const qc = useQueryClient()
-  const [pendingAction, setPendingAction] = useState<ReviewAction>(null)
+  const qc = useQueryClient();
+  const [pendingAction, setPendingAction] = useState<ReviewAction>(null);
 
   function invalidate() {
-    qc.invalidateQueries({ queryKey: ['campaign', campaignId] })
-    qc.invalidateQueries({ queryKey: ['campaigns'] })
+    qc.invalidateQueries({ queryKey: ['campaign', campaignId] });
+    qc.invalidateQueries({ queryKey: ['campaigns'] });
   }
 
   const confirmMutation = useMutation({
     mutationFn: (body: { confidence_annotation: number; review_note: string }) =>
       apiClient(`/v1/campaigns/${campaignId}/confirm`, { method: 'POST', body }),
     onSuccess: (_, _vars, ctx) => {
-      invalidate()
-      toast.success('Vote recorded.')
-      setPendingAction(null)
+      invalidate();
+      toast.success('Vote recorded.');
+      setPendingAction(null);
     },
     onError: () => toast.error('Confirm failed. Please try again.'),
-  })
+  });
 
   const disputeMutation = useMutation({
-    mutationFn: (body: { dispute_reason: string; review_note: string; confidence_annotation: number }) =>
-      apiClient(`/v1/campaigns/${campaignId}/dispute`, { method: 'POST', body }),
-    onSuccess: () => { invalidate(); toast.success('Dispute recorded.'); setPendingAction(null) },
+    mutationFn: (body: {
+      dispute_reason: string;
+      review_note: string;
+      confidence_annotation: number;
+    }) => apiClient(`/v1/campaigns/${campaignId}/dispute`, { method: 'POST', body }),
+    onSuccess: () => {
+      invalidate();
+      toast.success('Dispute recorded.');
+      setPendingAction(null);
+    },
     onError: () => toast.error('Dispute failed. Please try again.'),
-  })
+  });
 
   const retractMutation = useMutation({
     mutationFn: (body: { retract_reason: string; review_note: string }) =>
       apiClient(`/v1/campaigns/${campaignId}/retract`, { method: 'POST', body }),
-    onSuccess: () => { invalidate(); toast.success('Campaign retracted.'); setPendingAction(null) },
+    onSuccess: () => {
+      invalidate();
+      toast.success('Campaign retracted.');
+      setPendingAction(null);
+    },
     onError: () => toast.error('Retraction failed. Please try again.'),
-  })
+  });
 
   const deferMutation = useMutation({
     mutationFn: () => apiClient(`/v1/campaigns/${campaignId}/defer`, { method: 'POST' }),
-    onSuccess: () => { invalidate(); toast.success('Campaign deferred 24h.'); setPendingAction(null) },
-  })
+    onSuccess: () => {
+      invalidate();
+      toast.success('Campaign deferred 24h.');
+      setPendingAction(null);
+    },
+  });
 
-  return { pendingAction, setPendingAction, confirmMutation, disputeMutation, retractMutation, deferMutation }
+  return {
+    pendingAction,
+    setPendingAction,
+    confirmMutation,
+    disputeMutation,
+    retractMutation,
+    deferMutation,
+  };
 }
 ```
 
@@ -1956,22 +2275,27 @@ export function useAnalystReview(campaignId: string) {
 
 ```tsx
 // apps/dashboard/src/features/review/ReviewActionButtons.tsx
-import type { CampaignDto } from '@/features/campaigns/campaign.types'
+import type { CampaignDto } from '@/features/campaigns/campaign.types';
 
 interface Props {
-  campaign: CampaignDto
-  isGuardian: boolean
-  onConfirm: () => void
-  onDispute: () => void
-  onRetract: () => void
-  onDefer: () => void
+  campaign: CampaignDto;
+  isGuardian: boolean;
+  onConfirm: () => void;
+  onDispute: () => void;
+  onRetract: () => void;
+  onDefer: () => void;
 }
 
-export function ReviewActionButtons({ campaign, isGuardian, onConfirm, onDispute, onRetract, onDefer }: Props) {
-  const disabled = !isGuardian
-  const title = disabled
-    ? `Guardian rank (trust score ≥ 0.8) required`
-    : undefined
+export function ReviewActionButtons({
+  campaign,
+  isGuardian,
+  onConfirm,
+  onDispute,
+  onRetract,
+  onDefer,
+}: Props) {
+  const disabled = !isGuardian;
+  const title = disabled ? `Guardian rank (trust score ≥ 0.8) required` : undefined;
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -2006,7 +2330,7 @@ export function ReviewActionButtons({ campaign, isGuardian, onConfirm, onDispute
         Defer 24h
       </button>
     </div>
-  )
+  );
 }
 ```
 
@@ -2014,27 +2338,39 @@ export function ReviewActionButtons({ campaign, isGuardian, onConfirm, onDispute
 
 ```tsx
 // apps/dashboard/src/features/review/AnalystReviewPanel.tsx
-import { useAnalystReview } from './AnalystReviewPanel.hook'
-import { ReviewActionButtons } from './ReviewActionButtons'
-import { DisputeReasonForm } from './DisputeReasonForm'
-import { RetractConfirmModal } from './RetractConfirmModal'
-import type { CampaignDto } from '@/features/campaigns/campaign.types'
+import { useAnalystReview } from './AnalystReviewPanel.hook';
+import { ReviewActionButtons } from './ReviewActionButtons';
+import { DisputeReasonForm } from './DisputeReasonForm';
+import { RetractConfirmModal } from './RetractConfirmModal';
+import type { CampaignDto } from '@/features/campaigns/campaign.types';
 
-interface Props { campaign: CampaignDto; userTrustScore: number }
+interface Props {
+  campaign: CampaignDto;
+  userTrustScore: number;
+}
 
 export function AnalystReviewPanel({ campaign, userTrustScore }: Props) {
-  const isGuardian = userTrustScore >= 0.8
+  const isGuardian = userTrustScore >= 0.8;
   const {
-    pendingAction, setPendingAction,
-    confirmMutation, disputeMutation, retractMutation, deferMutation,
-  } = useAnalystReview(campaign.id)
+    pendingAction,
+    setPendingAction,
+    confirmMutation,
+    disputeMutation,
+    retractMutation,
+    deferMutation,
+  } = useAnalystReview(campaign.id);
 
   return (
     <section aria-label="Review actions" className="space-y-4">
       <ReviewActionButtons
         campaign={campaign}
         isGuardian={isGuardian}
-        onConfirm={() => confirmMutation.mutate({ confidence_annotation: campaign.confidence_score, review_note: '' })}
+        onConfirm={() =>
+          confirmMutation.mutate({
+            confidence_annotation: campaign.confidence_score,
+            review_note: '',
+          })
+        }
         onDispute={() => setPendingAction('dispute')}
         onRetract={() => setPendingAction('retract')}
         onDefer={() => deferMutation.mutate()}
@@ -2042,19 +2378,21 @@ export function AnalystReviewPanel({ campaign, userTrustScore }: Props) {
 
       {pendingAction === 'dispute' && (
         <DisputeReasonForm
-          onSubmit={values => disputeMutation.mutate(values)}
+          onSubmit={(values) => disputeMutation.mutate(values)}
           onCancel={() => setPendingAction(null)}
         />
       )}
 
       {pendingAction === 'retract' && (
         <RetractConfirmModal
-          onConfirm={() => retractMutation.mutate({ retract_reason: 'guardian_retraction', review_note: '' })}
+          onConfirm={() =>
+            retractMutation.mutate({ retract_reason: 'guardian_retraction', review_note: '' })
+          }
           onCancel={() => setPendingAction(null)}
         />
       )}
     </section>
-  )
+  );
 }
 ```
 
@@ -2078,6 +2416,7 @@ git commit -m "feat(dashboard): Guardian voting panel with weighted quorum and r
 ## Task 8: useCampaignSocket Hook — Socket.IO Connection + Room Join
 
 **Files:**
+
 - Create: `apps/dashboard/src/shared/hooks/useCampaignSocket.hook.ts`
 - Create: `apps/dashboard/src/shared/types/socket.types.ts`
 - Test: `apps/dashboard/src/shared/hooks/useCampaignSocket.test.ts`
@@ -2086,42 +2425,50 @@ git commit -m "feat(dashboard): Guardian voting panel with weighted quorum and r
 
 ```ts
 // apps/dashboard/src/shared/hooks/useCampaignSocket.test.ts
-import { renderHook } from '@testing-library/react'
-import { useCampaignSocket } from './useCampaignSocket.hook'
+import { renderHook } from '@testing-library/react';
+import { useCampaignSocket } from './useCampaignSocket.hook';
 
-const mockOn = vi.fn()
-const mockOff = vi.fn()
-const mockEmit = vi.fn()
-const mockDisconnect = vi.fn()
-const mockSocket = { on: mockOn, off: mockOff, emit: mockEmit, disconnect: mockDisconnect, connected: true }
+const mockOn = vi.fn();
+const mockOff = vi.fn();
+const mockEmit = vi.fn();
+const mockDisconnect = vi.fn();
+const mockSocket = {
+  on: mockOn,
+  off: mockOff,
+  emit: mockEmit,
+  disconnect: mockDisconnect,
+  connected: true,
+};
 
 vi.mock('socket.io-client', () => ({
   io: vi.fn(() => mockSocket),
-}))
+}));
 
 describe('useCampaignSocket', () => {
-  beforeEach(() => { vi.clearAllMocks() })
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('joins analyst and campaign rooms on mount', () => {
-    renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c1' }))
-    expect(mockEmit).toHaveBeenCalledWith('join', 'analyst:u1')
-    expect(mockEmit).toHaveBeenCalledWith('join', 'campaign:c1')
-  })
+    renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c1' }));
+    expect(mockEmit).toHaveBeenCalledWith('join', 'analyst:u1');
+    expect(mockEmit).toHaveBeenCalledWith('join', 'campaign:c1');
+  });
 
   it('registers listeners for score_update, campaign_alert, campaign_state_reset', () => {
-    renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c1' }))
-    const registeredEvents = mockOn.mock.calls.map((c: any[]) => c[0])
-    expect(registeredEvents).toContain('score_update')
-    expect(registeredEvents).toContain('campaign_alert')
-    expect(registeredEvents).toContain('campaign_state_reset')
-  })
+    renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c1' }));
+    const registeredEvents = mockOn.mock.calls.map((c: any[]) => c[0]);
+    expect(registeredEvents).toContain('score_update');
+    expect(registeredEvents).toContain('campaign_alert');
+    expect(registeredEvents).toContain('campaign_state_reset');
+  });
 
   it('disconnects on unmount', () => {
-    const { unmount } = renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c1' }))
-    unmount()
-    expect(mockDisconnect).toHaveBeenCalledTimes(1)
-  })
-})
+    const { unmount } = renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c1' }));
+    unmount();
+    expect(mockDisconnect).toHaveBeenCalledTimes(1);
+  });
+});
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -2137,27 +2484,27 @@ Expected: FAIL — `useCampaignSocket.hook` not found.
 ```ts
 // apps/dashboard/src/shared/types/socket.types.ts
 export interface ScoreUpdatePayload {
-  pushed_at: string
+  pushed_at: string;
   scores: Array<{
-    account_pseudonym: string
-    automation_score: number
-    coordination_score: number
-    model_version: string
-    updated_at: string
-  }>
+    account_pseudonym: string;
+    automation_score: number;
+    coordination_score: number;
+    model_version: string;
+    updated_at: string;
+  }>;
 }
 
 export interface CampaignAlertPayload {
-  campaign_id: string
-  alert_type: string
-  message: string
-  triggered_at: string
+  campaign_id: string;
+  alert_type: string;
+  message: string;
+  triggered_at: string;
 }
 
 export interface CampaignStateResetPayload {
-  campaign_ids: string[]
-  reason: string
-  model_version: string
+  campaign_ids: string[];
+  reason: string;
+  model_version: string;
 }
 ```
 
@@ -2165,38 +2512,38 @@ export interface CampaignStateResetPayload {
 
 ```ts
 // apps/dashboard/src/shared/hooks/useCampaignSocket.hook.ts
-import { useEffect, useRef } from 'react'
-import { io, Socket } from 'socket.io-client'
-import { useQueryClient } from '@tanstack/react-query'
-import toast from 'react-hot-toast'
-import { useUiStore } from '@/store/ui.store'
+import { useEffect, useRef } from 'react';
+import { io, Socket } from 'socket.io-client';
+import { useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { useUiStore } from '@/store/ui.store';
 import type {
   ScoreUpdatePayload,
   CampaignAlertPayload,
   CampaignStateResetPayload,
-} from '@/shared/types/socket.types'
+} from '@/shared/types/socket.types';
 
 interface Options {
-  analystId: string
-  campaignId: string
+  analystId: string;
+  campaignId: string;
 }
 
-const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? 'http://localhost:3002'
+const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? 'http://localhost:3002';
 
 export function useCampaignSocket({ analystId, campaignId }: Options) {
-  const qc = useQueryClient()
-  const { upsertLiveScore } = useUiStore()
-  const socketRef = useRef<Socket | null>(null)
+  const qc = useQueryClient();
+  const { upsertLiveScore } = useUiStore();
+  const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
     const socket = io(WS_URL, {
-      withCredentials: true,   // sends httpOnly cookie on WebSocket upgrade request; server reads JWT from handshake.headers.cookie
+      withCredentials: true, // sends httpOnly cookie on WebSocket upgrade request; server reads JWT from handshake.headers.cookie
       transports: ['websocket'],
-    })
-    socketRef.current = socket
+    });
+    socketRef.current = socket;
 
-    socket.emit('join', `analyst:${analystId}`)
-    socket.emit('join', `campaign:${campaignId}`)
+    socket.emit('join', `analyst:${analystId}`);
+    socket.emit('join', `campaign:${campaignId}`);
 
     socket.on('score_update', (payload: ScoreUpdatePayload) => {
       for (const score of payload.scores) {
@@ -2204,48 +2551,53 @@ export function useCampaignSocket({ analystId, campaignId }: Options) {
           automation_score: score.automation_score,
           coordination_score: score.coordination_score,
           updated_at: score.updated_at,
-        })
+        });
       }
       // Also update the React Query cache for the current campaign so derived views re-render
-      qc.setQueryData(['campaign', campaignId], (old: import('@/features/campaigns/campaign.types').CampaignDto | undefined) => {
-        if (!old) return old
-        const latestScore = payload.scores.find(s => s.account_pseudonym === old.primary_account_pseudonym)
-        if (!latestScore) return old
-        return {
-          ...old,
-          automation_score: latestScore.automation_score,
-          coordination_score: latestScore.coordination_score,
-          last_scored_at: latestScore.updated_at,
+      qc.setQueryData(
+        ['campaign', campaignId],
+        (old: import('@/features/campaigns/campaign.types').CampaignDto | undefined) => {
+          if (!old) return old;
+          const latestScore = payload.scores.find(
+            (s) => s.account_pseudonym === old.primary_account_pseudonym
+          );
+          if (!latestScore) return old;
+          return {
+            ...old,
+            automation_score: latestScore.automation_score,
+            coordination_score: latestScore.coordination_score,
+            last_scored_at: latestScore.updated_at,
+          };
         }
-      })
-    })
+      );
+    });
 
     socket.on('campaign_alert', (payload: CampaignAlertPayload) => {
       if (payload.campaign_id === campaignId) {
-        qc.invalidateQueries({ queryKey: ['campaign', campaignId] })
-        toast(payload.message, { icon: '🔔' })
+        qc.invalidateQueries({ queryKey: ['campaign', campaignId] });
+        toast(payload.message, { icon: '🔔' });
       }
-      qc.invalidateQueries({ queryKey: ['campaigns'] })
-    })
+      qc.invalidateQueries({ queryKey: ['campaigns'] });
+    });
 
     socket.on('campaign_state_reset', (payload: CampaignStateResetPayload) => {
       // Invalidate all campaigns listed in the payload, not just the current one
-      payload.campaign_ids.forEach(id => {
-        qc.invalidateQueries({ queryKey: ['campaign', id] })
-      })
-      qc.invalidateQueries({ queryKey: ['campaigns'] })
+      payload.campaign_ids.forEach((id) => {
+        qc.invalidateQueries({ queryKey: ['campaign', id] });
+      });
+      qc.invalidateQueries({ queryKey: ['campaigns'] });
       toast(`Campaign states reset: ${payload.reason}`, {
         icon: '⚠️',
         style: { background: '#78350f', color: '#fef3c7' },
-      })
-    })
+      });
+    });
 
     return () => {
-      socket.disconnect()
-    }
-  }, [analystId, campaignId, qc, upsertLiveScore])
+      socket.disconnect();
+    };
+  }, [analystId, campaignId, qc, upsertLiveScore]);
 
-  return socketRef
+  return socketRef;
 }
 ```
 
@@ -2271,90 +2623,97 @@ git commit -m "feat(dashboard): Socket.IO hook with room join and event handler 
 The `campaign_state_reset` event is already wired in `useCampaignSocket`. This task adds a dedicated integration test that covers the full FedRecover flow: toast warning + query invalidation.
 
 **Files:**
+
 - Test: `apps/dashboard/src/shared/hooks/campaignStateReset.integration.test.tsx`
 
 - [ ] **Step 1: Write the failing integration test**
 
 ```tsx
 // apps/dashboard/src/shared/hooks/campaignStateReset.integration.test.tsx
-import { renderHook, act } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useCampaignSocket } from './useCampaignSocket.hook'
-import type { CampaignStateResetPayload } from '@/shared/types/socket.types'
+import { renderHook, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useCampaignSocket } from './useCampaignSocket.hook';
+import type { CampaignStateResetPayload } from '@/shared/types/socket.types';
 
-const mockOn = vi.fn()
-const mockOff = vi.fn()
-const mockEmit = vi.fn()
-const mockDisconnect = vi.fn()
+const mockOn = vi.fn();
+const mockOff = vi.fn();
+const mockEmit = vi.fn();
+const mockDisconnect = vi.fn();
 
 // Capture registered handlers so tests can trigger them
-const handlers: Record<string, (payload: unknown) => void> = {}
+const handlers: Record<string, (payload: unknown) => void> = {};
 const mockSocket = {
-  on: (event: string, cb: (payload: unknown) => void) => { handlers[event] = cb },
+  on: (event: string, cb: (payload: unknown) => void) => {
+    handlers[event] = cb;
+  },
   off: mockOff,
   emit: mockEmit,
   disconnect: mockDisconnect,
   connected: true,
-}
-vi.mock('socket.io-client', () => ({ io: vi.fn(() => mockSocket) }))
-vi.mock('react-hot-toast', () => ({ __esModule: true, default: vi.fn() }))
+};
+vi.mock('socket.io-client', () => ({ io: vi.fn(() => mockSocket) }));
+vi.mock('react-hot-toast', () => ({ __esModule: true, default: vi.fn() }));
 
-import toast from 'react-hot-toast'
+import toast from 'react-hot-toast';
 
 describe('campaign_state_reset handler', () => {
   it('calls toast and invalidates all campaign IDs in the payload', async () => {
-    const qc = new QueryClient()
-    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries')
+    const qc = new QueryClient();
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={qc}>{children}</QueryClientProvider>
-    )
-    renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c1' }), { wrapper })
+    );
+    renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c1' }), { wrapper });
 
     const payload: CampaignStateResetPayload = {
       campaign_ids: ['c1', 'c2', 'c3'],
       reason: 'FedRecover model rollback',
       model_version: '2.1.0',
-    }
+    };
 
-    act(() => { handlers['campaign_state_reset'](payload) })
+    act(() => {
+      handlers['campaign_state_reset'](payload);
+    });
 
     expect(toast).toHaveBeenCalledWith(
       expect.stringContaining('FedRecover model rollback'),
       expect.objectContaining({ icon: '⚠️' })
-    )
+    );
     // All 3 IDs in the payload must be individually invalidated
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaign', 'c1'] })
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaign', 'c2'] })
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaign', 'c3'] })
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaigns'] })
-  })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaign', 'c1'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaign', 'c2'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaign', 'c3'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaigns'] });
+  });
 
   it('invalidates campaigns in reset list even when not the currently viewed campaign', () => {
-    const qc = new QueryClient()
-    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries')
+    const qc = new QueryClient();
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={qc}>{children}</QueryClientProvider>
-    )
+    );
     // Currently viewing c99, but reset payload includes c1 and c2
-    renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c99' }), { wrapper })
+    renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c99' }), { wrapper });
 
     const payload: CampaignStateResetPayload = {
       campaign_ids: ['c1', 'c2'],
       reason: 'FedRecover',
       model_version: '2.0.0',
-    }
+    };
 
-    act(() => { handlers['campaign_state_reset'](payload) })
+    act(() => {
+      handlers['campaign_state_reset'](payload);
+    });
 
     // c1 and c2 are invalidated even though current campaign is c99
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaign', 'c1'] })
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaign', 'c2'] })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaign', 'c1'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaign', 'c2'] });
     // c99 is NOT in the payload so it should NOT be individually invalidated
-    expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: ['campaign', 'c99'] })
+    expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: ['campaign', 'c99'] });
     // list always refreshed
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaigns'] })
-  })
-})
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['campaigns'] });
+  });
+});
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -2368,6 +2727,7 @@ Expected: FAIL — handler not yet triggering toast with expected message.
 - [ ] **Step 3: Verify existing implementation satisfies the test**
 
 The `campaign_state_reset` handler in `useCampaignSocket.hook.ts` (Task 8) already implements:
+
 - `toast(...)` with `icon: '⚠️'` containing `payload.reason`
 - `payload.campaign_ids.forEach(id => qc.invalidateQueries({ queryKey: ['campaign', id] }))` — invalidates ALL IDs in the payload
 - `qc.invalidateQueries({ queryKey: ['campaigns'] })` unconditionally
@@ -2392,6 +2752,7 @@ git commit -m "test(dashboard): add campaign_state_reset integration tests for F
 ## Task 10: score_update Handler — Upsert Scores to Zustand + Re-render Overlays
 
 **Files:**
+
 - Test: `apps/dashboard/src/shared/hooks/scoreUpdate.integration.test.tsx`
 - Modify: `apps/dashboard/src/features/network/CoordinationNetworkGraph.tsx` (consume liveScores from Zustand)
 - Create: `apps/dashboard/src/features/network/network.constants.ts`
@@ -2404,119 +2765,153 @@ git commit -m "test(dashboard): add campaign_state_reset integration tests for F
 
 ```ts
 // apps/dashboard/src/features/network/network.util.test.ts
-import { buildGraphologyGraph } from './network.util'
-import type MultiGraph from 'graphology'
+import { buildGraphologyGraph } from './network.util';
+import type MultiGraph from 'graphology';
 
 const graphDto = {
   nodes: [
-    { id: 'n1', pseudonym: 'user_a1b2', coordination_score: 0.8, automation_score: 0.3, platform: 'twitter' },
-    { id: 'n2', pseudonym: 'user_c3d4', coordination_score: 0.6, automation_score: 0.7, platform: 'facebook' },
+    {
+      id: 'n1',
+      pseudonym: 'user_a1b2',
+      coordination_score: 0.8,
+      automation_score: 0.3,
+      platform: 'twitter',
+    },
+    {
+      id: 'n2',
+      pseudonym: 'user_c3d4',
+      coordination_score: 0.6,
+      automation_score: 0.7,
+      platform: 'facebook',
+    },
   ],
-  edges: [
-    { id: 'e1', source: 'n1', target: 'n2', type: 'co_timing', weight: 0.9 },
-  ],
-}
+  edges: [{ id: 'e1', source: 'n1', target: 'n2', type: 'co_timing', weight: 0.9 }],
+};
 
 describe('buildGraphologyGraph', () => {
   it('creates a MultiGraph with correct node and edge count', () => {
-    const graph = buildGraphologyGraph(graphDto)
-    expect(graph.order).toBe(2)   // node count
-    expect(graph.size).toBe(1)    // edge count
-  })
+    const graph = buildGraphologyGraph(graphDto);
+    expect(graph.order).toBe(2); // node count
+    expect(graph.size).toBe(1); // edge count
+  });
 
   it('sets node attributes from dto', () => {
-    const graph = buildGraphologyGraph(graphDto)
-    const attrs = graph.getNodeAttributes('n1')
-    expect(attrs.coordination_score).toBe(0.8)
-    expect(attrs.automation_score).toBe(0.3)
-    expect(attrs.platform).toBe('twitter')
-  })
+    const graph = buildGraphologyGraph(graphDto);
+    const attrs = graph.getNodeAttributes('n1');
+    expect(attrs.coordination_score).toBe(0.8);
+    expect(attrs.automation_score).toBe(0.3);
+    expect(attrs.platform).toBe('twitter');
+  });
 
   it('sets edge type attribute from dto', () => {
-    const graph = buildGraphologyGraph(graphDto)
-    const attrs = graph.getEdgeAttributes('e1')
-    expect(attrs.type).toBe('co_timing')
-    expect(attrs.weight).toBe(0.9)
-  })
-})
+    const graph = buildGraphologyGraph(graphDto);
+    const attrs = graph.getEdgeAttributes('e1');
+    expect(attrs.type).toBe('co_timing');
+    expect(attrs.weight).toBe(0.9);
+  });
+});
 ```
 
 ```tsx
 // apps/dashboard/src/shared/hooks/scoreUpdate.integration.test.tsx
-import { renderHook, act } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useCampaignSocket } from './useCampaignSocket.hook'
-import { useUiStore } from '@/store/ui.store'
-import type { ScoreUpdatePayload } from '@/shared/types/socket.types'
+import { renderHook, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useCampaignSocket } from './useCampaignSocket.hook';
+import { useUiStore } from '@/store/ui.store';
+import type { ScoreUpdatePayload } from '@/shared/types/socket.types';
 
-const handlers: Record<string, (payload: unknown) => void> = {}
+const handlers: Record<string, (payload: unknown) => void> = {};
 const mockSocket = {
-  on: (event: string, cb: (payload: unknown) => void) => { handlers[event] = cb },
-  off: vi.fn(), emit: vi.fn(), disconnect: vi.fn(), connected: true,
-}
-vi.mock('socket.io-client', () => ({ io: vi.fn(() => mockSocket) }))
+  on: (event: string, cb: (payload: unknown) => void) => {
+    handlers[event] = cb;
+  },
+  off: vi.fn(),
+  emit: vi.fn(),
+  disconnect: vi.fn(),
+  connected: true,
+};
+vi.mock('socket.io-client', () => ({ io: vi.fn(() => mockSocket) }));
 
 describe('score_update handler', () => {
   it('upserts received scores into Zustand liveScores store', () => {
-    const qc = new QueryClient()
+    const qc = new QueryClient();
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={qc}>{children}</QueryClientProvider>
-    )
-    renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c1' }), { wrapper })
+    );
+    renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c1' }), { wrapper });
 
     const payload: ScoreUpdatePayload = {
       pushed_at: '2026-05-17T10:00:00Z',
       scores: [
-        { account_pseudonym: 'user_a1b2', automation_score: 0.9, coordination_score: 0.85,
-          model_version: '2.1.0', updated_at: '2026-05-17T10:00:00Z' },
+        {
+          account_pseudonym: 'user_a1b2',
+          automation_score: 0.9,
+          coordination_score: 0.85,
+          model_version: '2.1.0',
+          updated_at: '2026-05-17T10:00:00Z',
+        },
       ],
-    }
+    };
 
-    act(() => { handlers['score_update'](payload) })
+    act(() => {
+      handlers['score_update'](payload);
+    });
 
-    const { liveScores } = useUiStore.getState()
+    const { liveScores } = useUiStore.getState();
     expect(liveScores['user_a1b2']).toEqual({
       automation_score: 0.9,
       coordination_score: 0.85,
       updated_at: '2026-05-17T10:00:00Z',
-    })
-  })
+    });
+  });
 
   it('updates React Query campaign cache via setQueryData on score_update', () => {
-    const qc = new QueryClient()
+    const qc = new QueryClient();
     // Seed the cache with a campaign that has a matching primary_account_pseudonym
     qc.setQueryData(['campaign', 'c1'], {
-      id: 'c1', name: 'Op Alpha', status: 'under_review',
+      id: 'c1',
+      name: 'Op Alpha',
+      status: 'under_review',
       primary_account_pseudonym: 'user_a1b2',
-      automation_score: 0.1, coordination_score: 0.1, last_scored_at: '2026-05-01T00:00:00Z',
-    })
-    const setQueryDataSpy = vi.spyOn(qc, 'setQueryData')
+      automation_score: 0.1,
+      coordination_score: 0.1,
+      last_scored_at: '2026-05-01T00:00:00Z',
+    });
+    const setQueryDataSpy = vi.spyOn(qc, 'setQueryData');
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={qc}>{children}</QueryClientProvider>
-    )
-    renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c1' }), { wrapper })
+    );
+    renderHook(() => useCampaignSocket({ analystId: 'u1', campaignId: 'c1' }), { wrapper });
 
     const payload: ScoreUpdatePayload = {
       pushed_at: '2026-05-17T10:00:00Z',
       scores: [
-        { account_pseudonym: 'user_a1b2', automation_score: 0.9, coordination_score: 0.85,
-          model_version: '2.1.0', updated_at: '2026-05-17T10:05:00Z' },
+        {
+          account_pseudonym: 'user_a1b2',
+          automation_score: 0.9,
+          coordination_score: 0.85,
+          model_version: '2.1.0',
+          updated_at: '2026-05-17T10:05:00Z',
+        },
       ],
-    }
+    };
 
-    act(() => { handlers['score_update'](payload) })
+    act(() => {
+      handlers['score_update'](payload);
+    });
 
-    expect(setQueryDataSpy).toHaveBeenCalledWith(
-      ['campaign', 'c1'],
-      expect.any(Function)
-    )
+    expect(setQueryDataSpy).toHaveBeenCalledWith(['campaign', 'c1'], expect.any(Function));
     // Verify the updater merges correctly
-    const updatedCampaign = qc.getQueryData<{ automation_score: number; coordination_score: number; last_scored_at: string }>(['campaign', 'c1'])
-    expect(updatedCampaign?.automation_score).toBe(0.9)
-    expect(updatedCampaign?.coordination_score).toBe(0.85)
-    expect(updatedCampaign?.last_scored_at).toBe('2026-05-17T10:05:00Z')
-  })
-})
+    const updatedCampaign = qc.getQueryData<{
+      automation_score: number;
+      coordination_score: number;
+      last_scored_at: string;
+    }>(['campaign', 'c1']);
+    expect(updatedCampaign?.automation_score).toBe(0.9);
+    expect(updatedCampaign?.coordination_score).toBe(0.85);
+    expect(updatedCampaign?.last_scored_at).toBe('2026-05-17T10:05:00Z');
+  });
+});
 ```
 
 - [ ] **Step 2: Run tests to verify they fail**
@@ -2539,81 +2934,81 @@ export type EdgeType =
   | 'co_posts_media'
   | 'co_replies_target'
   | 'semantic_similarity'
-  | 'cross_platform'
+  | 'cross_platform';
 
 export const EDGE_COLOR_MAP: Record<EdgeType, string> = {
-  co_timing:          '#ef4444',   // red
-  co_posts_text:      '#f97316',   // orange
-  co_posts_url:       '#eab308',   // yellow
-  co_posts_hashtag:   '#fde68a',   // light yellow
-  co_posts_media:     '#a855f7',   // purple
-  co_replies_target:  '#3b82f6',   // blue
-  semantic_similarity:'#6b7280',   // gray
-  cross_platform:     '#22c55e',   // bright green
-}
+  co_timing: '#ef4444', // red
+  co_posts_text: '#f97316', // orange
+  co_posts_url: '#eab308', // yellow
+  co_posts_hashtag: '#fde68a', // light yellow
+  co_posts_media: '#a855f7', // purple
+  co_replies_target: '#3b82f6', // blue
+  semantic_similarity: '#6b7280', // gray
+  cross_platform: '#22c55e', // bright green
+};
 
 export const EDGE_STYLE_MAP: Record<EdgeType, 'solid' | 'dashed' | 'dotted'> = {
-  co_timing:          'solid',
-  co_posts_text:      'solid',
-  co_posts_url:       'solid',
-  co_posts_hashtag:   'dashed',
-  co_posts_media:     'solid',
-  co_replies_target:  'dotted',
-  semantic_similarity:'dashed',
-  cross_platform:     'solid',
-}
+  co_timing: 'solid',
+  co_posts_text: 'solid',
+  co_posts_url: 'solid',
+  co_posts_hashtag: 'dashed',
+  co_posts_media: 'solid',
+  co_replies_target: 'dotted',
+  semantic_similarity: 'dashed',
+  cross_platform: 'solid',
+};
 ```
 
 - [ ] **Step 4: Create network.util.ts**
 
 ```ts
 // apps/dashboard/src/features/network/network.util.ts
-import MultiGraph from 'graphology'
-import type { EdgeType } from './network.constants'
+import MultiGraph from 'graphology';
+import type { EdgeType } from './network.constants';
 
 export interface GraphNodeDto {
-  id: string
-  pseudonym: string    // was: label — matches spec GraphNodeDto
-  coordination_score: number
-  automation_score: number
-  platform: string
+  id: string;
+  pseudonym: string; // was: label — matches spec GraphNodeDto
+  coordination_score: number;
+  automation_score: number;
+  platform: string;
 }
 
 // Keep NodeDto as alias for backwards compat within this file only
-export type NodeDto = GraphNodeDto
+export type NodeDto = GraphNodeDto;
 
 export interface EdgeDto {
-  id: string
-  source: string
-  target: string
-  type: EdgeType
-  weight: number
+  id: string;
+  source: string;
+  target: string;
+  type: EdgeType;
+  weight: number;
 }
 
 export interface GraphDto {
-  nodes: GraphNodeDto[]
-  edges: EdgeDto[]
+  nodes: GraphNodeDto[];
+  edges: EdgeDto[];
 }
 
 export function buildGraphologyGraph(dto: GraphDto): MultiGraph {
-  const graph = new MultiGraph()
+  const graph = new MultiGraph();
   for (const node of dto.nodes) {
     graph.addNode(node.id, {
-      label: node.pseudonym,   // Graphology/Sigma uses 'label' for display; we store spec's 'pseudonym' value here
+      label: node.pseudonym, // Graphology/Sigma uses 'label' for display; we store spec's 'pseudonym' value here
       pseudonym: node.pseudonym,
       coordination_score: node.coordination_score,
       automation_score: node.automation_score,
       platform: node.platform,
-      size: node.coordination_score * 15 + 3,   // visual size mapping
-    })
+      size: node.coordination_score * 15 + 3, // visual size mapping
+    });
   }
   for (const edge of dto.edges) {
     graph.addEdgeWithKey(edge.id, edge.source, edge.target, {
       type: edge.type,
       weight: edge.weight,
-    })
+    });
   }
-  return graph
+  return graph;
 }
 ```
 
@@ -2621,26 +3016,26 @@ export function buildGraphologyGraph(dto: GraphDto): MultiGraph {
 
 ```ts
 // apps/dashboard/src/features/network/CoordinationNetworkGraph.hook.ts
-import { useEffect, useRef } from 'react'
-import Sigma from 'sigma'
-import { buildGraphologyGraph, type GraphDto } from './network.util'
-import { EDGE_COLOR_MAP } from './network.constants'
-import type { EdgeType } from './network.constants'
+import { useEffect, useRef } from 'react';
+import Sigma from 'sigma';
+import { buildGraphologyGraph, type GraphDto } from './network.util';
+import { EDGE_COLOR_MAP } from './network.constants';
+import type { EdgeType } from './network.constants';
 
 interface Options {
-  containerRef: React.RefObject<HTMLDivElement | null>
-  dto: GraphDto
-  onNodeSelect?: (nodeId: string) => void
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  dto: GraphDto;
+  onNodeSelect?: (nodeId: string) => void;
 }
 
 export function useCoordinationGraph({ containerRef, dto, onNodeSelect }: Options) {
-  const sigmaRef = useRef<Sigma | null>(null)
+  const sigmaRef = useRef<Sigma | null>(null);
 
   useEffect(() => {
     // Read .current inside the effect — it is populated after the component mounts
-    const container = containerRef.current
-    if (!container) return
-    const graph = buildGraphologyGraph(dto)
+    const container = containerRef.current;
+    if (!container) return;
+    const graph = buildGraphologyGraph(dto);
     const sigma = new Sigma(graph, container, {
       renderEdgeLabels: false,
       defaultEdgeColor: '#374151',
@@ -2648,15 +3043,17 @@ export function useCoordinationGraph({ containerRef, dto, onNodeSelect }: Option
         ...attrs,
         color: EDGE_COLOR_MAP[attrs.type as EdgeType] ?? '#374151',
       }),
-    })
-    sigmaRef.current = sigma
+    });
+    sigmaRef.current = sigma;
     if (onNodeSelect) {
-      sigma.on('clickNode', ({ node }) => onNodeSelect(node))
+      sigma.on('clickNode', ({ node }) => onNodeSelect(node));
     }
-    return () => { sigma.kill() }
-  }, [containerRef, dto, onNodeSelect])
+    return () => {
+      sigma.kill();
+    };
+  }, [containerRef, dto, onNodeSelect]);
 
-  return sigmaRef
+  return sigmaRef;
 }
 ```
 
@@ -2664,33 +3061,37 @@ export function useCoordinationGraph({ containerRef, dto, onNodeSelect }: Option
 
 ```tsx
 // apps/dashboard/src/features/network/CoordinationNetworkGraph.tsx
-import { useRef } from 'react'
-import { useCoordinationGraph } from './CoordinationNetworkGraph.hook'
-import type { GraphDto, GraphNodeDto, EdgeDto } from './network.util'
+import { useRef } from 'react';
+import { useCoordinationGraph } from './CoordinationNetworkGraph.hook';
+import type { GraphDto, GraphNodeDto, EdgeDto } from './network.util';
 
 interface Props {
-  dto: GraphDto
-  serverImageUrl?: string
-  onNodeSelect?: (nodeId: string) => void
+  dto: GraphDto;
+  serverImageUrl?: string;
+  onNodeSelect?: (nodeId: string) => void;
 }
 
 export function CoordinationNetworkGraph({ dto, serverImageUrl, onNodeSelect }: Props) {
-  const containerRef = useRef<HTMLDivElement | null>(null)
+  const containerRef = useRef<HTMLDivElement | null>(null);
   // Pass the ref object itself (not .current) so the hook reads it inside useEffect after mount
-  useCoordinationGraph({ containerRef, dto, onNodeSelect })
+  useCoordinationGraph({ containerRef, dto, onNodeSelect });
 
   // Fallback for >1,000 node campaigns
   if (serverImageUrl) {
     return (
       <section aria-label="Coordination network graph" className="rounded-lg bg-gray-900 p-5">
         <img src={serverImageUrl} alt="Coordination network" className="w-full rounded" />
-        <a href={serverImageUrl} download className="mt-2 block text-xs text-blue-400 hover:underline">
+        <a
+          href={serverImageUrl}
+          download
+          className="mt-2 block text-xs text-blue-400 hover:underline"
+        >
           Download SVG/PNG
         </a>
         {/* Screen-reader tabular fallback */}
         <NetworkTable nodes={dto.nodes} edges={dto.edges} />
       </section>
-    )
+    );
   }
 
   return (
@@ -2698,30 +3099,52 @@ export function CoordinationNetworkGraph({ dto, serverImageUrl, onNodeSelect }: 
       <div ref={containerRef} className="h-96 w-full rounded" aria-hidden="true" />
       <NetworkTable nodes={dto.nodes} edges={dto.edges} />
     </section>
-  )
+  );
 }
 
 function NetworkTable({ nodes, edges }: { nodes: GraphNodeDto[]; edges: EdgeDto[] }) {
   return (
     <div className="sr-only">
       <table role="table" aria-label="Network nodes">
-        <thead><tr><th>Pseudonym</th><th>Coord. score</th><th>Platform</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Pseudonym</th>
+            <th>Coord. score</th>
+            <th>Platform</th>
+          </tr>
+        </thead>
         <tbody>
-          {nodes.map(n => (
-            <tr key={n.id}><td>{n.pseudonym}</td><td>{n.coordination_score}</td><td>{n.platform}</td></tr>
+          {nodes.map((n) => (
+            <tr key={n.id}>
+              <td>{n.pseudonym}</td>
+              <td>{n.coordination_score}</td>
+              <td>{n.platform}</td>
+            </tr>
           ))}
         </tbody>
       </table>
       <table role="table" aria-label="Network edges">
-        <thead><tr><th>Source</th><th>Target</th><th>Type</th><th>Weight</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th>Target</th>
+            <th>Type</th>
+            <th>Weight</th>
+          </tr>
+        </thead>
         <tbody>
-          {edges.map(e => (
-            <tr key={e.id}><td>{e.source}</td><td>{e.target}</td><td>{e.type}</td><td>{e.weight}</td></tr>
+          {edges.map((e) => (
+            <tr key={e.id}>
+              <td>{e.source}</td>
+              <td>{e.target}</td>
+              <td>{e.type}</td>
+              <td>{e.weight}</td>
+            </tr>
           ))}
         </tbody>
       </table>
     </div>
-  )
+  );
 }
 ```
 
@@ -2753,6 +3176,7 @@ git commit -m "feat(dashboard): score_update Zustand upsert, network graph with 
 ## Task 10.5: Assemble CampaignDetailView — Wire All Panel Components
 
 **Files:**
+
 - Modify: `apps/dashboard/src/features/campaigns/CampaignDetailView.tsx`
 - Test: `apps/dashboard/src/features/campaigns/CampaignDetailViewAssembled.test.tsx`
 
@@ -2760,85 +3184,101 @@ git commit -m "feat(dashboard): score_update Zustand upsert, network graph with 
 
 ```tsx
 // apps/dashboard/src/features/campaigns/CampaignDetailViewAssembled.test.tsx
-import { render, screen, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import CampaignDetailView from './CampaignDetailView'
-import { apiClient } from '@/shared/api/api.client'
+import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import CampaignDetailView from './CampaignDetailView';
+import { apiClient } from '@/shared/api/api.client';
 
-vi.mock('@/shared/api/api.client')
+vi.mock('@/shared/api/api.client');
 vi.mock('next/navigation', () => ({
   useParams: () => ({ id: 'c1' }),
   useRouter: () => ({ push: vi.fn() }),
-}))
+}));
 vi.mock('@/shared/hooks/useAuth.hook', () => ({
   useAuth: () => ({ data: { role: 'analyst', trust_score: 0.5 } }),
-}))
+}));
 // Stub out heavy components to isolate assembly test
 vi.mock('./CampaignTimelinePanel', () => ({
   CampaignTimelinePanel: () => <div data-testid="timeline-panel" />,
-}))
+}));
 vi.mock('./CampaignEvidenceFeed', () => ({
   CampaignEvidenceFeed: () => <div data-testid="evidence-feed" />,
-}))
+}));
 vi.mock('@/features/network/CoordinationNetworkGraph', () => ({
   CoordinationNetworkGraph: () => <div data-testid="network-graph" />,
-}))
+}));
 vi.mock('@/features/review/AnalystReviewPanel', () => ({
   AnalystReviewPanel: () => <div data-testid="analyst-review-panel" />,
-}))
+}));
 vi.mock('@/features/guardian/GuardianWorkflowPanel', () => ({
   GuardianWorkflowPanel: () => <div data-testid="guardian-workflow-panel" />,
-}))
+}));
 
 const mockCampaign = {
-  id: 'c1', name: 'Op Alpha', status: 'under_review', confidence_score: 0.87,
+  id: 'c1',
+  name: 'Op Alpha',
+  status: 'under_review',
+  confidence_score: 0.87,
   confidence_breakdown: { structural: 0.9, temporal: 0.85, content: 0.82, behavioral: 0.88 },
-  platforms: ['twitter'], account_count: 120, observation_count: 540,
-  first_observed_at: '2026-05-01T00:00:00Z', last_observed_at: '2026-05-10T00:00:00Z',
-  peak_activity: '2026-05-07T14:00:00Z', activity_sparkline: Array(14).fill(10),
-  primary_narratives: [], hashtags: [], target_entities: [],
-  permalink_url: null, dsar_flagged: false,
+  platforms: ['twitter'],
+  account_count: 120,
+  observation_count: 540,
+  first_observed_at: '2026-05-01T00:00:00Z',
+  last_observed_at: '2026-05-10T00:00:00Z',
+  peak_activity: '2026-05-07T14:00:00Z',
+  activity_sparkline: Array(14).fill(10),
+  primary_narratives: [],
+  hashtags: [],
+  target_entities: [],
+  permalink_url: null,
+  dsar_flagged: false,
   recused: false,
-  guardian_review: { votes: [], quorum_required: 3, panel_diversity_score: 0, weighted_vote: 0, consensus_reached: false },
-}
+  guardian_review: {
+    votes: [],
+    quorum_required: 3,
+    panel_diversity_score: 0,
+    weighted_vote: 0,
+    consensus_reached: false,
+  },
+};
 
 function wrapper({ children }: { children: React.ReactNode }) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
 }
 
 describe('CampaignDetailView (assembled)', () => {
   it('renders all four panel components and no placeholder strings', async () => {
-    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockCampaign)
-    render(<CampaignDetailView />, { wrapper })
-    await waitFor(() => expect(screen.getByText('Op Alpha')).toBeInTheDocument())
+    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockCampaign);
+    render(<CampaignDetailView />, { wrapper });
+    await waitFor(() => expect(screen.getByText('Op Alpha')).toBeInTheDocument());
 
-    expect(screen.getByTestId('timeline-panel')).toBeInTheDocument()
-    expect(screen.getByTestId('evidence-feed')).toBeInTheDocument()
-    expect(screen.getByTestId('network-graph')).toBeInTheDocument()
+    expect(screen.getByTestId('timeline-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('evidence-feed')).toBeInTheDocument();
+    expect(screen.getByTestId('network-graph')).toBeInTheDocument();
     // Analyst role → AnalystReviewPanel, not GuardianWorkflowPanel
-    expect(screen.getByTestId('analyst-review-panel')).toBeInTheDocument()
-    expect(screen.queryByTestId('guardian-workflow-panel')).not.toBeInTheDocument()
-  })
+    expect(screen.getByTestId('analyst-review-panel')).toBeInTheDocument();
+    expect(screen.queryByTestId('guardian-workflow-panel')).not.toBeInTheDocument();
+  });
 
   it('renders GuardianWorkflowPanel for guardian role', async () => {
     vi.mocked(require('@/shared/hooks/useAuth.hook').useAuth).mockReturnValue({
       data: { role: 'guardian', trust_score: 0.9 },
-    })
-    ;(apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockCampaign)
-    render(<CampaignDetailView />, { wrapper })
-    await waitFor(() => expect(screen.getByTestId('guardian-workflow-panel')).toBeInTheDocument())
-    expect(screen.queryByTestId('analyst-review-panel')).not.toBeInTheDocument()
-  })
+    });
+    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockCampaign);
+    render(<CampaignDetailView />, { wrapper });
+    await waitFor(() => expect(screen.getByTestId('guardian-workflow-panel')).toBeInTheDocument());
+    expect(screen.queryByTestId('analyst-review-panel')).not.toBeInTheDocument();
+  });
 
   it('contains no placeholder strings from earlier task stubs', async () => {
-    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockCampaign)
-    render(<CampaignDetailView />, { wrapper })
-    await waitFor(() => expect(screen.getByText('Op Alpha')).toBeInTheDocument())
-    expect(screen.queryByText(/timeline panel \(task 6\)/i)).not.toBeInTheDocument()
-    expect(screen.queryByText(/evidence feed \(task 6\)/i)).not.toBeInTheDocument()
-  })
-})
+    (apiClient as ReturnType<typeof vi.fn>).mockResolvedValue(mockCampaign);
+    render(<CampaignDetailView />, { wrapper });
+    await waitFor(() => expect(screen.getByText('Op Alpha')).toBeInTheDocument());
+    expect(screen.queryByText(/timeline panel \(task 6\)/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/evidence feed \(task 6\)/i)).not.toBeInTheDocument();
+  });
+});
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -2853,23 +3293,23 @@ Expected: FAIL — placeholder strings still present, real components not import
 
 ```tsx
 // apps/dashboard/src/features/campaigns/CampaignDetailView.tsx
-'use client'
-import { useParams } from 'next/navigation'
-import { useState } from 'react'
-import { useCampaignDetail } from './CampaignDetailView.hook'
-import { CampaignSummaryPanel } from './CampaignSummaryPanel'
-import { CampaignEvidenceFeed } from './CampaignEvidenceFeed'
-import { CampaignTimelinePanel } from './CampaignTimelinePanel'
-import { CoordinationNetworkGraph } from '@/features/network/CoordinationNetworkGraph'
-import { GuardianWorkflowPanel } from '@/features/guardian/GuardianWorkflowPanel'
-import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel'
-import { useAuth } from '@/shared/hooks/useAuth.hook'
+'use client';
+import { useParams } from 'next/navigation';
+import { useState } from 'react';
+import { useCampaignDetail } from './CampaignDetailView.hook';
+import { CampaignSummaryPanel } from './CampaignSummaryPanel';
+import { CampaignEvidenceFeed } from './CampaignEvidenceFeed';
+import { CampaignTimelinePanel } from './CampaignTimelinePanel';
+import { CoordinationNetworkGraph } from '@/features/network/CoordinationNetworkGraph';
+import { GuardianWorkflowPanel } from '@/features/guardian/GuardianWorkflowPanel';
+import { AnalystReviewPanel } from '@/features/review/AnalystReviewPanel';
+import { useAuth } from '@/shared/hooks/useAuth.hook';
 
 export default function CampaignDetailView() {
-  const { id } = useParams<{ id: string }>()
-  const { campaign, isLoading, isError } = useCampaignDetail(id)
-  const { data: authUser } = useAuth()
-  const [selectedNode, setSelectedNode] = useState<string | null>(null)
+  const { id } = useParams<{ id: string }>();
+  const { campaign, isLoading, isError } = useCampaignDetail(id);
+  const { data: authUser } = useAuth();
+  const [selectedNode, setSelectedNode] = useState<string | null>(null);
 
   if (isLoading) {
     return (
@@ -2878,14 +3318,14 @@ export default function CampaignDetailView() {
           <div key={i} className="h-40 animate-pulse rounded-lg bg-gray-800" />
         ))}
       </div>
-    )
+    );
   }
 
   if (isError || !campaign) {
-    return <div className="p-6 text-red-400">Campaign not found or access denied.</div>
+    return <div className="p-6 text-red-400">Campaign not found or access denied.</div>;
   }
 
-  const isGuardian = (authUser?.role === 'guardian' || authUser?.role === 'staff')
+  const isGuardian = authUser?.role === 'guardian' || authUser?.role === 'staff';
 
   return (
     <div className="grid grid-cols-1 gap-4 p-6 lg:grid-cols-2">
@@ -2897,23 +3337,14 @@ export default function CampaignDetailView() {
         lastObserved={campaign.last_observed_at}
       />
       <CampaignEvidenceFeed campaignId={id} />
-      <CoordinationNetworkGraph
-        dto={{ nodes: [], edges: [] }}
-        onNodeSelect={setSelectedNode}
-      />
+      <CoordinationNetworkGraph dto={{ nodes: [], edges: [] }} onNodeSelect={setSelectedNode} />
       {isGuardian ? (
-        <GuardianWorkflowPanel
-          campaign={campaign}
-          userTrustScore={authUser?.trust_score ?? 0}
-        />
+        <GuardianWorkflowPanel campaign={campaign} userTrustScore={authUser?.trust_score ?? 0} />
       ) : (
-        <AnalystReviewPanel
-          campaign={campaign}
-          userTrustScore={authUser?.trust_score ?? 0}
-        />
+        <AnalystReviewPanel campaign={campaign} userTrustScore={authUser?.trust_score ?? 0} />
       )}
     </div>
-  )
+  );
 }
 ```
 

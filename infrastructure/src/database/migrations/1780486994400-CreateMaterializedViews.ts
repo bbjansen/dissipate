@@ -23,7 +23,9 @@ export class CreateMaterializedViews1780486994400 implements MigrationInterface 
       ORDER BY 1
       WITH NO DATA
     `);
-    await queryRunner.query(`CREATE UNIQUE INDEX idx_mv_throughput_bucket ON mv_throughput_hourly (bucket)`);
+    await queryRunner.query(
+      `CREATE UNIQUE INDEX idx_mv_throughput_bucket ON mv_throughput_hourly (bucket)`
+    );
 
     await queryRunner.query(`
       CREATE MATERIALIZED VIEW mv_score_distribution AS
@@ -34,7 +36,9 @@ export class CreateMaterializedViews1780486994400 implements MigrationInterface 
       GROUP BY 1
       WITH NO DATA
     `);
-    await queryRunner.query(`CREATE UNIQUE INDEX idx_mv_score_dist_bucket ON mv_score_distribution (bucket)`);
+    await queryRunner.query(
+      `CREATE UNIQUE INDEX idx_mv_score_dist_bucket ON mv_score_distribution (bucket)`
+    );
 
     await queryRunner.query(`
       CREATE MATERIALIZED VIEW mv_llm_daily_costs AS
@@ -56,7 +60,9 @@ export class CreateMaterializedViews1780486994400 implements MigrationInterface 
       GROUP BY day, service, provider, model, tier
       WITH NO DATA
     `);
-    await queryRunner.query(`CREATE UNIQUE INDEX idx_mv_llm_daily_key ON mv_llm_daily_costs (day, service, provider, model, tier)`);
+    await queryRunner.query(
+      `CREATE UNIQUE INDEX idx_mv_llm_daily_key ON mv_llm_daily_costs (day, service, provider, model, tier)`
+    );
 
     await queryRunner.query(`
       CREATE MATERIALIZED VIEW mv_text_similarity AS
@@ -82,10 +88,18 @@ export class CreateMaterializedViews1780486994400 implements MigrationInterface 
         AND b.observed_at > NOW() - INTERVAL '7 days'
       WITH NO DATA
     `);
-    await queryRunner.query(`CREATE UNIQUE INDEX idx_mv_text_sim_pair ON mv_text_similarity (obs_a, obs_b)`);
-    await queryRunner.query(`CREATE INDEX idx_mv_text_sim_score ON mv_text_similarity (sim_score DESC)`);
-    await queryRunner.query(`CREATE INDEX idx_mv_text_sim_author_a ON mv_text_similarity (author_a)`);
-    await queryRunner.query(`CREATE INDEX idx_mv_text_sim_author_b ON mv_text_similarity (author_b)`);
+    await queryRunner.query(
+      `CREATE UNIQUE INDEX idx_mv_text_sim_pair ON mv_text_similarity (obs_a, obs_b)`
+    );
+    await queryRunner.query(
+      `CREATE INDEX idx_mv_text_sim_score ON mv_text_similarity (sim_score DESC)`
+    );
+    await queryRunner.query(
+      `CREATE INDEX idx_mv_text_sim_author_a ON mv_text_similarity (author_a)`
+    );
+    await queryRunner.query(
+      `CREATE INDEX idx_mv_text_sim_author_b ON mv_text_similarity (author_b)`
+    );
 
     // Populate once so the first CONCURRENT refresh from the cron succeeds.
     await queryRunner.query(`REFRESH MATERIALIZED VIEW mv_throughput_hourly`);

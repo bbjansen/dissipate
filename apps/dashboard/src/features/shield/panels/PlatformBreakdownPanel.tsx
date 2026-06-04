@@ -43,10 +43,22 @@ export function PlatformBreakdownPanel() {
   if (error) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
-        <svg className="h-8 w-8 text-[var(--accent-danger)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+        <svg
+          className="h-8 w-8 text-[var(--accent-danger)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+          />
         </svg>
-        <p className="text-xs text-[var(--accent-danger)] text-center">Failed to load platform data</p>
+        <p className="text-xs text-[var(--accent-danger)] text-center">
+          Failed to load platform data
+        </p>
         <p className="text-[10px] text-[var(--text-muted)] text-center">{error.message}</p>
       </div>
     );
@@ -58,8 +70,18 @@ export function PlatformBreakdownPanel() {
   if (!stats || platforms.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
-        <svg className="h-8 w-8 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 0 0 6 3.75v16.5a2.25 2.25 0 0 0 2.25 2.25h7.5A2.25 2.25 0 0 0 18 20.25V3.75a2.25 2.25 0 0 0-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+        <svg
+          className="h-8 w-8 text-[var(--text-muted)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M10.5 1.5H8.25A2.25 2.25 0 0 0 6 3.75v16.5a2.25 2.25 0 0 0 2.25 2.25h7.5A2.25 2.25 0 0 0 18 20.25V3.75a2.25 2.25 0 0 0-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"
+          />
         </svg>
         <p className="text-xs text-[var(--text-muted)] text-center">No platform data yet</p>
         <p className="text-[10px] text-[var(--text-muted)] text-center max-w-[200px]">
@@ -94,10 +116,18 @@ export function PlatformBreakdownPanel() {
           const pct = Math.round((p.count / total) * 100);
           return (
             <div key={p.platform} className="flex items-center gap-2">
-              <div className={`h-2.5 w-2.5 rounded-full shrink-0 ${PLATFORM_COLORS[p.platform] ?? PLATFORM_COLORS.default}`} />
-              <span className="text-xs text-[var(--text-secondary)] flex-1 capitalize">{p.platform.replace('_', ' ')}</span>
-              <span className="text-xs font-mono text-[var(--text-primary)]">{formatCompact(p.count)}</span>
-              <span className="text-[10px] font-mono text-[var(--text-muted)] w-8 text-right">{pct}%</span>
+              <div
+                className={`h-2.5 w-2.5 rounded-full shrink-0 ${PLATFORM_COLORS[p.platform] ?? PLATFORM_COLORS.default}`}
+              />
+              <span className="text-xs text-[var(--text-secondary)] flex-1 capitalize">
+                {p.platform.replace('_', ' ')}
+              </span>
+              <span className="text-xs font-mono text-[var(--text-primary)]">
+                {formatCompact(p.count)}
+              </span>
+              <span className="text-[10px] font-mono text-[var(--text-muted)] w-8 text-right">
+                {pct}%
+              </span>
             </div>
           );
         })}

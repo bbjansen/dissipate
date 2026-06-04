@@ -1,5 +1,16 @@
 // apps/api/src/app/modules/dashboard/campaign/campaign.controller.ts
-import { Body, Controller, Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Post, Query, Request } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Request,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '@dissipate/common/decorators/public.decorator';
 import { Roles } from '@dissipate/common/decorators/roles.decorator';
@@ -30,7 +41,7 @@ export class CampaignController {
     private readonly permalinkService: PermalinkService,
     private readonly timelineRepo: CampaignTimelineRepository,
     private readonly graphRepo: CampaignGraphRepository,
-    private readonly analysisRepo: CampaignAnalysisRepository,
+    private readonly analysisRepo: CampaignAnalysisRepository
   ) {}
 
   @Public()
@@ -75,7 +86,10 @@ export class CampaignController {
   @Get(':id/related')
   getRelatedCampaigns(@Param('id') id: string, @Query('limit') limit?: string) {
     const parsedLimit = Number(limit);
-    return this.campaignService.getRelatedCampaigns(id, Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 10);
+    return this.campaignService.getRelatedCampaigns(
+      id,
+      Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 10
+    );
   }
 
   @Public()
@@ -94,7 +108,10 @@ export class CampaignController {
   @Get(':id/observations')
   getObservations(@Param('id') id: string, @Query('limit') limit?: string) {
     const parsedLimit = Number(limit);
-    return this.campaignService.getObservations(id, Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 50);
+    return this.campaignService.getObservations(
+      id,
+      Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 50
+    );
   }
 
   @Public()

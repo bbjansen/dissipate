@@ -1,3 +1,4 @@
+/* eslint-disable no-undef -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 self.addEventListener('push', (event) => {
   if (!event.data) return;
 
@@ -12,9 +13,7 @@ self.addEventListener('push', (event) => {
     requireInteraction: data.severity === 'critical' || data.severity === 'high',
   };
 
-  event.waitUntil(
-    self.registration.showNotification(data.title || 'Dissipate Alert', options)
-  );
+  event.waitUntil(self.registration.showNotification(data.title || 'Dissipate Alert', options));
 });
 
 self.addEventListener('notificationclick', (event) => {

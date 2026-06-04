@@ -36,13 +36,13 @@ export async function hashText(text: string): Promise<string> {
  */
 export async function pseudonymize(
   raw: RawObservation,
-  hmacKey: CryptoKey,
+  hmacKey: CryptoKey
 ): Promise<StoredObservation> {
   const [post_id_hash, author_id_hash, text_hash, ...urlHashes] = await Promise.all([
     hmacHex(raw.platform_post_id.toLowerCase(), hmacKey),
     hmacHex(raw.platform_author_id.toLowerCase(), hmacKey),
     sha256Hex(raw.raw_text),
-    ...raw.urls.map(u => hmacHex(u, hmacKey)),
+    ...raw.urls.map((u) => hmacHex(u, hmacKey)),
   ]);
 
   const reply_to_id_hash = raw.reply_to_id

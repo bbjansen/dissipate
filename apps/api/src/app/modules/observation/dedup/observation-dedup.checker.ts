@@ -14,10 +14,14 @@ const DEDUP_TTL_MS = 86_400_000; // 24 hours
 export class ObservationDedupChecker {
   constructor(
     private readonly cache: CacheService,
-    private readonly eventRepo: EventRepository,
+    private readonly eventRepo: EventRepository
   ) {}
 
-  async check(platform: string, platformAuthorId: string, platformPostId: string): Promise<DedupResult> {
+  async check(
+    platform: string,
+    platformAuthorId: string,
+    platformPostId: string
+  ): Promise<DedupResult> {
     const contentHash = createHash('sha256')
       .update(`${platform}:${platformAuthorId}:${platformPostId}`)
       .digest('hex');

@@ -25,32 +25,32 @@ Most code already exists across the Shield and Radar modules. This refactor move
 
 ### API Module
 
-| Current Location | New Location | File |
-|---|---|---|
-| `apps/api/src/app/modules/shield/graph.repository.ts` | `apps/api/src/app/modules/radar/graph.repository.ts` | Move as-is |
-| `apps/api/src/app/modules/shield/graph-sync.dispatcher.ts` | `apps/api/src/app/modules/radar/scan.dispatcher.ts` | Rename + move |
-| `apps/api/src/app/modules/shield/graph-sync.ingestion.ts` | `apps/api/src/app/modules/radar/scan.ingestion.ts` | Rename + move |
-| `apps/api/src/app/modules/shield/dto/graph-summary.dto.ts` | `apps/api/src/app/modules/radar/dto/scan-summary.dto.ts` | Rename types |
-| `apps/api/src/app/modules/shield/dto/graph-sync-result.dto.ts` | `apps/api/src/app/modules/radar/dto/scan-result.dto.ts` | Rename types |
-| `apps/api/src/app/modules/shield/dto/request-graph-sync.dto.ts` | `apps/api/src/app/modules/radar/dto/request-scan.dto.ts` | Rename types |
+| Current Location                                                | New Location                                             | File          |
+| --------------------------------------------------------------- | -------------------------------------------------------- | ------------- |
+| `apps/api/src/app/modules/shield/graph.repository.ts`           | `apps/api/src/app/modules/radar/graph.repository.ts`     | Move as-is    |
+| `apps/api/src/app/modules/shield/graph-sync.dispatcher.ts`      | `apps/api/src/app/modules/radar/scan.dispatcher.ts`      | Rename + move |
+| `apps/api/src/app/modules/shield/graph-sync.ingestion.ts`       | `apps/api/src/app/modules/radar/scan.ingestion.ts`       | Rename + move |
+| `apps/api/src/app/modules/shield/dto/graph-summary.dto.ts`      | `apps/api/src/app/modules/radar/dto/scan-summary.dto.ts` | Rename types  |
+| `apps/api/src/app/modules/shield/dto/graph-sync-result.dto.ts`  | `apps/api/src/app/modules/radar/dto/scan-result.dto.ts`  | Rename types  |
+| `apps/api/src/app/modules/shield/dto/request-graph-sync.dto.ts` | `apps/api/src/app/modules/radar/dto/request-scan.dto.ts` | Rename types  |
 
 ### What Shield Keeps
 
-| File | Responsibility |
-|---|---|
-| `shield.controller.ts` | Filter rules CRUD (extension RPC), interactions, audit, account scores |
-| `shield-audit.repository.ts` | `filter_audit` / `shield_audit_events` table queries |
-| `shield.module.ts` | Reduced module — no graph sync providers |
-| `dto/shield-audit.dto.ts` | Audit event + score DTOs |
-| `dto/interaction-report.dto.ts` | Extension interaction reports |
+| File                            | Responsibility                                                         |
+| ------------------------------- | ---------------------------------------------------------------------- |
+| `shield.controller.ts`          | Filter rules CRUD (extension RPC), interactions, audit, account scores |
+| `shield-audit.repository.ts`    | `filter_audit` / `shield_audit_events` table queries                   |
+| `shield.module.ts`              | Reduced module — no graph sync providers                               |
+| `dto/shield-audit.dto.ts`       | Audit event + score DTOs                                               |
+| `dto/interaction-report.dto.ts` | Extension interaction reports                                          |
 
 Shield retains these endpoints unchanged:
 
-| Method | Path | Purpose |
-|---|---|---|
-| POST | `/v1/shield/interactions` | Extension reports interactions with flagged accounts |
-| POST | `/v1/shield/audit` | Batch upload pseudonymized filter audit events |
-| GET | `/v1/shield/account-scores` | Score sync for extension filter engine |
+| Method | Path                        | Purpose                                              |
+| ------ | --------------------------- | ---------------------------------------------------- |
+| POST   | `/v1/shield/interactions`   | Extension reports interactions with flagged accounts |
+| POST   | `/v1/shield/audit`          | Batch upload pseudonymized filter audit events       |
+| GET    | `/v1/shield/account-scores` | Score sync for extension filter engine               |
 
 Shield imports `GraphRepository` from Radar module (exported) for the interaction upsert in `POST /v1/shield/interactions`.
 
@@ -60,29 +60,29 @@ These replace the Shield graph endpoints. The Radar controller (`apps/api/src/ap
 
 ### Scan Endpoints (migrated from Shield)
 
-| Method | Path | Auth | Replaces | Purpose |
-|---|---|---|---|---|
-| POST | `/v1/radar/scan` | JWT (tier 2+) | `POST /v1/shield/graph-sync` | Request a network scan (graph crawl) |
-| GET | `/v1/radar/scan/status` | JWT | `GET /v1/shield/graph-sync/status` | Check scan status |
-| GET | `/v1/radar/threats` | JWT | `GET /v1/shield/flagged-accounts` | Flagged accounts in user's network |
-| GET | `/v1/radar/network` | JWT | `GET /v1/shield/graph` | Network summary (follower/following/flagged counts) |
-| POST | `/v1/radar/scan/results` | API Key (collector) | `POST /v1/shield/graph-sync/results` | Internal: collector delivers crawl results |
+| Method | Path                     | Auth                | Replaces                             | Purpose                                             |
+| ------ | ------------------------ | ------------------- | ------------------------------------ | --------------------------------------------------- |
+| POST   | `/v1/radar/scan`         | JWT (tier 2+)       | `POST /v1/shield/graph-sync`         | Request a network scan (graph crawl)                |
+| GET    | `/v1/radar/scan/status`  | JWT                 | `GET /v1/shield/graph-sync/status`   | Check scan status                                   |
+| GET    | `/v1/radar/threats`      | JWT                 | `GET /v1/shield/flagged-accounts`    | Flagged accounts in user's network                  |
+| GET    | `/v1/radar/network`      | JWT                 | `GET /v1/shield/graph`               | Network summary (follower/following/flagged counts) |
+| POST   | `/v1/radar/scan/results` | API Key (collector) | `POST /v1/shield/graph-sync/results` | Internal: collector delivers crawl results          |
 
 ### Existing Radar Endpoints (unchanged)
 
-| Method | Path | Auth | Purpose |
-|---|---|---|---|
-| GET | `/v1/radar/watchlists` | JWT | List user's watchlist items |
-| POST | `/v1/radar/watchlists` | JWT | Create watchlist item |
-| PUT | `/v1/radar/watchlists/:id` | JWT | Update watchlist item |
-| DELETE | `/v1/radar/watchlists/:id` | JWT | Delete watchlist item |
-| GET | `/v1/radar/events` | JWT | Get radar event history |
+| Method | Path                       | Auth | Purpose                     |
+| ------ | -------------------------- | ---- | --------------------------- |
+| GET    | `/v1/radar/watchlists`     | JWT  | List user's watchlist items |
+| POST   | `/v1/radar/watchlists`     | JWT  | Create watchlist item       |
+| PUT    | `/v1/radar/watchlists/:id` | JWT  | Update watchlist item       |
+| DELETE | `/v1/radar/watchlists/:id` | JWT  | Delete watchlist item       |
+| GET    | `/v1/radar/events`         | JWT  | Get radar event history     |
 
 ### New Endpoint
 
-| Method | Path | Auth | Purpose |
-|---|---|---|---|
-| GET | `/v1/radar/scan/report` | JWT | Scan report — last scan time, threats found, network health score |
+| Method | Path                    | Auth | Purpose                                                           |
+| ------ | ----------------------- | ---- | ----------------------------------------------------------------- |
+| GET    | `/v1/radar/scan/report` | JWT  | Scan report — last scan time, threats found, network health score |
 
 ## Radar API Module Structure
 
@@ -140,15 +140,15 @@ The offscreen document is created on alarm fire, runs for up to 2 minutes, then 
 
 #### Tier-Aware Behavior
 
-| Tier | Scrape Behavior | Data Destination |
-|---|---|---|
-| Tier 1 | Collect observations, store in local SQLite (OPFS) only | Local SQLite |
-| Tier 1 | Run local ONNX bot scoring on collected observations | Local SQLite |
-| Tier 1 | Local co-posting detection (same author, multiple posts in window) | Local SQLite |
+| Tier   | Scrape Behavior                                                              | Data Destination              |
+| ------ | ---------------------------------------------------------------------------- | ----------------------------- |
+| Tier 1 | Collect observations, store in local SQLite (OPFS) only                      | Local SQLite                  |
+| Tier 1 | Run local ONNX bot scoring on collected observations                         | Local SQLite                  |
+| Tier 1 | Local co-posting detection (same author, multiple posts in window)           | Local SQLite                  |
 | Tier 2 | All Tier 1 + upload pseudonymized observations (no `text_excerpt`) to server | `POST /v1/observations/batch` |
-| Tier 2 | Graph sync available (server crawls follower list) | `POST /v1/radar/scan` |
-| Tier 3 | All Tier 2 + upload full observations including `text_excerpt` | `POST /v1/observations/batch` |
-| Tier 3 | Full graph sync with one-hop expansion | `POST /v1/radar/scan` |
+| Tier 2 | Graph sync available (server crawls follower list)                           | `POST /v1/radar/scan`         |
+| Tier 3 | All Tier 2 + upload full observations including `text_excerpt`               | `POST /v1/observations/batch` |
+| Tier 3 | Full graph sync with one-hop expansion                                       | `POST /v1/radar/scan`         |
 
 #### Scrape Flow
 
@@ -182,14 +182,14 @@ The extension's `shield-cache.ts` currently fetches flagged accounts from `GET /
 
 ### Extension File Changes Summary
 
-| File | Change |
-|---|---|
-| `extension/src/background/service-worker.ts` | Add `RADAR_SCRAPE_ALARM`, import + call `initRadarScrape()` |
-| `extension/src/background/radar-scrape.ts` | **New** — alarm handler, offscreen document lifecycle, tier-aware upload |
-| `extension/src/background/shield-cache.ts` | Update endpoint from `/v1/shield/flagged-accounts` to `/v1/radar/threats` |
-| `extension/src/offscreen/radar-scrape.html` | **New** — offscreen document entry point |
-| `extension/src/offscreen/radar-scrape.ts` | **New** — loads observation collector in offscreen context |
-| `extension/manifest.json` | Add `offscreen` permission |
+| File                                         | Change                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| `extension/src/background/service-worker.ts` | Add `RADAR_SCRAPE_ALARM`, import + call `initRadarScrape()`               |
+| `extension/src/background/radar-scrape.ts`   | **New** — alarm handler, offscreen document lifecycle, tier-aware upload  |
+| `extension/src/background/shield-cache.ts`   | Update endpoint from `/v1/shield/flagged-accounts` to `/v1/radar/threats` |
+| `extension/src/offscreen/radar-scrape.html`  | **New** — offscreen document entry point                                  |
+| `extension/src/offscreen/radar-scrape.ts`    | **New** — loads observation collector in offscreen context                |
+| `extension/manifest.json`                    | Add `offscreen` permission                                                |
 
 ## Radar Worker Changes
 
@@ -199,11 +199,11 @@ The existing `services/radar/src/radar_worker/` already handles watchlist matchi
 
 Add to `models.py` `RadarAlertType`:
 
-| Alert Type | Description |
-|---|---|
-| `radar_scan_complete` | Network scan finished — summary of findings |
-| `radar_new_threat` | Newly flagged account detected in user's network (from graph sync results) |
-| `radar_network_health` | Periodic network health assessment |
+| Alert Type             | Description                                                                |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `radar_scan_complete`  | Network scan finished — summary of findings                                |
+| `radar_new_threat`     | Newly flagged account detected in user's network (from graph sync results) |
+| `radar_network_health` | Periodic network health assessment                                         |
 
 ### New: Graph-Aware Matching
 
@@ -216,11 +216,11 @@ The Radar worker gains a new consumer binding on `q.graph.sync.complete` (publis
 
 ### Worker File Changes
 
-| File | Change |
-|---|---|
-| `services/radar/src/radar_worker/worker.py` | Add consumer for `q.graph.sync.complete`, add `_process_scan_complete()` |
-| `services/radar/src/radar_worker/models.py` | Add `radar_scan_complete`, `radar_new_threat`, `radar_network_health` to `RadarAlertType` |
-| `services/radar/src/radar_worker/matcher.py` | Add `match_scan_results()` for graph-based matching |
+| File                                         | Change                                                                                    |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `services/radar/src/radar_worker/worker.py`  | Add consumer for `q.graph.sync.complete`, add `_process_scan_complete()`                  |
+| `services/radar/src/radar_worker/models.py`  | Add `radar_scan_complete`, `radar_new_threat`, `radar_network_health` to `RadarAlertType` |
+| `services/radar/src/radar_worker/matcher.py` | Add `match_scan_results()` for graph-based matching                                       |
 
 ## Dashboard Changes
 
@@ -228,23 +228,23 @@ The current `apps/dashboard/src/app/radar/page.tsx` already has a `ConnectLandin
 
 ### Data Source Changes
 
-| Current | New |
-|---|---|
-| `GET /stats/personal` (generic) | `GET /v1/radar/scan/report` (scan-specific) |
-| `GET /v1/shield/flagged-accounts` | `GET /v1/radar/threats` |
-| `GET /v1/shield/graph` | `GET /v1/radar/network` |
-| `GET /v1/shield/graph-sync/status` | `GET /v1/radar/scan/status` |
+| Current                            | New                                         |
+| ---------------------------------- | ------------------------------------------- |
+| `GET /stats/personal` (generic)    | `GET /v1/radar/scan/report` (scan-specific) |
+| `GET /v1/shield/flagged-accounts`  | `GET /v1/radar/threats`                     |
+| `GET /v1/shield/graph`             | `GET /v1/radar/network`                     |
+| `GET /v1/shield/graph-sync/status` | `GET /v1/radar/scan/status`                 |
 
 ### New Dashboard Panels
 
 Add to `apps/dashboard/src/features/radar/panels/`:
 
-| Panel | Purpose |
-|---|---|
-| `RadarScanStatusPanel.tsx` | Last scan time, next scheduled scan, scan progress bar, "Scan Now" button |
-| `RadarQuarantinePanel.tsx` | Flagged accounts list with severity, scores, unfollow recommendation |
-| `RadarNetworkHealthPanel.tsx` | Network health score (% clean accounts), trend over time |
-| `RadarScanHistoryPanel.tsx` | Historical scan results — date, threats found, accounts scanned |
+| Panel                         | Purpose                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| `RadarScanStatusPanel.tsx`    | Last scan time, next scheduled scan, scan progress bar, "Scan Now" button |
+| `RadarQuarantinePanel.tsx`    | Flagged accounts list with severity, scores, unfollow recommendation      |
+| `RadarNetworkHealthPanel.tsx` | Network health score (% clean accounts), trend over time                  |
+| `RadarScanHistoryPanel.tsx`   | Historical scan results — date, threats found, accounts scanned           |
 
 ### Updated Workspace Config
 
@@ -271,23 +271,24 @@ analyst preset:
 
 ### Dashboard File Changes
 
-| File | Change |
-|---|---|
-| `apps/dashboard/src/app/radar/page.tsx` | Update API calls from Shield to Radar endpoints |
-| `apps/dashboard/src/features/radar/hooks/useRadarRpc.ts` | Update endpoint URLs |
-| `apps/dashboard/src/features/radar/panels/RadarSummaryPanel.tsx` | Add scan status KPI |
-| `apps/dashboard/src/features/radar/panels/RadarScanStatusPanel.tsx` | **New** |
-| `apps/dashboard/src/features/radar/panels/RadarQuarantinePanel.tsx` | **New** |
-| `apps/dashboard/src/features/radar/panels/RadarNetworkHealthPanel.tsx` | **New** |
-| `apps/dashboard/src/features/radar/panels/RadarScanHistoryPanel.tsx` | **New** |
-| `apps/dashboard/src/features/radar/panels/index.tsx` | Register new panel components |
-| `apps/dashboard/src/features/radar/radar.workspace.ts` | Add panel definitions + update presets |
+| File                                                                   | Change                                          |
+| ---------------------------------------------------------------------- | ----------------------------------------------- |
+| `apps/dashboard/src/app/radar/page.tsx`                                | Update API calls from Shield to Radar endpoints |
+| `apps/dashboard/src/features/radar/hooks/useRadarRpc.ts`               | Update endpoint URLs                            |
+| `apps/dashboard/src/features/radar/panels/RadarSummaryPanel.tsx`       | Add scan status KPI                             |
+| `apps/dashboard/src/features/radar/panels/RadarScanStatusPanel.tsx`    | **New**                                         |
+| `apps/dashboard/src/features/radar/panels/RadarQuarantinePanel.tsx`    | **New**                                         |
+| `apps/dashboard/src/features/radar/panels/RadarNetworkHealthPanel.tsx` | **New**                                         |
+| `apps/dashboard/src/features/radar/panels/RadarScanHistoryPanel.tsx`   | **New**                                         |
+| `apps/dashboard/src/features/radar/panels/index.tsx`                   | Register new panel components                   |
+| `apps/dashboard/src/features/radar/radar.workspace.ts`                 | Add panel definitions + update presets          |
 
 ## Database
 
 ### Shared Tables (no migration needed)
 
 The `user_graph` table is shared between Shield and Radar. Both modules read from it:
+
 - **Radar** writes to it (graph sync results, scan ingestion)
 - **Shield** reads from it (overlay matching via `GraphRepository.getUsersWithTarget()`)
 - **Shield** writes interaction edges (`POST /v1/shield/interactions`)
@@ -333,8 +334,8 @@ This replaces the Redis-only sync state tracking in `GraphSyncDispatcher`. Redis
 
 ### New Queue
 
-| Queue | Purpose |
-|---|---|
+| Queue                   | Purpose                                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `q.graph.sync.complete` | Published by `scan.ingestion.ts` when a graph crawl finishes. Consumed by Radar worker for post-scan matching. |
 
 ### Renamed Queue (conceptual, same physical queue)

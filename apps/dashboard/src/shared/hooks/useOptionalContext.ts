@@ -1,6 +1,6 @@
-'use client'
+'use client';
 
-import { useContext, type Context } from 'react'
+import { useContext, type Context } from 'react';
 
 /**
  * Like useContext but returns null instead of throwing when no provider exists.
@@ -8,5 +8,5 @@ import { useContext, type Context } from 'react'
  * The context must use null as its default value: createContext(null)
  */
 export function useOptionalContext<T>(context: Context<T | null>): T | null {
-  return useContext(context)
+  return useContext(context);
 }

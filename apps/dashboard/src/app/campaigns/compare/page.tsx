@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import { Suspense } from 'react'
-import CampaignCompareView from '@/features/campaigns/CampaignCompareView'
+import { Suspense } from 'react';
+import CampaignCompareView from '@/features/campaigns/CampaignCompareView';
 
 export default function CampaignComparePage() {
   return (
@@ -18,5 +18,5 @@ export default function CampaignComparePage() {
     >
       <CampaignCompareView />
     </Suspense>
-  )
+  );
 }

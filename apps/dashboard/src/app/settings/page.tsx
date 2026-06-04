@@ -1,62 +1,63 @@
-'use client'
+/* eslint-disable max-lines, react-hooks/set-state-in-effect -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
 
-import { useState, useEffect, useCallback } from 'react'
-import { useConfigList, useUpdateConfig } from '@/features/settings/hooks/useConfig'
-import { useOverviewStats } from '@/features/home/hooks/useStats'
-import { useToast } from '@/shared/components/ToastProvider'
-import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
-import { PageHeader } from '@/shared/components/PageHeader'
+import { useState, useEffect, useCallback } from 'react';
+import { useConfigList, useUpdateConfig } from '@/features/settings/hooks/useConfig';
+import { useOverviewStats } from '@/features/home/hooks/useStats';
+import { useToast } from '@/shared/components/ToastProvider';
+import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 /* ---------- Type definitions ---------- */
 
 interface ProviderConfig {
-  enabled: boolean
-  priority: number
-  triage_model: string
-  full_model: string
+  enabled: boolean;
+  priority: number;
+  triage_model: string;
+  full_model: string;
 }
 
 interface ProvidersMap {
-  claude: ProviderConfig
-  openai: ProviderConfig
+  claude: ProviderConfig;
+  openai: ProviderConfig;
 }
 
 interface RateLimits {
-  max_concurrent: number
-  max_rpm: number
-  batch_size: number
-  batch_timeout_s: number
+  max_concurrent: number;
+  max_rpm: number;
+  batch_size: number;
+  batch_timeout_s: number;
 }
 
 /* ---------- Helpers ---------- */
 
 function parseJsonValue<T>(raw: unknown, fallback: T): T {
-  if (raw === null || raw === undefined) return fallback
-  if (typeof raw === 'object') return raw as T
+  if (raw === null || raw === undefined) return fallback;
+  if (typeof raw === 'object') return raw as T;
   if (typeof raw === 'string') {
     try {
-      return JSON.parse(raw) as T
+      return JSON.parse(raw) as T;
     } catch {
-      return fallback
+      return fallback;
     }
   }
-  return fallback
+  return fallback;
 }
 
 function parseNumber(raw: unknown, fallback: number): number {
-  if (typeof raw === 'number') return raw
+  if (typeof raw === 'number') return raw;
   if (typeof raw === 'string') {
-    const n = Number(raw)
-    return Number.isFinite(n) ? n : fallback
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : fallback;
   }
-  return fallback
+  return fallback;
 }
 
 function parseBool(raw: unknown, fallback: boolean): boolean {
-  if (typeof raw === 'boolean') return raw
-  if (raw === 'true') return true
-  if (raw === 'false') return false
-  return fallback
+  if (typeof raw === 'boolean') return raw;
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  return fallback;
 }
 
 /* ---------- Reusable UI atoms ---------- */
@@ -68,11 +69,11 @@ function SectionCard({
   saving,
   onSave,
 }: {
-  title: string
-  description: string
-  children: React.ReactNode
-  saving: boolean
-  onSave: () => void
+  title: string;
+  description: string;
+  children: React.ReactNode;
+  saving: boolean;
+  onSave: () => void;
 }) {
   return (
     <div className="rounded-xl bg-white/[0.02] p-6">
@@ -88,11 +89,28 @@ function SectionCard({
         >
           {saving ? (
             <svg className="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+              />
+              <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+              />
             </svg>
           ) : (
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg
+              className="h-3.5 w-3.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
               <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
             </svg>
           )}
@@ -101,7 +119,7 @@ function SectionCard({
       </div>
       <div className="space-y-4">{children}</div>
     </div>
-  )
+  );
 }
 
 function Toggle({
@@ -109,9 +127,9 @@ function Toggle({
   checked,
   onChange,
 }: {
-  label: string
-  checked: boolean
-  onChange: (v: boolean) => void
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
 }) {
   return (
     <label className="flex cursor-pointer items-center justify-between">
@@ -132,7 +150,7 @@ function Toggle({
         />
       </button>
     </label>
-  )
+  );
 }
 
 function NumberField({
@@ -143,12 +161,12 @@ function NumberField({
   max,
   step,
 }: {
-  label: string
-  value: number
-  onChange: (v: number) => void
-  min?: number
-  max?: number
-  step?: number
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
 }) {
   return (
     <label className="flex items-center justify-between gap-4">
@@ -163,7 +181,7 @@ function NumberField({
         className="w-28 rounded-lg border border-border bg-gray-800 px-3 py-1.5 text-right text-xs font-mono tabular-nums text-content outline-none transition-colors focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/25"
       />
     </label>
-  )
+  );
 }
 
 function TextField({
@@ -171,9 +189,9 @@ function TextField({
   value,
   onChange,
 }: {
-  label: string
-  value: string
-  onChange: (v: string) => void
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
 }) {
   return (
     <label className="flex items-center justify-between gap-4">
@@ -185,7 +203,7 @@ function TextField({
         className="w-64 rounded-lg border border-border bg-gray-800 px-3 py-1.5 text-xs text-content outline-none transition-colors focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/25"
       />
     </label>
-  )
+  );
 }
 
 function SelectField({
@@ -194,10 +212,10 @@ function SelectField({
   onChange,
   options,
 }: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  options: { value: string; label: string }[]
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
 }) {
   return (
     <label className="flex items-center justify-between gap-4">
@@ -214,7 +232,7 @@ function SelectField({
         ))}
       </select>
     </label>
-  )
+  );
 }
 
 /* ---------- Provider card (within LLM section) ---------- */
@@ -224,11 +242,11 @@ function ProviderCard({
   config,
   onChange,
 }: {
-  name: string
-  config: ProviderConfig
-  onChange: (updated: ProviderConfig) => void
+  name: string;
+  config: ProviderConfig;
+  onChange: (updated: ProviderConfig) => void;
 }) {
-  const displayName = name.charAt(0).toUpperCase() + name.slice(1)
+  const displayName = name.charAt(0).toUpperCase() + name.slice(1);
 
   return (
     <div className="rounded-lg border border-border/60 bg-gray-800/40 p-4 space-y-3">
@@ -264,76 +282,68 @@ function ProviderCard({
         onChange={(v) => onChange({ ...config, full_model: v })}
       />
     </div>
-  )
+  );
 }
 
 /* ---------- Section: LLM Providers ---------- */
 
-function LlmProvidersSection({
-  configMap,
-}: {
-  configMap: Map<string, unknown>
-}) {
-  const { toast } = useToast()
-  const updateConfig = useUpdateConfig()
+function LlmProvidersSection({ configMap }: { configMap: Map<string, unknown> }) {
+  const { toast } = useToast();
+  const updateConfig = useUpdateConfig();
 
   const defaultProvider: ProviderConfig = {
     enabled: false,
     priority: 1,
     triage_model: '',
     full_model: '',
-  }
+  };
 
   const defaultProviders: ProvidersMap = {
     claude: { ...defaultProvider },
     openai: { ...defaultProvider },
-  }
+  };
 
   const defaultRateLimits: RateLimits = {
     max_concurrent: 5,
     max_rpm: 60,
     batch_size: 10,
     batch_timeout_s: 30,
-  }
+  };
 
   const [providers, setProviders] = useState<ProvidersMap>(
-    parseJsonValue(configMap.get('llm.providers'), defaultProviders),
-  )
+    parseJsonValue(configMap.get('llm.providers'), defaultProviders)
+  );
   const [rateLimits, setRateLimits] = useState<RateLimits>(
-    parseJsonValue(configMap.get('llm.rate_limits'), defaultRateLimits),
-  )
-  const [triageSlots, setTriageSlots] = useState(
-    parseNumber(configMap.get('llm.triage_slots'), 2),
-  )
-  const [fullSlots, setFullSlots] = useState(
-    parseNumber(configMap.get('llm.full_slots'), 2),
-  )
-  const [saving, setSaving] = useState(false)
+    parseJsonValue(configMap.get('llm.rate_limits'), defaultRateLimits)
+  );
+  const [triageSlots, setTriageSlots] = useState(parseNumber(configMap.get('llm.triage_slots'), 2));
+  const [fullSlots, setFullSlots] = useState(parseNumber(configMap.get('llm.full_slots'), 2));
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    setProviders(parseJsonValue(configMap.get('llm.providers'), defaultProviders))
-    setRateLimits(parseJsonValue(configMap.get('llm.rate_limits'), defaultRateLimits))
-    setTriageSlots(parseNumber(configMap.get('llm.triage_slots'), 2))
-    setFullSlots(parseNumber(configMap.get('llm.full_slots'), 2))
+    setProviders(parseJsonValue(configMap.get('llm.providers'), defaultProviders));
+    setRateLimits(parseJsonValue(configMap.get('llm.rate_limits'), defaultRateLimits));
+    setTriageSlots(parseNumber(configMap.get('llm.triage_slots'), 2));
+    setFullSlots(parseNumber(configMap.get('llm.full_slots'), 2));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [configMap])
+  }, [configMap]);
 
   const handleSave = useCallback(async () => {
-    setSaving(true)
+    setSaving(true);
     try {
       await Promise.all([
         updateConfig.mutateAsync({ key: 'llm.providers', value: providers }),
         updateConfig.mutateAsync({ key: 'llm.rate_limits', value: rateLimits }),
         updateConfig.mutateAsync({ key: 'llm.triage_slots', value: triageSlots }),
         updateConfig.mutateAsync({ key: 'llm.full_slots', value: fullSlots }),
-      ])
-      toast('LLM configuration saved', 'success')
+      ]);
+      toast('LLM configuration saved', 'success');
     } catch {
-      toast('Failed to save LLM configuration', 'error')
+      toast('Failed to save LLM configuration', 'error');
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }, [providers, rateLimits, triageSlots, fullSlots, updateConfig, toast])
+  }, [providers, rateLimits, triageSlots, fullSlots, updateConfig, toast]);
 
   return (
     <SectionCard
@@ -349,9 +359,7 @@ function LlmProvidersSection({
             key={name}
             name={name}
             config={providers[name]}
-            onChange={(updated) =>
-              setProviders((prev) => ({ ...prev, [name]: updated }))
-            }
+            onChange={(updated) => setProviders((prev) => ({ ...prev, [name]: updated }))}
           />
         ))}
       </div>
@@ -365,33 +373,25 @@ function LlmProvidersSection({
           <NumberField
             label="Max concurrent"
             value={rateLimits.max_concurrent}
-            onChange={(v) =>
-              setRateLimits((prev) => ({ ...prev, max_concurrent: v }))
-            }
+            onChange={(v) => setRateLimits((prev) => ({ ...prev, max_concurrent: v }))}
             min={1}
           />
           <NumberField
             label="Max RPM"
             value={rateLimits.max_rpm}
-            onChange={(v) =>
-              setRateLimits((prev) => ({ ...prev, max_rpm: v }))
-            }
+            onChange={(v) => setRateLimits((prev) => ({ ...prev, max_rpm: v }))}
             min={1}
           />
           <NumberField
             label="Batch size"
             value={rateLimits.batch_size}
-            onChange={(v) =>
-              setRateLimits((prev) => ({ ...prev, batch_size: v }))
-            }
+            onChange={(v) => setRateLimits((prev) => ({ ...prev, batch_size: v }))}
             min={1}
           />
           <NumberField
             label="Batch timeout (s)"
             value={rateLimits.batch_timeout_s}
-            onChange={(v) =>
-              setRateLimits((prev) => ({ ...prev, batch_timeout_s: v }))
-            }
+            onChange={(v) => setRateLimits((prev) => ({ ...prev, batch_timeout_s: v }))}
             min={1}
           />
         </div>
@@ -403,12 +403,7 @@ function LlmProvidersSection({
           Slot Allocation
         </h3>
         <div className="grid gap-3 sm:grid-cols-2">
-          <NumberField
-            label="Triage slots"
-            value={triageSlots}
-            onChange={setTriageSlots}
-            min={0}
-          />
+          <NumberField label="Triage slots" value={triageSlots} onChange={setTriageSlots} min={0} />
           <NumberField
             label="Full analysis slots"
             value={fullSlots}
@@ -418,38 +413,34 @@ function LlmProvidersSection({
         </div>
       </div>
     </SectionCard>
-  )
+  );
 }
 
 /* ---------- Section: Pipeline ---------- */
 
-function PipelineSection({
-  configMap,
-}: {
-  configMap: Map<string, unknown>
-}) {
-  const { toast } = useToast()
-  const updateConfig = useUpdateConfig()
+function PipelineSection({ configMap }: { configMap: Map<string, unknown> }) {
+  const { toast } = useToast();
+  const updateConfig = useUpdateConfig();
 
   const [minTextLength, setMinTextLength] = useState(
-    parseNumber(configMap.get('pipeline.min_text_length'), 20),
-  )
+    parseNumber(configMap.get('pipeline.min_text_length'), 20)
+  );
   const [cacheTtlDefault, setCacheTtlDefault] = useState(
-    parseNumber(configMap.get('pipeline.cache_ttl_default'), 3600),
-  )
+    parseNumber(configMap.get('pipeline.cache_ttl_default'), 3600)
+  );
   const [cacheTtlHigh, setCacheTtlHigh] = useState(
-    parseNumber(configMap.get('pipeline.cache_ttl_high_confidence'), 86400),
-  )
-  const [saving, setSaving] = useState(false)
+    parseNumber(configMap.get('pipeline.cache_ttl_high_confidence'), 86400)
+  );
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    setMinTextLength(parseNumber(configMap.get('pipeline.min_text_length'), 20))
-    setCacheTtlDefault(parseNumber(configMap.get('pipeline.cache_ttl_default'), 3600))
-    setCacheTtlHigh(parseNumber(configMap.get('pipeline.cache_ttl_high_confidence'), 86400))
-  }, [configMap])
+    setMinTextLength(parseNumber(configMap.get('pipeline.min_text_length'), 20));
+    setCacheTtlDefault(parseNumber(configMap.get('pipeline.cache_ttl_default'), 3600));
+    setCacheTtlHigh(parseNumber(configMap.get('pipeline.cache_ttl_high_confidence'), 86400));
+  }, [configMap]);
 
   const handleSave = useCallback(async () => {
-    setSaving(true)
+    setSaving(true);
     try {
       await Promise.all([
         updateConfig.mutateAsync({
@@ -464,14 +455,14 @@ function PipelineSection({
           key: 'pipeline.cache_ttl_high_confidence',
           value: cacheTtlHigh,
         }),
-      ])
-      toast('Pipeline configuration saved', 'success')
+      ]);
+      toast('Pipeline configuration saved', 'success');
     } catch {
-      toast('Failed to save pipeline configuration', 'error')
+      toast('Failed to save pipeline configuration', 'error');
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }, [minTextLength, cacheTtlDefault, cacheTtlHigh, updateConfig, toast])
+  }, [minTextLength, cacheTtlDefault, cacheTtlHigh, updateConfig, toast]);
 
   return (
     <SectionCard
@@ -501,34 +492,30 @@ function PipelineSection({
         step={60}
       />
     </SectionCard>
-  )
+  );
 }
 
 /* ---------- Section: Privacy ---------- */
 
-function PrivacySection({
-  configMap,
-}: {
-  configMap: Map<string, unknown>
-}) {
-  const { toast } = useToast()
-  const updateConfig = useUpdateConfig()
+function PrivacySection({ configMap }: { configMap: Map<string, unknown> }) {
+  const { toast } = useToast();
+  const updateConfig = useUpdateConfig();
 
   const [persistText, setPersistText] = useState(
-    parseBool(configMap.get('privacy.persist_text'), false),
-  )
+    parseBool(configMap.get('privacy.persist_text'), false)
+  );
   const [defaultTier, setDefaultTier] = useState(
-    String(parseNumber(configMap.get('privacy.default_tier'), 1)),
-  )
-  const [saving, setSaving] = useState(false)
+    String(parseNumber(configMap.get('privacy.default_tier'), 1))
+  );
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    setPersistText(parseBool(configMap.get('privacy.persist_text'), false))
-    setDefaultTier(String(parseNumber(configMap.get('privacy.default_tier'), 1)))
-  }, [configMap])
+    setPersistText(parseBool(configMap.get('privacy.persist_text'), false));
+    setDefaultTier(String(parseNumber(configMap.get('privacy.default_tier'), 1)));
+  }, [configMap]);
 
   const handleSave = useCallback(async () => {
-    setSaving(true)
+    setSaving(true);
     try {
       await Promise.all([
         updateConfig.mutateAsync({
@@ -539,14 +526,14 @@ function PrivacySection({
           key: 'privacy.default_tier',
           value: Number(defaultTier),
         }),
-      ])
-      toast('Privacy settings saved', 'success')
+      ]);
+      toast('Privacy settings saved', 'success');
     } catch {
-      toast('Failed to save privacy settings', 'error')
+      toast('Failed to save privacy settings', 'error');
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }, [persistText, defaultTier, updateConfig, toast])
+  }, [persistText, defaultTier, updateConfig, toast]);
 
   return (
     <SectionCard
@@ -555,11 +542,7 @@ function PrivacySection({
       saving={saving}
       onSave={handleSave}
     >
-      <Toggle
-        label="Persist raw text"
-        checked={persistText}
-        onChange={setPersistText}
-      />
+      <Toggle label="Persist raw text" checked={persistText} onChange={setPersistText} />
       <SelectField
         label="Default privacy tier"
         value={defaultTier}
@@ -571,36 +554,34 @@ function PrivacySection({
         ]}
       />
     </SectionCard>
-  )
+  );
 }
 
 /* ---------- Section: System Status ---------- */
 
-function SystemStatusSection({
-  configMap,
-}: {
-  configMap: Map<string, unknown>
-}) {
-  const { data: stats, isLoading: statsLoading } = useOverviewStats()
+function SystemStatusSection({ configMap }: { configMap: Map<string, unknown> }) {
+  const { data: stats, isLoading: statsLoading } = useOverviewStats();
 
   const defaultProviders: ProvidersMap = {
     claude: { enabled: false, priority: 1, triage_model: '', full_model: '' },
     openai: { enabled: false, priority: 1, triage_model: '', full_model: '' },
-  }
+  };
 
-  const providers = parseJsonValue(configMap.get('llm.providers'), defaultProviders)
+  const providers = parseJsonValue(configMap.get('llm.providers'), defaultProviders);
 
   const enrichmentRate = stats
     ? stats.observations > 0
-      ? `${((stats.entities ?? 0) / stats.observations * 100).toFixed(1)}%`
+      ? `${(((stats.entities ?? 0) / stats.observations) * 100).toFixed(1)}%`
       : '0%'
-    : null
+    : null;
 
   return (
     <div className="rounded-xl bg-white/[0.02] p-6">
       <div className="mb-5">
         <h2 className="text-xs font-semibold text-content">System Status</h2>
-        <p className="mt-0.5 text-xs text-content-muted">Live overview of proxy connections, enrichment pipeline, and database</p>
+        <p className="mt-0.5 text-xs text-content-muted">
+          Live overview of proxy connections, enrichment pipeline, and database
+        </p>
       </div>
 
       {/* Provider connection status */}
@@ -610,8 +591,8 @@ function SystemStatusSection({
         </h3>
         <div className="flex flex-wrap gap-3">
           {(Object.keys(providers) as Array<keyof ProvidersMap>).map((name) => {
-            const p = providers[name]
-            const displayName = name.charAt(0).toUpperCase() + name.slice(1)
+            const p = providers[name];
+            const displayName = name.charAt(0).toUpperCase() + name.slice(1);
             return (
               <div
                 key={name}
@@ -621,11 +602,13 @@ function SystemStatusSection({
                   className={`h-2 w-2 rounded-full ${p.enabled ? 'bg-green-400 shadow-[0_0_6px_rgba(74,222,128,0.4)]' : 'bg-gray-600'}`}
                 />
                 <span className="text-xs text-content">{displayName}</span>
-                <span className={`text-[10px] uppercase tracking-wider ${p.enabled ? 'text-green-400' : 'text-content-muted'}`}>
+                <span
+                  className={`text-[10px] uppercase tracking-wider ${p.enabled ? 'text-green-400' : 'text-content-muted'}`}
+                >
                   {p.enabled ? 'Connected' : 'Disabled'}
                 </span>
               </div>
-            )
+            );
           })}
         </div>
       </div>
@@ -633,15 +616,19 @@ function SystemStatusSection({
       {/* Stats grid */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-lg border border-border/60 bg-gray-800/40 px-4 py-3">
-          <span className="text-[10px] uppercase tracking-widest text-content-muted">Enrichment Rate</span>
+          <span className="text-[10px] uppercase tracking-widest text-content-muted">
+            Enrichment Rate
+          </span>
           <div className="mt-1 font-mono text-xs tabular-nums text-content">
             {statsLoading ? '...' : enrichmentRate}
           </div>
         </div>
         <div className="rounded-lg border border-border/60 bg-gray-800/40 px-4 py-3">
-          <span className="text-[10px] uppercase tracking-widest text-content-muted">Observations</span>
+          <span className="text-[10px] uppercase tracking-widest text-content-muted">
+            Observations
+          </span>
           <div className="mt-1 font-mono text-xs tabular-nums text-content">
-            {statsLoading ? '...' : stats?.observations.toLocaleString() ?? '--'}
+            {statsLoading ? '...' : (stats?.observations.toLocaleString() ?? '--')}
           </div>
         </div>
         <div className="rounded-lg border border-border/60 bg-gray-800/40 px-4 py-3">
@@ -651,43 +638,43 @@ function SystemStatusSection({
           </div>
         </div>
         <div className="rounded-lg border border-border/60 bg-gray-800/40 px-4 py-3">
-          <span className="text-[10px] uppercase tracking-widest text-content-muted">Open Campaigns</span>
+          <span className="text-[10px] uppercase tracking-widest text-content-muted">
+            Open Campaigns
+          </span>
           <div className="mt-1 font-mono text-xs tabular-nums text-content">
-            {statsLoading ? '...' : stats?.open_campaigns.toLocaleString() ?? '--'}
+            {statsLoading ? '...' : (stats?.open_campaigns.toLocaleString() ?? '--')}
           </div>
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 /* ---------- Section: API Keys ---------- */
 
-function ApiKeysSection({
-  configMap,
-}: {
-  configMap: Map<string, unknown>
-}) {
+function ApiKeysSection({ configMap }: { configMap: Map<string, unknown> }) {
   const keyConfigs = [
     { key: 'api_keys.anthropic', label: 'Anthropic (Claude)' },
     { key: 'api_keys.openai', label: 'OpenAI' },
-  ]
+  ];
 
   function maskKey(raw: unknown): string | null {
-    if (!raw || typeof raw !== 'string' || raw.length < 8) return null
-    return `${raw.slice(0, 7)}...${raw.slice(-5)}`
+    if (!raw || typeof raw !== 'string' || raw.length < 8) return null;
+    return `${raw.slice(0, 7)}...${raw.slice(-5)}`;
   }
 
   return (
     <div className="rounded-xl bg-white/[0.02] p-6">
       <div className="mb-5">
         <h2 className="text-xs font-semibold text-content">API Keys</h2>
-        <p className="mt-0.5 text-xs text-content-muted">Configured API keys for external service providers</p>
+        <p className="mt-0.5 text-xs text-content-muted">
+          Configured API keys for external service providers
+        </p>
       </div>
       <div className="space-y-2">
         {keyConfigs.map(({ key, label }) => {
-          const masked = maskKey(configMap.get(key))
-          const configured = masked !== null
+          const masked = maskKey(configMap.get(key));
+          const configured = masked !== null;
           return (
             <div
               key={key}
@@ -703,22 +690,22 @@ function ApiKeysSection({
                 {configured ? masked : 'Not configured'}
               </span>
             </div>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }
 
 /* ---------- Main page ---------- */
 
 export default function SettingsPage() {
-  const { data: configs, isLoading, isError, refetch } = useConfigList()
+  const { data: configs, isLoading, isError, refetch } = useConfigList();
 
-  const configMap = new Map<string, unknown>()
+  const configMap = new Map<string, unknown>();
   if (configs) {
     for (const row of configs) {
-      configMap.set(row.key, row.value)
+      configMap.set(row.key, row.value);
     }
   }
 
@@ -750,7 +737,7 @@ export default function SettingsPage() {
           </button>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -761,18 +748,18 @@ export default function SettingsPage() {
       />
 
       <div className="space-y-6 p-6">
-      {isLoading ? (
-        <LoadingSkeleton count={3} className="h-48" />
-      ) : (
-        <>
-          <SystemStatusSection configMap={configMap} />
-          <ApiKeysSection configMap={configMap} />
-          <LlmProvidersSection configMap={configMap} />
-          <PipelineSection configMap={configMap} />
-          <PrivacySection configMap={configMap} />
-        </>
-      )}
+        {isLoading ? (
+          <LoadingSkeleton count={3} className="h-48" />
+        ) : (
+          <>
+            <SystemStatusSection configMap={configMap} />
+            <ApiKeysSection configMap={configMap} />
+            <LlmProvidersSection configMap={configMap} />
+            <PipelineSection configMap={configMap} />
+            <PrivacySection configMap={configMap} />
+          </>
+        )}
       </div>
     </div>
-  )
+  );
 }

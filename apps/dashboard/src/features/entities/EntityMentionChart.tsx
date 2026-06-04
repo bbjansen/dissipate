@@ -1,45 +1,37 @@
-'use client'
+'use client';
 
-import { useRouter } from 'next/navigation'
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-} from 'recharts'
-import type { CoOccurrence } from './hooks/useEntities'
-import { ENTITY_TYPE_COLORS } from './EntityGraph'
+import { useRouter } from 'next/navigation';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import type { CoOccurrence } from './hooks/useEntities';
+import { ENTITY_TYPE_COLORS } from './EntityGraph';
 
 function entityColor(type: string | null | undefined): string {
-  if (!type) return '#6b7280'
-  return ENTITY_TYPE_COLORS[type] ?? '#6b7280'
+  if (!type) return '#6b7280';
+  return ENTITY_TYPE_COLORS[type] ?? '#6b7280';
 }
 
 function formatTypeLabel(type: string | null | undefined): string {
-  if (!type) return 'Unknown'
-  return type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  if (!type) return 'Unknown';
+  return type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function truncateLabel(label: string | null | undefined, maxLen = 22): string {
-  if (!label) return '--'
-  if (label.length <= maxLen) return label
-  return label.slice(0, maxLen - 1) + '\u2026'
+  if (!label) return '--';
+  if (label.length <= maxLen) return label;
+  return label.slice(0, maxLen - 1) + '\u2026';
 }
 
 interface ClickableTickProps {
-  x: number
-  y: number
-  payload: { value: string; index: number }
-  chartData: ChartDatum[]
-  onClickEntity: (id: string) => void
+  x: number;
+  y: number;
+  payload: { value: string; index: number };
+  chartData: ChartDatum[];
+  onClickEntity: (id: string) => void;
 }
 
 function ClickableYTick({ x, y, payload, chartData, onClickEntity }: ClickableTickProps) {
-  const entry = chartData[payload.index]
-  if (!entry) return null
+  const entry = chartData[payload.index];
+  if (!entry) return null;
 
   return (
     <g>
@@ -54,38 +46,38 @@ function ClickableYTick({ x, y, payload, chartData, onClickEntity }: ClickableTi
         style={{ cursor: 'pointer' }}
         onClick={() => onClickEntity(entry.id)}
         onMouseEnter={(e) => {
-          ;(e.target as SVGTextElement).setAttribute('fill', entry.color)
-          ;(e.target as SVGTextElement).style.textDecoration = 'underline'
+          (e.target as SVGTextElement).setAttribute('fill', entry.color);
+          (e.target as SVGTextElement).style.textDecoration = 'underline';
         }}
         onMouseLeave={(e) => {
-          ;(e.target as SVGTextElement).setAttribute('fill', '#d1d5db')
-          ;(e.target as SVGTextElement).style.textDecoration = 'none'
+          (e.target as SVGTextElement).setAttribute('fill', '#d1d5db');
+          (e.target as SVGTextElement).style.textDecoration = 'none';
         }}
       >
         {payload.value}
       </text>
     </g>
-  )
+  );
 }
 
 interface Props {
-  coOccurrences: CoOccurrence[]
+  coOccurrences: CoOccurrence[];
 }
 
 interface ChartDatum {
-  id: string
-  name: string
-  fullName: string
-  count: number
-  type: string
-  color: string
+  id: string;
+  name: string;
+  fullName: string;
+  count: number;
+  type: string;
+  color: string;
 }
 
 export function EntityMentionChart({ coOccurrences }: Props) {
-  const router = useRouter()
+  const router = useRouter();
   const sorted = [...coOccurrences]
     .sort((a, b) => b.co_occurrence_count - a.co_occurrence_count)
-    .slice(0, 15)
+    .slice(0, 15);
 
   const chartData: ChartDatum[] = sorted.map((c) => ({
     id: c.entity_id,
@@ -94,18 +86,18 @@ export function EntityMentionChart({ coOccurrences }: Props) {
     count: c.co_occurrence_count,
     type: c.entity_type ?? 'unknown',
     color: entityColor(c.entity_type),
-  }))
+  }));
 
   if (chartData.length === 0) {
     return (
       <div className="flex h-48 items-center justify-center text-xs text-content-muted">
         No co-occurrence data available
       </div>
-    )
+    );
   }
 
-  const barHeight = 28
-  const chartHeight = Math.max(200, chartData.length * barHeight + 40)
+  const barHeight = 28;
+  const chartHeight = Math.max(200, chartData.length * barHeight + 40);
 
   return (
     <div className="h-full w-full">
@@ -146,11 +138,11 @@ export function EntityMentionChart({ coOccurrences }: Props) {
                 color: '#e5e7eb',
               }}
               formatter={(value: number, _name: string, props: any) => {
-                const entry = props.payload as ChartDatum
+                const entry = props.payload as ChartDatum;
                 return [
                   `${value.toLocaleString()} co-occurrences`,
                   `${entry.fullName} (${formatTypeLabel(entry.type)})`,
-                ]
+                ];
               }}
               labelFormatter={() => ''}
             />
@@ -160,9 +152,9 @@ export function EntityMentionChart({ coOccurrences }: Props) {
               barSize={20}
               cursor="pointer"
               onClick={(data: any) => {
-                const entry = (data?.payload ?? data) as ChartDatum | undefined
+                const entry = (data?.payload ?? data) as ChartDatum | undefined;
                 if (entry?.id) {
-                  router.push(`/entities/${encodeURIComponent(entry.id)}`)
+                  router.push(`/entities/${encodeURIComponent(entry.id)}`);
                 }
               }}
             >
@@ -174,6 +166,5 @@ export function EntityMentionChart({ coOccurrences }: Props) {
         </ResponsiveContainer>
       </div>
     </div>
-  )
-
+  );
 }

@@ -1,10 +1,10 @@
-'use client'
+'use client';
 
-import { useState, useCallback } from 'react'
-import { SaveViewButton } from '@/shared/components/SaveViewButton'
-import type { NetworkFilterParams } from './hooks/useNetworkGraph'
-import { EDGE_COLOR_MAP, EDGE_LABEL_MAP } from './network.constants'
-import type { EdgeType } from './network.constants'
+import { useState, useCallback } from 'react';
+import { SaveViewButton } from '@/shared/components/SaveViewButton';
+import type { NetworkFilterParams } from './hooks/useNetworkGraph';
+import { EDGE_COLOR_MAP, EDGE_LABEL_MAP } from './network.constants';
+import type { EdgeType } from './network.constants';
 
 const TIME_PRESETS = [
   { label: '1h', value: 1 },
@@ -12,9 +12,9 @@ const TIME_PRESETS = [
   { label: '24h', value: 24 },
   { label: '7d', value: 168 },
   { label: '30d', value: 720 },
-] as const
+] as const;
 
-const LIMIT_OPTIONS = [100, 250, 500, 1000, 2500] as const
+const LIMIT_OPTIONS = [100, 250, 500, 1000, 2500] as const;
 
 const EDGE_TYPES: EdgeType[] = [
   'co_timing',
@@ -25,40 +25,46 @@ const EDGE_TYPES: EdgeType[] = [
   'co_replies_target',
   'semantic_similarity',
   'cross_platform',
-]
+];
 
 interface Props {
-  params: NetworkFilterParams
-  onApply: (params: NetworkFilterParams) => void
-  isLoading: boolean
-  hiddenEdgeTypes?: Set<EdgeType>
-  onToggleEdgeType?: (edgeType: EdgeType) => void
+  params: NetworkFilterParams;
+  onApply: (params: NetworkFilterParams) => void;
+  isLoading: boolean;
+  hiddenEdgeTypes?: Set<EdgeType>;
+  onToggleEdgeType?: (edgeType: EdgeType) => void;
 }
 
-export function NetworkFilters({ params, onApply, isLoading, hiddenEdgeTypes, onToggleEdgeType }: Props) {
-  const [hours, setHours] = useState(params.hours)
-  const [minWeight, setMinWeight] = useState(params.min_weight)
-  const [limit, setLimit] = useState(params.limit)
+export function NetworkFilters({
+  params,
+  onApply,
+  isLoading,
+  hiddenEdgeTypes,
+  onToggleEdgeType,
+}: Props) {
+  const [hours, setHours] = useState(params.hours);
+  const [minWeight, setMinWeight] = useState(params.min_weight);
+  const [limit, setLimit] = useState(params.limit);
 
   function apply(overrides: Partial<NetworkFilterParams> = {}) {
-    onApply({ hours, min_weight: minWeight, limit, ...overrides })
+    onApply({ hours, min_weight: minWeight, limit, ...overrides });
   }
 
   function handlePreset(value: number) {
-    setHours(value)
-    apply({ hours: value })
+    setHours(value);
+    apply({ hours: value });
   }
 
   const getSaveFilters = useCallback(() => {
-    const result: Record<string, string> = {}
-    if (hours !== 1) result.hours = String(hours)
-    if (minWeight !== 0.5) result.min_weight = String(minWeight)
-    if (limit !== 500) result.limit = String(limit)
+    const result: Record<string, string> = {};
+    if (hours !== 1) result.hours = String(hours);
+    if (minWeight !== 0.5) result.min_weight = String(minWeight);
+    if (limit !== 500) result.limit = String(limit);
     if (hiddenEdgeTypes && hiddenEdgeTypes.size > 0) {
-      result.hidden_edges = Array.from(hiddenEdgeTypes).join(',')
+      result.hidden_edges = Array.from(hiddenEdgeTypes).join(',');
     }
-    return result
-  }, [hours, minWeight, limit, hiddenEdgeTypes])
+    return result;
+  }, [hours, minWeight, limit, hiddenEdgeTypes]);
 
   return (
     <div className="flex flex-col gap-2">
@@ -100,7 +106,11 @@ export function NetworkFilters({ params, onApply, isLoading, hiddenEdgeTypes, on
               max={1}
               step={0.05}
               value={minWeight}
-              onChange={(e) => { const v = Number(e.target.value); setMinWeight(v); apply({ min_weight: v }) }}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setMinWeight(v);
+                apply({ min_weight: v });
+              }}
               className="h-1 w-28 cursor-pointer appearance-none rounded-full bg-gray-700 accent-cyan-500"
             />
             <span className="min-w-[2.5rem] rounded bg-gray-800/80 px-1.5 py-0.5 text-center text-xs tabular-nums text-accent">
@@ -120,7 +130,11 @@ export function NetworkFilters({ params, onApply, isLoading, hiddenEdgeTypes, on
           <select
             id="max-nodes"
             value={limit}
-            onChange={(e) => { const v = Number(e.target.value); setLimit(v); apply({ limit: v }) }}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              setLimit(v);
+              apply({ limit: v });
+            }}
             className="rounded border border-border/50 bg-gray-800/60 px-2.5 py-1 text-xs text-content transition-colors focus:border-cyan-500/50 focus:outline-none focus:ring-1 focus:ring-cyan-500/20"
           >
             {LIMIT_OPTIONS.map((opt) => (
@@ -138,8 +152,19 @@ export function NetworkFilters({ params, onApply, isLoading, hiddenEdgeTypes, on
         {isLoading && (
           <div className="ml-auto flex items-center gap-1.5">
             <svg className="h-3 w-3 animate-spin text-accent" viewBox="0 0 24 24" fill="none">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+              />
+              <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+              />
             </svg>
             <span className="text-[10px] text-accent">Scanning...</span>
           </div>
@@ -153,8 +178,8 @@ export function NetworkFilters({ params, onApply, isLoading, hiddenEdgeTypes, on
             Edges
           </span>
           {EDGE_TYPES.map((edgeType) => {
-            const isHidden = hiddenEdgeTypes?.has(edgeType) ?? false
-            const color = EDGE_COLOR_MAP[edgeType]
+            const isHidden = hiddenEdgeTypes?.has(edgeType) ?? false;
+            const color = EDGE_COLOR_MAP[edgeType];
             return (
               <button
                 key={edgeType}
@@ -175,10 +200,10 @@ export function NetworkFilters({ params, onApply, isLoading, hiddenEdgeTypes, on
                 />
                 {EDGE_LABEL_MAP[edgeType]}
               </button>
-            )
+            );
           })}
         </div>
       )}
     </div>
-  )
+  );
 }

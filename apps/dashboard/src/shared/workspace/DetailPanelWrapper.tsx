@@ -1,13 +1,13 @@
-'use client'
+'use client';
 
-import { type ReactNode } from 'react'
-import { usePanelEntityId } from '@/shared/hooks/usePanelEntityId'
-import { PanelIdPrompt } from '@/shared/components/PanelIdPrompt'
+import { type ReactNode } from 'react';
+import { usePanelEntityId } from '@/shared/hooks/usePanelEntityId';
+import { PanelIdPrompt } from '@/shared/components/PanelIdPrompt';
 
 interface DetailPanelWrapperProps {
-  label: string
-  placeholder?: string
-  children: (entityId: string, clearId: () => void) => ReactNode
+  label: string;
+  placeholder?: string;
+  children: (entityId: string, clearId: () => void) => ReactNode;
 }
 
 /**
@@ -17,10 +17,10 @@ interface DetailPanelWrapperProps {
  * Includes a small "change" button to pick a different ID.
  */
 export function DetailPanelWrapper({ label, placeholder, children }: DetailPanelWrapperProps) {
-  const { entityId, submitId, clearId } = usePanelEntityId()
+  const { entityId, submitId, clearId } = usePanelEntityId();
 
   if (!entityId) {
-    return <PanelIdPrompt label={label} placeholder={placeholder} onSubmit={submitId} />
+    return <PanelIdPrompt label={label} placeholder={placeholder} onSubmit={submitId} />;
   }
 
   return (
@@ -35,9 +35,7 @@ export function DetailPanelWrapper({ label, placeholder, children }: DetailPanel
           Change
         </button>
       </div>
-      <div className="min-h-0 flex-1">
-        {children(entityId, clearId)}
-      </div>
+      <div className="min-h-0 flex-1">{children(entityId, clearId)}</div>
     </div>
-  )
+  );
 }

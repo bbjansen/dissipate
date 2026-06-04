@@ -17,7 +17,7 @@ import { EnterpriseCampaignsQueryDto } from './dto/enterprise-campaigns-query.dt
 export class EnterpriseCampaignController {
   constructor(
     private readonly campaignRepository: any,
-    private readonly stixExporter: StixExporterService,
+    private readonly stixExporter: StixExporterService
   ) {}
 
   @Get('campaigns')

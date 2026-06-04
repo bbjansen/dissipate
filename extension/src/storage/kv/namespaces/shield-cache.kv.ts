@@ -8,11 +8,11 @@ import { localKv } from '../local-area';
 // field names to minimise storage size.
 
 const FlaggedAccountCacheEntrySchema = z.object({
-  s: z.enum(['critical', 'high', 'medium', 'low']),  // severity
-  a: z.number(),                                       // automation_score
-  c: z.number(),                                       // coordination_score
-  r: z.string(),                                       // reason_summary
-  cam: z.array(z.string()),                            // campaign_ids
+  s: z.enum(['critical', 'high', 'medium', 'low']), // severity
+  a: z.number(), // automation_score
+  c: z.number(), // coordination_score
+  r: z.string(), // reason_summary
+  cam: z.array(z.string()), // campaign_ids
 });
 
 // ─── Flagged accounts cache ───────────────────────────────────────────────────
@@ -24,7 +24,7 @@ const FlaggedAccountCacheSchema = z.record(FlaggedAccountCacheEntrySchema);
 export type FlaggedAccountCache = z.infer<typeof FlaggedAccountCacheSchema>;
 export const flaggedAccountsStore = localKv<FlaggedAccountCache>(
   'shield:cache',
-  FlaggedAccountCacheSchema,
+  FlaggedAccountCacheSchema
 );
 
 // ─── Cache last-sync timestamp ────────────────────────────────────────────────
@@ -36,5 +36,5 @@ const CacheLastSyncSchema = z.string().datetime();
 export type CacheLastSync = z.infer<typeof CacheLastSyncSchema>;
 export const cacheLastSyncStore = localKv<CacheLastSync>(
   'shield:cache-last-sync',
-  CacheLastSyncSchema,
+  CacheLastSyncSchema
 );

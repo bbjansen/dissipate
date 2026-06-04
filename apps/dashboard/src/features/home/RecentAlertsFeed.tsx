@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import clsx from 'clsx'
-import type { AlertItem } from './hooks/useStats'
+import clsx from 'clsx';
+import type { AlertItem } from './hooks/useStats';
 
 const SEVERITY_CONFIG: Record<
   string,
@@ -37,64 +37,64 @@ const SEVERITY_CONFIG: Record<
     badgeCls: 'bg-gray-700/40 text-content-secondary ring-gray-600/20',
     iconColor: 'text-content-muted',
   },
-}
+};
 const DEFAULT_SEVERITY = {
   label: 'UNK',
   borderColor: 'border-l-gray-600',
   badgeCls: 'bg-gray-700/40 text-content-secondary ring-gray-600/20',
   iconColor: 'text-content-muted',
-}
+};
 
 function formatTimeAgo(isoDate: string): string {
-  const seconds = Math.floor((Date.now() - new Date(isoDate).getTime()) / 1000)
-  if (seconds < 60) return `${seconds}s`
-  const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h`
-  const days = Math.floor(hours / 24)
-  return `${days}d`
+  const seconds = Math.floor((Date.now() - new Date(isoDate).getTime()) / 1000);
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  return `${days}d`;
 }
 
 function formatTimestamp(isoDate: string): string {
-  const date = new Date(isoDate)
-  if (isNaN(date.getTime())) return ''
+  const date = new Date(isoDate);
+  if (isNaN(date.getTime())) return '';
   return date.toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
     hour12: false,
-  })
+  });
 }
 
 export function RecentAlertsFeed({ alerts }: { alerts: AlertItem[] }) {
-  const panelHeader = alerts.length > 0 ? (
-    <div className="mb-2 flex items-center justify-end shrink-0">
-      <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-mono font-bold text-red-400 ring-1 ring-red-500/20">
-        {alerts.length} recent
-      </span>
-    </div>
-  ) : null
+  const panelHeader =
+    alerts.length > 0 ? (
+      <div className="mb-2 flex items-center justify-end shrink-0">
+        <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-mono font-bold text-red-400 ring-1 ring-red-500/20">
+          {alerts.length} recent
+        </span>
+      </div>
+    ) : null;
 
   return (
     <div>
       {panelHeader}
       <div className="max-h-[340px] space-y-1 overflow-y-auto pr-1 scrollbar-thin">
         {alerts.map((alert) => {
-          const severity =
-            SEVERITY_CONFIG[alert.severity] ?? DEFAULT_SEVERITY
+          const severity = SEVERITY_CONFIG[alert.severity] ?? DEFAULT_SEVERITY;
           return (
             <div
               key={alert.alert_id}
               className={clsx(
                 'flex items-start gap-2.5 rounded border-l-2 bg-white/[0.02] px-3 py-2 transition-colors hover:bg-white/[0.04]',
-                severity.borderColor,
+                severity.borderColor
               )}
             >
               <span
                 className={clsx(
                   'mt-0.5 inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-mono font-bold ring-1',
-                  severity.badgeCls,
+                  severity.badgeCls
                 )}
               >
                 {severity.label}
@@ -107,18 +107,16 @@ export function RecentAlertsFeed({ alerts }: { alerts: AlertItem[] }) {
                   <span className="text-[10px] font-mono text-content-muted">
                     {formatTimestamp(alert.created_at)}
                   </span>
-                  <span className="text-[10px] font-mono text-content-muted">
-                    {alert.type}
-                  </span>
+                  <span className="text-[10px] font-mono text-content-muted">{alert.type}</span>
                 </div>
               </div>
               <span className="shrink-0 text-[10px] font-mono text-content-muted tabular-nums mt-0.5">
                 {formatTimeAgo(alert.created_at)}
               </span>
             </div>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }

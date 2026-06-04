@@ -18,29 +18,30 @@
 
 ### New files (Dashboard)
 
-| File | Purpose |
-|---|---|
-| `apps/dashboard/src/features/shield/shield.workspace.ts` | Panel definitions, presets, guestPanels |
-| `apps/dashboard/src/features/shield/shield.page.tsx` | Page component with socket/detection wiring |
-| `apps/dashboard/src/features/shield/hooks/useShieldRpc.ts` | React Query hook wrapping postMessage RPC |
-| `apps/dashboard/src/features/shield/panels/index.ts` | Panel component registry |
-| `apps/dashboard/src/features/shield/panels/ShieldStatusPanel.tsx` | Active/inactive, version, tier, obs count |
-| `apps/dashboard/src/features/shield/panels/FeedHealthPanel.tsx` | Health score gauge with trend |
-| `apps/dashboard/src/features/shield/panels/ShieldInsightsPanel.tsx` | "Saved you from N threats" hero stats |
+| File                                                                | Purpose                                     |
+| ------------------------------------------------------------------- | ------------------------------------------- |
+| `apps/dashboard/src/features/shield/shield.workspace.ts`            | Panel definitions, presets, guestPanels     |
+| `apps/dashboard/src/features/shield/shield.page.tsx`                | Page component with socket/detection wiring |
+| `apps/dashboard/src/features/shield/hooks/useShieldRpc.ts`          | React Query hook wrapping postMessage RPC   |
+| `apps/dashboard/src/features/shield/panels/index.ts`                | Panel component registry                    |
+| `apps/dashboard/src/features/shield/panels/ShieldStatusPanel.tsx`   | Active/inactive, version, tier, obs count   |
+| `apps/dashboard/src/features/shield/panels/FeedHealthPanel.tsx`     | Health score gauge with trend               |
+| `apps/dashboard/src/features/shield/panels/ShieldInsightsPanel.tsx` | "Saved you from N threats" hero stats       |
 
 ### Modified files
 
-| File | Change |
-|---|---|
-| `extension/src/content-scripts/dashboard-bridge.ts` | Replace with generic RPC router |
-| `extension/src/background/service-worker.ts` | Add RPC dispatch + handlers |
-| `apps/dashboard/src/app/shield/page.tsx` | Import ShieldPageInner when extension detected |
+| File                                                | Change                                         |
+| --------------------------------------------------- | ---------------------------------------------- |
+| `extension/src/content-scripts/dashboard-bridge.ts` | Replace with generic RPC router                |
+| `extension/src/background/service-worker.ts`        | Add RPC dispatch + handlers                    |
+| `apps/dashboard/src/app/shield/page.tsx`            | Import ShieldPageInner when extension detected |
 
 ---
 
 ## Task 1: RPC Bridge Protocol
 
 **Files:**
+
 - Modify: `extension/src/content-scripts/dashboard-bridge.ts`
 
 - [ ] **Step 1: Replace dashboard-bridge.ts with generic RPC router**
@@ -61,11 +62,14 @@ window.addEventListener('message', (event: MessageEvent) => {
 
   // Legacy ping — respond immediately
   if (event.data.type === 'dissipate:ping') {
-    window.postMessage({
-      type: 'dissipate:pong',
-      version: '0.2.0',
-      capabilities: ['rpc', 'observations', 'stats', 'settings'],
-    }, '*');
+    window.postMessage(
+      {
+        type: 'dissipate:pong',
+        version: '0.2.0',
+        capabilities: ['rpc', 'observations', 'stats', 'settings'],
+      },
+      '*'
+    );
     return;
   }
 
@@ -73,18 +77,18 @@ window.addEventListener('message', (event: MessageEvent) => {
   if (event.data.type === 'dissipate:rpc') {
     const { method, params, callId } = event.data;
 
-    chrome.runtime.sendMessage(
-      { type: 'RPC', payload: { method, params } },
-      (response) => {
-        window.postMessage({
+    chrome.runtime.sendMessage({ type: 'RPC', payload: { method, params } }, (response) => {
+      window.postMessage(
+        {
           type: 'dissipate:rpc-response',
           callId,
           method,
           data: response?.data ?? null,
           error: response?.error ?? chrome.runtime.lastError?.message ?? null,
-        }, '*');
-      },
-    );
+        },
+        '*'
+      );
+    });
     return; // keep channel open handled by chrome.runtime internals
   }
 });
@@ -108,6 +112,7 @@ git commit -m "feat(extension): upgrade dashboard bridge to generic RPC router"
 ## Task 2: Service Worker RPC Handlers
 
 **Files:**
+
 - Modify: `extension/src/background/service-worker.ts`
 
 - [ ] **Step 1: Add RPC dispatch function**
@@ -117,7 +122,7 @@ Add this function before the `chrome.runtime.onMessage.addListener` block in the
 ```typescript
 async function handleRpc(
   method: string,
-  params: Record<string, unknown> = {},
+  params: Record<string, unknown> = {}
 ): Promise<{ data: unknown; error?: string }> {
   try {
     const { obsRepo, accountRepo } = await getRepos();
@@ -126,14 +131,22 @@ async function handleRpc(
       case 'ping': {
         const cfg = new ConfigManager();
         const tier = await cfg.getTier();
-        return { data: { version: '0.2.0', tier, capabilities: ['rpc', 'observations', 'stats', 'settings'] } };
+        return {
+          data: {
+            version: '0.2.0',
+            tier,
+            capabilities: ['rpc', 'observations', 'stats', 'settings'],
+          },
+        };
       }
 
       case 'getStats': {
         const cfg = new ConfigManager();
         const tier = await cfg.getTier();
         const total = await obsRepo.count();
-        const today = await obsRepo.countSince(new Date(new Date().setHours(0, 0, 0, 0)).toISOString());
+        const today = await obsRepo.countSince(
+          new Date(new Date().setHours(0, 0, 0, 0)).toISOString()
+        );
         const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
         const week = await obsRepo.countSince(weekAgo);
         const platforms = await obsRepo.countByPlatform();
@@ -142,8 +155,15 @@ async function handleRpc(
         const apiBaseUrl = await cfg.getApiBaseUrl();
         return {
           data: {
-            total, today, week, platforms, alerts, tier,
-            version: '0.2.0', collectorHash, apiBaseUrl,
+            total,
+            today,
+            week,
+            platforms,
+            alerts,
+            tier,
+            version: '0.2.0',
+            collectorHash,
+            apiBaseUrl,
           },
         };
       }
@@ -181,8 +201,8 @@ async function handleRpc(
       case 'getSettings': {
         const cfg = new ConfigManager();
         const tier = await cfg.getTier();
-        const filters = await cfg.get('dissipate_filter_rules') ?? [];
-        const notifications = await cfg.get('dissipate_notification_settings') ?? {};
+        const filters = (await cfg.get('dissipate_filter_rules')) ?? [];
+        const notifications = (await cfg.get('dissipate_notification_settings')) ?? {};
         return { data: { tier, filters, notifications } };
       }
 
@@ -331,6 +351,7 @@ git commit -m "feat(extension): add RPC handlers for Shield dashboard — stats,
 ## Task 3: useShieldRpc Hook
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/hooks/useShieldRpc.ts`
 
 - [ ] **Step 1: Create the hook**
@@ -345,12 +366,12 @@ type RpcResponse<T> = {
 };
 
 const STALE_TIMES: Record<string, number> = {
-  getStats: 10_000,       // 10s
+  getStats: 10_000, // 10s
   getObservations: 15_000, // 15s
-  getAccounts: 30_000,     // 30s
+  getAccounts: 30_000, // 30s
   getNarratives: 30_000,
   getCoActionAlerts: 15_000,
-  getSettings: 60_000,     // 1min
+  getSettings: 60_000, // 1min
   getSourceBreakdown: 30_000,
 };
 
@@ -382,19 +403,22 @@ function rpc<T>(method: string, params?: Record<string, unknown>): Promise<T> {
       reject(new Error(`RPC timeout: ${method}`));
     }, 5000);
 
-    window.postMessage({
-      type: 'dissipate:rpc',
-      callId,
-      method,
-      params: params ?? {},
-    }, '*');
+    window.postMessage(
+      {
+        type: 'dissipate:rpc',
+        callId,
+        method,
+        params: params ?? {},
+      },
+      '*'
+    );
   });
 }
 
 export function useShieldRpc<T = unknown>(
   method: string,
   params?: Record<string, unknown>,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean }
 ) {
   return useQuery<T>({
     queryKey: ['shield', method, params],
@@ -432,6 +456,7 @@ git commit -m "feat(shield): add useShieldRpc React Query hook for extension RPC
 ## Task 4: Shield Workspace Config
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/shield.workspace.ts`
 
 - [ ] **Step 1: Create workspace config**
@@ -439,7 +464,10 @@ git commit -m "feat(shield): add useShieldRpc React Query hook for extension RPC
 Follow the exact pattern from `features/home/home.workspace.ts`:
 
 ```typescript
-import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace';
+import type {
+  PanelDefinition,
+  LayoutPresetDefinition,
+} from '@/shared/components/DockviewWorkspace';
 
 export const SHIELD_PANELS: PanelDefinition[] = [
   {
@@ -570,6 +598,7 @@ git commit -m "feat(shield): add workspace config — 12 panels, 3 presets, gues
 ## Task 5: Shield Page Component
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/shield.page.tsx`
 - Create: `apps/dashboard/src/features/shield/panels/index.ts`
 - Modify: `apps/dashboard/src/app/shield/page.tsx`
@@ -645,11 +674,13 @@ export function ShieldPageInner() {
 In `apps/dashboard/src/app/shield/page.tsx`, the page currently shows `InstallPage` or `ActiveDashboard`. Replace the `ActiveDashboard` path with `ShieldPageInner`:
 
 At the top of the file, add:
+
 ```typescript
 import { ShieldPageInner } from '@/features/shield/shield.page';
 ```
 
 Then in the `ExtensionPage` default export, change the data branch:
+
 ```typescript
 if (state === 'not-installed') return <InstallPage />;
 if (state === 'installed') return <ShieldPageInner />;
@@ -669,6 +700,7 @@ git commit -m "feat(shield): wire dockview workspace with ShieldPageInner"
 ## Task 6: Shield Status Panel
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/panels/ShieldStatusPanel.tsx`
 
 - [ ] **Step 1: Implement the panel**
@@ -770,6 +802,7 @@ git commit -m "feat(shield): add ShieldStatusPanel — active/idle indicator wit
 ## Task 7: Feed Health Panel
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/panels/FeedHealthPanel.tsx`
 
 - [ ] **Step 1: Implement the panel**
@@ -848,6 +881,7 @@ git commit -m "feat(shield): add FeedHealthPanel — health score gauge with ale
 ## Task 8: Shield Insights Panel
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/shield/panels/ShieldInsightsPanel.tsx`
 
 - [ ] **Step 1: Implement the panel**

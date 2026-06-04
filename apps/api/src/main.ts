@@ -14,8 +14,7 @@ import { AppModule } from './app.module';
  * API from a Vite dev server, the extension test harness, or curl, without
  * having to maintain a per-developer allowlist.
  */
-const LOCALHOST_ORIGIN_PATTERN =
-  /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/;
+const LOCALHOST_ORIGIN_PATTERN = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/;
 
 /**
  * Chrome / Edge / Firefox extension origins. In dev, allow any extension ID
@@ -28,7 +27,10 @@ const EXTENSION_ORIGIN_PATTERN =
 
 function buildCorsOriginCheck(allowlist: readonly string[], allowLocalhost: boolean) {
   const allowed = new Set(allowlist);
-  return (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void): void => {
+  return (
+    origin: string | undefined,
+    callback: (err: Error | null, allow?: boolean) => void
+  ): void => {
     // Same-origin / curl / server-to-server requests have no Origin header — let them through.
     if (!origin) {
       callback(null, true);
@@ -53,7 +55,7 @@ function buildCorsOriginCheck(allowlist: readonly string[], allowLocalhost: bool
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter({ bodyLimit: parseInt(process.env['MAX_BODY_SIZE_BYTES'] ?? '1048576') }),
+    new FastifyAdapter({ bodyLimit: parseInt(process.env['MAX_BODY_SIZE_BYTES'] ?? '1048576') })
   );
   app.enableVersioning({ type: VersioningType.URI });
 
@@ -87,7 +89,9 @@ async function bootstrap() {
     maxAge: 600,
   });
 
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })
+  );
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Dissipate API')

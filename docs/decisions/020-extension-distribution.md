@@ -39,10 +39,10 @@ Dissipate distributes the browser extension through two primary store channels a
 
 **Primary distribution channels:**
 
-| Channel | Platform | Manifest version | Target users |
-|---|---|---|---|
-| Chrome Web Store (CWS) | Chrome, Edge, Brave, all Chromium-based browsers | MV3 | General public, institutional users on Chromium browsers |
-| Firefox Add-Ons (AMO) | Firefox desktop and Android | MV3 (primary), MV2 (legacy support while accepted) | Researchers, users in sensitive jurisdictions, Firefox-preferring users |
+| Channel                | Platform                                         | Manifest version                                   | Target users                                                            |
+| ---------------------- | ------------------------------------------------ | -------------------------------------------------- | ----------------------------------------------------------------------- |
+| Chrome Web Store (CWS) | Chrome, Edge, Brave, all Chromium-based browsers | MV3                                                | General public, institutional users on Chromium browsers                |
+| Firefox Add-Ons (AMO)  | Firefox desktop and Android                      | MV3 (primary), MV2 (legacy support while accepted) | Researchers, users in sensitive jurisdictions, Firefox-preferring users |
 
 Firefox is the recommended default for researchers in high-risk jurisdictions and for any user whose threat model includes CWS removal or Chrome-specific policy enforcement.
 

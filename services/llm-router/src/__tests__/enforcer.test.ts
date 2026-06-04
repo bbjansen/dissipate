@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import type { JsonSchema } from '../schema/validator.js'
+import { describe, it, expect } from 'vitest';
+import type { JsonSchema } from '../schema/validator.js';
 
 // We test the pure functions from enforcer.ts directly.
 // Since injectSchemaPrompt and buildSchemaDescription are not exported,
@@ -15,7 +15,7 @@ import type { JsonSchema } from '../schema/validator.js'
 // checking the message transformation behavior.
 
 // We'll dynamically mock the logger since enforcer.ts imports it from ../index.js
-import { vi } from 'vitest'
+import { vi } from 'vitest';
 
 // Mock the logger before importing enforcer
 vi.mock('../index.js', () => ({
@@ -24,16 +24,16 @@ vi.mock('../index.js', () => ({
     warn: vi.fn(),
     error: vi.fn(),
   },
-}))
+}));
 
 // Now we can test the pure functions by re-implementing them for unit testing.
 // The actual functions are module-private, so we test the schema enforcement
 // flow via enforceSchema with a mock pool.
 
-import { enforceSchema, SchemaEnforcementError } from '../schema/enforcer.js'
-import type { Message } from '../providers/types.js'
-import type { ProviderPool } from '../pool/pool.js'
-import type { LLMResult } from '../providers/types.js'
+import { enforceSchema, SchemaEnforcementError } from '../schema/enforcer.js';
+import type { Message } from '../providers/types.js';
+import type { ProviderPool } from '../pool/pool.js';
+import type { LLMResult } from '../providers/types.js';
 
 function mockResult(text: string): LLMResult {
   return {
@@ -42,18 +42,18 @@ function mockResult(text: string): LLMResult {
     outputTokens: 20,
     model: 'test-model',
     latencyMs: 100,
-  }
+  };
 }
 
 function createMockPool(responses: string[]): ProviderPool {
-  let callIndex = 0
+  let callIndex = 0;
   return {
     complete: vi.fn(async (_tier: string, messages: Message[]) => {
-      const text = responses[callIndex] ?? responses[responses.length - 1]
-      callIndex++
-      return mockResult(text)
+      const text = responses[callIndex] ?? responses[responses.length - 1];
+      callIndex++;
+      return mockResult(text);
     }),
-  } as unknown as ProviderPool
+  } as unknown as ProviderPool;
 }
 
 const testSchema: JsonSchema = {
@@ -68,96 +68,84 @@ const testSchema: JsonSchema = {
     },
     required: ['result', 'confidence'],
   },
-}
+};
 
 describe('enforceSchema', () => {
   it('injectSchemaPrompt adds schema to existing system message', async () => {
-    const pool = createMockPool([
-      JSON.stringify({ result: 'ok', confidence: 0.9 }),
-    ])
+    const pool = createMockPool([JSON.stringify({ result: 'ok', confidence: 0.9 })]);
 
     const messages: Message[] = [
       { role: 'system', content: 'You are a classifier.' },
       { role: 'user', content: 'Classify this' },
-    ]
+    ];
 
     await enforceSchema(pool, messages, testSchema, {
       tier: 'triage',
       maxTokens: 100,
       temperature: 0,
       maxRetries: 0,
-    })
+    });
 
     // Verify the pool was called with augmented messages
-    const callArgs = (pool.complete as ReturnType<typeof vi.fn>).mock.calls[0]
-    const sentMessages = callArgs[1] as Message[]
-    const systemMsg = sentMessages.find((m) => m.role === 'system')
-    expect(systemMsg).toBeDefined()
-    expect(systemMsg!.content).toContain('You are a classifier.')
-    expect(systemMsg!.content).toContain('Response Format (MANDATORY)')
-    expect(systemMsg!.content).toContain('test-schema')
-  })
+    const callArgs = (pool.complete as ReturnType<typeof vi.fn>).mock.calls[0];
+    const sentMessages = callArgs[1] as Message[];
+    const systemMsg = sentMessages.find((m) => m.role === 'system');
+    expect(systemMsg).toBeDefined();
+    expect(systemMsg!.content).toContain('You are a classifier.');
+    expect(systemMsg!.content).toContain('Response Format (MANDATORY)');
+    expect(systemMsg!.content).toContain('test-schema');
+  });
 
   it('injectSchemaPrompt creates system message if none exists', async () => {
-    const pool = createMockPool([
-      JSON.stringify({ result: 'ok', confidence: 0.9 }),
-    ])
+    const pool = createMockPool([JSON.stringify({ result: 'ok', confidence: 0.9 })]);
 
-    const messages: Message[] = [
-      { role: 'user', content: 'Classify this' },
-    ]
+    const messages: Message[] = [{ role: 'user', content: 'Classify this' }];
 
     await enforceSchema(pool, messages, testSchema, {
       tier: 'triage',
       maxTokens: 100,
       temperature: 0,
       maxRetries: 0,
-    })
+    });
 
-    const callArgs = (pool.complete as ReturnType<typeof vi.fn>).mock.calls[0]
-    const sentMessages = callArgs[1] as Message[]
+    const callArgs = (pool.complete as ReturnType<typeof vi.fn>).mock.calls[0];
+    const sentMessages = callArgs[1] as Message[];
     // Should have a system message now (injected)
-    const systemMsg = sentMessages.find((m) => m.role === 'system')
-    expect(systemMsg).toBeDefined()
-    expect(systemMsg!.content).toContain('Response Format (MANDATORY)')
-  })
+    const systemMsg = sentMessages.find((m) => m.role === 'system');
+    expect(systemMsg).toBeDefined();
+    expect(systemMsg!.content).toContain('Response Format (MANDATORY)');
+  });
 
   it('buildSchemaDescription formats enum fields correctly', async () => {
-    const pool = createMockPool([
-      JSON.stringify({ result: 'ok', confidence: 0.9 }),
-    ])
+    const pool = createMockPool([JSON.stringify({ result: 'ok', confidence: 0.9 })]);
 
     const messages: Message[] = [
       { role: 'system', content: 'Base prompt' },
       { role: 'user', content: 'Test' },
-    ]
+    ];
 
     await enforceSchema(pool, messages, testSchema, {
       tier: 'triage',
       maxTokens: 100,
       temperature: 0,
       maxRetries: 0,
-    })
+    });
 
-    const callArgs = (pool.complete as ReturnType<typeof vi.fn>).mock.calls[0]
-    const sentMessages = callArgs[1] as Message[]
-    const systemContent = sentMessages.find((m) => m.role === 'system')!.content
+    const callArgs = (pool.complete as ReturnType<typeof vi.fn>).mock.calls[0];
+    const sentMessages = callArgs[1] as Message[];
+    const systemContent = sentMessages.find((m) => m.role === 'system')!.content;
 
     // Should include enum values for the 'level' field
-    expect(systemContent).toContain('"low"')
-    expect(systemContent).toContain('"medium"')
-    expect(systemContent).toContain('"high"')
-    expect(systemContent).toContain('must be one of')
-  })
+    expect(systemContent).toContain('"low"');
+    expect(systemContent).toContain('"medium"');
+    expect(systemContent).toContain('"high"');
+    expect(systemContent).toContain('must be one of');
+  });
 
   it('detects refusal responses starting with "I\'m sorry"', async () => {
-    const pool = createMockPool([
-      "I'm sorry, I cannot analyze this content.",
-    ])
+    const pool = createMockPool(["I'm sorry, I cannot analyze this content."]);
 
-    const messages: Message[] = [
-      { role: 'user', content: 'Classify this' },
-    ]
+    const messages: Message[] = [{ role: 'user', content: 'Classify this' }];
 
     await expect(
       enforceSchema(pool, messages, testSchema, {
@@ -165,14 +153,12 @@ describe('enforceSchema', () => {
         maxTokens: 100,
         temperature: 0,
         maxRetries: 0,
-      }),
-    ).rejects.toThrow(SchemaEnforcementError)
-  })
+      })
+    ).rejects.toThrow(SchemaEnforcementError);
+  });
 
   it('detects refusal responses containing "i can\'t assist"', async () => {
-    const pool = createMockPool([
-      "I appreciate your request, but i can't assist with that.",
-    ])
+    const pool = createMockPool(["I appreciate your request, but i can't assist with that."]);
 
     await expect(
       enforceSchema(pool, [{ role: 'user', content: 'test' }], testSchema, {
@@ -180,55 +166,55 @@ describe('enforceSchema', () => {
         maxTokens: 100,
         temperature: 0,
         maxRetries: 0,
-      }),
-    ).rejects.toThrow(SchemaEnforcementError)
-  })
+      })
+    ).rejects.toThrow(SchemaEnforcementError);
+  });
 
   it('does not false-positive on valid JSON starting with "{"', async () => {
-    const validJson = JSON.stringify({ result: 'ok', confidence: 0.95 })
-    const pool = createMockPool([validJson])
+    const validJson = JSON.stringify({ result: 'ok', confidence: 0.95 });
+    const pool = createMockPool([validJson]);
 
-    const result = await enforceSchema(
-      pool,
-      [{ role: 'user', content: 'test' }],
-      testSchema,
-      { tier: 'triage', maxTokens: 100, temperature: 0, maxRetries: 0 },
-    )
+    const result = await enforceSchema(pool, [{ role: 'user', content: 'test' }], testSchema, {
+      tier: 'triage',
+      maxTokens: 100,
+      temperature: 0,
+      maxRetries: 0,
+    });
 
-    expect(result.data).toEqual({ result: 'ok', confidence: 0.95 })
-    expect(result.attempts).toBe(1)
-  })
+    expect(result.data).toEqual({ result: 'ok', confidence: 0.95 });
+    expect(result.attempts).toBe(1);
+  });
 
   it('retries on validation failure then succeeds', async () => {
     const pool = createMockPool([
       '{"result": "ok"}', // missing required 'confidence'
       JSON.stringify({ result: 'fixed', confidence: 0.7 }),
-    ])
+    ]);
 
-    const result = await enforceSchema(
-      pool,
-      [{ role: 'user', content: 'test' }],
-      testSchema,
-      { tier: 'triage', maxTokens: 100, temperature: 0, maxRetries: 1 },
-    )
+    const result = await enforceSchema(pool, [{ role: 'user', content: 'test' }], testSchema, {
+      tier: 'triage',
+      maxTokens: 100,
+      temperature: 0,
+      maxRetries: 1,
+    });
 
-    expect(result.data).toEqual({ result: 'fixed', confidence: 0.7 })
-    expect(result.attempts).toBe(2)
-  })
+    expect(result.data).toEqual({ result: 'fixed', confidence: 0.7 });
+    expect(result.attempts).toBe(2);
+  });
 
   it('throws after exhausting retries', async () => {
     const pool = createMockPool([
       '{"result": "ok"}', // always missing confidence
       '{"result": "ok"}',
-    ])
+    ]);
 
     await expect(
-      enforceSchema(
-        pool,
-        [{ role: 'user', content: 'test' }],
-        testSchema,
-        { tier: 'triage', maxTokens: 100, temperature: 0, maxRetries: 0 },
-      ),
-    ).rejects.toThrow(SchemaEnforcementError)
-  })
-})
+      enforceSchema(pool, [{ role: 'user', content: 'test' }], testSchema, {
+        tier: 'triage',
+        maxTokens: 100,
+        temperature: 0,
+        maxRetries: 0,
+      })
+    ).rejects.toThrow(SchemaEnforcementError);
+  });
+});

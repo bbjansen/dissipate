@@ -14,7 +14,9 @@ describe('loadConfig', () => {
     return path;
   }
 
-  afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }); });
+  afterEach(() => {
+    rmSync(tmpDir, { recursive: true, force: true });
+  });
 
   it('loads a valid config file', () => {
     const path = writeYaml(`

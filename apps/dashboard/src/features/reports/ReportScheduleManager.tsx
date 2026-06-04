@@ -1,6 +1,7 @@
-'use client'
+/* eslint-disable jsx-a11y/label-has-associated-control, max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback } from 'react';
 import {
   useSchedules,
   useCreateSchedule,
@@ -8,62 +9,62 @@ import {
   useDeleteSchedule,
   type ReportSchedule,
   type CreateScheduleData,
-} from './hooks/useReports'
+} from './hooks/useReports';
 
 const TEMPLATES = [
   { value: 'executive_summary', label: 'Executive Summary' },
   { value: 'account_risk', label: 'Account Risk' },
   { value: 'alert_summary', label: 'Alert Summary' },
   { value: 'campaign_detail', label: 'Campaign Detail' },
-] as const
+] as const;
 
 const SCHEDULE_PRESETS = [
   { value: '0 9 * * *', label: 'Daily (9:00 AM)' },
   { value: '0 9 * * 1', label: 'Weekly (Monday 9:00 AM)' },
   { value: '0 9 1 * *', label: 'Monthly (1st, 9:00 AM)' },
   { value: 'custom', label: 'Custom cron' },
-] as const
+] as const;
 
 function cronToHuman(cron: string): string {
-  const presetMatch = SCHEDULE_PRESETS.find((p) => p.value === cron)
-  if (presetMatch) return presetMatch.label
+  const presetMatch = SCHEDULE_PRESETS.find((p) => p.value === cron);
+  if (presetMatch) return presetMatch.label;
 
-  const parts = cron.split(' ')
-  if (parts.length !== 5) return cron
+  const parts = cron.split(' ');
+  if (parts.length !== 5) return cron;
 
-  const [min, hour, dom, , dow] = parts
-  const timeStr = `${hour.padStart(2, '0')}:${min.padStart(2, '0')}`
+  const [min, hour, dom, , dow] = parts;
+  const timeStr = `${hour.padStart(2, '0')}:${min.padStart(2, '0')}`;
 
-  if (dom === '1' && dow === '*') return `Monthly (1st, ${timeStr})`
-  if (dom === '*' && dow === '*') return `Daily (${timeStr})`
+  if (dom === '1' && dow === '*') return `Monthly (1st, ${timeStr})`;
+  if (dom === '*' && dow === '*') return `Daily (${timeStr})`;
   if (dom === '*' && dow !== '*') {
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-    const dayName = days[Number(dow)] ?? dow
-    return `Weekly (${dayName}, ${timeStr})`
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const dayName = days[Number(dow)] ?? dow;
+    return `Weekly (${dayName}, ${timeStr})`;
   }
-  return cron
+  return cron;
 }
 
 function formatDateTime(iso: string | null): string {
-  if (!iso) return '--'
+  if (!iso) return '--';
   return new Date(iso).toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  })
+  });
 }
 
 function templateLabel(value: string): string {
-  return TEMPLATES.find((t) => t.value === value)?.label ?? value
+  return TEMPLATES.find((t) => t.value === value)?.label ?? value;
 }
 
 interface ScheduleFormState {
-  name: string
-  template: string
-  schedulePreset: string
-  customCron: string
-  enabled: boolean
+  name: string;
+  template: string;
+  schedulePreset: string;
+  customCron: string;
+  enabled: boolean;
 }
 
 const EMPTY_FORM: ScheduleFormState = {
@@ -72,83 +73,80 @@ const EMPTY_FORM: ScheduleFormState = {
   schedulePreset: '0 9 * * 1',
   customCron: '',
   enabled: true,
-}
+};
 
 export function ReportScheduleManager() {
-  const { data: schedules, isLoading } = useSchedules()
-  const createSchedule = useCreateSchedule()
-  const updateSchedule = useUpdateSchedule()
-  const deleteSchedule = useDeleteSchedule()
+  const { data: schedules, isLoading } = useSchedules();
+  const createSchedule = useCreateSchedule();
+  const updateSchedule = useUpdateSchedule();
+  const deleteSchedule = useDeleteSchedule();
 
-  const [showForm, setShowForm] = useState(false)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [form, setForm] = useState<ScheduleFormState>(EMPTY_FORM)
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<ScheduleFormState>(EMPTY_FORM);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const resetForm = useCallback(() => {
-    setForm(EMPTY_FORM)
-    setEditingId(null)
-    setShowForm(false)
-  }, [])
+    setForm(EMPTY_FORM);
+    setEditingId(null);
+    setShowForm(false);
+  }, []);
 
   const handleNew = useCallback(() => {
-    setForm(EMPTY_FORM)
-    setEditingId(null)
-    setShowForm(true)
-  }, [])
+    setForm(EMPTY_FORM);
+    setEditingId(null);
+    setShowForm(true);
+  }, []);
 
   const handleEdit = useCallback((schedule: ReportSchedule) => {
-    const matchedPreset = SCHEDULE_PRESETS.find((p) => p.value === schedule.schedule)
+    const matchedPreset = SCHEDULE_PRESETS.find((p) => p.value === schedule.schedule);
     setForm({
       name: schedule.name,
       template: schedule.template,
       schedulePreset: matchedPreset ? matchedPreset.value : 'custom',
       customCron: matchedPreset ? '' : schedule.schedule,
       enabled: schedule.enabled,
-    })
-    setEditingId(schedule.id)
-    setShowForm(true)
-  }, [])
+    });
+    setEditingId(schedule.id);
+    setShowForm(true);
+  }, []);
 
   const handleSubmit = useCallback(() => {
-    const cronValue = form.schedulePreset === 'custom' ? form.customCron : form.schedulePreset
-    if (!form.name.trim() || !cronValue.trim()) return
+    const cronValue = form.schedulePreset === 'custom' ? form.customCron : form.schedulePreset;
+    if (!form.name.trim() || !cronValue.trim()) return;
 
     const data: CreateScheduleData = {
       name: form.name.trim(),
       template: form.template,
       schedule: cronValue.trim(),
       enabled: form.enabled,
-    }
+    };
 
     if (editingId) {
-      updateSchedule.mutate(
-        { id: editingId, data },
-        { onSuccess: resetForm },
-      )
+      updateSchedule.mutate({ id: editingId, data }, { onSuccess: resetForm });
     } else {
-      createSchedule.mutate(data, { onSuccess: resetForm })
+      createSchedule.mutate(data, { onSuccess: resetForm });
     }
-  }, [form, editingId, createSchedule, updateSchedule, resetForm])
+  }, [form, editingId, createSchedule, updateSchedule, resetForm]);
 
   const handleDelete = useCallback(
     (id: string) => {
       deleteSchedule.mutate(id, {
         onSuccess: () => setConfirmDeleteId(null),
-      })
+      });
     },
-    [deleteSchedule],
-  )
+    [deleteSchedule]
+  );
 
   const handleToggleEnabled = useCallback(
     (schedule: ReportSchedule) => {
       updateSchedule.mutate({
         id: schedule.id,
         data: { enabled: !schedule.enabled },
-      })
+      });
     },
-    [updateSchedule],
-  )
+    [updateSchedule]
+  );
 
   return (
     <div className="rounded-xl border border-border/60 bg-surface-card p-5">
@@ -165,7 +163,13 @@ export function ReportScheduleManager() {
           onClick={handleNew}
           className="flex items-center gap-1.5 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-cyan-500"
         >
-          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <svg
+            className="h-3.5 w-3.5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
           </svg>
           New Schedule
@@ -190,7 +194,9 @@ export function ReportScheduleManager() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-content-secondary">Template</label>
+              <label className="mb-1 block text-xs font-medium text-content-secondary">
+                Template
+              </label>
               <select
                 value={form.template}
                 onChange={(e) => setForm((f) => ({ ...f, template: e.target.value }))}
@@ -204,7 +210,9 @@ export function ReportScheduleManager() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-content-secondary">Schedule</label>
+              <label className="mb-1 block text-xs font-medium text-content-secondary">
+                Schedule
+              </label>
               <select
                 value={form.schedulePreset}
                 onChange={(e) => setForm((f) => ({ ...f, schedulePreset: e.target.value }))}
@@ -272,8 +280,18 @@ export function ReportScheduleManager() {
         </div>
       ) : !schedules || schedules.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <svg className="mb-3 h-10 w-10 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <svg
+            className="mb-3 h-10 w-10 text-gray-700"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={1}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
           </svg>
           <p className="text-xs text-content-muted">No scheduled reports configured</p>
           <p className="mt-1 text-xs text-content-muted">
@@ -370,5 +388,5 @@ export function ReportScheduleManager() {
         </div>
       )}
     </div>
-  )
+  );
 }

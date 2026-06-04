@@ -1,16 +1,16 @@
-'use client'
+'use client';
 
-import { PanelShell } from '@/shared/components/PanelShell'
-import { useOptionalContext } from '@/shared/hooks/useOptionalContext'
-import { EntityFilterContext } from '../EntityFilterContext'
-import { useEntityGraph } from '../hooks/useEntities'
-import type { PanelDataState } from '@/shared/components/PanelShell'
+import { PanelShell } from '@/shared/components/PanelShell';
+import { useOptionalContext } from '@/shared/hooks/useOptionalContext';
+import { EntityFilterContext } from '../EntityFilterContext';
+import { useEntityGraph } from '../hooks/useEntities';
+import type { PanelDataState } from '@/shared/components/PanelShell';
 
-import { EntityGraphInner } from '../EntityGraph'
+import { EntityGraphInner } from '../EntityGraph';
 
 function useEntityGraphData(): PanelDataState<{ graphData: any }> {
-  const ctx = useOptionalContext(EntityFilterContext)
-  const { data: graphData, isLoading, isError } = useEntityGraph({ limit: 100 }, { enabled: !ctx })
+  const ctx = useOptionalContext(EntityFilterContext);
+  const { data: graphData, isLoading, isError } = useEntityGraph({ limit: 100 }, { enabled: !ctx });
 
   if (ctx) {
     return {
@@ -19,7 +19,7 @@ function useEntityGraphData(): PanelDataState<{ graphData: any }> {
       isEmpty: !ctx.graphLoading && !ctx.graphData,
       isError: false,
       retry: ctx.refetch,
-    }
+    };
   }
 
   return {
@@ -27,15 +27,15 @@ function useEntityGraphData(): PanelDataState<{ graphData: any }> {
     isLoading,
     isEmpty: !isLoading && !graphData,
     isError,
-  }
+  };
 }
 
 export function EntityGraphPanel() {
-  const state = useEntityGraphData()
+  const state = useEntityGraphData();
 
   return (
     <PanelShell state={state} className="!p-0" emptyMessage="No graph data available">
       {({ graphData }) => <EntityGraphInner data={graphData} />}
     </PanelShell>
-  )
+  );
 }

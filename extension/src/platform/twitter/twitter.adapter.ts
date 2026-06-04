@@ -1,5 +1,9 @@
 import type { RawObservation, ObservationType } from '../../shared/types/observation.types';
-import type { PlatformType, SelectorConfig, SelectorValidationResult } from '../../shared/types/platform.types';
+import type {
+  PlatformType,
+  SelectorConfig,
+  SelectorValidationResult,
+} from '../../shared/types/platform.types';
 import type { PlatformAdapter } from '../platform.contract';
 
 import {
@@ -55,26 +59,32 @@ export class TwitterAdapter implements PlatformAdapter {
     const datetimeAttr = article.querySelector(this.selectors.timestamp)?.getAttribute('datetime');
     if (!datetimeAttr) return null;
 
-    const rawHandle = article
-      .querySelector(this.selectors.author_handle)
-      ?.textContent?.trim().replace(/^@/, '') ?? '';
+    const rawHandle =
+      article.querySelector(this.selectors.author_handle)?.textContent?.trim().replace(/^@/, '') ??
+      '';
     if (!rawHandle) return null;
 
     const rawText = article.querySelector(this.selectors.text_body)?.textContent?.trim() ?? '';
 
     const hashtags = Array.from(article.querySelectorAll(this.selectors.hashtag_links ?? ''))
-      .map(a => a.textContent?.trim() ?? '').filter(Boolean);
+      .map((a) => a.textContent?.trim() ?? '')
+      .filter(Boolean);
 
     const urls = Array.from(article.querySelectorAll(this.selectors.url_links ?? ''))
-      .map(a => (a as HTMLAnchorElement).href).filter(Boolean);
+      .map((a) => (a as HTMLAnchorElement).href)
+      .filter(Boolean);
 
-    const isRepost = article.querySelector(this.selectors.social_context ?? '')
-      ?.textContent?.toLowerCase().includes('repost') ?? false;
+    const isRepost =
+      article
+        .querySelector(this.selectors.social_context ?? '')
+        ?.textContent?.toLowerCase()
+        .includes('repost') ?? false;
     const hasNestedQuote = !!article.querySelector(this.selectors.nested_quote ?? '');
     const obsType: ObservationType = isRepost ? 'repost' : hasNestedQuote ? 'quote' : 'post';
 
-    const postIdMatch = (article.querySelector('a[href*="/status/"]') as HTMLAnchorElement | null)
-      ?.href.match(/\/status\/(\d+)/);
+    const postIdMatch = (
+      article.querySelector('a[href*="/status/"]') as HTMLAnchorElement | null
+    )?.href.match(/\/status\/(\d+)/);
     const rawPostId = postIdMatch?.[1] ?? `${rawHandle}-${datetimeAttr}`;
 
     const mediaEls = this.selectors.media_container
@@ -89,11 +99,11 @@ export class TwitterAdapter implements PlatformAdapter {
       obs_type: obsType,
       raw_text: rawText,
       text_length: rawText.length,
-      likes:    this.parseCount(article, this.selectors.like_count),
-      reposts:  this.parseCount(article, this.selectors.repost_count),
-      replies:  this.parseCount(article, this.selectors.reply_count),
-      quotes:   0,
-      views:    this.parseCount(article, this.selectors.view_count ?? ''),
+      likes: this.parseCount(article, this.selectors.like_count),
+      reposts: this.parseCount(article, this.selectors.repost_count),
+      replies: this.parseCount(article, this.selectors.reply_count),
+      quotes: 0,
+      views: this.parseCount(article, this.selectors.view_count ?? ''),
       bookmarks: 0,
       hashtags,
       urls,
@@ -105,7 +115,9 @@ export class TwitterAdapter implements PlatformAdapter {
     };
   }
 
-  getSelectors(): SelectorConfig { return this.selectors; }
+  getSelectors(): SelectorConfig {
+    return this.selectors;
+  }
 
   updateSelectors(config: SelectorConfig): void {
     if (config.version <= this.selectors.version) return;
@@ -114,17 +126,15 @@ export class TwitterAdapter implements PlatformAdapter {
 
   validateSelectors(): SelectorValidationResult {
     const feedEl = document.querySelector(this.selectors.feed_container);
-    const postEls = feedEl
-      ? Array.from(feedEl.querySelectorAll(this.selectors.post_item))
-      : [];
+    const postEls = feedEl ? Array.from(feedEl.querySelectorAll(this.selectors.post_item)) : [];
 
     const fields: Record<string, boolean> = {
       feed_container: !!feedEl,
       post_item: postEls.length > 0,
-      author_handle: postEls.some(el => !!el.querySelector(this.selectors.author_handle)),
-      timestamp:     postEls.some(el => !!el.querySelector(this.selectors.timestamp)),
-      text_body:     postEls.some(el => !!el.querySelector(this.selectors.text_body)),
-      like_count:    postEls.some(el => !!el.querySelector(this.selectors.like_count)),
+      author_handle: postEls.some((el) => !!el.querySelector(this.selectors.author_handle)),
+      timestamp: postEls.some((el) => !!el.querySelector(this.selectors.timestamp)),
+      text_body: postEls.some((el) => !!el.querySelector(this.selectors.text_body)),
+      like_count: postEls.some((el) => !!el.querySelector(this.selectors.like_count)),
     };
 
     return {

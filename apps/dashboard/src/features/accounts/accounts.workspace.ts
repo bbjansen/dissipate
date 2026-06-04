@@ -1,6 +1,9 @@
-import type { DockviewApi } from 'dockview-react'
-import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+import type { DockviewApi } from 'dockview-react';
+import type {
+  PanelDefinition,
+  LayoutPresetDefinition,
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 export const ACCOUNTS_PANELS: PanelDefinition[] = [
   {
@@ -35,7 +38,7 @@ export const ACCOUNTS_PANELS: PanelDefinition[] = [
     icon: 'filter',
     size: 'medium',
   },
-]
+];
 
 export const ACCOUNTS_PRESETS: LayoutPresetDefinition[] = [
   {
@@ -59,45 +62,61 @@ export const ACCOUNTS_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const ACCOUNTS_DEFAULT_PRESET = 'browse-accounts'
+export const ACCOUNTS_DEFAULT_PRESET = 'browse-accounts';
 
-export const guestPanels: string[] = []
+export const guestPanels: string[] = [];
 
 export function buildAccountsPreset(api: DockviewApi, key: string) {
   switch (key) {
     case 'browse-accounts':
-      return buildBrowse(api)
+      return buildBrowse(api);
     case 'risk-distribution':
-      return buildRisk(api)
+      return buildRisk(api);
     case 'all-widgets':
-      return buildAllWidgets(api, ACCOUNTS_PANELS)
+      return buildAllWidgets(api, ACCOUNTS_PANELS);
     default:
-      return buildBrowse(api)
+      return buildBrowse(api);
   }
 }
 
 function buildBrowse(api: DockviewApi) {
-  const filters = api.addPanel({ id: 'account-filters', component: 'account-filters', title: 'Filters' })
+  const filters = api.addPanel({
+    id: 'account-filters',
+    component: 'account-filters',
+    title: 'Filters',
+  });
   api.addPanel({
-    id: 'account-table', component: 'account-table', title: 'Account Table',
+    id: 'account-table',
+    component: 'account-table',
+    title: 'Account Table',
     position: { referencePanel: filters, direction: 'right' },
-  })
+  });
 }
 
 function buildRisk(api: DockviewApi) {
-  const scatter = api.addPanel({ id: 'account-scatter-plot', component: 'account-scatter-plot', title: 'Risk Scatter Plot' })
+  const scatter = api.addPanel({
+    id: 'account-scatter-plot',
+    component: 'account-scatter-plot',
+    title: 'Risk Scatter Plot',
+  });
   api.addPanel({
-    id: 'score-heatmap', component: 'score-heatmap', title: 'Score Heatmap',
+    id: 'score-heatmap',
+    component: 'score-heatmap',
+    title: 'Score Heatmap',
     position: { referencePanel: scatter, direction: 'right' },
-  })
+  });
   const table = api.addPanel({
-    id: 'account-table', component: 'account-table', title: 'Account Table',
+    id: 'account-table',
+    component: 'account-table',
+    title: 'Account Table',
     position: { referencePanel: scatter, direction: 'below' },
-  })
+  });
   api.addPanel({
-    id: 'account-filters', component: 'account-filters', title: 'Filters',
+    id: 'account-filters',
+    component: 'account-filters',
+    title: 'Filters',
     position: { referencePanel: table, direction: 'right' },
-  })
+  });
 }

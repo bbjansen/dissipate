@@ -15,7 +15,7 @@ services:
       # provisioned by infra/docker-compose/init/postgres/02-grafana-readonly-user.sh.
       GRAFANA_POSTGRES_PASSWORD: ${GRAFANA_POSTGRES_PASSWORD:?GRAFANA_POSTGRES_PASSWORD must be set in .env}
     ports:
-      - "5432:5432"
+      - '5432:5432'
     volumes:
       # The timescale/timescaledb-ha image sets PGDATA=/home/postgres/pgdata/data,
       # NOT the upstream postgres image's /var/lib/postgresql/data. Mounting the
@@ -25,7 +25,7 @@ services:
       - pgdata:/home/postgres/pgdata/data
       - ./infra/docker-compose/init/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
       interval: 5s
       timeout: 5s
       retries: 15
@@ -41,9 +41,9 @@ services:
     command:
       - redis-server
       - --appendonly
-      - "no"
+      - 'no'
       - --save
-      - ""
+      - ''
       - --maxmemory
       - 512mb
       - --maxmemory-policy
@@ -51,9 +51,9 @@ services:
     ports:
       # Loopback-only: dev compose strips Redis ACL, so do NOT expose unauthenticated
       # Redis on 0.0.0.0 (matches the 127.0.0.1:15672 pattern used for rabbitmq-mgmt).
-      - "127.0.0.1:6379:6379"
+      - '127.0.0.1:6379:6379'
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli ping"]
+      test: ['CMD-SHELL', 'redis-cli ping']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -68,7 +68,7 @@ services:
     command:
       - redis-server
       - --appendonly
-      - "yes"
+      - 'yes'
       - --appendfsync
       - everysec
       - --maxmemory
@@ -76,9 +76,9 @@ services:
       - --maxmemory-policy
       - noeviction
     ports:
-      - "127.0.0.1:6380:6379"
+      - '127.0.0.1:6380:6379'
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli ping"]
+      test: ['CMD-SHELL', 'redis-cli ping']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -93,13 +93,13 @@ services:
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?missing}
       RABBITMQ_DEFAULT_VHOST: dissipate
     ports:
-      - "5672:5672"
-      - "127.0.0.1:15672:15672"
+      - '5672:5672'
+      - '127.0.0.1:15672:15672'
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
       - ./infra/docker-compose/init/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      test: ['CMD', 'rabbitmq-diagnostics', 'ping']
       interval: 10s
       timeout: 10s
       retries: 10
@@ -132,7 +132,7 @@ services:
         condition: service_healthy
     networks:
       - dissipate-dev
-    restart: "no"
+    restart: 'no'
 
   # ── Database init (runs migrations + seed, then exits — gate for all DB-bound services) ──
   db-init:
@@ -163,7 +163,7 @@ services:
         condition: service_healthy
     networks:
       - dissipate-dev
-    restart: "no"
+    restart: 'no'
 
   # ── Application services ─────────────────────────────────────────────────
   api:
@@ -200,7 +200,7 @@ services:
       DASHBOARD_URL: ${DASHBOARD_URL:-http://localhost:3002}
       X_TOKEN_ENCRYPTION_KEY: ${X_TOKEN_ENCRYPTION_KEY}
     ports:
-      - "3000:3000"
+      - '3000:3000'
     volumes:
       - .:/app
       - api_root_modules:/app/node_modules
@@ -209,7 +209,13 @@ services:
       # /health/live is the @Public-decorated liveness probe (no auth, no DB
       # query). /v1/stats/overview is auth-gated and was returning 401 from
       # the healthcheck, leaving the container stuck in "health: starting".
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health/live').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/health/live').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -251,18 +257,18 @@ services:
         --exec "node -r @swc-node/register -r reflect-metadata src/main.ts"
     environment:
       NODE_ENV: development
-      PORT: "3001"
+      PORT: '3001'
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
       MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
       MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       REDIS_URL: redis://redis-ephemeral:6379
-      CORS_ORIGINS: "http://localhost:3000,http://localhost:5173"
+      CORS_ORIGINS: 'http://localhost:3000,http://localhost:5173'
       # No default — must be a secret shared with the dashboard via .env.
       INTERNAL_WS_KEY: ${INTERNAL_WS_KEY:?INTERNAL_WS_KEY must be set in .env}
       LOG_LEVEL: debug
     ports:
-      - "3001:3001"
+      - '3001:3001'
     volumes:
       - .:/app
       - gw_root_modules:/app/node_modules
@@ -336,7 +342,7 @@ services:
       # set in .env — no hardcoded `dissipate-dashboard-dev` fallback.
       NEXT_PUBLIC_WS_KEY: ${INTERNAL_WS_KEY:?INTERNAL_WS_KEY must be set in .env}
     ports:
-      - "3002:3002"
+      - '3002:3002'
     volumes:
       - ./apps/dashboard/src:/app/apps/dashboard/src
       - ./apps/dashboard/public:/app/apps/dashboard/public
@@ -365,7 +371,7 @@ services:
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
       MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
       MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
-      PREFETCH_COUNT: "10"
+      PREFETCH_COUNT: '10'
     depends_on:
       postgres:
         condition: service_healthy
@@ -389,7 +395,7 @@ services:
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
       MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
       MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
-      PREFETCH_COUNT: "10"
+      PREFETCH_COUNT: '10'
     depends_on:
       postgres:
         condition: service_healthy
@@ -408,18 +414,24 @@ services:
     container_name: dissipate-claude-proxy
     restart: on-failure
     environment:
-      NODE_OPTIONS: "--no-warnings"
+      NODE_OPTIONS: '--no-warnings'
     logging:
       driver: json-file
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: '10m'
+        max-file: '3'
     ports:
-      - "3456:3456"
+      - '3456:3456'
     volumes:
       - claude-proxy-config:/home/claude
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3456/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3456/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -434,7 +446,7 @@ services:
     volumes:
       - ollama_data:/root/.ollama
     ports:
-      - "11434:11434"
+      - '11434:11434'
     deploy:
       resources:
         limits:
@@ -454,12 +466,12 @@ services:
       FULL_MODEL: claude-sonnet-4
       FULL_FALLBACK_MODEL: claude-opus-4
       DETECTION_MODEL: llama3.1:8b
-      PORT: "3457"
-      MAX_RETRIES: "2"
+      PORT: '3457'
+      MAX_RETRIES: '2'
     ports:
-      - "3457:3457"
+      - '3457:3457'
     extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - 'host.docker.internal:host-gateway'
     depends_on:
       - ollama
     networks:
@@ -483,7 +495,7 @@ services:
       LLM_MAX_RPM: ${LLM_MAX_RPM:-10}
       LLM_BATCH_SIZE: ${LLM_BATCH_SIZE:-5}
       LLM_BATCH_TIMEOUT: ${LLM_BATCH_TIMEOUT:-30}
-      PREFETCH_COUNT: "20"
+      PREFETCH_COUNT: '20'
     depends_on:
       postgres:
         condition: service_healthy
@@ -511,7 +523,7 @@ services:
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
       MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
       MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
-      PREFETCH_COUNT: "4"
+      PREFETCH_COUNT: '4'
     depends_on:
       postgres:
         condition: service_healthy
@@ -535,7 +547,7 @@ services:
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
       MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
       MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
-      PREFETCH_COUNT: "2"
+      PREFETCH_COUNT: '2'
     depends_on:
       postgres:
         condition: service_healthy
@@ -559,7 +571,7 @@ services:
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
       MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
       MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
-      PREFETCH_COUNT: "10"
+      PREFETCH_COUNT: '10'
     depends_on:
       postgres:
         condition: service_healthy
@@ -583,7 +595,7 @@ services:
       MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
       MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER must be set in .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}
-      LAYER2_INTERVAL_S: "300"
+      LAYER2_INTERVAL_S: '300'
     depends_on:
       postgres:
         condition: service_healthy
@@ -608,7 +620,7 @@ services:
       MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}
       MQ_SIGNING_REQUIRED: ${MQ_SIGNING_REQUIRED:-true}
       LLM_ROUTER_URL: http://llm-router:3457
-      PREFETCH_COUNT: "2"
+      PREFETCH_COUNT: '2'
     depends_on:
       postgres:
         condition: service_healthy
@@ -711,7 +723,7 @@ services:
     # Use `docker compose port prometheus 9090` or kubectl port-forward
     # in non-dev. Audit 2026-05-21 HIGH-15 alignment.
     ports:
-      - "127.0.0.1:9090:9090"
+      - '127.0.0.1:9090:9090'
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       # The management API and lifecycle endpoint are OFF by default in
@@ -740,26 +752,26 @@ services:
     container_name: dissipate-grafana
     environment:
       # Auth
-      GF_AUTH_ANONYMOUS_ENABLED: "false"
-      GF_AUTH_BASIC_ENABLED: "true"
-      GF_AUTH_DISABLE_LOGIN_FORM: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_AUTH_BASIC_ENABLED: 'true'
+      GF_AUTH_DISABLE_LOGIN_FORM: 'false'
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?GRAFANA_ADMIN_USER must be set in .env}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD must be set in .env}
       # Users / orgs
-      GF_USERS_ALLOW_SIGN_UP: "false"
-      GF_USERS_ALLOW_ORG_CREATE: "false"
-      GF_USERS_AUTO_ASSIGN_ORG: "true"
-      GF_USERS_AUTO_ASSIGN_ORG_ROLE: "Viewer"
-      GF_USERS_VIEWERS_CAN_EDIT: "false"
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_USERS_ALLOW_ORG_CREATE: 'false'
+      GF_USERS_AUTO_ASSIGN_ORG: 'true'
+      GF_USERS_AUTO_ASSIGN_ORG_ROLE: 'Viewer'
+      GF_USERS_VIEWERS_CAN_EDIT: 'false'
       # Cookies / browser security
-      GF_SECURITY_COOKIE_SECURE: "true"
-      GF_SECURITY_COOKIE_SAMESITE: "strict"
-      GF_SECURITY_CONTENT_TYPE_PROTECTION: "true"
-      GF_SECURITY_X_CONTENT_TYPE_OPTIONS: "true"
-      GF_SECURITY_X_XSS_PROTECTION: "true"
-      GF_SECURITY_STRICT_TRANSPORT_SECURITY: "true"
-      GF_SECURITY_STRICT_TRANSPORT_SECURITY_MAX_AGE_SECONDS: "31536000"
-      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_SECURITY_COOKIE_SECURE: 'true'
+      GF_SECURITY_COOKIE_SAMESITE: 'strict'
+      GF_SECURITY_CONTENT_TYPE_PROTECTION: 'true'
+      GF_SECURITY_X_CONTENT_TYPE_OPTIONS: 'true'
+      GF_SECURITY_X_XSS_PROTECTION: 'true'
+      GF_SECURITY_STRICT_TRANSPORT_SECURITY: 'true'
+      GF_SECURITY_STRICT_TRANSPORT_SECURITY_MAX_AGE_SECONDS: '31536000'
+      GF_SECURITY_DISABLE_GRAVATAR: 'true'
       # Datasource passwords (read-only Postgres role + Prometheus)
       GRAFANA_POSTGRES_PASSWORD: ${GRAFANA_POSTGRES_PASSWORD:?GRAFANA_POSTGRES_PASSWORD must be set in .env}
       GRAFANA_POSTGRES_USER: ${GRAFANA_POSTGRES_USER:-grafana_readonly}
@@ -769,14 +781,14 @@ services:
       GRAFANA_POSTGRES_SSLMODE: ${GRAFANA_POSTGRES_SSLMODE:-prefer}
       GRAFANA_PROMETHEUS_URL: ${GRAFANA_PROMETHEUS_URL:-http://prometheus:9090}
       # Misc hardening
-      GF_ANALYTICS_REPORTING_ENABLED: "false"
-      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
-      GF_INSTALL_PLUGINS: ""
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_INSTALL_PLUGINS: ''
     ports:
       # Loopback only — never expose 3000 on 0.0.0.0. Use port-forward for
       # remote access. (Container port stays 3000; host-side 3003 is the
       # historical mapping kept to avoid breaking docs.)
-      - "127.0.0.1:3003:3000"
+      - '127.0.0.1:3003:3000'
     volumes:
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
@@ -840,7 +852,7 @@ services:
       dockerfile: services/data-collector/Dockerfile
     container_name: dissipate-data-collector-graph-sync
     restart: on-failure
-    command: ["node", "dist/main.js", "graph-sync", "--config", "/app/config.yaml"]
+    command: ['node', 'dist/main.js', 'graph-sync', '--config', '/app/config.yaml']
     environment:
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER must be set in .env}:${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS must be set in .env}@rabbitmq:5672/dissipate
       MQ_SIGNING_KEY: ${MQ_SIGNING_KEY:?MQ_SIGNING_KEY must be set in .env}

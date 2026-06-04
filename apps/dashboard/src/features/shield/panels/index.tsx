@@ -36,10 +36,26 @@ function withTierGate(Component: React.FC, feature: string, description: string)
 }
 
 const tier2 = {
-  'shield-filters': withTierGate(FilterRulesPanel, 'Filter Rules', 'Configure auto-hide rules for spam, bots, and scams'),
-  'shield-notifications': withTierGate(NotificationsPanel, 'Notifications', 'Set alert types and severity thresholds'),
-  'shield-network': withTierGate(NetworkMiniPanel, 'Network Mini', 'Visualize your ego network of tracked accounts'),
-  'shield-sources': withTierGate(SourceAnalysisPanel, 'Source Analysis', 'Detect bot posting clients and unusual sources'),
+  'shield-filters': withTierGate(
+    FilterRulesPanel,
+    'Filter Rules',
+    'Configure auto-hide rules for spam, bots, and scams'
+  ),
+  'shield-notifications': withTierGate(
+    NotificationsPanel,
+    'Notifications',
+    'Set alert types and severity thresholds'
+  ),
+  'shield-network': withTierGate(
+    NetworkMiniPanel,
+    'Network Mini',
+    'Visualize your ego network of tracked accounts'
+  ),
+  'shield-sources': withTierGate(
+    SourceAnalysisPanel,
+    'Source Analysis',
+    'Detect bot posting clients and unusual sources'
+  ),
 };
 
 export const shieldPanelComponents: Record<string, React.FC> = {

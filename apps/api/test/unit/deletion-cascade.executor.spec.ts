@@ -4,7 +4,10 @@
 // drive the executor against an in-memory mock of `db.execute()` and assert
 // that every table in the documented cascade list is touched.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { DeletionCascadeExecutor, CASCADE_TABLES } from '../../src/app/modules/deletion/cascade/deletion-cascade.executor';
+import {
+  DeletionCascadeExecutor,
+  CASCADE_TABLES,
+} from '../../src/app/modules/deletion/cascade/deletion-cascade.executor';
 
 const COLLECTOR_ID = '11111111-1111-1111-1111-111111111111';
 const CAMPAIGN_ID = '22222222-2222-2222-2222-222222222222';

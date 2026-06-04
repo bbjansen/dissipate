@@ -33,8 +33,9 @@ describe('StixExporterService', () => {
   });
 
   it('throws when coordination_score < 0.7', () => {
-    expect(() => service.buildBundle({ ...confirmedCampaign, coordination_score: 0.69 }))
-      .toThrow(ForbiddenException);
+    expect(() => service.buildBundle({ ...confirmedCampaign, coordination_score: 0.69 })).toThrow(
+      ForbiddenException
+    );
   });
 
   it('STIX IDs are deterministic (same input → same UUID)', () => {
@@ -66,10 +67,10 @@ describe('StixExporterService', () => {
     const bundle = service.buildBundle(confirmedCampaign); // score=0.87
     const campaign = bundle.objects.find((o: any) => o.type === 'campaign')!;
     expect(campaign.object_marking_refs).toEqual(
-      expect.arrayContaining([expect.stringContaining('marking-definition')]),
+      expect.arrayContaining([expect.stringContaining('marking-definition')])
     );
     const markingDef = bundle.objects.find(
-      (o: any) => o.type === 'marking-definition' && o.definition?.tlp === 'white',
+      (o: any) => o.type === 'marking-definition' && o.definition?.tlp === 'white'
     );
     expect(markingDef).toBeDefined();
   });
@@ -77,7 +78,7 @@ describe('StixExporterService', () => {
   it('assigns TLP:GREEN for coordination_score 0.70–0.84', () => {
     const bundle = service.buildBundle({ ...confirmedCampaign, coordination_score: 0.75 });
     const markingDef = bundle.objects.find(
-      (o: any) => o.type === 'marking-definition' && o.definition?.tlp === 'green',
+      (o: any) => o.type === 'marking-definition' && o.definition?.tlp === 'green'
     );
     expect(markingDef).toBeDefined();
   });

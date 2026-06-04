@@ -8,7 +8,7 @@ export class TimelineStrategy implements Strategy {
 
   constructor(
     private readonly config: UserTimelineStrategyConfig,
-    private readonly timing: TimingConfig,
+    private readonly timing: TimingConfig
   ) {}
 
   buildTimelineUrls(): string[] {

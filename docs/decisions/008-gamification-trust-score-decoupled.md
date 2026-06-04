@@ -44,13 +44,13 @@ Gamification rank and trust score are computed independently. Gamification rank 
 
 **Gamification rank** is a human-readable status label derived from trust score ranges:
 
-| Rank | Trust score range | Unlocks |
-|---|---|---|
-| Watcher | 0.0 – 0.2 | Submit observations; view personal dashboard |
-| Scout | 0.2 – 0.4 | + View basic global statistics |
-| Hunter | 0.4 – 0.6 | + Flag suspicious accounts; participate in challenges |
-| Sentinel | 0.6 – 0.8 | + Verify detections; access advanced analytics |
-| Guardian | 0.8 – 1.0 | + Review disputed campaigns; mentor new contributors |
+| Rank     | Trust score range | Unlocks                                               |
+| -------- | ----------------- | ----------------------------------------------------- |
+| Watcher  | 0.0 – 0.2         | Submit observations; view personal dashboard          |
+| Scout    | 0.2 – 0.4         | + View basic global statistics                        |
+| Hunter   | 0.4 – 0.6         | + Flag suspicious accounts; participate in challenges |
+| Sentinel | 0.6 – 0.8         | + Verify detections; access advanced analytics        |
+| Guardian | 0.8 – 1.0         | + Review disputed campaigns; mentor new contributors  |
 
 Rank-unlocked capabilities are human review actions — flagging, verification queue participation, mentoring — not multipliers in the data aggregation pipeline. The pipeline uses trust score directly, not rank.
 
@@ -83,6 +83,7 @@ FLTrust-style validation against a curated ground truth dataset of known CIB cam
 **As of 2026-05-19:**
 
 **Implemented:**
+
 - Trust score and gamification rank are computed independently. The detection pipeline uses only trust score for data weighting, not rank.
 - FLTrust cosine similarity validation against a curated ground truth dataset is implemented.
 - FLDetector 3-sigma anomaly detection on 30-day rolling history is implemented.
@@ -91,6 +92,7 @@ FLTrust-style validation against a curated ground truth dataset of known CIB cam
 - Rank labels (Watcher through Guardian) are derived from trust score ranges.
 
 **Deviations from ADR:**
+
 - **`cross_validation_bonus` (w5) was removed** from the trust score formula. Its weight has been redistributed across the remaining terms. The ADR formula includes `w5 * cross_validation_bonus` but the implementation does not compute or use this term.
 - **Rank threshold values in code differ from ADR values.** The ADR specifies exact trust score ranges per rank (0.0-0.2, 0.2-0.4, etc.). The implemented thresholds have drifted from these values. The rank assignment logic functions correctly but the boundaries do not match the ADR table.
 - **Capability gating is display-only.** The ADR specifies that rank unlocks human review actions (flagging, verification queue participation, mentoring). In practice, these capabilities are shown or hidden in the UI based on rank but are not enforced server-side. A user at Watcher rank could invoke Guardian-level API endpoints directly; the API does not validate rank before allowing the action.

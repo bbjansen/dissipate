@@ -16,31 +16,32 @@
 
 ### New files
 
-| File | Purpose |
-|---|---|
-| `apps/api/src/app/modules/tweet-sync/tweet-sync.module.ts` | NestJS module registration |
-| `apps/api/src/app/modules/tweet-sync/tweet-sync.service.ts` | Cron orchestrator — iterates users, calls fetcher, submits to pipeline |
-| `apps/api/src/app/modules/tweet-sync/tweet-fetcher.ts` | X API v2 client — fetch tweets, handle pagination, rate limits |
-| `apps/api/src/app/modules/tweet-sync/tweet-transformer.ts` | X API tweet → RawObservation conversion |
-| `apps/api/test/unit/tweet-sync/tweet-fetcher.spec.ts` | Fetcher unit tests |
-| `apps/api/test/unit/tweet-sync/tweet-transformer.spec.ts` | Transformer unit tests |
-| `apps/api/test/unit/tweet-sync/tweet-sync.service.spec.ts` | Cron service unit tests |
-| `src/infrastructure/database/migrations/0011_community_users_tweet_sync.sql` | Migration for sync columns |
+| File                                                                         | Purpose                                                                |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `apps/api/src/app/modules/tweet-sync/tweet-sync.module.ts`                   | NestJS module registration                                             |
+| `apps/api/src/app/modules/tweet-sync/tweet-sync.service.ts`                  | Cron orchestrator — iterates users, calls fetcher, submits to pipeline |
+| `apps/api/src/app/modules/tweet-sync/tweet-fetcher.ts`                       | X API v2 client — fetch tweets, handle pagination, rate limits         |
+| `apps/api/src/app/modules/tweet-sync/tweet-transformer.ts`                   | X API tweet → RawObservation conversion                                |
+| `apps/api/test/unit/tweet-sync/tweet-fetcher.spec.ts`                        | Fetcher unit tests                                                     |
+| `apps/api/test/unit/tweet-sync/tweet-transformer.spec.ts`                    | Transformer unit tests                                                 |
+| `apps/api/test/unit/tweet-sync/tweet-sync.service.spec.ts`                   | Cron service unit tests                                                |
+| `src/infrastructure/database/migrations/0011_community_users_tweet_sync.sql` | Migration for sync columns                                             |
 
 ### Modified files
 
-| File | Change |
-|---|---|
-| `infrastructure/database/schema/community-users.schema.ts` | Add 5 tweet sync columns |
-| `apps/api/src/app/modules/x-auth/x-auth.service.ts` | Trigger initial sync after OAuth callback |
-| `apps/api/src/app/modules/x-auth/x-auth.repository.ts` | Add updateSyncState method |
-| `apps/api/src/app.module.ts` | Import TweetSyncModule |
+| File                                                       | Change                                    |
+| ---------------------------------------------------------- | ----------------------------------------- |
+| `infrastructure/database/schema/community-users.schema.ts` | Add 5 tweet sync columns                  |
+| `apps/api/src/app/modules/x-auth/x-auth.service.ts`        | Trigger initial sync after OAuth callback |
+| `apps/api/src/app/modules/x-auth/x-auth.repository.ts`     | Add updateSyncState method                |
+| `apps/api/src/app.module.ts`                               | Import TweetSyncModule                    |
 
 ---
 
 ## Task 1: Schema — Add Tweet Sync Columns
 
 **Files:**
+
 - Modify: `infrastructure/database/schema/community-users.schema.ts`
 - Modify: `src/infrastructure/database/schema/community-users.schema.ts` (drizzle-kit copy)
 - Create: `src/infrastructure/database/migrations/0011_community_users_tweet_sync.sql`
@@ -95,6 +96,7 @@ git commit -m "feat(db): add tweet sync columns to community_users"
 ## Task 2: Tweet Transformer
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/tweet-sync/tweet-transformer.ts`
 - Create: `apps/api/test/unit/tweet-sync/tweet-transformer.spec.ts`
 
@@ -109,9 +111,7 @@ vi.mock('@nestjs/common', () => ({
   Injectable: () => (target: any) => target,
 }));
 
-const { TweetTransformer } = await import(
-  '../../../src/app/modules/tweet-sync/tweet-transformer'
-);
+const { TweetTransformer } = await import('../../../src/app/modules/tweet-sync/tweet-transformer');
 
 describe('TweetTransformer', () => {
   const transformer = new TweetTransformer();
@@ -177,10 +177,20 @@ describe('TweetTransformer', () => {
       conversation_id: '999',
       in_reply_to_user_id: '333',
       referenced_tweets: [{ type: 'replied_to', id: '999' }],
-      public_metrics: { like_count: 0, retweet_count: 0, reply_count: 0, quote_count: 0, impression_count: 0 },
+      public_metrics: {
+        like_count: 0,
+        retweet_count: 0,
+        reply_count: 0,
+        quote_count: 0,
+        impression_count: 0,
+      },
     };
 
-    const result = transformer.transform(tweet, { id: '222', username: 'u', public_metrics: { followers_count: 0, following_count: 0 } });
+    const result = transformer.transform(tweet, {
+      id: '222',
+      username: 'u',
+      public_metrics: { followers_count: 0, following_count: 0 },
+    });
     expect(result.obs_type).toBe('reply');
     expect(result.reply_to_id).toBe('999');
     expect(result.cascade_depth).toBe(1);
@@ -195,10 +205,20 @@ describe('TweetTransformer', () => {
       lang: 'en',
       conversation_id: '111',
       referenced_tweets: [{ type: 'retweeted', id: '888' }],
-      public_metrics: { like_count: 0, retweet_count: 0, reply_count: 0, quote_count: 0, impression_count: 0 },
+      public_metrics: {
+        like_count: 0,
+        retweet_count: 0,
+        reply_count: 0,
+        quote_count: 0,
+        impression_count: 0,
+      },
     };
 
-    const result = transformer.transform(tweet, { id: '222', username: 'u', public_metrics: { followers_count: 0, following_count: 0 } });
+    const result = transformer.transform(tweet, {
+      id: '222',
+      username: 'u',
+      public_metrics: { followers_count: 0, following_count: 0 },
+    });
     expect(result.obs_type).toBe('repost');
     expect(result.repost_of_id).toBe('888');
   });
@@ -212,10 +232,20 @@ describe('TweetTransformer', () => {
       lang: 'en',
       conversation_id: '111',
       referenced_tweets: [{ type: 'quoted', id: '777' }],
-      public_metrics: { like_count: 0, retweet_count: 0, reply_count: 0, quote_count: 0, impression_count: 0 },
+      public_metrics: {
+        like_count: 0,
+        retweet_count: 0,
+        reply_count: 0,
+        quote_count: 0,
+        impression_count: 0,
+      },
     };
 
-    const result = transformer.transform(tweet, { id: '222', username: 'u', public_metrics: { followers_count: 0, following_count: 0 } });
+    const result = transformer.transform(tweet, {
+      id: '222',
+      username: 'u',
+      public_metrics: { followers_count: 0, following_count: 0 },
+    });
     expect(result.obs_type).toBe('quote');
     expect(result.repost_of_id).toBe('777');
   });
@@ -228,7 +258,13 @@ describe('TweetTransformer', () => {
       author_id: '222',
       lang: 'en',
       conversation_id: '111',
-      public_metrics: { like_count: 0, retweet_count: 0, reply_count: 0, quote_count: 0, impression_count: 0 },
+      public_metrics: {
+        like_count: 0,
+        retweet_count: 0,
+        reply_count: 0,
+        quote_count: 0,
+        impression_count: 0,
+      },
       attachments: { media_keys: ['m1', 'm2'] },
     };
 
@@ -239,8 +275,15 @@ describe('TweetTransformer', () => {
       ],
     };
 
-    const result = transformer.transform(tweet, { id: '222', username: 'u', public_metrics: { followers_count: 0, following_count: 0 } }, includes);
-    expect(result.media_urls).toEqual(['https://pbs.twimg.com/media/a.jpg', 'https://pbs.twimg.com/media/b.jpg']);
+    const result = transformer.transform(
+      tweet,
+      { id: '222', username: 'u', public_metrics: { followers_count: 0, following_count: 0 } },
+      includes
+    );
+    expect(result.media_urls).toEqual([
+      'https://pbs.twimg.com/media/a.jpg',
+      'https://pbs.twimg.com/media/b.jpg',
+    ]);
     expect(result.media_count).toBe(2);
     expect(result.has_media).toBe(true);
   });
@@ -351,8 +394,8 @@ export class TweetTransformer {
       replies: metrics?.reply_count ?? 0,
       quotes: metrics?.quote_count ?? 0,
       views: metrics?.impression_count ?? 0,
-      hashtags: (tweet.entities?.hashtags ?? []).map(h => h.tag),
-      urls: (tweet.entities?.urls ?? []).map(u => u.expanded_url),
+      hashtags: (tweet.entities?.hashtags ?? []).map((h) => h.tag),
+      urls: (tweet.entities?.urls ?? []).map((u) => u.expanded_url),
       media_urls: mediaUrls,
       media_count: mediaUrls.length,
       has_url: (tweet.entities?.urls ?? []).length > 0,
@@ -360,7 +403,8 @@ export class TweetTransformer {
       source_app: tweet.source ?? 'unknown',
       conversation_id: tweet.conversation_id ?? tweet.id,
       reply_to_id: this.findReferencedId(tweet, 'replied_to'),
-      repost_of_id: this.findReferencedId(tweet, 'retweeted') ?? this.findReferencedId(tweet, 'quoted'),
+      repost_of_id:
+        this.findReferencedId(tweet, 'retweeted') ?? this.findReferencedId(tweet, 'quoted'),
       cascade_depth: obsType === 'reply' ? 1 : 0,
       possibly_sensitive: tweet.possibly_sensitive ?? false,
       account_creation_date: author.created_at,
@@ -371,23 +415,23 @@ export class TweetTransformer {
 
   private resolveObsType(tweet: XApiTweet): 'post' | 'reply' | 'repost' | 'quote' {
     const refs = tweet.referenced_tweets ?? [];
-    if (refs.some(r => r.type === 'retweeted')) return 'repost';
-    if (refs.some(r => r.type === 'quoted')) return 'quote';
-    if (refs.some(r => r.type === 'replied_to') || tweet.in_reply_to_user_id) return 'reply';
+    if (refs.some((r) => r.type === 'retweeted')) return 'repost';
+    if (refs.some((r) => r.type === 'quoted')) return 'quote';
+    if (refs.some((r) => r.type === 'replied_to') || tweet.in_reply_to_user_id) return 'reply';
     return 'post';
   }
 
   private findReferencedId(tweet: XApiTweet, type: string): string | undefined {
-    return tweet.referenced_tweets?.find(r => r.type === type)?.id;
+    return tweet.referenced_tweets?.find((r) => r.type === type)?.id;
   }
 
   private resolveMediaUrls(mediaKeys: string[], includes?: XApiIncludes): string[] {
     if (!includes?.media || mediaKeys.length === 0) return [];
     return mediaKeys
-      .map(key => includes.media!.find(m => m.media_key === key))
+      .map((key) => includes.media!.find((m) => m.media_key === key))
       .filter(Boolean)
-      .map(m => m!.url ?? m!.preview_image_url ?? '')
-      .filter(url => url.length > 0);
+      .map((m) => m!.url ?? m!.preview_image_url ?? '')
+      .filter((url) => url.length > 0);
   }
 }
 ```
@@ -409,6 +453,7 @@ git commit -m "feat(tweet-sync): add TweetTransformer — X API v2 tweet to RawO
 ## Task 3: Tweet Fetcher
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/tweet-sync/tweet-fetcher.ts`
 - Create: `apps/api/test/unit/tweet-sync/tweet-fetcher.spec.ts`
 
@@ -424,9 +469,7 @@ vi.mock('@nestjs/common', () => ({
   Logger: vi.fn().mockImplementation(() => ({ error: vi.fn(), warn: vi.fn(), debug: vi.fn() })),
 }));
 
-const { TweetFetcher } = await import(
-  '../../../src/app/modules/tweet-sync/tweet-fetcher'
-);
+const { TweetFetcher } = await import('../../../src/app/modules/tweet-sync/tweet-fetcher');
 
 describe('TweetFetcher', () => {
   let fetcher: InstanceType<typeof TweetFetcher>;
@@ -524,7 +567,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { XApiTweet, XApiUser, XApiIncludes } from './tweet-transformer';
 
 const X_API_BASE = 'https://api.twitter.com';
-const TWEET_FIELDS = 'created_at,public_metrics,conversation_id,in_reply_to_user_id,referenced_tweets,source,lang,possibly_sensitive,entities,attachments';
+const TWEET_FIELDS =
+  'created_at,public_metrics,conversation_id,in_reply_to_user_id,referenced_tweets,source,lang,possibly_sensitive,entities,attachments';
 const EXPANSIONS = 'referenced_tweets.id,referenced_tweets.id.author_id,attachments.media_keys';
 const USER_FIELDS = 'id,username,created_at,public_metrics';
 const MEDIA_FIELDS = 'media_key,url,preview_image_url,type';
@@ -555,7 +599,7 @@ export class TweetFetcher {
   async fetchTweets(
     xUserId: string,
     accessToken: string,
-    options: FetchOptions,
+    options: FetchOptions
   ): Promise<FetchResult> {
     const url = this.buildUrl(xUserId, options);
 
@@ -578,7 +622,7 @@ export class TweetFetcher {
       return { status: 'error', tweets: [], authors: new Map() };
     }
 
-    const json = await res.json() as {
+    const json = (await res.json()) as {
       data?: XApiTweet[];
       includes?: XApiIncludes;
       meta?: { next_token?: string; newest_id?: string; oldest_id?: string; result_count?: number };
@@ -609,7 +653,7 @@ export class TweetFetcher {
   async refreshToken(
     refreshToken: string,
     clientId: string,
-    clientSecret: string,
+    clientSecret: string
   ): Promise<{ access_token: string; refresh_token: string; expires_at: number } | null> {
     const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
 
@@ -630,7 +674,11 @@ export class TweetFetcher {
       return null;
     }
 
-    const data = await res.json() as { access_token: string; refresh_token: string; expires_in: number };
+    const data = (await res.json()) as {
+      access_token: string;
+      refresh_token: string;
+      expires_in: number;
+    };
     return {
       access_token: data.access_token,
       refresh_token: data.refresh_token,
@@ -674,6 +722,7 @@ git commit -m "feat(tweet-sync): add TweetFetcher — X API v2 client with pagin
 ## Task 4: XAuthRepository — Sync State Methods
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/x-auth/x-auth.repository.ts`
 
 - [ ] **Step 1: Add sync state methods**
@@ -731,6 +780,7 @@ git commit -m "feat(x-auth): add sync state methods to XAuthRepository"
 ## Task 5: Tweet Sync Service (Cron Orchestrator)
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/tweet-sync/tweet-sync.service.ts`
 
 - [ ] **Step 1: Implement the sync service**
@@ -766,7 +816,7 @@ export class TweetSyncService {
     private readonly fetcher: TweetFetcher,
     private readonly transformer: TweetTransformer,
     private readonly ingestion: ObservationIngestion,
-    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis,
+    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis
   ) {
     this.clientId = this.config.get<string>('X_CLIENT_ID')!;
     this.clientSecret = this.config.get<string>('X_CLIENT_SECRET')!;
@@ -895,7 +945,7 @@ export class TweetSyncService {
           { collector_id: user.id, trust_tier: 'community' } as any,
           '0.0.0-server',
           0,
-          3, // Tier 3 equivalent — full data
+          3 // Tier 3 equivalent — full data
         );
       } catch (err) {
         this.logger.warn(`Failed to process tweet ${tweet.id}: ${err}`);
@@ -903,8 +953,15 @@ export class TweetSyncService {
     }
   }
 
-  private async handleTokenRefresh(user: CommunityUser, refreshToken: string): Promise<string | null> {
-    const newTokens = await this.fetcher.refreshToken(refreshToken, this.clientId, this.clientSecret);
+  private async handleTokenRefresh(
+    user: CommunityUser,
+    refreshToken: string
+  ): Promise<string | null> {
+    const newTokens = await this.fetcher.refreshToken(
+      refreshToken,
+      this.clientId,
+      this.clientSecret
+    );
     if (!newTokens) {
       await this.repo.updateSyncState(user.id, { tweet_sync_error: 'token_revoked' });
       this.logger.warn(`Token revoked for user ${user.id}`);
@@ -917,7 +974,7 @@ export class TweetSyncService {
   }
 
   private delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }
 ```
@@ -934,6 +991,7 @@ git commit -m "feat(tweet-sync): add TweetSyncService — cron orchestrator with
 ## Task 6: Module Registration + Integration
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/tweet-sync/tweet-sync.module.ts`
 - Modify: `apps/api/src/app.module.ts`
 - Modify: `apps/api/src/app/modules/x-auth/x-auth.service.ts`
@@ -976,15 +1034,17 @@ In `apps/api/src/app/modules/x-auth/x-auth.service.ts`, the `handleCallback` met
 Add at the end of `handleCallback()`, just before the `return` statement:
 
 ```typescript
-    // Emit event for tweet sync (handled by TweetSyncService if available)
-    // Using setTimeout to fire-and-forget after the response
-    const userId = user.id;
-    setTimeout(async () => {
-      try {
-        const { TweetSyncService } = await import('../tweet-sync/tweet-sync.service');
-        // Dynamic import avoids circular dependency — resolved at runtime by NestJS container
-      } catch { /* tweet-sync module not loaded yet, skip */ }
-    }, 0);
+// Emit event for tweet sync (handled by TweetSyncService if available)
+// Using setTimeout to fire-and-forget after the response
+const userId = user.id;
+setTimeout(async () => {
+  try {
+    const { TweetSyncService } = await import('../tweet-sync/tweet-sync.service');
+    // Dynamic import avoids circular dependency — resolved at runtime by NestJS container
+  } catch {
+    /* tweet-sync module not loaded yet, skip */
+  }
+}, 0);
 ```
 
 Actually, a cleaner approach: have `TweetSyncService` listen for a Redis pub/sub event, or simply expose the `initialSync` as an API endpoint that the OAuth callback triggers via HTTP. The simplest approach: **add an endpoint to trigger initial sync**.
@@ -1015,6 +1075,7 @@ git commit -m "feat(tweet-sync): register TweetSyncModule with cron scheduling"
 ## Task 7: Export ObservationIngestion from ObservationModule
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/observation/observation.module.ts`
 
 - [ ] **Step 1: Add ObservationIngestion to exports**
@@ -1057,11 +1118,13 @@ Expected: API starts, cron registered, no crash.
 - [ ] **Step 3: Verify sync runs for your user**
 
 Set your community user to tier 2:
+
 ```sql
 UPDATE community_users SET collector_tier = 2 WHERE x_handle = 'idealettuce';
 ```
 
 Wait for next cron cycle (up to 30 min) or trigger manually, then check:
+
 ```sql
 SELECT tweet_sync_cursor, tweet_last_synced_at, tweet_sync_error FROM community_users WHERE x_handle = 'idealettuce';
 ```

@@ -1,6 +1,11 @@
 import {
-  Controller, Get, Param, Query, NotFoundException,
-  ParseIntPipe, DefaultValuePipe,
+  Controller,
+  Get,
+  Param,
+  Query,
+  NotFoundException,
+  ParseIntPipe,
+  DefaultValuePipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '@dissipate/common/decorators/public.decorator';
@@ -28,7 +33,7 @@ export class AccountsController {
     @Query('min_score') minScore?: string,
     @Query('min_coordination_score') minCoordinationScore?: string,
     @Query('platform') platform?: string,
-    @Query('q') search?: string,
+    @Query('q') search?: string
   ) {
     return this.repo.findAll({
       page,
@@ -36,7 +41,9 @@ export class AccountsController {
       sort: sort as any,
       order: order as any,
       ...(minScore !== undefined ? { min_score: parseFloat(minScore) } : {}),
-      ...(minCoordinationScore !== undefined ? { min_coordination_score: parseFloat(minCoordinationScore) } : {}),
+      ...(minCoordinationScore !== undefined
+        ? { min_coordination_score: parseFloat(minCoordinationScore) }
+        : {}),
       ...(platform !== undefined ? { platform } : {}),
       ...(search !== undefined ? { search } : {}),
     });
@@ -54,7 +61,7 @@ export class AccountsController {
   getObservations(
     @Param('id') id: string,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
-    @Query('limit', new DefaultValuePipe(25), ParseIntPipe) limit: number,
+    @Query('limit', new DefaultValuePipe(25), ParseIntPipe) limit: number
   ) {
     return this.repo.getObservations(id, { page, limit });
   }

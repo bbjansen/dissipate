@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  laplaceSample, laplaceNoise, laplaceNoiseVector, laplaceScale,
-} from '../src/dp-noise.js';
+import { laplaceSample, laplaceNoise, laplaceNoiseVector, laplaceScale } from '../src/dp-noise.js';
 import type { LaplaceRng } from '../src/dp-noise.js';
 
 // Deterministic Mulberry32 PRNG for distributional tests.
@@ -9,7 +7,8 @@ function mulberry32(seed: number): LaplaceRng {
   let a = seed >>> 0;
   return {
     next() {
-      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
       let t = Math.imul(a ^ (a >>> 15), 1 | a);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 0x1_0000_0000;
@@ -35,10 +34,12 @@ describe('laplaceSample distribution', () => {
     const rng = mulberry32(1234);
     const b = 1.0;
     const n = 50_000;
-    let sum = 0; let sumSq = 0;
+    let sum = 0;
+    let sumSq = 0;
     for (let i = 0; i < n; i++) {
       const v = laplaceSample(b, rng);
-      sum += v; sumSq += v * v;
+      sum += v;
+      sumSq += v * v;
     }
     const mean = sum / n;
     const variance = sumSq / n - mean * mean;
@@ -49,7 +50,7 @@ describe('laplaceSample distribution', () => {
 
   it('scales linearly with b', () => {
     const rng1 = mulberry32(42);
-    const rng2 = mulberry32(42);  // same seed -> same uniform draw
+    const rng2 = mulberry32(42); // same seed -> same uniform draw
     expect(laplaceSample(2, rng1)).toBeCloseTo(laplaceSample(1, rng2) * 2, 8);
   });
 });

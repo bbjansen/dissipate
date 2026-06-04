@@ -25,7 +25,12 @@
 // strong passwords on consumer hardware (~100ms per try on modern CPUs).
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 
-interface ScryptOpts { N: number; r: number; p: number; maxmem: number }
+interface ScryptOpts {
+  N: number;
+  r: number;
+  p: number;
+  maxmem: number;
+}
 
 // Hand-rolled promisify so the options-arg overload is preserved (the type
 // returned by `util.promisify(scrypt)` drops the optional-options overload
@@ -34,7 +39,7 @@ function scryptAsync(
   password: string,
   salt: Buffer,
   keylen: number,
-  options: ScryptOpts,
+  options: ScryptOpts
 ): Promise<Buffer> {
   return new Promise<Buffer>((resolve, reject) => {
     scrypt(password, salt, keylen, options, (err, derivedKey) => {
@@ -76,7 +81,10 @@ export async function hashPassword(plaintext: string): Promise<string> {
   const params = OWASP_SCRYPT_PARAMS;
   const maxmem = scryptMaxmemFor(params);
   const derived = await scryptAsync(plaintext, salt, params.dkLen, {
-    N: params.N, r: params.r, p: params.p, maxmem,
+    N: params.N,
+    r: params.r,
+    p: params.p,
+    maxmem,
   });
 
   return formatPhc(params, salt, derived);
@@ -103,7 +111,10 @@ export async function verifyPassword(plaintext: string, stored: string): Promise
   const { params, salt, hash } = parsed;
   const maxmem = scryptMaxmemFor(params);
   const derived = await scryptAsync(plaintext, salt, params.dkLen, {
-    N: params.N, r: params.r, p: params.p, maxmem,
+    N: params.N,
+    r: params.r,
+    p: params.p,
+    maxmem,
   });
 
   // Constant-time equality. Length mismatch implies a corrupted stored hash

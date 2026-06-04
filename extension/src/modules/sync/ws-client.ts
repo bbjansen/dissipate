@@ -130,10 +130,8 @@ export class WsClient {
 
   private doConnect(): void {
     if (this.isConnecting || this.isShutdown) return;
-    if (
-      this.ws?.readyState === WebSocket.OPEN ||
-      this.ws?.readyState === WebSocket.CONNECTING
-    ) return;
+    if (this.ws?.readyState === WebSocket.OPEN || this.ws?.readyState === WebSocket.CONNECTING)
+      return;
 
     if (!this.gatewayUrl || !this.authToken) {
       console.log(LOG_PREFIX, 'No gateway URL or auth token — skipping connect');
@@ -212,12 +210,15 @@ export class WsClient {
 
     const base = Math.min(
       RECONNECT_BASE_MS * Math.pow(2, this.reconnectAttempts),
-      RECONNECT_MAX_MS,
+      RECONNECT_MAX_MS
     );
     const delay = base + base * 0.25 * Math.random();
     this.reconnectAttempts++;
 
-    console.log(LOG_PREFIX, `Reconnecting in ${Math.round(delay / 1000)}s (attempt ${this.reconnectAttempts})`);
+    console.log(
+      LOG_PREFIX,
+      `Reconnecting in ${Math.round(delay / 1000)}s (attempt ${this.reconnectAttempts})`
+    );
     this.emitState();
 
     this.reconnectTimer = setTimeout(() => {

@@ -48,7 +48,7 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
     @Inject(TRUST_SCORING_REPO) private readonly repo: TrustScoringRepository,
     private readonly flTrust: FLTrustService,
     private readonly flDetector: FLDetectorService,
-    private readonly rabbitmq: RabbitmqService,
+    private readonly rabbitmq: RabbitmqService
   ) {
     super();
   }
@@ -59,7 +59,9 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
     await this.channel.consume(this.queueName, async (msg) => {
       if (!msg) return;
       try {
-        const payload: ObservationPayload = JSON.parse(msg.content.toString()) as ObservationPayload;
+        const payload: ObservationPayload = JSON.parse(
+          msg.content.toString()
+        ) as ObservationPayload;
         await this.handleTrustScore(payload);
         this.channel!.ack(msg);
       } catch (err) {
@@ -84,19 +86,19 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
 
     const v = this.flTrust.buildFeatureVector({
       posting_regularity: payload.posting_regularity ?? 0,
-      burst_score:        0,
-      followers:          payload.followers,
-      following:          payload.following,
-      account_age_days:   accountAgeDays,
-      cascade_depth:      payload.cascade_depth,
-      likes:              payload.likes,
-      reposts:            payload.reposts,
-      url_count:          payload.urls.length,
-      hashtag_count:      payload.hashtags.length,
-      text_length:        payload.text_length ?? 0,
-      has_media:          payload.has_media,
-      stego_flag:         payload.stego_flag,
-      cc_sentiment:       null,
+      burst_score: 0,
+      followers: payload.followers,
+      following: payload.following,
+      account_age_days: accountAgeDays,
+      cascade_depth: payload.cascade_depth,
+      likes: payload.likes,
+      reposts: payload.reposts,
+      url_count: payload.urls.length,
+      hashtag_count: payload.hashtags.length,
+      text_length: payload.text_length ?? 0,
+      has_media: payload.has_media,
+      stego_flag: payload.stego_flag,
+      cc_sentiment: null,
     });
 
     const centroid = await this.repo.getCentroid(null);
@@ -119,36 +121,36 @@ export class TrustScoringWorker extends BaseWorker implements OnModuleInit, OnMo
     const newCrossValidationBonus = this.flTrust.computeCrossValidationBonus(
       cvData.collectorAvgScore,
       cvData.globalAvgScore,
-      cvData.overlapCount,
+      cvData.overlapCount
     );
 
     // Current submission resets days_since_last_contribution to 0
     const newTrustScore = this.flTrust.computeTrustScore({
-      acceptance_rate:           newAcceptanceRate,
-      consistency_score:         newConsistencyScore,
-      freshness_score:           newFreshness,
-      unique_observation_ratio:  state.unique_observation_ratio,
-      cross_validation_bonus:    newCrossValidationBonus,
+      acceptance_rate: newAcceptanceRate,
+      consistency_score: newConsistencyScore,
+      freshness_score: newFreshness,
+      unique_observation_ratio: state.unique_observation_ratio,
+      cross_validation_bonus: newCrossValidationBonus,
       days_since_last_contribution: 0,
     });
 
     await this.repo.updateCollector({
-      collector_id:          payload.collector_id,
-      trust_score:           newTrustScore,
-      trust_signal:          trustSignal,
-      acceptance_rate:       newAcceptanceRate,
-      consistency_score:     newConsistencyScore,
-      freshness_score:       newFreshness,
+      collector_id: payload.collector_id,
+      trust_score: newTrustScore,
+      trust_signal: trustSignal,
+      acceptance_rate: newAcceptanceRate,
+      consistency_score: newConsistencyScore,
+      freshness_score: newFreshness,
       cross_validation_bonus: newCrossValidationBonus,
       consecutive_anomalies: newConsecutiveAnomalies,
     });
 
     if (
       this.flDetector.shouldQuarantine({
-        trust_score:           newTrustScore,
-        days_below_threshold:  state.days_below_threshold,
+        trust_score: newTrustScore,
+        days_below_threshold: state.days_below_threshold,
         consecutive_anomalies: newConsecutiveAnomalies,
-        acceptance_rate:       newAcceptanceRate,
+        acceptance_rate: newAcceptanceRate,
       })
     ) {
       const reason =

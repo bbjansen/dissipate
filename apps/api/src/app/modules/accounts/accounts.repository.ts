@@ -1,14 +1,12 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import {
-  DataSource,
-  FindOptionsWhere,
-  MoreThanOrEqual,
-  In,
-} from 'typeorm';
+import { DataSource, FindOptionsWhere, MoreThanOrEqual, In } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { PaginatedResponse, parseOffsetPagination } from '@dissipate/common/database/pagination.dto';
+import {
+  PaginatedResponse,
+  parseOffsetPagination,
+} from '@dissipate/common/database/pagination.dto';
 import { Account } from '@dissipate/infrastructure/database/entities/account.entity';
 import { Observation } from '@dissipate/infrastructure/database/entities/observation.entity';
 import { Edge } from '@dissipate/infrastructure/database/entities/edge.entity';
@@ -41,14 +39,15 @@ export class AccountsRepository extends BaseRepository {
 
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }
 
   async findAll(params: FindAllParams): Promise<PaginatedResponse<Account>> {
     const { page, limit, offset } = parseOffsetPagination(params);
-    const sortCol = SORT_COLUMNS[params.sort ?? 'automation_score'] ?? SORT_COLUMNS.automation_score;
+    const sortCol =
+      SORT_COLUMNS[params.sort ?? 'automation_score'] ?? SORT_COLUMNS.automation_score;
     const orderDir = params.order === 'asc' ? 'ASC' : 'DESC';
 
     // Dev search: resolve username -> account via entity links or hash prefix
@@ -70,8 +69,10 @@ export class AccountsRepository extends BaseRepository {
 
     // Use query builder for NULLS LAST ordering
     const qb = repo.createQueryBuilder('a');
-    if (params.min_score !== undefined) qb.andWhere('a.automation_score >= :ms', { ms: params.min_score });
-    if (params.min_coordination_score !== undefined) qb.andWhere('a.coordination_score >= :mcs', { mcs: params.min_coordination_score });
+    if (params.min_score !== undefined)
+      qb.andWhere('a.automation_score >= :ms', { ms: params.min_score });
+    if (params.min_coordination_score !== undefined)
+      qb.andWhere('a.coordination_score >= :mcs', { mcs: params.min_coordination_score });
     if (params.platform !== undefined) qb.andWhere('a.platform = :p', { p: params.platform });
 
     const [data, total] = await Promise.all([
@@ -91,7 +92,7 @@ export class AccountsRepository extends BaseRepository {
   async _searchAccounts(
     query: string,
     page: number,
-    limit: number,
+    limit: number
   ): Promise<PaginatedResponse<Account>> {
     const offset = (page - 1) * limit;
     const isHash = /^[0-9a-f]{8,64}$/i.test(query);
@@ -102,12 +103,12 @@ export class AccountsRepository extends BaseRepository {
          WHERE platform_author_id LIKE $1
          ORDER BY observation_count DESC
          LIMIT $2 OFFSET $3`,
-        [query + '%', limit, offset],
+        [query + '%', limit, offset]
       );
       const countResult: Array<{ count: number }> = await this.ds.query(
         `SELECT COUNT(*)::int AS count FROM accounts
          WHERE platform_author_id LIKE $1`,
-        [query + '%'],
+        [query + '%']
       );
       const total = countResult[0]?.count ?? 0;
       return new PaginatedResponse(rows, total, page, limit);
@@ -122,7 +123,7 @@ export class AccountsRepository extends BaseRepository {
        WHERE e.name ILIKE $1 OR e.normalized ILIKE $1
        ORDER BY a.observation_count DESC
        LIMIT $2 OFFSET $3`,
-      [term, limit, offset],
+      [term, limit, offset]
     );
     const countResult: Array<{ count: number }> = await this.ds.query(
       `SELECT COUNT(DISTINCT a.platform_author_id)::int AS count FROM accounts a
@@ -130,7 +131,7 @@ export class AccountsRepository extends BaseRepository {
        JOIN entity_mentions em ON em.observation_id = o.observation_id
        JOIN entities e ON e.entity_id = em.entity_id
        WHERE e.name ILIKE $1 OR e.normalized ILIKE $1`,
-      [term],
+      [term]
     );
     const total = countResult[0]?.count ?? 0;
     return new PaginatedResponse(rows, total, page, limit);
@@ -146,7 +147,7 @@ export class AccountsRepository extends BaseRepository {
 
   async getObservations(
     platformAuthorId: string,
-    params: { page?: number; limit?: number },
+    params: { page?: number; limit?: number }
   ): Promise<PaginatedResponse<Observation>> {
     const { page, limit, offset } = parseOffsetPagination(params);
 
@@ -183,7 +184,7 @@ export class AccountsRepository extends BaseRepository {
           order: { computed_at: 'DESC' },
           take: 200,
         });
-      },
+      }
     );
   }
 
@@ -218,12 +219,14 @@ export class AccountsRepository extends BaseRepository {
     });
   }
 
-  async getEntities(platformAuthorId: string): Promise<Array<{
-    entity_id: string;
-    entity_type: string;
-    name: string;
-    mention_count: number;
-  }>> {
+  async getEntities(platformAuthorId: string): Promise<
+    Array<{
+      entity_id: string;
+      entity_type: string;
+      name: string;
+      mention_count: number;
+    }>
+  > {
     return this.cached(`entities:${platformAuthorId}`, CACHE_TTL_MS, async () => {
       const rows: Array<{
         entity_id: string;
@@ -240,7 +243,7 @@ export class AccountsRepository extends BaseRepository {
          GROUP BY e.entity_id, e.entity_type, e.name
          ORDER BY mention_count DESC
          LIMIT 50`,
-        [platformAuthorId],
+        [platformAuthorId]
       );
       return rows;
     });

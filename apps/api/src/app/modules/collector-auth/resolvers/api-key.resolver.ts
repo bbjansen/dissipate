@@ -14,10 +14,10 @@ function hashCacheKey(rawKey: string): string {
 }
 
 const TRUST_TIER_MAP: Record<string, CollectorTier> = {
-  unverified:    'free',
-  provisional:   'free',
-  trusted:       'pro',
-  verified:      'analyst',
+  unverified: 'free',
+  provisional: 'free',
+  trusted: 'pro',
+  verified: 'analyst',
   institutional: 'enterprise',
 };
 
@@ -34,7 +34,7 @@ export class ApiKeyResolver implements OnModuleInit {
   constructor(
     private readonly cache: CacheService,
     @InjectDataSource() private readonly ds: DataSource,
-    private readonly config: ConfigService,
+    private readonly config: ConfigService
   ) {}
 
   onModuleInit(): void {
@@ -42,7 +42,7 @@ export class ApiKeyResolver implements OnModuleInit {
     if (!pepper || !/^[0-9a-fA-F]{64}$/.test(pepper)) {
       throw new Error(
         'API_KEY_LOOKUP_PEPPER must be a 64-hex-char (32-byte) secret. ' +
-          'Generate one with: openssl rand -hex 32',
+          'Generate one with: openssl rand -hex 32'
       );
     }
     this.pepper = pepper;
@@ -52,26 +52,33 @@ export class ApiKeyResolver implements OnModuleInit {
     const lookup = computeApiKeyLookupHash(rawKey, this.pepper);
     const cacheKey = hashCacheKey(rawKey);
 
-    return this.cache.getOrSet<CollectorMetaDto | null>(cacheKey, API_KEY_CACHE_TTL_MS, async () => {
-      const rows: Array<{
-        collector_id: string; trust_tier: string; trust_score: number; active: boolean;
-      }> = await this.ds.query(
-        `SELECT collector_id, trust_tier, trust_score, active
+    return this.cache.getOrSet<CollectorMetaDto | null>(
+      cacheKey,
+      API_KEY_CACHE_TTL_MS,
+      async () => {
+        const rows: Array<{
+          collector_id: string;
+          trust_tier: string;
+          trust_score: number;
+          active: boolean;
+        }> = await this.ds.query(
+          `SELECT collector_id, trust_tier, trust_score, active
          FROM collectors
          WHERE api_key_lookup_hash = $1
            AND deleted_at IS NULL
          LIMIT 1`,
-        [lookup],
-      );
+          [lookup]
+        );
 
-      const row = rows[0];
-      if (!row || !row.active) return null;
+        const row = rows[0];
+        if (!row || !row.active) return null;
 
-      return {
-        collector_id: row.collector_id,
-        tier: TRUST_TIER_MAP[row.trust_tier] ?? 'free',
-        trust_score: row.trust_score,
-      };
-    });
+        return {
+          collector_id: row.collector_id,
+          tier: TRUST_TIER_MAP[row.trust_tier] ?? 'free',
+          trust_score: row.trust_score,
+        };
+      }
+    );
   }
 }

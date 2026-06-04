@@ -88,7 +88,9 @@ describe('applyBadgeState', () => {
 
   it('does not throw when chrome.action throws', () => {
     (globalThis.chrome as Record<string, unknown>)['action'] = {
-      setBadgeText: () => { throw new Error('API unavailable'); },
+      setBadgeText: () => {
+        throw new Error('API unavailable');
+      },
       setBadgeBackgroundColor: vi.fn(),
     };
 

@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  hashPassword,
-  verifyPassword,
-  needsRehash,
-  OWASP_SCRYPT_PARAMS,
-} from '../src/password.js';
+import { hashPassword, verifyPassword, needsRehash, OWASP_SCRYPT_PARAMS } from '../src/password.js';
 
 describe('hashPassword / verifyPassword', () => {
   it('produces a verifiable hash', async () => {
@@ -34,9 +29,16 @@ describe('hashPassword / verifyPassword', () => {
     const { scrypt, randomBytes } = await import('node:crypto');
     const salt = randomBytes(16);
     const derived = await new Promise<Buffer>((resolve, reject) => {
-      scrypt('legacy-password', salt, 64, { N: 16384, r: 8, p: 1, maxmem: 256 * 16384 * 8 }, (err, dk) => {
-        if (err) reject(err); else resolve(dk);
-      });
+      scrypt(
+        'legacy-password',
+        salt,
+        64,
+        { N: 16384, r: 8, p: 1, maxmem: 256 * 16384 * 8 },
+        (err, dk) => {
+          if (err) reject(err);
+          else resolve(dk);
+        }
+      );
     });
     const b64url = (b: Buffer) =>
       b.toString('base64').replace(/=+$/g, '').replace(/\+/g, '-').replace(/\//g, '_');

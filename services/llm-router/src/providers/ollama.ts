@@ -1,5 +1,5 @@
-import type { LLMProvider, Message, CompletionOptions, LLMResult } from "./types.js";
-import { logger } from "../index.js";
+import type { LLMProvider, Message, CompletionOptions, LLMResult } from './types.js';
+import { logger } from '../index.js';
 
 interface OllamaChatResponse {
   model: string;
@@ -20,7 +20,7 @@ export class OllamaProvider implements LLMProvider {
 
   constructor(name: string, baseUrl: string) {
     this.name = name;
-    this.baseUrl = baseUrl.replace(/\/$/, "");
+    this.baseUrl = baseUrl.replace(/\/$/, '');
   }
 
   async complete(messages: Message[], options: CompletionOptions): Promise<LLMResult> {
@@ -34,17 +34,17 @@ export class OllamaProvider implements LLMProvider {
         num_predict: options.maxTokens,
         temperature: options.temperature,
       },
-      format: options.jsonMode ? "json" : undefined,
+      format: options.jsonMode ? 'json' : undefined,
     };
 
     const response = await fetch(`${this.baseUrl}/api/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
 
     if (!response.ok) {
-      const errorText = await response.text().catch(() => "unknown");
+      const errorText = await response.text().catch(() => 'unknown');
       throw new Error(`Provider ${this.name} returned ${response.status}: ${errorText}`);
     }
 
@@ -63,7 +63,7 @@ export class OllamaProvider implements LLMProvider {
   async healthCheck(): Promise<boolean> {
     try {
       const response = await fetch(`${this.baseUrl}/api/tags`, {
-        method: "GET",
+        method: 'GET',
         signal: AbortSignal.timeout(5000),
       });
       return response.ok;
@@ -75,7 +75,7 @@ export class OllamaProvider implements LLMProvider {
   async listModels(): Promise<string[]> {
     try {
       const response = await fetch(`${this.baseUrl}/api/tags`, {
-        method: "GET",
+        method: 'GET',
         signal: AbortSignal.timeout(5000),
       });
 
@@ -86,7 +86,7 @@ export class OllamaProvider implements LLMProvider {
       const data = (await response.json()) as OllamaTagsResponse;
       return data.models.map((m) => m.name);
     } catch (err) {
-      logger.warn({ provider: this.name, err }, "Error listing Ollama models");
+      logger.warn({ provider: this.name, err }, 'Error listing Ollama models');
       return [];
     }
   }

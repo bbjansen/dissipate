@@ -1,14 +1,14 @@
-'use client'
+'use client';
 
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { entityPanelComponents } from './panels'
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { entityPanelComponents } from './panels';
 import {
   ENTITIES_PANELS,
   ENTITIES_PRESETS,
   ENTITIES_DEFAULT_PRESET,
   buildEntitiesPreset,
   guestPanels,
-} from './entities.workspace'
+} from './entities.workspace';
 
 const config: WorkspaceConfig = {
   pageId: 'entities',
@@ -19,8 +19,8 @@ const config: WorkspaceConfig = {
   presets: ENTITIES_PRESETS,
   buildPreset: buildEntitiesPreset,
   defaultPreset: ENTITIES_DEFAULT_PRESET,
-}
+};
 
 export function EntitiesPageInner() {
-  return <DockviewWorkspace config={config} guestPanels={guestPanels} />
+  return <DockviewWorkspace config={config} guestPanels={guestPanels} />;
 }

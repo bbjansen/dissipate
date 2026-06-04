@@ -1,7 +1,8 @@
-'use client'
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
 
-import { useMemo } from 'react'
-import { useRouter } from 'next/navigation'
+import { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   ScatterChart,
   Scatter,
@@ -12,59 +13,66 @@ import {
   ResponsiveContainer,
   ReferenceLine,
   ReferenceArea,
-} from 'recharts'
-import type { Account } from './account.types'
-import { truncateHash } from './account.types'
+} from 'recharts';
+import type { Account } from './account.types';
+import { truncateHash } from './account.types';
 
 interface Props {
-  accounts: Account[]
+  accounts: Account[];
 }
 
 interface HeatmapDot {
-  id: string
-  pseudonym: string
-  platform: string
-  x: number
-  y: number
-  z: number
-  fill: string
+  id: string;
+  pseudonym: string;
+  platform: string;
+  x: number;
+  y: number;
+  z: number;
+  fill: string;
 }
 
 function dotFill(auto: number, coord: number): string {
-  const max = Math.max(auto, coord)
-  if (max >= 0.8) return '#ef4444'
-  if (max >= 0.6) return '#f59e0b'
-  if (max >= 0.3) return '#eab308'
-  return '#22c55e'
+  const max = Math.max(auto, coord);
+  if (max >= 0.8) return '#ef4444';
+  if (max >= 0.6) return '#f59e0b';
+  if (max >= 0.3) return '#eab308';
+  return '#22c55e';
 }
 
 function dotSize(observationCount: number): number {
-  if (observationCount >= 20) return 120
-  if (observationCount >= 8) return 80
-  if (observationCount >= 3) return 50
-  return 30
+  if (observationCount >= 20) return 120;
+  if (observationCount >= 8) return 80;
+  if (observationCount >= 3) return 50;
+  return 30;
 }
 
 interface TooltipPayloadEntry {
-  payload?: HeatmapDot
+  payload?: HeatmapDot;
 }
 
 interface CustomTooltipProps {
-  active?: boolean
-  payload?: TooltipPayloadEntry[]
+  active?: boolean;
+  payload?: TooltipPayloadEntry[];
 }
 
 function HeatmapTooltip({ active, payload }: CustomTooltipProps) {
-  if (!active || !payload?.length) return null
-  const d = payload[0].payload
-  if (!d) return null
+  if (!active || !payload?.length) return null;
+  const d = payload[0].payload;
+  if (!d) return null;
 
-  const max = Math.max(d.x, d.y)
-  let riskLabel = 'Low Risk'
-  let riskColor = 'text-emerald-400'
-  if (max >= 0.8) { riskLabel = 'Critical'; riskColor = 'text-red-400' }
-  else if (max >= 0.6) { riskLabel = 'High Risk'; riskColor = 'text-amber-400' }
-  else if (max >= 0.3) { riskLabel = 'Suspicious'; riskColor = 'text-yellow-400' }
+  const max = Math.max(d.x, d.y);
+  let riskLabel = 'Low Risk';
+  let riskColor = 'text-emerald-400';
+  if (max >= 0.8) {
+    riskLabel = 'Critical';
+    riskColor = 'text-red-400';
+  } else if (max >= 0.6) {
+    riskLabel = 'High Risk';
+    riskColor = 'text-amber-400';
+  } else if (max >= 0.3) {
+    riskLabel = 'Suspicious';
+    riskColor = 'text-yellow-400';
+  }
 
   return (
     <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 text-xs shadow-xl">
@@ -87,21 +95,25 @@ function HeatmapTooltip({ active, payload }: CustomTooltipProps) {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 export function ScoreHeatmap({ accounts }: Props) {
-  const router = useRouter()
+  const router = useRouter();
 
-  const data: HeatmapDot[] = useMemo(() => accounts.map((a) => ({
-    id: a.platform_author_id,
-    pseudonym: truncateHash(a.pseudonym ?? a.platform_author_id),
-    platform: a.platform,
-    x: a.automation_score ?? 0,
-    y: a.coordination_score ?? 0,
-    z: dotSize(a.observation_count),
-    fill: dotFill(a.automation_score ?? 0, a.coordination_score ?? 0),
-  })), [accounts])
+  const data: HeatmapDot[] = useMemo(
+    () =>
+      accounts.map((a) => ({
+        id: a.platform_author_id,
+        pseudonym: truncateHash(a.pseudonym ?? a.platform_author_id),
+        platform: a.platform,
+        x: a.automation_score ?? 0,
+        y: a.coordination_score ?? 0,
+        z: dotSize(a.observation_count),
+        fill: dotFill(a.automation_score ?? 0, a.coordination_score ?? 0),
+      })),
+    [accounts]
+  );
 
   return (
     <div className="h-full w-full">
@@ -145,7 +157,13 @@ export function ScoreHeatmap({ accounts }: Props) {
             tick={{ fill: '#6b7280', fontSize: 9 }}
             tickLine={{ stroke: '#374151' }}
             axisLine={{ stroke: '#374151' }}
-            label={{ value: 'Automation Score', position: 'bottom', fill: '#6b7280', fontSize: 9, offset: 10 }}
+            label={{
+              value: 'Automation Score',
+              position: 'bottom',
+              fill: '#6b7280',
+              fontSize: 9,
+              offset: 10,
+            }}
           />
           <YAxis
             type="number"
@@ -169,7 +187,7 @@ export function ScoreHeatmap({ accounts }: Props) {
           <Scatter
             data={data}
             onClick={(dot: HeatmapDot) => {
-              if (dot?.id) router.push(`/accounts/${dot.id}`)
+              if (dot?.id) router.push(`/accounts/${dot.id}`);
             }}
             cursor="pointer"
           >
@@ -183,22 +201,30 @@ export function ScoreHeatmap({ accounts }: Props) {
       {/* Quadrant labels */}
       <div className="mt-1 grid grid-cols-2 gap-x-4 px-8 text-center text-[10px]">
         <div className="flex items-center justify-center gap-1 text-amber-600/60">
-          <svg className="h-2.5 w-2.5" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" /></svg>
+          <svg className="h-2.5 w-2.5" fill="currentColor" viewBox="0 0 8 8">
+            <circle cx="4" cy="4" r="4" />
+          </svg>
           Suspicious (High Coord)
         </div>
         <div className="flex items-center justify-center gap-1 text-red-500/60">
-          <svg className="h-2.5 w-2.5" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" /></svg>
+          <svg className="h-2.5 w-2.5" fill="currentColor" viewBox="0 0 8 8">
+            <circle cx="4" cy="4" r="4" />
+          </svg>
           Coordinated (Both High)
         </div>
         <div className="flex items-center justify-center gap-1 text-emerald-500/40">
-          <svg className="h-2.5 w-2.5" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" /></svg>
+          <svg className="h-2.5 w-2.5" fill="currentColor" viewBox="0 0 8 8">
+            <circle cx="4" cy="4" r="4" />
+          </svg>
           Low Risk (Both Low)
         </div>
         <div className="flex items-center justify-center gap-1 text-amber-500/50">
-          <svg className="h-2.5 w-2.5" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" /></svg>
+          <svg className="h-2.5 w-2.5" fill="currentColor" viewBox="0 0 8 8">
+            <circle cx="4" cy="4" r="4" />
+          </svg>
           High Risk (High Auto)
         </div>
       </div>
     </div>
-  )
+  );
 }

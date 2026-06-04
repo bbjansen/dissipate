@@ -32,6 +32,7 @@ Tests must remain green after every task: `pnpm -C extension test`.
 ### Task 1.1: Create empty target directory tree
 
 **Files:**
+
 - Create: `extension/src/entry/.gitkeep`
 - Create: `extension/src/modules/observations/.gitkeep`
 - Create: `extension/src/modules/shield/.gitkeep`
@@ -51,6 +52,7 @@ Tests must remain green after every task: `pnpm -C extension test`.
 ### Task 1.2: Add ESLint flat config (warn-only initially)
 
 **Files:**
+
 - Create: `extension/eslint.config.ts`
 - Modify: `extension/package.json` (add devDeps + lint script)
 
@@ -60,6 +62,7 @@ Tests must remain green after every task: `pnpm -C extension test`.
   ```
 - [ ] **Step 2:** Add `"lint": "eslint src --max-warnings=0"` and `"lint:warn": "eslint src"` to `extension/package.json` scripts.
 - [ ] **Step 3:** Write `extension/eslint.config.ts`:
+
   ```ts
   import tseslint from 'typescript-eslint';
   import boundaries from 'eslint-plugin-boundaries';
@@ -86,32 +89,61 @@ Tests must remain green after every task: `pnpm -C extension test`.
       },
       rules: {
         'unicorn/filename-case': ['warn', { case: 'kebabCase' }],
-        'boundaries/element-types': ['warn', {
-          default: 'disallow',
-          rules: [
-            { from: 'shared', allow: ['shared'] },
-            { from: 'messaging-contract', allow: ['shared'] },
-            { from: 'messaging', allow: ['shared', 'messaging-contract'] },
-            { from: 'storage', allow: ['shared'] },
-            { from: 'platform', allow: ['shared'] },
-            { from: 'module', allow: ['shared', 'storage', 'platform', 'messaging', 'messaging-contract', ['module', { name: '${from.name}' }]] },
-            { from: 'entry', allow: ['shared', 'storage', 'platform', 'messaging', 'messaging-contract', 'module'] },
-          ],
-        }],
-        'no-restricted-syntax': ['warn',
-          { selector: "Literal[value=/\\.service\\.ts$/]", message: 'Avoid .service.ts suffix; name files by role (e.g., score-cache.ts).' },
+        'boundaries/element-types': [
+          'warn',
+          {
+            default: 'disallow',
+            rules: [
+              { from: 'shared', allow: ['shared'] },
+              { from: 'messaging-contract', allow: ['shared'] },
+              { from: 'messaging', allow: ['shared', 'messaging-contract'] },
+              { from: 'storage', allow: ['shared'] },
+              { from: 'platform', allow: ['shared'] },
+              {
+                from: 'module',
+                allow: [
+                  'shared',
+                  'storage',
+                  'platform',
+                  'messaging',
+                  'messaging-contract',
+                  ['module', { name: '${from.name}' }],
+                ],
+              },
+              {
+                from: 'entry',
+                allow: [
+                  'shared',
+                  'storage',
+                  'platform',
+                  'messaging',
+                  'messaging-contract',
+                  'module',
+                ],
+              },
+            ],
+          },
+        ],
+        'no-restricted-syntax': [
+          'warn',
+          {
+            selector: 'Literal[value=/\\.service\\.ts$/]',
+            message: 'Avoid .service.ts suffix; name files by role (e.g., score-cache.ts).',
+          },
         ],
         'import/order': ['warn', { 'newlines-between': 'always', alphabetize: { order: 'asc' } }],
       },
-    },
+    }
   );
   ```
+
 - [ ] **Step 4:** Run `pnpm -C extension lint:warn` and verify it executes (warnings are fine; existing code predates the rules).
 - [ ] **Step 5:** Commit: `git add extension/eslint.config.ts extension/package.json extension/pnpm-lock.yaml && git commit -m "chore(extension): add eslint flat config with boundary + naming rules (warn)"`
 
 ### Task 1.3: Add `chrome.storage` raw-call ban (warn-only, scoped)
 
 **Files:**
+
 - Modify: `extension/eslint.config.ts`
 
 - [ ] **Step 1:** Add an override block that warns on raw `chrome.storage.*.get/set/remove` outside `src/storage/kv/`:
@@ -137,6 +169,7 @@ Tests must remain green after every task: `pnpm -C extension test`.
 ### Task 2.1: Extract current schema into `schema/*.sql` files (source of truth)
 
 **Files:**
+
 - Create: `extension/src/storage/sqlite/schema/accounts.sql`
 - Create: `extension/src/storage/sqlite/schema/observations.sql`
 - Create: `extension/src/storage/sqlite/schema/debug_identity_map.sql`
@@ -163,11 +196,13 @@ Tests must remain green after every task: `pnpm -C extension test`.
 ### Task 2.2: Write `0001_baseline.sql` migration
 
 **Files:**
+
 - Create: `extension/src/storage/sqlite/migrations/0001_baseline.sql`
 - Create: `extension/src/storage/sqlite/migrations/README.md`
 
 - [ ] **Step 1:** Write `0001_baseline.sql` as a single transactional file containing the SQL from all three `schema/*.sql` files concatenated in order (accounts → observations → debug_identity_map), plus the `PRAGMA journal_mode=WAL;` and `PRAGMA foreign_keys=ON;` directives at the top. Do not include CREATE TABLE IF NOT EXISTS — use plain CREATE TABLE because each migration runs once.
 - [ ] **Step 2:** Write `migrations/README.md`:
+
   ```markdown
   # SQLite Migrations
 
@@ -176,6 +211,7 @@ Tests must remain green after every task: `pnpm -C extension test`.
   tracked in the `_schema_migrations` table.
 
   Rules:
+
   - Never edit a migration after it has shipped — add a new one.
   - One transaction's worth of SQL per file. The runner wraps each file in a
     BEGIN/COMMIT.
@@ -185,11 +221,13 @@ Tests must remain green after every task: `pnpm -C extension test`.
     the source-of-truth declaration matches the new shape. The drift test
     will catch you if you forget.
   ```
+
 - [ ] **Step 3:** Commit: `git add extension/src/storage/sqlite/migrations/ && git commit -m "feat(extension/storage): add 0001 baseline migration and migrations README"`
 
 ### Task 2.3: Implement SQLite driver
 
 **Files:**
+
 - Create: `extension/src/storage/sqlite/driver.ts`
 
 - [ ] **Step 1:** Write `driver.ts` extracting the connection-opening + OPFS-VFS logic from `extension/src/workers/storage/local-sqlite.store.ts:88-203`. Public API:
@@ -209,9 +247,11 @@ Tests must remain green after every task: `pnpm -C extension test`.
 ### Task 2.4: Implement migration runner — failing test first
 
 **Files:**
+
 - Create: `extension/tests/storage/migration-runner.test.ts`
 
 - [ ] **Step 1:** Write a failing test:
+
   ```ts
   import { describe, it, expect } from 'vitest';
   import { openInMemorySqlite } from '../../src/storage/sqlite/driver';
@@ -224,10 +264,15 @@ Tests must remain green after every task: `pnpm -C extension test`.
       const applied = await listAppliedMigrations(db);
       expect(applied).toEqual(['0001_baseline.sql']);
       const tables = await db.query<{ name: string }>(
-        "SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name",
+        "SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name"
       );
-      expect(tables.map(t => t.name)).toEqual(
-        expect.arrayContaining(['_schema_migrations', 'accounts', 'observations', 'debug_identity_map']),
+      expect(tables.map((t) => t.name)).toEqual(
+        expect.arrayContaining([
+          '_schema_migrations',
+          'accounts',
+          'observations',
+          'debug_identity_map',
+        ])
       );
     });
 
@@ -240,6 +285,7 @@ Tests must remain green after every task: `pnpm -C extension test`.
     });
   });
   ```
+
 - [ ] **Step 2:** Run the test, expect failure (module not found):
   ```
   pnpm -C extension test tests/storage/migration-runner.test.ts
@@ -249,13 +295,19 @@ Tests must remain green after every task: `pnpm -C extension test`.
 ### Task 2.5: Implement migration runner
 
 **Files:**
+
 - Create: `extension/src/storage/sqlite/migration-runner.ts`
 
 - [ ] **Step 1:** Write `migration-runner.ts`:
+
   ```ts
   import type { SqliteDriver } from './driver';
 
-  const migrations = import.meta.glob('./migrations/*.sql', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  const migrations = import.meta.glob('./migrations/*.sql', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }) as Record<string, string>;
 
   async function ensureMigrationsTable(db: SqliteDriver): Promise<void> {
     await db.exec(`
@@ -269,16 +321,16 @@ Tests must remain green after every task: `pnpm -C extension test`.
   export async function listAppliedMigrations(db: SqliteDriver): Promise<string[]> {
     await ensureMigrationsTable(db);
     const rows = await db.query<{ filename: string }>(
-      'SELECT filename FROM _schema_migrations ORDER BY filename',
+      'SELECT filename FROM _schema_migrations ORDER BY filename'
     );
-    return rows.map(r => r.filename);
+    return rows.map((r) => r.filename);
   }
 
   export async function runMigrations(db: SqliteDriver): Promise<void> {
     await ensureMigrationsTable(db);
     const applied = new Set(await listAppliedMigrations(db));
     const files = Object.keys(migrations)
-      .map(path => ({ path, filename: path.replace(/^.*\//, '') }))
+      .map((path) => ({ path, filename: path.replace(/^.*\//, '') }))
       .sort((a, b) => a.filename.localeCompare(b.filename));
 
     for (const { path, filename } of files) {
@@ -287,7 +339,10 @@ Tests must remain green after every task: `pnpm -C extension test`.
       await db.exec('BEGIN');
       try {
         await db.exec(sql);
-        await db.run('INSERT INTO _schema_migrations (filename, applied_at) VALUES (?, ?)', [filename, Date.now()]);
+        await db.run('INSERT INTO _schema_migrations (filename, applied_at) VALUES (?, ?)', [
+          filename,
+          Date.now(),
+        ]);
         await db.exec('COMMIT');
       } catch (err) {
         await db.exec('ROLLBACK');
@@ -296,6 +351,7 @@ Tests must remain green after every task: `pnpm -C extension test`.
     }
   }
   ```
+
 - [ ] **Step 2:** Run the tests, expect pass:
   ```
   pnpm -C extension test tests/storage/migration-runner.test.ts
@@ -303,7 +359,7 @@ Tests must remain green after every task: `pnpm -C extension test`.
 - [ ] **Step 3:** If the in-memory build of wa-sqlite cannot import `?raw` files in the vitest environment, add to `extension/vitest.config.ts`:
   ```ts
   // inside test.alias or assetsInclude
-  assetsInclude: ['**/*.sql']
+  assetsInclude: ['**/*.sql'];
   ```
   and re-run. If still failing, expose a `runMigrationsWithFiles(db, files)` overload for tests.
 - [ ] **Step 4:** Commit: `git add extension/src/storage/sqlite/migration-runner.ts extension/vitest.config.ts && git commit -m "feat(extension/storage): implement migration-runner with idempotent SQL application"`
@@ -311,18 +367,28 @@ Tests must remain green after every task: `pnpm -C extension test`.
 ### Task 2.6: Schema drift test
 
 **Files:**
+
 - Create: `extension/tests/storage/schema-drift.test.ts`
 
 - [ ] **Step 1:** Write the test:
+
   ```ts
   import { describe, it, expect } from 'vitest';
   import { openInMemorySqlite } from '../../src/storage/sqlite/driver';
   import { runMigrations } from '../../src/storage/sqlite/migration-runner';
 
-  const schemas = import.meta.glob('../../src/storage/sqlite/schema/*.sql', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  const schemas = import.meta.glob('../../src/storage/sqlite/schema/*.sql', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }) as Record<string, string>;
 
   function normalize(sql: string): string {
-    return sql.replace(/\s+/g, ' ').replace(/\s*([(),;])\s*/g, '$1').trim().toLowerCase();
+    return sql
+      .replace(/\s+/g, ' ')
+      .replace(/\s*([(),;])\s*/g, '$1')
+      .trim()
+      .toLowerCase();
   }
 
   describe('schema-drift', () => {
@@ -330,29 +396,35 @@ Tests must remain green after every task: `pnpm -C extension test`.
       const db = await openInMemorySqlite();
       await runMigrations(db);
       const rows = await db.query<{ name: string; sql: string }>(
-        "SELECT name, sql FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name != '_schema_migrations' ORDER BY name",
+        "SELECT name, sql FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name != '_schema_migrations' ORDER BY name"
       );
-      const declared = Object.entries(schemas).map(([path, sql]) => {
-        const name = path.replace(/^.*\//, '').replace(/\.sql$/, '');
-        return { name, sql: normalize(sql) };
-      }).sort((a, b) => a.name.localeCompare(b.name));
+      const declared = Object.entries(schemas)
+        .map(([path, sql]) => {
+          const name = path.replace(/^.*\//, '').replace(/\.sql$/, '');
+          return { name, sql: normalize(sql) };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name));
 
-      const actual = rows.map(r => ({ name: r.name, sql: normalize(r.sql) })).sort((a, b) => a.name.localeCompare(b.name));
-      expect(actual.map(a => a.name)).toEqual(declared.map(d => d.name));
+      const actual = rows
+        .map((r) => ({ name: r.name, sql: normalize(r.sql) }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      expect(actual.map((a) => a.name)).toEqual(declared.map((d) => d.name));
       // Soft compare body: each declared CREATE TABLE should appear in actual
       for (const d of declared) {
-        const a = actual.find(x => x.name === d.name)!;
+        const a = actual.find((x) => x.name === d.name)!;
         expect(a.sql).toContain(d.sql.replace(/^create table /, 'create table ').split(')')[0]!);
       }
     });
   });
   ```
+
 - [ ] **Step 2:** Run: `pnpm -C extension test tests/storage/schema-drift.test.ts`. Expect pass.
 - [ ] **Step 3:** Commit: `git add extension/tests/storage/schema-drift.test.ts && git commit -m "test(extension/storage): add schema drift guard"`
 
 ### Task 2.7: Swap repositories onto the new driver
 
 **Files:**
+
 - Modify: `extension/src/repositories/local-observation.repo.ts`
 - Modify: `extension/src/repositories/local-account.repo.ts`
 - Modify: `extension/src/background/store.ts` (or wherever `LocalSQLiteStore` is instantiated)
@@ -378,12 +450,14 @@ Tests must remain green after every task: `pnpm -C extension test`.
 ### Task 3.1: KV contract + area implementations
 
 **Files:**
+
 - Create: `extension/src/storage/kv/kv.contract.ts`
 - Create: `extension/src/storage/kv/local-area.ts`
 - Create: `extension/src/storage/kv/session-area.ts`
 - Create: `extension/tests/storage/kv-area.test.ts`
 
 - [ ] **Step 1:** Write `kv.contract.ts`:
+
   ```ts
   import type { z } from 'zod';
 
@@ -401,12 +475,14 @@ Tests must remain green after every task: `pnpm -C extension test`.
     <T>(key: string, schema: z.ZodType<T>): KVStore<T>;
   }
   ```
+
 - [ ] **Step 2:** Write `local-area.ts`:
+
   ```ts
   import type { z } from 'zod';
   import type { KVStore } from './kv.contract';
 
-  export const localKv = <T,>(key: string, schema: z.ZodType<T>): KVStore<T> => ({
+  export const localKv = <T>(key: string, schema: z.ZodType<T>): KVStore<T> => ({
     key,
     async get() {
       const raw = await chrome.storage.local.get(key);
@@ -423,11 +499,14 @@ Tests must remain green after every task: `pnpm -C extension test`.
       await chrome.storage.local.remove(key);
     },
     onChange(cb) {
-      const listener = (changes: Record<string, chrome.storage.StorageChange>, areaName: string) => {
+      const listener = (
+        changes: Record<string, chrome.storage.StorageChange>,
+        areaName: string
+      ) => {
         if (areaName !== 'local' || !(key in changes)) return;
         const { newValue, oldValue } = changes[key]!;
-        const next = newValue === undefined ? null : schema.safeParse(newValue).data ?? null;
-        const prev = oldValue === undefined ? null : schema.safeParse(oldValue).data ?? null;
+        const next = newValue === undefined ? null : (schema.safeParse(newValue).data ?? null);
+        const prev = oldValue === undefined ? null : (schema.safeParse(oldValue).data ?? null);
         cb(next, prev);
       };
       chrome.storage.onChanged.addListener(listener);
@@ -435,6 +514,7 @@ Tests must remain green after every task: `pnpm -C extension test`.
     },
   });
   ```
+
 - [ ] **Step 3:** Write `session-area.ts` analogously, replacing `chrome.storage.local` with `chrome.storage.session`.
 - [ ] **Step 4:** Write `extension/tests/storage/kv-area.test.ts` covering get/set/remove/onChange and Zod rejection-returns-null.
 - [ ] **Step 5:** Run tests: `pnpm -C extension test tests/storage/kv-area.test.ts`. Expect pass.
@@ -443,6 +523,7 @@ Tests must remain green after every task: `pnpm -C extension test`.
 ### Task 3.2: Enumerate every existing `chrome.storage` key
 
 **Files:**
+
 - Create: `extension/docs/kv-inventory.md` (temporary — deleted in Phase 8)
 
 - [ ] **Step 1:** Run:
@@ -461,13 +542,16 @@ For each target namespace identified in Task 3.2, create a file under `extension
 import { z } from 'zod';
 import { localKv } from '../local-area';
 
-const Schema = z.object({ /* derived from current usage */ });
+const Schema = z.object({
+  /* derived from current usage */
+});
 export type AuthKeys = z.infer<typeof Schema>;
 
 export const authKeysStore = localKv<AuthKeys>('config:auth-keys', Schema);
 ```
 
 **Concrete file list** (each one task; iterate through them):
+
 - `extension/src/storage/kv/namespaces/auth-keys.kv.ts` (HMAC key + JWT — from `background/config.manager.ts` lines using `chrome.storage.local.get('hmacKey'/'jwt')`)
 - `extension/src/storage/kv/namespaces/tier-state.kv.ts` (current tier + last-changed timestamp)
 - `extension/src/storage/kv/namespaces/runtime-flags.kv.ts` (debug toggles)
@@ -494,6 +578,7 @@ For each:
 ### Task 4.1: Message envelope (moved/renamed)
 
 **Files:**
+
 - Create: `extension/src/messaging/envelope.ts`
 
 - [ ] **Step 1:** Move the discriminated `MessageEnvelope` union from `extension/src/background/types.ts` into `extension/src/messaging/envelope.ts`. Re-export from the old path with a deprecation comment:
@@ -508,9 +593,11 @@ For each:
 ### Task 4.2: Handler registry — failing test first
 
 **Files:**
+
 - Create: `extension/tests/messaging/handler-registry.test.ts`
 
 - [ ] **Step 1:** Write the test:
+
   ```ts
   import { describe, it, expect, vi } from 'vitest';
   import { defineHandlers, mergeHandlers } from '../../src/messaging/handler-registry';
@@ -535,21 +622,24 @@ For each:
     });
   });
   ```
+
 - [ ] **Step 2:** Run: `pnpm -C extension test tests/messaging/handler-registry.test.ts`. Expect fail.
 - [ ] **Step 3:** Commit: `git add extension/tests/messaging/handler-registry.test.ts && git commit -m "test(extension/messaging): failing handler-registry tests"`
 
 ### Task 4.3: Implement handler registry
 
 **Files:**
+
 - Create: `extension/src/messaging/handler-registry.ts`
 
 - [ ] **Step 1:** Write:
+
   ```ts
   import type { MessageEnvelope } from './envelope';
 
   export type Handler<M extends MessageEnvelope = MessageEnvelope, R = unknown> = (
     msg: M,
-    ctx: { sender: chrome.runtime.MessageSender },
+    ctx: { sender: chrome.runtime.MessageSender }
   ) => Promise<R>;
 
   export type HandlerMap = Record<string, Handler>;
@@ -569,16 +659,19 @@ For each:
     return out;
   }
   ```
+
 - [ ] **Step 2:** Run the test. Expect pass.
 - [ ] **Step 3:** Commit: `git add -A && git commit -m "feat(extension/messaging): implement handler-registry"`
 
 ### Task 4.4: Implement router
 
 **Files:**
+
 - Create: `extension/src/messaging/router.ts`
 - Create: `extension/tests/messaging/router.test.ts`
 
 - [ ] **Step 1:** Write the failing test first (envelope dispatched to correct handler, missing handler returns typed error, handler error surfaces as typed error):
+
   ```ts
   import { describe, it, expect } from 'vitest';
   import { createRouter } from '../../src/messaging/router';
@@ -594,17 +687,28 @@ For each:
     it('returns typed error on unknown message type', async () => {
       const router = createRouter();
       const result = await router.handle({ type: 'NOPE' } as any, {} as any);
-      expect(result).toEqual({ ok: false, error: { code: 'UNKNOWN_MESSAGE', message: expect.stringContaining('NOPE') } });
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'UNKNOWN_MESSAGE', message: expect.stringContaining('NOPE') },
+      });
     });
     it('catches handler errors and returns typed result', async () => {
       const router = createRouter();
-      router.register(defineHandlers({ BAD: async () => { throw new Error('boom'); } }));
+      router.register(
+        defineHandlers({
+          BAD: async () => {
+            throw new Error('boom');
+          },
+        })
+      );
       const result = await router.handle({ type: 'BAD' } as any, {} as any);
       expect(result).toEqual({ ok: false, error: { code: 'HANDLER_ERROR', message: 'boom' } });
     });
   });
   ```
+
 - [ ] **Step 2:** Implement `router.ts`:
+
   ```ts
   import type { MessageEnvelope } from './envelope';
   import { mergeHandlers, type HandlerMap } from './handler-registry';
@@ -615,7 +719,10 @@ For each:
 
   export interface Router {
     register(...maps: HandlerMap[]): void;
-    handle(msg: MessageEnvelope, ctx: { sender: chrome.runtime.MessageSender }): Promise<RouterResult>;
+    handle(
+      msg: MessageEnvelope,
+      ctx: { sender: chrome.runtime.MessageSender }
+    ): Promise<RouterResult>;
     listen(): void;
   }
 
@@ -628,7 +735,10 @@ For each:
       async handle(msg, ctx) {
         const handler = merged[msg.type];
         if (!handler) {
-          return { ok: false, error: { code: 'UNKNOWN_MESSAGE', message: `no handler for ${msg.type}` } };
+          return {
+            ok: false,
+            error: { code: 'UNKNOWN_MESSAGE', message: `no handler for ${msg.type}` },
+          };
         }
         try {
           const value = await handler(msg, ctx);
@@ -648,6 +758,7 @@ For each:
     return router;
   }
   ```
+
 - [ ] **Step 3:** Run tests, expect pass.
 - [ ] **Step 4:** Commit: `git add -A && git commit -m "feat(extension/messaging): implement router with typed result envelope"`
 
@@ -656,6 +767,7 @@ For each:
 ## Phase 5 — Module Migration (one module per task group, in dependency order)
 
 For each module migration, the same shape applies:
+
 1. Create `modules/<name>/{index.ts, types.ts, handlers.ts}` plus the implementation files identified in the spec §5.3.
 2. Move logic from the listed source files into the new homes, splitting hot-spots.
 3. Replace direct `chrome.storage` calls with the typed namespace store created in Phase 3.
@@ -669,6 +781,7 @@ For each module migration, the same shape applies:
 
 **Source files consumed:** `background/config.manager.ts`, `shared/crypto/key-store.ts`.
 **Target files created:**
+
 - `modules/config/index.ts`
 - `modules/config/types.ts`
 - `modules/config/key-manager.ts`
@@ -695,6 +808,7 @@ For each module migration, the same shape applies:
 
 **Source files consumed:** `background/shield-ws.ts` (transport portion only), `background/observation-handler.ts` (queue + upload portion).
 **Target files created:**
+
 - `modules/sync/index.ts`
 - `modules/sync/types.ts`
 - `modules/sync/ws-client.ts`
@@ -705,7 +819,7 @@ For each module migration, the same shape applies:
 - [ ] **Step 1:** Read `background/shield-ws.ts` in full. Mark the transport-only sections (WebSocket lifecycle, reconnect, heartbeat, send/recv plumbing) vs the shield-specific decode (which stays for Task 5.4 in `modules/shield/score-sync.ts`).
 - [ ] **Step 2:** Create `modules/sync/ws-client.ts` with a `WsClient` class — connect, reconnect with backoff, heartbeat, `send()`, `onMessage(cb)`, `close()`.
 - [ ] **Step 3:** Create `modules/sync/upload-queue.ts` backed by `uploadQueueStore` KV; methods: `enqueue(job)`, `drain(consumer)`, `size()`.
-- [ ] **Step 4:** Create `modules/sync/api-client.ts` for REST uploads. Reads auth from the `config` module via `keyManager`/`auth` direct import (sync depends on config — that's allowed; the inter-module rule forbids `shield → observations` etc., not the natural composition root chain).  **Update:** to respect strict no-cross-module rule, replace direct import with a message: `ENQUEUE_UPLOAD` and `GET_CONFIG` instead. Pick whichever the team prefers — the spec says messages, so use messages here.
+- [ ] **Step 4:** Create `modules/sync/api-client.ts` for REST uploads. Reads auth from the `config` module via `keyManager`/`auth` direct import (sync depends on config — that's allowed; the inter-module rule forbids `shield → observations` etc., not the natural composition root chain). **Update:** to respect strict no-cross-module rule, replace direct import with a message: `ENQUEUE_UPLOAD` and `GET_CONFIG` instead. Pick whichever the team prefers — the spec says messages, so use messages here.
 - [ ] **Step 5:** Create `modules/sync/handlers.ts` with `ENQUEUE_UPLOAD`, `FORCE_FLUSH`, `GET_SYNC_STATUS`.
 - [ ] **Step 6:** Create `modules/sync/index.ts` re-exporting `syncHandlers`, `wsClient` singleton, types.
 - [ ] **Step 7:** Re-wire `background/observation-handler.ts` callers to send `ENQUEUE_UPLOAD` messages. The handler itself moves into `modules/observations` next phase.
@@ -717,6 +831,7 @@ For each module migration, the same shape applies:
 
 **Source files consumed:** `content-scripts/observation.collector.ts`, `repositories/local-observation.repo.ts`, `repositories/local-account.repo.ts`, `background/observation-handler.ts`, `background/dp-noise.ts`.
 **Target files created:**
+
 - `modules/observations/index.ts`
 - `modules/observations/types.ts`
 - `modules/observations/collector.ts`
@@ -748,6 +863,7 @@ For each module migration, the same shape applies:
 
 **Source files consumed:** `content-scripts/shield-overlay.ts` (632 LOC), `background/shield-cache.ts`, `background/shield-score-sync.ts`, `background/shield-audit.ts`, remainder of `background/shield-ws.ts` (the decode + dispatch half).
 **Target files created:**
+
 - `modules/shield/index.ts`
 - `modules/shield/types.ts`
 - `modules/shield/score-cache.ts`
@@ -778,6 +894,7 @@ For each module migration, the same shape applies:
 
 **Source files consumed:** `background/rpc-handler.ts` (stats portions), parts of `background/message-router.ts` (badge / stats logic), `background/handle-resolver.ts`, debug-stats code currently inline in popup.
 **Target files created:**
+
 - `modules/diagnostics/index.ts`
 - `modules/diagnostics/types.ts`
 - `modules/diagnostics/stats-collector.ts`
@@ -799,12 +916,14 @@ For each module migration, the same shape applies:
 ### Task 6.1: Move + thin service-worker
 
 **Files:**
+
 - Modify-then-move: `extension/src/background/service-worker.ts` → `extension/src/entry/service-worker.ts`
 - Modify: `extension/manifest.json` (update `background.service_worker` path → `src/entry/service-worker.ts`)
 - Modify: `extension/vite.config.ts` if it references the old path
 
 - [ ] **Step 1:** Read current `background/service-worker.ts` (204 LOC). It already wires modules and starts the router — but the router is the old 590-LOC monolith.
 - [ ] **Step 2:** Rewrite `entry/service-worker.ts` to:
+
   ```ts
   import { createRouter } from '@/messaging/router';
   import { configHandlers } from '@/modules/config';
@@ -820,13 +939,20 @@ For each module migration, the same shape applies:
     await runMigrations(db);
 
     const router = createRouter();
-    router.register(configHandlers, syncHandlers, observationHandlers, shieldHandlers, diagnosticsHandlers);
+    router.register(
+      configHandlers,
+      syncHandlers,
+      observationHandlers,
+      shieldHandlers,
+      diagnosticsHandlers
+    );
     router.listen();
 
     await startSync();
     startShieldScoreSync();
   })();
   ```
+
 - [ ] **Step 3:** Update `manifest.json`: `"background": { "service_worker": "src/entry/service-worker.ts", "type": "module" }`.
 - [ ] **Step 4:** Delete the original `background/service-worker.ts` and the now-orphan `background/message-router.ts` and `background/message-policy.ts` (verify the policy logic was absorbed by the router-error mapping — if not, it lives in `messaging/policy.ts`).
 - [ ] **Step 5:** Run `pnpm -C extension build` + `pnpm -C extension test`. Expect pass.
@@ -835,6 +961,7 @@ For each module migration, the same shape applies:
 ### Task 6.2: Move content scripts
 
 **Files:**
+
 - Move: `content-scripts/bootstrap.ts` → `entry/content-scripts/x-feed.ts`
 - Move: `content-scripts/dashboard-bridge.ts` → `entry/content-scripts/dashboard-bridge.ts`
 - Move: `content-scripts/x-api-interceptor.ts` → `entry/content-scripts/x-interceptor.ts`
@@ -863,6 +990,7 @@ For each module migration, the same shape applies:
 ### Task 6.3: Move popup
 
 **Files:**
+
 - Move: `src/popup/popup.html` → `src/entry/popup/popup.html`
 - Move: `src/popup/popup.ts` → `src/entry/popup/popup.ts`
 - Modify: `extension/manifest.json` action.default_popup
@@ -881,6 +1009,7 @@ For each module migration, the same shape applies:
 ### Task 7.1: Build platform contract + registry; move twitter
 
 **Files:**
+
 - Create: `extension/src/platform/platform.contract.ts`
 - Create: `extension/src/platform/platform.registry.ts`
 - Move: `content-scripts/adapters/twitter.adapter.ts` → `platform/twitter/twitter.adapter.ts`
@@ -905,6 +1034,7 @@ For each module migration, the same shape applies:
 ### Task 8.1: Delete dead code
 
 **Files:**
+
 - Delete: `extension/src/workers/pipeline.worker.ts`
 - Delete: `extension/src/workers/` (empty directory)
 - Delete: `extension/src/analysis/tier1-analysis.ts` (if absorbed by `modules/diagnostics` — verify by grep)
@@ -924,6 +1054,7 @@ For each module migration, the same shape applies:
 ### Task 8.2: Flip ESLint to error-mode
 
 **Files:**
+
 - Modify: `extension/eslint.config.ts`
 - Modify: `extension/package.json` (CI script)
 
@@ -934,6 +1065,7 @@ For each module migration, the same shape applies:
 ### Task 8.3: Write `README.md` and `ARCHITECTURE.md`
 
 **Files:**
+
 - Create: `extension/README.md`
 - Create: `extension/ARCHITECTURE.md`
 

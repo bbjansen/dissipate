@@ -43,8 +43,8 @@ The following invariants are NORMATIVE per ADR-006 and the audit findings:
 
 2. **Origin.** Noise MUST be applied on-device, in the browser extension's
    Web Worker, BEFORE the embedding is transmitted to the server. Per
-   ADR-006: *"the server never receives unnoised behavioural features from
-   any individual user."*
+   ADR-006: _"the server never receives unnoised behavioural features from
+   any individual user."_
 
 3. **No re-noising.** The server MUST NOT add additional noise to an
    already-noised embedding. Doubling the noise inflates the effective

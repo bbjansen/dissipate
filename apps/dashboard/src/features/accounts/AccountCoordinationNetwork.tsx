@@ -1,20 +1,20 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import { useRouter } from 'next/navigation'
-import clsx from 'clsx'
-import { useAccountEdges } from './hooks/useAccounts'
-import { truncateHash } from './account.types'
-import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
+import { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import clsx from 'clsx';
+import { useAccountEdges } from './hooks/useAccounts';
+import { truncateHash } from './account.types';
+import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton';
 
 interface Props {
-  accountId: string
+  accountId: string;
 }
 
 interface Neighbor {
-  peerId: string
-  edgeTypes: Set<string>
-  totalWeight: number
+  peerId: string;
+  edgeTypes: Set<string>;
+  totalWeight: number;
 }
 
 const EDGE_TYPE_DOT: Record<string, string> = {
@@ -24,49 +24,49 @@ const EDGE_TYPE_DOT: Record<string, string> = {
   co_retweet: 'bg-blue-400',
   co_hashtag: 'bg-purple-400',
   co_url: 'bg-green-400',
-}
+};
 
 function weightColor(weight: number): string {
-  if (weight >= 2.0) return 'text-red-400'
-  if (weight >= 1.0) return 'text-amber-400'
-  if (weight >= 0.5) return 'text-yellow-400'
-  return 'text-content-secondary'
+  if (weight >= 2.0) return 'text-red-400';
+  if (weight >= 1.0) return 'text-amber-400';
+  if (weight >= 0.5) return 'text-yellow-400';
+  return 'text-content-secondary';
 }
 
 export function AccountCoordinationNetwork({ accountId }: Props) {
-  const router = useRouter()
-  const { data: edges, isLoading, isError, refetch } = useAccountEdges(accountId)
+  const router = useRouter();
+  const { data: edges, isLoading, isError, refetch } = useAccountEdges(accountId);
 
   const neighbors = useMemo<Neighbor[]>(() => {
-    const rawEdges = edges ?? []
-    const map = new Map<string, Neighbor>()
+    const rawEdges = edges ?? [];
+    const map = new Map<string, Neighbor>();
 
     for (const edge of rawEdges) {
       const peerId =
         edge.source_platform_author_id === accountId
           ? edge.target_platform_author_id
-          : edge.source_platform_author_id
+          : edge.source_platform_author_id;
 
-      const existing = map.get(peerId)
+      const existing = map.get(peerId);
       if (existing) {
-        existing.edgeTypes.add(edge.edge_type)
-        existing.totalWeight += Number(edge.weight)
+        existing.edgeTypes.add(edge.edge_type);
+        existing.totalWeight += Number(edge.weight);
       } else {
         map.set(peerId, {
           peerId,
           edgeTypes: new Set([edge.edge_type]),
           totalWeight: Number(edge.weight),
-        })
+        });
       }
     }
 
     return Array.from(map.values())
       .sort((a, b) => b.totalWeight - a.totalWeight)
-      .slice(0, 10)
-  }, [edges, accountId])
+      .slice(0, 10);
+  }, [edges, accountId]);
 
   if (isLoading) {
-    return <LoadingSkeleton count={5} className="h-8" />
+    return <LoadingSkeleton count={5} className="h-8" />;
   }
 
   if (isError) {
@@ -80,7 +80,7 @@ export function AccountCoordinationNetwork({ accountId }: Props) {
           Retry
         </button>
       </div>
-    )
+    );
   }
 
   if (neighbors.length === 0) {
@@ -88,7 +88,7 @@ export function AccountCoordinationNetwork({ accountId }: Props) {
       <p className="py-8 text-center text-xs text-content-muted">
         No coordination neighbors found.
       </p>
-    )
+    );
   }
 
   return (
@@ -112,7 +112,7 @@ export function AccountCoordinationNetwork({ accountId }: Props) {
                   key={type}
                   className={clsx(
                     'inline-block h-2 w-2 rounded-full',
-                    EDGE_TYPE_DOT[type] ?? 'bg-gray-500',
+                    EDGE_TYPE_DOT[type] ?? 'bg-gray-500'
                   )}
                   title={type.replace(/_/g, ' ')}
                 />
@@ -121,7 +121,7 @@ export function AccountCoordinationNetwork({ accountId }: Props) {
             <span
               className={clsx(
                 'shrink-0 font-mono tabular-nums text-xs font-semibold',
-                weightColor(neighbor.totalWeight),
+                weightColor(neighbor.totalWeight)
               )}
             >
               {neighbor.totalWeight.toFixed(2)}
@@ -139,5 +139,5 @@ export function AccountCoordinationNetwork({ accountId }: Props) {
         ))}
       </div>
     </div>
-  )
+  );
 }

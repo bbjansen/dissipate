@@ -31,14 +31,14 @@ export class InvestigationsRepository {
       ) nc ON nc.investigation_id = i.investigation_id
       WHERE i.user_id = $1
       ORDER BY i.updated_at DESC`,
-      [userId],
+      [userId]
     );
   }
 
   async findById(id: string, userId: string) {
     const invRows = await this.ds.query(
       `SELECT * FROM investigations WHERE investigation_id = $1 AND user_id = $2`,
-      [id, userId],
+      [id, userId]
     );
     const investigation = invRows[0] ?? null;
     if (!investigation) return null;
@@ -47,14 +47,14 @@ export class InvestigationsRepository {
       `SELECT * FROM investigation_items
        WHERE investigation_id = $1
        ORDER BY pinned DESC, added_at DESC`,
-      [id],
+      [id]
     );
 
     const notes = await this.ds.query(
       `SELECT * FROM investigation_notes
        WHERE investigation_id = $1
        ORDER BY created_at DESC`,
-      [id],
+      [id]
     );
 
     return {
@@ -66,14 +66,14 @@ export class InvestigationsRepository {
 
   async create(
     data: { name: string; description?: string; severity?: string; tags?: string[] },
-    userId: string,
+    userId: string
   ) {
     const tagArray = data.tags && data.tags.length > 0 ? data.tags : null;
     const rows = await this.ds.query(
       `INSERT INTO investigations (name, description, severity, tags, user_id)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING *`,
-      [data.name, data.description ?? null, data.severity ?? 'medium', tagArray, userId],
+      [data.name, data.description ?? null, data.severity ?? 'medium', tagArray, userId]
     );
     return rows[0];
   }
@@ -81,7 +81,7 @@ export class InvestigationsRepository {
   async update(
     id: string,
     data: { name?: string; description?: string; status?: string; severity?: string },
-    userId: string,
+    userId: string
   ) {
     const rows = await this.ds.query(
       `UPDATE investigations SET
@@ -99,16 +99,16 @@ export class InvestigationsRepository {
         data.description ?? null,
         data.status ?? null,
         data.severity ?? null,
-      ],
+      ]
     );
     return rows[0] ?? null;
   }
 
   async delete(id: string, userId: string) {
-    await this.ds.query(
-      `DELETE FROM investigations WHERE investigation_id = $1 AND user_id = $2`,
-      [id, userId],
-    );
+    await this.ds.query(`DELETE FROM investigations WHERE investigation_id = $1 AND user_id = $2`, [
+      id,
+      userId,
+    ]);
     return { deleted: true };
   }
 
@@ -116,7 +116,7 @@ export class InvestigationsRepository {
     const rows = await this.ds.query(
       `SELECT 1 FROM investigations
        WHERE investigation_id = $1 AND user_id = $2 LIMIT 1`,
-      [investigationId, userId],
+      [investigationId, userId]
     );
     return rows.length > 0;
   }
@@ -124,7 +124,7 @@ export class InvestigationsRepository {
   async addItem(
     investigationId: string,
     data: { item_type: string; item_id: string; label?: string; notes?: string },
-    userId: string,
+    userId: string
   ) {
     if (!(await this.verifyOwnership(investigationId, userId))) return null;
 
@@ -135,18 +135,12 @@ export class InvestigationsRepository {
          label = COALESCE($4, investigation_items.label),
          notes = COALESCE($5, investigation_items.notes)
        RETURNING *`,
-      [
-        investigationId,
-        data.item_type,
-        data.item_id,
-        data.label ?? null,
-        data.notes ?? null,
-      ],
+      [investigationId, data.item_type, data.item_id, data.label ?? null, data.notes ?? null]
     );
 
     await this.ds.query(
       `UPDATE investigations SET updated_at = NOW() WHERE investigation_id = $1`,
-      [investigationId],
+      [investigationId]
     );
 
     return rows[0];
@@ -158,12 +152,12 @@ export class InvestigationsRepository {
     await this.ds.query(
       `DELETE FROM investigation_items
        WHERE id = $1 AND investigation_id = $2`,
-      [itemId, investigationId],
+      [itemId, investigationId]
     );
 
     await this.ds.query(
       `UPDATE investigations SET updated_at = NOW() WHERE investigation_id = $1`,
-      [investigationId],
+      [investigationId]
     );
 
     return { deleted: true };
@@ -177,7 +171,7 @@ export class InvestigationsRepository {
        SET pinned = NOT pinned
        WHERE id = $1 AND investigation_id = $2
        RETURNING *`,
-      [itemId, investigationId],
+      [itemId, investigationId]
     );
     return rows[0] ?? null;
   }
@@ -185,7 +179,7 @@ export class InvestigationsRepository {
   async addNote(
     investigationId: string,
     data: { content: string; author?: string },
-    userId?: string,
+    userId?: string
   ) {
     if (userId && !(await this.verifyOwnership(investigationId, userId))) return null;
 
@@ -193,12 +187,12 @@ export class InvestigationsRepository {
       `INSERT INTO investigation_notes (investigation_id, content, author)
        VALUES ($1, $2, $3)
        RETURNING *`,
-      [investigationId, data.content, data.author ?? 'analyst'],
+      [investigationId, data.content, data.author ?? 'analyst']
     );
 
     await this.ds.query(
       `UPDATE investigations SET updated_at = NOW() WHERE investigation_id = $1`,
-      [investigationId],
+      [investigationId]
     );
 
     return rows[0];
@@ -213,7 +207,7 @@ export class InvestigationsRepository {
          added_at AS timestamp
        FROM investigation_items
        WHERE investigation_id = $1`,
-      [investigationId],
+      [investigationId]
     );
 
     const notes: Array<Record<string, unknown>> = await this.ds.query(
@@ -223,13 +217,12 @@ export class InvestigationsRepository {
          created_at AS timestamp
        FROM investigation_notes
        WHERE investigation_id = $1`,
-      [investigationId],
+      [investigationId]
     );
 
     const timeline = [...items, ...notes].sort(
       (a, b) =>
-        new Date(b['timestamp'] as string).getTime() -
-        new Date(a['timestamp'] as string).getTime(),
+        new Date(b['timestamp'] as string).getTime() - new Date(a['timestamp'] as string).getTime()
     );
 
     return timeline;

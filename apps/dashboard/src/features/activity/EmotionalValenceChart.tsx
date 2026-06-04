@@ -1,15 +1,8 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  Legend,
-} from 'recharts'
-import type { ActivityFeedItem } from '@/features/home/hooks/useStats'
+import { useMemo } from 'react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import type { ActivityFeedItem } from '@/features/home/hooks/useStats';
 
 const VALENCE_COLORS: Record<string, string> = {
   anger: '#ef4444',
@@ -18,23 +11,23 @@ const VALENCE_COLORS: Record<string, string> = {
   hope: '#10b981',
   pride: '#3b82f6',
   neutral: '#6b7280',
-}
+};
 
 function label(s: string): string {
-  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 interface Props {
-  items: ActivityFeedItem[]
+  items: ActivityFeedItem[];
 }
 
 export function EmotionalValenceChart({ items }: Props) {
   const data = useMemo(() => {
-    const counts: Record<string, number> = {}
+    const counts: Record<string, number> = {};
 
     for (const item of items) {
-      const v = item.emotional_valence ?? 'neutral'
-      counts[v] = (counts[v] ?? 0) + 1
+      const v = item.emotional_valence ?? 'neutral';
+      counts[v] = (counts[v] ?? 0) + 1;
     }
 
     return Object.entries(counts)
@@ -43,18 +36,18 @@ export function EmotionalValenceChart({ items }: Props) {
         value,
         color: VALENCE_COLORS[name] ?? '#6b7280',
       }))
-      .sort((a, b) => b.value - a.value)
-  }, [items])
+      .sort((a, b) => b.value - a.value);
+  }, [items]);
 
   if (data.length === 0) {
     return (
       <div className="flex h-full items-center justify-center">
         <p className="text-xs text-content-muted">No valence data</p>
       </div>
-    )
+    );
   }
 
-  const total = data.reduce((s, d) => s + d.value, 0)
+  const total = data.reduce((s, d) => s + d.value, 0);
 
   return (
     <div className="flex h-full flex-col">
@@ -100,5 +93,5 @@ export function EmotionalValenceChart({ items }: Props) {
         </ResponsiveContainer>
       </div>
     </div>
-  )
+  );
 }

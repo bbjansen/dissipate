@@ -24,8 +24,14 @@ export class ObservationValidator {
 
     // Stage 4a: HMAC format check for all pseudonymized IDs
     const hmacFields: Array<keyof ObservationItemDto> = [
-      'platform_post_id', 'platform_author_id', 'cc_who', 'cc_whom',
-      'cascade_root_id', 'reply_to_id', 'repost_of_id', 'text_hash',
+      'platform_post_id',
+      'platform_author_id',
+      'cc_who',
+      'cc_whom',
+      'cascade_root_id',
+      'reply_to_id',
+      'repost_of_id',
+      'text_hash',
     ];
     for (const field of hmacFields) {
       const val = item[field] as string | undefined | null;

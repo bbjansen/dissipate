@@ -62,28 +62,29 @@ Replaces the current padding-only `PanelShell`. Becomes the enforcement point fo
 
 ```tsx
 interface PanelDataState<T> {
-  data: T | undefined
-  isLoading: boolean
-  isEmpty: boolean
-  isError: boolean
-  error?: Error
-  retry?: () => void
+  data: T | undefined;
+  isLoading: boolean;
+  isEmpty: boolean;
+  isError: boolean;
+  error?: Error;
+  retry?: () => void;
 }
 
 interface PanelShellProps<T> {
-  state: PanelDataState<T>
-  children: (data: T) => ReactNode
-  loadingFallback?: ReactNode   // override for custom loading UI
-  emptyFallback?: ReactNode     // override for custom empty state
-  errorFallback?: ReactNode     // override for custom error UI
-  emptyMessage?: string         // simple text override for empty state
-  className?: string
+  state: PanelDataState<T>;
+  children: (data: T) => ReactNode;
+  loadingFallback?: ReactNode; // override for custom loading UI
+  emptyFallback?: ReactNode; // override for custom empty state
+  errorFallback?: ReactNode; // override for custom error UI
+  emptyMessage?: string; // simple text override for empty state
+  className?: string;
 }
 ```
 
 **State evaluation order:** `isLoading` > `isError` > `isEmpty` > render children.
 
 **Behavior:**
+
 - `isLoading` renders `LoadingSkeleton` (configurable shape)
 - `isError` renders standard error card with retry button (calls `state.retry` if provided)
 - `isEmpty` renders standard empty state with configurable message and optional action
@@ -101,25 +102,25 @@ Declarative column-config table replacing all custom table implementations.
 
 ```tsx
 interface ColumnDef<T> {
-  key: string
-  header: string
-  sortable?: boolean
-  render: (row: T) => ReactNode
-  width?: string
-  align?: 'left' | 'center' | 'right'
+  key: string;
+  header: string;
+  sortable?: boolean;
+  render: (row: T) => ReactNode;
+  width?: string;
+  align?: 'left' | 'center' | 'right';
 }
 
 interface DataTableProps<T> {
-  columns: ColumnDef<T>[]
-  data: T[]
-  sort?: string
-  order?: 'asc' | 'desc'
-  onSortChange?: (field: string) => void
-  page?: number
-  totalPages?: number
-  onPageChange?: (page: number) => void
-  onRowClick?: (row: T) => void
-  emptyMessage?: string
+  columns: ColumnDef<T>[];
+  data: T[];
+  sort?: string;
+  order?: 'asc' | 'desc';
+  onSortChange?: (field: string) => void;
+  page?: number;
+  totalPages?: number;
+  onPageChange?: (page: number) => void;
+  onRowClick?: (row: T) => void;
+  emptyMessage?: string;
 }
 ```
 
@@ -136,7 +137,7 @@ Single shared loading component replacing 6+ identical spinner implementations a
 Utility hook that calls `useContext` and returns `null` instead of throwing when no provider exists. Enables the context-aware fallback pattern in smart hooks.
 
 ```tsx
-function useOptionalContext<T>(context: Context<T | null>): T | null
+function useOptionalContext<T>(context: Context<T | null>): T | null;
 ```
 
 ---
@@ -149,11 +150,11 @@ Every data hook returns `PanelDataState<T>`, which maps directly to React Query'
 
 ```tsx
 interface PanelData<T> {
-  data: T | undefined
-  isLoading: boolean
-  isError: boolean
-  error?: Error
-  retry: () => void
+  data: T | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  error?: Error;
+  retry: () => void;
 }
 ```
 
@@ -167,26 +168,26 @@ Standardized filter context pattern for all list pages via a factory function:
 
 ```tsx
 interface ListFilterContext<TFilters, TRow> {
-  filters: TFilters
-  setFilter: <K extends keyof TFilters>(key: K, value: TFilters[K]) => void
-  resetFilters: () => void
-  data: TRow[]
-  isLoading: boolean
-  isError: boolean
-  retry: () => void
-  page: number
-  totalPages: number
-  setPage: (p: number) => void
-  sort: string
-  order: 'asc' | 'desc'
-  setSort: (field: string) => void
+  filters: TFilters;
+  setFilter: <K extends keyof TFilters>(key: K, value: TFilters[K]) => void;
+  resetFilters: () => void;
+  data: TRow[];
+  isLoading: boolean;
+  isError: boolean;
+  retry: () => void;
+  page: number;
+  totalPages: number;
+  setPage: (p: number) => void;
+  sort: string;
+  order: 'asc' | 'desc';
+  setSort: (field: string) => void;
 }
 
 const { Provider, useFilters } = createFilterContext<CampaignFilters, Campaign>({
   defaultFilters: { status: 'all', platform: 'all', minScore: 0 },
   defaultSort: 'last_activity_at',
   fetcher: (params) => apiClient<PaginatedResponse<Campaign>>('/campaigns', { params }),
-})
+});
 ```
 
 **Pages that get this:** Campaigns (new), Accounts (migrate), Entities (migrate), Alerts (migrate), Investigations (migrate), Audit (migrate), Network (migrate).
@@ -256,7 +257,7 @@ export const accountPanelComponents = {
   'account-scatter-plot': AccountScatterPlotPanel,
   'score-heatmap': ScoreHeatmapPanel,
   'account-filters': AccountFiltersPanel,
-}
+};
 ```
 
 ### Central Registry
@@ -270,7 +271,7 @@ export const allPanelComponents = {
   ...campaignPanelComponents,
   ...entityPanelComponents,
   // ...all features
-}
+};
 ```
 
 ### Panel Component Contract
@@ -310,7 +311,7 @@ const config: WorkspaceConfig = {
 Imports the full aggregated registry:
 
 ```tsx
-import { allPanelComponents } from '@/shared/workspace/panel-registry'
+import { allPanelComponents } from '@/shared/workspace/panel-registry';
 ```
 
 ### Deletion
@@ -327,12 +328,13 @@ Before restoring a saved layout, validate that every panel in the layout data ha
 
 ```tsx
 function validateLayout(layout: object, components: Record<string, unknown>): boolean {
-  const panelIds = extractPanelIds(layout)
-  return panelIds.every(id => id in components)
+  const panelIds = extractPanelIds(layout);
+  return panelIds.every((id) => id in components);
 }
 ```
 
 When validation fails:
+
 1. Log a warning with orphaned panel IDs
 2. Strip orphaned panels from layout data
 3. Restore the cleaned layout (preserving the user's arrangement)
@@ -346,22 +348,22 @@ Pull `stats`, `actions`, and `banner` out of `WorkspaceConfig` into direct props
 
 ```tsx
 interface WorkspaceConfig {
-  pageId: string
-  title: string
-  subtitle?: string
-  components: Record<string, React.FC>
-  panels: PanelDefinition[]
-  presets: LayoutPresetDefinition[]
-  buildPreset: (api: DockviewApi, presetKey: string) => void
-  defaultPreset: string
-  backHref?: string
+  pageId: string;
+  title: string;
+  subtitle?: string;
+  components: Record<string, React.FC>;
+  panels: PanelDefinition[];
+  presets: LayoutPresetDefinition[];
+  buildPreset: (api: DockviewApi, presetKey: string) => void;
+  defaultPreset: string;
+  backHref?: string;
 }
 
 interface DockviewWorkspaceProps {
-  config: WorkspaceConfig       // stable, module-level
-  stats?: ReactNode             // reactive, re-renders fine
-  actions?: ReactNode           // reactive
-  banner?: ReactNode            // reactive (detail pages)
+  config: WorkspaceConfig; // stable, module-level
+  stats?: ReactNode; // reactive, re-renders fine
+  actions?: ReactNode; // reactive
+  banner?: ReactNode; // reactive (detail pages)
 }
 ```
 
@@ -373,9 +375,9 @@ All manual `useEffect` + dynamic import patterns replaced with `next/dynamic`:
 
 ```tsx
 const DockviewWorkspace = dynamic(
-  () => import('@/shared/components/DockviewWorkspace').then(m => m.DockviewWorkspace),
+  () => import('@/shared/components/DockviewWorkspace').then((m) => m.DockviewWorkspace),
   { ssr: false, loading: () => <WorkspaceLoadingFallback /> }
-)
+);
 ```
 
 This is the standard Next.js 14 approach for client-only components per framework documentation.
@@ -398,7 +400,7 @@ export default function AccountsPage() {
         <AccountsPageInner />
       </AccountFilterProvider>
     </Suspense>
-  )
+  );
 }
 ```
 
@@ -436,18 +438,18 @@ Same structure with entity context provider:
 
 ```tsx
 export default function CampaignDetailPage() {
-  const { id } = useParams<{ id: string }>()
+  const { id } = useParams<{ id: string }>();
   return (
     <Suspense fallback={<WorkspaceLoadingFallback />}>
       <CampaignDetailProvider campaignId={id}>
         <CampaignDetailPageInner campaignId={id} />
       </CampaignDetailProvider>
     </Suspense>
-  )
+  );
 }
 ```
 
-Config uses dynamic `pageId: \`campaign-${id}\`` for per-entity layout persistence, plus `backHref: '/campaigns'`.
+Config uses dynamic `pageId: \`campaign-${id}\``for per-entity layout persistence, plus`backHref: '/campaigns'`.
 
 ---
 
@@ -478,6 +480,7 @@ Build shared primitives first, migrate pages one at a time. Each migration is in
 ### Phase 3 — Remaining List Pages
 
 One at a time, each independently shippable:
+
 1. Accounts
 2. Entities
 3. Alerts

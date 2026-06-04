@@ -2,29 +2,31 @@ import { z } from 'zod';
 
 // ── Observation batch ─────────────────────────────────────────────────────────
 
-export const RawObservationSchema = z.object({
-  platform: z.string(),
-  platform_post_id: z.string().min(1),
-  platform_author_id: z.string().min(1),
-  observed_at: z.string(),
-  obs_type: z.string(),
-  raw_text: z.string(),
-  text_length: z.number().int().min(0),
-  language: z.string().optional(),
-  likes: z.number().int().min(0),
-  reposts: z.number().int().min(0),
-  replies: z.number().int().min(0),
-  quotes: z.number().int().min(0),
-  views: z.number().int().min(0),
-  bookmarks: z.number().int().min(0),
-  hashtags: z.array(z.string()),
-  urls: z.array(z.string()),
-  media_count: z.number().int().min(0),
-  has_url: z.boolean(),
-  has_media: z.boolean(),
-  cascade_depth: z.number().int().min(0),
-  collector_session_id: z.string().min(1),
-}).passthrough(); // Allow extra fields (cascade_root_id, reply_to_id, etc.)
+export const RawObservationSchema = z
+  .object({
+    platform: z.string(),
+    platform_post_id: z.string().min(1),
+    platform_author_id: z.string().min(1),
+    observed_at: z.string(),
+    obs_type: z.string(),
+    raw_text: z.string(),
+    text_length: z.number().int().min(0),
+    language: z.string().optional(),
+    likes: z.number().int().min(0),
+    reposts: z.number().int().min(0),
+    replies: z.number().int().min(0),
+    quotes: z.number().int().min(0),
+    views: z.number().int().min(0),
+    bookmarks: z.number().int().min(0),
+    hashtags: z.array(z.string()),
+    urls: z.array(z.string()),
+    media_count: z.number().int().min(0),
+    has_url: z.boolean(),
+    has_media: z.boolean(),
+    cascade_depth: z.number().int().min(0),
+    collector_session_id: z.string().min(1),
+  })
+  .passthrough(); // Allow extra fields (cascade_root_id, reply_to_id, etc.)
 
 export const ObservationBatchMessage = z.object({
   type: z.literal('OBSERVATION_BATCH'),
@@ -126,13 +128,15 @@ export const ShieldCountIdenticalMessage = z.object({
 export const ShieldAuditLogMessage = z.object({
   type: z.literal('SHIELD_AUDIT_LOG'),
   payload: z.object({
-    events: z.array(z.object({
-      post_id: z.string(),
-      rule_id: z.string(),
-      rule_type: z.string(),
-      action: z.string(),
-      matched_value: z.string(),
-    })),
+    events: z.array(
+      z.object({
+        post_id: z.string(),
+        rule_id: z.string(),
+        rule_type: z.string(),
+        action: z.string(),
+        matched_value: z.string(),
+      })
+    ),
   }),
 });
 

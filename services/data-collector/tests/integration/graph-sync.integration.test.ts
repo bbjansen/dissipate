@@ -1,14 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import {
-  GraphSyncJobHandler,
-  type GraphSyncJob,
-} from '../../src/graph-sync-consumer.js';
+import { GraphSyncJobHandler, type GraphSyncJob } from '../../src/graph-sync-consumer.js';
 import { parseGraphAccountsFromResponse } from '../../src/parser/graph.parser.js';
 import { GraphSyncStrategy } from '../../src/strategies/graph-sync.strategy.js';
-import {
-  GraphUploader,
-  type GraphSyncResultDto,
-} from '../../src/pipeline/graph-uploader.js';
+import { GraphUploader, type GraphSyncResultDto } from '../../src/pipeline/graph-uploader.js';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,14 +31,8 @@ describe('Graph Sync Integration', () => {
     const followingData = loadFixture('following-timeline.json');
     if (!followersData || !followingData) return;
 
-    const followers = parseGraphAccountsFromResponse(
-      followersData,
-      'Followers',
-    );
-    const following = parseGraphAccountsFromResponse(
-      followingData,
-      'Following',
-    );
+    const followers = parseGraphAccountsFromResponse(followersData, 'Followers');
+    const following = parseGraphAccountsFromResponse(followingData, 'Following');
 
     expect(followers.length).toBeGreaterThan(0);
     expect(following.length).toBeGreaterThan(0);
@@ -78,11 +66,9 @@ describe('Graph Sync Integration', () => {
 
     expect(result.accounts.length).toBe(followers.length + following.length);
     expect(result.accounts.every((a) => a.rest_id)).toBe(true);
-    expect(
-      result.accounts.every((a) =>
-        ['follows', 'followed_by'].includes(a.relationship),
-      ),
-    ).toBe(true);
+    expect(result.accounts.every((a) => ['follows', 'followed_by'].includes(a.relationship))).toBe(
+      true
+    );
   });
 
   it('strategy builds correct follower and following URLs', () => {

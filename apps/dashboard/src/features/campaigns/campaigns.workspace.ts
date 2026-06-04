@@ -1,6 +1,9 @@
-import type { DockviewApi } from 'dockview-react'
-import type { PanelDefinition, LayoutPresetDefinition } from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+import type { DockviewApi } from 'dockview-react';
+import type {
+  PanelDefinition,
+  LayoutPresetDefinition,
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 export const CAMPAIGNS_PANELS: PanelDefinition[] = [
   {
@@ -46,12 +49,13 @@ export const CAMPAIGNS_PANELS: PanelDefinition[] = [
   {
     id: 'campaign-deep-analysis',
     title: 'Deep Analysis',
-    description: 'LLM-generated narrative analysis with tactics, confidence, and recommended actions',
+    description:
+      'LLM-generated narrative analysis with tactics, confidence, and recommended actions',
     category: 'Analysis',
     icon: 'sparkles',
     size: 'large',
   },
-]
+];
 
 export const CAMPAIGNS_PRESETS: LayoutPresetDefinition[] = [
   {
@@ -82,56 +86,78 @@ export const CAMPAIGNS_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const CAMPAIGNS_DEFAULT_PRESET = 'what-campaigns-exist'
+export const CAMPAIGNS_DEFAULT_PRESET = 'what-campaigns-exist';
 
-export const guestPanels: string[] = []
+export const guestPanels: string[] = [];
 
 export function buildCampaignsPreset(api: DockviewApi, key: string) {
   switch (key) {
     case 'what-campaigns-exist':
-      return buildWhatExist(api)
+      return buildWhatExist(api);
     case 'campaign-landscape':
-      return buildLandscape(api)
+      return buildLandscape(api);
     case 'tactics-dominate':
-      return buildTactics(api)
+      return buildTactics(api);
     case 'all-widgets':
-      return buildAllWidgets(api, CAMPAIGNS_PANELS)
+      return buildAllWidgets(api, CAMPAIGNS_PANELS);
     default:
-      return buildWhatExist(api)
+      return buildWhatExist(api);
   }
 }
 
 function buildWhatExist(api: DockviewApi) {
-  const filters = api.addPanel({ id: 'campaign-filters', component: 'campaign-filters', title: 'Filters' })
+  const filters = api.addPanel({
+    id: 'campaign-filters',
+    component: 'campaign-filters',
+    title: 'Filters',
+  });
   api.addPanel({
-    id: 'campaign-list', component: 'campaign-list', title: 'Campaign List',
+    id: 'campaign-list',
+    component: 'campaign-list',
+    title: 'Campaign List',
     position: { referencePanel: filters, direction: 'right' },
-  })
+  });
 }
 
 function buildLandscape(api: DockviewApi) {
-  const bubbles = api.addPanel({ id: 'campaign-bubbles', component: 'campaign-bubbles', title: 'Bubble View' })
+  const bubbles = api.addPanel({
+    id: 'campaign-bubbles',
+    component: 'campaign-bubbles',
+    title: 'Bubble View',
+  });
   const list = api.addPanel({
-    id: 'campaign-list', component: 'campaign-list', title: 'Campaign List',
+    id: 'campaign-list',
+    component: 'campaign-list',
+    title: 'Campaign List',
     position: { referencePanel: bubbles, direction: 'right' },
-  })
+  });
   api.addPanel({
-    id: 'campaign-deep-analysis', component: 'campaign-deep-analysis', title: 'Deep Analysis',
+    id: 'campaign-deep-analysis',
+    component: 'campaign-deep-analysis',
+    title: 'Deep Analysis',
     position: { referencePanel: list, direction: 'below' },
-  })
+  });
 }
 
 function buildTactics(api: DockviewApi) {
-  const matrix = api.addPanel({ id: 'campaign-tactic-matrix', component: 'campaign-tactic-matrix', title: 'Tactic Matrix' })
+  const matrix = api.addPanel({
+    id: 'campaign-tactic-matrix',
+    component: 'campaign-tactic-matrix',
+    title: 'Tactic Matrix',
+  });
   api.addPanel({
-    id: 'campaign-coordination-radar', component: 'campaign-coordination-radar', title: 'Coordination Radar',
+    id: 'campaign-coordination-radar',
+    component: 'campaign-coordination-radar',
+    title: 'Coordination Radar',
     position: { referencePanel: matrix, direction: 'within' },
     inactive: true,
-  })
+  });
   api.addPanel({
-    id: 'campaign-list', component: 'campaign-list', title: 'Campaign List',
+    id: 'campaign-list',
+    component: 'campaign-list',
+    title: 'Campaign List',
     position: { referencePanel: matrix, direction: 'right' },
-  })
+  });
 }

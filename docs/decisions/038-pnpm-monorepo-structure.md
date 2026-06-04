@@ -31,26 +31,26 @@ packages:
 
 ### Workspace Topology
 
-| Directory | Runtime | Contents |
-|---|---|---|
-| `apps/api` | TypeScript (NestJS) | API server, ingestion, modules |
-| `apps/dashboard` | TypeScript (Next.js) | Dashboard web application |
-| `apps/analysis-pipeline` | TypeScript (NestJS) | Pipeline workers, topology |
-| `apps/websocket-gateway` | TypeScript (NestJS) | WebSocket push gateway |
-| `libs/queues` | TypeScript | Exchange/queue name constants (`@dissipate/queues`) |
-| `libs/domain` | TypeScript | Shared domain types (`@dissipate/domain`) |
-| `libs/crypto` | TypeScript | HMAC, DP noise utilities (`@dissipate/crypto`) |
-| `libs/common` | TypeScript | Guards, pagination, base repository |
-| `services/data-collector` | TypeScript (Playwright) | Server-side data collection |
-| `services/llm-router` | TypeScript | LLM provider routing and failover |
-| `services/campaign-detection` | Python | Campaign clustering and detection |
-| `services/cognitive-enrichment` | Python | LLM-based cognitive analysis |
-| `services/clip-embeddings` | Python | CLIP + steganalysis GPU worker |
-| `services/push-notification` | Python | Web Push delivery |
-| `services/radar` | Python | Radar alerting worker |
-| `services/shield` | Python | Shield alerting worker |
-| `extension` | TypeScript (Vite) | Chrome/Firefox browser extension |
-| `infrastructure/` | HCL/YAML | Terraform, Kubernetes manifests, monitoring |
+| Directory                       | Runtime                 | Contents                                            |
+| ------------------------------- | ----------------------- | --------------------------------------------------- |
+| `apps/api`                      | TypeScript (NestJS)     | API server, ingestion, modules                      |
+| `apps/dashboard`                | TypeScript (Next.js)    | Dashboard web application                           |
+| `apps/analysis-pipeline`        | TypeScript (NestJS)     | Pipeline workers, topology                          |
+| `apps/websocket-gateway`        | TypeScript (NestJS)     | WebSocket push gateway                              |
+| `libs/queues`                   | TypeScript              | Exchange/queue name constants (`@dissipate/queues`) |
+| `libs/domain`                   | TypeScript              | Shared domain types (`@dissipate/domain`)           |
+| `libs/crypto`                   | TypeScript              | HMAC, DP noise utilities (`@dissipate/crypto`)      |
+| `libs/common`                   | TypeScript              | Guards, pagination, base repository                 |
+| `services/data-collector`       | TypeScript (Playwright) | Server-side data collection                         |
+| `services/llm-router`           | TypeScript              | LLM provider routing and failover                   |
+| `services/campaign-detection`   | Python                  | Campaign clustering and detection                   |
+| `services/cognitive-enrichment` | Python                  | LLM-based cognitive analysis                        |
+| `services/clip-embeddings`      | Python                  | CLIP + steganalysis GPU worker                      |
+| `services/push-notification`    | Python                  | Web Push delivery                                   |
+| `services/radar`                | Python                  | Radar alerting worker                               |
+| `services/shield`               | Python                  | Shield alerting worker                              |
+| `extension`                     | TypeScript (Vite)       | Chrome/Firefox browser extension                    |
+| `infrastructure/`               | HCL/YAML                | Terraform, Kubernetes manifests, monitoring         |
 
 ### TypeScript + Python Coexistence
 

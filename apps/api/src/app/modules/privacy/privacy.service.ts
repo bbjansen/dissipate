@@ -8,7 +8,7 @@ export class PrivacyService {
   constructor(
     private readonly db: any,
     private readonly redis: any,
-    private readonly notifier: any,
+    private readonly notifier: any
   ) {}
 
   bandObservationCount(count: number): string {
@@ -22,11 +22,16 @@ export class PrivacyService {
     const record = await this.db.findByPseudonym(pseudonym);
     if (!record) {
       return {
-        pseudonym, record_exists: false,
-        earliest_observation: null, latest_observation: null,
-        observation_count_band: null, campaign_membership: null,
-        score_suppressed: null, data_categories: null,
-        lawful_basis: null, retention_policy_url: null,
+        pseudonym,
+        record_exists: false,
+        earliest_observation: null,
+        latest_observation: null,
+        observation_count_band: null,
+        campaign_membership: null,
+        score_suppressed: null,
+        data_categories: null,
+        lawful_basis: null,
+        retention_policy_url: null,
       };
     }
 
@@ -34,7 +39,8 @@ export class PrivacyService {
     const score_suppressed = pendingDsar !== null || record.score_suppressed;
 
     return {
-      pseudonym, record_exists: true,
+      pseudonym,
+      record_exists: true,
       earliest_observation: record.earliest_observation?.split('T')[0] ?? null,
       latest_observation: record.latest_observation?.split('T')[0] ?? null,
       observation_count_band: this.bandObservationCount(record.observation_count),
@@ -47,23 +53,29 @@ export class PrivacyService {
   }
 
   async submitObjection(dto: {
-    request_type: string; contact_email: string; description: string;
-    account_pseudonym?: string; privacy_notice_acknowledged: boolean;
+    request_type: string;
+    contact_email: string;
+    description: string;
+    account_pseudonym?: string;
+    privacy_notice_acknowledged: boolean;
   }) {
     const slaDeadline = new Date();
     slaDeadline.setDate(slaDeadline.getDate() + 30);
 
     const dsarCase = await this.db.createDsarCase({
-      request_type: dto.request_type, contact_email: dto.contact_email,
-      description: dto.description, account_pseudonym: dto.account_pseudonym,
-      status: 'received', sla_deadline: slaDeadline.toISOString(),
+      request_type: dto.request_type,
+      contact_email: dto.contact_email,
+      description: dto.description,
+      account_pseudonym: dto.account_pseudonym,
+      status: 'received',
+      sla_deadline: slaDeadline.toISOString(),
     });
 
     if (dto.account_pseudonym) {
       await this.redis.set(
         `dsar:pending:${dto.account_pseudonym}`,
         dsarCase.dsar_case_id,
-        DSAR_TTL_SECONDS,
+        DSAR_TTL_SECONDS
       );
     }
 

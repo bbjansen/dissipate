@@ -2,10 +2,14 @@
   "name": "dissipate",
   "version": "0.0.1",
   "private": true,
+  "packageManager": "pnpm@10.28.1",
   "scripts": {
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "lint": "pnpm -r lint",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "pnpm -r test",
     "test:int": "docker compose -f tests/integration/docker-compose.test.yml up --abort-on-container-exit --exit-code-from test-runner",
     "migration:run": "TS_NODE_PROJECT=infrastructure/tsconfig.json pnpm exec typeorm-ts-node-commonjs migration:run -d infrastructure/src/database/data-source.ts",
@@ -19,9 +23,23 @@
     "test:privacy:no-raw-embeddings": "node scripts/privacy-checks/no-raw-embeddings.js",
     "test:privacy:no-hmac-keys": "node scripts/privacy-checks/no-hmac-keys.js",
     "test:privacy:no-plaintext-cookies": "node scripts/privacy-checks/no-plaintext-cookies.js",
-    "test:privacy:pseudonymized-ids": "node scripts/privacy-checks/pseudonymized-ids.js"
+    "test:privacy:pseudonymized-ids": "node scripts/privacy-checks/pseudonymized-ids.js",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix --max-warnings=0",
+      "prettier --write"
+    ],
+    "*.{js,mjs,json,md,yml,yaml}": [
+      "prettier --write"
+    ],
+    "package.json": [
+      "node scripts/check-exact-versions.js"
+    ]
   },
   "devDependencies": {
+    "@eslint/js": "9.39.4",
     "@nestjs/testing": "10.4.22",
     "@nestjs/typeorm": "11.0.1",
     "@swc-node/register": "1.11.1",
@@ -29,15 +47,21 @@
     "@types/passport-jwt": "4.0.1",
     "@types/pg": "8.11.11",
     "@types/uuid": "9.0.8",
-    "@typescript-eslint/eslint-plugin": "8.32.0",
-    "@typescript-eslint/parser": "8.32.0",
     "class-validator": "0.14.2",
     "dotenv": "16.4.5",
-    "eslint": "9.27.0",
+    "eslint": "9.39.4",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-unicorn": "64.0.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.0.7",
     "pg": "8.14.1",
+    "prettier": "3.8.3",
     "tsx": "4.19.4",
     "typeorm": "0.3.30",
     "typescript": "5.8.3",
+    "typescript-eslint": "8.60.1",
     "vitest": "3.2.2"
   },
   "engines": {
@@ -58,7 +82,9 @@
       "class-validator": "0.14.1",
       "class-transformer": "0.5.1",
       "rxjs": "7.8.1",
-      "typeorm": "0.3.30"
+      "typeorm": "0.3.30",
+      "typescript": "5.8.3",
+      "vitest": "3.2.2"
     }
   },
   "dependencies": {

@@ -5,18 +5,22 @@ import { INestApplication, ValidationPipe, Module, Global } from '@nestjs/common
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import request from 'supertest';
 
-process.env['DATABASE_URL']  = 'postgresql://dissipate:dissipate_test_pw@localhost:5433/dissipate_test';
-process.env['REDIS_URL']     = 'redis://localhost:6380';
-process.env['RABBITMQ_URL']  = 'amqp://dissipate:dissipate_test_pw@localhost:5673';
-process.env['NODE_ENV']      = 'test';
+process.env['DATABASE_URL'] =
+  'postgresql://dissipate:dissipate_test_pw@localhost:5433/dissipate_test';
+process.env['REDIS_URL'] = 'redis://localhost:6380';
+process.env['RABBITMQ_URL'] = 'amqp://dissipate:dissipate_test_pw@localhost:5673';
+process.env['NODE_ENV'] = 'test';
 // Required by EpsilonBudgetService — ConfigModule below is loaded without the
 // Zod validator so we set these explicitly.
-process.env['DP_EPSILON_DAILY_CAP']    = process.env['DP_EPSILON_DAILY_CAP']    ?? '5.0';
-process.env['API_KEY_LOOKUP_PEPPER']   = process.env['API_KEY_LOOKUP_PEPPER']   ?? 'f'.repeat(64);
+process.env['DP_EPSILON_DAILY_CAP'] = process.env['DP_EPSILON_DAILY_CAP'] ?? '5.0';
+process.env['API_KEY_LOOKUP_PEPPER'] = process.env['API_KEY_LOOKUP_PEPPER'] ?? 'f'.repeat(64);
 
 import { ConfigModule } from '@nestjs/config';
 import { HealthModule } from '../../src/app/modules/health/health.module';
-import { DRIZZLE_CONNECTION, REDIS_RATELIMIT_CONNECTION } from '@dissipate/infrastructure/database/tokens';
+import {
+  DRIZZLE_CONNECTION,
+  REDIS_RATELIMIT_CONNECTION,
+} from '@dissipate/infrastructure/database/tokens';
 import { CollectorAuthModule } from '../../src/app/modules/collector-auth/collector-auth.module';
 import { ObservationModule } from '../../src/app/modules/observation/observation.module';
 import { DeletionModule } from '../../src/app/modules/deletion/deletion.module';
@@ -27,8 +31,12 @@ import { CACHE_MANAGER } from '@nestjs/cache-manager';
 const mockCacheStore = new Map<string, unknown>();
 const mockCacheManager = {
   get: async (key: string) => mockCacheStore.get(key),
-  set: async (key: string, value: unknown) => { mockCacheStore.set(key, value); },
-  del: async (key: string) => { mockCacheStore.delete(key); },
+  set: async (key: string, value: unknown) => {
+    mockCacheStore.set(key, value);
+  },
+  del: async (key: string) => {
+    mockCacheStore.delete(key);
+  },
 };
 
 const mockRedis = {
@@ -51,21 +59,29 @@ const mockTx = {
       }),
     }),
   }),
-  update: (_table: unknown) => ({ set: (_data: unknown) => ({ where: async (_cond: unknown) => undefined }) }),
+  update: (_table: unknown) => ({
+    set: (_data: unknown) => ({ where: async (_cond: unknown) => undefined }),
+  }),
 };
 
 const mockDb = {
   execute: async (_query: unknown) => ({
-    rows: [{
-      collector_id: TEST_COLLECTOR_ID,
-      tier: 'free',
-      trust_score: 0.8,
-      active: true,
-      regulatory_hold: false,
-    }],
+    rows: [
+      {
+        collector_id: TEST_COLLECTOR_ID,
+        tier: 'free',
+        trust_score: 0.8,
+        active: true,
+        regulatory_hold: false,
+      },
+    ],
     rowCount: 0,
   }),
-  insert: () => ({ values: () => ({ returning: async () => [{ observation_id: 'obs-test', event_id: 'evt-test' }] }) }),
+  insert: () => ({
+    values: () => ({
+      returning: async () => [{ observation_id: 'obs-test', event_id: 'evt-test' }],
+    }),
+  }),
   select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }),
   update: () => ({ set: () => ({ where: async () => undefined }) }),
   transaction: async (cb: (tx: typeof mockTx) => Promise<unknown>) => cb(mockTx),
@@ -80,7 +96,7 @@ const mockRabbitmq = {
   providers: [
     { provide: REDIS_RATELIMIT_CONNECTION, useValue: mockRedis },
     { provide: DRIZZLE_CONNECTION, useValue: mockDb },
-    { provide: RabbitmqService,   useValue: mockRabbitmq },
+    { provide: RabbitmqService, useValue: mockRabbitmq },
     { provide: CACHE_MANAGER, useValue: mockCacheManager },
     CacheService,
   ],
@@ -90,12 +106,12 @@ class MockInfrastructureModule {}
 
 const HEX64 = 'a'.repeat(64);
 const VALID_ITEM = {
-  platform:          'x_twitter',
-  platform_post_id:  HEX64,
+  platform: 'x_twitter',
+  platform_post_id: HEX64,
   platform_author_id: 'b'.repeat(64),
-  observed_at:       new Date().toISOString(),
-  obs_type:          'post',
-  dp_epsilon:        1.0,
+  observed_at: new Date().toISOString(),
+  obs_type: 'post',
+  dp_epsilon: 1.0,
 };
 
 describe('POST /v1/observations/batch (e2e)', () => {

@@ -15,11 +15,13 @@ function makeJob(batch: Record<string, unknown>[] = []): UploadJob {
 
 type FetchMock = ReturnType<typeof vi.fn>;
 
-function setupConfig(overrides: {
-  apiBaseUrl?: string;
-  collectorHash?: string | null;
-  tier?: number;
-} = {}) {
+function setupConfig(
+  overrides: {
+    apiBaseUrl?: string;
+    collectorHash?: string | null;
+    tier?: number;
+  } = {}
+) {
   const config = {
     apiBaseUrl: 'https://api.dissipate.io',
     collectorHash: 'test-collector-hash',
@@ -27,7 +29,9 @@ function setupConfig(overrides: {
     ...overrides,
   };
   // Mock chrome.runtime.sendMessage to return the config
-  const existingChrome = (globalThis as Record<string, unknown>)['chrome'] as Record<string, unknown> | undefined;
+  const existingChrome = (globalThis as Record<string, unknown>)['chrome'] as
+    | Record<string, unknown>
+    | undefined;
   (globalThis as Record<string, unknown>)['chrome'] = {
     ...(existingChrome ?? {}),
     runtime: {
@@ -104,7 +108,9 @@ describe('ApiClient.uploadJob', () => {
   });
 
   it('returns ok:false on network error', async () => {
-    (globalThis as Record<string, unknown>).fetch = vi.fn().mockRejectedValue(new Error('network unreachable'));
+    (globalThis as Record<string, unknown>).fetch = vi
+      .fn()
+      .mockRejectedValue(new Error('network unreachable'));
     const result = await uploadJob(makeJob([{ id: 'obs-1' }]));
     expect(result.ok).toBe(false);
     expect(result.error).toMatch(/network/i);

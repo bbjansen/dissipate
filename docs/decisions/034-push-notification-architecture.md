@@ -41,12 +41,12 @@ Radar publishes notifications for: network scan complete, watchlist match found,
 
 ### Delivery Matrix
 
-| Severity | Dashboard | Extension | Example |
-|---|---|---|---|
+| Severity | Dashboard                | Extension                   | Example                                  |
+| -------- | ------------------------ | --------------------------- | ---------------------------------------- |
 | Critical | Web Push + in-app banner | chrome.notification + badge | Active campaign targeting user's network |
-| High | Web Push | chrome.notification | Bot follower detected, watchlist match |
-| Medium | In-app only (no push) | Badge count only | Scan complete, new scores available |
-| Low | In-app feed only | Silent | Weekly summary, leaderboard update |
+| High     | Web Push                 | chrome.notification         | Bot follower detected, watchlist match   |
+| Medium   | In-app only (no push)    | Badge count only            | Scan complete, new scores available      |
+| Low      | In-app feed only         | Silent                      | Weekly summary, leaderboard update       |
 
 ### Deduplication
 

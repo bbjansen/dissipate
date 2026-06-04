@@ -13,17 +13,31 @@ function writeCookieFile(name: string, cookies: unknown[]): string {
   return path;
 }
 
-afterEach(() => { rmSync(tmpDir, { recursive: true, force: true }); });
+afterEach(() => {
+  rmSync(tmpDir, { recursive: true, force: true });
+});
 
 describe('SessionManager', () => {
   it('loads cookies', () => {
-    const path = writeCookieFile('test', [{ name: 'auth', value: 'abc', domain: '.x.com', path: '/', secure: true, httpOnly: true, sameSite: 'None' }]);
+    const path = writeCookieFile('test', [
+      {
+        name: 'auth',
+        value: 'abc',
+        domain: '.x.com',
+        path: '/',
+        secure: true,
+        httpOnly: true,
+        sameSite: 'None',
+      },
+    ]);
     const cookies = new SessionManager().loadCookies(path);
     expect(cookies).toHaveLength(1);
     expect(cookies[0].name).toBe('auth');
   });
 
-  it('throws on missing file', () => { expect(() => new SessionManager().loadCookies('/nonexistent')).toThrow(); });
+  it('throws on missing file', () => {
+    expect(() => new SessionManager().loadCookies('/nonexistent')).toThrow();
+  });
 
   it('throws on invalid JSON', () => {
     const path = writeCookieFile('bad', []);

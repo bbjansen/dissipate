@@ -36,7 +36,9 @@ function createDriver(sqlite: SQLiteAPI, db: number): SqliteDriver {
         const results: T[] = [];
         await sqlite.exec(db, sql, (row, columns) => {
           const obj: Record<string, unknown> = {};
-          columns.forEach((col, i) => { obj[col] = row[i]; });
+          columns.forEach((col, i) => {
+            obj[col] = row[i];
+          });
           results.push(obj as T);
         });
         return results;
@@ -76,9 +78,8 @@ export async function openSqlite(): Promise<SqliteDriver> {
     typeof navigator.storage.getDirectory === 'function'
   ) {
     try {
-      const { OriginPrivateFileSystemVFS } = await import(
-        'wa-sqlite/src/examples/OriginPrivateFileSystemVFS.js'
-      );
+      const { OriginPrivateFileSystemVFS } =
+        await import('wa-sqlite/src/examples/OriginPrivateFileSystemVFS.js');
       const vfs = new OriginPrivateFileSystemVFS();
       sqlite.vfs_register(vfs, true);
     } catch {

@@ -5,6 +5,7 @@ zero-padded sequence. Files are applied in filename-sort order, once each,
 tracked in the `_schema_migrations` table.
 
 Rules:
+
 - Never edit a migration after it has shipped — add a new one.
 - One transaction's worth of SQL per file. The runner wraps each file in a
   BEGIN/COMMIT.

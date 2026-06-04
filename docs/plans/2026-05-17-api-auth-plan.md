@@ -88,6 +88,7 @@ tests/integration/
 ## Task 1: ApiKeyGuard + EnterpriseApiKeyGuard — Redis-cached guards with prefix enforcement
 
 **Files:**
+
 - Create: `libs/common/guards/api-key.guard.ts`
 - Create: `libs/common/guards/enterprise-api-key.guard.ts`
 - Create: `tests/unit/guards/api-key.guard.spec.ts`
@@ -127,7 +128,7 @@ describe('ApiKeyGuard', () => {
 
   it('throws when key lacks dsp_col_ prefix', async () => {
     await expect(
-      guard.canActivate(makeContext({ 'x-api-key': 'dsp_ent_wrongprefix' })),
+      guard.canActivate(makeContext({ 'x-api-key': 'dsp_ent_wrongprefix' }))
     ).rejects.toThrow(UnauthorizedException);
     expect(mockRedis.get).not.toHaveBeenCalled(); // fail-fast before any lookup
   });
@@ -150,7 +151,7 @@ describe('ApiKeyGuard', () => {
     // Guard must treat null from DB (not found) as rejected
     mockRepo.findByHash.mockResolvedValue(null);
     await expect(
-      guard.canActivate(makeContext({ 'x-api-key': 'dsp_col_revokedkey' })),
+      guard.canActivate(makeContext({ 'x-api-key': 'dsp_col_revokedkey' }))
     ).rejects.toThrow(UnauthorizedException);
     expect(mockRedis.set).toHaveBeenCalledWith(expect.any(String), null, 60);
   });
@@ -159,7 +160,10 @@ describe('ApiKeyGuard', () => {
     const key = 'dsp_col_validkey123';
     mockRedis.get.mockResolvedValue(undefined); // cache miss
     mockRepo.findByHash.mockResolvedValue({
-      collectorId: 'c2', tier: 'free', deviceFingerprint: null, revokedAt: null,
+      collectorId: 'c2',
+      tier: 'free',
+      deviceFingerprint: null,
+      revokedAt: null,
     });
     const ctx = makeContext({ 'x-api-key': key });
     const result = await guard.canActivate(ctx);
@@ -183,6 +187,7 @@ describe('ApiKeyGuard', () => {
 ```bash
 cd /path/to/project && npx vitest run tests/unit/guards/api-key.guard.spec.ts
 ```
+
 Expected: FAIL — `Cannot find module '../../../libs/common/guards/api-key.guard'`
 
 - [ ] **Step 3: Implement the guard**
@@ -190,7 +195,13 @@ Expected: FAIL — `Cannot find module '../../../libs/common/guards/api-key.guar
 ```typescript
 // libs/common/guards/api-key.guard.ts
 import * as crypto from 'crypto';
-import { CanActivate, ExecutionContext, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 
 export interface CollectorApiKeyPayload {
   collectorId: string;
@@ -211,7 +222,7 @@ export class ApiKeyGuard implements CanActivate {
   constructor(
     private readonly apiKeyRepository: any,
     private readonly redis: any,
-    private readonly logger: Logger,
+    private readonly logger: Logger
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -282,6 +293,7 @@ export class ApiKeyGuard implements CanActivate {
 ```bash
 npx vitest run tests/unit/guards/api-key.guard.spec.ts
 ```
+
 Expected: All 5 tests PASS
 
 - [ ] **Step 5: Implement EnterpriseApiKeyGuard**
@@ -289,7 +301,14 @@ Expected: All 5 tests PASS
 ```typescript
 // libs/common/guards/enterprise-api-key.guard.ts
 import * as crypto from 'crypto';
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 
 export type EnterpriseScope = 'campaigns:read' | 'stix:read' | 'taxii:read' | 'indicators:read';
 
@@ -308,7 +327,7 @@ export class EnterpriseApiKeyGuard implements CanActivate {
   constructor(
     private readonly enterpriseKeyRepository: any,
     private readonly redis: any,
-    private readonly logger: Logger,
+    private readonly logger: Logger
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -376,6 +395,7 @@ git commit -m "feat(auth): add ApiKeyGuard and EnterpriseApiKeyGuard with Redis 
 ## Task 2: JwtAuthGuard + JwtStrategy + RolesGuard + @Roles() decorator
 
 **Files:**
+
 - Create: `libs/common/guards/jwt-auth.guard.ts`
 - Create: `libs/common/guards/roles.guard.ts`
 - Create: `libs/common/decorators/roles.decorator.ts`
@@ -412,11 +432,12 @@ describe('JwtAuthGuard', () => {
     vi.clearAllMocks();
     guard = new JwtAuthGuard(mockRevocation as any);
     // Stub parent AuthGuard canActivate to resolve immediately with the user already set
-    vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(guard)), 'canActivate')
-      .mockImplementation(async (ctx: ExecutionContext) => {
+    vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(guard)), 'canActivate').mockImplementation(
+      async (ctx: ExecutionContext) => {
         // user is already set on request by makeContext
         return ctx.switchToHttp().getRequest().user !== null;
-      });
+      }
+    );
   });
 
   it('returns true when token is valid and not revoked', async () => {
@@ -483,18 +504,12 @@ describe('RolesGuard', () => {
   });
 
   it('resolves enterprise role from enterprisePayload', () => {
-    const { guard, ctx } = makeCtx(
-      { enterprisePayload: { subscriberId: 's1' } },
-      ['enterprise'],
-    );
+    const { guard, ctx } = makeCtx({ enterprisePayload: { subscriberId: 's1' } }, ['enterprise']);
     expect(guard.canActivate(ctx)).toBe(true);
   });
 
   it('resolves collector role from collectorPayload', () => {
-    const { guard, ctx } = makeCtx(
-      { collectorPayload: { collectorId: 'c1' } },
-      ['collector'],
-    );
+    const { guard, ctx } = makeCtx({ collectorPayload: { collectorId: 'c1' } }, ['collector']);
     expect(guard.canActivate(ctx)).toBe(true);
   });
 });
@@ -505,6 +520,7 @@ describe('RolesGuard', () => {
 ```bash
 npx vitest run tests/unit/guards/jwt-auth.guard.spec.ts tests/unit/guards/roles.guard.spec.ts
 ```
+
 Expected: FAIL — module not found
 
 - [ ] **Step 3: Implement the decorator and guards**
@@ -520,7 +536,13 @@ export const Roles = (...roles: DissipateRole[]) => SetMetadata(ROLES_KEY, roles
 
 ```typescript
 // libs/common/guards/roles.guard.ts
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { DissipateRole, ROLES_KEY } from '../decorators/roles.decorator';
 
@@ -643,12 +665,10 @@ import { JwtRefreshPayload } from '../../../../../../libs/domain/auth/jwt-payloa
 export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh') {
   constructor(
     configService: ConfigService,
-    private readonly refreshTokenRepository: any,
+    private readonly refreshTokenRepository: any
   ) {
     super({
-      jwtFromRequest: ExtractJwt.fromExtractors([
-        (req: any) => req.cookies?.refresh_token ?? null,
-      ]),
+      jwtFromRequest: ExtractJwt.fromExtractors([(req: any) => req.cookies?.refresh_token ?? null]),
       ignoreExpiration: false,
       algorithms: ['RS256'],
       secretOrKey: configService.get<string>('JWT_PUBLIC_KEY'),
@@ -671,6 +691,7 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
 ```bash
 npx vitest run tests/unit/guards/jwt-auth.guard.spec.ts tests/unit/guards/roles.guard.spec.ts
 ```
+
 Expected: All 3 JwtAuthGuard tests and all 6 RolesGuard tests PASS
 
 - [ ] **Step 5: Commit**
@@ -689,6 +710,7 @@ git commit -m "feat(auth): add JwtAuthGuard, RolesGuard, @Roles decorator, and P
 ## Task 3: Campaign list + detail endpoints
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/dashboard/campaign/dto/campaign-list-query.dto.ts`
 - Create: `apps/api/src/app/modules/dashboard/campaign/dto/campaign-detail-response.dto.ts`
 - Create: `apps/api/src/app/modules/dashboard/campaign/campaign.service.ts`
@@ -734,13 +756,29 @@ describe('CampaignService', () => {
   });
 
   it('returns campaign detail', async () => {
-    const campaign = { campaign_id: 'abc', name: 'Test', status: 'confirmed', confidence: 0.9,
-      confidence_breakdown: {}, platforms: [], account_count: 100, observation_count: 500,
-      first_seen: '2026-01-01', last_seen: '2026-05-01', narrative_summary: 'test',
-      evidence_chain_summary: 'test', primary_narratives: [], primary_hashtags: [],
-      coordination_types: [], mean_time_delta_s: 3, state_history: [],
-      confirmed_at: null, confirmed_by: null, permalink: null,
-      human_review_status: 'confirmed' };
+    const campaign = {
+      campaign_id: 'abc',
+      name: 'Test',
+      status: 'confirmed',
+      confidence: 0.9,
+      confidence_breakdown: {},
+      platforms: [],
+      account_count: 100,
+      observation_count: 500,
+      first_seen: '2026-01-01',
+      last_seen: '2026-05-01',
+      narrative_summary: 'test',
+      evidence_chain_summary: 'test',
+      primary_narratives: [],
+      primary_hashtags: [],
+      coordination_types: [],
+      mean_time_delta_s: 3,
+      state_history: [],
+      confirmed_at: null,
+      confirmed_by: null,
+      permalink: null,
+      human_review_status: 'confirmed',
+    };
     mockDb.findCampaignById.mockResolvedValue(campaign);
     const result = await service.getCampaignById('abc');
     expect(result.campaign_id).toBe('abc');
@@ -753,13 +791,23 @@ describe('CampaignService', () => {
 ```bash
 npx vitest run tests/unit/campaign/campaign.service.spec.ts
 ```
+
 Expected: FAIL — module not found
 
 - [ ] **Step 3: Implement DTOs, service, and controller**
 
 ```typescript
 // apps/api/src/app/modules/dashboard/campaign/dto/campaign-list-query.dto.ts
-import { IsEnum, IsInt, IsISO8601, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import {
+  IsEnum,
+  IsInt,
+  IsISO8601,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CampaignListQueryDto {
@@ -831,6 +879,7 @@ export class CampaignController {
 ```bash
 npx vitest run tests/unit/campaign/campaign.service.spec.ts
 ```
+
 Expected: All 3 tests PASS
 
 - [ ] **Step 5: Commit**
@@ -845,6 +894,7 @@ git commit -m "feat(campaign): add campaign list and detail endpoints with JWT g
 ## Task 4: Campaign state transition endpoints (open / confirm / dispute / retract)
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/dashboard/campaign/dto/campaign-confirm.dto.ts`
 - Create: `apps/api/src/app/modules/dashboard/campaign/dto/campaign-dispute.dto.ts`
 - Create: `apps/api/src/app/modules/dashboard/campaign/dto/campaign-retract.dto.ts`
@@ -879,28 +929,45 @@ describe('CampaignService state transitions', () => {
   it('confirms a campaign under_review and publishes event', async () => {
     mockDb.findCampaignById.mockResolvedValue({ campaign_id: 'abc', status: 'under_review' });
     mockDb.transitionCampaignState.mockResolvedValue({
-      campaign_id: 'abc', new_status: 'confirmed', transitioned_at: '2026-05-17T00:00:00Z',
-      transitioned_by: 'analyst@test.com', permalink: null,
+      campaign_id: 'abc',
+      new_status: 'confirmed',
+      transitioned_at: '2026-05-17T00:00:00Z',
+      transitioned_by: 'analyst@test.com',
+      permalink: null,
     });
-    const result = await service.confirmCampaign('abc', { review_notes: 'Confirmed CIB activity.' }, 'analyst@test.com');
+    const result = await service.confirmCampaign(
+      'abc',
+      { review_notes: 'Confirmed CIB activity.' },
+      'analyst@test.com'
+    );
     expect(result.new_status).toBe('confirmed');
-    expect(mockQueue.publish).toHaveBeenCalledWith('campaign.confirmed', expect.objectContaining({ campaign_id: 'abc' }));
+    expect(mockQueue.publish).toHaveBeenCalledWith(
+      'campaign.confirmed',
+      expect.objectContaining({ campaign_id: 'abc' })
+    );
   });
 
   it('throws ConflictException when confirming a campaign not in under_review', async () => {
     mockDb.findCampaignById.mockResolvedValue({ campaign_id: 'abc', status: 'confirmed' });
     await expect(
-      service.confirmCampaign('abc', { review_notes: 'test notes here' }, 'analyst@test.com'),
+      service.confirmCampaign('abc', { review_notes: 'test notes here' }, 'analyst@test.com')
     ).rejects.toThrow(ConflictException);
   });
 
   it('disputes a campaign and publishes event', async () => {
     mockDb.findCampaignById.mockResolvedValue({ campaign_id: 'abc', status: 'under_review' });
     mockDb.transitionCampaignState.mockResolvedValue({
-      campaign_id: 'abc', new_status: 'disputed', transitioned_at: '2026-05-17T00:00:00Z',
-      transitioned_by: 'analyst@test.com', permalink: null,
+      campaign_id: 'abc',
+      new_status: 'disputed',
+      transitioned_at: '2026-05-17T00:00:00Z',
+      transitioned_by: 'analyst@test.com',
+      permalink: null,
     });
-    const result = await service.disputeCampaign('abc', { dispute_reason: 'Incorrect attribution clearly.' }, 'analyst@test.com');
+    const result = await service.disputeCampaign(
+      'abc',
+      { dispute_reason: 'Incorrect attribution clearly.' },
+      'analyst@test.com'
+    );
     expect(result.new_status).toBe('disputed');
     expect(mockQueue.publish).toHaveBeenCalledWith('campaign.disputed', expect.any(Object));
   });
@@ -908,13 +975,16 @@ describe('CampaignService state transitions', () => {
   it('retracts a campaign (guardian role) and publishes event', async () => {
     mockDb.findCampaignById.mockResolvedValue({ campaign_id: 'abc', status: 'confirmed' });
     mockDb.transitionCampaignState.mockResolvedValue({
-      campaign_id: 'abc', new_status: 'retracted', transitioned_at: '2026-05-17T00:00:00Z',
-      transitioned_by: 'guardian@test.com', permalink: null,
+      campaign_id: 'abc',
+      new_status: 'retracted',
+      transitioned_at: '2026-05-17T00:00:00Z',
+      transitioned_by: 'guardian@test.com',
+      permalink: null,
     });
     const result = await service.retractCampaign(
       'abc',
       { retraction_reason: 'Retracted after DSAR objection upheld completely.' },
-      'guardian@test.com',
+      'guardian@test.com'
     );
     expect(result.new_status).toBe('retracted');
     expect(mockQueue.publish).toHaveBeenCalledWith('campaign.retracted', expect.any(Object));
@@ -925,12 +995,19 @@ describe('CampaignService state transitions', () => {
     mockDb.transitionCampaignState.mockResolvedValue(undefined);
     // openCampaign resolves without returning a value (204 No Content)
     await expect(service.openCampaign('abc', 'analyst@test.com')).resolves.toBeUndefined();
-    expect(mockDb.transitionCampaignState).toHaveBeenCalledWith('abc', 'under_review', {}, 'analyst@test.com');
+    expect(mockDb.transitionCampaignState).toHaveBeenCalledWith(
+      'abc',
+      'under_review',
+      {},
+      'analyst@test.com'
+    );
   });
 
   it('throws ConflictException when opening a campaign not in detected state', async () => {
     mockDb.findCampaignById.mockResolvedValue({ campaign_id: 'abc', state: 'confirmed' });
-    await expect(service.openCampaign('abc', 'analyst@test.com')).rejects.toThrow(ConflictException);
+    await expect(service.openCampaign('abc', 'analyst@test.com')).rejects.toThrow(
+      ConflictException
+    );
     expect(mockDb.transitionCampaignState).not.toHaveBeenCalled();
   });
 });
@@ -941,6 +1018,7 @@ describe('CampaignService state transitions', () => {
 ```bash
 npx vitest run tests/unit/campaign/campaign-transitions.spec.ts
 ```
+
 Expected: FAIL — CampaignService constructor mismatch / methods not found
 
 - [ ] **Step 3: Implement DTOs and extend service + controller**
@@ -989,7 +1067,10 @@ const RETRACTABLE = ['under_review', 'confirmed', 'disputed'];
 
 @Injectable()
 export class CampaignService {
-  constructor(private readonly db: any, private readonly queue?: any) {}
+  constructor(
+    private readonly db: any,
+    private readonly queue?: any
+  ) {}
 
   async listCampaigns(query: CampaignListQueryDto) {
     const page = query.page ?? 1;
@@ -1011,7 +1092,10 @@ export class CampaignService {
       throw new ConflictException(`Cannot confirm campaign in status '${campaign.status}'`);
     }
     const result = await this.db.transitionCampaignState(id, 'confirmed', dto, analystId);
-    await this.queue?.publish('campaign.confirmed', { campaign_id: id, transitioned_by: analystId });
+    await this.queue?.publish('campaign.confirmed', {
+      campaign_id: id,
+      transitioned_by: analystId,
+    });
     return result;
   }
 
@@ -1033,7 +1117,10 @@ export class CampaignService {
       throw new ConflictException(`Cannot retract campaign in status '${campaign.status}'`);
     }
     const result = await this.db.transitionCampaignState(id, 'retracted', dto, guardianId);
-    await this.queue?.publish('campaign.retracted', { campaign_id: id, transitioned_by: guardianId });
+    await this.queue?.publish('campaign.retracted', {
+      campaign_id: id,
+      transitioned_by: guardianId,
+    });
     return result;
   }
 
@@ -1085,6 +1172,7 @@ retractCampaign(@Param('id') id: string, @Body() dto: CampaignRetractDto, @Reque
 ```bash
 npx vitest run tests/unit/campaign/campaign-transitions.spec.ts
 ```
+
 Expected: All 6 tests PASS
 
 - [ ] **Step 5: Commit**
@@ -1099,6 +1187,7 @@ git commit -m "feat(campaign): add state transition endpoints (open/confirm/disp
 ## Task 5: Guardian weighted vote service
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/dashboard/guardian/dto/guardian-vote.dto.ts`
 - Create: `apps/api/src/app/modules/dashboard/guardian/dto/guardian-vote-response.dto.ts`
 - Create: `apps/api/src/app/modules/dashboard/guardian/dto/guardian-escalate.dto.ts`
@@ -1142,11 +1231,14 @@ describe('GuardianVoteService', () => {
       { guardianId: 'g1', vote: 'confirm', bridging_score: 0.8 },
     ]);
 
-    const result = await service.castVote({
-      campaign_id: 'abc',
-      vote: 'confirm',
-      rationale: 'Clear CIB signals present here.',
-    }, 'g1');
+    const result = await service.castVote(
+      {
+        campaign_id: 'abc',
+        vote: 'confirm',
+        rationale: 'Clear CIB signals present here.',
+      },
+      'g1'
+    );
 
     expect(result.consensus_reached).toBe(false);
     expect(result.new_campaign_status).toBe(null);
@@ -1165,9 +1257,14 @@ describe('GuardianVoteService', () => {
     ]);
     mockDb.transitionCampaignState.mockResolvedValue({ new_status: 'confirmed' });
 
-    const result = await service.castVote({
-      campaign_id: 'abc', vote: 'confirm', rationale: 'All evidence supports confirmation.',
-    }, 'g3');
+    const result = await service.castVote(
+      {
+        campaign_id: 'abc',
+        vote: 'confirm',
+        rationale: 'All evidence supports confirmation.',
+      },
+      'g3'
+    );
 
     expect(result.consensus_reached).toBe(true);
     expect(result.new_campaign_status).toBe('confirmed');
@@ -1197,9 +1294,14 @@ describe('GuardianVoteService', () => {
       { guardianId: 'g3', vote: 'confirm', bridging_score: 0.9 },
     ]);
 
-    const result = await service.castVote({
-      campaign_id: 'abc', vote: 'confirm', rationale: 'Strong signals detected here.',
-    }, 'g3');
+    const result = await service.castVote(
+      {
+        campaign_id: 'abc',
+        vote: 'confirm',
+        rationale: 'Strong signals detected here.',
+      },
+      'g3'
+    );
 
     // All identical bridging scores → zero diversity → consensus blocked despite high weighted score
     expect(result.consensus_reached).toBe(false);
@@ -1228,7 +1330,7 @@ describe('GuardianController', () => {
     controller = new GuardianController(
       mockVoteService as any,
       mockCampaignService as any,
-      mockAmqp as any,
+      mockAmqp as any
     );
   });
 
@@ -1244,7 +1346,10 @@ describe('GuardianController', () => {
 
   it('escalate publishes to RabbitMQ campaigns exchange and returns escalated_at', async () => {
     mockAmqp.publish.mockResolvedValue(undefined);
-    const dto = { campaign_id: 'c1', escalation_reason: 'Needs senior review due to severity level.' };
+    const dto = {
+      campaign_id: 'c1',
+      escalation_reason: 'Needs senior review due to severity level.',
+    };
     const result = await controller.escalate(dto as any, mockReq('g1') as any);
     expect(mockAmqp.publish).toHaveBeenCalledWith(
       'campaigns',
@@ -1253,7 +1358,7 @@ describe('GuardianController', () => {
         campaign_id: 'c1',
         escalated_by: 'g1',
         reason: dto.escalation_reason,
-      }),
+      })
     );
     expect(result).toHaveProperty('campaign_id', 'c1');
     expect(result).toHaveProperty('escalated_at');
@@ -1266,6 +1371,7 @@ describe('GuardianController', () => {
 ```bash
 npx vitest run tests/unit/guardian/guardian-vote.service.spec.ts tests/unit/guardian/guardian.controller.spec.ts
 ```
+
 Expected: FAIL — module not found
 
 - [ ] **Step 3: Implement the guardian vote service**
@@ -1288,14 +1394,20 @@ const MIN_VOTES = 3;
 export class GuardianVoteService {
   constructor(private readonly db: any) {}
 
-  async castVote(dto: { campaign_id: string; vote: 'confirm' | 'reject'; rationale: string }, guardianId: string) {
+  async castVote(
+    dto: { campaign_id: string; vote: 'confirm' | 'reject'; rationale: string },
+    guardianId: string
+  ) {
     const campaign = await this.db.findCampaign(dto.campaign_id);
     if (!campaign) throw new NotFoundException(`Campaign ${dto.campaign_id} not found`);
 
     const bridgingScore = await this.db.findGuardianBridgingScore(guardianId);
     const { vote_id } = await this.db.recordVote({
-      campaign_id: dto.campaign_id, guardianId, vote: dto.vote,
-      rationale: dto.rationale, bridging_score: bridgingScore,
+      campaign_id: dto.campaign_id,
+      guardianId,
+      vote: dto.vote,
+      rationale: dto.rationale,
+      bridging_score: bridgingScore,
     });
 
     const allVotes: VoteRecord[] = await this.db.findVotesForCampaign(dto.campaign_id);
@@ -1324,7 +1436,7 @@ export class GuardianVoteService {
     const totalWeight = votes.reduce((sum, v) => sum + v.bridging_score, 0);
     if (totalWeight === 0) return 0;
     const weightedSum = votes
-      .filter(v => v.vote === 'confirm')
+      .filter((v) => v.vote === 'confirm')
       .reduce((sum, v) => sum + v.bridging_score, 0);
     return weightedSum / totalWeight;
   }
@@ -1333,16 +1445,19 @@ export class GuardianVoteService {
     if (votes.length < 2) return 0;
     // Diversity = coefficient of variation (std / mean) of bridging scores, capped at 1.0.
     // Identical scores → CV = 0 (no diversity); varied scores → CV > 0.
-    const scores = votes.map(v => v.bridging_score);
+    const scores = votes.map((v) => v.bridging_score);
     const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
     if (mean === 0) return 0;
-    const variance = scores.map(s => (s - mean) ** 2).reduce((a, b) => a + b, 0) / scores.length;
+    const variance = scores.map((s) => (s - mean) ** 2).reduce((a, b) => a + b, 0) / scores.length;
     const std = Math.sqrt(variance);
     const cv = std / mean;
     return Math.min(1.0, cv); // normalise to [0,1]
   }
 
-  private evaluateConsensus(votes: VoteRecord[]): { reached: boolean; decision: 'confirm' | 'reject' | null } {
+  private evaluateConsensus(votes: VoteRecord[]): {
+    reached: boolean;
+    decision: 'confirm' | 'reject' | null;
+  } {
     if (votes.length < MIN_VOTES) return { reached: false, decision: null };
 
     const weightedScore = this.computeWeightedScore(votes);
@@ -1351,7 +1466,7 @@ export class GuardianVoteService {
     if (diversity < ENTROPY_THRESHOLD) return { reached: false, decision: null };
 
     if (weightedScore >= VOTE_THRESHOLD) return { reached: true, decision: 'confirm' };
-    if (weightedScore <= (1 - VOTE_THRESHOLD)) return { reached: true, decision: 'reject' };
+    if (weightedScore <= 1 - VOTE_THRESHOLD) return { reached: true, decision: 'reject' };
     return { reached: false, decision: null };
   }
 }
@@ -1405,7 +1520,7 @@ export class GuardianController {
   constructor(
     private readonly voteService: GuardianVoteService,
     private readonly campaignService: CampaignService,
-    private readonly rabbitmq: RabbitmqService,
+    private readonly rabbitmq: RabbitmqService
   ) {}
 
   @Get('queue')
@@ -1437,6 +1552,7 @@ export class GuardianController {
 ```bash
 npx vitest run tests/unit/guardian/guardian-vote.service.spec.ts tests/unit/guardian/guardian.controller.spec.ts
 ```
+
 Expected: All 4 vote service tests and all 2 controller tests PASS
 
 - [ ] **Step 5: Commit**
@@ -1453,6 +1569,7 @@ git commit -m "feat(guardian): add weighted vote service, getQueue DB query, and
 ## Task 6: Evidence permalink generation + retrieval (SHA-256 bundle hash)
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/dashboard/campaign/permalink.service.ts`
 - Create: `apps/api/src/app/modules/dashboard/campaign/dto/campaign-permalink-response.dto.ts`
 - Modify: `apps/api/src/app/modules/dashboard/campaign/campaign.controller.ts`
@@ -1513,13 +1630,24 @@ describe('PermalinkService', () => {
   });
 
   it('returns permalink URL for confirmed campaign', async () => {
-    const campaign = { campaign_id: 'abc', status: 'confirmed', name: 'Test', confidence: 0.9,
-      narrative_summary: 'test', evidence_chain_summary: 'test', confirmed_by: 'analyst',
-      confirmed_at: '2026-05-17', first_seen: '2026-01-01', last_seen: '2026-05-01',
-      account_count: 100 };
+    const campaign = {
+      campaign_id: 'abc',
+      status: 'confirmed',
+      name: 'Test',
+      confidence: 0.9,
+      narrative_summary: 'test',
+      evidence_chain_summary: 'test',
+      confirmed_by: 'analyst',
+      confirmed_at: '2026-05-17',
+      first_seen: '2026-01-01',
+      last_seen: '2026-05-01',
+      account_count: 100,
+    };
     mockDb.findCampaignById.mockResolvedValue(campaign);
     mockDb.findOrCreatePermalink.mockResolvedValue({
-      hash: 'a'.repeat(64), permalink_url: 'https://dissipate.io/c/abc', signed_at: '2026-05-17T00:00:00Z',
+      hash: 'a'.repeat(64),
+      permalink_url: 'https://dissipate.io/c/abc',
+      signed_at: '2026-05-17T00:00:00Z',
     });
     const result = await service.getPermalink('abc');
     expect(result.permalink_url).toContain('dissipate.io');
@@ -1550,6 +1678,7 @@ describe('PermalinkService', () => {
 ```bash
 npx vitest run tests/unit/campaign/permalink.service.spec.ts
 ```
+
 Expected: FAIL — module not found
 
 - [ ] **Step 3: Implement PermalinkService and evidence controller route**
@@ -1567,10 +1696,15 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 function sortKeysDeep(obj: unknown): unknown {
   if (Array.isArray(obj)) return obj.map(sortKeysDeep);
   if (obj !== null && typeof obj === 'object') {
-    return Object.keys(obj as object).sort().reduce((acc, key) => {
-      acc[key] = sortKeysDeep((obj as Record<string, unknown>)[key]);
-      return acc;
-    }, {} as Record<string, unknown>);
+    return Object.keys(obj as object)
+      .sort()
+      .reduce(
+        (acc, key) => {
+          acc[key] = sortKeysDeep((obj as Record<string, unknown>)[key]);
+          return acc;
+        },
+        {} as Record<string, unknown>
+      );
   }
   return obj;
 }
@@ -1654,6 +1788,7 @@ export class EvidenceController {
 ```bash
 npx vitest run tests/unit/campaign/permalink.service.spec.ts
 ```
+
 Expected: All 7 tests PASS
 
 - [ ] **Step 5: Commit**
@@ -1670,6 +1805,7 @@ git commit -m "feat(campaign): add evidence permalink generation with SHA-256 bu
 ## Task 7: STIX 2.1 bundle builder
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/enterprise/stix/stix-exporter.service.ts`
 - Create: `apps/api/src/app/modules/enterprise/stix/stix-types.ts`
 - Create: `apps/api/src/app/modules/enterprise/enterprise-campaign.controller.ts`
@@ -1714,8 +1850,9 @@ describe('StixExporterService', () => {
   });
 
   it('throws when coordination_score < 0.7', () => {
-    expect(() => service.buildBundle({ ...confirmedCampaign, coordination_score: 0.69 }))
-      .toThrow(ForbiddenException);
+    expect(() => service.buildBundle({ ...confirmedCampaign, coordination_score: 0.69 })).toThrow(
+      ForbiddenException
+    );
   });
 
   it('STIX IDs are deterministic (same input → same UUID)', () => {
@@ -1747,10 +1884,10 @@ describe('StixExporterService', () => {
     const bundle = service.buildBundle(confirmedCampaign); // score=0.87
     const campaign = bundle.objects.find((o: any) => o.type === 'campaign');
     expect(campaign.object_marking_refs).toEqual(
-      expect.arrayContaining([expect.stringContaining('marking-definition')]),
+      expect.arrayContaining([expect.stringContaining('marking-definition')])
     );
     const markingDef = bundle.objects.find(
-      (o: any) => o.type === 'marking-definition' && o.definition?.tlp === 'white',
+      (o: any) => o.type === 'marking-definition' && o.definition?.tlp === 'white'
     );
     expect(markingDef).toBeDefined();
   });
@@ -1758,7 +1895,7 @@ describe('StixExporterService', () => {
   it('assigns TLP:GREEN for coordination_score 0.70–0.84', () => {
     const bundle = service.buildBundle({ ...confirmedCampaign, coordination_score: 0.75 });
     const markingDef = bundle.objects.find(
-      (o: any) => o.type === 'marking-definition' && o.definition?.tlp === 'green',
+      (o: any) => o.type === 'marking-definition' && o.definition?.tlp === 'green'
     );
     expect(markingDef).toBeDefined();
   });
@@ -1778,6 +1915,7 @@ describe('StixExporterService', () => {
 ```bash
 npx vitest run tests/unit/stix/stix-exporter.service.spec.ts
 ```
+
 Expected: FAIL — module not found
 
 - [ ] **Step 3: Implement the STIX exporter**
@@ -1819,7 +1957,11 @@ export class StixExporterService {
     const threatActor = this.buildThreatActor(campaign, tlpMarkingId);
     const indicators = this.buildIndicators(campaign, tlpMarkingId);
     const sightings = this.buildSightings(campaign, indicators, tlpMarkingId);
-    const report = this.buildReport(campaign, [stixCampaign, threatActor, ...indicators, ...sightings], tlpMarkingId);
+    const report = this.buildReport(
+      campaign,
+      [stixCampaign, threatActor, ...indicators, ...sightings],
+      tlpMarkingId
+    );
 
     return {
       type: 'bundle',
@@ -1834,30 +1976,53 @@ export class StixExporterService {
 
   private selectTlp(score: number): string {
     if (score >= 0.85) return TLP_WHITE_ID;
-    if (score >= 0.70) return TLP_GREEN_ID;
+    if (score >= 0.7) return TLP_GREEN_ID;
     return TLP_AMBER_ID;
   }
 
   private buildMarkingDefinitions(): StixObject[] {
     return [
-      { type: 'marking-definition', spec_version: '2.1', id: TLP_WHITE_ID,
-        created: '2017-01-20T00:00:00Z', definition_type: 'tlp', definition: { tlp: 'white' } },
-      { type: 'marking-definition', spec_version: '2.1', id: TLP_GREEN_ID,
-        created: '2017-01-20T00:00:00Z', definition_type: 'tlp', definition: { tlp: 'green' } },
-      { type: 'marking-definition', spec_version: '2.1', id: TLP_AMBER_ID,
-        created: '2017-01-20T00:00:00Z', definition_type: 'tlp', definition: { tlp: 'amber' } },
+      {
+        type: 'marking-definition',
+        spec_version: '2.1',
+        id: TLP_WHITE_ID,
+        created: '2017-01-20T00:00:00Z',
+        definition_type: 'tlp',
+        definition: { tlp: 'white' },
+      },
+      {
+        type: 'marking-definition',
+        spec_version: '2.1',
+        id: TLP_GREEN_ID,
+        created: '2017-01-20T00:00:00Z',
+        definition_type: 'tlp',
+        definition: { tlp: 'green' },
+      },
+      {
+        type: 'marking-definition',
+        spec_version: '2.1',
+        id: TLP_AMBER_ID,
+        created: '2017-01-20T00:00:00Z',
+        definition_type: 'tlp',
+        definition: { tlp: 'amber' },
+      },
     ];
   }
 
   private buildCampaign(campaign: Record<string, any>, tlpId: string): StixObject {
     return {
-      type: 'campaign', spec_version: '2.1',
+      type: 'campaign',
+      spec_version: '2.1',
       id: this.stixId('campaign', campaign.campaign_id),
-      created: campaign.first_seen, modified: campaign.confirmed_at ?? campaign.last_seen,
-      name: campaign.name, description: campaign.narrative_summary,
-      first_seen: campaign.first_seen, last_seen: campaign.last_seen,
+      created: campaign.first_seen,
+      modified: campaign.confirmed_at ?? campaign.last_seen,
+      name: campaign.name,
+      description: campaign.narrative_summary,
+      first_seen: campaign.first_seen,
+      last_seen: campaign.last_seen,
       objective: campaign.primary_narratives?.join('; ') ?? '',
-      aliases: [], object_marking_refs: [tlpId],
+      aliases: [],
+      object_marking_refs: [tlpId],
       x_dissipate_coordination_score: campaign.coordination_score,
       x_dissipate_account_count: campaign.account_count,
       x_dissipate_observation_count: campaign.observation_count,
@@ -1875,12 +2040,15 @@ export class StixExporterService {
 
   private buildThreatActor(campaign: Record<string, any>, tlpId: string): StixObject {
     return {
-      type: 'threat-actor', spec_version: '2.1',
+      type: 'threat-actor',
+      spec_version: '2.1',
       id: this.stixId('threat-actor', campaign.campaign_id),
-      created: campaign.first_seen, modified: campaign.confirmed_at ?? campaign.last_seen,
+      created: campaign.first_seen,
+      modified: campaign.confirmed_at ?? campaign.last_seen,
       name: `Cluster-${campaign.campaign_id}`,
       description: `${campaign.account_count} coordinated accounts — aggregate cluster`,
-      sophistication: 'minimal', resource_level: 'organization',
+      sophistication: 'minimal',
+      resource_level: 'organization',
       object_marking_refs: [tlpId],
       x_dissipate_account_count: campaign.account_count,
       x_dissipate_platforms: campaign.platforms,
@@ -1890,9 +2058,11 @@ export class StixExporterService {
 
   private buildIndicators(campaign: Record<string, any>, tlpId: string): StixObject[] {
     return (campaign.coordination_types ?? []).map((coordType: string) => ({
-      type: 'indicator', spec_version: '2.1',
+      type: 'indicator',
+      spec_version: '2.1',
       id: this.stixId('indicator', `${campaign.campaign_id}:${coordType}`),
-      created: campaign.first_seen, modified: campaign.confirmed_at ?? campaign.last_seen,
+      created: campaign.first_seen,
+      modified: campaign.confirmed_at ?? campaign.last_seen,
       name: `${coordType} pattern — ${campaign.name}`,
       description: `Behavioral coordination indicator for ${coordType}`,
       pattern_type: 'stix',
@@ -1907,13 +2077,20 @@ export class StixExporterService {
     }));
   }
 
-  private buildSightings(campaign: Record<string, any>, indicators: StixObject[], tlpId: string): StixObject[] {
+  private buildSightings(
+    campaign: Record<string, any>,
+    indicators: StixObject[],
+    tlpId: string
+  ): StixObject[] {
     return indicators.map((indicator: any) => ({
-      type: 'sighting', spec_version: '2.1',
+      type: 'sighting',
+      spec_version: '2.1',
       id: this.stixId('sighting', `${campaign.campaign_id}:${indicator.id}`),
-      created: campaign.first_seen, modified: campaign.confirmed_at ?? campaign.last_seen,
+      created: campaign.first_seen,
+      modified: campaign.confirmed_at ?? campaign.last_seen,
       sighting_of_ref: indicator.id,
-      first_seen: campaign.first_seen, last_seen: campaign.last_seen,
+      first_seen: campaign.first_seen,
+      last_seen: campaign.last_seen,
       count: campaign.observation_count,
       object_marking_refs: [tlpId],
       x_dissipate_platform: indicator.x_dissipate_platform,
@@ -1921,9 +2098,14 @@ export class StixExporterService {
     }));
   }
 
-  private buildReport(campaign: Record<string, any>, objects: StixObject[], tlpId: string): StixObject {
+  private buildReport(
+    campaign: Record<string, any>,
+    objects: StixObject[],
+    tlpId: string
+  ): StixObject {
     return {
-      type: 'report', spec_version: '2.1',
+      type: 'report',
+      spec_version: '2.1',
       id: this.stixId('report', campaign.campaign_id),
       created: campaign.confirmed_at ?? campaign.first_seen,
       modified: campaign.confirmed_at ?? campaign.last_seen,
@@ -1941,6 +2123,7 @@ export class StixExporterService {
 ```bash
 npx vitest run tests/unit/stix/stix-exporter.service.spec.ts
 ```
+
 Expected: All 7 tests PASS
 
 - [ ] **Step 5: Commit**
@@ -1954,7 +2137,16 @@ git commit -m "feat(stix): add STIX 2.1 bundle builder with TLP marking and no-p
 
 ```typescript
 // apps/api/src/app/modules/enterprise/taxii/taxii.controller.ts
-import { BadRequestException, Controller, Get, Headers, Param, Query, Res, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Headers,
+  Param,
+  Query,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
 import { EnterpriseApiKeyGuard } from '../../../../../../libs/common/guards/enterprise-api-key.guard';
 
@@ -1967,7 +2159,13 @@ export class TaxiiController {
 
   @Get('roots')
   getRoots() {
-    return [{ title: 'Dissipate', api_root: '/taxii2/roots/dissipate', versions: ['application/taxii+json;version=2.1'] }];
+    return [
+      {
+        title: 'Dissipate',
+        api_root: '/taxii2/roots/dissipate',
+        versions: ['application/taxii+json;version=2.1'],
+      },
+    ];
   }
 
   @Get('roots/dissipate')
@@ -1978,11 +2176,23 @@ export class TaxiiController {
   @Get('roots/dissipate/collections')
   @UseGuards(EnterpriseApiKeyGuard)
   getCollections() {
-    return { collections: [
-      { id: 'confirmed-campaigns', title: 'Confirmed CIB Campaigns', can_read: true, can_write: false },
-      { id: 'detected-campaigns',  title: 'Auto-detected Campaigns',  can_read: true, can_write: false },
-      { id: 'indicators',          title: 'CIB Pattern Indicators',   can_read: true, can_write: false },
-    ]};
+    return {
+      collections: [
+        {
+          id: 'confirmed-campaigns',
+          title: 'Confirmed CIB Campaigns',
+          can_read: true,
+          can_write: false,
+        },
+        {
+          id: 'detected-campaigns',
+          title: 'Auto-detected Campaigns',
+          can_read: true,
+          can_write: false,
+        },
+        { id: 'indicators', title: 'CIB Pattern Indicators', can_read: true, can_write: false },
+      ],
+    };
   }
 
   @Get('roots/dissipate/collections/:collectionId')
@@ -1998,7 +2208,7 @@ export class TaxiiController {
     @Query('added_after') addedAfter: string,
     @Query('limit') limit = '100',
     @Headers('accept') accept: string,
-    @Res() res: any,
+    @Res() res: any
   ) {
     // NOTE: @Res() bypasses NestJS's GlobalExceptionFilter, so TAXII errors must
     // be formatted as RFC 9457 Problem Details manually inside a try/catch.
@@ -2014,8 +2224,7 @@ export class TaxiiController {
         .send({ type: 'bundle', id: `bundle--${uuidv4()}`, objects: [], more: false });
     } catch (error: any) {
       // Emit RFC 9457 manually since @Res() bypasses GlobalExceptionFilter
-      const status: number =
-        error?.status ?? (error?.response?.statusCode) ?? 500;
+      const status: number = error?.status ?? error?.response?.statusCode ?? 500;
       res
         .status(status)
         .header('Content-Type', 'application/problem+json')
@@ -2059,7 +2268,7 @@ describe('TaxiiController', () => {
       undefined as any,
       '100',
       'application/taxii+json;version=2.1',
-      res,
+      res
     );
     expect(res.header).toHaveBeenCalledWith('Content-Type', 'application/taxii+json;version=2.1');
     expect(res.send).toHaveBeenCalledWith(expect.objectContaining({ type: 'bundle' }));
@@ -2074,7 +2283,7 @@ describe('TaxiiController', () => {
       undefined as any,
       '100',
       'text/html', // wrong accept — triggers BadRequestException
-      res,
+      res
     );
     expect(res.header).toHaveBeenCalledWith('Content-Type', 'application/problem+json');
     const body = res.send.mock.calls[0][0];
@@ -2151,7 +2360,7 @@ import { StixExporterService } from './stix/stix-exporter.service';
 export class EnterpriseCampaignController {
   constructor(
     private readonly campaignRepository: any,
-    private readonly stixExporter: StixExporterService,
+    private readonly stixExporter: StixExporterService
   ) {}
 
   @Get('campaigns')
@@ -2180,6 +2389,7 @@ export class EnterpriseCampaignController {
 ```bash
 npx vitest run tests/unit/enterprise/enterprise-campaign.controller.spec.ts tests/unit/enterprise/taxii.controller.spec.ts
 ```
+
 Expected: All 3 enterprise-campaign tests PASS. All 2 TAXII controller tests PASS (including the RFC 9457 `application/problem+json` assertion).
 
 ```bash
@@ -2195,6 +2405,7 @@ git commit -m "feat(enterprise): add TAXII 2.1 controller and enterprise campaig
 ## Task 8: GDPR transparency endpoint (banded observation counts)
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/privacy/privacy.service.ts`
 - Create: `apps/api/src/app/modules/privacy/privacy.controller.ts`
 - Create: `apps/api/src/app/modules/privacy/dto/privacy-objection.dto.ts`
@@ -2252,9 +2463,12 @@ describe('PrivacyService', () => {
 
     it('returns banded count, never exact count', async () => {
       mockDb.findByPseudonym.mockResolvedValue({
-        pseudonym: 'a'.repeat(64), observation_count: 450,
-        earliest_observation: '2026-01-01', latest_observation: '2026-05-01',
-        campaign_membership: 'none', score_suppressed: false,
+        pseudonym: 'a'.repeat(64),
+        observation_count: 450,
+        earliest_observation: '2026-01-01',
+        latest_observation: '2026-05-01',
+        campaign_membership: 'none',
+        score_suppressed: false,
         data_categories: ['behavioral_metadata'],
       });
       mockRedis.get.mockResolvedValue(null);
@@ -2267,9 +2481,12 @@ describe('PrivacyService', () => {
 
     it('sets score_suppressed: true when DSAR pending Redis key exists', async () => {
       mockDb.findByPseudonym.mockResolvedValue({
-        pseudonym: 'b'.repeat(64), observation_count: 5,
-        earliest_observation: '2026-01-01', latest_observation: '2026-05-01',
-        campaign_membership: 'none', score_suppressed: false,
+        pseudonym: 'b'.repeat(64),
+        observation_count: 5,
+        earliest_observation: '2026-01-01',
+        latest_observation: '2026-05-01',
+        campaign_membership: 'none',
+        score_suppressed: false,
         data_categories: [],
       });
       mockRedis.get.mockResolvedValue('DSAR-2026-001'); // pending DSAR
@@ -2281,7 +2498,8 @@ describe('PrivacyService', () => {
   describe('submitObjection', () => {
     it('creates DSAR case and sets Redis pending key when pseudonym provided', async () => {
       mockDb.createDsarCase.mockResolvedValue({
-        dsar_case_id: 'uuid-1', case_reference: 'DSAR-2026-00001',
+        dsar_case_id: 'uuid-1',
+        case_reference: 'DSAR-2026-00001',
         sla_deadline: '2026-06-16T00:00:00Z',
       });
       mockNotifier.sendAcknowledgement.mockResolvedValue(undefined);
@@ -2296,9 +2514,14 @@ describe('PrivacyService', () => {
 
       expect(result.status).toBe('received');
       expect(mockRedis.set).toHaveBeenCalledWith(
-        `dsar:pending:${'c'.repeat(64)}`, 'uuid-1', expect.any(Number),
+        `dsar:pending:${'c'.repeat(64)}`,
+        'uuid-1',
+        expect.any(Number)
       );
-      expect(mockNotifier.sendAcknowledgement).toHaveBeenCalledWith('user@example.com', expect.any(Object));
+      expect(mockNotifier.sendAcknowledgement).toHaveBeenCalledWith(
+        'user@example.com',
+        expect.any(Object)
+      );
     });
   });
 });
@@ -2309,6 +2532,7 @@ describe('PrivacyService', () => {
 ```bash
 npx vitest run tests/unit/privacy/privacy.service.spec.ts
 ```
+
 Expected: FAIL — module not found
 
 - [ ] **Step 3: Implement privacy service and controller**
@@ -2324,7 +2548,7 @@ export class PrivacyService {
   constructor(
     private readonly db: any,
     private readonly redis: any,
-    private readonly notifier: any,
+    private readonly notifier: any
   ) {}
 
   bandObservationCount(count: number): string {
@@ -2338,11 +2562,16 @@ export class PrivacyService {
     const record = await this.db.findByPseudonym(pseudonym);
     if (!record) {
       return {
-        pseudonym, record_exists: false,
-        earliest_observation: null, latest_observation: null,
-        observation_count_band: null, campaign_membership: null,
-        score_suppressed: null, data_categories: null,
-        lawful_basis: null, retention_policy_url: null,
+        pseudonym,
+        record_exists: false,
+        earliest_observation: null,
+        latest_observation: null,
+        observation_count_band: null,
+        campaign_membership: null,
+        score_suppressed: null,
+        data_categories: null,
+        lawful_basis: null,
+        retention_policy_url: null,
       };
     }
 
@@ -2350,7 +2579,8 @@ export class PrivacyService {
     const score_suppressed = pendingDsar !== null || record.score_suppressed;
 
     return {
-      pseudonym, record_exists: true,
+      pseudonym,
+      record_exists: true,
       earliest_observation: record.earliest_observation?.split('T')[0] ?? null,
       latest_observation: record.latest_observation?.split('T')[0] ?? null,
       observation_count_band: this.bandObservationCount(record.observation_count),
@@ -2363,23 +2593,29 @@ export class PrivacyService {
   }
 
   async submitObjection(dto: {
-    request_type: string; contact_email: string; description: string;
-    account_pseudonym?: string; privacy_notice_acknowledged: boolean;
+    request_type: string;
+    contact_email: string;
+    description: string;
+    account_pseudonym?: string;
+    privacy_notice_acknowledged: boolean;
   }) {
     const slaDeadline = new Date();
     slaDeadline.setDate(slaDeadline.getDate() + 30);
 
     const dsarCase = await this.db.createDsarCase({
-      request_type: dto.request_type, contact_email: dto.contact_email,
-      description: dto.description, account_pseudonym: dto.account_pseudonym,
-      status: 'received', sla_deadline: slaDeadline.toISOString(),
+      request_type: dto.request_type,
+      contact_email: dto.contact_email,
+      description: dto.description,
+      account_pseudonym: dto.account_pseudonym,
+      status: 'received',
+      sla_deadline: slaDeadline.toISOString(),
     });
 
     if (dto.account_pseudonym) {
       await this.redis.set(
         `dsar:pending:${dto.account_pseudonym}`,
         dsarCase.dsar_case_id,
-        DSAR_TTL_SECONDS,
+        DSAR_TTL_SECONDS
       );
     }
 
@@ -2404,7 +2640,17 @@ export class PrivacyService {
 
 ```typescript
 // apps/api/src/app/modules/privacy/dto/privacy-objection.dto.ts
-import { IsArray, IsBoolean, IsEmail, IsEnum, IsOptional, IsString, IsTrue, MaxLength, MinLength } from 'class-validator';
+import {
+  IsArray,
+  IsBoolean,
+  IsEmail,
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsTrue,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 export class PrivacyObjectionDto {
   @IsEnum(['art21_objection', 'art22_objection', 'erasure_request', 'access_request'])
   request_type: string;
@@ -2412,7 +2658,8 @@ export class PrivacyObjectionDto {
   @IsString() @MinLength(10) @MaxLength(5000) description: string;
   @IsOptional() @IsString() account_pseudonym?: string;
   @IsOptional() @IsArray() @IsString({ each: true }) platform_usernames?: string[];
-  @IsBoolean() @IsTrue({ message: 'Privacy notice acknowledgement is required' })
+  @IsBoolean()
+  @IsTrue({ message: 'Privacy notice acknowledgement is required' })
   privacy_notice_acknowledged: boolean;
 }
 ```
@@ -2444,6 +2691,7 @@ export class PrivacyController {
 ```bash
 npx vitest run tests/unit/privacy/privacy.service.spec.ts
 ```
+
 Expected: All 9 tests PASS
 
 - [ ] **Step 5: Commit**
@@ -2458,6 +2706,7 @@ git commit -m "feat(privacy): add GDPR Art.15 transparency endpoint with banded 
 ## Task 9: Platform config admin endpoints
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/platform-config/platform-config.service.ts`
 - Create: `apps/api/src/app/modules/platform-config/platform-config.controller.ts`
 - Create: `tests/unit/platform-config/platform-config.service.spec.ts`
@@ -2486,7 +2735,10 @@ describe('PlatformConfigService', () => {
 
   it('returns current config for a platform', async () => {
     mockDb.findCurrentConfig.mockResolvedValue({
-      platform: 'twitter', version: '2.3.1', selectors: { post: '.tweet' }, updated_at: '2026-05-01',
+      platform: 'twitter',
+      version: '2.3.1',
+      selectors: { post: '.tweet' },
+      updated_at: '2026-05-01',
     });
     const result = await service.getCurrentConfig('twitter');
     expect(result.platform).toBe('twitter');
@@ -2512,6 +2764,7 @@ describe('PlatformConfigService', () => {
 ```bash
 npx vitest run tests/unit/platform-config/platform-config.service.spec.ts
 ```
+
 Expected: FAIL — module not found
 
 - [ ] **Step 3: Implement service and controller**
@@ -2522,7 +2775,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 
 @Injectable()
 export class PlatformConfigService {
-  constructor(private readonly db: any, private readonly gateway: any) {}
+  constructor(
+    private readonly db: any,
+    private readonly gateway: any
+  ) {}
 
   async getCurrentConfig(platform: string) {
     const config = await this.db.findCurrentConfig(platform);
@@ -2561,7 +2817,9 @@ export class PlatformConfigController {
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('staff')
-  saveConfig(@Body() dto: { platform: string; version: string; selectors: Record<string, string> }) {
+  saveConfig(
+    @Body() dto: { platform: string; version: string; selectors: Record<string, string> }
+  ) {
     return this.configService.saveConfig(dto);
   }
 }
@@ -2572,6 +2830,7 @@ export class PlatformConfigController {
 ```bash
 npx vitest run tests/unit/platform-config/platform-config.service.spec.ts
 ```
+
 Expected: All 3 tests PASS
 
 - [ ] **Step 5: Commit**
@@ -2586,6 +2845,7 @@ git commit -m "feat(platform-config): add GET/POST platform config endpoints wit
 ## Task 10: RFC 9457 GlobalExceptionFilter
 
 **Files:**
+
 - Create: `libs/common/filters/http-exception.filter.ts`
 - Create: `tests/unit/filters/http-exception.filter.spec.ts`
 
@@ -2604,7 +2864,11 @@ function makeHost(url = '/v1/test') {
   const response = { status, header, send };
   const request = { headers: {}, url };
   return {
-    send, header, status, response, request,
+    send,
+    header,
+    status,
+    response,
+    request,
     host: {
       switchToHttp: () => ({
         getResponse: () => response,
@@ -2685,6 +2949,7 @@ describe('GlobalExceptionFilter', () => {
 ```bash
 npx vitest run tests/unit/filters/http-exception.filter.spec.ts
 ```
+
 Expected: FAIL — module not found
 
 - [ ] **Step 3: Implement the GlobalExceptionFilter**
@@ -2692,7 +2957,15 @@ Expected: FAIL — module not found
 ```typescript
 // libs/common/filters/http-exception.filter.ts
 import * as crypto from 'crypto';
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -2713,7 +2986,7 @@ export interface ProblemDetail {
 export class GlobalExceptionFilter implements ExceptionFilter {
   constructor(
     private readonly logger: Logger,
-    private readonly configService: ConfigService,
+    private readonly configService: ConfigService
   ) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -2754,9 +3027,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       requestId,
       timestamp: new Date().toISOString(),
       debugInformation:
-        this.configService.get('NODE_ENV') !== 'production'
-          ? this.buildDebugInfo(exception)
-          : null,
+        this.configService.get('NODE_ENV') !== 'production' ? this.buildDebugInfo(exception) : null,
     };
 
     response
@@ -2778,6 +3049,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 ```bash
 npx vitest run tests/unit/filters/http-exception.filter.spec.ts
 ```
+
 Expected: All 5 tests PASS
 
 - [ ] **Step 5: Register filter globally and commit**
@@ -2805,6 +3077,7 @@ git commit -m "feat(errors): add RFC 9457 GlobalExceptionFilter with Problem Det
 ```bash
 npx vitest run tests/unit/
 ```
+
 Expected: All tests PASS with no failures
 
 - [ ] **Verify no pseudonym leakage (privacy invariant)**
@@ -2813,6 +3086,7 @@ Expected: All tests PASS with no failures
 npx vitest run tests/unit/stix/stix-exporter.service.spec.ts \
   tests/unit/privacy/privacy.service.spec.ts
 ```
+
 Expected: Pseudonym tests PASS — `x_dissipate_account_pseudonyms` absent, counts banded
 
 - [ ] **Commit final**

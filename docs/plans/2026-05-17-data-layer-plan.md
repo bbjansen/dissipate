@@ -77,6 +77,7 @@ vitest.config.ts                                          # Vitest config; integ
 ## Task 1: Docker Compose + environment setup
 
 **Files:**
+
 - Create: `docker-compose.yml`
 - Create: `.env.example`
 - Create: `vitest.config.ts`
@@ -217,6 +218,7 @@ git commit -m "chore: scaffold data-layer project with Docker Compose and Vitest
 ## Task 2: Drizzle config + database connection
 
 **Files:**
+
 - Create: `drizzle.config.ts`
 - Create: `src/infrastructure/database/connection.ts`
 
@@ -331,6 +333,7 @@ git commit -m "feat(data-layer): add Drizzle connection singleton and config"
 ## Task 3: Enum types schema
 
 **Files:**
+
 - Create: `src/infrastructure/database/schema/enums.schema.ts`
 
 - [ ] **Step 1: Write the failing test**
@@ -351,22 +354,44 @@ import {
 describe('enum schemas', () => {
   it('platformTypeEnum contains all 10 platform values', () => {
     expect(platformTypeEnum.enumValues).toEqual([
-      'x_twitter', 'reddit', 'facebook', 'instagram', 'tiktok',
-      'bluesky', 'telegram', 'youtube', 'mastodon', 'other',
+      'x_twitter',
+      'reddit',
+      'facebook',
+      'instagram',
+      'tiktok',
+      'bluesky',
+      'telegram',
+      'youtube',
+      'mastodon',
+      'other',
     ]);
   });
 
   it('observationTypeEnum contains all 11 observation type values', () => {
     expect(observationTypeEnum.enumValues).toEqual([
-      'post', 'reply', 'repost', 'quote', 'comment',
-      'media', 'thread', 'poll', 'live', 'story', 'other',
+      'post',
+      'reply',
+      'repost',
+      'quote',
+      'comment',
+      'media',
+      'thread',
+      'poll',
+      'live',
+      'story',
+      'other',
     ]);
   });
 
   it('campaignStatusEnum contains all 7 campaign status values', () => {
     expect(campaignStatusEnum.enumValues).toEqual([
-      'detected', 'under_review', 'confirmed', 'disputed',
-      'superseded', 'retracted', 'archived',
+      'detected',
+      'under_review',
+      'confirmed',
+      'disputed',
+      'superseded',
+      'retracted',
+      'archived',
     ]);
   });
 
@@ -378,7 +403,11 @@ describe('enum schemas', () => {
 
   it('stegoTriageEnum contains all 5 triage values', () => {
     expect(stegoTriageEnum.enumValues).toEqual([
-      'not_checked', 'clean', 'suspicious', 'confirmed_payload', 'false_positive',
+      'not_checked',
+      'clean',
+      'suspicious',
+      'confirmed_payload',
+      'false_positive',
     ]);
   });
 });
@@ -399,37 +428,82 @@ Expected: FAIL — `Cannot find module './enums.schema'`
 import { pgEnum } from 'drizzle-orm/pg-core';
 
 export const platformTypeEnum = pgEnum('platform_type', [
-  'x_twitter', 'reddit', 'facebook', 'instagram', 'tiktok',
-  'bluesky', 'telegram', 'youtube', 'mastodon', 'other',
+  'x_twitter',
+  'reddit',
+  'facebook',
+  'instagram',
+  'tiktok',
+  'bluesky',
+  'telegram',
+  'youtube',
+  'mastodon',
+  'other',
 ]);
 
 export const observationTypeEnum = pgEnum('observation_type', [
-  'post', 'reply', 'repost', 'quote', 'comment',
-  'media', 'thread', 'poll', 'live', 'story', 'other',
+  'post',
+  'reply',
+  'repost',
+  'quote',
+  'comment',
+  'media',
+  'thread',
+  'poll',
+  'live',
+  'story',
+  'other',
 ]);
 
 export const sentimentLabelEnum = pgEnum('sentiment_label', [
-  'positive', 'negative', 'neutral', 'mixed', 'unknown',
+  'positive',
+  'negative',
+  'neutral',
+  'mixed',
+  'unknown',
 ]);
 
 export const campaignStatusEnum = pgEnum('campaign_status', [
-  'detected', 'under_review', 'confirmed', 'disputed',
-  'superseded', 'retracted', 'archived',
+  'detected',
+  'under_review',
+  'confirmed',
+  'disputed',
+  'superseded',
+  'retracted',
+  'archived',
 ]);
 
 export const trustTierEnum = pgEnum('trust_tier', [
-  'unverified', 'provisional', 'trusted', 'verified', 'institutional',
+  'unverified',
+  'provisional',
+  'trusted',
+  'verified',
+  'institutional',
 ]);
 
 export const edgeTypeEnum = pgEnum('edge_type', [
-  'replies_to', 'reposts', 'quotes', 'mentions',
-  'co_posts_text', 'co_posts_url', 'co_posts_hashtag', 'co_posts_media',
-  'co_replies_target', 'co_timing', 'follows',
-  'identity_match', 'amplifies', 'semantic_similarity', 'image_similarity',
+  'replies_to',
+  'reposts',
+  'quotes',
+  'mentions',
+  'co_posts_text',
+  'co_posts_url',
+  'co_posts_hashtag',
+  'co_posts_media',
+  'co_replies_target',
+  'co_timing',
+  'follows',
+  'identity_match',
+  'amplifies',
+  'semantic_similarity',
+  'image_similarity',
 ]);
 
 export const stegoTriageEnum = pgEnum('stego_triage', [
-  'not_checked', 'clean', 'suspicious', 'confirmed_payload', 'false_positive',
+  'not_checked',
+  'clean',
+  'suspicious',
+  'confirmed_payload',
+  'false_positive',
 ]);
 ```
 
@@ -454,6 +528,7 @@ git commit -m "feat(data-layer): define all 7 Drizzle pgEnum types"
 ## Task 4: Foundation table schemas (accounts, campaigns, collectors)
 
 **Files:**
+
 - Create: `src/infrastructure/database/schema/accounts.schema.ts`
 - Create: `src/infrastructure/database/schema/campaigns.schema.ts`
 - Create: `src/infrastructure/database/schema/collectors.schema.ts`
@@ -544,9 +619,7 @@ export const vector = (name: string, dimensions: number) =>
 
 ```typescript
 // src/infrastructure/database/schema/accounts.schema.ts
-import {
-  pgTable, uuid, text, timestamp, integer, real, decimal, index,
-} from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, integer, real, decimal, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum } from './enums.schema';
 import { vector } from './_vector';
@@ -582,17 +655,24 @@ export const accounts = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     deletionReason: text('deletion_reason'),
 
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
   },
   (table) => ({
-    idxPlatformAuthor: index('idx_accounts_platform_author').on(table.platform, table.platformAuthorId),
+    idxPlatformAuthor: index('idx_accounts_platform_author').on(
+      table.platform,
+      table.platformAuthorId
+    ),
     idxTrustScore: index('idx_accounts_trust_score').on(table.trustScoreCurrent),
     idxDeleted: index('idx_accounts_deleted')
       .on(table.deletedAt)
       .where(sql`deleted_at IS NOT NULL`),
     idxLastSeen: index('idx_accounts_last_seen').on(table.lastSeenAt),
-  }),
+  })
 );
 ```
 
@@ -601,7 +681,15 @@ export const accounts = pgTable(
 ```typescript
 // src/infrastructure/database/schema/campaigns.schema.ts
 import {
-  pgTable, uuid, text, timestamp, smallint, integer, real, boolean, index,
+  pgTable,
+  uuid,
+  text,
+  timestamp,
+  smallint,
+  integer,
+  real,
+  boolean,
+  index,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum, edgeTypeEnum, campaignStatusEnum } from './enums.schema';
@@ -610,8 +698,12 @@ export const campaigns = pgTable(
   'campaigns',
   {
     campaignId: uuid('campaign_id').defaultRandom().primaryKey(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
     name: text('name'),
     slug: text('slug').unique(),
@@ -627,7 +719,10 @@ export const campaigns = pgTable(
     edgeCount: integer('edge_count').default(0),
     platformCount: smallint('platform_count').default(1),
 
-    platforms: platformTypeEnum('platforms').array().notNull().default(sql`'{}'`),
+    platforms: platformTypeEnum('platforms')
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
 
     primaryNarratives: text('primary_narratives').array(),
     primaryHashtags: text('primary_hashtags').array(),
@@ -635,7 +730,9 @@ export const campaigns = pgTable(
     targetEntities: text('target_entities').array(),
     languages: text('languages').array(),
 
-    coordinationTypes: edgeTypeEnum('coordination_types').array().default(sql`'{}'`),
+    coordinationTypes: edgeTypeEnum('coordination_types')
+      .array()
+      .default(sql`'{}'`),
     meanTimeDeltaS: real('mean_time_delta_s'),
     // NOT NULL with default 0.0 — coordination score is always present.
     coordinationScore: real('coordination_score').notNull().default(0.0),
@@ -673,7 +770,7 @@ export const campaigns = pgTable(
     idxNarratives: index('idx_campaigns_narratives').using('gin').on(table.primaryNarratives),
     idxHashtags: index('idx_campaigns_hashtags').using('gin').on(table.primaryHashtags),
     idxTimeRange: index('idx_campaigns_time_range').on(table.firstActivityAt, table.lastActivityAt),
-  }),
+  })
 );
 
 // Junction: which observations contribute evidence to which campaign.
@@ -683,11 +780,14 @@ export const campaigns = pgTable(
 export const campaignObservations = pgTable(
   'campaign_observations',
   {
-    campaignId: uuid('campaign_id').notNull()
+    campaignId: uuid('campaign_id')
+      .notNull()
       .references(() => campaigns.campaignId, { onDelete: 'cascade' }),
     observationId: uuid('observation_id').notNull(),
     observedAt: timestamp('observed_at', { withTimezone: true }).notNull(),
-    addedAt: timestamp('added_at', { withTimezone: true }).notNull().default(sql`now()`),
+    addedAt: timestamp('added_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
     contributionWeight: real('contribution_weight').default(1.0),
     contributedEdgeTypes: edgeTypeEnum('contributed_edge_types').array(),
   },
@@ -695,7 +795,7 @@ export const campaignObservations = pgTable(
     pk: { columns: [table.campaignId, table.observationId] },
     idxByCampaign: index('idx_co_by_campaign').on(table.campaignId, table.addedAt),
     idxByObservation: index('idx_co_by_observation').on(table.observationId),
-  }),
+  })
 );
 ```
 
@@ -703,9 +803,7 @@ export const campaignObservations = pgTable(
 
 ```typescript
 // src/infrastructure/database/schema/collectors.schema.ts
-import {
-  pgTable, uuid, text, timestamp, integer, real, boolean, index,
-} from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, integer, real, boolean, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum, trustTierEnum } from './enums.schema';
 
@@ -713,8 +811,12 @@ export const collectors = pgTable(
   'collectors',
   {
     collectorId: uuid('collector_id').defaultRandom().primaryKey(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
     // HMAC-SHA256 of device/identity. 64-char hex. Never stores real identity.
     collectorHash: text('collector_hash').notNull().unique(),
@@ -730,7 +832,9 @@ export const collectors = pgTable(
     uniqueObservations: integer('unique_observations').default(0),
     acceptanceRate: real('acceptance_rate').default(0.0),
 
-    platformsCovered: platformTypeEnum('platforms_covered').array().default(sql`'{}'`),
+    platformsCovered: platformTypeEnum('platforms_covered')
+      .array()
+      .default(sql`'{}'`),
     primaryPlatform: platformTypeEnum('primary_platform'),
 
     avgLatencyMs: real('avg_latency_ms'),
@@ -772,7 +876,7 @@ export const collectors = pgTable(
     idxDeleted: index('idx_collectors_deleted')
       .on(table.deletedAt)
       .where(sql`deleted_at IS NOT NULL`),
-  }),
+  })
 );
 ```
 
@@ -800,6 +904,7 @@ git commit -m "feat(data-layer): add accounts, campaigns, campaignObservations, 
 ## Task 5: Observations hypertable schema
 
 **Files:**
+
 - Create: `src/infrastructure/database/schema/observations.schema.ts`
 
 - [ ] **Step 1: Write the failing test**
@@ -860,12 +965,23 @@ Expected: FAIL — `Cannot find module './observations.schema'`
 ```typescript
 // src/infrastructure/database/schema/observations.schema.ts
 import {
-  pgTable, uuid, text, timestamp, smallint, integer, real,
-  boolean, index, uniqueIndex,
+  pgTable,
+  uuid,
+  text,
+  timestamp,
+  smallint,
+  integer,
+  real,
+  boolean,
+  index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import {
-  platformTypeEnum, observationTypeEnum, sentimentLabelEnum, stegoTriageEnum,
+  platformTypeEnum,
+  observationTypeEnum,
+  sentimentLabelEnum,
+  stegoTriageEnum,
 } from './enums.schema';
 import { vector } from './_vector';
 
@@ -877,8 +993,12 @@ export const observations = pgTable(
     // (observed_at) to be part of the primary key.
     observationId: uuid('observation_id').defaultRandom().notNull(),
     observedAt: timestamp('observed_at', { withTimezone: true }).notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
     // --- Platform identification (pseudonymized) ---
     platform: platformTypeEnum('platform').notNull(),
@@ -893,7 +1013,7 @@ export const observations = pgTable(
 
     // --- Content classification ---
     obsType: observationTypeEnum('obs_type').notNull(),
-    language: text('language'),  // BCP-47 tag
+    language: text('language'), // BCP-47 tag
 
     // --- Text content (DP-noised or null; raw text is NEVER stored) ---
     // First 280 chars with Gaussian DP noise applied at collection time.
@@ -929,7 +1049,7 @@ export const observations = pgTable(
     hasUrl: boolean('has_url').default(false),
     hasMedia: boolean('has_media').default(false),
     hashtags: text('hashtags').array(),
-    urls: text('urls').array(),  // HMAC-pseudonymized where applicable
+    urls: text('urls').array(), // HMAC-pseudonymized where applicable
 
     // --- Steganography triage ---
     stegoFlag: stegoTriageEnum('stego_flag').default('not_checked'),
@@ -963,16 +1083,19 @@ export const observations = pgTable(
     pk: { columns: [table.observationId, table.observedAt] },
 
     // Unique: one canonical record per platform post
-    uqPlatformPost: uniqueIndex('uq_observations_platform_post')
-      .on(table.platform, table.platformPostId),
+    uqPlatformPost: uniqueIndex('uq_observations_platform_post').on(
+      table.platform,
+      table.platformPostId
+    ),
 
     // B-tree indexes
-    idxPlatformAuthor: index('idx_obs_platform_author')
-      .on(table.platform, table.platformAuthorId, table.observedAt),
-    idxObsType: index('idx_obs_type_time')
-      .on(table.obsType, table.observedAt),
-    idxCascadeRoot: index('idx_obs_cascade_root')
-      .on(table.cascadeRootId, table.cascadeDepth),
+    idxPlatformAuthor: index('idx_obs_platform_author').on(
+      table.platform,
+      table.platformAuthorId,
+      table.observedAt
+    ),
+    idxObsType: index('idx_obs_type_time').on(table.obsType, table.observedAt),
+    idxCascadeRoot: index('idx_obs_cascade_root').on(table.cascadeRootId, table.cascadeDepth),
     idxReplyTo: index('idx_obs_reply_to')
       .on(table.replyToId)
       .where(sql`reply_to_id IS NOT NULL`),
@@ -985,13 +1108,9 @@ export const observations = pgTable(
     idxDeleted: index('idx_obs_deleted')
       .on(table.deletedAt)
       .where(sql`deleted_at IS NOT NULL`),
-    idxTextHash: index('idx_obs_text_hash')
-      .using('hash')
-      .on(table.textHash),
-    idxAuthorTime: index('idx_obs_author_time')
-      .on(table.platformAuthorId, table.observedAt),
-    idxCollector: index('idx_obs_collector')
-      .on(table.firstCollectorId),
+    idxTextHash: index('idx_obs_text_hash').using('hash').on(table.textHash),
+    idxAuthorTime: index('idx_obs_author_time').on(table.platformAuthorId, table.observedAt),
+    idxCollector: index('idx_obs_collector').on(table.firstCollectorId),
 
     // GIN indexes for array and trigram search
     idxHashtags: index('idx_obs_hashtags').using('gin').on(table.hashtags),
@@ -1002,7 +1121,7 @@ export const observations = pgTable(
     idxPlatformData: index('idx_obs_platform_data')
       .using('gin')
       .on(sql`platform_data jsonb_path_ops`),
-  }),
+  })
 );
 ```
 
@@ -1027,6 +1146,7 @@ git commit -m "feat(data-layer): add observations hypertable Drizzle schema with
 ## Task 6: Supporting table schemas
 
 **Files:**
+
 - Create: `src/infrastructure/database/schema/events-log.schema.ts`
 - Create: `src/infrastructure/database/schema/edges.schema.ts`
 - Create: `src/infrastructure/database/schema/embeddings.schema.ts`
@@ -1117,7 +1237,14 @@ Expected: FAIL — `Cannot find module './events-log.schema'`
 ```typescript
 // src/infrastructure/database/schema/events-log.schema.ts
 import {
-  pgTable, uuid, text, timestamp, integer, smallint, boolean, index,
+  pgTable,
+  uuid,
+  text,
+  timestamp,
+  integer,
+  smallint,
+  boolean,
+  index,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum } from './enums.schema';
@@ -1127,7 +1254,9 @@ export const eventsLog = pgTable(
   {
     // Composite PK: event_id + received_at (TimescaleDB partition key requirement)
     eventId: uuid('event_id').defaultRandom().notNull(),
-    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().default(sql`now()`),
+    receivedAt: timestamp('received_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
     collectorId: uuid('collector_id').notNull(),
     platform: platformTypeEnum('platform').notNull(),
@@ -1142,7 +1271,7 @@ export const eventsLog = pgTable(
     payloadHash: text('payload_hash').notNull(),
     payloadSize: integer('payload_size').notNull(),
     deduplicated: boolean('deduplicated').notNull().default(false),
-    observationId: uuid('observation_id'),  // null if rejected or not yet processed
+    observationId: uuid('observation_id'), // null if rejected or not yet processed
     processingMs: integer('processing_ms'),
 
     collectorOverlap: smallint('collector_overlap').default(0),
@@ -1154,11 +1283,14 @@ export const eventsLog = pgTable(
   (table) => ({
     pk: { columns: [table.eventId, table.receivedAt] },
     idxCollector: index('idx_events_collector').on(table.collectorId, table.receivedAt),
-    idxPlatformPost: index('idx_events_platform_post')
-      .on(table.platform, table.platformPostId, table.receivedAt),
+    idxPlatformPost: index('idx_events_platform_post').on(
+      table.platform,
+      table.platformPostId,
+      table.receivedAt
+    ),
     idxPayloadHash: index('idx_events_payload_hash').using('hash').on(table.payloadHash),
     idxEventType: index('idx_events_type').on(table.eventType, table.receivedAt),
-  }),
+  })
 );
 ```
 
@@ -1166,9 +1298,7 @@ export const eventsLog = pgTable(
 
 ```typescript
 // src/infrastructure/database/schema/edges.schema.ts
-import {
-  pgTable, uuid, text, timestamp, decimal, index,
-} from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, decimal, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum, edgeTypeEnum } from './enums.schema';
 import { campaigns } from './campaigns.schema';
@@ -1186,9 +1316,12 @@ export const edges = pgTable(
     weight: decimal('weight', { precision: 8, scale: 6 }).notNull(),
     windowStart: timestamp('window_start', { withTimezone: true }).notNull(),
     windowEnd: timestamp('window_end', { withTimezone: true }).notNull(),
-    campaignId: uuid('campaign_id')
-      .references(() => campaigns.campaignId, { onDelete: 'set null' }),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+    campaignId: uuid('campaign_id').references(() => campaigns.campaignId, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
   },
   (table) => ({
     idxSource: index('idx_edges_source').on(table.sourcePlatformAuthorId, table.createdAt),
@@ -1198,7 +1331,7 @@ export const edges = pgTable(
       .where(sql`campaign_id IS NOT NULL`),
     idxEdgeType: index('idx_edges_type').on(table.edgeType, table.createdAt),
     idxWindow: index('idx_edges_window').on(table.windowStart, table.windowEnd),
-  }),
+  })
 );
 ```
 
@@ -1206,9 +1339,7 @@ export const edges = pgTable(
 
 ```typescript
 // src/infrastructure/database/schema/embeddings.schema.ts
-import {
-  pgTable, uuid, text, timestamp, decimal, index,
-} from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, decimal, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { vector } from './_vector';
 
@@ -1232,13 +1363,15 @@ export const embeddings = pgTable(
     dpEpsilon: decimal('dp_epsilon', { precision: 10, scale: 4 }).notNull(),
 
     modelVersion: text('model_version').notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
   },
   (table) => ({
     idxObservation: index('idx_embeddings_observation').on(table.observationId),
     idxModel: index('idx_embeddings_model').on(table.modelVersion),
     // HNSW index on embeddingVector is created via raw SQL in migration 0006 — not here.
-  }),
+  })
 );
 ```
 
@@ -1246,9 +1379,7 @@ export const embeddings = pgTable(
 
 ```typescript
 // src/infrastructure/database/schema/media-fingerprints.schema.ts
-import {
-  pgTable, uuid, text, timestamp, index,
-} from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { vector } from './_vector';
 
@@ -1269,14 +1400,16 @@ export const mediaFingerprints = pgTable(
     // 512-dim CLIP ViT-B/32 visual embedding. HNSW index in migration 0006.
     clipEmbedding: vector('clip_embedding', 512),
 
-    mediaType: text('media_type').notNull(),  // 'image' | 'video' | 'audio'
-    fingerprintedAt: timestamp('fingerprinted_at', { withTimezone: true }).notNull().default(sql`now()`),
+    mediaType: text('media_type').notNull(), // 'image' | 'video' | 'audio'
+    fingerprintedAt: timestamp('fingerprinted_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
   },
   (table) => ({
     idxObservation: index('idx_media_fp_observation').on(table.observationId),
     idxPHash: index('idx_media_fp_phash').using('hash').on(table.pHash),
     // HNSW index on clipEmbedding created via raw SQL in migration 0006.
-  }),
+  })
 );
 ```
 
@@ -1284,9 +1417,7 @@ export const mediaFingerprints = pgTable(
 
 ```typescript
 // src/infrastructure/database/schema/guardian-votes.schema.ts
-import {
-  pgTable, uuid, text, timestamp, boolean, index, uniqueIndex,
-} from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, boolean, index, uniqueIndex } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { campaigns } from './campaigns.schema';
 
@@ -1294,9 +1425,12 @@ export const guardianVotes = pgTable(
   'guardian_votes',
   {
     voteId: uuid('vote_id').defaultRandom().primaryKey(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
-    campaignId: uuid('campaign_id').notNull()
+    campaignId: uuid('campaign_id')
+      .notNull()
       .references(() => campaigns.campaignId),
 
     // e.g. 'under_review->confirmed'
@@ -1317,9 +1451,12 @@ export const guardianVotes = pgTable(
     idxByGuardian: index('idx_votes_by_guardian').on(table.guardianId, table.createdAt),
     idxTransition: index('idx_votes_transition').on(table.campaignId, table.transitionType),
     // One vote per guardian per campaign per transition type
-    uqGuardianVote: uniqueIndex('uq_guardian_vote')
-      .on(table.campaignId, table.transitionType, table.guardianId),
-  }),
+    uqGuardianVote: uniqueIndex('uq_guardian_vote').on(
+      table.campaignId,
+      table.transitionType,
+      table.guardianId
+    ),
+  })
 );
 ```
 
@@ -1329,16 +1466,16 @@ export const guardianVotes = pgTable(
 // src/infrastructure/database/schema/deletion-log.schema.ts
 // Immutable GDPR erasure audit trail. This table has NO application-level delete path.
 // PostgreSQL role used by the application has no DELETE privilege on this table.
-import {
-  pgTable, uuid, text, timestamp, integer, boolean, index,
-} from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, integer, boolean, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 export const deletionLog = pgTable(
   'deletion_log',
   {
     deletionId: uuid('deletion_id').defaultRandom().primaryKey(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
     // 'gdpr_art17' | 'retention_policy' | 'regulatory_hold_expired' | 'collector_request'
     deletionType: text('deletion_type').notNull(),
@@ -1369,7 +1506,7 @@ export const deletionLog = pgTable(
     idxByDate: index('idx_deletion_log_date').on(table.createdAt),
     idxByCollector: index('idx_deletion_log_collector').on(table.collectorHash),
     idxByType: index('idx_deletion_log_type').on(table.deletionType, table.createdAt),
-  }),
+  })
 );
 ```
 
@@ -1377,9 +1514,7 @@ export const deletionLog = pgTable(
 
 ```typescript
 // src/infrastructure/database/schema/selector-configs.schema.ts
-import {
-  pgTable, uuid, text, timestamp, boolean, index,
-} from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, boolean, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { platformTypeEnum } from './enums.schema';
 
@@ -1387,11 +1522,15 @@ export const selectorConfigs = pgTable(
   'selector_configs',
   {
     configId: uuid('config_id').defaultRandom().primaryKey(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
     platform: platformTypeEnum('platform').notNull(),
-    version: text('version').notNull(),  // semantic version, e.g. '2.3.1'
+    version: text('version').notNull(), // semantic version, e.g. '2.3.1'
     active: boolean('active').notNull().default(false),
 
     // Mapping of field name -> CSS selector or XPath
@@ -1409,7 +1548,7 @@ export const selectorConfigs = pgTable(
       .on(table.platform, table.active)
       .where(sql`active = true`),
     uqPlatformVersion: { columns: [table.platform, table.version] },
-  }),
+  })
 );
 ```
 
@@ -1417,20 +1556,20 @@ export const selectorConfigs = pgTable(
 
 ```typescript
 // src/infrastructure/database/schema/model-versions.schema.ts
-import {
-  pgTable, uuid, text, timestamp, integer, boolean, index,
-} from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, integer, boolean, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 export const modelVersions = pgTable(
   'model_versions',
   {
     modelVersionId: uuid('model_version_id').defaultRandom().primaryKey(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
 
-    modelName: text('model_name').notNull(),    // e.g. 'bot-scorer-v2'
-    modelType: text('model_type').notNull(),    // 'bot_scorer' | 'narrative_clusterer' | 'embedding'
-    version: text('version').notNull(),         // semantic version
+    modelName: text('model_name').notNull(), // e.g. 'bot-scorer-v2'
+    modelType: text('model_type').notNull(), // 'bot_scorer' | 'narrative_clusterer' | 'embedding'
+    version: text('version').notNull(), // semantic version
     active: boolean('active').notNull().default(false),
 
     artifactUri: text('artifact_uri').notNull(),
@@ -1455,7 +1594,7 @@ export const modelVersions = pgTable(
       .where(sql`active = true`),
     uqModelVersion: { columns: [table.modelName, table.version] },
     idxByType: index('idx_model_versions_type').on(table.modelType, table.createdAt),
-  }),
+  })
 );
 ```
 
@@ -1487,6 +1626,7 @@ git commit -m "feat(data-layer): add all 8 supporting table schemas (events_log,
 ## Task 7: Schema index barrel + first migration set
 
 **Files:**
+
 - Create: `src/infrastructure/database/schema/index.ts`
 - Create: `src/infrastructure/database/migrations/0001_extensions.sql`
 - Create: `src/infrastructure/database/migrations/meta/` (auto-generated by drizzle-kit)
@@ -1550,6 +1690,7 @@ Expected: Output shows migration files created in `src/infrastructure/database/m
 - [ ] **Step 5: Review the generated migration**
 
 Open the generated SQL file. Verify:
+
 - All 13 table `CREATE TABLE` statements are present
 - `dp_epsilon REAL NOT NULL` appears in the `observations` table DDL
 - `dp_epsilon DECIMAL NOT NULL` appears in the `embeddings` table DDL
@@ -1632,6 +1773,7 @@ git commit -m "feat(data-layer): add schema barrel, extensions SQL, and initial 
 ## Task 8: HNSW vector indexes migration
 
 **Files:**
+
 - Create: `src/infrastructure/database/migrations/0002_hnsw_indexes.sql`
 
 - [ ] **Step 1: Write the failing test**
@@ -1643,7 +1785,9 @@ import { getDb, closeDb } from '../connection';
 import { sql } from 'drizzle-orm';
 
 describe('HNSW vector indexes', () => {
-  afterAll(async () => { await closeDb(); });
+  afterAll(async () => {
+    await closeDb();
+  });
 
   it('embeddings table has an HNSW index on embedding_vector', async () => {
     const db = getDb();
@@ -1752,6 +1896,7 @@ git commit -m "feat(data-layer): add HNSW vector indexes for embeddings, account
 ## Task 9: Retention policies migration
 
 **Files:**
+
 - Create: `src/infrastructure/database/migrations/0003_retention_policies.sql`
 
 - [ ] **Step 1: Write the failing test**
@@ -1763,7 +1908,9 @@ import { getDb, closeDb } from '../connection';
 import { sql } from 'drizzle-orm';
 
 describe('TimescaleDB retention policies', () => {
-  afterAll(async () => { await closeDb(); });
+  afterAll(async () => {
+    await closeDb();
+  });
 
   it('observations hypertable has a retention policy configured', async () => {
     const db = getDb();
@@ -1857,6 +2004,7 @@ git commit -m "feat(data-layer): add TimescaleDB 12-month retention policies for
 ## Task 10: Test seed data
 
 **Files:**
+
 - Create: `src/infrastructure/database/seed/test-seed.ts`
 
 - [ ] **Step 1: Write the failing test**
@@ -1987,7 +2135,7 @@ export async function runTestSeed(): Promise<void> {
     firstSeenAt: new Date(now.getTime() + i * 3600_000),
     lastSeenAt: new Date(now.getTime() + i * 3600_000),
     obsType: 'post' as const,
-    dpEpsilon: 1.0,  // PRIVACY INVARIANT: always set, never null
+    dpEpsilon: 1.0, // PRIVACY INVARIANT: always set, never null
     firstCollectorId: collectorId,
     collectorCount: 1,
   }));
@@ -2004,17 +2152,23 @@ export async function runTestSeed(): Promise<void> {
       observationId,
       // 384-dim zero vector (DP-noised representation for test purposes)
       embeddingVector: Array(384).fill(0.0),
-      dpEpsilon: '1.0000',  // decimal precision 10,4
+      dpEpsilon: '1.0000', // decimal precision 10,4
       modelVersion: 'all-MiniLM-L6-v2-test',
-    })),
+    }))
   );
 }
 
 // Allow running directly: tsx src/infrastructure/database/seed/test-seed.ts
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   runTestSeed()
-    .then(() => { console.log('Test seed complete'); process.exit(0); })
-    .catch((err) => { console.error('Seed failed:', err); process.exit(1); });
+    .then(() => {
+      console.log('Test seed complete');
+      process.exit(0);
+    })
+    .catch((err) => {
+      console.error('Seed failed:', err);
+      process.exit(1);
+    });
 }
 ```
 
@@ -2040,6 +2194,7 @@ git commit -m "feat(data-layer): add deterministic test seed with dp_epsilon inv
 ## Task 11: Observations repository
 
 **Files:**
+
 - Create: `src/infrastructure/database/repositories/observations.repository.ts`
 - Create: `src/infrastructure/database/repositories/observations.repository.test.ts`
 
@@ -2057,8 +2212,12 @@ const TEST_AUTHOR_ID = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 const TEST_PLATFORM = 'x_twitter' as const;
 
 describe('ObservationsRepository', () => {
-  beforeAll(async () => { await runTestSeed(); });
-  afterAll(async () => { await closeDb(); });
+  beforeAll(async () => {
+    await runTestSeed();
+  });
+  afterAll(async () => {
+    await closeDb();
+  });
 
   it('findByAuthor returns observations for a given author + platform', async () => {
     const results = await repo.findByAuthor({
@@ -2084,10 +2243,10 @@ describe('ObservationsRepository', () => {
         firstSeenAt: new Date(),
         lastSeenAt: new Date(),
         obsType: 'post',
-        dpEpsilon: null as unknown as number,  // intentionally violating invariant
+        dpEpsilon: null as unknown as number, // intentionally violating invariant
         firstCollectorId: '00000000-0000-0000-0000-000000000000',
         collectorCount: 1,
-      }),
+      })
     ).rejects.toThrow();
   });
 
@@ -2150,10 +2309,7 @@ export class ObservationsRepository {
   }
 
   async insert(data: ObservationInsert): Promise<ObservationSelect> {
-    const [row] = await this.db
-      .insert(observations)
-      .values(data)
-      .returning();
+    const [row] = await this.db.insert(observations).values(data).returning();
     return row;
   }
 
@@ -2167,8 +2323,8 @@ export class ObservationsRepository {
           eq(observations.platform, opts.platform),
           gte(observations.observedAt, opts.from),
           lte(observations.observedAt, opts.to),
-          isNull(observations.deletedAt),
-        ),
+          isNull(observations.deletedAt)
+        )
       )
       .orderBy(observations.observedAt);
   }
@@ -2177,12 +2333,7 @@ export class ObservationsRepository {
     return this.db
       .select()
       .from(observations)
-      .where(
-        and(
-          eq(observations.textHash, textHash),
-          isNull(observations.deletedAt),
-        ),
-      );
+      .where(and(eq(observations.textHash, textHash), isNull(observations.deletedAt)));
   }
 
   /**
@@ -2223,6 +2374,7 @@ git commit -m "feat(data-layer): add ObservationsRepository with findByAuthor, f
 ## Task 12: GDPR cascade deletion
 
 **Files:**
+
 - Create: `src/infrastructure/database/gdpr/cascade-delete.ts`
 - Create: `src/infrastructure/database/gdpr/cascade-delete.test.ts`
 
@@ -2249,7 +2401,9 @@ describe('gdprCascadeDelete', () => {
     collectorId = (result.rows[0] as { collector_id: string }).collector_id;
   });
 
-  afterAll(async () => { await closeDb(); });
+  afterAll(async () => {
+    await closeDb();
+  });
 
   it('deletes all observations for the collector', async () => {
     const result = await gdprCascadeDelete({
@@ -2338,9 +2492,9 @@ describe('gdprCascadeDelete', () => {
       WHERE request_reference = 'HOLD-TEST-001'
     `);
     expect(logEntry.rows.length).toBe(1);
-    expect(
-      (logEntry.rows[0] as { regulatory_hold_applied: boolean }).regulatory_hold_applied,
-    ).toBe(true);
+    expect((logEntry.rows[0] as { regulatory_hold_applied: boolean }).regulatory_hold_applied).toBe(
+      true
+    );
   });
 });
 ```
@@ -2391,9 +2545,7 @@ export interface CascadeDeleteResult {
   campaignsUpdated: number;
 }
 
-export async function gdprCascadeDelete(
-  opts: CascadeDeleteOptions,
-): Promise<CascadeDeleteResult> {
+export async function gdprCascadeDelete(opts: CascadeDeleteOptions): Promise<CascadeDeleteResult> {
   const db = getDb();
   const { collectorId, deletionType, triggeredBy, requestReference, regulatoryHold = false } = opts;
 
@@ -2401,9 +2553,10 @@ export async function gdprCascadeDelete(
   const collectorRow = await db.execute(sql`
     SELECT collector_hash FROM collectors WHERE collector_id = ${collectorId}::uuid
   `);
-  const collectorHash = collectorRow.rows.length > 0
-    ? (collectorRow.rows[0] as { collector_hash: string }).collector_hash
-    : 'unknown';
+  const collectorHash =
+    collectorRow.rows.length > 0
+      ? (collectorRow.rows[0] as { collector_hash: string }).collector_hash
+      : 'unknown';
 
   let embeddingsDeleted = 0;
   let mediaFingerprintsDeleted = 0;
@@ -2477,9 +2630,7 @@ export async function gdprCascadeDelete(
     `);
     campaignObservationsRemoved = coResult.rows.length;
     const affectedCampaignIds = [
-      ...new Set(
-        (coResult.rows as Array<{ campaign_id: string }>).map((r) => r.campaign_id),
-      ),
+      ...new Set((coResult.rows as Array<{ campaign_id: string }>).map((r) => r.campaign_id)),
     ];
 
     // 3e. Hard-delete the observations
@@ -2527,12 +2678,13 @@ export async function gdprCascadeDelete(
     campaignsUpdated = campaignResult.rows.length;
 
     // Archive campaigns with zero supporting observations.
-    await db.update(campaigns)
+    await db
+      .update(campaigns)
       .set({ status: sql`'archived'`, updatedAt: sql`now()` })
       .where(
         sql`observation_count = 0
           AND status NOT IN ('archived', 'retracted')
-          AND ${inArray(campaigns.campaignId, affectedCampaignIds)}`,
+          AND ${inArray(campaigns.campaignId, affectedCampaignIds)}`
       );
   }
 
@@ -2594,6 +2746,7 @@ git commit -m "feat(data-layer): implement gdprCascadeDelete with ordered hard-d
 ## Task 13: Privacy invariant CI test
 
 **Files:**
+
 - Create: `.github/workflows/privacy-invariant.yml`
 
 - [ ] **Step 1: Write the failing test (Vitest)**
@@ -2608,8 +2761,12 @@ import { sql } from 'drizzle-orm';
 import { runTestSeed } from './seed/test-seed';
 
 describe('Privacy Invariant: dp_epsilon NOT NULL', () => {
-  beforeAll(async () => { await runTestSeed(); });
-  afterAll(async () => { await closeDb(); });
+  beforeAll(async () => {
+    await runTestSeed();
+  });
+  afterAll(async () => {
+    await closeDb();
+  });
 
   it('no observations are stored without a documented privacy budget (dp_epsilon)', async () => {
     const db = getDb();
@@ -2619,7 +2776,7 @@ describe('Privacy Invariant: dp_epsilon NOT NULL', () => {
       WHERE dp_epsilon IS NULL
     `);
     const violations = Number(
-      (result.rows[0] as { invariant_violations: string }).invariant_violations,
+      (result.rows[0] as { invariant_violations: string }).invariant_violations
     );
     expect(violations).toBe(0);
   });
@@ -2632,7 +2789,7 @@ describe('Privacy Invariant: dp_epsilon NOT NULL', () => {
       WHERE dp_epsilon IS NULL
     `);
     const violations = Number(
-      (result.rows[0] as { invariant_violations: string }).invariant_violations,
+      (result.rows[0] as { invariant_violations: string }).invariant_violations
     );
     expect(violations).toBe(0);
   });
@@ -2655,7 +2812,7 @@ describe('Privacy Invariant: dp_epsilon NOT NULL', () => {
           gen_random_uuid(),
           NULL  -- intentional invariant violation
         )
-      `),
+      `)
     ).rejects.toThrow();
   });
 });
@@ -2756,7 +2913,9 @@ Create `scripts/privacy-checks/` with four Node.js scripts. Each script greps th
 // scripts/privacy-checks/no-raw-text.js
 // Fails CI if any .ts file stores raw (un-hashed) text in a column named raw_text.
 const { spawnSync } = require('child_process');
-const result = spawnSync('grep', ['-r', 'raw_text\\s*=', 'src/', '--include=*.ts', '-l'], { encoding: 'utf8' });
+const result = spawnSync('grep', ['-r', 'raw_text\\s*=', 'src/', '--include=*.ts', '-l'], {
+  encoding: 'utf8',
+});
 if (result.stdout && result.stdout.trim().length > 0) {
   console.error('PRIVACY VIOLATION: raw_text assignments found in TypeScript source.');
   console.error('All text must be hashed before storage. See privacy invariants.');
@@ -2771,7 +2930,11 @@ process.exit(0);
 // scripts/privacy-checks/no-raw-embeddings.js
 // Fails CI if any .ts file passes dp_epsilon as null/undefined directly.
 const { spawnSync } = require('child_process');
-const result = spawnSync('grep', ['-r', '-i', 'dp_epsilon.*null\\|dp_epsilon.*undefined', 'src/', '--include=*.ts', '-l'], { encoding: 'utf8' });
+const result = spawnSync(
+  'grep',
+  ['-r', '-i', 'dp_epsilon.*null\\|dp_epsilon.*undefined', 'src/', '--include=*.ts', '-l'],
+  { encoding: 'utf8' }
+);
 if (result.stdout && result.stdout.trim().length > 0) {
   console.error('PRIVACY VIOLATION: dp_epsilon set to null/undefined found in src/.');
   console.error('Every embedding insert must carry a non-null dp_epsilon value.');
@@ -2786,7 +2949,9 @@ process.exit(0);
 // scripts/privacy-checks/no-hmac-keys.js
 // Fails CI if an HMAC key literal (hex string >= 32 chars) is hardcoded in .ts source.
 const { spawnSync } = require('child_process');
-const result = spawnSync('grep', ['-rE', '[0-9a-fA-F]{32,}', 'src/', '--include=*.ts', '-l'], { encoding: 'utf8' });
+const result = spawnSync('grep', ['-rE', '[0-9a-fA-F]{32,}', 'src/', '--include=*.ts', '-l'], {
+  encoding: 'utf8',
+});
 if (result.stdout && result.stdout.trim().length > 0) {
   console.error('PRIVACY VIOLATION: potential hardcoded HMAC key found in src/.');
   console.error('HMAC keys must be read from environment variables, never hardcoded.');
@@ -2801,7 +2966,18 @@ process.exit(0);
 // scripts/privacy-checks/pseudonymized-ids.js
 // Fails CI if any .ts file assigns a raw (non-HMAC) author identifier to platform_author_id.
 const { spawnSync } = require('child_process');
-const result = spawnSync('grep', ['-r', '-i', 'platform_author_id.*@\\|platform_author_id.*username', 'src/', '--include=*.ts', '-l'], { encoding: 'utf8' });
+const result = spawnSync(
+  'grep',
+  [
+    '-r',
+    '-i',
+    'platform_author_id.*@\\|platform_author_id.*username',
+    'src/',
+    '--include=*.ts',
+    '-l',
+  ],
+  { encoding: 'utf8' }
+);
 if (result.stdout && result.stdout.trim().length > 0) {
   console.error('PRIVACY VIOLATION: platform_author_id assigned a raw username/email in src/.');
   console.error('Author identifiers must be HMAC-SHA256 pseudonymised before storage.');
@@ -2829,6 +3005,7 @@ git commit -m "feat(data-layer): add privacy invariant Vitest test, CI workflow,
 ## Task 14: `raw_payload` data minimisation scheduled job (Art. 5(1)(c))
 
 **Files:**
+
 - Create: `src/infrastructure/database/migrations/0008_raw_payload_nulling.sql`
 - Create: `src/infrastructure/database/migrations/raw-payload-nulling.test.ts`
 
@@ -2956,6 +3133,7 @@ Expected: PASS — 2 tests pass.
 - [ ] **Step 5: Update the file structure section of this plan**
 
 Add to the `migrations/` listing in the File Structure section:
+
 ```
 0008_raw_payload_nulling.sql   # TimescaleDB scheduled job: NULL raw_payload after 72 h (Art. 5(1)(c))
 ```
@@ -2980,6 +3158,7 @@ DATABASE_URL=postgresql://dissipate:dissipate_dev@localhost:5432/dissipate_test 
 ```
 
 Expected output (exact counts may vary by one if a test file changed):
+
 ```
 ✓ src/infrastructure/database/connection.test.ts (2)
 ✓ src/infrastructure/database/schema/enums.schema.test.ts (5)
@@ -3032,6 +3211,7 @@ psql postgresql://dissipate:dissipate_dev@localhost:5432/dissipate_dev \
 ```
 
 Expected three rows:
+
 ```
  tablename         | indexname
 -------------------+----------------------------
@@ -3053,11 +3233,11 @@ git commit -m "chore(data-layer): final verification — 13 tables, 2 hypertable
 
 The following are deferred to a separate plan triggered by Stage 2 operational metrics:
 
-| Item | Trigger condition |
-|---|---|
-| TimescaleDB compression (observations, events_log) | `observations` > 500M rows OR WAL write rate > 50MB/s |
-| Continuous aggregates (`campaign_activity_hourly`) | Dashboard query p95 > 2s |
-| Read replica routing | Same Stage 2 triggers |
-| Qdrant migration | `embeddings` row count > 10M OR HNSW rebuild > 2h OR ANN p95 > 200ms |
-| Citus sharding by `platform` | CPU > 80% on write path alone OR `observations` approaches 10B rows |
-| SQLite WASM extension schema | Browser extension component plan (separate repo) |
+| Item                                               | Trigger condition                                                    |
+| -------------------------------------------------- | -------------------------------------------------------------------- |
+| TimescaleDB compression (observations, events_log) | `observations` > 500M rows OR WAL write rate > 50MB/s                |
+| Continuous aggregates (`campaign_activity_hourly`) | Dashboard query p95 > 2s                                             |
+| Read replica routing                               | Same Stage 2 triggers                                                |
+| Qdrant migration                                   | `embeddings` row count > 10M OR HNSW rebuild > 2h OR ANN p95 > 200ms |
+| Citus sharding by `platform`                       | CPU > 80% on write path alone OR `observations` approaches 10B rows  |
+| SQLite WASM extension schema                       | Browser extension component plan (separate repo)                     |

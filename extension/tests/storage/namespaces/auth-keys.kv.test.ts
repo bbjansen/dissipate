@@ -10,7 +10,7 @@ import {
 
 type ChangeListener = (
   changes: Record<string, { newValue?: unknown; oldValue?: unknown }>,
-  area: string,
+  area: string
 ) => void;
 
 function makeStorage() {
@@ -45,7 +45,7 @@ function makeStorage() {
 
 beforeEach(() => {
   (globalThis as Record<string, unknown>).chrome = {
-    ...((globalThis as Record<string, unknown>).chrome as Record<string, unknown> ?? {}),
+    ...(((globalThis as Record<string, unknown>).chrome as Record<string, unknown>) ?? {}),
     storage: makeStorage(),
   };
 });
@@ -63,7 +63,9 @@ describe('hmacKeyBytesStore', () => {
     expect(await hmacKeyBytesStore.get()).toBeNull();
   });
   it('invalid shape returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.local.get.mockResolvedValueOnce({ 'config:hmac-key-bytes': 'not-an-array' });
     expect(await hmacKeyBytesStore.get()).toBeNull();
   });
@@ -81,7 +83,9 @@ describe('collectorHashStore', () => {
     expect(await collectorHashStore.get()).toBeNull();
   });
   it('invalid shape returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.local.get.mockResolvedValueOnce({ 'config:collector-hash': 42 });
     expect(await collectorHashStore.get()).toBeNull();
   });
@@ -94,7 +98,9 @@ describe('apiBaseUrlStore', () => {
     expect(await apiBaseUrlStore.get()).toBe('https://api.example.com');
   });
   it('invalid URL in storage returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.local.get.mockResolvedValueOnce({ 'config:api-base-url': 'not-a-url' });
     expect(await apiBaseUrlStore.get()).toBeNull();
   });
@@ -107,7 +113,9 @@ describe('wsGatewayUrlStore', () => {
     expect(await wsGatewayUrlStore.get()).toBe('wss://gateway.example.com');
   });
   it('invalid shape returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { local: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { local: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.local.get.mockResolvedValueOnce({ 'config:ws-gateway-url': 'https://not-ws' });
     expect(await wsGatewayUrlStore.get()).toBeNull();
   });
@@ -125,7 +133,9 @@ describe('jwtTokenStore', () => {
     expect(await jwtTokenStore.get()).toBeNull();
   });
   it('invalid shape returns null', async () => {
-    const chrome = (globalThis as Record<string, unknown>).chrome as { storage: { session: { get: ReturnType<typeof vi.fn> } } };
+    const chrome = (globalThis as Record<string, unknown>).chrome as {
+      storage: { session: { get: ReturnType<typeof vi.fn> } };
+    };
     chrome.storage.session.get.mockResolvedValueOnce({ 'config:jwt-token': null });
     expect(await jwtTokenStore.get()).toBeNull();
   });

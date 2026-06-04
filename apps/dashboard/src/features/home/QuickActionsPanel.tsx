@@ -1,16 +1,16 @@
-'use client'
+'use client';
 
-import Link from 'next/link'
-import type { Route } from 'next'
-import { useOverviewStats } from './hooks/useStats'
+import Link from 'next/link';
+import type { Route } from 'next';
+import { useOverviewStats } from './hooks/useStats';
 
 interface QuickAction {
-  label: string
-  href: string
-  icon: string
-  statKey: 'open_campaigns' | 'alerts_24h' | 'accounts' | 'edges'
-  accentColor: string
-  badgeBg: string
+  label: string;
+  href: string;
+  icon: string;
+  statKey: 'open_campaigns' | 'alerts_24h' | 'accounts' | 'edges';
+  accentColor: string;
+  badgeBg: string;
 }
 
 const ACTIONS: QuickAction[] = [
@@ -46,22 +46,22 @@ const ACTIONS: QuickAction[] = [
     accentColor: 'text-violet-400 hover:text-violet-300',
     badgeBg: 'bg-violet-500/15 text-violet-400',
   },
-]
+];
 
 function formatCount(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
-  return String(n)
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return String(n);
 }
 
 export function QuickActionsPanel() {
-  const { data, isLoading } = useOverviewStats()
+  const { data, isLoading } = useOverviewStats();
 
   return (
     <div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {ACTIONS.map((action) => {
-          const count = data?.[action.statKey] ?? 0
+          const count = data?.[action.statKey] ?? 0;
           return (
             <Link
               key={action.href}
@@ -76,11 +76,7 @@ export function QuickActionsPanel() {
                   strokeWidth={1.5}
                   viewBox="0 0 24 24"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d={action.icon}
-                  />
+                  <path strokeLinecap="round" strokeLinejoin="round" d={action.icon} />
                 </svg>
                 {isLoading ? (
                   <span className="h-4 w-6 animate-pulse rounded bg-surface-secondary" />
@@ -96,9 +92,9 @@ export function QuickActionsPanel() {
                 {action.label}
               </span>
             </Link>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }

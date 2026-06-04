@@ -38,7 +38,10 @@ export class Uploader {
     }
   }
 
-  private async sendBatch(batch: ObservationItemDto[], collectorHashOverride?: string): Promise<void> {
+  private async sendBatch(
+    batch: ObservationItemDto[],
+    collectorHashOverride?: string
+  ): Promise<void> {
     const url = `${this.baseUrl}/v1/observations/batch`;
     const body = JSON.stringify({
       observations: batch,

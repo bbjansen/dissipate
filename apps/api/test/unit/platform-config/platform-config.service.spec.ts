@@ -19,7 +19,10 @@ describe('PlatformConfigService', () => {
 
   it('returns current config for a platform', async () => {
     mockDb.findCurrentConfig.mockResolvedValue({
-      platform: 'twitter', version: '2.3.1', selectors: { post: '.tweet' }, updated_at: '2026-05-01',
+      platform: 'twitter',
+      version: '2.3.1',
+      selectors: { post: '.tweet' },
+      updated_at: '2026-05-01',
     });
     const result = await service.getCurrentConfig('twitter');
     expect(result.platform).toBe('twitter');

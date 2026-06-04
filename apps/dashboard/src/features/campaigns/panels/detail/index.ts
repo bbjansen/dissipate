@@ -1,19 +1,19 @@
-import type { IDockviewPanelProps } from '@/shared/components/DockviewWorkspace'
-import { CampaignSummaryPanelWrapper } from './CampaignSummaryPanelWrapper'
-import { CampaignEvidencePanelWrapper } from './CampaignEvidencePanelWrapper'
-import { CampaignTimelinePanelWrapper } from './CampaignTimelinePanelWrapper'
-import { CampaignEvolutionPanelWrapper } from './CampaignEvolutionPanelWrapper'
-import { CampaignSignalsPanelWrapper } from './CampaignSignalsPanelWrapper'
-import { CampaignRelatedPanelWrapper } from './CampaignRelatedPanelWrapper'
-import { CampaignNetworkPanelWrapper } from './CampaignNetworkPanelWrapper'
-import { CampaignThreatPanelWrapper } from './CampaignThreatPanelWrapper'
-import { CampaignTacticsPanelWrapper } from './CampaignTacticsPanelWrapper'
-import { CampaignIOCPanelWrapper } from './CampaignIOCPanelWrapper'
-import { CampaignConfidencePanelWrapper } from './CampaignConfidencePanelWrapper'
-import { CampaignOverlapPanelWrapper } from './CampaignOverlapPanelWrapper'
-import { CampaignWorkflowPanelWrapper } from './CampaignWorkflowPanelWrapper'
-import { CampaignNotesPanelWrapper } from './CampaignNotesPanelWrapper'
-import { CampaignBotScorePanelWrapper } from './CampaignBotScorePanelWrapper'
+import type { IDockviewPanelProps } from '@/shared/components/DockviewWorkspace';
+import { CampaignSummaryPanelWrapper } from './CampaignSummaryPanelWrapper';
+import { CampaignEvidencePanelWrapper } from './CampaignEvidencePanelWrapper';
+import { CampaignTimelinePanelWrapper } from './CampaignTimelinePanelWrapper';
+import { CampaignEvolutionPanelWrapper } from './CampaignEvolutionPanelWrapper';
+import { CampaignSignalsPanelWrapper } from './CampaignSignalsPanelWrapper';
+import { CampaignRelatedPanelWrapper } from './CampaignRelatedPanelWrapper';
+import { CampaignNetworkPanelWrapper } from './CampaignNetworkPanelWrapper';
+import { CampaignThreatPanelWrapper } from './CampaignThreatPanelWrapper';
+import { CampaignTacticsPanelWrapper } from './CampaignTacticsPanelWrapper';
+import { CampaignIOCPanelWrapper } from './CampaignIOCPanelWrapper';
+import { CampaignConfidencePanelWrapper } from './CampaignConfidencePanelWrapper';
+import { CampaignOverlapPanelWrapper } from './CampaignOverlapPanelWrapper';
+import { CampaignWorkflowPanelWrapper } from './CampaignWorkflowPanelWrapper';
+import { CampaignNotesPanelWrapper } from './CampaignNotesPanelWrapper';
+import { CampaignBotScorePanelWrapper } from './CampaignBotScorePanelWrapper';
 
 export const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
   'campaign-summary': CampaignSummaryPanelWrapper,
@@ -31,4 +31,4 @@ export const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
   'campaign-workflow': CampaignWorkflowPanelWrapper,
   'campaign-notes': CampaignNotesPanelWrapper,
   'campaign-botscore': CampaignBotScorePanelWrapper,
-}
+};

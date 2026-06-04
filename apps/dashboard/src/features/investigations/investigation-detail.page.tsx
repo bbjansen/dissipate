@@ -1,25 +1,23 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import {
-  useInvestigationDetailContext,
-} from '@/features/investigations/context/InvestigationDetailContext'
-import { InvestigationBanner } from '@/features/investigations/components/InvestigationBanner'
+import { useMemo } from 'react';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { useInvestigationDetailContext } from '@/features/investigations/context/InvestigationDetailContext';
+import { InvestigationBanner } from '@/features/investigations/components/InvestigationBanner';
 import {
   INVESTIGATION_DETAIL_PANELS,
   INVESTIGATION_DETAIL_PRESETS,
   INVESTIGATION_DETAIL_DEFAULT_PRESET,
   buildInvestigationDetailPreset,
-} from '@/features/investigations/investigation-detail.workspace'
-import { panelComponents } from './panels/detail'
+} from '@/features/investigations/investigation-detail.workspace';
+import { panelComponents } from './panels/detail';
 
 // ---------------------------------------------------------------------------
 // Inner workspace (needs context)
 // ---------------------------------------------------------------------------
 
 export function InvestigationDetailPageInner({ investigationId }: { investigationId: string }) {
-  const { investigation } = useInvestigationDetailContext()
+  const { investigation } = useInvestigationDetailContext();
 
   const config = useMemo<WorkspaceConfig>(
     () => ({
@@ -33,8 +31,8 @@ export function InvestigationDetailPageInner({ investigationId }: { investigatio
       defaultPreset: INVESTIGATION_DETAIL_DEFAULT_PRESET,
       backHref: '/investigations',
     }),
-    [investigationId, investigation],
-  )
+    [investigationId, investigation]
+  );
 
   return (
     <DockviewWorkspace
@@ -43,19 +41,39 @@ export function InvestigationDetailPageInner({ investigationId }: { investigatio
       stats={
         <>
           <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.04] px-2 py-0.5 text-[10px] font-mono tabular-nums text-content-secondary">
-            <svg className="h-3 w-3 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+            <svg
+              className="h-3 w-3 text-content-muted"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={1.5}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"
+              />
             </svg>
             {investigation?.items.length ?? 0} items
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.04] px-2 py-0.5 text-[10px] font-mono tabular-nums text-content-secondary">
-            <svg className="h-3 w-3 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+            <svg
+              className="h-3 w-3 text-content-muted"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={1.5}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"
+              />
             </svg>
             {investigation?.notes.length ?? 0} notes
           </span>
         </>
       }
     />
-  )
+  );
 }

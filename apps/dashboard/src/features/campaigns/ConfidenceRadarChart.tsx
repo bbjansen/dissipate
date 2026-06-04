@@ -1,17 +1,14 @@
-'use client'
+'use client';
 
-import {
-  RadarChart, PolarGrid, PolarAngleAxis, Radar,
-  ResponsiveContainer,
-} from 'recharts'
+import { RadarChart, PolarGrid, PolarAngleAxis, Radar, ResponsiveContainer } from 'recharts';
 
 interface Props {
   confidence: {
-    structural: number | null
-    temporal: number | null
-    content: number | null
-    behavioral: number | null
-  }
+    structural: number | null;
+    temporal: number | null;
+    content: number | null;
+    behavioral: number | null;
+  };
 }
 
 export function ConfidenceRadarChart({ confidence }: Props) {
@@ -20,19 +17,13 @@ export function ConfidenceRadarChart({ confidence }: Props) {
     { dimension: 'Temporal', value: confidence.temporal ?? 0 },
     { dimension: 'Content', value: confidence.content ?? 0 },
     { dimension: 'Behavioral', value: confidence.behavioral ?? 0 },
-  ]
+  ];
 
   return (
     <ResponsiveContainer width="100%" height={180}>
       <RadarChart cx="50%" cy="50%" outerRadius="70%" data={data}>
-        <PolarGrid
-          stroke="#374151"
-          strokeDasharray="3 3"
-        />
-        <PolarAngleAxis
-          dataKey="dimension"
-          tick={{ fontSize: 9, fill: '#6b7280' }}
-        />
+        <PolarGrid stroke="#374151" strokeDasharray="3 3" />
+        <PolarAngleAxis dataKey="dimension" tick={{ fontSize: 9, fill: '#6b7280' }} />
         <Radar
           name="Confidence"
           dataKey="value"
@@ -47,5 +38,5 @@ export function ConfidenceRadarChart({ confidence }: Props) {
         />
       </RadarChart>
     </ResponsiveContainer>
-  )
+  );
 }

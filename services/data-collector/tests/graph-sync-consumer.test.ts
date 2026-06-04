@@ -28,7 +28,7 @@ describe('GraphSyncJobHandler', () => {
         handle: 'testhandle',
         tier: 2,
         priority: 1,
-      }),
+      })
     ).toBe(false);
   });
 
@@ -39,7 +39,7 @@ describe('GraphSyncJobHandler', () => {
         platform: 'x_twitter',
         tier: 2,
         priority: 1,
-      }),
+      })
     ).toBe(false);
   });
 
@@ -51,7 +51,7 @@ describe('GraphSyncJobHandler', () => {
         handle: '',
         tier: 2,
         priority: 1,
-      }),
+      })
     ).toBe(false);
   });
 

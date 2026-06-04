@@ -41,11 +41,18 @@ function riskLevel(acc: Account): 'high' | 'medium' | 'low' {
 const RISK_STYLES = {
   high: { row: 'border-l-2 border-l-red-400/60', bar: 'bg-red-400', text: 'text-red-400' },
   medium: { row: 'border-l-2 border-l-amber-400/60', bar: 'bg-amber-400', text: 'text-amber-400' },
-  low: { row: 'border-l-2 border-l-transparent', bar: 'bg-[var(--accent-primary)]', text: 'text-[var(--text-muted)]' },
+  low: {
+    row: 'border-l-2 border-l-transparent',
+    bar: 'bg-[var(--accent-primary)]',
+    text: 'text-[var(--text-muted)]',
+  },
 };
 
 export function WatchlistPanel() {
-  const { data, isLoading, error } = useShieldRpc<{ items: Account[]; total: number }>('getAccounts', { limit: 20 });
+  const { data, isLoading, error } = useShieldRpc<{ items: Account[]; total: number }>(
+    'getAccounts',
+    { limit: 20 }
+  );
 
   if (isLoading) {
     return (
@@ -58,8 +65,18 @@ export function WatchlistPanel() {
   if (error) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
-        <svg className="h-8 w-8 text-[var(--accent-danger)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+        <svg
+          className="h-8 w-8 text-[var(--accent-danger)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+          />
         </svg>
         <p className="text-xs text-[var(--accent-danger)] text-center">Failed to load watchlist</p>
         <p className="text-[10px] text-[var(--text-muted)] text-center">{error.message}</p>
@@ -68,13 +85,23 @@ export function WatchlistPanel() {
   }
 
   const accounts = data?.items ?? [];
-  const maxObs = Math.max(...accounts.map(a => a.obs_count), 1);
+  const maxObs = Math.max(...accounts.map((a) => a.obs_count), 1);
 
   if (accounts.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
-        <svg className="h-8 w-8 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128H5.228A2 2 0 0 1 3.43 17.07a9.002 9.002 0 0 1 11.354-6.002M16.5 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm4.5 4.5a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
+        <svg
+          className="h-8 w-8 text-[var(--text-muted)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128H5.228A2 2 0 0 1 3.43 17.07a9.002 9.002 0 0 1 11.354-6.002M16.5 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm4.5 4.5a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"
+          />
         </svg>
         <p className="text-xs text-[var(--text-muted)] text-center">No accounts tracked yet</p>
         <p className="text-[10px] text-[var(--text-muted)] text-center max-w-[200px]">
@@ -93,12 +120,17 @@ export function WatchlistPanel() {
           const barWidth = Math.max((acc.obs_count / maxObs) * 100, 4);
 
           return (
-            <div key={acc.author_id_hash} className={`px-3 py-2.5 hover:bg-[var(--bg-card-hover)] transition-colors ${style.row}`}>
+            <div
+              key={acc.author_id_hash}
+              className={`px-3 py-2.5 hover:bg-[var(--bg-card-hover)] transition-colors ${style.row}`}
+            >
               <div className="flex items-center gap-2 mb-1.5">
                 <span className="text-xs font-mono text-[var(--text-secondary)] truncate flex-1">
                   {acc.author_id_hash.slice(0, 12)}...
                 </span>
-                <span className="text-[10px] text-[var(--text-muted)] capitalize">{acc.platform}</span>
+                <span className="text-[10px] text-[var(--text-muted)] capitalize">
+                  {acc.platform}
+                </span>
                 {risk !== 'low' && (
                   <span className={`text-[9px] font-bold uppercase ${style.text}`}>{risk}</span>
                 )}

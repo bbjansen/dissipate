@@ -1,8 +1,8 @@
-'use client'
+'use client';
 
-import { useRouter } from 'next/navigation'
-import { PanelShell, type IDockviewPanelProps } from '@/shared/components/DockviewWorkspace'
-import { useEntityDetailContext } from '@/features/entities/EntityDetailContext'
+import { useRouter } from 'next/navigation';
+import { PanelShell, type IDockviewPanelProps } from '@/shared/components/DockviewWorkspace';
+import { useEntityDetailContext } from '@/features/entities/EntityDetailContext';
 
 const PLATFORM_COLORS: Record<string, string> = {
   twitter: '#1d9bf0',
@@ -15,11 +15,11 @@ const PLATFORM_COLORS: Record<string, string> = {
   youtube: '#ff0000',
   mastodon: '#6364ff',
   threads: '#000000',
-}
+};
 
 export function EntityAccountsPanelWrapper(_props: IDockviewPanelProps) {
-  const { accounts, accountsLoading } = useEntityDetailContext()
-  const router = useRouter()
+  const { accounts, accountsLoading } = useEntityDetailContext();
+  const router = useRouter();
 
   if (accountsLoading) {
     return (
@@ -28,7 +28,7 @@ export function EntityAccountsPanelWrapper(_props: IDockviewPanelProps) {
           <div key={i} className="mb-2 h-10 animate-pulse rounded-lg bg-gray-800/40" />
         ))}
       </PanelShell>
-    )
+    );
   }
 
   if (!accounts || accounts.length === 0) {
@@ -38,7 +38,7 @@ export function EntityAccountsPanelWrapper(_props: IDockviewPanelProps) {
           No associated accounts found
         </div>
       </PanelShell>
-    )
+    );
   }
 
   return (
@@ -46,15 +46,12 @@ export function EntityAccountsPanelWrapper(_props: IDockviewPanelProps) {
       <div className="max-h-full overflow-y-auto">
         <div className="divide-y divide-gray-800/40">
           {accounts.map((acct) => {
-            const platformColor =
-              PLATFORM_COLORS[acct.platform.toLowerCase()] ?? '#6b7280'
+            const platformColor = PLATFORM_COLORS[acct.platform.toLowerCase()] ?? '#6b7280';
             return (
               <button
                 key={acct.platform_author_id}
                 onClick={() =>
-                  router.push(
-                    `/accounts/${encodeURIComponent(acct.platform_author_id)}`,
-                  )
+                  router.push(`/accounts/${encodeURIComponent(acct.platform_author_id)}`)
                 }
                 className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-white/[0.04]"
               >
@@ -73,9 +70,7 @@ export function EntityAccountsPanelWrapper(_props: IDockviewPanelProps) {
                   <span className="font-mono tabular-nums text-xs font-semibold text-content">
                     {acct.mention_count.toLocaleString()}
                   </span>
-                  <span className="block text-[10px] text-content-muted">
-                    mentions
-                  </span>
+                  <span className="block text-[10px] text-content-muted">mentions</span>
                 </div>
                 <svg
                   className="h-4 w-4 shrink-0 text-content-muted"
@@ -84,17 +79,13 @@ export function EntityAccountsPanelWrapper(_props: IDockviewPanelProps) {
                   stroke="currentColor"
                   strokeWidth={2}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M9 5l7 7-7 7"
-                  />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
               </button>
-            )
+            );
           })}
         </div>
       </div>
     </PanelShell>
-  )
+  );
 }

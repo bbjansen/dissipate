@@ -3,7 +3,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, IsNull, MoreThanOrEqual } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { PaginatedResponse, parseOffsetPagination } from '@dissipate/common/database/pagination.dto';
+import {
+  PaginatedResponse,
+  parseOffsetPagination,
+} from '@dissipate/common/database/pagination.dto';
 import { Alert } from '@dissipate/infrastructure/database/entities/alert.entity';
 
 export interface FindAllParams {
@@ -20,7 +23,7 @@ export class AlertsRepository extends BaseRepository {
 
   constructor(
     @InjectRepository(Alert) private readonly repo: Repository<Alert>,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }
@@ -49,7 +52,7 @@ export class AlertsRepository extends BaseRepository {
       {
         acknowledged_at: new Date(),
         acknowledged_by: userId,
-      },
+      }
     );
     return this.repo.findOne({ where: { alert_id: alertId } });
   }
@@ -60,7 +63,7 @@ export class AlertsRepository extends BaseRepository {
       {
         dismissed_at: new Date(),
         dismissed_by: userId,
-      },
+      }
     );
     return this.repo.findOne({ where: { alert_id: alertId } });
   }

@@ -57,7 +57,7 @@ export class EpsilonBudgetService {
 
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
-    config: ConfigService,
+    config: ConfigService
   ) {
     // ConfigModule values come back as strings when read from process.env
     // unless the Zod validator coerced them. Accept either form.
@@ -65,7 +65,7 @@ export class EpsilonBudgetService {
     const cap = typeof raw === 'string' ? Number.parseFloat(raw) : raw;
     if (cap == null || !Number.isFinite(cap) || cap <= 0) {
       throw new Error(
-        `DP_EPSILON_DAILY_CAP must be a positive finite number (got ${JSON.stringify(raw)})`,
+        `DP_EPSILON_DAILY_CAP must be a positive finite number (got ${JSON.stringify(raw)})`
       );
     }
     this.globalCap = cap;
@@ -111,7 +111,7 @@ export class EpsilonBudgetService {
         WHERE dp_epsilon_ledger.epsilon_spent + EXCLUDED.epsilon_spent
               <= COALESCE(dp_epsilon_ledger.epsilon_cap, EXCLUDED.epsilon_cap)
       RETURNING epsilon_spent::text, COALESCE(epsilon_cap, $4::numeric)::text AS epsilon_cap`,
-      [collectorId, today, epsilon, this.globalCap],
+      [collectorId, today, epsilon, this.globalCap]
     );
 
     if (!rows || rows.length === 0) {
@@ -141,8 +141,9 @@ export class EpsilonBudgetService {
     const now = new Date();
     const day = isoDay ?? isoUtcDate(now);
 
-    const rows: Array<{ epsilon_spent: string | null; effective_cap: string }> = await this.ds.query(
-      `WITH cap AS (
+    const rows: Array<{ epsilon_spent: string | null; effective_cap: string }> =
+      await this.ds.query(
+        `WITH cap AS (
         SELECT COALESCE(
           (SELECT dp_epsilon_daily_cap FROM collectors WHERE collector_id = $1::uuid),
           $3::numeric
@@ -154,8 +155,8 @@ export class EpsilonBudgetService {
       )
       SELECT COALESCE((SELECT epsilon_spent FROM ledger), 0)::text AS epsilon_spent,
              (SELECT effective_cap FROM cap)::text AS effective_cap`,
-      [collectorId, day, this.globalCap],
-    );
+        [collectorId, day, this.globalCap]
+      );
     const row = rows[0];
     const spent = row?.epsilon_spent != null ? Number(row.epsilon_spent) : 0;
     const cap = row?.effective_cap != null ? Number(row.effective_cap) : this.globalCap;
@@ -182,7 +183,10 @@ function secondsUntilNextUtcMidnight(now: Date): number {
     now.getUTCFullYear(),
     now.getUTCMonth(),
     now.getUTCDate() + 1,
-    0, 0, 0, 0,
+    0,
+    0,
+    0,
+    0
   );
   const seconds = Math.ceil((nextMidnight - now.getTime()) / 1000);
   return seconds > 0 ? seconds : SECONDS_IN_DAY;

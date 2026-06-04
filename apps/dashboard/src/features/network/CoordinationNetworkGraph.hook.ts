@@ -1,30 +1,30 @@
-import { useEffect, useRef } from 'react'
-import Sigma from 'sigma'
-import forceAtlas2 from 'graphology-layout-forceatlas2'
-import { buildGraphologyGraph, type GraphDto } from './network.util'
-import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP } from './network.constants'
-import type { EdgeType } from './network.constants'
+import { useEffect, useRef } from 'react';
+import Sigma from 'sigma';
+import forceAtlas2 from 'graphology-layout-forceatlas2';
+import { buildGraphologyGraph, type GraphDto } from './network.util';
+import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP } from './network.constants';
+import type { EdgeType } from './network.constants';
 
 interface Options {
-  containerRef: React.RefObject<HTMLDivElement | null>
-  dto: GraphDto
-  onNodeSelect?: (nodeId: string) => void
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  dto: GraphDto;
+  onNodeSelect?: (nodeId: string) => void;
 }
 
 export function useCoordinationGraph({ containerRef, dto, onNodeSelect }: Options) {
-  const sigmaRef = useRef<Sigma | null>(null)
+  const sigmaRef = useRef<Sigma | null>(null);
 
   useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
-    const graph = buildGraphologyGraph(dto)
+    const container = containerRef.current;
+    if (!container) return;
+    const graph = buildGraphologyGraph(dto);
 
-    if (graph.order === 0) return
+    if (graph.order === 0) return;
 
     graph.forEachNode((node) => {
-      graph.setNodeAttribute(node, 'x', Math.random() * 100)
-      graph.setNodeAttribute(node, 'y', Math.random() * 100)
-    })
+      graph.setNodeAttribute(node, 'x', Math.random() * 100);
+      graph.setNodeAttribute(node, 'y', Math.random() * 100);
+    });
     forceAtlas2.assign(graph, {
       iterations: 200,
       settings: {
@@ -32,9 +32,9 @@ export function useCoordinationGraph({ containerRef, dto, onNodeSelect }: Option
         scalingRatio: 6,
         adjustSizes: true,
       },
-    })
+    });
 
-    let pulsePhase = 0
+    let pulsePhase = 0;
 
     const sigma = new Sigma(graph, container, {
       allowInvalidContainer: true,
@@ -46,41 +46,41 @@ export function useCoordinationGraph({ containerRef, dto, onNodeSelect }: Option
       labelSize: 10,
       labelRenderedSizeThreshold: 10,
       edgeReducer: (_edge, attrs) => {
-        const domainType = attrs.type as EdgeType
+        const domainType = attrs.type as EdgeType;
         return {
           ...attrs,
           type: 'line',
           color: EDGE_COLOR_MAP[domainType] ?? '#374151',
           size: Math.max(1.5, EDGE_THICKNESS_MAP[domainType] ?? 2),
-        }
+        };
       },
       nodeReducer: (_node, attrs) => {
-        const ht = attrs.highThreat as boolean
-        if (!ht) return attrs
-        const pulse = Math.sin(pulsePhase) * 0.15 + 1.0
+        const ht = attrs.highThreat as boolean;
+        if (!ht) return attrs;
+        const pulse = Math.sin(pulsePhase) * 0.15 + 1.0;
         return {
           ...attrs,
           size: (attrs.size as number) * pulse,
           borderColor: attrs.color,
           borderSize: 2,
-        }
+        };
       },
-    })
+    });
 
     const pulseInterval = setInterval(() => {
-      pulsePhase = (pulsePhase + 0.03) % (Math.PI * 2)
-      sigma.refresh()
-    }, 50)
+      pulsePhase = (pulsePhase + 0.03) % (Math.PI * 2);
+      sigma.refresh();
+    }, 50);
 
-    sigmaRef.current = sigma
+    sigmaRef.current = sigma;
     if (onNodeSelect) {
-      sigma.on('clickNode', ({ node }) => onNodeSelect(node))
+      sigma.on('clickNode', ({ node }) => onNodeSelect(node));
     }
     return () => {
-      clearInterval(pulseInterval)
-      sigma.kill()
-    }
-  }, [containerRef, dto, onNodeSelect])
+      clearInterval(pulseInterval);
+      sigma.kill();
+    };
+  }, [containerRef, dto, onNodeSelect]);
 
-  return sigmaRef
+  return sigmaRef;
 }

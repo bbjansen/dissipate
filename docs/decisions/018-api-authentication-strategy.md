@@ -36,6 +36,7 @@ Implement three distinct authentication mechanisms, each matched to its client t
 API keys are issued at account creation. The raw key is displayed to the user once and never stored in plaintext. The database stores `SHA-256(key || server_salt)`. On each request, the API key is resolved from the `Authorization: Bearer <key>` header or `X-API-Key` header, hashed with the server salt, and compared against the stored hash using a constant-time byte comparison (`crypto.timingSafeEqual`) to prevent timing side-channel attacks.
 
 Key lifecycle:
+
 - Keys are prefixed with `dsp_col_` to identify them as device/collector keys.
 - On first use, the key is bound to a `device_fingerprint` derived from the extension's installation UUID and a browser environment hash. Subsequent requests from a different device fingerprint are flagged and may trigger auto-suspension (design spec §15.9).
 - Rotation: users can request a new key via the dashboard. The old key has a 24-hour grace period. During grace, both keys are valid; after grace, the old key is revoked.
@@ -49,12 +50,14 @@ WebSocket handshake: the extension passes its API key in the Socket.IO `auth` ob
 Authentication is a two-token scheme: a short-lived RS256-signed access token and a longer-lived refresh token stored in an httpOnly cookie.
 
 **Access token**:
+
 - Algorithm: RS256. The auth service holds the RSA private key. All API pods hold the RSA public key.
 - Lifetime: 15 minutes.
 - Claims: `sub` (user UUID), `role` (`analyst` | `guardian` | `admin`), `trust_score_band` (for analysts with access to banded trust views), `iat`, `exp`, `iss`.
 - Verification: stateless. API pods verify the signature against the public key without a database or cache lookup on each request.
 
 **Refresh token**:
+
 - Stored as an httpOnly, Secure, SameSite=Strict cookie. Not accessible to JavaScript.
 - Lifetime: 7 days.
 - The refresh token is single-use: each use issues a new access token and a new refresh token (rotation). The old refresh token is immediately invalidated. Clients that encounter a 401 on an access token must present the refresh token cookie to `POST /v1/auth/refresh` to obtain a new pair. A 401 on the refresh endpoint itself requires re-authentication.
@@ -67,6 +70,7 @@ Authentication is a two-token scheme: a short-lived RS256-signed access token an
 Enterprise keys are prefixed with `dsp_ent_` and stored as SHA-256 hashes (same mechanism as collector keys). Enterprise keys carry scope claims stored alongside the hash in the database: a list of permitted endpoint namespaces (e.g., `export:stix`, `export:bulk`, `api:campaigns`). The `ApiKeyGuard` resolves the key, verifies the scope against the requested endpoint, and attaches tier metadata to the request for downstream rate limiting.
 
 Key lifecycle:
+
 - Rotation: enterprise keys can be rotated without account disruption. The old key has a configurable grace period (default 24 hours, extendable to 7 days for enterprise subscribers with automated pipelines). During grace, both keys are valid.
 - Rate limiting: enforced per key at the tier limit (enterprise default: 1,000 req/sec; adjustable by SLA).
 - Revocation: instant via dashboard or API management endpoint; propagates to Redis cache within 5 minutes.

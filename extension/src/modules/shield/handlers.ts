@@ -25,9 +25,7 @@ async function handleGetShieldDecision(msg: {
   payload: { handle: string };
 }): Promise<ShieldDecision> {
   const payload = (
-    msg !== null && typeof msg === 'object' && 'payload' in msg
-      ? msg.payload
-      : msg
+    msg !== null && typeof msg === 'object' && 'payload' in msg ? msg.payload : msg
   ) as { handle: string };
   const { handle } = payload;
   const entry = get(handle);
@@ -50,9 +48,7 @@ async function handleShieldFeedback(msg: {
   payload: { handle: string; verdict: 'correct' | 'incorrect' };
 }): Promise<{ ok: boolean }> {
   const payload = (
-    msg !== null && typeof msg === 'object' && 'payload' in msg
-      ? msg.payload
-      : msg
+    msg !== null && typeof msg === 'object' && 'payload' in msg ? msg.payload : msg
   ) as { handle: string; verdict: 'correct' | 'incorrect' };
   const { handle } = payload;
   invalidate(handle);
@@ -69,9 +65,7 @@ async function handleInvalidateShieldCache(msg: {
   payload: { handle: string };
 }): Promise<{ ok: boolean }> {
   const payload = (
-    msg !== null && typeof msg === 'object' && 'payload' in msg
-      ? msg.payload
-      : msg
+    msg !== null && typeof msg === 'object' && 'payload' in msg ? msg.payload : msg
   ) as { handle: string };
   const { handle } = payload;
   invalidate(handle);
@@ -83,5 +77,7 @@ async function handleInvalidateShieldCache(msg: {
 export const shieldHandlers = defineHandlers({
   GET_SHIELD_DECISION: handleGetShieldDecision as Parameters<typeof defineHandlers>[0][string],
   SHIELD_FEEDBACK: handleShieldFeedback as Parameters<typeof defineHandlers>[0][string],
-  INVALIDATE_SHIELD_CACHE: handleInvalidateShieldCache as Parameters<typeof defineHandlers>[0][string],
+  INVALIDATE_SHIELD_CACHE: handleInvalidateShieldCache as Parameters<
+    typeof defineHandlers
+  >[0][string],
 });

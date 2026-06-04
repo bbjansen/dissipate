@@ -42,11 +42,11 @@ spec:
                   key: password
           resources:
             requests:
-              cpu: "4000m"
-              memory: "16Gi"
+              cpu: '4000m'
+              memory: '16Gi'
             limits:
-              cpu: "8000m"
-              memory: "32Gi"
+              cpu: '8000m'
+              memory: '32Gi'
           livenessProbe:
             exec:
               command:
@@ -76,7 +76,7 @@ spec:
     - metadata:
         name: data
       spec:
-        accessModes: ["ReadWriteOnce"]
+        accessModes: ['ReadWriteOnce']
         resources:
           requests:
             storage: 100Gi
@@ -95,7 +95,7 @@ spec:
     - port: 5432
       targetPort: 5432
       name: postgres
-  clusterIP: None   # Headless service for StatefulSet
+  clusterIP: None # Headless service for StatefulSet
 ---
 # ClusterIP service used by pgBouncer to connect to TimescaleDB
 apiVersion: v1

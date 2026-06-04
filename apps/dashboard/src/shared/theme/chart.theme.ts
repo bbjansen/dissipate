@@ -8,13 +8,13 @@ export const AXIS_TICK = {
   fontSize: 9,
   fill: '#6b7280', // gray-500
   fontFamily: 'ui-monospace, monospace',
-} as const
+} as const;
 
 // Axis line
 export const AXIS_LINE = {
   stroke: '#1e293b', // gray-800
   strokeWidth: 0.5,
-} as const
+} as const;
 
 // Tooltip container
 export const TOOLTIP_STYLE: React.CSSProperties = {
@@ -26,7 +26,7 @@ export const TOOLTIP_STYLE: React.CSSProperties = {
   fontFamily: 'ui-monospace, monospace',
   color: '#d1d5db', // gray-300
   boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
-}
+};
 
 // Tooltip label
 export const TOOLTIP_LABEL_STYLE: React.CSSProperties = {
@@ -35,18 +35,18 @@ export const TOOLTIP_LABEL_STYLE: React.CSSProperties = {
   marginBottom: '2px',
   textTransform: 'uppercase',
   letterSpacing: '0.5px',
-}
+};
 
 // Color palette for data series
 export const CHART_COLORS = {
-  primary: '#22d3ee',   // cyan-400
+  primary: '#22d3ee', // cyan-400
   secondary: '#a78bfa', // violet-400
-  success: '#34d399',   // emerald-400
-  warning: '#fbbf24',   // amber-400
-  danger: '#f87171',    // red-400
-  info: '#60a5fa',      // blue-400
-  muted: '#4b5563',     // gray-600
-} as const
+  success: '#34d399', // emerald-400
+  warning: '#fbbf24', // amber-400
+  danger: '#f87171', // red-400
+  info: '#60a5fa', // blue-400
+  muted: '#4b5563', // gray-600
+} as const;
 
 // Narrative category colors (for stacked charts)
 export const CATEGORY_COLORS: Record<string, string> = {
@@ -57,7 +57,7 @@ export const CATEGORY_COLORS: Record<string, string> = {
   military: '#10b981',
   immigration: '#8b5cf6',
   other: '#4b5563',
-}
+};
 
 // Glow filter SVG — add to chart container for glowing lines
 export const GLOW_FILTER_SVG = `
@@ -70,11 +70,11 @@ export const GLOW_FILTER_SVG = `
     </feMerge>
   </filter>
 </defs>
-`
+`;
 
 // Area chart gradient definitions
 export function areaGradient(id: string, color: string, opacity = 0.3) {
-  return { id, color, opacity }
+  return { id, color, opacity };
 }
 
 // Cursor style for hover
@@ -82,13 +82,13 @@ export const CURSOR_STYLE = {
   stroke: '#374151',
   strokeWidth: 1,
   strokeDasharray: '4 4',
-}
+};
 
 // Animation config
 export const ANIMATION_CONFIG = {
   duration: 800,
   easing: 'ease-out' as const,
-}
+};
 
 // Chart container wrapper class
-export const CHART_CONTAINER_CLASS = 'transition-opacity duration-500 animate-in fade-in'
+export const CHART_CONTAINER_CLASS = 'transition-opacity duration-500 animate-in fade-in';

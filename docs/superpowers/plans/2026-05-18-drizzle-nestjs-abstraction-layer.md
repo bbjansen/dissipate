@@ -9,6 +9,7 @@
 **Tech Stack:** drizzle-orm (existing), @nestjs/cache-manager, cache-manager-redis-yet, ioredis (existing), @nestjs/terminus (health checks), class-validator + class-transformer (existing)
 
 **Reference Projects:**
+
 - `~/projects/nestjs-boilerplate` — CacheModule, SoftDeletableEntity, PaginatedQuery/Response, file naming, module patterns
 - `~/projects/npo/npo-migration-engine` — BaseService, base DTOs, TtlCache, entity patterns, optimistic locking
 
@@ -72,6 +73,7 @@ package.json                                                 # Add new dependenc
 ### Task 1: Install Dependencies
 
 **Files:**
+
 - Modify: `package.json`
 - Modify: `.npmrc` (verify `save-exact=true`)
 
@@ -111,6 +113,7 @@ git commit -m "chore(deps): add cache-manager, terminus for abstraction layer"
 ### Task 2: DrizzleModule with forRoot()
 
 **Files:**
+
 - Create: `libs/common/database/drizzle.module.ts`
 - Test: `tests/unit/libs/common/database/drizzle.module.spec.ts`
 
@@ -206,6 +209,7 @@ git commit -m "feat(database): add DrizzleModule.forRoot() with NestJS DI patter
 ### Task 3: CacheModule
 
 **Files:**
+
 - Create: `libs/common/cache/cache.module.ts`
 - Test: `tests/unit/libs/common/cache/cache.module.spec.ts`
 
@@ -367,6 +371,7 @@ git commit -m "feat(cache): add CacheModule with Redis store and NestJS cache-ma
 ### Task 4: CacheService with Logging and Typed Operations
 
 **Files:**
+
 - Modify: `libs/common/cache/cache.service.ts`
 - Test: `tests/unit/libs/common/cache/cache.service.spec.ts`
 
@@ -392,10 +397,7 @@ describe('CacheService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     const module = await Test.createTestingModule({
-      providers: [
-        CacheService,
-        { provide: CACHE_MANAGER, useValue: mockCacheManager },
-      ],
+      providers: [CacheService, { provide: CACHE_MANAGER, useValue: mockCacheManager }],
     }).compile();
     service = module.get(CacheService);
   });
@@ -554,6 +556,7 @@ git commit -m "feat(cache): implement CacheService with cache-aside, logging, er
 ### Task 5: AuthRedisModule (Persistent Auth Redis)
 
 **Files:**
+
 - Create: `libs/common/auth/auth-redis.module.ts`
 
 The auth Redis is persistent JWT storage, not a cache. It stays as direct ioredis but gets its own dedicated module instead of being bundled in InfrastructureModule.
@@ -596,6 +599,7 @@ git commit -m "feat(auth): extract AuthRedisModule for persistent JWT token stor
 ### Task 6: Pagination DTOs
 
 **Files:**
+
 - Create: `libs/common/database/pagination.dto.ts`
 - Test: `tests/unit/libs/common/database/pagination.dto.spec.ts`
 
@@ -745,6 +749,7 @@ git commit -m "feat(database): add PaginatedQuery and PaginatedResponse DTOs"
 ### Task 7: BaseRepository
 
 **Files:**
+
 - Create: `libs/common/database/base.repository.ts`
 - Test: `tests/unit/libs/common/database/base.repository.spec.ts`
 
@@ -869,7 +874,7 @@ export abstract class BaseRepository {
 
   constructor(
     @Inject(DRIZZLE_CONNECTION) protected readonly db: NodePgDatabase,
-    @Optional() protected readonly cache?: CacheService,
+    @Optional() protected readonly cache?: CacheService
   ) {}
 
   /**
@@ -897,7 +902,7 @@ export abstract class BaseRepository {
   protected buildPaginatedResponse<T>(
     items: T[],
     total: number,
-    query: PaginatedQuery,
+    query: PaginatedQuery
   ): PaginatedResponse<T> {
     return new PaginatedResponse(items, total, query.page, query.limit);
   }
@@ -926,6 +931,7 @@ git commit -m "feat(database): add BaseRepository with cache-aside and paginatio
 ### Task 8: Database and Redis Health Indicators
 
 **Files:**
+
 - Create: `libs/common/health/database.health.ts`
 - Create: `libs/common/health/redis.health.ts`
 - Create: `libs/common/health/health.module.ts`
@@ -1024,7 +1030,7 @@ export class DatabaseHealthIndicator extends HealthIndicator {
     } catch (err) {
       throw new HealthCheckError(
         'Database check failed',
-        this.getStatus(key, false, { message: (err as Error).message }),
+        this.getStatus(key, false, { message: (err as Error).message })
       );
     }
   }
@@ -1056,7 +1062,7 @@ export class RedisHealthIndicator extends HealthIndicator {
     } catch (err) {
       throw new HealthCheckError(
         'Redis check failed',
-        this.getStatus(key, false, { message: (err as Error).message }),
+        this.getStatus(key, false, { message: (err as Error).message })
       );
     }
   }
@@ -1093,7 +1099,7 @@ export class HealthController {
   constructor(
     private readonly health: HealthCheckService,
     private readonly db: DatabaseHealthIndicator,
-    private readonly redis: RedisHealthIndicator,
+    private readonly redis: RedisHealthIndicator
   ) {}
 
   @Get()
@@ -1129,6 +1135,7 @@ git commit -m "feat(health): add database and Redis health indicators with /heal
 ### Task 9: Refactor InfrastructureModule
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/infrastructure/infrastructure.module.ts`
 - Modify: `apps/api/src/app.module.ts`
 
@@ -1191,6 +1198,7 @@ git commit -m "refactor(infrastructure): decompose into DrizzleModule, CacheModu
 ### Task 10: Remove REDIS_CONNECTION from Tokens
 
 **Files:**
+
 - Modify: `infrastructure/database/tokens.ts`
 - Modify: any file still importing `REDIS_CONNECTION` — these must migrate to `CacheService`
 
@@ -1215,16 +1223,16 @@ export const RABBITMQ_CONNECTION = Symbol('RABBITMQ_CONNECTION');
 export const REDIS_AUTH_CONNECTION = Symbol('REDIS_AUTH_CONNECTION');
 
 export const EXCHANGE = {
-  INGEST_RAW:        'ingest.raw',
-  INGEST_VALID:      'ingest.valid',
-  ANALYSIS_FANOUT:   'analysis.fanout',
-  ANALYSIS_READY:    'analysis.ready',
+  INGEST_RAW: 'ingest.raw',
+  INGEST_VALID: 'ingest.valid',
+  ANALYSIS_FANOUT: 'analysis.fanout',
+  ANALYSIS_READY: 'analysis.ready',
   ANALYSIS_COMPLETE: 'analysis.complete',
-  ALERTS_TRIGGER:    'alerts.trigger',
-  QUARANTINE:        'quarantine',
-  DLQ_QUARANTINE:    'dlq.quarantine',
-  MODEL_EVENTS:      'model.events',
-  DELETION:          'dissipate.deletion',
+  ALERTS_TRIGGER: 'alerts.trigger',
+  QUARANTINE: 'quarantine',
+  DLQ_QUARANTINE: 'dlq.quarantine',
+  MODEL_EVENTS: 'model.events',
+  DELETION: 'dissipate.deletion',
 } as const;
 ```
 
@@ -1244,10 +1252,10 @@ import { sql } from 'drizzle-orm';
 const API_KEY_CACHE_TTL_MS = 60_000; // 60 seconds
 
 const TRUST_TIER_MAP: Record<string, CollectorTier> = {
-  unverified:    'free',
-  provisional:   'free',
-  trusted:       'pro',
-  verified:      'analyst',
+  unverified: 'free',
+  provisional: 'free',
+  trusted: 'pro',
+  verified: 'analyst',
   institutional: 'enterprise',
 };
 
@@ -1255,25 +1263,28 @@ const TRUST_TIER_MAP: Record<string, CollectorTier> = {
 export class ApiKeyResolver {
   constructor(
     private readonly cache: CacheService,
-    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
+    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase
   ) {}
 
   async resolve(rawKey: string): Promise<CollectorMetaDto | null> {
     return this.cache.getOrSet<CollectorMetaDto | null>(
       `apikey:${rawKey}`,
       API_KEY_CACHE_TTL_MS,
-      () => this.resolveFromDb(rawKey),
+      () => this.resolveFromDb(rawKey)
     );
   }
 
   private async resolveFromDb(rawKey: string): Promise<CollectorMetaDto | null> {
     const rows = await this.db.execute<{
-      collector_id: string; trust_tier: string; trust_score: number; active: boolean;
+      collector_id: string;
+      trust_tier: string;
+      trust_score: number;
+      active: boolean;
     }>(
       sql`SELECT collector_id, trust_tier, trust_score, active
           FROM collectors
           WHERE collector_hash = ${rawKey} AND deleted_at IS NULL
-          LIMIT 1`,
+          LIMIT 1`
     );
 
     const row = (rows as any).rows?.[0];
@@ -1308,10 +1319,14 @@ const DEDUP_TTL_MS = 86_400_000; // 24 hours
 export class ObservationDedupChecker {
   constructor(
     private readonly cache: CacheService,
-    private readonly eventRepo: EventRepository,
+    private readonly eventRepo: EventRepository
   ) {}
 
-  async check(platform: string, platformAuthorId: string, platformPostId: string): Promise<DedupResult> {
+  async check(
+    platform: string,
+    platformAuthorId: string,
+    platformPostId: string
+  ): Promise<DedupResult> {
     const contentHash = createHash('sha256')
       .update(`${platform}:${platformAuthorId}:${platformPostId}`)
       .digest('hex');
@@ -1358,6 +1373,7 @@ git commit -m "refactor(redis): migrate ephemeral cache from raw ioredis to Cach
 ### Task 11: Migrate AuthAccountRepository to BaseRepository
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/auth/auth-account.repository.ts`
 
 This is the simplest repository — demonstrates the pattern before tackling complex ones.
@@ -1451,6 +1467,7 @@ git commit -m "refactor(auth): extend BaseRepository in AuthAccountRepository wi
 ### Task 12: Migrate CampaignRepository to BaseRepository with Pagination
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/dashboard/campaign/campaign.repository.ts`
 
 This is the most complex repository — uses pagination, filtering, sorting, and raw SQL. Demonstrates how BaseRepository pagination works.
@@ -1462,7 +1479,10 @@ This is the most complex repository — uses pagination, filtering, sorting, and
 import { Injectable } from '@nestjs/common';
 import { sql, eq, and, gte, lte, asc, desc } from 'drizzle-orm';
 import { BaseRepository } from '../../../../../../../libs/common/database/base.repository';
-import { PaginatedQuery, PaginatedResponse } from '../../../../../../../libs/common/database/pagination.dto';
+import {
+  PaginatedQuery,
+  PaginatedResponse,
+} from '../../../../../../../libs/common/database/pagination.dto';
 import { campaigns } from '../../../../../../../infrastructure/database/schema/campaigns.schema';
 
 type Campaign = typeof campaigns.$inferSelect;
@@ -1491,7 +1511,7 @@ export class CampaignRepository extends BaseRepository {
 
   async findCampaigns(
     pagination: PaginatedQuery,
-    filters: CampaignFilters,
+    filters: CampaignFilters
   ): Promise<PaginatedResponse<Campaign>> {
     const sortCol = SORT_COLUMNS[filters.sort_by ?? 'created_at'] ?? campaigns.created_at;
     const orderFn = filters.sort_dir === 'asc' ? asc : desc;
@@ -1499,13 +1519,19 @@ export class CampaignRepository extends BaseRepository {
     const conditions: any[] = [];
     if (filters.status) conditions.push(eq(campaigns.state, filters.status as any));
     if (filters.platform) conditions.push(sql`${filters.platform} = ANY(${campaigns.platforms})`);
-    if (filters.created_after) conditions.push(gte(campaigns.created_at, new Date(filters.created_after)));
-    if (filters.created_before) conditions.push(lte(campaigns.created_at, new Date(filters.created_before)));
-    if (filters.min_confidence !== undefined) conditions.push(gte(campaigns.confidence_score, String(filters.min_confidence)));
+    if (filters.created_after)
+      conditions.push(gte(campaigns.created_at, new Date(filters.created_after)));
+    if (filters.created_before)
+      conditions.push(lte(campaigns.created_at, new Date(filters.created_before)));
+    if (filters.min_confidence !== undefined)
+      conditions.push(gte(campaigns.confidence_score, String(filters.min_confidence)));
 
-    const where = conditions.length > 0
-      ? conditions.length === 1 ? conditions[0] : and(...conditions)
-      : undefined;
+    const where =
+      conditions.length > 0
+        ? conditions.length === 1
+          ? conditions[0]
+          : and(...conditions)
+        : undefined;
 
     const baseQuery = where
       ? this.db.select().from(campaigns).where(where)
@@ -1517,7 +1543,10 @@ export class CampaignRepository extends BaseRepository {
       .offset(pagination.skip);
 
     const [countRow] = where
-      ? await this.db.select({ count: sql<number>`count(*)::int` }).from(campaigns).where(where)
+      ? await this.db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(campaigns)
+          .where(where)
       : await this.db.select({ count: sql<number>`count(*)::int` }).from(campaigns);
 
     return this.buildPaginatedResponse(rows, countRow?.count ?? 0, pagination);
@@ -1525,11 +1554,7 @@ export class CampaignRepository extends BaseRepository {
 
   async findCampaignById(id: string): Promise<Campaign | null> {
     return this.cached(`id:${id}`, CAMPAIGN_CACHE_TTL_MS, async () => {
-      const [row] = await this.db
-        .select()
-        .from(campaigns)
-        .where(eq(campaigns.id, id))
-        .limit(1);
+      const [row] = await this.db.select().from(campaigns).where(eq(campaigns.id, id)).limit(1);
       return row ?? null;
     });
   }
@@ -1538,7 +1563,7 @@ export class CampaignRepository extends BaseRepository {
     id: string,
     newState: string,
     _dto: object,
-    actorId: string,
+    actorId: string
   ): Promise<Campaign> {
     const now = new Date();
     const [updated] = await this.db
@@ -1593,6 +1618,7 @@ git commit -m "refactor(campaign): extend BaseRepository, add pagination and cac
 ### Task 13: Migrate GuardianVoteRepository to BaseRepository
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/dashboard/guardian/guardian-vote.repository.ts`
 
 - [ ] **Step 1: Refactor to extend BaseRepository**
@@ -1659,7 +1685,9 @@ export class GuardianVoteRepository extends BaseRepository {
     return row!;
   }
 
-  async findVotesForCampaign(campaignId: string): Promise<Array<{ vote: 'confirm' | 'reject'; bridging_score: number; guardianId: string }>> {
+  async findVotesForCampaign(
+    campaignId: string
+  ): Promise<Array<{ vote: 'confirm' | 'reject'; bridging_score: number; guardianId: string }>> {
     const rows = await this.db
       .select({
         vote: guardianVotes.decision,
@@ -1669,14 +1697,18 @@ export class GuardianVoteRepository extends BaseRepository {
       .from(guardianVotes)
       .where(eq(guardianVotes.campaign_id, campaignId));
 
-    return rows.map(r => ({
+    return rows.map((r) => ({
       vote: r.vote as 'confirm' | 'reject',
       bridging_score: r.bridging_score ?? 0.5,
       guardianId: r.guardianId,
     }));
   }
 
-  async transitionCampaignState(campaignId: string, newState: string, actorId: string): Promise<void> {
+  async transitionCampaignState(
+    campaignId: string,
+    newState: string,
+    actorId: string
+  ): Promise<void> {
     const now = new Date();
     await this.db
       .update(campaigns)
@@ -1711,6 +1743,7 @@ git commit -m "refactor(guardian): extend BaseRepository with cache-aside and in
 ### Task 14: Update Service and Controller Signatures for Pagination
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/dashboard/campaign/campaign.service.ts`
 - Modify: any controller that calls `findCampaigns`
 
@@ -1744,6 +1777,7 @@ git commit -m "refactor(campaign): update service and controller for PaginatedQu
 ### Task 15: Migrate Remaining API Repositories
 
 **Files (each extends BaseRepository):**
+
 - `apps/api/src/app/modules/dashboard/accounts/accounts.repository.ts`
 - `apps/api/src/app/modules/dashboard/alerts/alerts.repository.ts`
 - `apps/api/src/app/modules/dashboard/network/network.repository.ts`
@@ -1755,7 +1789,6 @@ git commit -m "refactor(campaign): update service and controller for PaginatedQu
 For each repository:
 
 - [ ] **Step 1: Read the file and determine cache strategy**
-
   - Identify which methods benefit from caching (read-heavy, rarely changing)
   - Identify which methods should invalidate cache (mutations)
   - Choose appropriate TTLs based on data freshness requirements:
@@ -1767,11 +1800,12 @@ For each repository:
 - [ ] **Step 2: Extend BaseRepository, add cachePrefix, wrap reads with cached(), add invalidate() calls to mutations**
 
 Follow the exact same pattern as Tasks 11-13:
-  - Add `extends BaseRepository`
-  - Remove `@Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase` from constructor (inherited)
-  - Add `protected readonly cachePrefix = '<name>';`
-  - Wrap `findById`-style methods with `this.cached()`
-  - Add `this.invalidate()` after mutations
+
+- Add `extends BaseRepository`
+- Remove `@Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase` from constructor (inherited)
+- Add `protected readonly cachePrefix = '<name>';`
+- Wrap `findById`-style methods with `this.cached()`
+- Add `this.invalidate()` after mutations
 
 - [ ] **Step 3: Run tests after each file**
 
@@ -1790,10 +1824,12 @@ git commit -m "refactor(<module>): extend BaseRepository in <RepoName>"
 ### Task 16: Migrate Analysis Pipeline Repositories
 
 **Files:**
+
 - `apps/analysis-pipeline/src/infrastructure/infrastructure.module.ts`
 - `apps/analysis-pipeline/src/**/*.repository.ts` or `*-repo.drizzle.ts`
 
 The analysis pipeline has its own InfrastructureModule. It needs:
+
 1. Its InfrastructureModule refactored to use `DrizzleModule.forRoot()` (same pattern as API)
 2. Its repositories extended from `BaseRepository`
 3. CacheModule import added (analysis pipeline currently has no Redis — decide if caching helps here)
@@ -1841,6 +1877,7 @@ npm run start:dev -- --filter=api
 ```
 
 Then in another terminal:
+
 ```bash
 curl http://localhost:3000/health | jq .
 ```
@@ -1850,6 +1887,7 @@ Expected: `{ "status": "ok", "info": { "database": { "status": "up" }, "redis": 
 - [ ] **Step 3: Verify existing API endpoints still work**
 
 Test a few key endpoints manually:
+
 - `POST /auth/login`
 - `GET /dashboard/campaigns`
 - `GET /dashboard/campaigns/:id`
@@ -1875,19 +1913,20 @@ git commit -m "chore: final integration fixes for abstraction layer"
 
 ## Summary
 
-| Phase | Tasks | What it delivers |
-|---|---|---|
-| 1: Infrastructure | Tasks 1-5 | DrizzleModule, CacheModule, CacheService, AuthRedisModule |
-| 2: Base Abstractions | Tasks 6-7 | PaginatedQuery/Response, BaseRepository |
-| 3: Health Checks | Task 8 | /health endpoint with DB + Redis indicators |
-| 4: Wire Up | Tasks 9-10 | Decomposed InfrastructureModule, REDIS_CONNECTION retired |
-| 5: Repository Migration (API) | Tasks 11-14 | Auth, Campaign, Guardian repos on BaseRepository |
-| 6: Remaining Repos | Tasks 15-16 | All remaining repos migrated |
-| 7: Verification | Task 17 | Full integration test pass |
+| Phase                         | Tasks       | What it delivers                                          |
+| ----------------------------- | ----------- | --------------------------------------------------------- |
+| 1: Infrastructure             | Tasks 1-5   | DrizzleModule, CacheModule, CacheService, AuthRedisModule |
+| 2: Base Abstractions          | Tasks 6-7   | PaginatedQuery/Response, BaseRepository                   |
+| 3: Health Checks              | Task 8      | /health endpoint with DB + Redis indicators               |
+| 4: Wire Up                    | Tasks 9-10  | Decomposed InfrastructureModule, REDIS_CONNECTION retired |
+| 5: Repository Migration (API) | Tasks 11-14 | Auth, Campaign, Guardian repos on BaseRepository          |
+| 6: Remaining Repos            | Tasks 15-16 | All remaining repos migrated                              |
+| 7: Verification               | Task 17     | Full integration test pass                                |
 
 **Estimated effort:** 5-7 days (vs. 20-27 days for a full TypeORM migration)
 
 **Risk areas:**
+
 - Rate limiter uses Redis sorted sets — needs special handling (Task 10, Step 5)
 - Analysis pipeline may not benefit from caching — evaluate in Task 16
 - Cache invalidation on mutations must be thorough to avoid stale reads

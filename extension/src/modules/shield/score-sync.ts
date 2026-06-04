@@ -44,7 +44,9 @@ export interface WsClient {
 
 // ── Shield alert decode ────────────────────────────────────────────────────
 
-function decodeShieldMessage(msgOrRaw: { type: string; [key: string]: unknown } | string): WsMessage | null {
+function decodeShieldMessage(
+  msgOrRaw: { type: string; [key: string]: unknown } | string
+): WsMessage | null {
   if (typeof msgOrRaw === 'string') {
     try {
       return JSON.parse(msgOrRaw) as WsMessage;
@@ -59,13 +61,15 @@ function handleShieldAlert(alert: ShieldAlertMessage): void {
   console.log(LOG_PREFIX, 'Received alert:', alert.alert_type, alert.severity);
 
   // Broadcast to open dashboard tabs via the typed notifications KV namespace
-  broadcastStore.set({
-    type: 'dissipate:shield-alert',
-    alert: alert as unknown as Record<string, unknown>,
-    ts: Date.now(),
-  }).catch(() => {
-    // Best-effort broadcast.
-  });
+  broadcastStore
+    .set({
+      type: 'dissipate:shield-alert',
+      alert: alert as unknown as Record<string, unknown>,
+      ts: Date.now(),
+    })
+    .catch(() => {
+      // Best-effort broadcast.
+    });
 }
 
 // ── API-based score sync ───────────────────────────────────────────────────
@@ -166,11 +170,7 @@ async function doSyncScores(configManager: ConfigManagerLike): Promise<void> {
              automation_score = MAX(COALESCE(automation_score, 0), ?),
              coordination_score = MAX(COALESCE(coordination_score, 0), ?)
            WHERE author_id_hash = ?`,
-          [
-            account.automation_score ?? 0,
-            account.coordination_score ?? 0,
-            account.author_id_hash,
-          ],
+          [account.automation_score ?? 0, account.coordination_score ?? 0, account.author_id_hash]
         );
         totalUpserted++;
       }
@@ -226,7 +226,7 @@ export interface ConfigManagerLike {
 export function startShieldScoreSync(
   wsClient: WsClient,
   configManager: ConfigManagerLike,
-  getStore: () => Promise<StoreRef>,
+  getStore: () => Promise<StoreRef>
 ): void {
   storeRef = getStore;
 
@@ -239,7 +239,9 @@ export function startShieldScoreSync(
       handleShieldAlert(msg.payload);
 
       // Merge the alerted account into the in-memory cache as a new entry
-      const { metadata, severity } = msg.payload as ShieldAlertMessage & { severity: import('./types').ShieldSeverity };
+      const { metadata, severity } = msg.payload as ShieldAlertMessage & {
+        severity: import('./types').ShieldSeverity;
+      };
       if (metadata?.scores) {
         // Build a minimal cache entry so the overlay can pick it up immediately
         // The full entry will be refreshed on next shield-cache sync

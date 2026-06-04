@@ -23,15 +23,15 @@ The three components with the highest operational importance for Dissipate's val
 
 **Key signals by domain**:
 
-*Pipeline health*: RabbitMQ queue depth per named queue (`q.validate`, `q.dedup`, `q.feature.*`, `q.campaign`, `q.alert.push`, all DLQs), message processing latency by worker type at p50/p95/p99, DLQ message count (any non-zero DLQ count indicates at least one message has exhausted retries), worker consumer prefetch utilization (ratio of in-flight messages to prefetch limit, indicating whether workers are saturated).
+_Pipeline health_: RabbitMQ queue depth per named queue (`q.validate`, `q.dedup`, `q.feature.*`, `q.campaign`, `q.alert.push`, all DLQs), message processing latency by worker type at p50/p95/p99, DLQ message count (any non-zero DLQ count indicates at least one message has exhausted retries), worker consumer prefetch utilization (ratio of in-flight messages to prefetch limit, indicating whether workers are saturated).
 
-*Detection quality*: campaign detection rate per 24-hour window, analyst confirm/retract ratio per campaign (a high retract rate indicates the ML ensemble is generating false positives; a threshold breach on this ratio signals model quality degradation requiring investigation), continuous evaluation F1 score from the evaluation framework (design spec §12), selector failure rate per platform in the browser extension (drives the self-healing selector update mechanism).
+_Detection quality_: campaign detection rate per 24-hour window, analyst confirm/retract ratio per campaign (a high retract rate indicates the ML ensemble is generating false positives; a threshold breach on this ratio signals model quality degradation requiring investigation), continuous evaluation F1 score from the evaluation framework (design spec §12), selector failure rate per platform in the browser extension (drives the self-healing selector update mechanism).
 
-*Trust system health*: trust score distribution histogram across all active collectors (buckets at 0–0.2, 0.2–0.4, 0.4–0.6, 0.6–0.8, 0.8–1.0), quarantine rate (observations quarantined per hour due to trust below threshold), Sybil flag rate (collectors flagged by the Sybil defense layer per hour), device fingerprint anomaly rate (API keys seen from more than one device fingerprint, per §15.9 of the design spec).
+_Trust system health_: trust score distribution histogram across all active collectors (buckets at 0–0.2, 0.2–0.4, 0.4–0.6, 0.6–0.8, 0.8–1.0), quarantine rate (observations quarantined per hour due to trust below threshold), Sybil flag rate (collectors flagged by the Sybil defense layer per hour), device fingerprint anomaly rate (API keys seen from more than one device fingerprint, per §15.9 of the design spec).
 
-*Infrastructure*: TimescaleDB chunk size per hypertable and chunk count (input to retention policy automation), pgvector index build time (HNSW index rebuilds are expensive; tracking duration prevents surprise latency spikes post-index-rebuild), Redis memory usage (adapter-only use with no TTL means Socket.IO adapter channels must be monitored to detect leaks from disconnected clients not cleaning up rooms), API pod CPU and memory by namespace, GPU worker GPU utilization and memory.
+_Infrastructure_: TimescaleDB chunk size per hypertable and chunk count (input to retention policy automation), pgvector index build time (HNSW index rebuilds are expensive; tracking duration prevents surprise latency spikes post-index-rebuild), Redis memory usage (adapter-only use with no TTL means Socket.IO adapter channels must be monitored to detect leaks from disconnected clients not cleaning up rooms), API pod CPU and memory by namespace, GPU worker GPU utilization and memory.
 
-*Extension health*: sync success rate (proportion of observations that reach the ingestion API without error), selector failure rate per platform (a rising failure rate for a platform indicates the platform has changed its DOM structure), LLM enrichment call success rate for BYO key users (extension-side, reported via telemetry with user consent).
+_Extension health_: sync success rate (proportion of observations that reach the ingestion API without error), selector failure rate per platform (a rising failure rate for a platform indicates the platform has changed its DOM structure), LLM enrichment call success rate for BYO key users (extension-side, reported via telemetry with user consent).
 
 **Alerting philosophy**: not all signals that deviate from normal require paging. Paging on every anomaly produces alert fatigue; paging on nothing produces delayed incident response. The distinction is between signals where human intervention is required immediately (pipeline stalls, auth failures at scale) and signals where investigation is required but delay is acceptable (model quality degradation, infrastructure growth trends).
 
@@ -46,6 +46,7 @@ Adopt OpenTelemetry (OTEL) as the single instrumentation standard across all Dis
 **Python ML and GPU workers**: use the `opentelemetry-sdk` Python package with `opentelemetry-instrumentation-aio-pika` for RabbitMQ consumers. Custom spans wrap model inference calls, embedding generation, and CLIP/steganalysis inference on GPU workers. Each worker emits OTLP to the OTEL Collector sidecar.
 
 **OTEL Collector**: deployed as a Kubernetes DaemonSet or sidecar. Receives OTLP (gRPC, port 4317) from all services. Pipelines:
+
 - Metrics → Prometheus remote write endpoint.
 - Traces → Jaeger (MVP) or Grafana Tempo (when trace volume requires scalable storage). Both expose OTLP-native ingestion.
 - Logs → Grafana Loki via the `loki` exporter. Log records include `trace_id` and `span_id` attributes set by the OTEL SDK, enabling log-to-trace correlation in Grafana.
@@ -78,29 +79,29 @@ The OTEL Collector exposes a Prometheus-compatible scrape endpoint. Prometheus s
 
 Key metric names (OTEL semantic conventions where applicable):
 
-| Signal | Metric name | Labels |
-|---|---|---|
-| RabbitMQ queue depth | `rabbitmq_queue_messages` | `queue`, `vhost` |
-| RabbitMQ DLQ depth | `rabbitmq_queue_messages` | `queue` (DLQ names) |
-| Worker processing latency | `worker_processing_duration_seconds` | `worker_type`, `queue`, `le` (histogram) |
-| Campaign detection rate | `campaign_detections_total` | `platform`, `confidence_band` |
-| Analyst confirm/retract ratio | `analyst_feedback_total` | `action` (`confirm`, `retract`) — captures Guardian `confirm` and `retract` decisions sourced from the `guardian_votes` audit trail; explicitly excludes `abstained` and `escalated` decisions (which have separate metrics); source: `guardian_votes.decision IN ('confirmed', 'retracted')` |
-| Trust score distribution | `collector_trust_score_bucket` | `le` (histogram buckets) |
-| Quarantine rate | `observations_quarantined_total` | `reason` |
-| Sybil flags | `sybil_flags_total` | `detection_method` |
-| WebSocket connections | `websocket_active_connections` | `pod`, `tier` |
-| API request latency | `http_server_duration_milliseconds` | `http_route`, `http_method`, `http_status_code` |
-| Redis memory | `redis_memory_used_bytes` | `instance` |
-| Selector failure rate | `extension_selector_failures_total` | `platform`, `selector_version` |
+| Signal                        | Metric name                          | Labels                                                                                                                                                                                                                                                                                        |
+| ----------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RabbitMQ queue depth          | `rabbitmq_queue_messages`            | `queue`, `vhost`                                                                                                                                                                                                                                                                              |
+| RabbitMQ DLQ depth            | `rabbitmq_queue_messages`            | `queue` (DLQ names)                                                                                                                                                                                                                                                                           |
+| Worker processing latency     | `worker_processing_duration_seconds` | `worker_type`, `queue`, `le` (histogram)                                                                                                                                                                                                                                                      |
+| Campaign detection rate       | `campaign_detections_total`          | `platform`, `confidence_band`                                                                                                                                                                                                                                                                 |
+| Analyst confirm/retract ratio | `analyst_feedback_total`             | `action` (`confirm`, `retract`) — captures Guardian `confirm` and `retract` decisions sourced from the `guardian_votes` audit trail; explicitly excludes `abstained` and `escalated` decisions (which have separate metrics); source: `guardian_votes.decision IN ('confirmed', 'retracted')` |
+| Trust score distribution      | `collector_trust_score_bucket`       | `le` (histogram buckets)                                                                                                                                                                                                                                                                      |
+| Quarantine rate               | `observations_quarantined_total`     | `reason`                                                                                                                                                                                                                                                                                      |
+| Sybil flags                   | `sybil_flags_total`                  | `detection_method`                                                                                                                                                                                                                                                                            |
+| WebSocket connections         | `websocket_active_connections`       | `pod`, `tier`                                                                                                                                                                                                                                                                                 |
+| API request latency           | `http_server_duration_milliseconds`  | `http_route`, `http_method`, `http_status_code`                                                                                                                                                                                                                                               |
+| Redis memory                  | `redis_memory_used_bytes`            | `instance`                                                                                                                                                                                                                                                                                    |
+| Selector failure rate         | `extension_selector_failures_total`  | `platform`, `selector_version`                                                                                                                                                                                                                                                                |
 
 **Guardian Governance metrics:**
 
-| Signal | Metric name | Type | Labels |
-|---|---|---|---|
-| Guardian recusal events | `guardian_recusal_total` | counter | `campaign_id` (recusal events triggered by conflict-of-interest check) |
-| Guardian panel diversity | `guardian_panel_diversity_score` | gauge | `campaign_id` (diversity entropy of the review panel; alert if < 0.4 threshold) |
-| Guardian escalations | `guardian_escalation_total` | counter | `resolution` (`staff_arbitration` \| `auto_resolved`) (tracks escalation rate to staff) |
-| Guardian quorum exhaustion | `guardian_quorum_exhaustion_total` | counter | — (tracks campaigns where recusal left insufficient active Guardians for quorum) |
+| Signal                     | Metric name                        | Type    | Labels                                                                                  |
+| -------------------------- | ---------------------------------- | ------- | --------------------------------------------------------------------------------------- |
+| Guardian recusal events    | `guardian_recusal_total`           | counter | `campaign_id` (recusal events triggered by conflict-of-interest check)                  |
+| Guardian panel diversity   | `guardian_panel_diversity_score`   | gauge   | `campaign_id` (diversity entropy of the review panel; alert if < 0.4 threshold)         |
+| Guardian escalations       | `guardian_escalation_total`        | counter | `resolution` (`staff_arbitration` \| `auto_resolved`) (tracks escalation rate to staff) |
+| Guardian quorum exhaustion | `guardian_quorum_exhaustion_total` | counter | — (tracks campaigns where recusal left insufficient active Guardians for quorum)        |
 
 ### Grafana Dashboard Naming Convention
 
@@ -121,24 +122,24 @@ Dashboards are provisioned as code (Grafana JSON model in the repository under `
 
 **Page on-call (PagerDuty)**:
 
-| Condition | Threshold | Rationale |
-|---|---|---|
-| Any RabbitMQ queue depth | > 10,000 messages for > 5 minutes | Pipeline stall; observations not processing |
-| Any DLQ depth | > 0 for > 10 minutes | At least one message has exhausted retries; manual intervention required |
-| API gateway error rate | > 5% of requests over 2 minutes | Service degradation affecting collectors |
-| WebSocket gateway memory | > 80% per pod | Risk of OOM before HPA scales |
-| Auth service error rate | > 1% of auth requests over 2 minutes | Potential auth infrastructure failure |
+| Condition                | Threshold                            | Rationale                                                                |
+| ------------------------ | ------------------------------------ | ------------------------------------------------------------------------ |
+| Any RabbitMQ queue depth | > 10,000 messages for > 5 minutes    | Pipeline stall; observations not processing                              |
+| Any DLQ depth            | > 0 for > 10 minutes                 | At least one message has exhausted retries; manual intervention required |
+| API gateway error rate   | > 5% of requests over 2 minutes      | Service degradation affecting collectors                                 |
+| WebSocket gateway memory | > 80% per pod                        | Risk of OOM before HPA scales                                            |
+| Auth service error rate  | > 1% of auth requests over 2 minutes | Potential auth infrastructure failure                                    |
 
 **Create ticket (email/issue tracker)**:
 
-| Condition | Threshold | Rationale |
-|---|---|---|
-| Analyst retract ratio | > 20% of analyst feedback actions over 24 hours | Model quality degradation; investigation required |
-| Collector trust score distribution shift | p95 moves by > 0.15 in 1 hour | Potential Sybil attack in progress |
-| Selector failure rate per platform | > 10% of extension syncs over 1 hour | Platform DOM change; selector update required |
-| TimescaleDB chunk count | > 500 chunks per hypertable | Retention policy may need tuning |
-| Redis memory | > 60% of configured limit | Growth trend requiring capacity review |
-| Evaluation F1 score | Drops > 0.05 from 7-day baseline | Model performance degradation |
+| Condition                                | Threshold                                       | Rationale                                         |
+| ---------------------------------------- | ----------------------------------------------- | ------------------------------------------------- |
+| Analyst retract ratio                    | > 20% of analyst feedback actions over 24 hours | Model quality degradation; investigation required |
+| Collector trust score distribution shift | p95 moves by > 0.15 in 1 hour                   | Potential Sybil attack in progress                |
+| Selector failure rate per platform       | > 10% of extension syncs over 1 hour            | Platform DOM change; selector update required     |
+| TimescaleDB chunk count                  | > 500 chunks per hypertable                     | Retention policy may need tuning                  |
+| Redis memory                             | > 60% of configured limit                       | Growth trend requiring capacity review            |
+| Evaluation F1 score                      | Drops > 0.05 from 7-day baseline                | Model performance degradation                     |
 
 ### Trace Context Propagation Across RabbitMQ
 
@@ -173,12 +174,14 @@ Distributed traces span TypeScript NestJS producers and Python ML worker consume
 **As of 2026-05-19:**
 
 **Implemented:**
+
 - 8 Grafana dashboards are provisioned covering database, Redis, queues, workers, LLM costs, and other infrastructure metrics.
 - Prometheus scrapes 4 targets: RabbitMQ exporter, Postgres exporter, Redis exporter, and the NestJS API.
 - All Python workers use `structlog` for structured JSON logging.
 - Dashboard-as-code provisioning via Grafana JSON models in the repository.
 
 **Not implemented:**
+
 - **Python workers have no Prometheus metrics endpoint.** The ADR specifies that all components emit metrics through the OTEL pipeline. Python workers (campaign detection, cognitive enrichment, CLIP embeddings, graph features, temporal features, shield, radar) do not expose metrics to Prometheus. They are invisible to the monitoring stack from a metrics perspective — only their RabbitMQ queue depths are observable.
 - **No alerting rules are configured.** The ADR specifies specific alerting thresholds for both page-on-call (PagerDuty) and create-ticket severity levels. No alerting rules exist in the Prometheus or Grafana configuration. All the thresholds documented in this ADR (queue depth > 10K, DLQ > 0, error rate > 5%, etc.) are not enforced.
 - **No error tracking service is deployed.** The ADR assumes structured logging with trace correlation provides sufficient error visibility. In practice, errors in Python workers are logged to stdout but not aggregated, searched, or alerted on. No Sentry, Bugsnag, or equivalent error tracking service is configured.

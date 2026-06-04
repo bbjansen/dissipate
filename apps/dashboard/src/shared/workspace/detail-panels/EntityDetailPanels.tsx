@@ -1,17 +1,21 @@
-'use client'
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
 
-import { useRouter } from 'next/navigation'
-import { DetailPanelWrapper } from '@/shared/workspace/DetailPanelWrapper'
-import { EntityDetailProvider, useEntityDetailContext } from '@/features/entities/EntityDetailContext'
-import { PanelShellBasic as PanelShell } from '@/shared/components/PanelShell'
-import { EntityMentionChart } from '@/features/entities/EntityMentionChart'
-import { EntityPlatformBreakdown } from '@/features/entities/EntityPlatformBreakdown'
-import { EntityTagCloud } from '@/features/entities/EntityTagCloud'
-import { EntitySentimentOverTime } from '@/features/entities/EntitySentimentOverTime'
-import { EntityTypeDistribution } from '@/features/entities/EntityTypeDistribution'
-import { ENTITY_TYPE_COLORS } from '@/features/entities/EntityGraph'
+import { useRouter } from 'next/navigation';
+import { DetailPanelWrapper } from '@/shared/workspace/DetailPanelWrapper';
+import {
+  EntityDetailProvider,
+  useEntityDetailContext,
+} from '@/features/entities/EntityDetailContext';
+import { PanelShellBasic as PanelShell } from '@/shared/components/PanelShell';
+import { EntityMentionChart } from '@/features/entities/EntityMentionChart';
+import { EntityPlatformBreakdown } from '@/features/entities/EntityPlatformBreakdown';
+import { EntityTagCloud } from '@/features/entities/EntityTagCloud';
+import { EntitySentimentOverTime } from '@/features/entities/EntitySentimentOverTime';
+import { EntityTypeDistribution } from '@/features/entities/EntityTypeDistribution';
+import { ENTITY_TYPE_COLORS } from '@/features/entities/EntityGraph';
 
-import { EntityCoOccurrenceGraph } from '@/features/entities/EntityCoOccurrenceGraph'
+import { EntityCoOccurrenceGraph } from '@/features/entities/EntityCoOccurrenceGraph';
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -27,8 +31,8 @@ function withEntityId(Inner: React.FC): React.FC {
           </EntityDetailProvider>
         )}
       </DetailPanelWrapper>
-    )
-  }
+    );
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -36,8 +40,8 @@ function withEntityId(Inner: React.FC): React.FC {
 // ---------------------------------------------------------------------------
 
 function CoOccurrencesInner() {
-  const { coOccurrences, coocLoading } = useEntityDetailContext()
-  const router = useRouter()
+  const { coOccurrences, coocLoading } = useEntityDetailContext();
+  const router = useRouter();
 
   if (coocLoading) {
     return (
@@ -46,7 +50,7 @@ function CoOccurrencesInner() {
           <div key={i} className="mb-2 h-10 animate-pulse rounded-lg bg-gray-800/40" />
         ))}
       </PanelShell>
-    )
+    );
   }
 
   if (!coOccurrences || coOccurrences.length === 0) {
@@ -56,7 +60,7 @@ function CoOccurrencesInner() {
           No co-occurring entities found
         </div>
       </PanelShell>
-    )
+    );
   }
 
   return (
@@ -64,18 +68,28 @@ function CoOccurrencesInner() {
       <div className="max-h-full overflow-y-auto">
         <div className="divide-y divide-gray-800/40">
           {coOccurrences.map((cooc) => {
-            const coocColor = ENTITY_TYPE_COLORS[cooc.entity_type] ?? '#6b7280'
+            const coocColor = ENTITY_TYPE_COLORS[cooc.entity_type] ?? '#6b7280';
             return (
               <button
                 key={cooc.entity_id}
                 onClick={() => router.push(`/entities/${encodeURIComponent(cooc.entity_id)}`)}
                 className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-white/[0.04]"
               >
-                <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: coocColor }} />
+                <span
+                  className="inline-block h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: coocColor }}
+                />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium text-content">{cooc.name ?? cooc.entity_name}</p>
-                  <span className="text-[10px] font-medium uppercase tracking-wide" style={{ color: coocColor }}>
-                    {cooc.entity_type?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) ?? 'Unknown'}
+                  <p className="truncate text-xs font-medium text-content">
+                    {cooc.name ?? cooc.entity_name}
+                  </p>
+                  <span
+                    className="text-[10px] font-medium uppercase tracking-wide"
+                    style={{ color: coocColor }}
+                  >
+                    {cooc.entity_type
+                      ?.replace(/_/g, ' ')
+                      .replace(/\b\w/g, (c) => c.toUpperCase()) ?? 'Unknown'}
                   </span>
                 </div>
                 <div className="text-right">
@@ -85,16 +99,16 @@ function CoOccurrencesInner() {
                   <span className="block text-[10px] text-content-muted">co-occurrences</span>
                 </div>
               </button>
-            )
+            );
           })}
         </div>
       </div>
     </PanelShell>
-  )
+  );
 }
 
 function GraphInner() {
-  const { entityId, entity, coOccurrences } = useEntityDetailContext()
+  const { entityId, entity, coOccurrences } = useEntityDetailContext();
 
   if (!entity || !coOccurrences || coOccurrences.length === 0) {
     return (
@@ -103,7 +117,7 @@ function GraphInner() {
           No co-occurrence data to visualize
         </div>
       </PanelShell>
-    )
+    );
   }
 
   return (
@@ -115,42 +129,87 @@ function GraphInner() {
         coOccurrences={coOccurrences}
       />
     </PanelShell>
-  )
+  );
 }
 
 function MentionsInner() {
-  const { coOccurrences, coocLoading } = useEntityDetailContext()
+  const { coOccurrences, coocLoading } = useEntityDetailContext();
 
-  if (coocLoading) return <PanelShell><div className="h-48 animate-pulse rounded-lg bg-gray-800/40" /></PanelShell>
+  if (coocLoading)
+    return (
+      <PanelShell>
+        <div className="h-48 animate-pulse rounded-lg bg-gray-800/40" />
+      </PanelShell>
+    );
   if (!coOccurrences || coOccurrences.length === 0) {
-    return <PanelShell><div className="flex h-32 items-center justify-center text-xs text-content-muted">No mention data available</div></PanelShell>
+    return (
+      <PanelShell>
+        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
+          No mention data available
+        </div>
+      </PanelShell>
+    );
   }
-  return <PanelShell><EntityMentionChart coOccurrences={coOccurrences} /></PanelShell>
+  return (
+    <PanelShell>
+      <EntityMentionChart coOccurrences={coOccurrences} />
+    </PanelShell>
+  );
 }
 
 function TagsInner() {
-  const { coOccurrences, coocLoading } = useEntityDetailContext()
+  const { coOccurrences, coocLoading } = useEntityDetailContext();
 
-  if (coocLoading) return <PanelShell><div className="h-32 animate-pulse rounded-lg bg-gray-800/40" /></PanelShell>
+  if (coocLoading)
+    return (
+      <PanelShell>
+        <div className="h-32 animate-pulse rounded-lg bg-gray-800/40" />
+      </PanelShell>
+    );
   if (!coOccurrences || coOccurrences.length === 0) {
-    return <PanelShell><div className="flex h-32 items-center justify-center text-xs text-content-muted">No tag data available</div></PanelShell>
+    return (
+      <PanelShell>
+        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
+          No tag data available
+        </div>
+      </PanelShell>
+    );
   }
-  return <PanelShell><EntityTagCloud coOccurrences={coOccurrences} /></PanelShell>
+  return (
+    <PanelShell>
+      <EntityTagCloud coOccurrences={coOccurrences} />
+    </PanelShell>
+  );
 }
 
 function PlatformsInner() {
-  const { accounts, accountsLoading } = useEntityDetailContext()
+  const { accounts, accountsLoading } = useEntityDetailContext();
 
-  if (accountsLoading) return <PanelShell><div className="h-32 animate-pulse rounded-lg bg-gray-800/40" /></PanelShell>
+  if (accountsLoading)
+    return (
+      <PanelShell>
+        <div className="h-32 animate-pulse rounded-lg bg-gray-800/40" />
+      </PanelShell>
+    );
   if (!accounts || accounts.length === 0) {
-    return <PanelShell><div className="flex h-32 items-center justify-center text-xs text-content-muted">No platform data available</div></PanelShell>
+    return (
+      <PanelShell>
+        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
+          No platform data available
+        </div>
+      </PanelShell>
+    );
   }
-  return <PanelShell><EntityPlatformBreakdown accounts={accounts} /></PanelShell>
+  return (
+    <PanelShell>
+      <EntityPlatformBreakdown accounts={accounts} />
+    </PanelShell>
+  );
 }
 
 function AccountsInner() {
-  const { accounts, accountsLoading } = useEntityDetailContext()
-  const router = useRouter()
+  const { accounts, accountsLoading } = useEntityDetailContext();
+  const router = useRouter();
 
   if (accountsLoading) {
     return (
@@ -159,11 +218,17 @@ function AccountsInner() {
           <div key={i} className="mb-2 h-10 animate-pulse rounded-lg bg-gray-800/40" />
         ))}
       </PanelShell>
-    )
+    );
   }
 
   if (!accounts || accounts.length === 0) {
-    return <PanelShell><div className="flex h-32 items-center justify-center text-xs text-content-muted">No associated accounts found</div></PanelShell>
+    return (
+      <PanelShell>
+        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
+          No associated accounts found
+        </div>
+      </PanelShell>
+    );
   }
 
   return (
@@ -173,17 +238,26 @@ function AccountsInner() {
           {accounts.map((acct) => (
             <button
               key={acct.platform_author_id}
-              onClick={() => router.push(`/accounts/${encodeURIComponent(acct.platform_author_id)}`)}
+              onClick={() =>
+                router.push(`/accounts/${encodeURIComponent(acct.platform_author_id)}`)
+              }
               className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-white/[0.04]"
             >
-              <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-content" style={{ backgroundColor: '#6b7280' }}>
+              <span
+                className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-content"
+                style={{ backgroundColor: '#6b7280' }}
+              >
                 {acct.platform}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-mono text-xs text-accent">{acct.pseudonym ?? acct.platform_author_id}</p>
+                <p className="truncate font-mono text-xs text-accent">
+                  {acct.pseudonym ?? acct.platform_author_id}
+                </p>
               </div>
               <div className="text-right">
-                <span className="font-mono tabular-nums text-xs font-semibold text-content">{acct.mention_count.toLocaleString()}</span>
+                <span className="font-mono tabular-nums text-xs font-semibold text-content">
+                  {acct.mention_count.toLocaleString()}
+                </span>
                 <span className="block text-[10px] text-content-muted">mentions</span>
               </div>
             </button>
@@ -191,24 +265,48 @@ function AccountsInner() {
         </div>
       </div>
     </PanelShell>
-  )
+  );
 }
 
 function SentimentInner() {
-  const { entityId, isLoading } = useEntityDetailContext()
+  const { entityId, isLoading } = useEntityDetailContext();
 
-  if (isLoading) return <PanelShell><div className="h-48 animate-pulse rounded-lg bg-gray-800/40" /></PanelShell>
-  return <PanelShell><EntitySentimentOverTime entityId={entityId} /></PanelShell>
+  if (isLoading)
+    return (
+      <PanelShell>
+        <div className="h-48 animate-pulse rounded-lg bg-gray-800/40" />
+      </PanelShell>
+    );
+  return (
+    <PanelShell>
+      <EntitySentimentOverTime entityId={entityId} />
+    </PanelShell>
+  );
 }
 
 function TypeDistributionInner() {
-  const { coOccurrences, coocLoading } = useEntityDetailContext()
+  const { coOccurrences, coocLoading } = useEntityDetailContext();
 
-  if (coocLoading) return <PanelShell><div className="h-32 animate-pulse rounded-lg bg-gray-800/40" /></PanelShell>
+  if (coocLoading)
+    return (
+      <PanelShell>
+        <div className="h-32 animate-pulse rounded-lg bg-gray-800/40" />
+      </PanelShell>
+    );
   if (!coOccurrences || coOccurrences.length === 0) {
-    return <PanelShell><div className="flex h-32 items-center justify-center text-xs text-content-muted">No co-occurrence data for type distribution</div></PanelShell>
+    return (
+      <PanelShell>
+        <div className="flex h-32 items-center justify-center text-xs text-content-muted">
+          No co-occurrence data for type distribution
+        </div>
+      </PanelShell>
+    );
   }
-  return <PanelShell><EntityTypeDistribution coOccurrences={coOccurrences} /></PanelShell>
+  return (
+    <PanelShell>
+      <EntityTypeDistribution coOccurrences={coOccurrences} />
+    </PanelShell>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -224,4 +322,4 @@ export const workspaceEntityDetailPanels: Record<string, React.FC> = {
   'entity-accounts': withEntityId(AccountsInner),
   'entity-sentiment': withEntityId(SentimentInner),
   'entity-type-distribution': withEntityId(TypeDistributionInner),
-}
+};

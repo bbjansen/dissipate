@@ -13,11 +13,13 @@
 ## File Structure
 
 ### API — Create
+
 - `apps/api/src/app/modules/auth/guards/role.guard.ts` — JWT role-checking guard
 - `apps/api/src/app/modules/auth/decorators/roles.decorator.ts` — `@Roles()` decorator
 - `apps/api/test/unit/auth/role.guard.spec.ts` — role guard tests
 
 ### API — Modify
+
 - `apps/api/src/app/modules/accounts/accounts.controller.ts` — add `platform`, `min_coordination_score` query params
 - `apps/api/src/app/modules/accounts/accounts.repository.ts` — add `platform`, `min_coordination_score` filters
 - `apps/api/test/unit/accounts/accounts.controller.spec.ts` — extend with new filter tests
@@ -33,6 +35,7 @@
 - `libs/domain/auth/jwt-payload.interface.ts` — add `public` role
 
 ### Dashboard — Create
+
 - `apps/dashboard/src/shared/providers/SocketProvider.tsx` — global socket context + connection state
 - `apps/dashboard/src/shared/hooks/useSocket.hook.ts` — `useSocket()`, `useSocketEvent()`, `useSocketRoom()` hooks
 - `apps/dashboard/src/shared/components/ConnectionStatusIndicator.tsx` — green/amber/red dot in nav
@@ -41,6 +44,7 @@
 - `apps/dashboard/src/shared/components/RoleGate.tsx` — conditional rendering by role
 
 ### Dashboard — Modify
+
 - `apps/dashboard/src/app/layout.tsx` — wrap with SocketProvider, add ConnectionStatusIndicator
 - `apps/dashboard/src/app/page.tsx` — add CollectorHealthSummary, wire socket invalidation
 - `apps/dashboard/src/app/alerts/page.tsx` — wire socket invalidation for new alerts
@@ -49,12 +53,14 @@
 - `apps/dashboard/src/shared/types/socket.types.ts` — add `AlertCreatedPayload`, `AccountScorePayload` types
 
 ### Grafana — Create
+
 - `infra/grafana/dashboards/queue-health.json`
 - `infra/grafana/dashboards/worker-performance.json`
 - `infra/grafana/dashboards/database.json`
 - `infra/grafana/dashboards/redis.json`
 
 ### Prometheus — Modify
+
 - `infra/prometheus/prometheus.yml` — add API scrape target for worker metrics
 
 ---
@@ -66,6 +72,7 @@
 The dashboard already sends `platform` and `min_coordination_score` query params but the API ignores them.
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/accounts/accounts.controller.ts`
 - Modify: `apps/api/src/app/modules/accounts/accounts.repository.ts`
 - Modify: `apps/api/test/unit/accounts/accounts.controller.spec.ts`
@@ -80,7 +87,15 @@ it('findAll passes platform and min_coordination_score to repo', async () => {
   const response = { data: [], meta: { total: 0, page: 1, limit: 25 } };
   mockRepo.findAll.mockResolvedValue(response);
 
-  const result = await controller.findAll(1, 25, 'automation_score', 'desc', '0.5', '0.3', 'x_twitter');
+  const result = await controller.findAll(
+    1,
+    25,
+    'automation_score',
+    'desc',
+    '0.5',
+    '0.3',
+    'x_twitter'
+  );
 
   expect(mockRepo.findAll).toHaveBeenCalledWith({
     page: 1,
@@ -202,9 +217,12 @@ if (params.platform !== undefined) {
   conditions.push(eq(accounts.platform, params.platform));
 }
 
-const where = conditions.length > 0
-  ? conditions.length === 1 ? conditions[0] : and(...conditions)
-  : undefined;
+const where =
+  conditions.length > 0
+    ? conditions.length === 1
+      ? conditions[0]
+      : and(...conditions)
+    : undefined;
 
 const baseQuery = where
   ? this.db.select().from(accounts).where(where)
@@ -221,7 +239,10 @@ Also update the count query to use the same `where`:
 
 ```typescript
 const [countRow] = where
-  ? await this.db.select({ count: sql<number>`count(*)::int` }).from(accounts).where(where)
+  ? await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(accounts)
+      .where(where)
   : await this.db.select({ count: sql<number>`count(*)::int` }).from(accounts);
 ```
 
@@ -247,6 +268,7 @@ git commit -m "feat(api): add platform and min_coordination_score filters to acc
 The alerts page sends a `since` ISO timestamp but the API ignores it.
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/alerts/alerts.controller.ts`
 - Modify: `apps/api/src/app/modules/alerts/alerts.repository.ts`
 - Modify: `apps/api/test/unit/alerts/alerts.controller.spec.ts`
@@ -379,6 +401,7 @@ git commit -m "feat(api): add since date filter to alerts endpoint"
 The overview response is missing `open_campaigns`. The home page needs a collector health endpoint for the CollectorHealthSummary component.
 
 **Files:**
+
 - Modify: `apps/api/src/app/modules/stats/stats.controller.ts`
 - Modify: `apps/api/src/app/modules/stats/stats.repository.ts`
 - Modify: `apps/api/test/unit/stats/stats.controller.spec.ts`
@@ -535,6 +558,7 @@ git commit -m "feat(api): add open_campaigns to stats overview and collector-hea
 A global socket context that manages a single Socket.IO connection shared across all dashboard pages. Provides connection status and helpers for subscribing to rooms and events.
 
 **Files:**
+
 - Create: `apps/dashboard/src/shared/providers/SocketProvider.tsx`
 - Create: `apps/dashboard/src/shared/hooks/useSocket.hook.ts`
 - Modify: `apps/dashboard/src/shared/types/socket.types.ts`
@@ -545,22 +569,22 @@ In `apps/dashboard/src/shared/types/socket.types.ts`, append:
 
 ```typescript
 export interface AlertCreatedPayload {
-  alert_id: string
-  type: string
-  severity: string
-  title: string
-  account_id: string | null
-  created_at: string
+  alert_id: string;
+  type: string;
+  severity: string;
+  title: string;
+  account_id: string | null;
+  created_at: string;
 }
 
 export interface AccountScoreUpdatedPayload {
-  platform_author_id: string
-  automation_score: number
-  coordination_score: number
-  computed_at: string
+  platform_author_id: string;
+  automation_score: number;
+  coordination_score: number;
+  computed_at: string;
 }
 
-export type ConnectionStatus = 'connected' | 'connecting' | 'disconnected'
+export type ConnectionStatus = 'connected' | 'connecting' | 'disconnected';
 ```
 
 - [ ] **Step 2: Create SocketProvider**
@@ -568,31 +592,31 @@ export type ConnectionStatus = 'connected' | 'connecting' | 'disconnected'
 Create `apps/dashboard/src/shared/providers/SocketProvider.tsx`:
 
 ```tsx
-'use client'
+'use client';
 
-import { createContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { io, type Socket } from 'socket.io-client'
-import type { ConnectionStatus } from '@/shared/types/socket.types'
+import { createContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { io, type Socket } from 'socket.io-client';
+import type { ConnectionStatus } from '@/shared/types/socket.types';
 
 export interface SocketContextValue {
-  socket: Socket | null
-  status: ConnectionStatus
+  socket: Socket | null;
+  status: ConnectionStatus;
 }
 
 export const SocketContext = createContext<SocketContextValue>({
   socket: null,
   status: 'disconnected',
-})
+});
 
-const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? 'http://localhost:3002'
+const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? 'http://localhost:3002';
 
 interface Props {
-  children: ReactNode
+  children: ReactNode;
 }
 
 export function SocketProvider({ children }: Props) {
-  const socketRef = useRef<Socket | null>(null)
-  const [status, setStatus] = useState<ConnectionStatus>('disconnected')
+  const socketRef = useRef<Socket | null>(null);
+  const [status, setStatus] = useState<ConnectionStatus>('disconnected');
 
   useEffect(() => {
     const socket = io(WS_URL, {
@@ -600,26 +624,26 @@ export function SocketProvider({ children }: Props) {
       transports: ['websocket'],
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
-    })
-    socketRef.current = socket
+    });
+    socketRef.current = socket;
 
-    socket.on('connect', () => setStatus('connected'))
-    socket.on('disconnect', () => setStatus('disconnected'))
-    socket.on('reconnect_attempt', () => setStatus('connecting'))
+    socket.on('connect', () => setStatus('connected'));
+    socket.on('disconnect', () => setStatus('disconnected'));
+    socket.on('reconnect_attempt', () => setStatus('connecting'));
 
-    setStatus('connecting')
+    setStatus('connecting');
 
     return () => {
-      socket.disconnect()
-      socketRef.current = null
-    }
-  }, [])
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, []);
 
   return (
     <SocketContext.Provider value={{ socket: socketRef.current, status }}>
       {children}
     </SocketContext.Provider>
-  )
+  );
 }
 ```
 
@@ -628,42 +652,39 @@ export function SocketProvider({ children }: Props) {
 Create `apps/dashboard/src/shared/hooks/useSocket.hook.ts`:
 
 ```typescript
-'use client'
+'use client';
 
-import { useContext, useEffect } from 'react'
-import { SocketContext, type SocketContextValue } from '@/shared/providers/SocketProvider'
+import { useContext, useEffect } from 'react';
+import { SocketContext, type SocketContextValue } from '@/shared/providers/SocketProvider';
 
 export function useSocket(): SocketContextValue {
-  return useContext(SocketContext)
+  return useContext(SocketContext);
 }
 
-export function useSocketEvent<T = unknown>(
-  event: string,
-  handler: (payload: T) => void,
-): void {
-  const { socket } = useSocket()
+export function useSocketEvent<T = unknown>(event: string, handler: (payload: T) => void): void {
+  const { socket } = useSocket();
 
   useEffect(() => {
-    if (!socket) return
-    socket.on(event, handler)
+    if (!socket) return;
+    socket.on(event, handler);
     return () => {
-      socket.off(event, handler)
-    }
-  }, [socket, event, handler])
+      socket.off(event, handler);
+    };
+  }, [socket, event, handler]);
 }
 
 export function useSocketRoom(room: string): void {
-  const { socket } = useSocket()
+  const { socket } = useSocket();
 
   useEffect(() => {
-    if (!socket || !socket.connected) return
+    if (!socket || !socket.connected) return;
 
-    socket.emit('join', room)
+    socket.emit('join', room);
 
     return () => {
-      socket.emit('leave', room)
-    }
-  }, [socket, room])
+      socket.emit('leave', room);
+    };
+  }, [socket, room]);
 }
 ```
 
@@ -683,6 +704,7 @@ git commit -m "feat(dashboard): add SocketProvider context and useSocket hooks"
 Each page subscribes to relevant rooms and invalidates TanStack Query caches when events arrive.
 
 **Files:**
+
 - Modify: `apps/dashboard/src/app/page.tsx`
 - Modify: `apps/dashboard/src/app/alerts/page.tsx`
 - Modify: `apps/dashboard/src/app/accounts/[id]/page.tsx`
@@ -692,34 +714,34 @@ Each page subscribes to relevant rooms and invalidates TanStack Query caches whe
 In `apps/dashboard/src/app/page.tsx`, add imports and socket wiring:
 
 ```tsx
-'use client'
+'use client';
 
-import { useCallback } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook'
-import { KpiCardRow } from '@/features/home/KpiCardRow'
-import { ThroughputSparkline } from '@/features/home/ThroughputSparkline'
-import { ScoreDistributionChart } from '@/features/home/ScoreDistributionChart'
-import { TopSuspiciousAccounts } from '@/features/home/TopSuspiciousAccounts'
-import { RecentAlertsFeed } from '@/features/home/RecentAlertsFeed'
+import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook';
+import { KpiCardRow } from '@/features/home/KpiCardRow';
+import { ThroughputSparkline } from '@/features/home/ThroughputSparkline';
+import { ScoreDistributionChart } from '@/features/home/ScoreDistributionChart';
+import { TopSuspiciousAccounts } from '@/features/home/TopSuspiciousAccounts';
+import { RecentAlertsFeed } from '@/features/home/RecentAlertsFeed';
 
 export default function HomePage() {
-  const qc = useQueryClient()
+  const qc = useQueryClient();
 
-  useSocketRoom('dashboard:overview')
+  useSocketRoom('dashboard:overview');
 
   const handleNewAlert = useCallback(() => {
-    qc.invalidateQueries({ queryKey: ['alerts', 'recent'] })
-    qc.invalidateQueries({ queryKey: ['stats', 'overview'] })
-  }, [qc])
+    qc.invalidateQueries({ queryKey: ['alerts', 'recent'] });
+    qc.invalidateQueries({ queryKey: ['stats', 'overview'] });
+  }, [qc]);
 
   const handleScoreUpdate = useCallback(() => {
-    qc.invalidateQueries({ queryKey: ['accounts', 'top-suspicious'] })
-    qc.invalidateQueries({ queryKey: ['stats', 'score-distribution'] })
-  }, [qc])
+    qc.invalidateQueries({ queryKey: ['accounts', 'top-suspicious'] });
+    qc.invalidateQueries({ queryKey: ['stats', 'score-distribution'] });
+  }, [qc]);
 
-  useSocketEvent('new_alert', handleNewAlert)
-  useSocketEvent('score_update', handleScoreUpdate)
+  useSocketEvent('new_alert', handleNewAlert);
+  useSocketEvent('score_update', handleScoreUpdate);
 
   return (
     <div className="space-y-6 p-6">
@@ -737,7 +759,7 @@ export default function HomePage() {
         <RecentAlertsFeed />
       </div>
     </div>
-  )
+  );
 }
 ```
 
@@ -746,32 +768,32 @@ export default function HomePage() {
 In `apps/dashboard/src/app/alerts/page.tsx`, add socket wiring at the top of the component before existing hooks:
 
 ```tsx
-import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook'
+import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook';
 ```
 
 Inside the `AlertsPage` component, after the existing hooks:
 
 ```tsx
-useSocketRoom('alerts:all')
+useSocketRoom('alerts:all');
 
 const handleNewAlert = useCallback(() => {
-  queryClient.invalidateQueries({ queryKey: ['alerts'] })
-}, [queryClient])
+  queryClient.invalidateQueries({ queryKey: ['alerts'] });
+}, [queryClient]);
 
-useSocketEvent('new_alert', handleNewAlert)
+useSocketEvent('new_alert', handleNewAlert);
 ```
 
 Add `useCallback` to the react import and `useQueryClient` usage:
 
 ```tsx
-import { useState, useMemo, useCallback } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useState, useMemo, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 ```
 
 Inside the component:
 
 ```tsx
-const queryClient = useQueryClient()
+const queryClient = useQueryClient();
 ```
 
 - [ ] **Step 3: Wire account detail page socket events**
@@ -779,30 +801,30 @@ const queryClient = useQueryClient()
 In `apps/dashboard/src/app/accounts/[id]/page.tsx`, add socket wiring:
 
 ```tsx
-import { useCallback } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook'
-import type { AccountScoreUpdatedPayload } from '@/shared/types/socket.types'
+import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useSocketEvent, useSocketRoom } from '@/shared/hooks/useSocket.hook';
+import type { AccountScoreUpdatedPayload } from '@/shared/types/socket.types';
 ```
 
 Inside the component, after `useAccountDetail`:
 
 ```tsx
-const queryClient = useQueryClient()
+const queryClient = useQueryClient();
 
-useSocketRoom(`account:${id}`)
+useSocketRoom(`account:${id}`);
 
 const handleScoreUpdate = useCallback(
   (payload: AccountScoreUpdatedPayload) => {
     if (payload.platform_author_id === id) {
-      queryClient.invalidateQueries({ queryKey: ['account', id] })
-      queryClient.invalidateQueries({ queryKey: ['account', id, 'score-history'] })
+      queryClient.invalidateQueries({ queryKey: ['account', id] });
+      queryClient.invalidateQueries({ queryKey: ['account', id, 'score-history'] });
     }
   },
-  [id, queryClient],
-)
+  [id, queryClient]
+);
 
-useSocketEvent('score_update', handleScoreUpdate)
+useSocketEvent('score_update', handleScoreUpdate);
 ```
 
 - [ ] **Step 4: Commit**
@@ -821,6 +843,7 @@ git commit -m "feat(dashboard): wire WebSocket subscriptions to home, alerts, ac
 A small colored dot in the top-right of the layout showing socket connection status: green = connected, amber = connecting, red = disconnected.
 
 **Files:**
+
 - Create: `apps/dashboard/src/shared/components/ConnectionStatusIndicator.tsx`
 - Modify: `apps/dashboard/src/app/layout.tsx`
 
@@ -829,26 +852,26 @@ A small colored dot in the top-right of the layout showing socket connection sta
 Create `apps/dashboard/src/shared/components/ConnectionStatusIndicator.tsx`:
 
 ```tsx
-'use client'
+'use client';
 
-import { useSocket } from '@/shared/hooks/useSocket.hook'
+import { useSocket } from '@/shared/hooks/useSocket.hook';
 
 const STATUS_CONFIG = {
-  connected:    { color: 'bg-green-500', label: 'Connected' },
-  connecting:   { color: 'bg-amber-500 animate-pulse', label: 'Connecting...' },
+  connected: { color: 'bg-green-500', label: 'Connected' },
+  connecting: { color: 'bg-amber-500 animate-pulse', label: 'Connecting...' },
   disconnected: { color: 'bg-red-500', label: 'Disconnected' },
-} as const
+} as const;
 
 export function ConnectionStatusIndicator() {
-  const { status } = useSocket()
-  const config = STATUS_CONFIG[status]
+  const { status } = useSocket();
+  const config = STATUS_CONFIG[status];
 
   return (
     <div className="flex items-center gap-2" title={config.label}>
       <span className={`inline-block h-2 w-2 rounded-full ${config.color}`} />
       <span className="text-xs text-gray-500">{config.label}</span>
     </div>
-  )
+  );
 }
 ```
 
@@ -857,18 +880,21 @@ export function ConnectionStatusIndicator() {
 Replace `apps/dashboard/src/app/layout.tsx`:
 
 ```tsx
-'use client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Toaster } from 'react-hot-toast'
-import { SocketProvider } from '@/shared/providers/SocketProvider'
-import { ConnectionStatusIndicator } from '@/shared/components/ConnectionStatusIndicator'
-import '../globals.css'
+'use client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Toaster } from 'react-hot-toast';
+import { SocketProvider } from '@/shared/providers/SocketProvider';
+import { ConnectionStatusIndicator } from '@/shared/components/ConnectionStatusIndicator';
+import '../globals.css';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const [queryClient] = useState(() => new QueryClient({
-    defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
-  }))
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
+      })
+  );
 
   return (
     <html lang="en">
@@ -885,7 +911,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </QueryClientProvider>
       </body>
     </html>
-  )
+  );
 }
 ```
 
@@ -906,6 +932,7 @@ git commit -m "feat(dashboard): add ConnectionStatusIndicator and SocketProvider
 Shows the distribution of collectors by trust tier as a horizontal stacked bar. Uses the `/v1/stats/collector-health` endpoint from Task 3.
 
 **Files:**
+
 - Modify: `apps/dashboard/src/features/home/hooks/useStats.ts`
 - Create: `apps/dashboard/src/features/home/CollectorHealthSummary.tsx`
 - Modify: `apps/dashboard/src/app/page.tsx`
@@ -916,12 +943,12 @@ In `apps/dashboard/src/features/home/hooks/useStats.ts`, update the `OverviewSta
 
 ```typescript
 export interface OverviewStats {
-  observations: number
-  accounts: number
-  edges: number
-  active_collectors: number
-  alerts_24h: number
-  open_campaigns: number
+  observations: number;
+  accounts: number;
+  edges: number;
+  active_collectors: number;
+  alerts_24h: number;
+  open_campaigns: number;
 }
 ```
 
@@ -929,9 +956,9 @@ Add at the bottom of the file:
 
 ```typescript
 export interface CollectorHealthBucket {
-  trust_tier: string
-  count: number
-  avg_trust_score: number
+  trust_tier: string;
+  count: number;
+  avg_trust_score: number;
 }
 
 export function useCollectorHealth() {
@@ -939,7 +966,7 @@ export function useCollectorHealth() {
     queryKey: ['stats', 'collector-health'],
     queryFn: () => apiClient<CollectorHealthBucket[]>('/stats/collector-health'),
     staleTime: 60_000,
-  })
+  });
 }
 ```
 
@@ -948,27 +975,27 @@ export function useCollectorHealth() {
 Create `apps/dashboard/src/features/home/CollectorHealthSummary.tsx`:
 
 ```tsx
-'use client'
+'use client';
 
-import { useCollectorHealth, type CollectorHealthBucket } from './hooks/useStats'
+import { useCollectorHealth, type CollectorHealthBucket } from './hooks/useStats';
 
 const TIER_COLORS: Record<string, string> = {
-  verified:   'bg-green-500',
-  trusted:    'bg-blue-500',
+  verified: 'bg-green-500',
+  trusted: 'bg-blue-500',
   unverified: 'bg-amber-500',
-  probation:  'bg-red-500',
-}
+  probation: 'bg-red-500',
+};
 
-const DEFAULT_COLOR = 'bg-gray-500'
+const DEFAULT_COLOR = 'bg-gray-500';
 
 function TierBar({ buckets, total }: { buckets: CollectorHealthBucket[]; total: number }) {
-  if (total === 0) return <div className="h-3 rounded-full bg-gray-800" />
+  if (total === 0) return <div className="h-3 rounded-full bg-gray-800" />;
 
   return (
     <div className="flex h-3 overflow-hidden rounded-full">
       {buckets.map((b) => {
-        const pct = (b.count / total) * 100
-        if (pct === 0) return null
+        const pct = (b.count / total) * 100;
+        if (pct === 0) return null;
         return (
           <div
             key={b.trust_tier}
@@ -976,14 +1003,14 @@ function TierBar({ buckets, total }: { buckets: CollectorHealthBucket[]; total: 
             style={{ width: `${pct}%` }}
             title={`${b.trust_tier}: ${b.count} (${pct.toFixed(0)}%)`}
           />
-        )
+        );
       })}
     </div>
-  )
+  );
 }
 
 export function CollectorHealthSummary() {
-  const { data, isLoading, isError } = useCollectorHealth()
+  const { data, isLoading, isError } = useCollectorHealth();
 
   if (isLoading) {
     return (
@@ -991,7 +1018,7 @@ export function CollectorHealthSummary() {
         <h2 className="text-sm font-medium text-gray-400 mb-4">Collector Health</h2>
         <div className="h-3 animate-pulse rounded-full bg-gray-800" />
       </div>
-    )
+    );
   }
 
   if (isError || !data) {
@@ -1000,10 +1027,10 @@ export function CollectorHealthSummary() {
         <h2 className="text-sm font-medium text-gray-400 mb-4">Collector Health</h2>
         <p className="text-sm text-red-400">Failed to load collector data.</p>
       </div>
-    )
+    );
   }
 
-  const total = data.reduce((sum, b) => sum + b.count, 0)
+  const total = data.reduce((sum, b) => sum + b.count, 0);
 
   return (
     <div className="rounded-xl bg-gray-900 border border-gray-800 p-5">
@@ -1023,7 +1050,7 @@ export function CollectorHealthSummary() {
 
       <p className="mt-3 text-xs text-gray-600">{total} active collectors</p>
     </div>
-  )
+  );
 }
 ```
 
@@ -1032,7 +1059,7 @@ export function CollectorHealthSummary() {
 In `apps/dashboard/src/app/page.tsx`, add the import:
 
 ```tsx
-import { CollectorHealthSummary } from '@/features/home/CollectorHealthSummary'
+import { CollectorHealthSummary } from '@/features/home/CollectorHealthSummary';
 ```
 
 Add after the `KpiCardRow`:
@@ -1061,7 +1088,7 @@ return (
       <RecentAlertsFeed />
     </div>
   </div>
-)
+);
 ```
 
 - [ ] **Step 4: Commit**
@@ -1080,6 +1107,7 @@ git commit -m "feat(dashboard): add CollectorHealthSummary component to home pag
 A small Sigma.js graph showing the 1-hop neighborhood of the current account on the detail page. Reuses the existing `/v1/accounts/:id/edges` data.
 
 **Files:**
+
 - Create: `apps/dashboard/src/features/accounts/AccountNetworkMini.tsx`
 - Modify: `apps/dashboard/src/app/accounts/[id]/page.tsx`
 
@@ -1088,40 +1116,40 @@ A small Sigma.js graph showing the 1-hop neighborhood of the current account on 
 Create `apps/dashboard/src/features/accounts/AccountNetworkMini.tsx`:
 
 ```tsx
-'use client'
+'use client';
 
-import { useEffect, useRef } from 'react'
-import { useRouter } from 'next/navigation'
-import MultiGraph from 'graphology'
-import Sigma from 'sigma'
-import forceAtlas2 from 'graphology-layout-forceatlas2'
-import { useAccountEdges } from './hooks/useAccounts'
-import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP } from '@/features/network/network.constants'
-import type { EdgeType } from '@/features/network/network.constants'
+import { useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import MultiGraph from 'graphology';
+import Sigma from 'sigma';
+import forceAtlas2 from 'graphology-layout-forceatlas2';
+import { useAccountEdges } from './hooks/useAccounts';
+import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP } from '@/features/network/network.constants';
+import type { EdgeType } from '@/features/network/network.constants';
 
 interface Props {
-  accountId: string
-  automationScore: number
-  coordinationScore: number
+  accountId: string;
+  automationScore: number;
+  coordinationScore: number;
 }
 
 function nodeColor(score: number): string {
-  if (score < 0.3) return '#22c55e'
-  if (score <= 0.6) return '#eab308'
-  return '#ef4444'
+  if (score < 0.3) return '#22c55e';
+  if (score <= 0.6) return '#eab308';
+  return '#ef4444';
 }
 
 export function AccountNetworkMini({ accountId, automationScore, coordinationScore }: Props) {
-  const containerRef = useRef<HTMLDivElement | null>(null)
-  const sigmaRef = useRef<Sigma | null>(null)
-  const router = useRouter()
-  const { data: edges, isLoading } = useAccountEdges(accountId)
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const sigmaRef = useRef<Sigma | null>(null);
+  const router = useRouter();
+  const { data: edges, isLoading } = useAccountEdges(accountId);
 
   useEffect(() => {
-    const container = containerRef.current
-    if (!container || !edges || edges.length === 0) return
+    const container = containerRef.current;
+    if (!container || !edges || edges.length === 0) return;
 
-    const graph = new MultiGraph()
+    const graph = new MultiGraph();
 
     // Add center node
     graph.addNode(accountId, {
@@ -1130,40 +1158,34 @@ export function AccountNetworkMini({ accountId, automationScore, coordinationSco
       y: 0,
       size: 10,
       color: nodeColor(automationScore),
-    })
+    });
 
     // Add neighbor nodes and edges
-    const neighbors = new Set<string>()
+    const neighbors = new Set<string>();
     for (const edge of edges) {
       const neighborId =
-        edge.source_author_id === accountId
-          ? edge.target_author_id
-          : edge.source_author_id
+        edge.source_author_id === accountId ? edge.target_author_id : edge.source_author_id;
 
       if (!neighbors.has(neighborId)) {
-        neighbors.add(neighborId)
+        neighbors.add(neighborId);
         graph.addNode(neighborId, {
           label: neighborId.slice(0, 12),
           x: Math.random() * 100 - 50,
           y: Math.random() * 100 - 50,
           size: 5,
           color: '#6b7280',
-        })
+        });
       }
 
-      const edgeType = edge.edge_type as EdgeType
-      graph.addEdge(
-        edge.source_author_id,
-        edge.target_author_id,
-        {
-          color: EDGE_COLOR_MAP[edgeType] ?? '#374151',
-          size: (EDGE_THICKNESS_MAP[edgeType] ?? 2) * 0.75,
-        },
-      )
+      const edgeType = edge.edge_type as EdgeType;
+      graph.addEdge(edge.source_author_id, edge.target_author_id, {
+        color: EDGE_COLOR_MAP[edgeType] ?? '#374151',
+        size: (EDGE_THICKNESS_MAP[edgeType] ?? 2) * 0.75,
+      });
     }
 
     if (graph.order > 1) {
-      forceAtlas2.assign(graph, { iterations: 80 })
+      forceAtlas2.assign(graph, { iterations: 80 });
     }
 
     const renderer = new Sigma(graph, container, {
@@ -1172,21 +1194,21 @@ export function AccountNetworkMini({ accountId, automationScore, coordinationSco
       labelColor: { color: '#9ca3af' },
       labelSize: 9,
       labelRenderedSizeThreshold: 6,
-    })
+    });
 
     renderer.on('clickNode', ({ node }) => {
       if (node !== accountId) {
-        router.push(`/accounts/${node}`)
+        router.push(`/accounts/${node}`);
       }
-    })
+    });
 
-    sigmaRef.current = renderer
+    sigmaRef.current = renderer;
 
     return () => {
-      renderer.kill()
-      sigmaRef.current = null
-    }
-  }, [accountId, automationScore, edges, router])
+      renderer.kill();
+      sigmaRef.current = null;
+    };
+  }, [accountId, automationScore, edges, router]);
 
   if (isLoading) {
     return (
@@ -1194,7 +1216,7 @@ export function AccountNetworkMini({ accountId, automationScore, coordinationSco
         <h2 className="text-sm font-medium text-gray-400 mb-3">Network Neighborhood</h2>
         <div className="h-64 animate-pulse rounded bg-gray-800" />
       </div>
-    )
+    );
   }
 
   if (!edges || edges.length === 0) {
@@ -1203,7 +1225,7 @@ export function AccountNetworkMini({ accountId, automationScore, coordinationSco
         <h2 className="text-sm font-medium text-gray-400 mb-3">Network Neighborhood</h2>
         <p className="text-sm text-gray-500">No edges found for this account.</p>
       </div>
-    )
+    );
   }
 
   return (
@@ -1215,10 +1237,11 @@ export function AccountNetworkMini({ accountId, automationScore, coordinationSco
         style={{ backgroundColor: '#030712' }}
       />
       <p className="mt-2 text-xs text-gray-600">
-        {edges.length} edges to {new Set(edges.flatMap(e => [e.source_author_id, e.target_author_id])).size - 1} neighbors
+        {edges.length} edges to{' '}
+        {new Set(edges.flatMap((e) => [e.source_author_id, e.target_author_id])).size - 1} neighbors
       </p>
     </div>
-  )
+  );
 }
 ```
 
@@ -1227,12 +1250,12 @@ export function AccountNetworkMini({ accountId, automationScore, coordinationSco
 In `apps/dashboard/src/app/accounts/[id]/page.tsx`, add import:
 
 ```tsx
-import dynamic from 'next/dynamic'
+import dynamic from 'next/dynamic';
 
 const AccountNetworkMini = dynamic(
   () => import('@/features/accounts/AccountNetworkMini').then((m) => m.AccountNetworkMini),
-  { ssr: false },
-)
+  { ssr: false }
+);
 ```
 
 Add the component inside the right column `<div className="space-y-6">`, after `AccountEdgeList`:
@@ -1262,6 +1285,7 @@ git commit -m "feat(dashboard): add AccountNetworkMini Sigma.js graph to account
 Extend the JWT payload to include a `public` role. Create a `@Roles()` decorator and `RoleGuard` that restricts API endpoints by analyst role. Apply it to sensitive endpoints (accounts raw data, alert management).
 
 **Files:**
+
 - Modify: `libs/domain/auth/jwt-payload.interface.ts`
 - Create: `apps/api/src/app/modules/auth/decorators/roles.decorator.ts`
 - Create: `apps/api/src/app/modules/auth/guards/role.guard.ts`
@@ -1461,6 +1485,7 @@ git commit -m "feat(api): add public role type, RoleGuard, and role-based endpoi
 A `<RoleGate>` wrapper component that conditionally renders children based on the user's role. Apply to pages and UI elements that should be hidden from public users.
 
 **Files:**
+
 - Create: `apps/dashboard/src/shared/components/RoleGate.tsx`
 - Modify: `apps/dashboard/src/app/accounts/[id]/page.tsx`
 - Modify: `apps/dashboard/src/app/alerts/page.tsx`
@@ -1470,27 +1495,27 @@ A `<RoleGate>` wrapper component that conditionally renders children based on th
 Create `apps/dashboard/src/shared/components/RoleGate.tsx`:
 
 ```tsx
-'use client'
+'use client';
 
-import type { ReactNode } from 'react'
-import { useAuth, type UserRole } from '@/shared/hooks/useAuth.hook'
+import type { ReactNode } from 'react';
+import { useAuth, type UserRole } from '@/shared/hooks/useAuth.hook';
 
 interface Props {
-  allowed: UserRole[]
-  children: ReactNode
-  fallback?: ReactNode
+  allowed: UserRole[];
+  children: ReactNode;
+  fallback?: ReactNode;
 }
 
 export function RoleGate({ allowed, children, fallback = null }: Props) {
-  const { data: user, isLoading } = useAuth()
+  const { data: user, isLoading } = useAuth();
 
-  if (isLoading) return null
+  if (isLoading) return null;
 
   if (!user || !allowed.includes(user.role)) {
-    return <>{fallback}</>
+    return <>{fallback}</>;
   }
 
-  return <>{children}</>
+  return <>{children}</>;
 }
 ```
 
@@ -1499,7 +1524,7 @@ export function RoleGate({ allowed, children, fallback = null }: Props) {
 In `apps/dashboard/src/shared/hooks/useAuth.hook.ts`, update the type:
 
 ```typescript
-export type UserRole = 'analyst' | 'guardian' | 'staff' | 'public'
+export type UserRole = 'analyst' | 'guardian' | 'staff' | 'public';
 ```
 
 - [ ] **Step 3: Apply RoleGate to sensitive UI sections**
@@ -1507,7 +1532,7 @@ export type UserRole = 'analyst' | 'guardian' | 'staff' | 'public'
 In `apps/dashboard/src/app/accounts/[id]/page.tsx`, wrap observation timeline and edge list with RoleGate:
 
 ```tsx
-import { RoleGate } from '@/shared/components/RoleGate'
+import { RoleGate } from '@/shared/components/RoleGate';
 ```
 
 Wrap the raw data sections:
@@ -1527,15 +1552,15 @@ Wrap the raw data sections:
 In `apps/dashboard/src/app/alerts/page.tsx`, wrap the acknowledge/dismiss actions. Change the callbacks passed to `AlertFeed`:
 
 ```tsx
-import { RoleGate } from '@/shared/components/RoleGate'
-import { useAuth } from '@/shared/hooks/useAuth.hook'
+import { RoleGate } from '@/shared/components/RoleGate';
+import { useAuth } from '@/shared/hooks/useAuth.hook';
 ```
 
 Inside the component, after existing hooks:
 
 ```tsx
-const { data: user } = useAuth()
-const canManageAlerts = user && ['analyst', 'guardian', 'staff'].includes(user.role)
+const { data: user } = useAuth();
+const canManageAlerts = user && ['analyst', 'guardian', 'staff'].includes(user.role);
 ```
 
 Update the `AlertFeed` props:
@@ -1568,6 +1593,7 @@ git commit -m "feat(dashboard): add RoleGate component and role-based UI protect
 Create 4 dashboard JSON files using the same format as the existing `pipeline-overview.json`. Each dashboard uses metrics from the Prometheus exporters already configured.
 
 **Files:**
+
 - Create: `infra/grafana/dashboards/queue-health.json`
 - Create: `infra/grafana/dashboards/worker-performance.json`
 - Create: `infra/grafana/dashboards/database.json`
@@ -1579,11 +1605,11 @@ Create 4 dashboard JSON files using the same format as the existing `pipeline-ov
 In `infra/prometheus/prometheus.yml`, add the API service as a scrape target for worker metrics:
 
 ```yaml
-  - job_name: api
-    static_configs:
-      - targets:
-          - api:3000
-    metrics_path: /metrics
+- job_name: api
+  static_configs:
+    - targets:
+        - api:3000
+  metrics_path: /metrics
 ```
 
 - [ ] **Step 2: Create Queue Health dashboard**
@@ -1611,28 +1637,70 @@ Create `infra/grafana/dashboards/queue-health.json`:
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "palette-classic" },
-          "custom": { "axisBorderShow": false, "axisLabel": "messages", "fillOpacity": 15, "lineWidth": 2, "showPoints": "never" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisLabel": "messages",
+            "fillOpacity": 15,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
           "unit": "short"
         },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 1 },
       "id": 1,
-      "options": { "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
-      "targets": [{ "expr": "rabbitmq_queue_messages_ready{vhost=\"dissipate\"}", "legendFormat": "{{queue}} ready", "refId": "A" }],
+      "options": {
+        "legend": {
+          "calcs": ["lastNotNull", "max"],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "expr": "rabbitmq_queue_messages_ready{vhost=\"dissipate\"}",
+          "legendFormat": "{{queue}} ready",
+          "refId": "A"
+        }
+      ],
       "title": "Messages Ready",
       "type": "timeseries"
     },
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "axisLabel": "messages", "fillOpacity": 15, "lineWidth": 2, "showPoints": "never" }, "unit": "short" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisLabel": "messages",
+            "fillOpacity": 15,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "short"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 1 },
       "id": 2,
-      "options": { "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } },
-      "targets": [{ "expr": "rabbitmq_queue_messages_unacked{vhost=\"dissipate\"}", "legendFormat": "{{queue}} unacked", "refId": "A" }],
+      "options": {
+        "legend": {
+          "calcs": ["lastNotNull", "max"],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "expr": "rabbitmq_queue_messages_unacked{vhost=\"dissipate\"}",
+          "legendFormat": "{{queue}} unacked",
+          "refId": "A"
+        }
+      ],
       "title": "Messages Unacknowledged",
       "type": "timeseries"
     },
@@ -1646,26 +1714,64 @@ Create `infra/grafana/dashboards/queue-health.json`:
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "axisLabel": "msg/s", "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }, "unit": "ops" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisLabel": "msg/s",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "ops"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 10 },
       "id": 3,
-      "options": { "legend": { "calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
-      "targets": [{ "expr": "rate(rabbitmq_queue_messages_published_total{vhost=\"dissipate\"}[5m])", "legendFormat": "{{queue}} publish", "refId": "A" }],
+      "options": {
+        "legend": { "calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "rate(rabbitmq_queue_messages_published_total{vhost=\"dissipate\"}[5m])",
+          "legendFormat": "{{queue}} publish",
+          "refId": "A"
+        }
+      ],
       "title": "Publish Rate",
       "type": "timeseries"
     },
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "axisLabel": "msg/s", "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }, "unit": "ops" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisLabel": "msg/s",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "ops"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 10 },
       "id": 4,
-      "options": { "legend": { "calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
-      "targets": [{ "expr": "rate(rabbitmq_queue_messages_delivered_total{vhost=\"dissipate\"}[5m])", "legendFormat": "{{queue}} deliver", "refId": "A" }],
+      "options": {
+        "legend": { "calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "rate(rabbitmq_queue_messages_delivered_total{vhost=\"dissipate\"}[5m])",
+          "legendFormat": "{{queue}} deliver",
+          "refId": "A"
+        }
+      ],
       "title": "Deliver Rate",
       "type": "timeseries"
     },
@@ -1679,30 +1785,86 @@ Create `infra/grafana/dashboards/queue-health.json`:
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }, "unit": "short" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "short"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 19 },
       "id": 5,
-      "options": { "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
-      "targets": [{ "expr": "rabbitmq_queue_consumers{vhost=\"dissipate\"}", "legendFormat": "{{queue}}", "refId": "A" }],
+      "options": {
+        "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "rabbitmq_queue_consumers{vhost=\"dissipate\"}",
+          "legendFormat": "{{queue}}",
+          "refId": "A"
+        }
+      ],
       "title": "Active Consumers per Queue",
       "type": "timeseries"
     },
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "fieldConfig": { "defaults": { "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 100 }, { "color": "red", "value": 1000 }] }, "unit": "short" }, "overrides": [] },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 100 },
+              { "color": "red", "value": 1000 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 19 },
       "id": 6,
-      "options": { "colorMode": "value", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "auto" },
-      "targets": [{ "expr": "rabbitmq_queue_messages{vhost=\"dissipate\"}", "legendFormat": "{{queue}}", "refId": "A" }],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "rabbitmq_queue_messages{vhost=\"dissipate\"}",
+          "legendFormat": "{{queue}}",
+          "refId": "A"
+        }
+      ],
       "title": "Queue Depth (stat)",
       "type": "stat"
     }
   ],
   "schemaVersion": 39,
   "tags": ["rabbitmq", "queues"],
-  "templating": { "list": [{ "current": { "selected": false, "text": "Prometheus", "value": "prometheus" }, "hide": 0, "includeAll": false, "name": "DS_PROMETHEUS", "options": [], "query": "prometheus", "refresh": 1, "type": "datasource" }] },
+  "templating": {
+    "list": [
+      {
+        "current": { "selected": false, "text": "Prometheus", "value": "prometheus" },
+        "hide": 0,
+        "includeAll": false,
+        "name": "DS_PROMETHEUS",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "type": "datasource"
+      }
+    ]
+  },
   "time": { "from": "now-6h", "to": "now" },
   "title": "Queue Health",
   "uid": "queue-health"
@@ -1732,26 +1894,67 @@ Create `infra/grafana/dashboards/worker-performance.json`:
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "axisLabel": "msg/s", "fillOpacity": 15, "lineWidth": 2, "showPoints": "never" }, "unit": "ops" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisLabel": "msg/s",
+            "fillOpacity": 15,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "ops"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 1 },
       "id": 1,
-      "options": { "legend": { "calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
-      "targets": [{ "expr": "rate(rabbitmq_queue_messages_acked_total{vhost=\"dissipate\"}[5m])", "legendFormat": "{{queue}} ack rate", "refId": "A" }],
+      "options": {
+        "legend": { "calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "rate(rabbitmq_queue_messages_acked_total{vhost=\"dissipate\"}[5m])",
+          "legendFormat": "{{queue}} ack rate",
+          "refId": "A"
+        }
+      ],
       "title": "Worker Ack Rate (proxy for processing speed)",
       "type": "timeseries"
     },
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "fillOpacity": 15, "lineWidth": 2, "showPoints": "never" }, "unit": "short" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 15,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "short"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 1 },
       "id": 2,
-      "options": { "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
-      "targets": [{ "expr": "rabbitmq_queue_messages_unacked{vhost=\"dissipate\"}", "legendFormat": "{{queue}} in-flight", "refId": "A" }],
+      "options": {
+        "legend": {
+          "calcs": ["lastNotNull", "max"],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "rabbitmq_queue_messages_unacked{vhost=\"dissipate\"}",
+          "legendFormat": "{{queue}} in-flight",
+          "refId": "A"
+        }
+      ],
       "title": "In-Flight Messages (worker backlog)",
       "type": "timeseries"
     },
@@ -1765,14 +1968,30 @@ Create `infra/grafana/dashboards/worker-performance.json`:
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }, "unit": "short" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "short"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 24, "x": 0, "y": 10 },
       "id": 3,
-      "options": { "legend": { "calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "options": {
+        "legend": { "calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
       "targets": [
-        { "expr": "rabbitmq_queue_messages_ready{vhost=\"dissipate\"} / (rate(rabbitmq_queue_messages_delivered_total{vhost=\"dissipate\"}[5m]) > 0)", "legendFormat": "{{queue}} est. wait (msgs/rate)", "refId": "A" }
+        {
+          "expr": "rabbitmq_queue_messages_ready{vhost=\"dissipate\"} / (rate(rabbitmq_queue_messages_delivered_total{vhost=\"dissipate\"}[5m]) > 0)",
+          "legendFormat": "{{queue}} est. wait (msgs/rate)",
+          "refId": "A"
+        }
       ],
       "title": "Estimated Queue Wait (messages / deliver rate)",
       "type": "timeseries"
@@ -1780,7 +1999,20 @@ Create `infra/grafana/dashboards/worker-performance.json`:
   ],
   "schemaVersion": 39,
   "tags": ["workers", "performance"],
-  "templating": { "list": [{ "current": { "selected": false, "text": "Prometheus", "value": "prometheus" }, "hide": 0, "includeAll": false, "name": "DS_PROMETHEUS", "options": [], "query": "prometheus", "refresh": 1, "type": "datasource" }] },
+  "templating": {
+    "list": [
+      {
+        "current": { "selected": false, "text": "Prometheus", "value": "prometheus" },
+        "hide": 0,
+        "includeAll": false,
+        "name": "DS_PROMETHEUS",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "type": "datasource"
+      }
+    ]
+  },
   "time": { "from": "now-6h", "to": "now" },
   "title": "Worker Performance",
   "uid": "worker-performance"
@@ -1810,12 +2042,28 @@ Create `infra/grafana/dashboards/database.json`:
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "fillOpacity": 15, "lineWidth": 2, "showPoints": "never" }, "unit": "short" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 15,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "short"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 1 },
       "id": 1,
-      "options": { "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "options": {
+        "legend": {
+          "calcs": ["lastNotNull", "max"],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": { "mode": "multi" }
+      },
       "targets": [{ "expr": "pg_stat_activity_count", "legendFormat": "{{state}}", "refId": "A" }],
       "title": "Active Connections by State",
       "type": "timeseries"
@@ -1823,13 +2071,35 @@ Create `infra/grafana/dashboards/database.json`:
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 50 }, { "color": "red", "value": 90 }] }, "unit": "percent", "max": 100 },
+        "defaults": {
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 50 },
+              { "color": "red", "value": 90 }
+            ]
+          },
+          "unit": "percent",
+          "max": 100
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 1 },
       "id": 2,
-      "options": { "colorMode": "value", "graphMode": "area", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "auto" },
-      "targets": [{ "expr": "pg_stat_activity_count / pg_settings_max_connections * 100", "legendFormat": "connection utilization", "refId": "A" }],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "pg_stat_activity_count / pg_settings_max_connections * 100",
+          "legendFormat": "connection utilization",
+          "refId": "A"
+        }
+      ],
       "title": "Connection Pool Utilization %",
       "type": "stat"
     },
@@ -1843,26 +2113,68 @@ Create `infra/grafana/dashboards/database.json`:
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }, "unit": "decbytes" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "decbytes"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 10 },
       "id": 3,
-      "options": { "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
-      "targets": [{ "expr": "pg_database_size_bytes{datname=\"dissipate\"}", "legendFormat": "dissipate DB size", "refId": "A" }],
+      "options": {
+        "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "pg_database_size_bytes{datname=\"dissipate\"}",
+          "legendFormat": "dissipate DB size",
+          "refId": "A"
+        }
+      ],
       "title": "Database Size",
       "type": "timeseries"
     },
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }, "unit": "short" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "short"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 10 },
       "id": 4,
-      "options": { "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom", "sortBy": "Last *", "sortDesc": true }, "tooltip": { "mode": "multi" } },
-      "targets": [{ "expr": "pg_stat_user_tables_n_live_tup{datname=\"dissipate\"}", "legendFormat": "{{relname}}", "refId": "A" }],
+      "options": {
+        "legend": {
+          "calcs": ["lastNotNull"],
+          "displayMode": "table",
+          "placement": "bottom",
+          "sortBy": "Last *",
+          "sortDesc": true
+        },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "pg_stat_user_tables_n_live_tup{datname=\"dissipate\"}",
+          "legendFormat": "{{relname}}",
+          "refId": "A"
+        }
+      ],
       "title": "Row Count per Table",
       "type": "timeseries"
     },
@@ -1876,15 +2188,35 @@ Create `infra/grafana/dashboards/database.json`:
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }, "unit": "ops" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "ops"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 19 },
       "id": 5,
-      "options": { "legend": { "calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "options": {
+        "legend": { "calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
       "targets": [
-        { "expr": "rate(pg_stat_user_tables_seq_scan{datname=\"dissipate\"}[5m])", "legendFormat": "{{relname}} seq scan/s", "refId": "A" },
-        { "expr": "rate(pg_stat_user_tables_idx_scan{datname=\"dissipate\"}[5m])", "legendFormat": "{{relname}} idx scan/s", "refId": "B" }
+        {
+          "expr": "rate(pg_stat_user_tables_seq_scan{datname=\"dissipate\"}[5m])",
+          "legendFormat": "{{relname}} seq scan/s",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(pg_stat_user_tables_idx_scan{datname=\"dissipate\"}[5m])",
+          "legendFormat": "{{relname}} idx scan/s",
+          "refId": "B"
+        }
       ],
       "title": "Scan Rates (seq vs index)",
       "type": "timeseries"
@@ -1892,16 +2224,40 @@ Create `infra/grafana/dashboards/database.json`:
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }, "unit": "ops" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "ops"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 19 },
       "id": 6,
-      "options": { "legend": { "calcs": ["mean"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "options": {
+        "legend": { "calcs": ["mean"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
       "targets": [
-        { "expr": "rate(pg_stat_user_tables_n_tup_ins{datname=\"dissipate\"}[5m])", "legendFormat": "{{relname}} inserts/s", "refId": "A" },
-        { "expr": "rate(pg_stat_user_tables_n_tup_upd{datname=\"dissipate\"}[5m])", "legendFormat": "{{relname}} updates/s", "refId": "B" },
-        { "expr": "rate(pg_stat_user_tables_n_tup_del{datname=\"dissipate\"}[5m])", "legendFormat": "{{relname}} deletes/s", "refId": "C" }
+        {
+          "expr": "rate(pg_stat_user_tables_n_tup_ins{datname=\"dissipate\"}[5m])",
+          "legendFormat": "{{relname}} inserts/s",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(pg_stat_user_tables_n_tup_upd{datname=\"dissipate\"}[5m])",
+          "legendFormat": "{{relname}} updates/s",
+          "refId": "B"
+        },
+        {
+          "expr": "rate(pg_stat_user_tables_n_tup_del{datname=\"dissipate\"}[5m])",
+          "legendFormat": "{{relname}} deletes/s",
+          "refId": "C"
+        }
       ],
       "title": "DML Rate (ins/upd/del)",
       "type": "timeseries"
@@ -1909,7 +2265,20 @@ Create `infra/grafana/dashboards/database.json`:
   ],
   "schemaVersion": 39,
   "tags": ["postgres", "database"],
-  "templating": { "list": [{ "current": { "selected": false, "text": "Prometheus", "value": "prometheus" }, "hide": 0, "includeAll": false, "name": "DS_PROMETHEUS", "options": [], "query": "prometheus", "refresh": 1, "type": "datasource" }] },
+  "templating": {
+    "list": [
+      {
+        "current": { "selected": false, "text": "Prometheus", "value": "prometheus" },
+        "hide": 0,
+        "includeAll": false,
+        "name": "DS_PROMETHEUS",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "type": "datasource"
+      }
+    ]
+  },
   "time": { "from": "now-6h", "to": "now" },
   "title": "Database",
   "uid": "database"
@@ -1939,12 +2308,28 @@ Create `infra/grafana/dashboards/redis.json`:
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "fillOpacity": 15, "lineWidth": 2, "showPoints": "never" }, "unit": "decbytes" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 15,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "decbytes"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 1 },
       "id": 1,
-      "options": { "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "options": {
+        "legend": {
+          "calcs": ["lastNotNull", "max"],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": { "mode": "multi" }
+      },
       "targets": [
         { "expr": "redis_memory_used_bytes", "legendFormat": "used", "refId": "A" },
         { "expr": "redis_memory_max_bytes", "legendFormat": "max", "refId": "B" }
@@ -1955,13 +2340,35 @@ Create `infra/grafana/dashboards/redis.json`:
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 70 }, { "color": "red", "value": 90 }] }, "unit": "percent", "max": 100 },
+        "defaults": {
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 70 },
+              { "color": "red", "value": 90 }
+            ]
+          },
+          "unit": "percent",
+          "max": 100
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 1 },
       "id": 2,
-      "options": { "colorMode": "value", "graphMode": "area", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "auto" },
-      "targets": [{ "expr": "redis_memory_used_bytes / redis_memory_max_bytes * 100", "legendFormat": "memory utilization", "refId": "A" }],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "redis_memory_used_bytes / redis_memory_max_bytes * 100",
+          "legendFormat": "memory utilization",
+          "refId": "A"
+        }
+      ],
       "title": "Memory Utilization %",
       "type": "stat"
     },
@@ -1975,25 +2382,55 @@ Create `infra/grafana/dashboards/redis.json`:
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }, "unit": "ops" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "ops"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 10 },
       "id": 3,
-      "options": { "legend": { "calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
-      "targets": [{ "expr": "rate(redis_commands_processed_total[5m])", "legendFormat": "commands/s", "refId": "A" }],
+      "options": {
+        "legend": { "calcs": ["mean", "max"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "rate(redis_commands_processed_total[5m])",
+          "legendFormat": "commands/s",
+          "refId": "A"
+        }
+      ],
       "title": "Command Rate",
       "type": "timeseries"
     },
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }, "unit": "short" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "short"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 10 },
       "id": 4,
-      "options": { "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "options": {
+        "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
       "targets": [
         { "expr": "redis_connected_clients", "legendFormat": "connected clients", "refId": "A" },
         { "expr": "redis_blocked_clients", "legendFormat": "blocked clients", "refId": "B" }
@@ -2011,15 +2448,31 @@ Create `infra/grafana/dashboards/redis.json`:
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }, "unit": "ops" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "ops"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 19 },
       "id": 5,
-      "options": { "legend": { "calcs": ["mean"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "options": {
+        "legend": { "calcs": ["mean"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
       "targets": [
         { "expr": "rate(redis_keyspace_hits_total[5m])", "legendFormat": "hits/s", "refId": "A" },
-        { "expr": "rate(redis_keyspace_misses_total[5m])", "legendFormat": "misses/s", "refId": "B" }
+        {
+          "expr": "rate(redis_keyspace_misses_total[5m])",
+          "legendFormat": "misses/s",
+          "refId": "B"
+        }
       ],
       "title": "Hit / Miss Rate",
       "type": "timeseries"
@@ -2027,25 +2480,59 @@ Create `infra/grafana/dashboards/redis.json`:
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "thresholds": { "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 80 }, { "color": "green", "value": 95 }] }, "unit": "percent", "max": 100 },
+        "defaults": {
+          "thresholds": {
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 80 },
+              { "color": "green", "value": 95 }
+            ]
+          },
+          "unit": "percent",
+          "max": 100
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 19 },
       "id": 6,
-      "options": { "colorMode": "value", "graphMode": "area", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "auto" },
-      "targets": [{ "expr": "redis_keyspace_hits_total / (redis_keyspace_hits_total + redis_keyspace_misses_total) * 100", "legendFormat": "hit rate %", "refId": "A" }],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "redis_keyspace_hits_total / (redis_keyspace_hits_total + redis_keyspace_misses_total) * 100",
+          "legendFormat": "hit rate %",
+          "refId": "A"
+        }
+      ],
       "title": "Cache Hit Rate %",
       "type": "stat"
     },
     {
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" }, "custom": { "axisBorderShow": false, "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }, "unit": "short" },
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "unit": "short"
+        },
         "overrides": []
       },
       "gridPos": { "h": 8, "w": 24, "x": 0, "y": 27 },
       "id": 7,
-      "options": { "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "options": {
+        "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
       "targets": [{ "expr": "redis_db_keys", "legendFormat": "{{db}} keys", "refId": "A" }],
       "title": "Keys per Database",
       "type": "timeseries"
@@ -2053,7 +2540,20 @@ Create `infra/grafana/dashboards/redis.json`:
   ],
   "schemaVersion": 39,
   "tags": ["redis", "cache"],
-  "templating": { "list": [{ "current": { "selected": false, "text": "Prometheus", "value": "prometheus" }, "hide": 0, "includeAll": false, "name": "DS_PROMETHEUS", "options": [], "query": "prometheus", "refresh": 1, "type": "datasource" }] },
+  "templating": {
+    "list": [
+      {
+        "current": { "selected": false, "text": "Prometheus", "value": "prometheus" },
+        "hide": 0,
+        "includeAll": false,
+        "name": "DS_PROMETHEUS",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "type": "datasource"
+      }
+    ]
+  },
   "time": { "from": "now-6h", "to": "now" },
   "title": "Redis",
   "uid": "redis"

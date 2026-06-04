@@ -13,21 +13,22 @@ The browser extension is Dissipate's primary data collection surface. It runs in
 ## 1. Manifest V3 Architecture Overview
 
 ### Key Finding
+
 **MV3 replaces persistent background pages with ephemeral service workers, making in-memory state unreliable. All persistent state must be externalized to storage (OPFS, chrome.storage, IndexedDB).**
 
 Chrome's MV3 migration was enforced starting June 2024, when Chrome stopped accepting MV2 extensions in the Web Store. Firefox adopted MV3 compatibility in Firefox 127 (May 2024) while preserving backward compatibility with some MV2 APIs.
 
 ### Core Architectural Components
 
-| Component | MV3 implementation | MV2 equivalent | Key constraint |
-|---|---|---|---|
+| Component         | MV3 implementation                                     | MV2 equivalent             | Key constraint                                                  |
+| ----------------- | ------------------------------------------------------ | -------------------------- | --------------------------------------------------------------- |
 | Background script | Service Worker (ephemeral, terminates after ~30s idle) | Persistent background page | Cannot hold in-memory state; must persist everything to storage |
-| Content scripts | Injected JS + CSS (unchanged) | Same | Runs in isolated world; no access to page's JS variables |
-| Browser action | Manifest `action` key | `browser_action` | Popup HTML lives in extension origin |
-| Side panel | `chrome.sidePanel` API (Chrome 116+) | Non-existent | Persistent UI without popup lifecycle |
-| Permissions | Host permissions separated from optional permissions | Combined | Tighter permission scoping required |
-| Network requests | `declarativeNetRequest` for blocking | `webRequest` blocking API | Content scripts can still fetch; DNR handles request blocking |
-| Message passing | `chrome.runtime.sendMessage`, long-lived ports | Same | Ports survive service worker restarts only if reconnected |
+| Content scripts   | Injected JS + CSS (unchanged)                          | Same                       | Runs in isolated world; no access to page's JS variables        |
+| Browser action    | Manifest `action` key                                  | `browser_action`           | Popup HTML lives in extension origin                            |
+| Side panel        | `chrome.sidePanel` API (Chrome 116+)                   | Non-existent               | Persistent UI without popup lifecycle                           |
+| Permissions       | Host permissions separated from optional permissions   | Combined                   | Tighter permission scoping required                             |
+| Network requests  | `declarativeNetRequest` for blocking                   | `webRequest` blocking API  | Content scripts can still fetch; DNR handles request blocking   |
+| Message passing   | `chrome.runtime.sendMessage`, long-lived ports         | Same                       | Ports survive service worker restarts only if reconnected       |
 
 ### Service Worker Lifecycle Constraints
 
@@ -67,10 +68,7 @@ MV3 requires explicitly declaring host permissions. For Dissipate, host permissi
     "https://bsky.app/*",
     "https://www.youtube.com/*"
   ],
-  "optional_host_permissions": [
-    "https://t.me/*",
-    "https://web.telegram.org/*"
-  ]
+  "optional_host_permissions": ["https://t.me/*", "https://web.telegram.org/*"]
 }
 ```
 
@@ -79,6 +77,7 @@ Telegram is optional because Telegram Web has limited public feed access; listin
 ## 2. Content Script Design
 
 ### Key Finding
+
 **Content scripts run in an "isolated world" — they can access and modify the DOM but cannot read the page's JavaScript variables, cookies, or local storage. MutationObserver on feed containers is the correct mechanism for dynamic feed detection.**
 
 ### Isolation Model
@@ -92,6 +91,7 @@ Service Worker (Dissipate background)
 ```
 
 Content scripts share the DOM but not the JavaScript heap. This means:
+
 - Cannot intercept XHR/fetch calls made by the page's JS (use declarativeNetRequest or network observer patterns instead)
 - Cannot read the page's localStorage (can access the DOM)
 - Can read publicly rendered DOM elements — this is the primary collection mechanism
@@ -107,7 +107,7 @@ class TwitterAdapter implements PlatformAdapter {
     return {
       childList: true,
       subtree: true,
-      attributes: false,  // Not needed for feed items
+      attributes: false, // Not needed for feed items
     };
   }
 
@@ -131,6 +131,7 @@ class TwitterAdapter implements PlatformAdapter {
 ### Performance Constraints
 
 Content scripts must not block the page's main thread. Key constraints:
+
 - MutationObserver callbacks run on the main thread — keep extraction logic fast (<5ms per item)
 - DOM querying in a tight loop degrades page responsiveness; batch with `requestIdleCallback`
 - Avoid synchronous `chrome.storage` reads in content script hot path (use message passing to service worker)
@@ -161,6 +162,7 @@ Long-lived ports (`chrome.runtime.connect()`) are preferred over `sendMessage` f
 ## 3. Web Workers and SQLite WASM
 
 ### Key Finding
+
 **SQLite WASM + OPFS runs inside a dedicated Web Worker, not the service worker. The Web Worker persists across service worker restarts, maintaining the database connection without interruption.**
 
 ### Worker Architecture
@@ -189,6 +191,7 @@ OPFS (Origin Private File System) is a sandboxed filesystem API providing high-p
 - **Official SQLite WASM (`@sqlite.org/sqlite-wasm`)**: uses OPFS access handle pool, fastest for batch operations
 
 For Dissipate:
+
 ```typescript
 // Initialize SQLite with OPFSCoopSyncVFS
 import SQLiteESMFactory from 'wa-sqlite/dist/wa-sqlite.mjs';
@@ -202,12 +205,12 @@ const db = await SQLite.open_v2('dissipate.db');
 
 ### Browser Compatibility
 
-| Browser | OPFS support | SQLite WASM | SharedArrayBuffer | Web Locks |
-|---|---|---|---|---|
-| Chrome 119+ | Full | Full (official + wa-sqlite) | Yes (COOP/COEP required) | Yes |
-| Firefox 111+ | Full | Full (wa-sqlite) | Yes | Yes |
-| Safari 16.4+ | Full | Partial (no sync access handle) | No | No |
-| Edge 119+ | Full | Full (Chromium-based) | Yes | Yes |
+| Browser      | OPFS support | SQLite WASM                     | SharedArrayBuffer        | Web Locks |
+| ------------ | ------------ | ------------------------------- | ------------------------ | --------- |
+| Chrome 119+  | Full         | Full (official + wa-sqlite)     | Yes (COOP/COEP required) | Yes       |
+| Firefox 111+ | Full         | Full (wa-sqlite)                | Yes                      | Yes       |
+| Safari 16.4+ | Full         | Partial (no sync access handle) | No                       | No        |
+| Edge 119+    | Full         | Full (Chromium-based)           | Yes                      | Yes       |
 
 Safari lacks synchronous OPFS access handles, requiring an asynchronous fallback. For Dissipate: use IndexedDB as fallback on Safari; OPFS + OPFSCoopSyncVFS on Chrome/Firefox/Edge.
 
@@ -232,6 +235,7 @@ MV3 enforces a strict default CSP for extension pages:
 ### Extension Store Review Constraints
 
 Google's CWS review (as of 2025-2026) scrutinizes:
+
 - Host permissions: only declare domains you actually need
 - `'wasm-unsafe-eval'`: requires justification in listing description
 - Remote code loading: prohibited (all scripts must be bundled in the extension)
@@ -243,6 +247,7 @@ For Dissipate, the remote code prohibition is directly relevant: selector config
 ### Firefox AMO (Add-On Marketplace)
 
 Firefox's AMO review applies additional constraints:
+
 - Manifest V3 + MV2 are both accepted as of May 2024
 - Source code submission required for obfuscated/minified builds
 - AMO performs automated security scanning (checks for unsafe dynamic code execution and remote script loading)
@@ -251,6 +256,7 @@ Firefox's AMO review applies additional constraints:
 ## 5. Transformers.js and ONNX Runtime Web
 
 ### Key Finding
+
 **Transformers.js v3 runs sentence-transformer models entirely client-side via ONNX Runtime Web. The `mxbai-embed-xsmall-v1` model (~30MB quantized) generates text embeddings in ~100ms on mainstream hardware without any server call.**
 
 ### Model Loading Strategy
@@ -264,12 +270,12 @@ import { pipeline } from '@xenova/transformers';
 const embedder = await pipeline(
   'feature-extraction',
   'mixedbread-ai/mxbai-embed-xsmall-v1',
-  { quantized: true }  // ~30MB quantized vs ~120MB full-precision
+  { quantized: true } // ~30MB quantized vs ~120MB full-precision
 );
 
 // Inference
 const output = await embedder('This is a test', { pooling: 'mean', normalize: true });
-const embedding = Array.from(output.data);  // Float32Array -> Array
+const embedding = Array.from(output.data); // Float32Array -> Array
 ```
 
 ### ONNX Runtime Web in Web Workers
@@ -282,7 +288,7 @@ import * as ort from 'onnxruntime-web';
 
 // Configure WASM backend
 ort.env.wasm.numThreads = navigator.hardwareConcurrency ?? 4;
-ort.env.wasm.simd = true;  // SIMD128 acceleration
+ort.env.wasm.simd = true; // SIMD128 acceleration
 
 const session = await ort.InferenceSession.create('/models/bot-classifier.onnx');
 ```
@@ -293,18 +299,19 @@ SIMD128 (WebAssembly SIMD) is supported in Chrome 91+, Firefox 89+, Safari 16.4+
 
 Extension storage and memory are constrained. Target model budget for Dissipate:
 
-| Model | Size (quantized) | Purpose | Inference time |
-|---|---|---|---|
-| `mxbai-embed-xsmall-v1` | ~30MB | Text embedding (384-dim) | ~100ms |
-| Bot classifier MLP | <5MB | Bot scoring | <50ms |
-| Sentiment classifier | <10MB | Sentiment label | <30ms |
-| Total | ~45MB | — | ~180ms sequential |
+| Model                   | Size (quantized) | Purpose                  | Inference time    |
+| ----------------------- | ---------------- | ------------------------ | ----------------- |
+| `mxbai-embed-xsmall-v1` | ~30MB            | Text embedding (384-dim) | ~100ms            |
+| Bot classifier MLP      | <5MB             | Bot scoring              | <50ms             |
+| Sentiment classifier    | <10MB            | Sentiment label          | <30ms             |
+| Total                   | ~45MB            | —                        | ~180ms sequential |
 
 This fits within a comfortable extension footprint. CLIP (visual embedding) at ~100MB+ is marginal; defer to server-side processing.
 
 ## 6. Selector Resilience and Remote Updates
 
 ### Key Finding
+
 **Platform DOM structures change without notice and cannot be predicted. Dissipate must separate CSS selectors from extension code so they can be updated server-side without requiring a new extension release.**
 
 ### Selector Configuration Pattern
@@ -313,10 +320,10 @@ This fits within a comfortable extension footprint. CLIP (visual embedding) at ~
 interface SelectorConfig {
   platform: PlatformType;
   version: number;
-  feed_container: string;    // CSS selector for the feed scroll container
-  post_item: string;         // CSS selector for individual posts within feed
-  author_id: string;         // Attribute or nested selector for author ID
-  timestamp: string;         // Selector for post timestamp
+  feed_container: string; // CSS selector for the feed scroll container
+  post_item: string; // CSS selector for individual posts within feed
+  author_id: string; // Attribute or nested selector for author ID
+  timestamp: string; // Selector for post timestamp
   like_count: string;
   repost_count: string;
   reply_count: string;
@@ -330,9 +337,7 @@ Selectors are stored in the local SQLite database and updated via the delta sync
 
 ```json
 {
-  "selector_configs": [
-    { "platform": "x_twitter", "version": 47, "selectors": {} }
-  ],
+  "selector_configs": [{ "platform": "x_twitter", "version": 47, "selectors": {} }],
   "model_updates": [],
   "campaign_alerts": []
 }
@@ -347,9 +352,9 @@ interface SelectorValidationResult {
   platform: PlatformType;
   selector_version: number;
   feed_found: boolean;
-  posts_found_count: number;    // 0 = breakage
+  posts_found_count: number; // 0 = breakage
   fields_matched: Record<string, boolean>;
-  first_failure?: string;       // First field that failed to match
+  first_failure?: string; // First field that failed to match
 }
 ```
 

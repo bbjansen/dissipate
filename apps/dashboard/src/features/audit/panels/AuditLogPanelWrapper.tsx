@@ -1,17 +1,18 @@
-'use client'
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
 
-import { useCallback, useState } from 'react'
-import { PanelShell, PanelShellBasic, type PanelDataState } from '@/shared/components/PanelShell'
-import { useOptionalContext } from '@/shared/hooks/useOptionalContext'
-import { AuditFilterContext } from '../AuditFilterContext'
+import { useCallback, useState } from 'react';
+import { PanelShell, PanelShellBasic, type PanelDataState } from '@/shared/components/PanelShell';
+import { useOptionalContext } from '@/shared/hooks/useOptionalContext';
+import { AuditFilterContext } from '../AuditFilterContext';
 import {
   useAuditFilters,
   actionDotColor,
   actionBadgeClasses,
   formatAction,
   formatTimestamp,
-} from '../AuditFilterContext'
-import type { AuditEntry } from '../hooks/useAuditLog'
+} from '../AuditFilterContext';
+import type { AuditEntry } from '../hooks/useAuditLog';
 
 // ---------------------------------------------------------------------------
 // AuditRow
@@ -22,11 +23,11 @@ function AuditRow({
   isExpanded,
   onToggle,
 }: {
-  entry: AuditEntry
-  isExpanded: boolean
-  onToggle: () => void
+  entry: AuditEntry;
+  isExpanded: boolean;
+  onToggle: () => void;
 }) {
-  const hasDetails = entry.details && Object.keys(entry.details).length > 0
+  const hasDetails = entry.details && Object.keys(entry.details).length > 0;
 
   return (
     <>
@@ -48,12 +49,16 @@ function AuditRow({
               {entry.actor_email ?? entry.actor_id ?? 'System'}
             </span>
             {entry.actor_role && (
-              <span className="text-[10px] text-content-muted uppercase tracking-wider">{entry.actor_role}</span>
+              <span className="text-[10px] text-content-muted uppercase tracking-wider">
+                {entry.actor_role}
+              </span>
             )}
           </div>
         </td>
         <td className="px-4 py-2.5">
-          <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide ${actionBadgeClasses(entry.action)}`}>
+          <span
+            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide ${actionBadgeClasses(entry.action)}`}
+          >
             {formatAction(entry.action)}
           </span>
         </td>
@@ -61,7 +66,9 @@ function AuditRow({
           <div className="flex flex-col">
             <span className="text-xs text-content capitalize">{entry.resource_type}</span>
             {entry.resource_id && (
-              <span className="text-[10px] text-content-muted font-mono truncate max-w-[200px]">{entry.resource_id}</span>
+              <span className="text-[10px] text-content-muted font-mono truncate max-w-[200px]">
+                {entry.resource_id}
+              </span>
             )}
           </div>
         </td>
@@ -77,7 +84,9 @@ function AuditRow({
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
               </svg>
-              <span className="text-[10px] font-mono tabular-nums">{Object.keys(entry.details).length} fields</span>
+              <span className="text-[10px] font-mono tabular-nums">
+                {Object.keys(entry.details).length} fields
+              </span>
             </button>
           ) : (
             <span className="text-[10px] text-content-muted">--</span>
@@ -94,7 +103,7 @@ function AuditRow({
         </tr>
       )}
     </>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -102,7 +111,7 @@ function AuditRow({
 // ---------------------------------------------------------------------------
 
 export function AuditLogPanelWrapper() {
-  const ctx = useOptionalContext(AuditFilterContext)
+  const ctx = useOptionalContext(AuditFilterContext);
 
   if (!ctx) {
     return (
@@ -111,48 +120,50 @@ export function AuditLogPanelWrapper() {
           <p className="text-xs">Use the Audit page for the full audit log</p>
         </div>
       </PanelShellBasic>
-    )
+    );
   }
 
-  return <AuditLogPanelInner />
+  return <AuditLogPanelInner />;
 }
 
 // ---------------------------------------------------------------------------
 
 interface AuditLogData {
-  entries: AuditEntry[]
-  page: number
-  totalPages: number
-  hasPreviousPage: boolean
-  hasNextPage: boolean
+  entries: AuditEntry[];
+  page: number;
+  totalPages: number;
+  hasPreviousPage: boolean;
+  hasNextPage: boolean;
 }
 
 function useAuditLogData(): { state: PanelDataState<AuditLogData>; setPage: (p: number) => void } {
-  const { entries, data, page, totalPages, setPage, isLoading } = useAuditFilters()
+  const { entries, data, page, totalPages, setPage, isLoading } = useAuditFilters();
   const state: PanelDataState<AuditLogData> = {
-    data: !isLoading ? {
-      entries,
-      page,
-      totalPages,
-      hasPreviousPage: data?.hasPreviousPage ?? false,
-      hasNextPage: data?.hasNextPage ?? false,
-    } : undefined,
+    data: !isLoading
+      ? {
+          entries,
+          page,
+          totalPages,
+          hasPreviousPage: data?.hasPreviousPage ?? false,
+          hasNextPage: data?.hasNextPage ?? false,
+        }
+      : undefined,
     isLoading,
     isEmpty: !isLoading && entries.length === 0,
     isError: false,
     error: undefined,
     retry: undefined,
-  }
-  return { state, setPage }
+  };
+  return { state, setPage };
 }
 
 function AuditLogPanelInner() {
-  const { state, setPage } = useAuditLogData()
-  const [expandedRow, setExpandedRow] = useState<string | null>(null)
+  const { state, setPage } = useAuditLogData();
+  const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
   const toggleRow = useCallback((id: string) => {
-    setExpandedRow((prev) => (prev === id ? null : id))
-  }, [])
+    setExpandedRow((prev) => (prev === id ? null : id));
+  }, []);
 
   return (
     <PanelShell state={state} emptyMessage="No audit log entries found for the selected filters.">
@@ -163,11 +174,21 @@ function AuditLogPanelInner() {
               <thead>
                 <tr className="border-b border-border/60 bg-white/[0.02]">
                   <th className="w-6 px-2 py-3"></th>
-                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Timestamp</th>
-                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Actor</th>
-                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Action</th>
-                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Resource</th>
-                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">Details</th>
+                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">
+                    Timestamp
+                  </th>
+                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">
+                    Actor
+                  </th>
+                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">
+                    Action
+                  </th>
+                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">
+                    Resource
+                  </th>
+                  <th className="px-4 py-3 font-medium text-content-secondary uppercase tracking-wider text-[10px]">
+                    Details
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40">
@@ -209,5 +230,5 @@ function AuditLogPanelInner() {
         </div>
       )}
     </PanelShell>
-  )
+  );
 }

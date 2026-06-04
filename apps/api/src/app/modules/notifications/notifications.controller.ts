@@ -1,7 +1,14 @@
 import {
-  Controller, Get, Put, Post, Delete,
-  Body, Query, Request,
-  ParseIntPipe, DefaultValuePipe,
+  Controller,
+  Get,
+  Put,
+  Post,
+  Delete,
+  Body,
+  Query,
+  Request,
+  ParseIntPipe,
+  DefaultValuePipe,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { NotificationsRepository } from './notifications.repository';
@@ -38,7 +45,7 @@ export class NotificationsController {
   getHistory(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(25), ParseIntPipe) limit: number,
-    @Request() req: any,
+    @Request() req: any
   ) {
     return this.repo.getHistory(req.user.sub, page, limit);
   }

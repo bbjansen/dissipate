@@ -18,7 +18,7 @@ export const REFRESH_COOKIE_NAME = 'dsp_refresh';
 export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh') {
   constructor(
     configService: ConfigService,
-    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis,
+    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis
   ) {
     const publicKey = configService.get<string>('JWT_PUBLIC_KEY');
     if (!publicKey) {

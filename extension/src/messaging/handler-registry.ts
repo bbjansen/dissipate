@@ -2,7 +2,7 @@ import type { MessageEnvelope } from './envelope';
 
 export type Handler<M extends MessageEnvelope = MessageEnvelope, R = unknown> = (
   msg: M,
-  ctx: { sender: chrome.runtime.MessageSender },
+  ctx: { sender: chrome.runtime.MessageSender }
 ) => Promise<R>;
 
 export type HandlerMap = Record<string, Handler>;

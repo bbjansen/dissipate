@@ -1,6 +1,12 @@
 import {
-  Controller, Get, Param, Query, NotFoundException,
-  ParseIntPipe, ParseUUIDPipe, DefaultValuePipe,
+  Controller,
+  Get,
+  Param,
+  Query,
+  NotFoundException,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  DefaultValuePipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '@dissipate/common/decorators/public.decorator';
@@ -24,7 +30,7 @@ export class EntitiesController {
     @Query('limit', new DefaultValuePipe(25), ParseIntPipe) limit: number,
     @Query('sort') sort?: string,
     @Query('order') order?: string,
-    @Query('type') type?: string,
+    @Query('type') type?: string
   ) {
     return this.repo.findAll({
       page,
@@ -39,7 +45,7 @@ export class EntitiesController {
   getGraph(
     @Query('type') type?: string,
     @Query('min_mentions', new DefaultValuePipe(2), ParseIntPipe) minMentions?: number,
-    @Query('limit', new DefaultValuePipe(200), ParseIntPipe) limit?: number,
+    @Query('limit', new DefaultValuePipe(200), ParseIntPipe) limit?: number
   ) {
     return this.repo.getGraph(minMentions ?? 2, limit ?? 200, type);
   }
@@ -54,7 +60,7 @@ export class EntitiesController {
   @Get(':id/co-occurrences')
   getCoOccurrences(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
+    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number
   ) {
     return this.repo.findCoOccurrences(id, limit);
   }
@@ -62,7 +68,7 @@ export class EntitiesController {
   @Get(':id/accounts')
   getMentioningAccounts(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
+    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number
   ) {
     return this.repo.findMentioningAccounts(id, limit);
   }
@@ -70,7 +76,7 @@ export class EntitiesController {
   @Get(':id/observations')
   getObservations(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query('limit', new DefaultValuePipe(500), ParseIntPipe) limit: number,
+    @Query('limit', new DefaultValuePipe(500), ParseIntPipe) limit: number
   ) {
     return this.repo.findObservations(id, limit);
   }

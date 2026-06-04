@@ -1,60 +1,52 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Cell,
-  ResponsiveContainer,
-} from 'recharts'
-import { useAccountObservations } from './hooks/useAccounts'
-import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
+import { useMemo } from 'react';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, Cell, ResponsiveContainer } from 'recharts';
+import { useAccountObservations } from './hooks/useAccounts';
+import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton';
 
 interface Props {
-  accountId: string
+  accountId: string;
 }
 
 interface TacticEntry {
-  tactic: string
-  label: string
-  count: number
-  color: string
+  tactic: string;
+  label: string;
+  count: number;
+  color: string;
 }
 
 interface TooltipPayloadEntry {
-  payload: TacticEntry
-  value: number
+  payload: TacticEntry;
+  value: number;
 }
 
 interface CustomTooltipProps {
-  active?: boolean
-  payload?: TooltipPayloadEntry[]
+  active?: boolean;
+  payload?: TooltipPayloadEntry[];
 }
 
 function formatLabel(s: string): string {
-  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function getBarColor(index: number, total: number): string {
-  const startH = 35
-  const endH = 25
-  const startS = 92
-  const endS = 84
-  const startL = 55
-  const endL = 45
-  const t = total > 1 ? index / (total - 1) : 0
-  const h = startH + (endH - startH) * t
-  const s = startS + (endS - startS) * t
-  const l = startL + (endL - startL) * t
-  return `hsl(${h}, ${s}%, ${l}%)`
+  const startH = 35;
+  const endH = 25;
+  const startS = 92;
+  const endS = 84;
+  const startL = 55;
+  const endL = 45;
+  const t = total > 1 ? index / (total - 1) : 0;
+  const h = startH + (endH - startH) * t;
+  const s = startS + (endS - startS) * t;
+  const l = startL + (endL - startL) * t;
+  return `hsl(${h}, ${s}%, ${l}%)`;
 }
 
 function ChartTooltip({ active, payload }: CustomTooltipProps) {
-  if (!active || !payload?.length) return null
-  const entry = payload[0].payload
+  if (!active || !payload?.length) return null;
+  const entry = payload[0].payload;
   return (
     <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 text-xs shadow-xl">
       <p className="mb-1 text-xs font-semibold text-content-secondary">{entry.label}</p>
@@ -62,37 +54,37 @@ function ChartTooltip({ active, payload }: CustomTooltipProps) {
         {entry.count} occurrences
       </p>
     </div>
-  )
+  );
 }
 
 export function TacticUsageChart({ accountId }: Props) {
-  const { data, isLoading, isError, refetch } = useAccountObservations(accountId)
+  const { data, isLoading, isError, refetch } = useAccountObservations(accountId);
 
   const bars = useMemo<TacticEntry[]>(() => {
-    const observations = data?.items ?? []
-    const counts: Record<string, number> = {}
+    const observations = data?.items ?? [];
+    const counts: Record<string, number> = {};
 
     for (const obs of observations) {
-      const tactics = (obs.manipulation_tactics ?? []).filter((t) => t !== 'none')
+      const tactics = (obs.manipulation_tactics ?? []).filter((t) => t !== 'none');
       for (const tactic of tactics) {
-        counts[tactic] = (counts[tactic] ?? 0) + 1
+        counts[tactic] = (counts[tactic] ?? 0) + 1;
       }
     }
 
     const sorted = Object.entries(counts)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 8)
+      .slice(0, 8);
 
     return sorted.map(([tactic, count], idx) => ({
       tactic,
       label: formatLabel(tactic),
       count,
       color: getBarColor(idx, sorted.length),
-    }))
-  }, [data])
+    }));
+  }, [data]);
 
   if (isLoading) {
-    return <LoadingSkeleton count={1} className="h-44" />
+    return <LoadingSkeleton count={1} className="h-44" />;
   }
 
   if (isError) {
@@ -106,7 +98,7 @@ export function TacticUsageChart({ accountId }: Props) {
           Retry
         </button>
       </div>
-    )
+    );
   }
 
   if (bars.length === 0) {
@@ -114,7 +106,7 @@ export function TacticUsageChart({ accountId }: Props) {
       <p className="py-8 text-center text-xs text-content-muted">
         No manipulation tactics detected for this account.
       </p>
-    )
+    );
   }
 
   return (
@@ -123,11 +115,7 @@ export function TacticUsageChart({ accountId }: Props) {
         Tactic Usage
       </h3>
       <ResponsiveContainer width="100%" height={180}>
-        <BarChart
-          data={bars}
-          layout="vertical"
-          margin={{ top: 0, right: 10, bottom: 0, left: 0 }}
-        >
+        <BarChart data={bars} layout="vertical" margin={{ top: 0, right: 10, bottom: 0, left: 0 }}>
           <XAxis
             type="number"
             tick={{ fontSize: 9, fill: '#6b7280' }}
@@ -143,10 +131,7 @@ export function TacticUsageChart({ accountId }: Props) {
             axisLine={{ stroke: '#374151' }}
             width={110}
           />
-          <Tooltip
-            content={<ChartTooltip />}
-            cursor={{ fill: 'rgba(255,255,255,0.03)' }}
-          />
+          <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
           <Bar dataKey="count" radius={[0, 3, 3, 0]} maxBarSize={16} isAnimationActive={false}>
             {bars.map((entry, idx) => (
               <Cell key={idx} fill={entry.color} fillOpacity={0.85} />
@@ -155,5 +140,5 @@ export function TacticUsageChart({ accountId }: Props) {
         </BarChart>
       </ResponsiveContainer>
     </div>
-  )
+  );
 }

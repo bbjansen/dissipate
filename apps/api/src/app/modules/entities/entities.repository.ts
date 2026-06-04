@@ -3,7 +3,10 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { BaseRepository } from '@dissipate/common/database/base.repository';
 import { CacheService } from '@dissipate/common/cache/cache.service';
-import { PaginatedResponse, parseOffsetPagination } from '@dissipate/common/database/pagination.dto';
+import {
+  PaginatedResponse,
+  parseOffsetPagination,
+} from '@dissipate/common/database/pagination.dto';
 import { EntityRecord as EntityRow } from '@dissipate/infrastructure/database/entities/entity.entity';
 
 export interface FindAllParams {
@@ -66,7 +69,7 @@ export class EntitiesRepository extends BaseRepository {
 
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }
@@ -120,7 +123,7 @@ export class EntitiesRepository extends BaseRepository {
       GROUP BY e.entity_id, e.entity_type, e.name, e.normalized, e.mention_count
       ORDER BY co_occurrence_count DESC
       LIMIT $2`,
-      [entityId, safeLimit],
+      [entityId, safeLimit]
     );
   }
 
@@ -138,7 +141,7 @@ export class EntitiesRepository extends BaseRepository {
       GROUP BY o.platform_author_id, o.platform
       ORDER BY mention_count DESC
       LIMIT $2`,
-      [entityId, safeLimit],
+      [entityId, safeLimit]
     );
   }
 
@@ -157,7 +160,7 @@ export class EntitiesRepository extends BaseRepository {
           AND o.observed_at IS NOT NULL
         ORDER BY o.observed_at DESC
         LIMIT $2`,
-        [entityId, safeLimit],
+        [entityId, safeLimit]
       );
     });
   }
@@ -184,7 +187,7 @@ export class EntitiesRepository extends BaseRepository {
       WHERE mention_count >= $1 ${typeFilter}
       ORDER BY mention_count DESC
       LIMIT $${nodeLimitIdx}`,
-      nodeParams,
+      nodeParams
     );
 
     const edgeParams: unknown[] = [minMentions];
@@ -213,7 +216,7 @@ export class EntitiesRepository extends BaseRepository {
       GROUP BY em1.entity_id, em2.entity_id
       ORDER BY weight DESC
       LIMIT $${edgeLimitIdx}`,
-      edgeParams,
+      edgeParams
     );
 
     return { nodes, edges };

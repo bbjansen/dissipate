@@ -1,61 +1,61 @@
-'use client'
-import { useQuery } from '@tanstack/react-query'
-import { apiClient } from '@/shared/api/api.client'
+'use client';
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api/api.client';
 
 interface AuditEntry {
-  id: string
-  campaign_id: string
-  action: string
-  actor_id: string | null
-  actor_role: string | null
-  details: Record<string, unknown> | null
-  created_at: string
+  id: string;
+  campaign_id: string;
+  action: string;
+  actor_id: string | null;
+  actor_role: string | null;
+  details: Record<string, unknown> | null;
+  created_at: string;
 }
 
 interface Props {
-  campaignId: string
+  campaignId: string;
 }
 
 const ACTION_CONFIG: Record<string, { icon: string; color: string; label: string }> = {
-  detected:   { icon: '\u25C9', color: 'text-accent',   label: 'Detected' },
-  opened:     { icon: '\u25B6', color: 'text-cyan-300',   label: 'Opened for Review' },
-  confirmed:  { icon: '\u2713', color: 'text-green-400',  label: 'Confirmed' },
-  disputed:   { icon: '\u26A0', color: 'text-amber-400',  label: 'Disputed' },
-  retracted:  { icon: '\u2717', color: 'text-red-400',    label: 'Retracted' },
-  archived:   { icon: '\u2610', color: 'text-content-secondary',   label: 'Archived' },
-  note_added: { icon: '\u270E', color: 'text-content',   label: 'Note Added' },
-  escalated:  { icon: '\u2191', color: 'text-orange-400', label: 'Escalated' },
-}
+  detected: { icon: '\u25C9', color: 'text-accent', label: 'Detected' },
+  opened: { icon: '\u25B6', color: 'text-cyan-300', label: 'Opened for Review' },
+  confirmed: { icon: '\u2713', color: 'text-green-400', label: 'Confirmed' },
+  disputed: { icon: '\u26A0', color: 'text-amber-400', label: 'Disputed' },
+  retracted: { icon: '\u2717', color: 'text-red-400', label: 'Retracted' },
+  archived: { icon: '\u2610', color: 'text-content-secondary', label: 'Archived' },
+  note_added: { icon: '\u270E', color: 'text-content', label: 'Note Added' },
+  escalated: { icon: '\u2191', color: 'text-orange-400', label: 'Escalated' },
+};
 
 const ACTION_DOT_CLASSES: Record<string, string> = {
-  detected:   'bg-cyan-400',
-  opened:     'bg-cyan-300',
-  confirmed:  'bg-green-400',
-  disputed:   'bg-amber-400',
-  retracted:  'bg-red-400',
-  archived:   'bg-gray-400',
+  detected: 'bg-cyan-400',
+  opened: 'bg-cyan-300',
+  confirmed: 'bg-green-400',
+  disputed: 'bg-amber-400',
+  retracted: 'bg-red-400',
+  archived: 'bg-gray-400',
   note_added: 'bg-gray-300',
-  escalated:  'bg-orange-400',
-}
+  escalated: 'bg-orange-400',
+};
 
 function formatTimestamp(iso: string): string {
-  const d = new Date(iso)
+  const d = new Date(iso);
   return d.toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-  })
+  });
 }
 
 function renderDetails(details: Record<string, unknown> | null): string | null {
-  if (!details) return null
-  const parts: string[] = []
-  if (details.previous_status) parts.push(`from ${details.previous_status}`)
-  if (details.review_notes) parts.push(String(details.review_notes))
-  if (details.reason) parts.push(String(details.reason))
-  return parts.length > 0 ? parts.join(' \u2014 ') : null
+  if (!details) return null;
+  const parts: string[] = [];
+  if (details.previous_status) parts.push(`from ${details.previous_status}`);
+  if (details.review_notes) parts.push(String(details.review_notes));
+  if (details.reason) parts.push(String(details.reason));
+  return parts.length > 0 ? parts.join(' \u2014 ') : null;
 }
 
 export function CampaignAuditTrail({ campaignId }: Props) {
@@ -63,18 +63,18 @@ export function CampaignAuditTrail({ campaignId }: Props) {
     queryKey: ['campaign', campaignId, 'audit'],
     queryFn: () => apiClient<AuditEntry[]>(`/v1/campaigns/${campaignId}/audit`),
     staleTime: 30_000,
-  })
+  });
 
   if (isLoading) {
     return (
       <div className="space-y-3">
         <div className="animate-pulse space-y-2">
-          {[1, 2, 3].map(i => (
+          {[1, 2, 3].map((i) => (
             <div key={i} className="h-10 rounded bg-gray-800/50" />
           ))}
         </div>
       </div>
-    )
+    );
   }
 
   if (entries.length === 0) {
@@ -82,7 +82,7 @@ export function CampaignAuditTrail({ campaignId }: Props) {
       <div className="space-y-3">
         <p className="text-xs text-content-muted">No audit entries recorded yet.</p>
       </div>
-    )
+    );
   }
 
   return (
@@ -97,10 +97,10 @@ export function CampaignAuditTrail({ campaignId }: Props) {
               icon: '\u2022',
               color: 'text-content-secondary',
               label: entry.action,
-            }
-            const dotClass = ACTION_DOT_CLASSES[entry.action] ?? 'bg-gray-400'
-            const detailText = renderDetails(entry.details)
-            const isLast = idx === entries.length - 1
+            };
+            const dotClass = ACTION_DOT_CLASSES[entry.action] ?? 'bg-gray-400';
+            const detailText = renderDetails(entry.details);
+            const isLast = idx === entries.length - 1;
 
             return (
               <div key={entry.id} className="relative flex items-start gap-3 pl-0">
@@ -129,10 +129,10 @@ export function CampaignAuditTrail({ campaignId }: Props) {
                   )}
                 </div>
               </div>
-            )
+            );
           })}
         </div>
       </div>
     </section>
-  )
+  );
 }

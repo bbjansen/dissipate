@@ -1,6 +1,13 @@
 import {
-  Controller, Get, Post, Put, Delete,
-  Param, Body, Request, NotFoundException,
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Param,
+  Body,
+  Request,
+  NotFoundException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
@@ -20,7 +27,10 @@ export class InvestigationsController {
 
   @CommunityAuth()
   @Post()
-  create(@Body() body: { name: string; description?: string; severity?: string; tags?: string[] }, @Request() req: any) {
+  create(
+    @Body() body: { name: string; description?: string; severity?: string; tags?: string[] },
+    @Request() req: any
+  ) {
     return this.repo.create(body, req.user.sub);
   }
 
@@ -37,7 +47,7 @@ export class InvestigationsController {
   async update(
     @Param('id') id: string,
     @Body() body: { name?: string; description?: string; status?: string; severity?: string },
-    @Request() req: any,
+    @Request() req: any
   ) {
     const investigation = await this.repo.update(id, body, req.user.sub);
     if (!investigation) throw new NotFoundException(`Investigation ${id} not found`);
@@ -55,7 +65,7 @@ export class InvestigationsController {
   addItem(
     @Param('id') id: string,
     @Body() body: { item_type: string; item_id: string; label?: string; notes?: string },
-    @Request() req: any,
+    @Request() req: any
   ) {
     return this.repo.addItem(id, body, req.user.sub);
   }
@@ -74,7 +84,11 @@ export class InvestigationsController {
 
   @CommunityAuth()
   @Post(':id/notes')
-  addNote(@Param('id') id: string, @Body() body: { content: string; author?: string }, @Request() req: any) {
+  addNote(
+    @Param('id') id: string,
+    @Body() body: { content: string; author?: string },
+    @Request() req: any
+  ) {
     return this.repo.addNote(id, { content: body.content, author: req.user.sub });
   }
 

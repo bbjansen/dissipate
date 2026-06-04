@@ -1,29 +1,29 @@
-'use client'
-import { Component, type ReactNode } from 'react'
+'use client';
+import { Component, type ReactNode } from 'react';
 
 interface Props {
-  children: ReactNode
-  fallback?: ReactNode
+  children: ReactNode;
+  fallback?: ReactNode;
 }
 
 interface State {
-  hasError: boolean
-  error: Error | null
+  hasError: boolean;
+  error: Error | null;
 }
 
 export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
-    super(props)
-    this.state = { hasError: false, error: null }
+    super(props);
+    this.state = { hasError: false, error: null };
   }
 
   static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error }
+    return { hasError: true, error };
   }
 
   render() {
     if (this.state.hasError) {
-      if (this.props.fallback) return this.props.fallback
+      if (this.props.fallback) return this.props.fallback;
       return (
         <div className="rounded-lg border border-red-800 bg-red-950 p-4 text-xs text-red-300">
           <p className="font-semibold">Something went wrong</p>
@@ -35,8 +35,8 @@ export class ErrorBoundary extends Component<Props, State> {
             Retry
           </button>
         </div>
-      )
+      );
     }
-    return this.props.children
+    return this.props.children;
   }
 }

@@ -1,32 +1,33 @@
-'use client'
+/* eslint-disable max-lines, react-hooks/purity, react-hooks/refs -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import type { CampaignListItemDto, CampaignState } from './campaign.types'
-import { PLATFORM_ICONS } from './campaign.types'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import type { CampaignListItemDto, CampaignState } from './campaign.types';
+import { PLATFORM_ICONS } from './campaign.types';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 interface BubbleData {
-  campaign: CampaignListItemDto
-  x: number
-  y: number
-  r: number
-  color: string
-  opacity: number
-  glowIntensity: number
-  animDelay: number
-  floatOffsetX: number
-  floatOffsetY: number
-  floatDuration: number
+  campaign: CampaignListItemDto;
+  x: number;
+  y: number;
+  r: number;
+  color: string;
+  opacity: number;
+  glowIntensity: number;
+  animDelay: number;
+  floatOffsetX: number;
+  floatOffsetY: number;
+  floatDuration: number;
 }
 
 interface TooltipData {
-  campaign: CampaignListItemDto
-  x: number
-  y: number
+  campaign: CampaignListItemDto;
+  x: number;
+  y: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -34,10 +35,10 @@ interface TooltipData {
 // ---------------------------------------------------------------------------
 
 function getBubbleColor(score: number): string {
-  if (score > 0.7) return '#ef4444'   // red
-  if (score > 0.5) return '#f59e0b'   // amber
-  if (score > 0.3) return '#06b6d4'   // cyan
-  return '#6b7280'                     // gray
+  if (score > 0.7) return '#ef4444'; // red
+  if (score > 0.5) return '#f59e0b'; // amber
+  if (score > 0.3) return '#06b6d4'; // cyan
+  return '#6b7280'; // gray
 }
 
 function getBubbleOpacity(campaign: CampaignListItemDto): number {
@@ -46,17 +47,17 @@ function getBubbleOpacity(campaign: CampaignListItemDto): number {
     campaign.confidence_temporal,
     campaign.confidence_content,
     campaign.confidence_behavioral,
-  ].filter((v): v is number => v != null && v > 0)
+  ].filter((v): v is number => v != null && v > 0);
 
-  if (scores.length === 0) return 0.6
-  const avg = scores.reduce((a, b) => a + b, 0) / scores.length
-  return 0.45 + avg * 0.55
+  if (scores.length === 0) return 0.6;
+  const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+  return 0.45 + avg * 0.55;
 }
 
 function getGlowIntensity(score: number): number {
-  if (score > 0.7) return 0.6
-  if (score > 0.5) return 0.3
-  return 0
+  if (score > 0.7) return 0.6;
+  if (score > 0.5) return 0.3;
+  return 0;
 }
 
 const STATUS_DOT_COLOR: Record<CampaignState, string> = {
@@ -68,19 +69,15 @@ const STATUS_DOT_COLOR: Record<CampaignState, string> = {
   retracted: '#6b7280',
   archived: '#4b5563',
   superseded: '#64748b',
-}
+};
 
-function scaleRadius(
-  observationCount: number | null,
-  minObs: number,
-  maxObs: number,
-): number {
-  const MIN_R = 20
-  const MAX_R = 80
-  const count = observationCount ?? 0
-  if (maxObs <= minObs) return (MIN_R + MAX_R) / 2
-  const t = Math.sqrt((count - minObs) / (maxObs - minObs))
-  return MIN_R + t * (MAX_R - MIN_R)
+function scaleRadius(observationCount: number | null, minObs: number, maxObs: number): number {
+  const MIN_R = 20;
+  const MAX_R = 80;
+  const count = observationCount ?? 0;
+  if (maxObs <= minObs) return (MIN_R + MAX_R) / 2;
+  const t = Math.sqrt((count - minObs) / (maxObs - minObs));
+  return MIN_R + t * (MAX_R - MIN_R);
 }
 
 // ---------------------------------------------------------------------------
@@ -88,82 +85,88 @@ function scaleRadius(
 // ---------------------------------------------------------------------------
 
 interface PlacedCircle {
-  x: number
-  y: number
-  r: number
+  x: number;
+  y: number;
+  r: number;
 }
 
 function circlesOverlap(
-  ax: number, ay: number, ar: number,
-  bx: number, by: number, br: number,
-  padding: number,
+  ax: number,
+  ay: number,
+  ar: number,
+  bx: number,
+  by: number,
+  br: number,
+  padding: number
 ): boolean {
-  const dx = ax - bx
-  const dy = ay - by
-  const dist = Math.sqrt(dx * dx + dy * dy)
-  return dist < ar + br + padding
+  const dx = ax - bx;
+  const dy = ay - by;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  return dist < ar + br + padding;
 }
 
-function packCircles(
-  radii: number[],
-  width: number,
-  height: number,
-): PlacedCircle[] {
-  const placed: PlacedCircle[] = []
-  const padding = 6
-  const centerX = width / 2
-  const centerY = height / 2
+function packCircles(radii: number[], width: number, height: number): PlacedCircle[] {
+  const placed: PlacedCircle[] = [];
+  const padding = 6;
+  const centerX = width / 2;
+  const centerY = height / 2;
 
   for (let i = 0; i < radii.length; i++) {
-    const r = radii[i]
-    let bestX = centerX
-    let bestY = centerY
-    let found = false
+    const r = radii[i];
+    let bestX = centerX;
+    let bestY = centerY;
+    let found = false;
 
     // Spiral outward from center to find a non-overlapping position
-    const maxAttempts = 600
-    const angleStep = 0.3
-    const radiusStep = 2
+    const maxAttempts = 600;
+    const angleStep = 0.3;
+    const radiusStep = 2;
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      const angle = attempt * angleStep
-      const spiralR = attempt * radiusStep
-      const cx = centerX + spiralR * Math.cos(angle)
-      const cy = centerY + spiralR * Math.sin(angle)
+      const angle = attempt * angleStep;
+      const spiralR = attempt * radiusStep;
+      const cx = centerX + spiralR * Math.cos(angle);
+      const cy = centerY + spiralR * Math.sin(angle);
 
       // Check bounds
-      if (cx - r < padding || cx + r > width - padding) continue
-      if (cy - r < padding || cy + r > height - padding) continue
+      if (cx - r < padding || cx + r > width - padding) continue;
+      if (cy - r < padding || cy + r > height - padding) continue;
 
       // Check collisions with placed circles
-      let collides = false
+      let collides = false;
       for (const p of placed) {
         if (circlesOverlap(cx, cy, r, p.x, p.y, p.r, padding)) {
-          collides = true
-          break
+          collides = true;
+          break;
         }
       }
 
       if (!collides) {
-        bestX = cx
-        bestY = cy
-        found = true
-        break
+        bestX = cx;
+        bestY = cy;
+        found = true;
+        break;
       }
     }
 
     if (!found) {
       // Fallback: place at spiral position even if slightly off, clamped to bounds
-      const angle = i * 2.39996
-      const spiralR = 50 + i * 15
-      bestX = Math.max(r + padding, Math.min(width - r - padding, centerX + spiralR * Math.cos(angle)))
-      bestY = Math.max(r + padding, Math.min(height - r - padding, centerY + spiralR * Math.sin(angle)))
+      const angle = i * 2.39996;
+      const spiralR = 50 + i * 15;
+      bestX = Math.max(
+        r + padding,
+        Math.min(width - r - padding, centerX + spiralR * Math.cos(angle))
+      );
+      bestY = Math.max(
+        r + padding,
+        Math.min(height - r - padding, centerY + spiralR * Math.sin(angle))
+      );
     }
 
-    placed.push({ x: bestX, y: bestY, r })
+    placed.push({ x: bestX, y: bestY, r });
   }
 
-  return placed
+  return placed;
 }
 
 // ---------------------------------------------------------------------------
@@ -171,8 +174,8 @@ function packCircles(
 // ---------------------------------------------------------------------------
 
 function truncateLabel(text: string, maxChars: number): string {
-  if (text.length <= maxChars) return text
-  return text.slice(0, maxChars - 1) + '\u2026'
+  if (text.length <= maxChars) return text;
+  return text.slice(0, maxChars - 1) + '\u2026';
 }
 
 // ---------------------------------------------------------------------------
@@ -180,58 +183,56 @@ function truncateLabel(text: string, maxChars: number): string {
 // ---------------------------------------------------------------------------
 
 interface CampaignBubbleViewProps {
-  campaigns: CampaignListItemDto[]
+  campaigns: CampaignListItemDto[];
 }
 
 export function CampaignBubbleView({ campaigns }: CampaignBubbleViewProps) {
-  const router = useRouter()
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [dimensions, setDimensions] = useState({ width: 900, height: 500 })
-  const [tooltip, setTooltip] = useState<TooltipData | null>(null)
-  const [entered, setEntered] = useState(false)
+  const router = useRouter();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [dimensions, setDimensions] = useState({ width: 900, height: 500 });
+  const [tooltip, setTooltip] = useState<TooltipData | null>(null);
+  const [entered, setEntered] = useState(false);
 
   // Measure container
   useEffect(() => {
-    const el = containerRef.current
-    if (!el) return
+    const el = containerRef.current;
+    if (!el) return;
 
     const observer = new ResizeObserver((entries) => {
-      const entry = entries[0]
+      const entry = entries[0];
       if (entry) {
         setDimensions({
           width: entry.contentRect.width,
           height: Math.max(entry.contentRect.height, 400),
-        })
+        });
       }
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Entrance animation trigger
   useEffect(() => {
-    const timer = setTimeout(() => setEntered(true), 50)
-    return () => clearTimeout(timer)
-  }, [])
+    const timer = setTimeout(() => setEntered(true), 50);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Build bubble data
   const bubbles = useMemo<BubbleData[]>(() => {
-    if (campaigns.length === 0) return []
+    if (campaigns.length === 0) return [];
 
-    const observations = campaigns.map(c => c.observation_count ?? 0)
-    const minObs = Math.min(...observations)
-    const maxObs = Math.max(...observations)
+    const observations = campaigns.map((c) => c.observation_count ?? 0);
+    const minObs = Math.min(...observations);
+    const maxObs = Math.max(...observations);
 
     // Sort descending by observation count for packing (largest first)
     const sorted = [...campaigns].sort(
-      (a, b) => (b.observation_count ?? 0) - (a.observation_count ?? 0),
-    )
+      (a, b) => (b.observation_count ?? 0) - (a.observation_count ?? 0)
+    );
 
-    const radii = sorted.map(c =>
-      scaleRadius(c.observation_count, minObs, maxObs),
-    )
+    const radii = sorted.map((c) => scaleRadius(c.observation_count, minObs, maxObs));
 
-    const placed = packCircles(radii, dimensions.width, dimensions.height)
+    const placed = packCircles(radii, dimensions.width, dimensions.height);
 
     return sorted.map((campaign, i) => ({
       campaign,
@@ -245,33 +246,43 @@ export function CampaignBubbleView({ campaigns }: CampaignBubbleViewProps) {
       floatOffsetX: (Math.random() - 0.5) * 6,
       floatOffsetY: (Math.random() - 0.5) * 6,
       floatDuration: 4 + Math.random() * 3,
-    }))
-  }, [campaigns, dimensions])
+    }));
+  }, [campaigns, dimensions]);
 
   const handleBubbleClick = useCallback(
     (campaignId: string) => {
-      router.push(`/campaigns/${campaignId}`)
+      router.push(`/campaigns/${campaignId}`);
     },
-    [router],
-  )
+    [router]
+  );
 
   const handleMouseEnter = useCallback(
     (campaign: CampaignListItemDto, svgX: number, svgY: number) => {
-      setTooltip({ campaign, x: svgX, y: svgY })
+      setTooltip({ campaign, x: svgX, y: svgY });
     },
-    [],
-  )
+    []
+  );
 
   const handleMouseLeave = useCallback(() => {
-    setTooltip(null)
-  }, [])
+    setTooltip(null);
+  }, []);
 
   if (campaigns.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border px-8 py-16 text-center">
         <div className="mb-4 rounded-full bg-gray-800/50 p-5">
-          <svg className="h-10 w-10 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+          <svg
+            className="h-10 w-10 text-content-muted"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={1}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"
+            />
           </svg>
         </div>
         <p className="text-lg font-medium text-content">No campaigns detected</p>
@@ -280,7 +291,7 @@ export function CampaignBubbleView({ campaigns }: CampaignBubbleViewProps) {
           Campaigns will appear here when patterns are identified.
         </p>
       </div>
-    )
+    );
   }
 
   return (
@@ -308,8 +319,8 @@ export function CampaignBubbleView({ campaigns }: CampaignBubbleViewProps) {
         <defs>
           {/* Glow filters for high-score campaigns */}
           {bubbles
-            .filter(b => b.glowIntensity > 0)
-            .map(b => (
+            .filter((b) => b.glowIntensity > 0)
+            .map((b) => (
               <filter
                 key={`glow-${b.campaign.campaign_id}`}
                 id={`glow-${b.campaign.campaign_id}`}
@@ -332,23 +343,25 @@ export function CampaignBubbleView({ campaigns }: CampaignBubbleViewProps) {
         </defs>
 
         {bubbles.map((b) => {
-          const label = b.campaign.name ?? b.campaign.slug
-          const maxChars = Math.max(4, Math.floor(b.r / 5))
-          const truncated = truncateLabel(label, maxChars)
-          const fontSize = Math.max(8, Math.min(12, b.r / 5))
-          const statusColor = STATUS_DOT_COLOR[b.campaign.status] ?? '#6b7280'
+          const label = b.campaign.name ?? b.campaign.slug;
+          const maxChars = Math.max(4, Math.floor(b.r / 5));
+          const truncated = truncateLabel(label, maxChars);
+          const fontSize = Math.max(8, Math.min(12, b.r / 5));
+          const statusColor = STATUS_DOT_COLOR[b.campaign.status] ?? '#6b7280';
 
           return (
             <g
               key={b.campaign.campaign_id}
-              style={{
-                '--float-x': `${b.floatOffsetX}px`,
-                '--float-y': `${b.floatOffsetY}px`,
-                animation: entered
-                  ? `bubble-float ${b.floatDuration}s ease-in-out infinite`
-                  : 'none',
-                transformOrigin: `${b.x}px ${b.y}px`,
-              } as React.CSSProperties}
+              style={
+                {
+                  '--float-x': `${b.floatOffsetX}px`,
+                  '--float-y': `${b.floatOffsetY}px`,
+                  animation: entered
+                    ? `bubble-float ${b.floatDuration}s ease-in-out infinite`
+                    : 'none',
+                  transformOrigin: `${b.x}px ${b.y}px`,
+                } as React.CSSProperties
+              }
             >
               {/* Scale-in wrapper */}
               <g
@@ -384,13 +397,13 @@ export function CampaignBubbleView({ campaigns }: CampaignBubbleViewProps) {
                   className="cursor-pointer transition-all duration-200 hover:brightness-125"
                   onClick={() => handleBubbleClick(b.campaign.campaign_id)}
                   onMouseEnter={(e) => {
-                    const svg = e.currentTarget.ownerSVGElement
-                    if (!svg) return
-                    const pt = svg.createSVGPoint()
-                    pt.x = e.clientX
-                    pt.y = e.clientY
-                    const svgPt = pt.matrixTransform(svg.getScreenCTM()?.inverse())
-                    handleMouseEnter(b.campaign, svgPt.x, svgPt.y)
+                    const svg = e.currentTarget.ownerSVGElement;
+                    if (!svg) return;
+                    const pt = svg.createSVGPoint();
+                    pt.x = e.clientX;
+                    pt.y = e.clientY;
+                    const svgPt = pt.matrixTransform(svg.getScreenCTM()?.inverse());
+                    handleMouseEnter(b.campaign, svgPt.x, svgPt.y);
                   }}
                   onMouseLeave={handleMouseLeave}
                 />
@@ -449,7 +462,7 @@ export function CampaignBubbleView({ campaigns }: CampaignBubbleViewProps) {
                 )}
               </g>
             </g>
-          )
+          );
         })}
       </svg>
 
@@ -489,7 +502,7 @@ export function CampaignBubbleView({ campaigns }: CampaignBubbleViewProps) {
         <span>observations</span>
       </div>
     </div>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -504,33 +517,33 @@ function BubbleTooltip({
   svgWidth,
   svgHeight,
 }: {
-  campaign: CampaignListItemDto
-  containerRef: React.RefObject<HTMLDivElement | null>
-  svgX: number
-  svgY: number
-  svgWidth: number
-  svgHeight: number
+  campaign: CampaignListItemDto;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  svgX: number;
+  svgY: number;
+  svgWidth: number;
+  svgHeight: number;
 }) {
-  const containerRect = containerRef.current?.getBoundingClientRect()
-  if (!containerRect) return null
+  const containerRect = containerRef.current?.getBoundingClientRect();
+  if (!containerRect) return null;
 
   // Position tooltip relative to the container
-  const tooltipWidth = 260
-  const tooltipHeight = 170
-  let left = svgX + 16
-  let top = svgY - tooltipHeight / 2
+  const tooltipWidth = 260;
+  const tooltipHeight = 170;
+  let left = svgX + 16;
+  let top = svgY - tooltipHeight / 2;
 
   // Flip if near right edge
   if (left + tooltipWidth > svgWidth - 10) {
-    left = svgX - tooltipWidth - 16
+    left = svgX - tooltipWidth - 16;
   }
   // Clamp vertical
-  if (top < 10) top = 10
-  if (top + tooltipHeight > svgHeight - 10) top = svgHeight - tooltipHeight - 10
+  if (top < 10) top = 10;
+  if (top + tooltipHeight > svgHeight - 10) top = svgHeight - tooltipHeight - 10;
 
-  const statusColor = STATUS_DOT_COLOR[campaign.status] ?? '#6b7280'
-  const scoreColor = getBubbleColor(campaign.coordination_score)
-  const label = campaign.name ?? campaign.slug
+  const statusColor = STATUS_DOT_COLOR[campaign.status] ?? '#6b7280';
+  const scoreColor = getBubbleColor(campaign.coordination_score);
+  const label = campaign.name ?? campaign.slug;
 
   return (
     <div
@@ -563,14 +576,12 @@ function BubbleTooltip({
         </div>
         <div className="flex items-center justify-between">
           <span className="text-content-secondary">Accounts</span>
-          <span className="font-mono text-content">
-            {campaign.account_count.toLocaleString()}
-          </span>
+          <span className="font-mono text-content">{campaign.account_count.toLocaleString()}</span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-content-secondary">Platforms</span>
           <div className="flex gap-1">
-            {campaign.platforms.map(p => (
+            {campaign.platforms.map((p) => (
               <span
                 key={p}
                 className="rounded bg-gray-700 px-1.5 py-0.5 text-[9px] font-medium text-content"
@@ -583,14 +594,11 @@ function BubbleTooltip({
         <div className="flex items-center justify-between">
           <span className="text-content-secondary">Status</span>
           <span className="flex items-center gap-1.5 capitalize text-content">
-            <span
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: statusColor }}
-            />
+            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: statusColor }} />
             {campaign.status.replace('_', ' ')}
           </span>
         </div>
       </div>
     </div>
-  )
+  );
 }

@@ -7,9 +7,5 @@
     "batchesSent": 0,
     "errors": 10
   },
-  "profiles": [
-    "account-1",
-    "account-2",
-    "account-3"
-  ]
+  "profiles": ["account-1", "account-2", "account-3"]
 }

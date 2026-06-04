@@ -1,28 +1,28 @@
-'use client'
+'use client';
 
-import { useQuery } from '@tanstack/react-query'
-import { apiClient } from '@/shared/api/api.client'
-import { formatRelativeTime } from './campaign.types'
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/shared/api/api.client';
+import { formatRelativeTime } from './campaign.types';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 interface AnalysisResult {
-  id: string
-  campaign_id: string
-  campaign_name: string | null
-  narrative_summary: string
-  confidence: number
-  tactics: string[]
-  techniques: string[]
-  recommended_actions: string[]
-  model: string
-  analyzed_at: string
+  id: string;
+  campaign_id: string;
+  campaign_name: string | null;
+  narrative_summary: string;
+  confidence: number;
+  tactics: string[];
+  techniques: string[];
+  recommended_actions: string[];
+  model: string;
+  analyzed_at: string;
 }
 
 interface AnalysisResponse {
-  items: AnalysisResult[]
+  items: AnalysisResult[];
 }
 
 // ---------------------------------------------------------------------------
@@ -30,20 +30,26 @@ interface AnalysisResponse {
 // ---------------------------------------------------------------------------
 
 function confidenceLevel(score: number): 'high' | 'medium' | 'low' {
-  if (score >= 0.8) return 'high'
-  if (score >= 0.5) return 'medium'
-  return 'low'
+  if (score >= 0.8) return 'high';
+  if (score >= 0.5) return 'medium';
+  return 'low';
 }
 
-const CONFIDENCE_STYLES: Record<string, { bg: string; text: string; ring: string; label: string }> = {
-  high:   { bg: 'bg-red-500/10',   text: 'text-red-400',   ring: 'ring-red-500/20',   label: 'High' },
-  medium: { bg: 'bg-amber-500/10', text: 'text-amber-400', ring: 'ring-amber-500/20', label: 'Medium' },
-  low:    { bg: 'bg-green-500/10', text: 'text-green-400', ring: 'ring-green-500/20', label: 'Low' },
-}
+const CONFIDENCE_STYLES: Record<string, { bg: string; text: string; ring: string; label: string }> =
+  {
+    high: { bg: 'bg-red-500/10', text: 'text-red-400', ring: 'ring-red-500/20', label: 'High' },
+    medium: {
+      bg: 'bg-amber-500/10',
+      text: 'text-amber-400',
+      ring: 'ring-amber-500/20',
+      label: 'Medium',
+    },
+    low: { bg: 'bg-green-500/10', text: 'text-green-400', ring: 'ring-green-500/20', label: 'Low' },
+  };
 
 function ConfidenceBadge({ score }: { score: number }) {
-  const level = confidenceLevel(score)
-  const style = CONFIDENCE_STYLES[level]
+  const level = confidenceLevel(score);
+  const style = CONFIDENCE_STYLES[level];
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ${style.bg} ${style.text} ${style.ring}`}
@@ -51,7 +57,7 @@ function ConfidenceBadge({ score }: { score: number }) {
       {style.label}
       <span className="font-mono tabular-nums">{Math.round(score * 100)}%</span>
     </span>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -59,7 +65,7 @@ function ConfidenceBadge({ score }: { score: number }) {
 // ---------------------------------------------------------------------------
 
 function AnalysisCard({ analysis }: { analysis: AnalysisResult }) {
-  const tags = [...analysis.tactics, ...analysis.techniques]
+  const tags = [...analysis.tactics, ...analysis.techniques];
 
   return (
     <article className="rounded-lg border border-border bg-tint p-4 space-y-3 transition-colors hover:bg-tint-hover">
@@ -77,9 +83,7 @@ function AnalysisCard({ analysis }: { analysis: AnalysisResult }) {
       </div>
 
       {/* Narrative summary */}
-      <p className="text-xs leading-relaxed text-content-secondary">
-        {analysis.narrative_summary}
-      </p>
+      <p className="text-xs leading-relaxed text-content-secondary">{analysis.narrative_summary}</p>
 
       {/* Tactics / techniques tags */}
       {tags.length > 0 && (
@@ -119,7 +123,7 @@ function AnalysisCard({ analysis }: { analysis: AnalysisResult }) {
         </span>
       </div>
     </article>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -130,11 +134,11 @@ export function DeepAnalysisPanel() {
   const { data, isLoading, isError } = useQuery<AnalysisResult[]>({
     queryKey: ['campaigns-deep-analysis'],
     queryFn: async () => {
-      const res = await apiClient<AnalysisResponse>('/v1/campaigns/analysis/recent')
-      return res.items
+      const res = await apiClient<AnalysisResponse>('/v1/campaigns/analysis/recent');
+      return res.items;
     },
     staleTime: 60_000,
-  })
+  });
 
   // Loading state
   if (isLoading) {
@@ -142,13 +146,24 @@ export function DeepAnalysisPanel() {
       <div className="flex h-full items-center justify-center">
         <div className="flex items-center gap-3 text-xs text-content-muted">
           <svg className="h-5 w-5 animate-spin text-accent" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="4"
+            />
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+            />
           </svg>
           Loading deep analysis results...
         </div>
       </div>
-    )
+    );
   }
 
   // Error state
@@ -160,22 +175,32 @@ export function DeepAnalysisPanel() {
           There was a problem fetching recent analysis results.
         </p>
       </div>
-    )
+    );
   }
 
   // Empty state
   if (!data || data.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-8 text-center">
-        <svg className="h-8 w-8 text-content-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" />
+        <svg
+          className="h-8 w-8 text-content-muted"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"
+          />
         </svg>
         <p className="mt-2 text-xs font-medium text-content-secondary">No analysis results yet</p>
         <p className="mt-1 text-[10px] text-content-muted">
           Deep analysis results will appear here as campaigns are processed by the LLM pipeline.
         </p>
       </div>
-    )
+    );
   }
 
   return (
@@ -197,5 +222,5 @@ export function DeepAnalysisPanel() {
         ))}
       </div>
     </div>
-  )
+  );
 }

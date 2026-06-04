@@ -62,31 +62,31 @@ This component contains no data collection logic. It does not:
 
 ### Core Framework
 
-| Concern | Choice | Rationale |
-|---|---|---|
-| Language | TypeScript 5.4+ | Required for NestJS API alignment; shared DTO types |
-| Framework | React 18+ | Component ecosystem; concurrent features for live update rendering |
-| Build tool | Vite 5+ | Fast HMR; native ESM |
-| CSS | Tailwind CSS 3+ | Utility-first; no runtime cost; consistent design tokens |
+| Concern    | Choice          | Rationale                                                          |
+| ---------- | --------------- | ------------------------------------------------------------------ |
+| Language   | TypeScript 5.4+ | Required for NestJS API alignment; shared DTO types                |
+| Framework  | React 18+       | Component ecosystem; concurrent features for live update rendering |
+| Build tool | Vite 5+         | Fast HMR; native ESM                                               |
+| CSS        | Tailwind CSS 3+ | Utility-first; no runtime cost; consistent design tokens           |
 
 ### State Management
 
-| State domain | Library | Rationale |
-|---|---|---|
-| Server state (campaigns, scores, collectors) | React Query (TanStack Query 5) | Automatic caching, background refetch, stale-while-revalidate; eliminates manual loading/error state boilerplate |
-| UI state (selected campaign, filter panel open, modal visibility, active vote selection) | Zustand 4 | Minimal boilerplate; no provider wrapping; devtools support |
-| Form state (review notes, confidence annotation, dispute reason) | React Hook Form 7 | Uncontrolled components; built-in validation; minimal re-renders |
+| State domain                                                                             | Library                        | Rationale                                                                                                        |
+| ---------------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Server state (campaigns, scores, collectors)                                             | React Query (TanStack Query 5) | Automatic caching, background refetch, stale-while-revalidate; eliminates manual loading/error state boilerplate |
+| UI state (selected campaign, filter panel open, modal visibility, active vote selection) | Zustand 4                      | Minimal boilerplate; no provider wrapping; devtools support                                                      |
+| Form state (review notes, confidence annotation, dispute reason)                         | React Hook Form 7              | Uncontrolled components; built-in validation; minimal re-renders                                                 |
 
 React Query handles all server-derived data. Zustand holds ephemeral UI state that does not need server persistence. These two domains are kept strictly separate — no server state is copied into Zustand.
 
 ### Visualization
 
-| Use case | Library | Rationale |
-|---|---|---|
-| Coordination network graph | Graphology + Sigma.js v2 | WebGL rendering; handles 50–10,000 node graphs; MIT license; matches research 018 recommendation |
-| Campaign activity timeline | Recharts 2 | React-native chart components; composable API; responsive containers |
-| Bot score sparklines (14-day) | Recharts (SparklineChart) | Consistency with timeline; lightweight |
-| Large campaigns (>1,000 nodes) | Server-rendered SVG/PNG from NetworkX/Gephi | Client cannot render at this scale; served as static image with download link |
+| Use case                       | Library                                     | Rationale                                                                                        |
+| ------------------------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Coordination network graph     | Graphology + Sigma.js v2                    | WebGL rendering; handles 50–10,000 node graphs; MIT license; matches research 018 recommendation |
+| Campaign activity timeline     | Recharts 2                                  | React-native chart components; composable API; responsive containers                             |
+| Bot score sparklines (14-day)  | Recharts (SparklineChart)                   | Consistency with timeline; lightweight                                                           |
+| Large campaigns (>1,000 nodes) | Server-rendered SVG/PNG from NetworkX/Gephi | Client cannot render at this scale; served as static image with download link                    |
 
 ### Real-Time
 
@@ -204,6 +204,7 @@ CampaignListView                       (campaigns/CampaignListView.tsx)
 Default sort: confidence descending. Analysts override via column header click. Filter state persists in Zustand for the session.
 
 **useCampaignList hook responsibilities**:
+
 - Subscribe to React Query `['campaigns', filters]` query
 - Apply client-side sort (column + direction) to the returned list
 - Expose `isLoading`, `isError`, `campaigns`, `filters`, `setFilters`, `sortConfig`, `setSortConfig`
@@ -246,6 +247,7 @@ CampaignDetailView                     (campaigns/CampaignDetailView.tsx)
 ```
 
 **useCampaignDetail hook responsibilities**:
+
 - React Query `['campaign', id]` with `staleTime: 30_000`
 - Subscribes to the per-campaign room `campaign:{id}` on mount; unsubscribes on unmount. This is a distinct room from the user's personal `analyst:{analyst_id}` room used by CampaignListView.
 - On incoming `score_update` or `campaign_alert` event in the `campaign:{id}` room matching `entity_id = id`: update React Query cache via `queryClient.setQueryData`
@@ -399,6 +401,7 @@ Every transition is recorded in the append-only event log server-side. The UI re
 UI action: analyst clicks a row in CampaignListView where `status = detected`.
 
 What happens:
+
 - Navigate to `/campaigns/:id`
 - `CampaignDetailView` mounts; `useCampaignDetail` fires `GET /campaigns/:id`
 - If `campaign.status === 'detected'` and analyst has not already opened it this session, the API automatically transitions to `under_review` via `POST /campaigns/:id/open` (fire-and-forget; does not block render)
@@ -407,6 +410,7 @@ What happens:
 **Step 2 — Analyst reviews evidence**
 
 The four-panel layout is displayed:
+
 - `CampaignSummaryPanel`: confidence breakdown, narrative, platforms, account count, temporal extent
 - `CampaignTimelinePanel`: 14-day activity chart with coordination score overlay
 - `CoordinationNetworkGraph`: cluster visualization with edge type encoding
@@ -419,6 +423,7 @@ The four-panel layout is displayed:
 UI action: analyst clicks "Confirm CIB" in `ReviewActionButtons`.
 
 Pre-submit checklist displayed:
+
 - Quorum status (required vs. current votes, from `GuardianWorkflowPanel`)
 - Confidence annotation (slider, default = campaign.confidence_score)
 - Optional review note (text area, max 1,000 characters)
@@ -436,6 +441,7 @@ State transition: `under_review` → `confirmed` (or stays `under_review` pendin
 UI action: analyst clicks "Dispute" in `ReviewActionButtons`.
 
 `DisputeReasonForm` slides in (not a modal; inline). Analyst selects from:
+
 - `false_positive_organic` — "This appears to be organic behavior, not coordination"
 - `false_positive_satire` — "This is satirical or parody content"
 - `insufficient_evidence` — "The evidence does not meet the confidence threshold"
@@ -477,14 +483,14 @@ UI action: analyst clicks "Defer 24h".
 
 ### UI-to-State Transition Map
 
-| UI Action | API Call | From State | To State | Quorum Required |
-|---|---|---|---|---|
-| Open campaign (CampaignDetailView load) | POST /campaigns/:id/open | detected | under_review | No |
-| Click "Confirm CIB" | POST /campaigns/:id/confirm | under_review | confirmed | Yes (3 or 5) |
-| Click "Dispute" + submit form | POST /campaigns/:id/dispute | under_review / confirmed | disputed | Yes (3 or 5) |
-| Type RETRACT + submit | POST /campaigns/:id/retract | any | retracted | Yes (always 5) |
-| Click "Defer 24h" | POST /campaigns/:id/defer | any | unchanged | No |
-| Staff action (not in dashboard) | POST /campaigns/:id/archive | retracted | archived | Staff only |
+| UI Action                               | API Call                    | From State               | To State     | Quorum Required |
+| --------------------------------------- | --------------------------- | ------------------------ | ------------ | --------------- |
+| Open campaign (CampaignDetailView load) | POST /campaigns/:id/open    | detected                 | under_review | No              |
+| Click "Confirm CIB"                     | POST /campaigns/:id/confirm | under_review             | confirmed    | Yes (3 or 5)    |
+| Click "Dispute" + submit form           | POST /campaigns/:id/dispute | under_review / confirmed | disputed     | Yes (3 or 5)    |
+| Type RETRACT + submit                   | POST /campaigns/:id/retract | any                      | retracted    | Yes (always 5)  |
+| Click "Defer 24h"                       | POST /campaigns/:id/defer   | any                      | unchanged    | No              |
+| Staff action (not in dashboard)         | POST /campaigns/:id/archive | retracted                | archived     | Staff only      |
 
 ---
 
@@ -514,16 +520,16 @@ The client never computes the HMAC. Signing is always server-side. The client on
 
 The `https://dissipate.io/c/{campaign_id}` page is a separate read-only public view (no auth required). It displays:
 
-| Field | Display |
-|---|---|
-| Confidence score | Numeric value at time of confirmation |
-| Narrative summary | LLM-generated text (no raw post content) |
+| Field                  | Display                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| Confidence score       | Numeric value at time of confirmation                                                 |
+| Narrative summary      | LLM-generated text (no raw post content)                                              |
 | Evidence chain summary | Aggregated signal types and counts only (e.g., "47 co-link events, 12 burst windows") |
-| Timeline | First observed / last observed / confirmed timestamps |
-| Member account count | Integer only — no pseudonymized identifiers |
-| Confirming analyst | Display name of the analyst who confirmed |
-| Signed at | ISO 8601 timestamp of HMAC signing |
-| Verify link | `GET /c/{campaign_id}/verify` |
+| Timeline               | First observed / last observed / confirmed timestamps                                 |
+| Member account count   | Integer only — no pseudonymized identifiers                                           |
+| Confirming analyst     | Display name of the analyst who confirmed                                             |
+| Signed at              | ISO 8601 timestamp of HMAC signing                                                    |
+| Verify link            | `GET /c/{campaign_id}/verify`                                                         |
 
 The permalink page never shows: raw observation content, pseudonymized account identifiers, individual account data, collector identities, or any data that could identify a natural person.
 
@@ -573,6 +579,7 @@ interface GuardianWorkflowState {
 ### Guardian Rank Display
 
 The analyst's own rank is displayed in the top navigation bar as a persistent rank badge:
+
 - `StatusBadge` component with rank name and trust score
 - Rank colors: Watcher (gray), Scout (blue), Hunter (teal), Sentinel (amber), Guardian (gold)
 - Tooltip: "Your trust score: {score}. Guardian rank required: 0.80"
@@ -628,6 +635,7 @@ Panel Diversity Score: 0.67  [above threshold]
 ```
 
 Color coding:
+
 - Green + "above threshold" when `panel_diversity_score > diversity_threshold` (default 0.4)
 - Amber + "approaching threshold" when within 0.1 of threshold
 - Red + "below threshold — decision will be forwarded to staff review" when below threshold
@@ -781,19 +789,19 @@ socket.on('campaign_state_reset', (payload: CampaignStateResetPayload) => {
   // Show system notification
   toast.warning(
     `${campaign_ids.length} campaign(s) reset to 'detected' due to model integrity failure. ` +
-    `Reason: ${reason}. Please re-review affected campaigns.`,
+      `Reason: ${reason}. Please re-review affected campaigns.`,
     { duration: 10000 }
   );
   // Invalidate campaign queries to force refetch from server
   queryClient.invalidateQueries({ queryKey: ['campaigns'] });
-  campaign_ids.forEach(id => {
+  campaign_ids.forEach((id) => {
     queryClient.invalidateQueries({ queryKey: ['campaign', id] });
   });
 });
 
 interface CampaignStateResetPayload {
   campaign_ids: string[];
-  reason: string;    // e.g. "FedRecover rollback: model_version ensemble-v1.1.0 failed validation"
+  reason: string; // e.g. "FedRecover rollback: model_version ensemble-v1.1.0 failed validation"
   model_version: string;
 }
 ```
@@ -805,6 +813,7 @@ High-confidence campaign alerts (`confidence >= 0.8`) show a persistent toast (n
 ### Connection Status Indicator
 
 A persistent indicator in the navigation bar shows socket connection status:
+
 - Green dot + "Live" when connected
 - Amber dot + "Reconnecting..." during reconnect
 - Red dot + "Disconnected" when all reconnect attempts have failed (see Section 10 for error state detail)
@@ -814,6 +823,7 @@ A persistent indicator in the navigation bar shows socket connection status:
 ## 8. API Integration
 
 All API calls are made through `api.client.ts`, which wraps `fetch` with:
+
 - Base URL from `VITE_API_BASE_URL` environment variable
 - `credentials: 'include'` (sends `httpOnly` JWT cookie automatically)
 - Response type checking via shared DTO types
@@ -1169,15 +1179,15 @@ All hooks and utility functions are tested in isolation. No component rendering 
 
 Key unit test targets:
 
-| File | Tests |
-|---|---|
-| `network/network.util.ts :: buildGraphologyGraph` | Correct node/edge count, edge type assignment, missing field handling |
-| `campaigns/CampaignListView.hook.ts :: sortCampaigns` | Sort by confidence, date, status; stable sort on equal values |
-| `campaigns/CampaignListView.hook.ts :: applyFilters` | Filter by status, platform, confidence range, date range; empty filter returns all |
-| `guardian/GuardianWorkflowPanel.hook.ts :: computeQuorumStatus` | quorumMet true/false; recusal exclusion; diversity threshold check |
-| `review/AnalystReviewPanel.hook.ts :: submitConfirm` | Success path; QuorumPendingDto path; 422 validation error path |
-| `search/HyDESearchBar.hook.ts :: debounce` | Does not call API on first keystroke; calls after debounce delay |
-| `shared/api/campaigns.api.ts` | All endpoints: success, 401 redirect, 5xx error normalization |
+| File                                                            | Tests                                                                              |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `network/network.util.ts :: buildGraphologyGraph`               | Correct node/edge count, edge type assignment, missing field handling              |
+| `campaigns/CampaignListView.hook.ts :: sortCampaigns`           | Sort by confidence, date, status; stable sort on equal values                      |
+| `campaigns/CampaignListView.hook.ts :: applyFilters`            | Filter by status, platform, confidence range, date range; empty filter returns all |
+| `guardian/GuardianWorkflowPanel.hook.ts :: computeQuorumStatus` | quorumMet true/false; recusal exclusion; diversity threshold check                 |
+| `review/AnalystReviewPanel.hook.ts :: submitConfirm`            | Success path; QuorumPendingDto path; 422 validation error path                     |
+| `search/HyDESearchBar.hook.ts :: debounce`                      | Does not call API on first keystroke; calls after debounce delay                   |
+| `shared/api/campaigns.api.ts`                                   | All endpoints: success, 401 redirect, 5xx error normalization                      |
 
 ### Component Tests (React Testing Library)
 
@@ -1185,17 +1195,17 @@ Test components in isolation against mocked React Query and Zustand state.
 
 Key component test scenarios:
 
-| Component | Scenario |
-|---|---|
-| `CampaignListRow` | Renders sparkline, confidence bar, platform icons, status badge, DSAR flag |
-| `QuorumCounter` | Renders correct filled/empty dots; updates when props change |
-| `RecusalNotice` | Renders when `recused=true`; hides action buttons; shows summary only |
+| Component             | Scenario                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| `CampaignListRow`     | Renders sparkline, confidence bar, platform icons, status badge, DSAR flag           |
+| `QuorumCounter`       | Renders correct filled/empty dots; updates when props change                         |
+| `RecusalNotice`       | Renders when `recused=true`; hides action buttons; shows summary only                |
 | `RetractConfirmModal` | Submit disabled until "RETRACT" typed; enabled after exact match; disabled on submit |
-| `DSARFlag` | Renders badge and tooltip; absent when `dsar_flagged=false` |
-| `HyDEResultCard` | Always renders HYPOTHETICAL badge; renders phantom notice when `entity_id=null` |
-| `EscalationBanner` | Renders when `escalated_to_staff=true`; absent otherwise |
-| `PermalinkButton` | Renders when `status=confirmed`; absent otherwise |
-| `PermalinkTombstone` | Renders retraction date, reason, superseding link if present |
+| `DSARFlag`            | Renders badge and tooltip; absent when `dsar_flagged=false`                          |
+| `HyDEResultCard`      | Always renders HYPOTHETICAL badge; renders phantom notice when `entity_id=null`      |
+| `EscalationBanner`    | Renders when `escalated_to_staff=true`; absent otherwise                             |
+| `PermalinkButton`     | Renders when `status=confirmed`; absent otherwise                                    |
+| `PermalinkTombstone`  | Renders retraction date, reason, superseding link if present                         |
 
 Mock approach: React Query via `@tanstack/react-query` test utilities (`QueryClientProvider` with `defaultOptions: { queries: { retry: false } }`). Zustand via `create` with initial state overrides per test. Socket.IO via `vi.mock('socket.io-client')`.
 
@@ -1257,6 +1267,7 @@ Playwright tests run against a seeded test API environment. Key flows:
 ### Accessibility Tests (axe-core)
 
 `axe-core` is run via `@axe-core/playwright` in the E2E suite on every key view:
+
 - CampaignListView
 - CampaignDetailView (all four panels visible)
 - GuardianWorkflowPanel with quorum in progress
@@ -1301,4 +1312,4 @@ The dashboard has no knowledge of RabbitMQ, TimescaleDB, pgvector, or any other 
 
 ---
 
-*End of Analyst Dashboard — Global View Frontend Component Spec*
+_End of Analyst Dashboard — Global View Frontend Component Spec_

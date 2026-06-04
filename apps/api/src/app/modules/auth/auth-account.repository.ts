@@ -17,7 +17,7 @@ export class AuthAccountRepository extends BaseRepository {
 
   constructor(
     @InjectRepository(DashboardUser) private readonly repo: Repository<DashboardUser>,
-    @Optional() cache?: CacheService,
+    @Optional() cache?: CacheService
   ) {
     super(cache);
   }

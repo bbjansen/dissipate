@@ -11,18 +11,18 @@ trigger), the executor `DeletionCascadeExecutor.execute()` operates on each
 of the following tables. Tables are listed in dependency order so child
 records are removed before parents.
 
-| Order | Table                  | Selector                                                            | Action                                  |
-| ----- | ---------------------- | ------------------------------------------------------------------- | --------------------------------------- |
-| 1     | `embeddings`           | `observation_id` in collector's observations                        | DELETE                                  |
-| 2     | `media_fingerprints`   | `observation_id` in collector's observations                        | DELETE                                  |
-| 3     | `edges`                | `source_platform_author_id` or `target_platform_author_id` of collector's authors | DELETE                                  |
-| 4     | `campaign_observations`| `observation_id` in collector's observations                        | DELETE                                  |
-| 5     | `observations`         | `first_collector_id = $collector AND collector_count = 1`           | SOFT-DELETE (default) or DELETE         |
-| 6     | `events_log`           | `collector_id = $collector`                                         | Tombstone: NULL `raw_payload`, anonymise `collector_id` |
-| 7     | `outbox`               | `payload::text LIKE '%$collector%'`                                 | DELETE                                  |
-| 8     | `dp_epsilon_ledger`    | `collector_id = $collector`                                         | DELETE                                  |
-| 9     | `collectors`           | `collector_id = $collector`                                         | SOFT-DELETE (default) or DELETE         |
-| 10    | `campaigns`            | `campaign_id` in affected set                                       | UPDATE `observation_count` decrement    |
+| Order | Table                   | Selector                                                                          | Action                                                  |
+| ----- | ----------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 1     | `embeddings`            | `observation_id` in collector's observations                                      | DELETE                                                  |
+| 2     | `media_fingerprints`    | `observation_id` in collector's observations                                      | DELETE                                                  |
+| 3     | `edges`                 | `source_platform_author_id` or `target_platform_author_id` of collector's authors | DELETE                                                  |
+| 4     | `campaign_observations` | `observation_id` in collector's observations                                      | DELETE                                                  |
+| 5     | `observations`          | `first_collector_id = $collector AND collector_count = 1`                         | SOFT-DELETE (default) or DELETE                         |
+| 6     | `events_log`            | `collector_id = $collector`                                                       | Tombstone: NULL `raw_payload`, anonymise `collector_id` |
+| 7     | `outbox`                | `payload::text LIKE '%$collector%'`                                               | DELETE                                                  |
+| 8     | `dp_epsilon_ledger`     | `collector_id = $collector`                                                       | DELETE                                                  |
+| 9     | `collectors`            | `collector_id = $collector`                                                       | SOFT-DELETE (default) or DELETE                         |
+| 10    | `campaigns`             | `campaign_id` in affected set                                                     | UPDATE `observation_count` decrement                    |
 
 All of steps 1–9 run inside a single PostgreSQL transaction so the cascade
 is atomic: a partial failure leaves the database in the pre-deletion state.
@@ -49,14 +49,14 @@ NestJS-side executor to parity AND adds `dp_epsilon_ledger` and `outbox`
 
 ## Tables INTENTIONALLY excluded
 
-| Table                | Reason                                                                                 |
-| -------------------- | -------------------------------------------------------------------------------------- |
-| `accounts`           | Pseudonymized platform-author records. Not collector PII; shared across collectors.    |
-| `campaigns`          | Aggregated detection output; observation_count is decremented but the row is retained. |
-| `deletion_log`       | The audit record of THIS deletion — required by Art. 30 records-of-processing.         |
-| `guardian_votes`     | Indexed by `guardian_id` (not collector_id); cleared via the guardian erasure flow.    |
-| `model_versions`     | Operational metadata; contains no PII.                                                 |
-| `selector_configs`   | Operational metadata; contains no PII.                                                 |
+| Table              | Reason                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `accounts`         | Pseudonymized platform-author records. Not collector PII; shared across collectors.    |
+| `campaigns`        | Aggregated detection output; observation_count is decremented but the row is retained. |
+| `deletion_log`     | The audit record of THIS deletion — required by Art. 30 records-of-processing.         |
+| `guardian_votes`   | Indexed by `guardian_id` (not collector_id); cleared via the guardian erasure flow.    |
+| `model_versions`   | Operational metadata; contains no PII.                                                 |
+| `selector_configs` | Operational metadata; contains no PII.                                                 |
 
 ## Regulatory hold
 

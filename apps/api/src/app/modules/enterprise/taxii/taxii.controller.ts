@@ -1,5 +1,14 @@
 // apps/api/src/app/modules/enterprise/taxii/taxii.controller.ts
-import { BadRequestException, Controller, Get, Headers, Param, Query, Res, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Headers,
+  Param,
+  Query,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { v4 as uuidv4 } from 'uuid';
 import { EnterpriseApiKeyGuard } from '@dissipate/common/guards/enterprise-api-key.guard';
@@ -27,7 +36,13 @@ export class TaxiiController {
   @Public()
   @Get('roots')
   getRoots() {
-    return [{ title: 'Dissipate', api_root: '/taxii2/roots/dissipate', versions: ['application/taxii+json;version=2.1'] }];
+    return [
+      {
+        title: 'Dissipate',
+        api_root: '/taxii2/roots/dissipate',
+        versions: ['application/taxii+json;version=2.1'],
+      },
+    ];
   }
 
   @Public()
@@ -40,11 +55,23 @@ export class TaxiiController {
   @UseGuards(EnterpriseApiKeyGuard)
   @Roles('enterprise')
   getCollections() {
-    return { collections: [
-      { id: 'confirmed-campaigns', title: 'Confirmed CIB Campaigns', can_read: true, can_write: false },
-      { id: 'detected-campaigns',  title: 'Auto-detected Campaigns',  can_read: true, can_write: false },
-      { id: 'indicators',          title: 'CIB Pattern Indicators',   can_read: true, can_write: false },
-    ]};
+    return {
+      collections: [
+        {
+          id: 'confirmed-campaigns',
+          title: 'Confirmed CIB Campaigns',
+          can_read: true,
+          can_write: false,
+        },
+        {
+          id: 'detected-campaigns',
+          title: 'Auto-detected Campaigns',
+          can_read: true,
+          can_write: false,
+        },
+        { id: 'indicators', title: 'CIB Pattern Indicators', can_read: true, can_write: false },
+      ],
+    };
   }
 
   @Get('roots/dissipate/collections/:collectionId')
@@ -62,7 +89,7 @@ export class TaxiiController {
     @Query('added_after') addedAfter: string,
     @Query('limit') limit = '100',
     @Headers('accept') accept: string,
-    @Res() res: any,
+    @Res() res: any
   ) {
     // NOTE: @Res() bypasses NestJS's GlobalExceptionFilter, so TAXII errors must
     // be formatted as RFC 9457 Problem Details manually inside a try/catch.
@@ -78,8 +105,7 @@ export class TaxiiController {
         .send({ type: 'bundle', id: `bundle--${uuidv4()}`, objects: [], more: false });
     } catch (error: any) {
       // Emit RFC 9457 manually since @Res() bypasses GlobalExceptionFilter
-      const status: number =
-        error?.status ?? (error?.response?.statusCode) ?? 500;
+      const status: number = error?.status ?? error?.response?.statusCode ?? 500;
       res
         .status(status)
         .header('Content-Type', 'application/problem+json')

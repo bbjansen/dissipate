@@ -1,4 +1,16 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Request } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+  Request,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
 import { Public } from '@dissipate/common/decorators/public.decorator';
@@ -50,8 +62,8 @@ export class LayoutProfileController {
     ]);
 
     // Deduplicate: user profiles may also be shared
-    const userIds = new Set(userProfiles.map(p => p.id));
-    const deduplicatedShared = shared.filter(p => !userIds.has(p.id));
+    const userIds = new Set(userProfiles.map((p) => p.id));
+    const deduplicatedShared = shared.filter((p) => !userIds.has(p.id));
 
     return {
       user: userProfiles,
@@ -77,10 +89,15 @@ export class LayoutProfileController {
 
   @CommunityAuth()
   @Put(':id')
-  async update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateLayoutProfileDto, @Request() req: any) {
+  async update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateLayoutProfileDto,
+    @Request() req: any
+  ) {
     const updateData: Record<string, unknown> = {};
     if (dto.name !== undefined) updateData['name'] = dto.name;
-    if (dto.layout_data !== undefined) updateData['layout_data'] = dto.layout_data as Record<string, unknown>;
+    if (dto.layout_data !== undefined)
+      updateData['layout_data'] = dto.layout_data as Record<string, unknown>;
     if (dto.is_default !== undefined) updateData['is_default'] = dto.is_default;
     if (dto.is_shared !== undefined) updateData['is_shared'] = dto.is_shared;
     if (dto.role_default !== undefined) updateData['role_default'] = dto.role_default;

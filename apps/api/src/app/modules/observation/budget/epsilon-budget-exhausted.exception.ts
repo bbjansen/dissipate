@@ -31,7 +31,7 @@ export class EpsilonBudgetExhaustedException extends HttpException {
           retry_after_seconds: details.retryAfterSeconds,
         },
       },
-      HttpStatus.TOO_MANY_REQUESTS,
+      HttpStatus.TOO_MANY_REQUESTS
     );
   }
 }

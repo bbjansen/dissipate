@@ -33,7 +33,7 @@ and re-derives at the SAME cost as when the hash was stored.
 1. **Existing hashes remain valid.** They are stored as
    `scrypt$N=16384,r=...,p=...,...$...` and verify as before.
 2. **On successful login**, `verifyPassword` returns `{ ok: true, needsRehash:
-   true }` whenever the stored params are below the OWASP floor.
+true }` whenever the stored params are below the OWASP floor.
 3. **AuthService.login** detects `needsRehash` and rehashes the plaintext (it
    has the plaintext in scope because verification just succeeded) at the new
    parameters, then writes the new hash via

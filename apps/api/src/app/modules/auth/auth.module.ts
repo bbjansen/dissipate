@@ -24,7 +24,7 @@ function requireKey(config: ConfigService, name: string): string {
   const value = config.get<string>(name);
   if (!value) {
     throw new Error(
-      `${name} is required. Refusing to start auth subsystem without a valid RS256 key.`,
+      `${name} is required. Refusing to start auth subsystem without a valid RS256 key.`
     );
   }
   return value;

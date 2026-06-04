@@ -32,8 +32,5 @@ export type ActionUrlEntry = z.infer<typeof ActionUrlEntrySchema>;
  *   await store.remove();
  */
 export function actionUrlStore(notifId: string): KVStore<ActionUrlEntry> {
-  return localKv<ActionUrlEntry>(
-    `notif:action-url:${notifId}`,
-    ActionUrlEntrySchema,
-  );
+  return localKv<ActionUrlEntry>(`notif:action-url:${notifId}`, ActionUrlEntrySchema);
 }

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines, react-hooks/purity -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { useState } from 'react';
@@ -73,12 +74,12 @@ export function FilterRulesPanel() {
   const rules = settings?.filters ?? [];
 
   function toggleRule(id: string) {
-    const updated = rules.map(r => r.id === id ? { ...r, enabled: !r.enabled } : r);
+    const updated = rules.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r));
     updateMutation.mutate({ filters: updated });
   }
 
   function removeRule(id: string) {
-    const updated = rules.filter(r => r.id !== id);
+    const updated = rules.filter((r) => r.id !== id);
     updateMutation.mutate({ filters: updated });
   }
 
@@ -99,10 +100,22 @@ export function FilterRulesPanel() {
   if (error) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
-        <svg className="h-8 w-8 text-[var(--accent-danger)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+        <svg
+          className="h-8 w-8 text-[var(--accent-danger)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+          />
         </svg>
-        <p className="text-xs text-[var(--accent-danger)] text-center">Failed to load filter rules</p>
+        <p className="text-xs text-[var(--accent-danger)] text-center">
+          Failed to load filter rules
+        </p>
         <p className="text-[10px] text-[var(--text-muted)] text-center">{error.message}</p>
       </div>
     );
@@ -135,10 +148,14 @@ export function FilterRulesPanel() {
               onClick={() => addPreset(p)}
               className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] transition-colors text-left"
             >
-              <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${ACTION_STYLES[p.action]}`}>
+              <span
+                className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${ACTION_STYLES[p.action]}`}
+              >
                 {p.action}
               </span>
-              <span className="truncate">{p.type} {p.operator} {p.value}</span>
+              <span className="truncate">
+                {p.type} {p.operator} {p.value}
+              </span>
             </button>
           ))}
         </div>
@@ -159,16 +176,26 @@ export function FilterRulesPanel() {
               type="button"
               onClick={() => toggleRule(rule.id)}
               className={`h-4 w-4 rounded border shrink-0 flex items-center justify-center transition-colors ${
-                rule.enabled ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]' : 'border-[var(--border-primary)]'
+                rule.enabled
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]'
+                  : 'border-[var(--border-primary)]'
               }`}
             >
               {rule.enabled && (
-                <svg className="h-2.5 w-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                <svg
+                  className="h-2.5 w-2.5 text-white"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={3}
+                >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                 </svg>
               )}
             </button>
-            <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase shrink-0 ${ACTION_STYLES[rule.action]}`}>
+            <span
+              className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase shrink-0 ${ACTION_STYLES[rule.action]}`}
+            >
               {rule.action}
             </span>
             <span className="text-xs text-[var(--text-secondary)] flex-1 truncate">
@@ -179,7 +206,13 @@ export function FilterRulesPanel() {
               onClick={() => removeRule(rule.id)}
               className="text-[var(--text-muted)] hover:text-[var(--accent-danger)] transition-colors shrink-0"
             >
-              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg
+                className="h-3.5 w-3.5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -189,8 +222,18 @@ export function FilterRulesPanel() {
 
       {rules.length === 0 && !showPresets && (
         <div className="text-center py-8">
-          <svg className="h-8 w-8 mx-auto text-[var(--text-muted)] mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z" />
+          <svg
+            className="h-8 w-8 mx-auto text-[var(--text-muted)] mb-2"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={1.5}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z"
+            />
           </svg>
           <p className="text-xs text-[var(--text-muted)]">No filter rules configured</p>
           <p className="text-[10px] text-[var(--text-muted)] mt-1 max-w-[200px] mx-auto">

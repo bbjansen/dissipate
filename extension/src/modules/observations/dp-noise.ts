@@ -25,7 +25,7 @@ import type { StoredObservation } from './types';
 export function applyEngagementNoise(
   obs: StoredObservation,
   epsilon: number,
-  sensitivity: number = 1,
+  sensitivity: number = 1
 ): StoredObservation {
   return {
     ...obs,

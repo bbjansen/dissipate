@@ -46,8 +46,18 @@ export function ShieldStatusPanel() {
   if (error) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
-        <svg className="h-8 w-8 text-[var(--accent-danger)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+        <svg
+          className="h-8 w-8 text-[var(--accent-danger)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+          />
         </svg>
         <p className="text-xs text-[var(--accent-danger)] text-center">Extension unavailable</p>
         <p className="text-[10px] text-[var(--text-muted)] text-center max-w-[200px]">
@@ -60,8 +70,18 @@ export function ShieldStatusPanel() {
   if (!stats) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-4">
-        <svg className="h-8 w-8 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
+        <svg
+          className="h-8 w-8 text-[var(--text-muted)]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"
+          />
         </svg>
         <p className="text-xs text-[var(--text-muted)] text-center">No data yet</p>
         <p className="text-[10px] text-[var(--text-muted)] text-center max-w-[200px]">
@@ -86,7 +106,13 @@ export function ShieldStatusPanel() {
               strokeWidth="2"
               fill="none"
             />
-            <path d="M24 32l5.5 5.5L40 26" stroke={isActive ? 'var(--accent-success)' : 'var(--text-muted)'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              d="M24 32l5.5 5.5L40 26"
+              stroke={isActive ? 'var(--accent-success)' : 'var(--text-muted)'}
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
           {isActive && (
             <div className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 animate-[pulse-subtle_2s_ease-in-out_infinite]" />
@@ -94,10 +120,14 @@ export function ShieldStatusPanel() {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <p className={`text-sm font-bold ${isActive ? 'text-emerald-400' : 'text-[var(--text-muted)]'}`}>
+            <p
+              className={`text-sm font-bold ${isActive ? 'text-emerald-400' : 'text-[var(--text-muted)]'}`}
+            >
               {isActive ? 'ACTIVE' : 'IDLE'}
             </p>
-            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${tier.bg} ${tier.text}`}>
+            <span
+              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${tier.bg} ${tier.text}`}
+            >
               Tier {stats.tier} {tier.label}
             </span>
           </div>
@@ -113,18 +143,28 @@ export function ShieldStatusPanel() {
       {/* Stats grid */}
       <div className="grid grid-cols-3 gap-3 flex-1">
         <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Total</span>
+          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">
+            Total
+          </span>
           <p className="text-lg font-mono font-bold text-[var(--text-primary)] mt-1">
             {formatCompact(stats.total)}
           </p>
         </div>
         <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Today</span>
-          <p className="text-lg font-mono font-bold text-[var(--accent-primary)] mt-1">{formatCompact(stats.today)}</p>
+          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">
+            Today
+          </span>
+          <p className="text-lg font-mono font-bold text-[var(--accent-primary)] mt-1">
+            {formatCompact(stats.today)}
+          </p>
         </div>
         <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">Threats</span>
-          <p className={`text-lg font-mono font-bold mt-1 ${(auditStats?.threats_blocked_today ?? 0) > 0 ? 'text-[var(--accent-danger)]' : 'text-[var(--text-muted)]'}`}>
+          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">
+            Threats
+          </span>
+          <p
+            className={`text-lg font-mono font-bold mt-1 ${(auditStats?.threats_blocked_today ?? 0) > 0 ? 'text-[var(--accent-danger)]' : 'text-[var(--text-muted)]'}`}
+          >
             {formatCompact(auditStats?.threats_blocked_today ?? 0)}
           </p>
         </div>

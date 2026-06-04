@@ -1,26 +1,26 @@
-'use client'
+'use client';
 
-import { useCallback, useState } from 'react'
-import { PanelShell } from '@/shared/components/PanelShell'
-import { useCampaignListData } from '../hooks/useCampaignListData'
-import { CampaignListRow } from '../CampaignListRow'
-import { useBookmarks } from '@/shared/hooks/useBookmarks.hook'
-import { useToast } from '@/shared/components/ToastProvider'
+import { useCallback, useState } from 'react';
+import { PanelShell } from '@/shared/components/PanelShell';
+import { useCampaignListData } from '../hooks/useCampaignListData';
+import { CampaignListRow } from '../CampaignListRow';
+import { useBookmarks } from '@/shared/hooks/useBookmarks.hook';
+import { useToast } from '@/shared/components/ToastProvider';
 
 export function CampaignListPanel() {
-  const state = useCampaignListData()
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-  const { toggleBookmark, isBookmarked } = useBookmarks()
-  const { toast } = useToast()
+  const state = useCampaignListData();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const { toggleBookmark, isBookmarked } = useBookmarks();
+  const { toast } = useToast();
 
   const toggleSelect = useCallback((id: string) => {
-    setSelectedIds(prev => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }, [])
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
 
   return (
     <PanelShell state={state} emptyMessage="No campaigns detected">
@@ -31,7 +31,7 @@ export function CampaignListPanel() {
               {campaigns.length} campaign{campaigns.length !== 1 ? 's' : ''}
             </span>
           </div>
-          {campaigns.map(c => (
+          {campaigns.map((c) => (
             <CampaignListRow
               key={c.campaign_id}
               campaign={c}
@@ -40,14 +40,14 @@ export function CampaignListPanel() {
               bulkMode={selectedIds.size > 0}
               bookmarked={isBookmarked(c.campaign_id)}
               onToggleBookmark={(cid: string) => {
-                const was = isBookmarked(cid)
-                toggleBookmark(cid)
-                toast(was ? 'Bookmark removed' : 'Campaign bookmarked', 'success')
+                const was = isBookmarked(cid);
+                toggleBookmark(cid);
+                toast(was ? 'Bookmark removed' : 'Campaign bookmarked', 'success');
               }}
             />
           ))}
         </div>
       )}
     </PanelShell>
-  )
+  );
 }

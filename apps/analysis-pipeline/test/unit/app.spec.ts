@@ -6,16 +6,18 @@ import { AnalysisPipelineModule } from '../../src/analysis-pipeline.module';
 import { TopologyModule } from '../../src/topology/topology.module';
 
 const mockRabbitmq = {
-  publishToExchange:    vi.fn(),
-  createConsumerChannel: vi.fn().mockResolvedValue({ prefetch: vi.fn(), consume: vi.fn(), close: vi.fn() }),
-  onModuleInit:         vi.fn(),
-  onModuleDestroy:      vi.fn(),
+  publishToExchange: vi.fn(),
+  createConsumerChannel: vi
+    .fn()
+    .mockResolvedValue({ prefetch: vi.fn(), consume: vi.fn(), close: vi.fn() }),
+  onModuleInit: vi.fn(),
+  onModuleDestroy: vi.fn(),
   beforeApplicationShutdown: vi.fn(),
 };
 
 @Module({
   providers: [{ provide: RabbitmqService, useValue: mockRabbitmq }],
-  exports:   [RabbitmqService],
+  exports: [RabbitmqService],
 })
 class RabbitmqModuleStub {}
 

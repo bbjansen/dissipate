@@ -1,27 +1,31 @@
-'use client'
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
 
-import { DetailPanelWrapper } from '@/shared/workspace/DetailPanelWrapper'
-import { AccountDetailProvider, useAccountDetailContext } from '@/features/accounts/AccountDetailContext'
-import { PanelShellBasic as PanelShell } from '@/shared/components/PanelShell'
-import { AccountThreatProfile } from '@/features/accounts/AccountThreatProfile'
-import { AccountScoreCard } from '@/features/accounts/AccountScoreCard'
-import { AccountActivityCalendar } from '@/features/accounts/AccountActivityCalendar'
-import { ScoreHistoryChart } from '@/features/accounts/ScoreHistoryChart'
-import { PostingPatternChart } from '@/features/accounts/PostingPatternChart'
-import { AccountObservationTimeline } from '@/features/accounts/AccountObservationTimeline'
-import { AccountCampaignList } from '@/features/accounts/AccountCampaignList'
-import { AccountEdgeList } from '@/features/accounts/AccountEdgeList'
-import { AccountEntityPanel } from '@/features/accounts/AccountEntityPanel'
-import { DemographicProfile } from '@/features/accounts/DemographicProfile'
-import { BehaviorFingerprint } from '@/features/accounts/BehaviorFingerprint'
-import { NarrativeBreakdown } from '@/features/accounts/NarrativeBreakdown'
-import { TacticUsageChart } from '@/features/accounts/TacticUsageChart'
-import { AccountLanguageProfile } from '@/features/accounts/AccountLanguageProfile'
-import { AccountHashtagCloud } from '@/features/accounts/AccountHashtagCloud'
-import { AccountEngagementChart } from '@/features/accounts/AccountEngagementChart'
-import { AccountCoordinationNetwork } from '@/features/accounts/AccountCoordinationNetwork'
-import { AccountRiskTimeline } from '@/features/accounts/AccountRiskTimeline'
-import { AccountNetworkMini } from '@/features/accounts/AccountNetworkMini'
+import { DetailPanelWrapper } from '@/shared/workspace/DetailPanelWrapper';
+import {
+  AccountDetailProvider,
+  useAccountDetailContext,
+} from '@/features/accounts/AccountDetailContext';
+import { PanelShellBasic as PanelShell } from '@/shared/components/PanelShell';
+import { AccountThreatProfile } from '@/features/accounts/AccountThreatProfile';
+import { AccountScoreCard } from '@/features/accounts/AccountScoreCard';
+import { AccountActivityCalendar } from '@/features/accounts/AccountActivityCalendar';
+import { ScoreHistoryChart } from '@/features/accounts/ScoreHistoryChart';
+import { PostingPatternChart } from '@/features/accounts/PostingPatternChart';
+import { AccountObservationTimeline } from '@/features/accounts/AccountObservationTimeline';
+import { AccountCampaignList } from '@/features/accounts/AccountCampaignList';
+import { AccountEdgeList } from '@/features/accounts/AccountEdgeList';
+import { AccountEntityPanel } from '@/features/accounts/AccountEntityPanel';
+import { DemographicProfile } from '@/features/accounts/DemographicProfile';
+import { BehaviorFingerprint } from '@/features/accounts/BehaviorFingerprint';
+import { NarrativeBreakdown } from '@/features/accounts/NarrativeBreakdown';
+import { TacticUsageChart } from '@/features/accounts/TacticUsageChart';
+import { AccountLanguageProfile } from '@/features/accounts/AccountLanguageProfile';
+import { AccountHashtagCloud } from '@/features/accounts/AccountHashtagCloud';
+import { AccountEngagementChart } from '@/features/accounts/AccountEngagementChart';
+import { AccountCoordinationNetwork } from '@/features/accounts/AccountCoordinationNetwork';
+import { AccountRiskTimeline } from '@/features/accounts/AccountRiskTimeline';
+import { AccountNetworkMini } from '@/features/accounts/AccountNetworkMini';
 
 // ---------------------------------------------------------------------------
 // Helper: wraps an inner renderer with the ID prompt + provider pattern
@@ -37,8 +41,8 @@ function withAccountId(Inner: React.FC): React.FC {
           </AccountDetailProvider>
         )}
       </DetailPanelWrapper>
-    )
-  }
+    );
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -46,20 +50,28 @@ function withAccountId(Inner: React.FC): React.FC {
 // ---------------------------------------------------------------------------
 
 function ThreatProfileInner() {
-  const { account } = useAccountDetailContext()
-  if (!account) return null
-  return <PanelShell><AccountThreatProfile account={account} /></PanelShell>
+  const { account } = useAccountDetailContext();
+  if (!account) return null;
+  return (
+    <PanelShell>
+      <AccountThreatProfile account={account} />
+    </PanelShell>
+  );
 }
 
 function ScoreCardInner() {
-  const { account } = useAccountDetailContext()
-  if (!account) return null
-  return <PanelShell><AccountScoreCard account={account} /></PanelShell>
+  const { account } = useAccountDetailContext();
+  if (!account) return null;
+  return (
+    <PanelShell>
+      <AccountScoreCard account={account} />
+    </PanelShell>
+  );
 }
 
 function ActivityCalendarInner() {
-  const { account } = useAccountDetailContext()
-  if (!account) return null
+  const { account } = useAccountDetailContext();
+  if (!account) return null;
   return (
     <PanelShell>
       <AccountActivityCalendar
@@ -68,41 +80,65 @@ function ActivityCalendarInner() {
         observationCount={account.observation_count ?? 0}
       />
     </PanelShell>
-  )
+  );
 }
 
 function ScoreHistoryInner() {
-  const { accountId } = useAccountDetailContext()
-  return <PanelShell><ScoreHistoryChart accountId={accountId} /></PanelShell>
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <ScoreHistoryChart accountId={accountId} />
+    </PanelShell>
+  );
 }
 
 function PostingPatternInner() {
-  const { accountId } = useAccountDetailContext()
-  return <PanelShell><PostingPatternChart accountId={accountId} /></PanelShell>
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <PostingPatternChart accountId={accountId} />
+    </PanelShell>
+  );
 }
 
 function CampaignListInner() {
-  const { accountId } = useAccountDetailContext()
-  return <PanelShell><AccountCampaignList accountId={accountId} /></PanelShell>
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <AccountCampaignList accountId={accountId} />
+    </PanelShell>
+  );
 }
 
 function ObservationTimelineInner() {
-  const { accountId } = useAccountDetailContext()
-  return <PanelShell><AccountObservationTimeline accountId={accountId} /></PanelShell>
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <AccountObservationTimeline accountId={accountId} />
+    </PanelShell>
+  );
 }
 
 function EdgeListInner() {
-  const { accountId } = useAccountDetailContext()
-  return <PanelShell><AccountEdgeList accountId={accountId} /></PanelShell>
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <AccountEdgeList accountId={accountId} />
+    </PanelShell>
+  );
 }
 
 function EntityPanelInner() {
-  const { accountId } = useAccountDetailContext()
-  return <PanelShell><AccountEntityPanel accountId={accountId} /></PanelShell>
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <AccountEntityPanel accountId={accountId} />
+    </PanelShell>
+  );
 }
 
 function NetworkMiniInner() {
-  const { accountId, account } = useAccountDetailContext()
+  const { accountId, account } = useAccountDetailContext();
   return (
     <PanelShell>
       <AccountNetworkMini
@@ -111,53 +147,89 @@ function NetworkMiniInner() {
         coordinationScore={account?.coordination_score ?? 0}
       />
     </PanelShell>
-  )
+  );
 }
 
 function DemographicProfileInner() {
-  const { accountId } = useAccountDetailContext()
-  return <PanelShell><DemographicProfile accountId={accountId} /></PanelShell>
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <DemographicProfile accountId={accountId} />
+    </PanelShell>
+  );
 }
 
 function BehaviorFingerprintInner() {
-  const { account } = useAccountDetailContext()
-  if (!account) return null
-  return <PanelShell><BehaviorFingerprint account={account} /></PanelShell>
+  const { account } = useAccountDetailContext();
+  if (!account) return null;
+  return (
+    <PanelShell>
+      <BehaviorFingerprint account={account} />
+    </PanelShell>
+  );
 }
 
 function NarrativeBreakdownInner() {
-  const { accountId } = useAccountDetailContext()
-  return <PanelShell><NarrativeBreakdown accountId={accountId} /></PanelShell>
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <NarrativeBreakdown accountId={accountId} />
+    </PanelShell>
+  );
 }
 
 function TacticUsageInner() {
-  const { accountId } = useAccountDetailContext()
-  return <PanelShell><TacticUsageChart accountId={accountId} /></PanelShell>
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <TacticUsageChart accountId={accountId} />
+    </PanelShell>
+  );
 }
 
 function LanguageProfileInner() {
-  const { accountId } = useAccountDetailContext()
-  return <PanelShell><AccountLanguageProfile accountId={accountId} /></PanelShell>
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <AccountLanguageProfile accountId={accountId} />
+    </PanelShell>
+  );
 }
 
 function HashtagCloudInner() {
-  const { accountId } = useAccountDetailContext()
-  return <PanelShell><AccountHashtagCloud accountId={accountId} /></PanelShell>
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <AccountHashtagCloud accountId={accountId} />
+    </PanelShell>
+  );
 }
 
 function EngagementChartInner() {
-  const { accountId } = useAccountDetailContext()
-  return <PanelShell><AccountEngagementChart accountId={accountId} /></PanelShell>
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <AccountEngagementChart accountId={accountId} />
+    </PanelShell>
+  );
 }
 
 function CoordinationNetworkInner() {
-  const { accountId } = useAccountDetailContext()
-  return <PanelShell><AccountCoordinationNetwork accountId={accountId} /></PanelShell>
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <AccountCoordinationNetwork accountId={accountId} />
+    </PanelShell>
+  );
 }
 
 function RiskTimelineInner() {
-  const { accountId } = useAccountDetailContext()
-  return <PanelShell><AccountRiskTimeline accountId={accountId} /></PanelShell>
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <AccountRiskTimeline accountId={accountId} />
+    </PanelShell>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -184,4 +256,4 @@ export const workspaceAccountDetailPanels: Record<string, React.FC> = {
   'engagement-chart': withAccountId(EngagementChartInner),
   'coordination-network': withAccountId(CoordinationNetworkInner),
   'risk-timeline': withAccountId(RiskTimelineInner),
-}
+};

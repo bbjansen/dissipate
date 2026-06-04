@@ -51,7 +51,9 @@ class MockWebSocket implements MockWsInstance {
   }
 
   simulateMessage(data: unknown) {
-    this.onmessage?.({ data: typeof data === 'string' ? data : JSON.stringify(data) } as MessageEvent);
+    this.onmessage?.({
+      data: typeof data === 'string' ? data : JSON.stringify(data),
+    } as MessageEvent);
   }
 
   simulateClose(code = 1000, reason = '') {

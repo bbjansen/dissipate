@@ -74,7 +74,7 @@ describeIfDb('Privacy Invariant: dp_epsilon NOT NULL', () => {
           gen_random_uuid(),
           NULL
         )
-      `),
+      `)
     ).rejects.toThrow();
   });
 });

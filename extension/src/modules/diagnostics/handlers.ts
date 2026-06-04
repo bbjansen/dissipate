@@ -20,7 +20,6 @@ import type { StatsDeps } from './stats-collector';
 import { collectDebugStats } from './stats-collector';
 import type { DebugStats, AuditEvent, BadgeState } from './types';
 
-
 // ---------------------------------------------------------------------------
 // Result shape returned by every handler.
 // ---------------------------------------------------------------------------
@@ -72,7 +71,7 @@ interface UpdateBadgePayload {
  * remains free of direct SQLite or ConfigManager imports.
  */
 export async function handleGetDebugStats(
-  payload: GetDebugStatsPayload,
+  payload: GetDebugStatsPayload
 ): Promise<HandlerResult<DebugStats>> {
   try {
     const stats = await collectDebugStats(payload.deps);
@@ -89,7 +88,7 @@ export async function handleGetDebugStats(
  * SQLite directly.
  */
 export async function handleGetAuditLog(
-  payload: GetAuditLogPayload,
+  payload: GetAuditLogPayload
 ): Promise<HandlerResult<AuditEvent[]>> {
   try {
     const limit = payload.limit ?? 100;
@@ -104,7 +103,7 @@ export async function handleGetAuditLog(
  * RESOLVE_HANDLE — Look up a single hashed author ID.
  */
 export async function handleResolveHandle(
-  payload: ResolveHandlePayload,
+  payload: ResolveHandlePayload
 ): Promise<HandlerResult<string | null>> {
   const handle = resolveHandle(payload.hashedId);
   return { data: handle };
@@ -114,7 +113,7 @@ export async function handleResolveHandle(
  * RESOLVE_HANDLES_BULK — Look up multiple hashed author IDs in one call.
  */
 export async function handleResolveHandlesBulk(
-  payload: ResolveHandlesBulkPayload,
+  payload: ResolveHandlesBulkPayload
 ): Promise<HandlerResult<Record<string, string>>> {
   const resultMap = resolveHandlesBulk(payload.hashedIds);
   const data = Object.fromEntries(resultMap);
@@ -125,7 +124,7 @@ export async function handleResolveHandlesBulk(
  * UPDATE_BADGE — Apply a badge update based on a raw alert count.
  */
 export async function handleUpdateBadge(
-  payload: UpdateBadgePayload,
+  payload: UpdateBadgePayload
 ): Promise<HandlerResult<BadgeState>> {
   const state = buildBadgeState(payload.count);
   applyBadgeState(state);
@@ -137,9 +136,11 @@ export async function handleUpdateBadge(
 // ---------------------------------------------------------------------------
 
 export const diagnosticsHandlers = defineHandlers({
-  GET_DEBUG_STATS: async (msg) => handleGetDebugStats((msg as { payload: GetDebugStatsPayload }).payload),
+  GET_DEBUG_STATS: async (msg) =>
+    handleGetDebugStats((msg as { payload: GetDebugStatsPayload }).payload),
   GET_AUDIT_LOG: async (msg) => handleGetAuditLog((msg as { payload: GetAuditLogPayload }).payload),
-  RESOLVE_HANDLE: async (msg) => handleResolveHandle((msg as { payload: ResolveHandlePayload }).payload),
+  RESOLVE_HANDLE: async (msg) =>
+    handleResolveHandle((msg as { payload: ResolveHandlePayload }).payload),
   RESOLVE_HANDLES_BULK: async (msg) =>
     handleResolveHandlesBulk((msg as { payload: ResolveHandlesBulkPayload }).payload),
   UPDATE_BADGE: async (msg) => handleUpdateBadge((msg as { payload: UpdateBadgePayload }).payload),

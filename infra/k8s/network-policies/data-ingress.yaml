@@ -216,5 +216,5 @@ spec:
             matchLabels:
               kubernetes.io/metadata.name: dissipate-observability
       ports:
-        - port: 9090   # Prometheus exporter metrics
-        - port: 15692  # RabbitMQ Prometheus plugin
+        - port: 9090 # Prometheus exporter metrics
+        - port: 15692 # RabbitMQ Prometheus plugin

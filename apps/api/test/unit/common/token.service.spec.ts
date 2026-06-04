@@ -59,7 +59,7 @@ describe('TokenService', () => {
         expect.stringMatching(/^refresh:/),
         'user-123',
         'EX',
-        604800,
+        604800
       );
     });
   });

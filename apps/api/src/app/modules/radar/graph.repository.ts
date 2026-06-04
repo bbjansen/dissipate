@@ -23,7 +23,7 @@ export class GraphRepository {
       target_created_at?: Date;
       relationship: 'follows' | 'followed_by';
       source?: string;
-    }>,
+    }>
   ): Promise<number> {
     if (entries.length === 0) return 0;
 
@@ -48,8 +48,14 @@ export class GraphRepository {
           source: entry.source ?? 'graph_sync',
         } as unknown as Partial<UserGraph>)
         .orUpdate(
-          ['relationship', 'target_screen_name', 'target_followers', 'target_following', 'discovered_at'],
-          ['user_id', 'target_author_id'],
+          [
+            'relationship',
+            'target_screen_name',
+            'target_followers',
+            'target_following',
+            'discovered_at',
+          ],
+          ['user_id', 'target_author_id']
         )
         .setParameter('discovered_at', () => 'now()')
         .execute();
@@ -83,7 +89,7 @@ export class GraphRepository {
        INNER JOIN accounts a ON a.platform_author_id = ug.target_author_id
        WHERE ug.user_id = $1
          AND (a.automation_score > 0.7 OR a.coordination_score > 0.7)`,
-      [userId],
+      [userId]
     );
 
     return {
@@ -98,15 +104,17 @@ export class GraphRepository {
    * Returns accounts that exist in both user_graph and accounts tables
    * where the account has high automation or coordination scores.
    */
-  async getFlaggedAccounts(userId: string): Promise<Array<{
-    target_author_id: string;
-    screen_name: string | null;
-    relationship: string;
-    automation_score: number | null;
-    coordination_score: number | null;
-    campaign_ids: string[];
-    discovered_at: Date;
-  }>> {
+  async getFlaggedAccounts(userId: string): Promise<
+    Array<{
+      target_author_id: string;
+      screen_name: string | null;
+      relationship: string;
+      automation_score: number | null;
+      coordination_score: number | null;
+      campaign_ids: string[];
+      discovered_at: Date;
+    }>
+  > {
     const rows: Array<{
       target_author_id: string;
       screen_name: string | null;
@@ -135,7 +143,7 @@ export class GraphRepository {
         AND (a.automation_score > 0.7 OR a.coordination_score > 0.7)
       ORDER BY GREATEST(COALESCE(a.automation_score, 0), COALESCE(a.coordination_score, 0)) DESC
       LIMIT 500`,
-      [userId],
+      [userId]
     );
 
     return rows.map((row) => ({
@@ -155,14 +163,16 @@ export class GraphRepository {
    * ordered by their highest score. Used for Tier 1 overlay protection
    * and as a supplement when a user's graph is empty.
    */
-  async getGlobalThreats(limit: number): Promise<Array<{
-    target_author_id: string;
-    screen_name: string | null;
-    automation_score: number | null;
-    coordination_score: number | null;
-    campaign_ids: string[];
-    discovered_at: Date;
-  }>> {
+  async getGlobalThreats(limit: number): Promise<
+    Array<{
+      target_author_id: string;
+      screen_name: string | null;
+      automation_score: number | null;
+      coordination_score: number | null;
+      campaign_ids: string[];
+      discovered_at: Date;
+    }>
+  > {
     const rows: Array<{
       target_author_id: string;
       screen_name: string | null;
@@ -186,7 +196,7 @@ export class GraphRepository {
       WHERE (a.automation_score > 0.7 OR a.coordination_score > 0.7)
       ORDER BY GREATEST(COALESCE(a.automation_score, 0), COALESCE(a.coordination_score, 0)) DESC
       LIMIT $1`,
-      [limit],
+      [limit]
     );
 
     return rows.map((row) => ({
@@ -208,7 +218,7 @@ export class GraphRepository {
     platform: 'x_twitter',
     targetAuthorId: string,
     interactionType: string,
-    observedAt: string,
+    observedAt: string
   ): Promise<void> {
     const observedDate = new Date(observedAt);
     await this.ds
@@ -250,9 +260,7 @@ export class GraphRepository {
     const totalFollowers = profile?.x_followers_count ?? null;
     const totalFollowing = profile?.x_following_count ?? null;
     const totalNetworkSize =
-      totalFollowers !== null && totalFollowing !== null
-        ? totalFollowers + totalFollowing
-        : null;
+      totalFollowers !== null && totalFollowing !== null ? totalFollowers + totalFollowing : null;
 
     const graphRepo = this.ds.getRepository(UserGraph);
 
@@ -295,12 +303,10 @@ export class GraphRepository {
    * Used by Shield worker to determine which users to notify when an account is flagged.
    */
   async getUsersWithTarget(targetAuthorId: string): Promise<string[]> {
-    const rows = await this.ds
-      .getRepository(UserGraph)
-      .find({
-        where: { target_author_id: targetAuthorId },
-        select: ['user_id'],
-      });
+    const rows = await this.ds.getRepository(UserGraph).find({
+      where: { target_author_id: targetAuthorId },
+      select: ['user_id'],
+    });
 
     return rows.map((r) => r.user_id);
   }

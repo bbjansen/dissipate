@@ -13,7 +13,7 @@ const NullableTimestampSchema = z.union([z.string().datetime(), z.null()]);
 export type NullableTimestamp = z.infer<typeof NullableTimestampSchema>;
 export const shieldScoreSyncTimestampStore = localKv<NullableTimestamp>(
   'sync:shield-score-last-sync',
-  NullableTimestampSchema,
+  NullableTimestampSchema
 );
 
 // ─── Audit sync timestamp ─────────────────────────────────────────────────────
@@ -24,10 +24,7 @@ export const shieldScoreSyncTimestampStore = localKv<NullableTimestamp>(
 
 const TimestampSchema = z.string().datetime();
 export type Timestamp = z.infer<typeof TimestampSchema>;
-export const auditSyncTimestampStore = localKv<Timestamp>(
-  'sync:audit-last-sync',
-  TimestampSchema,
-);
+export const auditSyncTimestampStore = localKv<Timestamp>('sync:audit-last-sync', TimestampSchema);
 
 // ─── Last upload success time ─────────────────────────────────────────────────
 // ISO 8601 string written after a successful Tier 2 observation upload.
@@ -37,10 +34,7 @@ export const auditSyncTimestampStore = localKv<Timestamp>(
 
 const LastSyncTimeSchema = z.union([z.string().datetime(), z.null()]);
 export type LastSyncTime = z.infer<typeof LastSyncTimeSchema>;
-export const lastSyncTimeStore = localKv<LastSyncTime>(
-  'sync:last-upload-time',
-  LastSyncTimeSchema,
-);
+export const lastSyncTimeStore = localKv<LastSyncTime>('sync:last-upload-time', LastSyncTimeSchema);
 
 // ─── Pending sync count ───────────────────────────────────────────────────────
 // Count of observations queued but not yet confirmed uploaded.
@@ -49,10 +43,7 @@ export const lastSyncTimeStore = localKv<LastSyncTime>(
 
 const PendingSyncSchema = z.number().int().min(0);
 export type PendingSync = z.infer<typeof PendingSyncSchema>;
-export const pendingSyncStore = localKv<PendingSync>(
-  'sync:pending-count',
-  PendingSyncSchema,
-);
+export const pendingSyncStore = localKv<PendingSync>('sync:pending-count', PendingSyncSchema);
 
 // ─── Last upload error ────────────────────────────────────────────────────────
 // Human-readable error string from the most recent failed upload attempt.
@@ -64,5 +55,5 @@ const LastUploadErrorSchema = z.union([z.string(), z.null()]);
 export type LastUploadError = z.infer<typeof LastUploadErrorSchema>;
 export const lastUploadErrorStore = localKv<LastUploadError>(
   'sync:last-upload-error',
-  LastUploadErrorSchema,
+  LastUploadErrorSchema
 );

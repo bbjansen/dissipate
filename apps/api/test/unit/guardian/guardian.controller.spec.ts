@@ -15,7 +15,7 @@ describe('GuardianController', () => {
     controller = new GuardianController(
       mockVoteService as any,
       mockCampaignService as any,
-      mockRabbitmq as any,
+      mockRabbitmq as any
     );
   });
 
@@ -31,7 +31,10 @@ describe('GuardianController', () => {
 
   it('escalate publishes to RabbitMQ campaigns exchange and returns escalated_at', async () => {
     mockRabbitmq.publishToExchange.mockResolvedValue(undefined);
-    const dto = { campaign_id: 'c1', escalation_reason: 'Needs senior review due to severity level.' };
+    const dto = {
+      campaign_id: 'c1',
+      escalation_reason: 'Needs senior review due to severity level.',
+    };
     const result = await controller.escalate(dto as any, mockReq('g1') as any);
     expect(mockRabbitmq.publishToExchange).toHaveBeenCalledWith(
       'campaigns',
@@ -40,7 +43,7 @@ describe('GuardianController', () => {
         campaign_id: 'c1',
         escalated_by: 'g1',
         reason: dto.escalation_reason,
-      }),
+      })
     );
     expect(result).toHaveProperty('campaign_id', 'c1');
     expect(result).toHaveProperty('escalated_at');

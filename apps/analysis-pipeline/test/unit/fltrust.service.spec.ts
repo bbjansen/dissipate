@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { FLTrustService, FeatureVector, TrustComponents, FRESHNESS_LAMBDA } from '../../src/trust-scoring/fltrust.service';
+import {
+  FLTrustService,
+  FeatureVector,
+  TrustComponents,
+  FRESHNESS_LAMBDA,
+} from '../../src/trust-scoring/fltrust.service';
 
 function vec(components: number[]): FeatureVector {
   return components as FeatureVector;
@@ -30,13 +35,13 @@ describe('FLTrustService', () => {
   describe('computeTrustSignal', () => {
     it('applies ReLU: returns 0 for negative cosine similarity', () => {
       // antiparallel vectors have cosine = -1
-      const v  = vec([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+      const v = vec([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
       const ck = vec([-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
       expect(service.computeTrustSignal(v, ck)).toBe(0.0);
     });
 
     it('returns positive cosine for aligned vectors', () => {
-      const v  = vec([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+      const v = vec([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
       const ck = vec([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
       expect(service.computeTrustSignal(v, ck)).toBeCloseTo(1.0);
     });
@@ -69,13 +74,7 @@ describe('FLTrustService', () => {
       const score = service.computeTrustScore(components);
 
       // W1=0.30, W2=0.22, W3=0.15, W4=0.13, W5=0.20, decay=0.01
-      const expected =
-        0.30 * 0.8
-        + 0.22 * 0.7
-        + 0.15 * 0.9
-        + 0.13 * 0.6
-        + 0.20 * 0.5
-        - 0.01 * 0;
+      const expected = 0.3 * 0.8 + 0.22 * 0.7 + 0.15 * 0.9 + 0.13 * 0.6 + 0.2 * 0.5 - 0.01 * 0;
 
       expect(score).toBeCloseTo(expected);
     });

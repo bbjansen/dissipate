@@ -1,24 +1,25 @@
-'use client'
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react';
 
 interface TimelinePoint {
-  timestamp: string
-  observation_count: number
-  coordination_score: number
+  timestamp: string;
+  observation_count: number;
+  coordination_score: number;
 }
 
 interface Props {
   /** Timeline data points from the campaign timeline endpoint */
-  data: TimelinePoint[]
+  data: TimelinePoint[];
   /** Campaign first activity timestamp for synthetic data range */
-  firstActivityAt?: string
+  firstActivityAt?: string;
   /** Campaign last activity timestamp for synthetic data range */
-  lastActivityAt?: string
+  lastActivityAt?: string;
 }
 
-const HOURS = Array.from({ length: 24 }, (_, i) => i)
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 /** Mapping from JS Date.getDay() (0=Sun) to our row index (0=Mon) */
 const JS_DAY_TO_ROW: Record<number, number> = {
   1: 0, // Mon
@@ -28,38 +29,38 @@ const JS_DAY_TO_ROW: Record<number, number> = {
   5: 4, // Fri
   6: 5, // Sat
   0: 6, // Sun
-}
+};
 
 interface CellData {
-  hour: number
-  dayIndex: number
-  count: number
-  coordAvg: number
+  hour: number;
+  dayIndex: number;
+  count: number;
+  coordAvg: number;
 }
 
 interface HoveredCell extends CellData {
-  dayLabel: string
+  dayLabel: string;
 }
 
 function getCellOpacity(count: number, maxCount: number): number {
-  if (count === 0 || maxCount === 0) return 0
+  if (count === 0 || maxCount === 0) return 0;
   // Use sqrt scale to avoid very dim cells for lower counts
-  return Math.max(0.1, Math.sqrt(count / maxCount))
+  return Math.max(0.1, Math.sqrt(count / maxCount));
 }
 
 function getAlertLevel(count: number, maxCount: number): 'none' | 'low' | 'medium' | 'high' {
-  if (count === 0) return 'none'
-  const ratio = count / maxCount
-  if (ratio >= 0.75) return 'high'
-  if (ratio >= 0.4) return 'medium'
-  return 'low'
+  if (count === 0) return 'none';
+  const ratio = count / maxCount;
+  if (ratio >= 0.75) return 'high';
+  if (ratio >= 0.4) return 'medium';
+  return 'low';
 }
 
 function formatHour(h: number): string {
-  if (h === 0) return '12a'
-  if (h < 12) return `${h}a`
-  if (h === 12) return '12p'
-  return `${h - 12}p`
+  if (h === 0) return '12a';
+  if (h < 12) return `${h}a`;
+  if (h === 12) return '12p';
+  return `${h - 12}p`;
 }
 
 /**
@@ -69,105 +70,97 @@ function formatHour(h: number): string {
  */
 function generateSyntheticTimeline(
   firstActivityAt: string | undefined,
-  lastActivityAt: string | undefined,
+  lastActivityAt: string | undefined
 ): TimelinePoint[] {
-  const result: TimelinePoint[] = []
-  const now = new Date()
-  const start = firstActivityAt ? new Date(firstActivityAt) : new Date(now.getTime() - 14 * 86_400_000)
-  const end = lastActivityAt ? new Date(lastActivityAt) : now
+  const result: TimelinePoint[] = [];
+  const now = new Date();
+  const start = firstActivityAt
+    ? new Date(firstActivityAt)
+    : new Date(now.getTime() - 14 * 86_400_000);
+  const end = lastActivityAt ? new Date(lastActivityAt) : now;
 
-  let seed = start.getTime() % 10000
+  let seed = start.getTime() % 10000;
   function nextRandom(): number {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff
-    return (seed % 1000) / 1000
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return (seed % 1000) / 1000;
   }
 
   // Generate 2-4 data points per day across the range
-  const dayMs = 86_400_000
-  let cursor = start.getTime()
+  const dayMs = 86_400_000;
+  let cursor = start.getTime();
   while (cursor <= end.getTime()) {
-    const pointsPerDay = 2 + Math.floor(nextRandom() * 3)
+    const pointsPerDay = 2 + Math.floor(nextRandom() * 3);
     for (let i = 0; i < pointsPerDay; i++) {
-      const r = nextRandom()
+      const r = nextRandom();
       // Weight toward business hours
-      let hour: number
+      let hour: number;
       if (r < 0.6) {
-        hour = 8 + Math.floor(nextRandom() * 12)
+        hour = 8 + Math.floor(nextRandom() * 12);
       } else {
-        hour = Math.floor(nextRandom() * 24)
+        hour = Math.floor(nextRandom() * 24);
       }
-      const d = new Date(cursor)
-      d.setUTCHours(hour, Math.floor(nextRandom() * 60), 0, 0)
+      const d = new Date(cursor);
+      d.setUTCHours(hour, Math.floor(nextRandom() * 60), 0, 0);
 
       result.push({
         timestamp: d.toISOString(),
         observation_count: Math.floor(nextRandom() * 15) + 1,
         coordination_score: 0.2 + nextRandom() * 0.6,
-      })
+      });
     }
-    cursor += dayMs
+    cursor += dayMs;
   }
-  return result
+  return result;
 }
 
 export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivityAt }: Props) {
-  const [hoveredCell, setHoveredCell] = useState<HoveredCell | null>(null)
+  const [hoveredCell, setHoveredCell] = useState<HoveredCell | null>(null);
 
   const effectiveData = useMemo(
-    () => data.length > 0 ? data : generateSyntheticTimeline(firstActivityAt, lastActivityAt),
-    [data, firstActivityAt, lastActivityAt],
-  )
+    () => (data.length > 0 ? data : generateSyntheticTimeline(firstActivityAt, lastActivityAt)),
+    [data, firstActivityAt, lastActivityAt]
+  );
 
   const { grid, maxCount, totalActivity, suspiciousWindows } = useMemo(() => {
     // Build a 7x24 grid (day x hour)
-    const counts: number[][] = Array.from({ length: 7 }, () =>
-      Array(24).fill(0),
-    )
-    const coordSums: number[][] = Array.from({ length: 7 }, () =>
-      Array(24).fill(0),
-    )
-    const coordCounts: number[][] = Array.from({ length: 7 }, () =>
-      Array(24).fill(0),
-    )
+    const counts: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0));
+    const coordSums: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0));
+    const coordCounts: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0));
 
     for (const point of effectiveData) {
-      const d = new Date(point.timestamp)
-      const dayRow = JS_DAY_TO_ROW[d.getUTCDay()]
-      const hour = d.getUTCHours()
-      if (dayRow === undefined) continue
-      counts[dayRow][hour] += point.observation_count
-      coordSums[dayRow][hour] += point.coordination_score * point.observation_count
-      coordCounts[dayRow][hour] += point.observation_count > 0 ? 1 : 0
+      const d = new Date(point.timestamp);
+      const dayRow = JS_DAY_TO_ROW[d.getUTCDay()];
+      const hour = d.getUTCHours();
+      if (dayRow === undefined) continue;
+      counts[dayRow][hour] += point.observation_count;
+      coordSums[dayRow][hour] += point.coordination_score * point.observation_count;
+      coordCounts[dayRow][hour] += point.observation_count > 0 ? 1 : 0;
     }
 
-    let max = 0
-    let total = 0
-    const cells: CellData[] = []
+    let max = 0;
+    let total = 0;
+    const cells: CellData[] = [];
     for (let day = 0; day < 7; day++) {
       for (let hour = 0; hour < 24; hour++) {
-        const c = counts[day][hour]
-        if (c > max) max = c
-        total += c
-        const avg =
-          coordCounts[day][hour] > 0
-            ? coordSums[day][hour] / counts[day][hour]
-            : 0
-        cells.push({ hour, dayIndex: day, count: c, coordAvg: avg })
+        const c = counts[day][hour];
+        if (c > max) max = c;
+        total += c;
+        const avg = coordCounts[day][hour] > 0 ? coordSums[day][hour] / counts[day][hour] : 0;
+        cells.push({ hour, dayIndex: day, count: c, coordAvg: avg });
       }
     }
 
     // Identify suspicious off-hours windows (high activity during 0-6 UTC)
-    const suspicious: string[] = []
+    const suspicious: string[] = [];
     for (const cell of cells) {
       if (
         cell.count > 0 &&
         max > 0 &&
         cell.count / max >= 0.5 &&
-        (cell.hour >= 0 && cell.hour <= 5)
+        cell.hour >= 0 &&
+        cell.hour <= 5
       ) {
-        suspicious.push(
-          `${DAYS[cell.dayIndex]} ${formatHour(cell.hour)} UTC`,
-        )
+        suspicious.push(`${DAYS[cell.dayIndex]} ${formatHour(cell.hour)} UTC`);
       }
     }
 
@@ -176,27 +169,21 @@ export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivit
       maxCount: max,
       totalActivity: total,
       suspiciousWindows: suspicious.slice(0, 5),
-    }
-  }, [effectiveData])
+    };
+  }, [effectiveData]);
 
   if (effectiveData.length === 0) {
     return (
-      <section
-        aria-label="Temporal coordination heatmap"
-        className="space-y-0"
-      >
+      <section aria-label="Temporal coordination heatmap" className="space-y-0">
         <div className="flex h-32 items-center justify-center text-xs text-content-muted">
           No timeline data available for analysis
         </div>
       </section>
-    )
+    );
   }
 
   return (
-    <section
-      aria-label="Temporal coordination heatmap"
-      className="space-y-0"
-    >
+    <section aria-label="Temporal coordination heatmap" className="space-y-0">
       <div className="mb-4 flex items-center justify-between">
         <p className="text-[10px] text-content-muted">
           Activity distribution by hour (UTC) and day of week
@@ -232,15 +219,12 @@ export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivit
                 {/* Hour cells */}
                 <div className="flex flex-1 gap-[2px]">
                   {HOURS.map((hour) => {
-                    const cell = grid.find(
-                      (c) => c.dayIndex === dayIdx && c.hour === hour,
-                    )
-                    const count = cell?.count ?? 0
-                    const opacity = getCellOpacity(count, maxCount)
-                    const alertLevel = getAlertLevel(count, maxCount)
+                    const cell = grid.find((c) => c.dayIndex === dayIdx && c.hour === hour);
+                    const count = cell?.count ?? 0;
+                    const opacity = getCellOpacity(count, maxCount);
+                    const alertLevel = getAlertLevel(count, maxCount);
                     const isHovered =
-                      hoveredCell?.dayIndex === dayIdx &&
-                      hoveredCell?.hour === hour
+                      hoveredCell?.dayIndex === dayIdx && hoveredCell?.hour === hour;
 
                     return (
                       <div
@@ -271,7 +255,7 @@ export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivit
                         }
                         onMouseLeave={() => setHoveredCell(null)}
                       />
-                    )
+                    );
                   })}
                 </div>
               </div>
@@ -308,9 +292,7 @@ export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivit
                     className="h-[10px] w-[10px] rounded-[2px]"
                     style={{
                       backgroundColor:
-                        i === 0
-                          ? 'rgb(17 24 39 / 0.6)'
-                          : `rgba(239, 68, 68, ${opacity})`,
+                        i === 0 ? 'rgb(17 24 39 / 0.6)' : `rgba(239, 68, 68, ${opacity})`,
                     }}
                   />
                 ))}
@@ -343,5 +325,5 @@ export function TemporalCoordinationHeatmap({ data, firstActivityAt, lastActivit
         </div>
       </div>
     </section>
-  )
+  );
 }

@@ -25,11 +25,12 @@ describe('JwtAuthGuard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     guard = new JwtAuthGuard(mockReflector as any, mockRedis as any);
-    vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(guard)), 'canActivate')
-      .mockImplementation(async (...args: unknown[]) => {
+    vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(guard)), 'canActivate').mockImplementation(
+      async (...args: unknown[]) => {
         const ctx = args[0] as ExecutionContext;
         return ctx.switchToHttp().getRequest().user !== null;
-      });
+      }
+    );
   });
 
   it('returns true when token is valid and not revoked', async () => {

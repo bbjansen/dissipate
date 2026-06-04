@@ -4,10 +4,7 @@ import { DeduplicationRepo } from './deduplication-repo';
 import { DEDUPLICATION_REPO } from './deduplication-repo.token';
 
 @Module({
-  providers: [
-    { provide: DEDUPLICATION_REPO, useClass: DeduplicationRepo },
-    DeduplicationWorker,
-  ],
+  providers: [{ provide: DEDUPLICATION_REPO, useClass: DeduplicationRepo }, DeduplicationWorker],
   exports: [DeduplicationWorker],
 })
 export class DeduplicationModule {}

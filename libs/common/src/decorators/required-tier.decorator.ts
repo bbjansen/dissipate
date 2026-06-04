@@ -9,11 +9,11 @@ import { SetMetadata } from '@nestjs/common';
 export type RankTier = 'watcher' | 'scout' | 'hunter' | 'sentinel' | 'guardian';
 
 export const RANK_THRESHOLDS: Record<RankTier, number> = {
-  watcher:  0,
-  scout:    0.3,
-  hunter:   0.6,
+  watcher: 0,
+  scout: 0.3,
+  hunter: 0.6,
   sentinel: 0.8,
-  guardian:  0.95,
+  guardian: 0.95,
 };
 
 export const REQUIRED_TIER_KEY = 'requiredTier';

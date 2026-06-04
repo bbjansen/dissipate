@@ -1,37 +1,29 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Cell,
-  ResponsiveContainer,
-} from 'recharts'
-import { useAccountObservations } from './hooks/useAccounts'
-import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton'
+import { useMemo } from 'react';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, Cell, ResponsiveContainer } from 'recharts';
+import { useAccountObservations } from './hooks/useAccounts';
+import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton';
 
 interface Props {
-  accountId: string
+  accountId: string;
 }
 
 interface BarEntry {
-  category: string
-  label: string
-  count: number
-  color: string
+  category: string;
+  label: string;
+  count: number;
+  color: string;
 }
 
 interface TooltipPayloadEntry {
-  payload: BarEntry
-  value: number
+  payload: BarEntry;
+  value: number;
 }
 
 interface CustomTooltipProps {
-  active?: boolean
-  payload?: TooltipPayloadEntry[]
+  active?: boolean;
+  payload?: TooltipPayloadEntry[];
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -47,15 +39,15 @@ const CATEGORY_COLORS: Record<string, string> = {
   media: '#0ea5e9',
   governance: '#8b5cf6',
   other: '#6b7280',
-}
+};
 
 function formatLabel(s: string): string {
-  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function ChartTooltip({ active, payload }: CustomTooltipProps) {
-  if (!active || !payload?.length) return null
-  const entry = payload[0].payload
+  if (!active || !payload?.length) return null;
+  const entry = payload[0].payload;
   return (
     <div className="rounded-lg border border-border bg-gray-800 px-4 py-3 text-xs shadow-xl">
       <p className="mb-1 text-xs font-semibold text-content-secondary">{entry.label}</p>
@@ -63,20 +55,20 @@ function ChartTooltip({ active, payload }: CustomTooltipProps) {
         {entry.count} observations
       </p>
     </div>
-  )
+  );
 }
 
 export function NarrativeBreakdown({ accountId }: Props) {
-  const { data, isLoading, isError, refetch } = useAccountObservations(accountId)
+  const { data, isLoading, isError, refetch } = useAccountObservations(accountId);
 
   const bars = useMemo<BarEntry[]>(() => {
-    const observations = data?.items ?? []
-    const counts: Record<string, number> = {}
+    const observations = data?.items ?? [];
+    const counts: Record<string, number> = {};
 
     for (const obs of observations) {
-      const cat = obs.narrative_domain ?? 'other'
+      const cat = obs.narrative_domain ?? 'other';
       if (cat !== 'unknown') {
-        counts[cat] = (counts[cat] ?? 0) + 1
+        counts[cat] = (counts[cat] ?? 0) + 1;
       }
     }
 
@@ -87,11 +79,11 @@ export function NarrativeBreakdown({ accountId }: Props) {
         label: formatLabel(category),
         count,
         color: CATEGORY_COLORS[category] ?? '#6b7280',
-      }))
-  }, [data])
+      }));
+  }, [data]);
 
   if (isLoading) {
-    return <LoadingSkeleton count={1} className="h-44" />
+    return <LoadingSkeleton count={1} className="h-44" />;
   }
 
   if (isError) {
@@ -105,7 +97,7 @@ export function NarrativeBreakdown({ accountId }: Props) {
           Retry
         </button>
       </div>
-    )
+    );
   }
 
   if (bars.length === 0) {
@@ -113,7 +105,7 @@ export function NarrativeBreakdown({ accountId }: Props) {
       <p className="py-8 text-center text-xs text-content-muted">
         No narrative data for this account.
       </p>
-    )
+    );
   }
 
   return (
@@ -122,11 +114,7 @@ export function NarrativeBreakdown({ accountId }: Props) {
         Narrative Breakdown
       </h3>
       <ResponsiveContainer width="100%" height={180}>
-        <BarChart
-          data={bars}
-          layout="vertical"
-          margin={{ top: 0, right: 10, bottom: 0, left: 0 }}
-        >
+        <BarChart data={bars} layout="vertical" margin={{ top: 0, right: 10, bottom: 0, left: 0 }}>
           <XAxis
             type="number"
             tick={{ fontSize: 9, fill: '#6b7280' }}
@@ -142,10 +130,7 @@ export function NarrativeBreakdown({ accountId }: Props) {
             axisLine={{ stroke: '#374151' }}
             width={100}
           />
-          <Tooltip
-            content={<ChartTooltip />}
-            cursor={{ fill: 'rgba(255,255,255,0.03)' }}
-          />
+          <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
           <Bar dataKey="count" radius={[0, 3, 3, 0]} maxBarSize={16} isAnimationActive={false}>
             {bars.map((entry, idx) => (
               <Cell key={idx} fill={entry.color} fillOpacity={0.8} />
@@ -154,5 +139,5 @@ export function NarrativeBreakdown({ accountId }: Props) {
         </BarChart>
       </ResponsiveContainer>
     </div>
-  )
+  );
 }

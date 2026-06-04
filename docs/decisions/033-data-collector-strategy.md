@@ -45,6 +45,7 @@ This fallback chain ensures the system degrades gracefully when API access is un
 ### Collection Strategies
 
 The collector supports multiple strategies, each implemented as a separate module:
+
 - `feed.strategy.ts` — collect a user's home timeline
 - `timeline.strategy.ts` — collect a specific user's tweets
 - `search.strategy.ts` — collect tweets matching a search query

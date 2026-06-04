@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { generateHmacKey, importHmacKey, hmacHex, sha256Hex, exportKeyBytes } from '../src/pipeline/pseudonymizer.js';
+import {
+  generateHmacKey,
+  importHmacKey,
+  hmacHex,
+  sha256Hex,
+  exportKeyBytes,
+} from '../src/pipeline/pseudonymizer.js';
 
 describe('pseudonymizer', () => {
   it('sha256Hex matches known output', () => {

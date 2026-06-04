@@ -102,7 +102,11 @@ describe('AlertMessageParser', () => {
       expect(result.collectorId).toBe('a1b2c3d4-0000-0000-0000-000000000001');
       expect(result.alertType).toBe('config_push');
       expect(result.traceId).toBe('trace-abc-789');
-      expect(result.dto).toMatchObject({ event: 'config_push', platform: 'x_twitter', version: 42 });
+      expect(result.dto).toMatchObject({
+        event: 'config_push',
+        platform: 'x_twitter',
+        version: 42,
+      });
     });
 
     it('parses a valid model_update envelope', () => {
@@ -110,7 +114,11 @@ describe('AlertMessageParser', () => {
       expect(result.collectorId).toBe('a1b2c3d4-0000-0000-0000-000000000001');
       expect(result.alertType).toBe('model_update');
       expect(result.traceId).toBe('trace-abc-012');
-      expect(result.dto).toMatchObject({ event: 'model_update', model_type: 'bot_scorer', mandatory: true });
+      expect(result.dto).toMatchObject({
+        event: 'model_update',
+        model_type: 'bot_scorer',
+        mandatory: true,
+      });
     });
   });
 
@@ -126,19 +134,19 @@ describe('AlertMessageParser', () => {
 
     it('throws on invalid alert_type value', () => {
       expect(() =>
-        parser.parse(JSON.stringify({ ...baseScoreEnvelope, alert_type: 'unknown_type' })),
+        parser.parse(JSON.stringify({ ...baseScoreEnvelope, alert_type: 'unknown_type' }))
       ).toThrow();
     });
 
     it('throws when collector_id is not a valid UUID', () => {
       expect(() =>
-        parser.parse(JSON.stringify({ ...baseScoreEnvelope, collector_id: 'not-a-uuid' })),
+        parser.parse(JSON.stringify({ ...baseScoreEnvelope, collector_id: 'not-a-uuid' }))
       ).toThrow();
     });
 
     it('throws when published_at is not ISO-8601', () => {
       expect(() =>
-        parser.parse(JSON.stringify({ ...baseScoreEnvelope, published_at: '17/05/2026' })),
+        parser.parse(JSON.stringify({ ...baseScoreEnvelope, published_at: '17/05/2026' }))
       ).toThrow();
     });
 

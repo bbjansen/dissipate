@@ -127,21 +127,21 @@ apps/api/src/
 
 ### Class size enforcement
 
-| Class | Responsibility | Max lines |
-|---|---|---|
-| `ObservationController` | HTTP handler, DTO binding, response mapping | 80 |
-| `ObservationIngestion` | Orchestrates validate → dedup → persist → publish | 120 |
-| `ObservationValidator` | Schema and field-level validation logic | 150 |
-| `ObservationDedupChecker` | Content hash lookup against `events` table | 80 |
-| `ObservationPublisher` | Publishes to `ingest.raw` and `ingest.valid` | 100 |
-| `EventRepository` | INSERT into `events` hypertable | 80 |
-| `ObservationRepository` | UPSERT into `observations` hypertable | 120 |
-| `ApiKeyGuard` | Guard implementation, delegates to `ApiKeyResolver` | 60 |
-| `ApiKeyResolver` | Hash lookup, cache check, tier resolution | 120 |
-| `CollectorRateLimiter` | Per-minute and per-day Redis counter logic | 100 |
-| `DeletionController` | HTTP handler for GDPR deletion | 80 |
-| `DeletionCascadeExecutor` | Executes cascade deletion across tables | 150 |
-| `DeletionPublisher` | Publishes deletion event to RabbitMQ | 60 |
+| Class                     | Responsibility                                      | Max lines |
+| ------------------------- | --------------------------------------------------- | --------- |
+| `ObservationController`   | HTTP handler, DTO binding, response mapping         | 80        |
+| `ObservationIngestion`    | Orchestrates validate → dedup → persist → publish   | 120       |
+| `ObservationValidator`    | Schema and field-level validation logic             | 150       |
+| `ObservationDedupChecker` | Content hash lookup against `events` table          | 80        |
+| `ObservationPublisher`    | Publishes to `ingest.raw` and `ingest.valid`        | 100       |
+| `EventRepository`         | INSERT into `events` hypertable                     | 80        |
+| `ObservationRepository`   | UPSERT into `observations` hypertable               | 120       |
+| `ApiKeyGuard`             | Guard implementation, delegates to `ApiKeyResolver` | 60        |
+| `ApiKeyResolver`          | Hash lookup, cache check, tier resolution           | 120       |
+| `CollectorRateLimiter`    | Per-minute and per-day Redis counter logic          | 100       |
+| `DeletionController`      | HTTP handler for GDPR deletion                      | 80        |
+| `DeletionCascadeExecutor` | Executes cascade deletion across tables             | 150       |
+| `DeletionPublisher`       | Publishes deletion event to RabbitMQ                | 60        |
 
 ---
 
@@ -159,10 +159,24 @@ The primary ingestion endpoint. Accepts a batch of pseudonymized observations fr
 
 ```typescript
 // dto/request/observation-item.dto.ts
-import { IsEnum, IsString, IsNumber, IsBoolean, IsArray,
-         IsOptional, IsInt, Min, Max, Length, Matches,
-         IsISO8601, IsUUID, ValidateNested, ArrayMaxSize,
-         ArrayMinSize } from 'class-validator';
+import {
+  IsEnum,
+  IsString,
+  IsNumber,
+  IsBoolean,
+  IsArray,
+  IsOptional,
+  IsInt,
+  Min,
+  Max,
+  Length,
+  Matches,
+  IsISO8601,
+  IsUUID,
+  ValidateNested,
+  ArrayMaxSize,
+  ArrayMinSize,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class ObservationItemDto {
@@ -634,7 +648,7 @@ export class HealthController {
     private readonly db: DrizzleHealthIndicator,
     private readonly rmq: RabbitMQHealthIndicator,
     private readonly redis: RedisHealthIndicator,
-    private readonly disk: DiskHealthIndicator,
+    private readonly disk: DiskHealthIndicator
   ) {}
 
   /**
@@ -762,20 +776,20 @@ HTTP Request
 
 ### 4.2 Rejection vs. warning
 
-| Condition | Treatment |
-|---|---|
-| Missing dp_epsilon | **Reject** (GDPR privacy invariant — hard failure, item refused) |
-| HMAC format mismatch | **Reject** (data integrity cannot be verified) |
-| observed_at out of range | **Reject** (staleness or future timestamp attack) |
-| Tier 3 aggregate below minimum aggregate threshold (k<50) | **Reject** (minimum aggregate threshold violation per ADR-006 §4) |
-| platform_data > 4KB | **Reject** (resource protection) |
-| Missing optional fields (text_hash, hashtags, etc.) | **Accept** (nullable fields; downstream handles absence) |
-| stego_flag = 'suspicious' from collector | **Accept with warning** (logged; downstream stego worker re-checks) |
-| Engagement counts = 0 | **Accept** (zero-engagement is valid) |
-| cc_sentiment = 'unknown' | **Accept** (unknown is a valid enum value) |
-| text_excerpt present but text_hash absent | **Accept** (no enforcement relationship; both optional) |
-| Duplicate content hash | **Accept as duplicate** (not a rejection; counted separately) |
-| Schema validation failure (class-validator) | **Reject entire batch** if batch-level field fails; **reject item** if item-level field fails |
+| Condition                                                 | Treatment                                                                                     |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Missing dp_epsilon                                        | **Reject** (GDPR privacy invariant — hard failure, item refused)                              |
+| HMAC format mismatch                                      | **Reject** (data integrity cannot be verified)                                                |
+| observed_at out of range                                  | **Reject** (staleness or future timestamp attack)                                             |
+| Tier 3 aggregate below minimum aggregate threshold (k<50) | **Reject** (minimum aggregate threshold violation per ADR-006 §4)                             |
+| platform_data > 4KB                                       | **Reject** (resource protection)                                                              |
+| Missing optional fields (text_hash, hashtags, etc.)       | **Accept** (nullable fields; downstream handles absence)                                      |
+| stego_flag = 'suspicious' from collector                  | **Accept with warning** (logged; downstream stego worker re-checks)                           |
+| Engagement counts = 0                                     | **Accept** (zero-engagement is valid)                                                         |
+| cc_sentiment = 'unknown'                                  | **Accept** (unknown is a valid enum value)                                                    |
+| text_excerpt present but text_hash absent                 | **Accept** (no enforcement relationship; both optional)                                       |
+| Duplicate content hash                                    | **Accept as duplicate** (not a rejection; counted separately)                                 |
+| Schema validation failure (class-validator)               | **Reject entire batch** if batch-level field fails; **reject item** if item-level field fails |
 
 ---
 
@@ -960,16 +974,16 @@ export interface StoredObservationDto {
 export class ObservationPublisher {
   constructor(
     @Inject(RABBITMQ_CONNECTION)
-    private readonly amqpConnection: AmqpConnection,
+    private readonly amqpConnection: AmqpConnection
   ) {}
 
   async publishToIngestRaw(message: IngestRawMessage): Promise<void> {
     const routingKey = `${message.platform}.${message.tier}`;
     await this.amqpConnection.publish(
-      EXCHANGE.INGEST_RAW,   // 'ingest.raw'
+      EXCHANGE.INGEST_RAW, // 'ingest.raw'
       routingKey,
       message,
-      { persistent: true }, // durable message
+      { persistent: true } // durable message
     );
   }
 
@@ -979,7 +993,7 @@ export class ObservationPublisher {
       EXCHANGE.INGEST_VALID, // 'ingest.valid'
       routingKey,
       message,
-      { persistent: true },
+      { persistent: true }
     );
   }
 }
@@ -999,30 +1013,46 @@ export class ObservationPublisher {
 // infrastructure/database/schema/events.schema.ts
 // Mirrors §3.4 of 009-cross-platform-data-schema.md
 
-import { pgTable, uuid, timestamptz, text, boolean,
-         integer, smallint, jsonb, index, primaryKey } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  timestamptz,
+  text,
+  boolean,
+  integer,
+  smallint,
+  jsonb,
+  index,
+  primaryKey,
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
-export const events = pgTable('events', {
-  event_id:          uuid('event_id').defaultRandom().notNull(),
-  received_at:       timestamptz('received_at').notNull().default(sql`now()`),
-  collector_id:      uuid('collector_id').notNull(),
-  platform:          text('platform').notNull(),
-  platform_post_id:  text('platform_post_id').notNull(),
-  event_type:        text('event_type').notNull(),
-  payload_hash:      text('payload_hash').notNull(), // hex-encoded SHA-256
-  payload_size:      integer('payload_size').notNull(),
-  deduplicated:      boolean('deduplicated').notNull().default(false),
-  observation_id:    uuid('observation_id'),
-  processing_ms:     integer('processing_ms'),
-  collector_overlap: smallint('collector_overlap').default(0),
-  raw_payload:       jsonb('raw_payload'), // NULLed after 72h per data minimization
-}, (table) => ({
-  // Primary key includes received_at for TimescaleDB hypertable compatibility
-  pk:             primaryKey({ columns: [table.event_id, table.received_at] }),
-  collectorIdx:   index('idx_events_collector').on(table.collector_id, table.received_at),
-  payloadHashIdx: index('idx_events_payload_hash').using('hash').on(table.payload_hash),
-}));
+export const events = pgTable(
+  'events',
+  {
+    event_id: uuid('event_id').defaultRandom().notNull(),
+    received_at: timestamptz('received_at')
+      .notNull()
+      .default(sql`now()`),
+    collector_id: uuid('collector_id').notNull(),
+    platform: text('platform').notNull(),
+    platform_post_id: text('platform_post_id').notNull(),
+    event_type: text('event_type').notNull(),
+    payload_hash: text('payload_hash').notNull(), // hex-encoded SHA-256
+    payload_size: integer('payload_size').notNull(),
+    deduplicated: boolean('deduplicated').notNull().default(false),
+    observation_id: uuid('observation_id'),
+    processing_ms: integer('processing_ms'),
+    collector_overlap: smallint('collector_overlap').default(0),
+    raw_payload: jsonb('raw_payload'), // NULLed after 72h per data minimization
+  },
+  (table) => ({
+    // Primary key includes received_at for TimescaleDB hypertable compatibility
+    pk: primaryKey({ columns: [table.event_id, table.received_at] }),
+    collectorIdx: index('idx_events_collector').on(table.collector_id, table.received_at),
+    payloadHashIdx: index('idx_events_payload_hash').using('hash').on(table.payload_hash),
+  })
+);
 
 // TimescaleDB hypertable creation is expressed as raw SQL in the Drizzle migration:
 // SELECT create_hypertable('events', by_range('received_at', INTERVAL '1 day'));
@@ -1033,68 +1063,94 @@ export const events = pgTable('events', {
 // Mirrors §3.5 of 009-cross-platform-data-schema.md
 // Key addition: dp_epsilon column (privacy invariant from §9.4 of system design)
 
-import { pgTable, uuid, timestamptz, text, boolean,
-         integer, smallint, real, jsonb, index,
-         uniqueIndex, primaryKey } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  timestamptz,
+  text,
+  boolean,
+  integer,
+  smallint,
+  real,
+  jsonb,
+  index,
+  uniqueIndex,
+  primaryKey,
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
-export const observations = pgTable('observations', {
-  observation_id:     uuid('observation_id').defaultRandom().notNull(),
-  created_at:         timestamptz('created_at').notNull().default(sql`now()`),
-  updated_at:         timestamptz('updated_at').notNull().default(sql`now()`),
-  platform:           text('platform').notNull(),
-  platform_post_id:   text('platform_post_id').notNull(),
-  platform_author_id: text('platform_author_id').notNull(),
-  observed_at:        timestamptz('observed_at').notNull(),
-  first_seen_at:      timestamptz('first_seen_at').notNull(),
-  last_seen_at:       timestamptz('last_seen_at').notNull(),
-  obs_type:           text('obs_type').notNull(),
-  language:           text('language'),
-  text_excerpt:       text('text_excerpt'),
-  text_hash:          text('text_hash'),
-  text_length:        integer('text_length'),
+export const observations = pgTable(
+  'observations',
+  {
+    observation_id: uuid('observation_id').defaultRandom().notNull(),
+    created_at: timestamptz('created_at')
+      .notNull()
+      .default(sql`now()`),
+    updated_at: timestamptz('updated_at')
+      .notNull()
+      .default(sql`now()`),
+    platform: text('platform').notNull(),
+    platform_post_id: text('platform_post_id').notNull(),
+    platform_author_id: text('platform_author_id').notNull(),
+    observed_at: timestamptz('observed_at').notNull(),
+    first_seen_at: timestamptz('first_seen_at').notNull(),
+    last_seen_at: timestamptz('last_seen_at').notNull(),
+    obs_type: text('obs_type').notNull(),
+    language: text('language'),
+    text_excerpt: text('text_excerpt'),
+    text_hash: text('text_hash'),
+    text_length: integer('text_length'),
 
-  /**
-   * Privacy invariant: dp_epsilon is NOT NULL.
-   * Every observation stored must record what DP epsilon was applied.
-   * Enforced at class-validator (ObservationItemDto) and at Drizzle schema level.
-   * CI test asserts: SELECT COUNT(*) FROM observations WHERE dp_epsilon IS NULL = 0
-   */
-  dp_epsilon:         real('dp_epsilon').notNull(),
+    /**
+     * Privacy invariant: dp_epsilon is NOT NULL.
+     * Every observation stored must record what DP epsilon was applied.
+     * Enforced at class-validator (ObservationItemDto) and at Drizzle schema level.
+     * CI test asserts: SELECT COUNT(*) FROM observations WHERE dp_epsilon IS NULL = 0
+     */
+    dp_epsilon: real('dp_epsilon').notNull(),
 
-  cc_who:             text('cc_who'),
-  cc_whom:            text('cc_whom'),
-  cc_citing:          text('cc_citing'),
-  cc_sentiment:       text('cc_sentiment').default('unknown'),
-  cascade_depth:      smallint('cascade_depth').default(0),
-  cascade_root_id:    text('cascade_root_id'),
-  reply_to_id:        uuid('reply_to_id'),
-  repost_of_id:       uuid('repost_of_id'),
-  likes:              integer('likes'),
-  reposts:            integer('reposts'),
-  replies:            integer('replies'),
-  quotes:             integer('quotes'),
-  views:              integer('views'),
-  bookmarks:          integer('bookmarks'),
-  media_count:        smallint('media_count').default(0),
-  has_url:            boolean('has_url').default(false),
-  has_media:          boolean('has_media').default(false),
-  hashtags:           text('hashtags').array(),
-  urls:               text('urls').array(),
-  stego_flag:         text('stego_flag').default('not_checked'),
-  stego_score:        real('stego_score'),
-  stego_checked_at:   timestamptz('stego_checked_at'),
-  collector_count:    smallint('collector_count').default(1),
-  first_collector_id: uuid('first_collector_id').notNull(),
-  deleted_at:         timestamptz('deleted_at'),
-  deletion_reason:    text('deletion_reason'),
-  platform_data:      jsonb('platform_data').default(sql`'{}'`),
-}, (table) => ({
-  pk:                primaryKey({ columns: [table.observation_id, table.observed_at] }),
-  platformPostUq:    uniqueIndex('uq_observations_platform_post').on(table.platform, table.platform_post_id),
-  platformAuthorIdx: index('idx_obs_platform_author').on(table.platform, table.platform_author_id, table.observed_at),
-  textHashIdx:       index('idx_obs_text_hash').using('hash').on(table.text_hash),
-}));
+    cc_who: text('cc_who'),
+    cc_whom: text('cc_whom'),
+    cc_citing: text('cc_citing'),
+    cc_sentiment: text('cc_sentiment').default('unknown'),
+    cascade_depth: smallint('cascade_depth').default(0),
+    cascade_root_id: text('cascade_root_id'),
+    reply_to_id: uuid('reply_to_id'),
+    repost_of_id: uuid('repost_of_id'),
+    likes: integer('likes'),
+    reposts: integer('reposts'),
+    replies: integer('replies'),
+    quotes: integer('quotes'),
+    views: integer('views'),
+    bookmarks: integer('bookmarks'),
+    media_count: smallint('media_count').default(0),
+    has_url: boolean('has_url').default(false),
+    has_media: boolean('has_media').default(false),
+    hashtags: text('hashtags').array(),
+    urls: text('urls').array(),
+    stego_flag: text('stego_flag').default('not_checked'),
+    stego_score: real('stego_score'),
+    stego_checked_at: timestamptz('stego_checked_at'),
+    collector_count: smallint('collector_count').default(1),
+    first_collector_id: uuid('first_collector_id').notNull(),
+    deleted_at: timestamptz('deleted_at'),
+    deletion_reason: text('deletion_reason'),
+    platform_data: jsonb('platform_data').default(sql`'{}'`),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.observation_id, table.observed_at] }),
+    platformPostUq: uniqueIndex('uq_observations_platform_post').on(
+      table.platform,
+      table.platform_post_id
+    ),
+    platformAuthorIdx: index('idx_obs_platform_author').on(
+      table.platform,
+      table.platform_author_id,
+      table.observed_at
+    ),
+    textHashIdx: index('idx_obs_text_hash').using('hash').on(table.text_hash),
+  })
+);
 ```
 
 ### 6.2 UPSERT pattern
@@ -1108,7 +1164,7 @@ New observations use `INSERT ... ON CONFLICT DO NOTHING`. If a race condition pr
 export class ObservationRepository {
   constructor(
     @Inject(DRIZZLE_CONNECTION)
-    private readonly db: DrizzleDb,
+    private readonly db: DrizzleDb
   ) {}
 
   /**
@@ -1130,10 +1186,7 @@ export class ObservationRepository {
   /**
    * Increment collector_count and update last_seen_at for a duplicate submission.
    */
-  async incrementCollectorOverlap(
-    platform: PlatformType,
-    platformPostId: string,
-  ): Promise<void> {
+  async incrementCollectorOverlap(platform: PlatformType, platformPostId: string): Promise<void> {
     await this.db
       .update(observations)
       .set({
@@ -1142,10 +1195,7 @@ export class ObservationRepository {
         updated_at: sql`now()`,
       })
       .where(
-        and(
-          eq(observations.platform, platform),
-          eq(observations.platform_post_id, platformPostId),
-        ),
+        and(eq(observations.platform, platform), eq(observations.platform_post_id, platformPostId))
       );
   }
 }
@@ -1230,15 +1280,15 @@ Two complementary limits are enforced per collector via Redis sorted-set sliding
 // rate-limiter/collector-rate-limiter.ts
 
 export interface RateLimitConfig {
-  perMinute: number;          // Requests per minute (sliding window)
+  perMinute: number; // Requests per minute (sliding window)
   perDayObservations: number; // Total observations per day (rolling 24h); -1 = unlimited
 }
 
 const TIER_LIMITS: Record<CollectorTier, RateLimitConfig> = {
-  free:       { perMinute: 60,     perDayObservations: 1_000   },
-  pro:        { perMinute: 600,    perDayObservations: 50_000  },
-  analyst:    { perMinute: 3_000,  perDayObservations: 500_000 },
-  enterprise: { perMinute: 60_000, perDayObservations: -1      },
+  free: { perMinute: 60, perDayObservations: 1_000 },
+  pro: { perMinute: 600, perDayObservations: 50_000 },
+  analyst: { perMinute: 3_000, perDayObservations: 500_000 },
+  enterprise: { perMinute: 60_000, perDayObservations: -1 },
 };
 ```
 
@@ -1278,17 +1328,17 @@ Account creation is handled by `AuthModule` (outside Ingestion Service scope):
 
 When `DELETE /v1/collector/data` is processed, the cascade targets every table containing data attributable to the requesting collector, per §6.9 and §9.10 of the system design.
 
-| Table | Deletion mechanism | Condition |
-|---|---|---|
-| `observations` | Soft-delete then hard-delete | Hard-delete only where `first_collector_id = collector_id AND collector_count = 1`. If `collector_count > 1`, decrement count (other collectors also submitted this item). |
-| `events` | Hard-delete rows where `collector_id = collector_id` | `collector_id` replaced with tombstone marker `00000000-0000-0000-0000-000000000000`; `raw_payload` set NULL. Event metadata row is retained for audit trail continuity. |
-| `embeddings` | CASCADE DELETE on `observation_id` | Only for observations being fully deleted (single-collector). pgvector HNSW index updates automatically on row deletion. |
-| `media_fingerprints` | CASCADE DELETE on `observation_id` | Same condition as embeddings. |
-| `edges` | Hard-delete WHERE `source_id IN (deleted_obs_ids) OR target_id IN (deleted_obs_ids)` | Removes coordination graph edges referencing deleted observations. |
-| `accounts` | Hard-delete WHERE `observation_count = 0` AFTER edge deletion | Only if no remaining observations reference the account pseudonym. |
-| `collectors` | Soft-delete (`deleted_at = now()`), deactivate key | Record retained for audit; `api_key_hash` set to null after 24-hour grace period. |
-| Redis | `DEL apikey:{hash}`, `DEL ratelimit:*:{collector_id}` | Immediate cache eviction. |
-| RabbitMQ DLQs | Purge messages WHERE `collector_id = {id}` | Via RabbitMQ management API on `q.quarantine`. Requires management plugin enabled. |
+| Table                | Deletion mechanism                                                                   | Condition                                                                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `observations`       | Soft-delete then hard-delete                                                         | Hard-delete only where `first_collector_id = collector_id AND collector_count = 1`. If `collector_count > 1`, decrement count (other collectors also submitted this item). |
+| `events`             | Hard-delete rows where `collector_id = collector_id`                                 | `collector_id` replaced with tombstone marker `00000000-0000-0000-0000-000000000000`; `raw_payload` set NULL. Event metadata row is retained for audit trail continuity.   |
+| `embeddings`         | CASCADE DELETE on `observation_id`                                                   | Only for observations being fully deleted (single-collector). pgvector HNSW index updates automatically on row deletion.                                                   |
+| `media_fingerprints` | CASCADE DELETE on `observation_id`                                                   | Same condition as embeddings.                                                                                                                                              |
+| `edges`              | Hard-delete WHERE `source_id IN (deleted_obs_ids) OR target_id IN (deleted_obs_ids)` | Removes coordination graph edges referencing deleted observations.                                                                                                         |
+| `accounts`           | Hard-delete WHERE `observation_count = 0` AFTER edge deletion                        | Only if no remaining observations reference the account pseudonym.                                                                                                         |
+| `collectors`         | Soft-delete (`deleted_at = now()`), deactivate key                                   | Record retained for audit; `api_key_hash` set to null after 24-hour grace period.                                                                                          |
+| Redis                | `DEL apikey:{hash}`, `DEL ratelimit:*:{collector_id}`                                | Immediate cache eviction.                                                                                                                                                  |
+| RabbitMQ DLQs        | Purge messages WHERE `collector_id = {id}`                                           | Via RabbitMQ management API on `q.quarantine`. Requires management plugin enabled.                                                                                         |
 
 ### 8.2 Regulatory hold check
 
@@ -1315,12 +1365,12 @@ When an observation that contributed to a campaign is hard-deleted:
 // libs/queues/src/schemas/deletion-event.message.ts
 
 export interface DeletionEventMessage {
-  deletion_audit_id: string;          // UUID of the deletion_audits record
-  collector_id: string;               // UUID of the deleted collector
-  requested_at: string;               // ISO 8601 UTC
-  deleted_observation_ids: string[];  // UUIDs of hard-deleted observations
+  deletion_audit_id: string; // UUID of the deletion_audits record
+  collector_id: string; // UUID of the deleted collector
+  requested_at: string; // ISO 8601 UTC
+  deleted_observation_ids: string[]; // UUIDs of hard-deleted observations
   deleted_event_count: number;
-  affected_campaign_ids: string[];    // Campaigns that lost observations
+  affected_campaign_ids: string[]; // Campaigns that lost observations
   deletion_reason: string;
   immediate: boolean;
 }
@@ -1339,19 +1389,23 @@ The deletion audit record is retained permanently (not subject to any retention 
 // infrastructure/database/schema/deletion-audits.schema.ts
 
 export const deletionAudits = pgTable('deletion_audits', {
-  deletion_audit_id:           uuid('deletion_audit_id').defaultRandom().primaryKey(),
-  requested_at:                timestamptz('requested_at').notNull().default(sql`now()`),
-  completed_at:                timestamptz('completed_at'),
-  collector_id:                uuid('collector_id').notNull(), // retained even after collector hard-delete
-  reason:                      text('reason'),
-  immediate:                   boolean('immediate').notNull().default(false),
-  regulatory_hold:             boolean('regulatory_hold').notNull().default(false),
-  observations_soft_deleted:   integer('observations_soft_deleted').notNull().default(0),
-  observations_hard_deleted:   integer('observations_hard_deleted').notNull().default(0),
-  events_tombstoned:           integer('events_tombstoned').notNull().default(0),
-  affected_campaigns:          text('affected_campaigns').array().default(sql`'{}'`),
-  status:                      text('status').notNull().default('pending'), // pending | soft_deleted | completed | held
-  operator_notes:              text('operator_notes'),
+  deletion_audit_id: uuid('deletion_audit_id').defaultRandom().primaryKey(),
+  requested_at: timestamptz('requested_at')
+    .notNull()
+    .default(sql`now()`),
+  completed_at: timestamptz('completed_at'),
+  collector_id: uuid('collector_id').notNull(), // retained even after collector hard-delete
+  reason: text('reason'),
+  immediate: boolean('immediate').notNull().default(false),
+  regulatory_hold: boolean('regulatory_hold').notNull().default(false),
+  observations_soft_deleted: integer('observations_soft_deleted').notNull().default(0),
+  observations_hard_deleted: integer('observations_hard_deleted').notNull().default(0),
+  events_tombstoned: integer('events_tombstoned').notNull().default(0),
+  affected_campaigns: text('affected_campaigns')
+    .array()
+    .default(sql`'{}'`),
+  status: text('status').notNull().default('pending'), // pending | soft_deleted | completed | held
+  operator_notes: text('operator_notes'),
 });
 ```
 
@@ -1369,14 +1423,16 @@ When `ObservationPublisher.publishToIngestRaw()` throws (broker unavailable, con
 ```typescript
 // infrastructure/database/schema/outbox.schema.ts
 export const outbox = pgTable('outbox', {
-  outbox_id:    uuid('outbox_id').defaultRandom().primaryKey(),
-  created_at:   timestamptz('created_at').notNull().default(sql`now()`),
-  exchange:     text('exchange').notNull(),
-  routing_key:  text('routing_key').notNull(),
-  payload:      jsonb('payload').notNull(),
-  published_at: timestamptz('published_at'),      // null = not yet published
-  attempts:     integer('attempts').notNull().default(0),
-  last_error:   text('last_error'),
+  outbox_id: uuid('outbox_id').defaultRandom().primaryKey(),
+  created_at: timestamptz('created_at')
+    .notNull()
+    .default(sql`now()`),
+  exchange: text('exchange').notNull(),
+  routing_key: text('routing_key').notNull(),
+  payload: jsonb('payload').notNull(),
+  published_at: timestamptz('published_at'), // null = not yet published
+  attempts: integer('attempts').notNull().default(0),
+  last_error: text('last_error'),
 });
 ```
 
@@ -1395,12 +1451,12 @@ COMMIT
 
 ### 9.2 TimescaleDB write failure handling
 
-| Failure | Treatment |
-|---|---|
-| Connection lost (transient) | Drizzle connection pool retries up to 3 times with 500ms backoff. After 3 failures, HTTP request returns `503 Service Unavailable` with `Retry-After: 5`. |
-| Unique constraint violation on `observations` (race condition dedup miss) | `ON CONFLICT DO NOTHING` absorbs silently. Observation treated as duplicate. No error returned to caller. |
-| NOT NULL constraint violation on `dp_epsilon` | Logged as a critical invariant violation. Returns `500 Internal Server Error` with a trace code. Triggers a PagerDuty alert. (Should never occur if class-validator is correctly wired.) |
-| Disk full / tablespace exhaustion | Returns `503` immediately. Triggers Prometheus alert `pg_disk_full`. Kubernetes liveness probe fails (disk threshold), causing pod restart. |
+| Failure                                                                   | Treatment                                                                                                                                                                                |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Connection lost (transient)                                               | Drizzle connection pool retries up to 3 times with 500ms backoff. After 3 failures, HTTP request returns `503 Service Unavailable` with `Retry-After: 5`.                                |
+| Unique constraint violation on `observations` (race condition dedup miss) | `ON CONFLICT DO NOTHING` absorbs silently. Observation treated as duplicate. No error returned to caller.                                                                                |
+| NOT NULL constraint violation on `dp_epsilon`                             | Logged as a critical invariant violation. Returns `500 Internal Server Error` with a trace code. Triggers a PagerDuty alert. (Should never occur if class-validator is correctly wired.) |
+| Disk full / tablespace exhaustion                                         | Returns `503` immediately. Triggers Prometheus alert `pg_disk_full`. Kubernetes liveness probe fails (disk threshold), causing pod restart.                                              |
 
 ### 9.3 Idempotency on retry
 
@@ -1420,11 +1476,11 @@ If no `Idempotency-Key` is provided, the deduplication check (Stage 5) still cat
 
 A circuit breaker wraps the `ObservationPublisher`:
 
-| State | Condition | Behavior |
-|---|---|---|
-| Closed (normal) | Fewer than 5 failures in 30-second window | Publish directly to broker |
-| Open (broker down) | 5+ consecutive failures | Skip broker call; write to outbox immediately |
-| Half-open (recovery) | After 30 seconds in Open state | Allow 1 probe publish; if success, return to Closed |
+| State                | Condition                                 | Behavior                                            |
+| -------------------- | ----------------------------------------- | --------------------------------------------------- |
+| Closed (normal)      | Fewer than 5 failures in 30-second window | Publish directly to broker                          |
+| Open (broker down)   | 5+ consecutive failures                   | Skip broker call; write to outbox immediately       |
+| Half-open (recovery) | After 30 seconds in Open state            | Allow 1 probe publish; if success, return to Closed |
 
 Implemented using `opossum` (Node.js circuit breaker library) wrapped around `AmqpConnection.publish()`. Configuration exposed via `CIRCUIT_BREAKER_*` environment variables (see §10).
 
@@ -1504,11 +1560,11 @@ TRUSTED_PROXIES=1                # Number of reverse proxy hops to trust for IP 
 
 The following values must be mounted as files from Kubernetes Secrets or injected by a secrets manager (HashiCorp Vault, AWS Secrets Manager). They must not appear in `.env` files:
 
-| Secret | Description | Rotation schedule |
-|---|---|---|
-| `DATABASE_URL` | Includes database password | Quarterly |
-| `RABBITMQ_URL` | Includes broker password | Quarterly |
-| `REDIS_URL` | Includes Redis auth token | Quarterly |
+| Secret         | Description                | Rotation schedule |
+| -------------- | -------------------------- | ----------------- |
+| `DATABASE_URL` | Includes database password | Quarterly         |
+| `RABBITMQ_URL` | Includes broker password   | Quarterly         |
+| `REDIS_URL`    | Includes Redis auth token  | Quarterly         |
 
 The CI test `npm run test:config:key-not-in-env` asserts that no known secret pattern appears in environment variable listings (per §9.9 of system design).
 
@@ -1519,16 +1575,16 @@ The CI test `npm run test:config:key-not-in-env` asserts that no known secret pa
 import { z } from 'zod';
 
 export const ingestionConfigSchema = z.object({
-  DATABASE_URL:               z.string().url().startsWith('postgresql://'),
-  RABBITMQ_URL:               z.string().url().startsWith('amqp://'),
-  REDIS_URL:                  z.string().url(),
-  MAX_BATCH_SIZE:             z.coerce.number().int().min(1).max(500).default(100),
-  MAX_BODY_SIZE_BYTES:        z.coerce.number().int().min(1024).max(10485760).default(1048576),
-  MAX_OBSERVED_AT_AGE_DAYS:   z.coerce.number().int().min(1).max(365).default(30),
-  DP_EPSILON_MIN:             z.coerce.number().min(0.01).max(1.0).default(0.1),
-  DP_EPSILON_MAX:             z.coerce.number().min(1.0).max(100.0).default(10.0),
-  TIER3_MIN_POST_COUNT:       z.coerce.number().int().min(10).default(50),
-  NODE_ENV:                   z.enum(['production', 'development', 'test']),
+  DATABASE_URL: z.string().url().startsWith('postgresql://'),
+  RABBITMQ_URL: z.string().url().startsWith('amqp://'),
+  REDIS_URL: z.string().url(),
+  MAX_BATCH_SIZE: z.coerce.number().int().min(1).max(500).default(100),
+  MAX_BODY_SIZE_BYTES: z.coerce.number().int().min(1024).max(10485760).default(1048576),
+  MAX_OBSERVED_AT_AGE_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  DP_EPSILON_MIN: z.coerce.number().min(0.01).max(1.0).default(0.1),
+  DP_EPSILON_MAX: z.coerce.number().min(1.0).max(100.0).default(10.0),
+  TIER3_MIN_POST_COUNT: z.coerce.number().int().min(10).default(50),
+  NODE_ENV: z.enum(['production', 'development', 'test']),
 });
 ```
 
@@ -1542,14 +1598,14 @@ If any required field is missing or fails validation, the process exits with a n
 
 Unit tests mock all external dependencies (database, Redis, RabbitMQ). Timeout: 5 seconds.
 
-| Class under test | What is tested | Mocked |
-|---|---|---|
-| `ObservationValidator` | Each validation rule individually: HMAC format, dp_epsilon NOT NULL, observed_at range, Tier 3 thresholds, platform_data size. Happy path for each valid value. Boundary values at min/max. | Nothing (pure logic) |
-| `ObservationDedupChecker` | Cache hit → duplicate. Cache miss, DB hit → duplicate. Cache miss, DB miss → new. Race condition (cache miss but DB has record). | Redis client, EventRepository |
-| `CollectorRateLimiter` | Under limit, at limit, over limit, per-minute window, per-day window, enterprise unlimited. | Redis client |
-| `ApiKeyResolver` | Key found in Redis cache. Cache miss, found in DB. Key not found. Revoked key. Inactive collector. | Redis, DrizzleDb |
-| `ObservationPublisher` | Successful publish to `ingest.raw`. Successful publish to `ingest.valid`. Broker throws → error propagated for outbox path. Routing key format for each platform/tier combination. | AmqpConnection |
-| `ObservationIngestion` | Full orchestration: valid batch → accept. Batch with one invalid item → mixed result. All duplicates → all marked duplicate. RabbitMQ failure → outbox written. dp_epsilon missing → item rejected. | ObservationValidator, ObservationDedupChecker, EventRepository, ObservationRepository, ObservationPublisher |
+| Class under test          | What is tested                                                                                                                                                                                      | Mocked                                                                                                      |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `ObservationValidator`    | Each validation rule individually: HMAC format, dp_epsilon NOT NULL, observed_at range, Tier 3 thresholds, platform_data size. Happy path for each valid value. Boundary values at min/max.         | Nothing (pure logic)                                                                                        |
+| `ObservationDedupChecker` | Cache hit → duplicate. Cache miss, DB hit → duplicate. Cache miss, DB miss → new. Race condition (cache miss but DB has record).                                                                    | Redis client, EventRepository                                                                               |
+| `CollectorRateLimiter`    | Under limit, at limit, over limit, per-minute window, per-day window, enterprise unlimited.                                                                                                         | Redis client                                                                                                |
+| `ApiKeyResolver`          | Key found in Redis cache. Cache miss, found in DB. Key not found. Revoked key. Inactive collector.                                                                                                  | Redis, DrizzleDb                                                                                            |
+| `ObservationPublisher`    | Successful publish to `ingest.raw`. Successful publish to `ingest.valid`. Broker throws → error propagated for outbox path. Routing key format for each platform/tier combination.                  | AmqpConnection                                                                                              |
+| `ObservationIngestion`    | Full orchestration: valid batch → accept. Batch with one invalid item → mixed result. All duplicates → all marked duplicate. RabbitMQ failure → outbox written. dp_epsilon missing → item rejected. | ObservationValidator, ObservationDedupChecker, EventRepository, ObservationRepository, ObservationPublisher |
 
 Privacy invariant unit tests:
 
@@ -1566,19 +1622,19 @@ describe('Privacy Invariant: dp_epsilon required', () => {
       // dp_epsilon intentionally omitted
     });
     const errors = await validate(dto);
-    expect(errors.find(e => e.property === 'dp_epsilon')).toBeDefined();
+    expect(errors.find((e) => e.property === 'dp_epsilon')).toBeDefined();
   });
 
   it('rejects ObservationItemDto when dp_epsilon is 0', async () => {
     const dto = plainToInstance(ObservationItemDto, { dp_epsilon: 0 });
     const errors = await validate(dto);
-    expect(errors.find(e => e.property === 'dp_epsilon')).toBeDefined();
+    expect(errors.find((e) => e.property === 'dp_epsilon')).toBeDefined();
   });
 
   it('rejects ObservationItemDto when dp_epsilon is below 0.1', async () => {
     const dto = plainToInstance(ObservationItemDto, { dp_epsilon: 0.05 });
     const errors = await validate(dto);
-    expect(errors.find(e => e.property === 'dp_epsilon')).toBeDefined();
+    expect(errors.find((e) => e.property === 'dp_epsilon')).toBeDefined();
   });
 });
 ```
@@ -1594,31 +1650,31 @@ services:
     image: timescale/timescaledb:latest-pg16
     environment:
       POSTGRES_DB: dissipate_test
-    ports: ["5432:5432"]
+    ports: ['5432:5432']
   redis:
     image: redis:7-alpine
-    ports: ["6379:6379"]
+    ports: ['6379:6379']
   rabbitmq:
     image: rabbitmq:4-management
-    ports: ["5672:5672", "15672:15672"]
+    ports: ['5672:5672', '15672:15672']
 ```
 
-| Scenario | Assertions |
-|---|---|
-| `POST /v1/observations/batch` — single valid item | HTTP 202; observation written to DB; event written to DB; message on `ingest.raw`; message on `ingest.valid`; response `accepted: 1` |
-| Batch of 100 valid items | All 100 accepted; 100 events in DB; 100 observations in DB; 100 messages on `ingest.raw`; 100 on `ingest.valid` |
-| Same platform_post_id submitted twice | First: accepted. Second: duplicate. Only 1 observation row. `collector_count = 2`. Second message on `ingest.raw` with `is_duplicate: true`. No `ingest.valid` message for duplicate. |
-| dp_epsilon missing on one item | That item rejected (DP_EPSILON_MISSING). Remaining items processed normally. Mixed result returned. |
-| Invalid X-API-Key | HTTP 401 |
-| Valid key, rate limit exceeded | HTTP 429 with `Retry-After` header |
-| `DELETE /v1/collector/data` | HTTP 202; collector soft-deleted; observations soft-deleted; deletion audit record created; deletion event on RabbitMQ |
-| `GET /health/ready` with DB available | HTTP 200 |
-| `GET /health/ready` with DB stopped | HTTP 503 |
-| RabbitMQ unavailable during submit | HTTP 202 (write succeeds); outbox row created; OutboxPublisher delivers when broker recovers |
-| Idempotent retry with same `Idempotency-Key` | Second request returns same response without re-processing; no duplicate DB rows |
-| dp_epsilon NOT NULL invariant query | `SELECT COUNT(*) FROM observations WHERE dp_epsilon IS NULL = 0` after every batch insert |
-| `POST /v1/observations/tier3-signal` with post_count = 40 | HTTP 422; rejection code AGGREGATE_BELOW_THRESHOLD |
-| `POST /v1/observations/tier3-signal` with post_count = 50 | HTTP 202; event written with event_type = 'tier3_aggregate'; message on `ingest.raw` with routing key `{platform}.tier3` |
+| Scenario                                                  | Assertions                                                                                                                                                                            |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /v1/observations/batch` — single valid item         | HTTP 202; observation written to DB; event written to DB; message on `ingest.raw`; message on `ingest.valid`; response `accepted: 1`                                                  |
+| Batch of 100 valid items                                  | All 100 accepted; 100 events in DB; 100 observations in DB; 100 messages on `ingest.raw`; 100 on `ingest.valid`                                                                       |
+| Same platform_post_id submitted twice                     | First: accepted. Second: duplicate. Only 1 observation row. `collector_count = 2`. Second message on `ingest.raw` with `is_duplicate: true`. No `ingest.valid` message for duplicate. |
+| dp_epsilon missing on one item                            | That item rejected (DP_EPSILON_MISSING). Remaining items processed normally. Mixed result returned.                                                                                   |
+| Invalid X-API-Key                                         | HTTP 401                                                                                                                                                                              |
+| Valid key, rate limit exceeded                            | HTTP 429 with `Retry-After` header                                                                                                                                                    |
+| `DELETE /v1/collector/data`                               | HTTP 202; collector soft-deleted; observations soft-deleted; deletion audit record created; deletion event on RabbitMQ                                                                |
+| `GET /health/ready` with DB available                     | HTTP 200                                                                                                                                                                              |
+| `GET /health/ready` with DB stopped                       | HTTP 503                                                                                                                                                                              |
+| RabbitMQ unavailable during submit                        | HTTP 202 (write succeeds); outbox row created; OutboxPublisher delivers when broker recovers                                                                                          |
+| Idempotent retry with same `Idempotency-Key`              | Second request returns same response without re-processing; no duplicate DB rows                                                                                                      |
+| dp_epsilon NOT NULL invariant query                       | `SELECT COUNT(*) FROM observations WHERE dp_epsilon IS NULL = 0` after every batch insert                                                                                             |
+| `POST /v1/observations/tier3-signal` with post_count = 40 | HTTP 422; rejection code AGGREGATE_BELOW_THRESHOLD                                                                                                                                    |
+| `POST /v1/observations/tier3-signal` with post_count = 50 | HTTP 202; event written with event_type = 'tier3_aggregate'; message on `ingest.raw` with routing key `{platform}.tier3`                                                              |
 
 ### 11.3 Contract tests (message schema compatibility)
 
@@ -1655,33 +1711,33 @@ npm run test:config:key-not-in-env        # Assert no secret appears in environm
 
 ### 12.1 Upstream
 
-| Dependency | Interface | Notes |
-|---|---|---|
-| **Browser extension collectors (Tier 2)** | `POST /v1/observations/batch` over HTTPS with `X-API-Key` header | Extension's sync worker batches locally-stored observations and submits on a configurable interval (default: every 15 minutes). Sole producer of Tier 2 individual observation data. |
-| **Browser extension collectors (Tier 3)** | `POST /v1/observations/tier3-signal` over HTTPS with `X-API-Key` header | Extension's aggregation worker computes population-level signals hourly and submits. |
+| Dependency                                | Interface                                                               | Notes                                                                                                                                                                                |
+| ----------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Browser extension collectors (Tier 2)** | `POST /v1/observations/batch` over HTTPS with `X-API-Key` header        | Extension's sync worker batches locally-stored observations and submits on a configurable interval (default: every 15 minutes). Sole producer of Tier 2 individual observation data. |
+| **Browser extension collectors (Tier 3)** | `POST /v1/observations/tier3-signal` over HTTPS with `X-API-Key` header | Extension's aggregation worker computes population-level signals hourly and submits.                                                                                                 |
 
 ### 12.2 Downstream
 
-| Dependency | Interface | Notes |
-|---|---|---|
-| **TimescaleDB** | Drizzle ORM over `pg` connection pool | Writes to `events` and `observations` hypertables. Reads from `collectors` for auth. Reads from `events` for dedup. Schema defined in `libs/domain/database/schema/`. |
-| **Redis** | `ioredis` client | API key cache (60s TTL), dedup cache (24h TTL), idempotency store (24h TTL), rate limit sorted-set counters. |
-| **RabbitMQ** | `RabbitmqService` (amqplib) | Publishes to `ingest.raw` and `ingest.valid` exchanges via `publishToExchange()`. Does not consume any queues — consumption is `apps/worker`. |
-| **Analysis Pipeline workers (`apps/worker`)** | Consume from `q.validate` (bound to `ingest.raw.#`) and `q.dedup`, `q.trust_score` (bound to `ingest.valid.#`) | These workers handle post-ingestion validation, deduplication confirmation, and trust scoring. The Ingestion Service has no awareness of them beyond publishing correctly. |
-| **`libs/domain`** | TypeScript enums: `PlatformType`, `ObservationTypeEnum`, `SentimentLabel`, `StegoTriage`, `CollectorTier` | Shared type definitions. Any change to enums requires a PostgreSQL migration if the enum is stored natively. |
-| **`libs/queues`** | `IngestRawMessage`, `IngestValidMessage`, `DeletionEventMessage` interfaces; exchange and routing key constants | All message schema definitions live here for consumer-driven contract testing. The Ingestion Service and `apps/worker` both import from this shared library. |
+| Dependency                                    | Interface                                                                                                       | Notes                                                                                                                                                                      |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **TimescaleDB**                               | Drizzle ORM over `pg` connection pool                                                                           | Writes to `events` and `observations` hypertables. Reads from `collectors` for auth. Reads from `events` for dedup. Schema defined in `libs/domain/database/schema/`.      |
+| **Redis**                                     | `ioredis` client                                                                                                | API key cache (60s TTL), dedup cache (24h TTL), idempotency store (24h TTL), rate limit sorted-set counters.                                                               |
+| **RabbitMQ**                                  | `RabbitmqService` (amqplib)                                                                                     | Publishes to `ingest.raw` and `ingest.valid` exchanges via `publishToExchange()`. Does not consume any queues — consumption is `apps/worker`.                              |
+| **Analysis Pipeline workers (`apps/worker`)** | Consume from `q.validate` (bound to `ingest.raw.#`) and `q.dedup`, `q.trust_score` (bound to `ingest.valid.#`)  | These workers handle post-ingestion validation, deduplication confirmation, and trust scoring. The Ingestion Service has no awareness of them beyond publishing correctly. |
+| **`libs/domain`**                             | TypeScript enums: `PlatformType`, `ObservationTypeEnum`, `SentimentLabel`, `StegoTriage`, `CollectorTier`       | Shared type definitions. Any change to enums requires a PostgreSQL migration if the enum is stored natively.                                                               |
+| **`libs/queues`**                             | `IngestRawMessage`, `IngestValidMessage`, `DeletionEventMessage` interfaces; exchange and routing key constants | All message schema definitions live here for consumer-driven contract testing. The Ingestion Service and `apps/worker` both import from this shared library.               |
 
 ### 12.3 External service requirements
 
-| Service | Minimum version | Required feature |
-|---|---|---|
-| PostgreSQL | 16.x | Required by TimescaleDB 2.x |
-| TimescaleDB | 2.x | Hypertable creation, compression policies, scheduled jobs |
-| pgvector | 0.7.x | Not used by Ingestion Service directly; required for `embeddings` table in same DB instance |
-| Redis | 7.x | `ZREMRANGEBYSCORE`, `ZADD`, pipeline (`multi`/`exec`) support |
-| RabbitMQ | 4.3.x | Publisher confirms, quorum queues, management plugin (for DLQ purge during GDPR deletion) |
-| Node.js | 22.x LTS | Native `crypto.randomBytes`, ESM support, built-in fetch |
+| Service     | Minimum version | Required feature                                                                            |
+| ----------- | --------------- | ------------------------------------------------------------------------------------------- |
+| PostgreSQL  | 16.x            | Required by TimescaleDB 2.x                                                                 |
+| TimescaleDB | 2.x             | Hypertable creation, compression policies, scheduled jobs                                   |
+| pgvector    | 0.7.x           | Not used by Ingestion Service directly; required for `embeddings` table in same DB instance |
+| Redis       | 7.x             | `ZREMRANGEBYSCORE`, `ZADD`, pipeline (`multi`/`exec`) support                               |
+| RabbitMQ    | 4.3.x           | Publisher confirms, quorum queues, management plugin (for DLQ purge during GDPR deletion)   |
+| Node.js     | 22.x LTS        | Native `crypto.randomBytes`, ESM support, built-in fetch                                    |
 
 ---
 
-*End of Ingestion Service Component Specification*
+_End of Ingestion Service Component Specification_

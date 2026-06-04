@@ -1,9 +1,10 @@
-import type { DockviewApi } from 'dockview-react'
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+import type { DockviewApi } from 'dockview-react';
 import type {
   PanelDefinition,
   LayoutPresetDefinition,
-} from '@/shared/components/DockviewWorkspace'
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets'
+} from '@/shared/components/DockviewWorkspace';
+import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
 
 // ---------------------------------------------------------------------------
 // Panel definitions with metadata
@@ -162,7 +163,7 @@ export const ACCOUNT_DETAIL_PANELS: PanelDefinition[] = [
     icon: 'history',
     size: 'large',
   },
-]
+];
 
 // ---------------------------------------------------------------------------
 // Layout presets
@@ -204,30 +205,30 @@ export const ACCOUNT_DETAIL_PRESETS: LayoutPresetDefinition[] = [
     icon: 'layout-grid',
     group: 'advanced',
   },
-]
+];
 
-export const ACCOUNT_DETAIL_DEFAULT_PRESET = 'is-this-a-threat'
+export const ACCOUNT_DETAIL_DEFAULT_PRESET = 'is-this-a-threat';
 
 // ---------------------------------------------------------------------------
 // Preset builders
 // ---------------------------------------------------------------------------
 
-export const guestPanels = ['score-card', 'activity-calendar', 'network-mini']
+export const guestPanels = ['score-card', 'activity-calendar', 'network-mini'];
 
 export function buildAccountDetailPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'is-this-a-threat':
-      return buildIsThisAThreat(api)
+      return buildIsThisAThreat(api);
     case 'who-they-coordinate-with':
-      return buildWhoCoordinate(api)
+      return buildWhoCoordinate(api);
     case 'what-they-amplify':
-      return buildWhatAmplify(api)
+      return buildWhatAmplify(api);
     case 'how-they-evolved':
-      return buildHowEvolved(api)
+      return buildHowEvolved(api);
     case 'all-widgets':
-      return buildAllWidgets(api, ACCOUNT_DETAIL_PANELS)
+      return buildAllWidgets(api, ACCOUNT_DETAIL_PANELS);
     default:
-      return buildIsThisAThreat(api)
+      return buildIsThisAThreat(api);
   }
 }
 
@@ -238,21 +239,21 @@ function buildIsThisAThreat(api: DockviewApi) {
     id: 'threat-profile',
     component: 'threat-profile',
     title: 'Threat Profile',
-  })
+  });
 
   api.addPanel({
     id: 'score-card',
     component: 'score-card',
     title: 'Score Card',
     position: { referencePanel: threat, direction: 'right' },
-  })
+  });
 
   const posting = api.addPanel({
     id: 'posting-pattern',
     component: 'posting-pattern',
     title: 'Posting Pattern',
     position: { referencePanel: threat, direction: 'below' },
-  })
+  });
 
   api.addPanel({
     id: 'behavior-fingerprint',
@@ -260,7 +261,7 @@ function buildIsThisAThreat(api: DockviewApi) {
     title: 'Behavior Fingerprint',
     position: { referencePanel: posting, direction: 'within' },
     inactive: true,
-  })
+  });
 }
 
 // -- Who are they coordinating with? — coordination-network hero, edge-list
@@ -270,14 +271,14 @@ function buildWhoCoordinate(api: DockviewApi) {
     id: 'coordination-network',
     component: 'coordination-network',
     title: 'Coordination Network',
-  })
+  });
 
   const edges = api.addPanel({
     id: 'edge-list',
     component: 'edge-list',
     title: 'Connected Accounts',
     position: { referencePanel: coord, direction: 'below' },
-  })
+  });
 
   api.addPanel({
     id: 'campaign-list',
@@ -285,14 +286,14 @@ function buildWhoCoordinate(api: DockviewApi) {
     title: 'Campaigns',
     position: { referencePanel: edges, direction: 'within' },
     inactive: true,
-  })
+  });
 
   api.addPanel({
     id: 'network-mini',
     component: 'network-mini',
     title: 'Network Neighborhood',
     position: { referencePanel: edges, direction: 'right' },
-  })
+  });
 }
 
 // -- What are they amplifying? — 2×2 grid: narrative-breakdown + tactic-usage top,
@@ -302,28 +303,28 @@ function buildWhatAmplify(api: DockviewApi) {
     id: 'narrative-breakdown',
     component: 'narrative-breakdown',
     title: 'Narrative Breakdown',
-  })
+  });
 
   api.addPanel({
     id: 'tactic-usage',
     component: 'tactic-usage',
     title: 'Tactic Usage',
     position: { referencePanel: narrative, direction: 'right' },
-  })
+  });
 
   const hashtag = api.addPanel({
     id: 'hashtag-cloud',
     component: 'hashtag-cloud',
     title: 'Hashtag Cloud',
     position: { referencePanel: narrative, direction: 'below' },
-  })
+  });
 
   api.addPanel({
     id: 'observation-timeline',
     component: 'observation-timeline',
     title: 'Observations',
     position: { referencePanel: hashtag, direction: 'right' },
-  })
+  });
 }
 
 // -- How have they evolved over time? — score-history top, engagement-chart below,
@@ -333,21 +334,21 @@ function buildHowEvolved(api: DockviewApi) {
     id: 'score-history',
     component: 'score-history',
     title: 'Score History',
-  })
+  });
 
   const engagement = api.addPanel({
     id: 'engagement-chart',
     component: 'engagement-chart',
     title: 'Engagement Chart',
     position: { referencePanel: score, direction: 'below' },
-  })
+  });
 
   const calendar = api.addPanel({
     id: 'activity-calendar',
     component: 'activity-calendar',
     title: 'Activity Calendar',
     position: { referencePanel: engagement, direction: 'below' },
-  })
+  });
 
   api.addPanel({
     id: 'observation-timeline',
@@ -355,5 +356,5 @@ function buildHowEvolved(api: DockviewApi) {
     title: 'Observations',
     position: { referencePanel: calendar, direction: 'within' },
     inactive: true,
-  })
+  });
 }

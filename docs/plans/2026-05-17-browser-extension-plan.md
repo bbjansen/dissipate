@@ -84,6 +84,7 @@ extension/
 ## Task 1: Extension Scaffold (manifest.json, Vite, tsconfig, Vitest)
 
 **Files:**
+
 - Create: `extension/manifest.json`
 - Create: `extension/manifest.firefox.json`
 - Create: `extension/package.json`
@@ -330,6 +331,7 @@ git commit -m "feat(extension): MV3 scaffold with Vite + @crxjs/vite-plugin and 
 ## Task 2: Web Worker Setup — wa-sqlite + OPFS + Local Schema
 
 **Files:**
+
 - Create: `extension/src/workers/pipeline.worker.ts`
 - Create: `extension/src/workers/storage/local-sqlite.store.ts`
 - Create: `extension/src/workers/storage/schema.sql`
@@ -538,7 +540,9 @@ export class LocalSQLiteStore {
       const results: T[] = [];
       await this.sqlite.exec(this.db, sql, (row, columns) => {
         const obj: Record<string, unknown> = {};
-        columns.forEach((col, i) => { obj[col] = row[i]; });
+        columns.forEach((col, i) => {
+          obj[col] = row[i];
+        });
         results.push(obj as T);
       });
       return results;
@@ -613,7 +617,7 @@ self.addEventListener('message', async (event: MessageEvent) => {
   void event;
 });
 
-init().catch(err => {
+init().catch((err) => {
   self.postMessage({ type: 'WORKER_INIT_ERROR', error: String(err) });
 });
 ```
@@ -640,6 +644,7 @@ git commit -m "feat(extension): wa-sqlite + OPFSCoopSyncVFS pipeline worker with
 ## Task 3: SQLite Repository Layer
 
 **Files:**
+
 - Create: `extension/src/shared/types/platform.types.ts`
 - Create: `extension/src/shared/types/observation.types.ts`
 - Create: `extension/src/repositories/local-account.repo.ts`
@@ -658,14 +663,14 @@ import { LocalAccountRepo } from '../src/repositories/local-account.repo';
 import type { StoredAccount, StoredObservation } from '../src/shared/types/observation.types';
 
 const AUTHOR_HASH = 'a'.repeat(64);
-const POST_HASH   = 'b'.repeat(64);
-const TEXT_HASH   = 'c'.repeat(64);
+const POST_HASH = 'b'.repeat(64);
+const TEXT_HASH = 'c'.repeat(64);
 
 const FAKE_ACCOUNT: StoredAccount = {
   author_id_hash: AUTHOR_HASH,
   platform: 'x_twitter',
   first_seen_at: '2026-05-17T10:00:00.000Z',
-  last_seen_at:  '2026-05-17T10:00:00.000Z',
+  last_seen_at: '2026-05-17T10:00:00.000Z',
   obs_count: 0,
   followers: null,
   following: null,
@@ -768,11 +773,26 @@ Create `extension/src/shared/types/platform.types.ts`:
 
 ```typescript
 export type PlatformType =
-  | 'x_twitter' | 'reddit' | 'reddit_old' | 'facebook'
-  | 'instagram' | 'bluesky' | 'tiktok' | 'mastodon' | 'youtube' | 'telegram';
+  | 'x_twitter'
+  | 'reddit'
+  | 'reddit_old'
+  | 'facebook'
+  | 'instagram'
+  | 'bluesky'
+  | 'tiktok'
+  | 'mastodon'
+  | 'youtube'
+  | 'telegram';
 
 export type ObservationType =
-  | 'post' | 'reply' | 'repost' | 'quote' | 'comment' | 'media' | 'thread' | 'poll';
+  | 'post'
+  | 'reply'
+  | 'repost'
+  | 'quote'
+  | 'comment'
+  | 'media'
+  | 'thread'
+  | 'poll';
 
 export interface SelectorConfig {
   platform: PlatformType;
@@ -815,11 +835,11 @@ export type { ObservationType } from './platform.types';
 
 export interface RawObservation {
   platform: PlatformType;
-  platform_post_id: string;    // Raw, before pseudonymization
-  platform_author_id: string;  // Raw handle or ID, before pseudonymization
-  observed_at: string;         // ISO 8601
+  platform_post_id: string; // Raw, before pseudonymization
+  platform_author_id: string; // Raw handle or ID, before pseudonymization
+  observed_at: string; // ISO 8601
   obs_type: ObservationType;
-  raw_text: string;            // In-flight ONLY — never persisted, discarded after hashing
+  raw_text: string; // In-flight ONLY — never persisted, discarded after hashing
   text_length: number;
   language?: string;
   likes: number;
@@ -844,11 +864,11 @@ export interface RawObservation {
 // Stored in SQLite after pseudonymization — raw_text has been discarded
 export interface StoredObservation {
   platform: PlatformType;
-  post_id_hash: string;     // HMAC-SHA256 hex, exactly 64 chars
-  author_id_hash: string;   // HMAC-SHA256 hex, exactly 64 chars
+  post_id_hash: string; // HMAC-SHA256 hex, exactly 64 chars
+  author_id_hash: string; // HMAC-SHA256 hex, exactly 64 chars
   observed_at: string;
   obs_type: ObservationType;
-  text_hash: string;        // SHA-256 hex, exactly 64 chars
+  text_hash: string; // SHA-256 hex, exactly 64 chars
   text_length: number;
   likes: number;
   reposts: number;
@@ -860,14 +880,14 @@ export interface StoredObservation {
   has_media: boolean;
   media_count: number;
   hashtags: string[];
-  urls_hashed: string[];    // HMAC'd URLs
+  urls_hashed: string[]; // HMAC'd URLs
   cascade_depth: number;
   bot_score: number | null;
   session_id: string;
 }
 
 export interface StoredAccount {
-  author_id_hash: string;   // HMAC-SHA256 hex, exactly 64 chars
+  author_id_hash: string; // HMAC-SHA256 hex, exactly 64 chars
   platform: PlatformType;
   first_seen_at: string;
   last_seen_at: string;
@@ -905,14 +925,14 @@ export class LocalAccountRepo {
         account.obs_count,
         account.followers ?? null,
         account.following ?? null,
-      ],
+      ]
     );
   }
 
   async findById(authorIdHash: string): Promise<StoredAccount | null> {
     const rows = await this.store.query<StoredAccount>(
       'SELECT * FROM accounts WHERE author_id_hash = ?',
-      [authorIdHash],
+      [authorIdHash]
     );
     return rows[0] ?? null;
   }
@@ -922,7 +942,7 @@ export class LocalAccountRepo {
       `UPDATE accounts
          SET obs_count = obs_count + 1, last_seen_at = ?
        WHERE author_id_hash = ?`,
-      [new Date().toISOString(), authorIdHash],
+      [new Date().toISOString(), authorIdHash]
     );
   }
 }
@@ -975,14 +995,14 @@ export class LocalObservationRepo {
         obs.cascade_depth,
         obs.bot_score ?? null,
         obs.session_id,
-      ],
+      ]
     );
   }
 
   async findByPostHash(platform: string, postIdHash: string): Promise<StoredObservation[]> {
     const rows = await this.store.query<RawRow>(
       'SELECT * FROM observations WHERE platform = ? AND post_id_hash = ?',
-      [platform, postIdHash],
+      [platform, postIdHash]
     );
     return rows.map(rowToObs);
   }
@@ -997,16 +1017,16 @@ export class LocalObservationRepo {
       `SELECT * FROM observations
        WHERE text_hash = ? AND observed_at >= ?
        ORDER BY observed_at DESC`,
-      [textHash, cutoff],
+      [textHash, cutoff]
     );
     return rows.map(rowToObs);
   }
 
   async updateBotScore(postIdHash: string, botScore: number): Promise<void> {
-    await this.store.run(
-      'UPDATE observations SET bot_score = ? WHERE post_id_hash = ?',
-      [botScore, postIdHash],
-    );
+    await this.store.run('UPDATE observations SET bot_score = ? WHERE post_id_hash = ?', [
+      botScore,
+      postIdHash,
+    ]);
   }
 }
 
@@ -1083,6 +1103,7 @@ git commit -m "feat(extension): SQLite repository layer with upsert for accounts
 ## Task 4: MV3 Service Worker — Keep-Alive + Message Routing
 
 **Files:**
+
 - Create: `extension/src/background/service-worker.ts`
 - Create: `extension/tests/service-worker-routing.test.ts`
 
@@ -1203,6 +1224,7 @@ git commit -m "feat(extension): MV3 service worker with alarm keep-alive and mes
 ## Task 5: Popup UI — Tier Selection
 
 **Files:**
+
 - Create: `extension/src/background/config.manager.ts`
 - Create: `extension/src/popup/popup.html`
 - Create: `extension/src/popup/popup.ts`
@@ -1324,42 +1346,80 @@ Create `extension/src/popup/popup.html`:
 ```html
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dissipate</title>
-  <style>
-    body { font-family: system-ui, sans-serif; width: 320px; padding: 16px; margin: 0; color: #1a1a2e; background: #f8f9fa; }
-    h1 { font-size: 18px; margin: 0 0 12px; }
-    .tier-card { border: 2px solid #dee2e6; border-radius: 8px; padding: 12px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.15s; }
-    .tier-card.selected { border-color: #4361ee; background: #eef2ff; }
-    .tier-card h3 { margin: 0 0 4px; font-size: 14px; }
-    .tier-card p { margin: 0; font-size: 12px; color: #6c757d; }
-    #status { font-size: 12px; color: #198754; margin-top: 8px; display: none; }
-  </style>
-</head>
-<body>
-  <h1>Dissipate</h1>
-  <p style="font-size:13px;margin-bottom:12px;">Choose how your observations are used:</p>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dissipate</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        width: 320px;
+        padding: 16px;
+        margin: 0;
+        color: #1a1a2e;
+        background: #f8f9fa;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0 0 12px;
+      }
+      .tier-card {
+        border: 2px solid #dee2e6;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 8px;
+        cursor: pointer;
+        transition: border-color 0.15s;
+      }
+      .tier-card.selected {
+        border-color: #4361ee;
+        background: #eef2ff;
+      }
+      .tier-card h3 {
+        margin: 0 0 4px;
+        font-size: 14px;
+      }
+      .tier-card p {
+        margin: 0;
+        font-size: 12px;
+        color: #6c757d;
+      }
+      #status {
+        font-size: 12px;
+        color: #198754;
+        margin-top: 8px;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Dissipate</h1>
+    <p style="font-size:13px;margin-bottom:12px;">Choose how your observations are used:</p>
 
-  <div class="tier-card" id="tier-1" data-tier="1">
-    <h3>Tier 1 — Local Only</h3>
-    <p>All analysis stays on your device. No data leaves your browser. No account required.</p>
-  </div>
+    <div class="tier-card" id="tier-1" data-tier="1">
+      <h3>Tier 1 — Local Only</h3>
+      <p>All analysis stays on your device. No data leaves your browser. No account required.</p>
+    </div>
 
-  <div class="tier-card" id="tier-2" data-tier="2">
-    <h3>Tier 2 — Server Sync</h3>
-    <p>Pseudonymized observations sync to Dissipate servers. Receive global campaign alerts. Account required.</p>
-  </div>
+    <div class="tier-card" id="tier-2" data-tier="2">
+      <h3>Tier 2 — Server Sync</h3>
+      <p>
+        Pseudonymized observations sync to Dissipate servers. Receive global campaign alerts.
+        Account required.
+      </p>
+    </div>
 
-  <div class="tier-card" id="tier-3" data-tier="3">
-    <h3>Tier 3 — Anonymous Contribution</h3>
-    <p>Only aggregated signals leave your device. Individual observations never transmitted. Account required.</p>
-  </div>
+    <div class="tier-card" id="tier-3" data-tier="3">
+      <h3>Tier 3 — Anonymous Contribution</h3>
+      <p>
+        Only aggregated signals leave your device. Individual observations never transmitted.
+        Account required.
+      </p>
+    </div>
 
-  <div id="status">Saved.</div>
-  <script type="module" src="popup.ts"></script>
-</body>
+    <div id="status">Saved.</div>
+    <script type="module" src="popup.ts"></script>
+  </body>
 </html>
 ```
 
@@ -1395,7 +1455,9 @@ function selectCard(tier: number): void {
 
 function showStatus(): void {
   statusEl.style.display = 'block';
-  setTimeout(() => { statusEl.style.display = 'none'; }, 1500);
+  setTimeout(() => {
+    statusEl.style.display = 'none';
+  }, 1500);
 }
 
 init();
@@ -1423,6 +1485,7 @@ git commit -m "feat(extension): popup tier selection UI and ConfigManager with c
 ## Task 6: Content Script — MutationObserver Feed Watcher
 
 **Files:**
+
 - Create: `extension/src/content-scripts/adapters/platform-adapter.interface.ts`
 - Create: `extension/src/content-scripts/observation.collector.ts`
 - Create: `extension/src/content-scripts/bootstrap.ts`
@@ -1477,9 +1540,17 @@ function makeObs(partial: Partial<RawObservation> = {}): RawObservation {
     obs_type: 'post',
     raw_text: 'hello world',
     text_length: 11,
-    likes: 0, reposts: 0, replies: 0, quotes: 0, views: 0, bookmarks: 0,
-    hashtags: [], urls: [],
-    media_count: 0, has_url: false, has_media: false,
+    likes: 0,
+    reposts: 0,
+    replies: 0,
+    quotes: 0,
+    views: 0,
+    bookmarks: 0,
+    hashtags: [],
+    urls: [],
+    media_count: 0,
+    has_url: false,
+    has_media: false,
     cascade_depth: 0,
     collector_session_id: '',
     ...partial,
@@ -1495,8 +1566,11 @@ describe('ObservationCollector', () => {
     const sendSpy = vi.spyOn(chrome.runtime, 'sendMessage');
     const adapter = makeAdapter({ extractObservation: () => null });
     const collector = new ObservationCollector({
-      adapter, sessionId: 'test-session',
-      dedupeWindowMs: 5000, batchMaxSize: 10, batchFlushIntervalMs: 100,
+      adapter,
+      sessionId: 'test-session',
+      dedupeWindowMs: 5000,
+      batchMaxSize: 10,
+      batchFlushIntervalMs: 100,
     });
     collector.start();
 
@@ -1504,7 +1578,7 @@ describe('ObservationCollector', () => {
     document.getElementById('feed')!.appendChild(node);
 
     expect(sendSpy).not.toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'OBSERVATION_BATCH' }),
+      expect.objectContaining({ type: 'OBSERVATION_BATCH' })
     );
     collector.stop();
   });
@@ -1520,8 +1594,11 @@ describe('ObservationCollector', () => {
       },
     });
     const collector = new ObservationCollector({
-      adapter, sessionId: 'test-session',
-      dedupeWindowMs: 60_000, batchMaxSize: 1, batchFlushIntervalMs: 100,
+      adapter,
+      sessionId: 'test-session',
+      dedupeWindowMs: 60_000,
+      batchMaxSize: 1,
+      batchFlushIntervalMs: 100,
     });
     collector.start();
 
@@ -1530,7 +1607,7 @@ describe('ObservationCollector', () => {
     }
 
     const batchCalls = sendSpy.mock.calls.filter(
-      ([msg]) => (msg as { type: string }).type === 'OBSERVATION_BATCH',
+      ([msg]) => (msg as { type: string }).type === 'OBSERVATION_BATCH'
     );
     expect(batchCalls.length).toBe(1);
     collector.stop();
@@ -1546,8 +1623,11 @@ describe('ObservationCollector', () => {
     });
 
     const collector = new ObservationCollector({
-      adapter, sessionId: 'my-session-id',
-      dedupeWindowMs: 5000, batchMaxSize: 1, batchFlushIntervalMs: 100,
+      adapter,
+      sessionId: 'my-session-id',
+      dedupeWindowMs: 5000,
+      batchMaxSize: 1,
+      batchFlushIntervalMs: 100,
     });
     collector.start();
     document.getElementById('feed')!.appendChild(document.createElement('div'));
@@ -1572,7 +1652,11 @@ Expected: FAIL — `Cannot find module '../src/content-scripts/observation.colle
 Create `extension/src/content-scripts/adapters/platform-adapter.interface.ts`:
 
 ```typescript
-import type { PlatformType, SelectorConfig, SelectorValidationResult } from '../../shared/types/platform.types';
+import type {
+  PlatformType,
+  SelectorConfig,
+  SelectorValidationResult,
+} from '../../shared/types/platform.types';
 import type { RawObservation } from '../../shared/types/observation.types';
 
 export interface PlatformAdapter {
@@ -1617,9 +1701,9 @@ import type { RawObservation } from '../shared/types/observation.types';
 export interface CollectorConfig {
   adapter: PlatformAdapter;
   sessionId: string;
-  dedupeWindowMs: number;       // Default: 5000 — skip same post_id within this window
-  batchMaxSize: number;          // Default: 10 — flush when queue reaches this size
-  batchFlushIntervalMs: number;  // Default: 2000 — periodic flush interval
+  dedupeWindowMs: number; // Default: 5000 — skip same post_id within this window
+  batchMaxSize: number; // Default: 10 — flush when queue reaches this size
+  batchFlushIntervalMs: number; // Default: 2000 — periodic flush interval
 }
 
 export class ObservationCollector {
@@ -1744,6 +1828,7 @@ git commit -m "feat(extension): MutationObserver content script with dedupe and 
 ## Task 7: Twitter/X Platform Adapter
 
 **Files:**
+
 - Create: `extension/src/content-scripts/adapters/twitter.adapter.ts`
 - Create: `extension/src/content-scripts/adapters/adapter.registry.ts`
 - Create: `extension/tests/twitter-adapter.test.ts`
@@ -1763,8 +1848,11 @@ function buildTweetArticle({
   statusId = '1234567890',
   likes = '42',
 }: {
-  handle?: string; datetime?: string; text?: string;
-  statusId?: string; likes?: string;
+  handle?: string;
+  datetime?: string;
+  text?: string;
+  statusId?: string;
+  likes?: string;
 } = {}): Element {
   const article = document.createElement('article');
   article.setAttribute('data-testid', 'tweet');
@@ -1873,7 +1961,11 @@ Create `extension/src/content-scripts/adapters/twitter.adapter.ts`:
 
 ```typescript
 import type { PlatformAdapter } from './platform-adapter.interface';
-import type { PlatformType, SelectorConfig, SelectorValidationResult } from '../../shared/types/platform.types';
+import type {
+  PlatformType,
+  SelectorConfig,
+  SelectorValidationResult,
+} from '../../shared/types/platform.types';
 import type { RawObservation, ObservationType } from '../../shared/types/observation.types';
 
 // data-testid attributes are stable across Twitter builds (Twitter's own test suite uses them).
@@ -1914,26 +2006,32 @@ export class TwitterAdapter implements PlatformAdapter {
     const datetimeAttr = article.querySelector(this.selectors.timestamp)?.getAttribute('datetime');
     if (!datetimeAttr) return null;
 
-    const rawHandle = article
-      .querySelector(this.selectors.author_handle)
-      ?.textContent?.trim().replace(/^@/, '') ?? '';
+    const rawHandle =
+      article.querySelector(this.selectors.author_handle)?.textContent?.trim().replace(/^@/, '') ??
+      '';
     if (!rawHandle) return null;
 
     const rawText = article.querySelector(this.selectors.text_body)?.textContent?.trim() ?? '';
 
     const hashtags = Array.from(article.querySelectorAll(this.selectors.hashtag_links ?? ''))
-      .map(a => a.textContent?.trim() ?? '').filter(Boolean);
+      .map((a) => a.textContent?.trim() ?? '')
+      .filter(Boolean);
 
     const urls = Array.from(article.querySelectorAll(this.selectors.url_links ?? ''))
-      .map(a => (a as HTMLAnchorElement).href).filter(Boolean);
+      .map((a) => (a as HTMLAnchorElement).href)
+      .filter(Boolean);
 
-    const isRepost = article.querySelector(this.selectors.social_context ?? '')
-      ?.textContent?.toLowerCase().includes('repost') ?? false;
+    const isRepost =
+      article
+        .querySelector(this.selectors.social_context ?? '')
+        ?.textContent?.toLowerCase()
+        .includes('repost') ?? false;
     const hasNestedQuote = !!article.querySelector(this.selectors.nested_quote ?? '');
     const obsType: ObservationType = isRepost ? 'repost' : hasNestedQuote ? 'quote' : 'post';
 
-    const postIdMatch = (article.querySelector('a[href*="/status/"]') as HTMLAnchorElement | null)
-      ?.href.match(/\/status\/(\d+)/);
+    const postIdMatch = (
+      article.querySelector('a[href*="/status/"]') as HTMLAnchorElement | null
+    )?.href.match(/\/status\/(\d+)/);
     const rawPostId = postIdMatch?.[1] ?? `${rawHandle}-${datetimeAttr}`;
 
     const mediaEls = this.selectors.media_container
@@ -1948,11 +2046,11 @@ export class TwitterAdapter implements PlatformAdapter {
       obs_type: obsType,
       raw_text: rawText,
       text_length: rawText.length,
-      likes:    this.parseCount(article, this.selectors.like_count),
-      reposts:  this.parseCount(article, this.selectors.repost_count),
-      replies:  this.parseCount(article, this.selectors.reply_count),
-      quotes:   0,
-      views:    this.parseCount(article, this.selectors.view_count ?? ''),
+      likes: this.parseCount(article, this.selectors.like_count),
+      reposts: this.parseCount(article, this.selectors.repost_count),
+      replies: this.parseCount(article, this.selectors.reply_count),
+      quotes: 0,
+      views: this.parseCount(article, this.selectors.view_count ?? ''),
       bookmarks: 0,
       hashtags,
       urls,
@@ -1964,7 +2062,9 @@ export class TwitterAdapter implements PlatformAdapter {
     };
   }
 
-  getSelectors(): SelectorConfig { return this.selectors; }
+  getSelectors(): SelectorConfig {
+    return this.selectors;
+  }
 
   updateSelectors(config: SelectorConfig): void {
     if (config.version <= this.selectors.version) return;
@@ -1973,17 +2073,15 @@ export class TwitterAdapter implements PlatformAdapter {
 
   validateSelectors(): SelectorValidationResult {
     const feedEl = document.querySelector(this.selectors.feed_container);
-    const postEls = feedEl
-      ? Array.from(feedEl.querySelectorAll(this.selectors.post_item))
-      : [];
+    const postEls = feedEl ? Array.from(feedEl.querySelectorAll(this.selectors.post_item)) : [];
 
     const fields: Record<string, boolean> = {
       feed_container: !!feedEl,
       post_item: postEls.length > 0,
-      author_handle: postEls.some(el => !!el.querySelector(this.selectors.author_handle)),
-      timestamp:     postEls.some(el => !!el.querySelector(this.selectors.timestamp)),
-      text_body:     postEls.some(el => !!el.querySelector(this.selectors.text_body)),
-      like_count:    postEls.some(el => !!el.querySelector(this.selectors.like_count)),
+      author_handle: postEls.some((el) => !!el.querySelector(this.selectors.author_handle)),
+      timestamp: postEls.some((el) => !!el.querySelector(this.selectors.timestamp)),
+      text_body: postEls.some((el) => !!el.querySelector(this.selectors.text_body)),
+      like_count: postEls.some((el) => !!el.querySelector(this.selectors.like_count)),
     };
 
     return {
@@ -2019,7 +2117,7 @@ import type { PlatformAdapter } from './platform-adapter.interface';
 import { TwitterAdapter } from './twitter.adapter';
 
 const HOSTNAME_MAP: Record<string, () => PlatformAdapter> = {
-  'x.com':       () => new TwitterAdapter(),
+  'x.com': () => new TwitterAdapter(),
   'twitter.com': () => new TwitterAdapter(),
 };
 
@@ -2052,6 +2150,7 @@ git commit -m "feat(extension): Twitter/X platform adapter with data-testid sele
 ## Task 8: HMAC Pseudonymization
 
 **Files:**
+
 - Create: `extension/src/shared/crypto/hmac.ts`
 - Create: `extension/tests/hmac.test.ts`
 
@@ -2061,7 +2160,13 @@ Create `extension/tests/hmac.test.ts`:
 
 ```typescript
 import { describe, it, expect } from 'vitest';
-import { generateHmacKey, importHmacKey, exportHmacKeyBytes, hmacHex, sha256Hex } from '../src/shared/crypto/hmac';
+import {
+  generateHmacKey,
+  importHmacKey,
+  exportHmacKeyBytes,
+  hmacHex,
+  sha256Hex,
+} from '../src/shared/crypto/hmac';
 
 describe('hmacHex', () => {
   it('produces a 64-character hex string', async () => {
@@ -2107,7 +2212,9 @@ describe('key round-trip', () => {
     // To test the storage round-trip, use an extractable key (as ConfigManager.getOrCreateHmacKeyBytes()
     // does) for export, then importHmacKey() for the worker-side non-extractable import.
     const ALGORITHM = { name: 'HMAC', hash: 'SHA-256' } as const;
-    const exportableKey = await crypto.subtle.generateKey(ALGORITHM, /* extractable */ true, ['sign']);
+    const exportableKey = await crypto.subtle.generateKey(ALGORITHM, /* extractable */ true, [
+      'sign',
+    ]);
     const bytes = await exportHmacKeyBytes(exportableKey);
     const importedKey = await importHmacKey(bytes);
     // Both keys must produce the same HMAC output for the same input
@@ -2185,7 +2292,9 @@ export async function sha256Hex(data: string): Promise<string> {
 }
 
 function toHex(bytes: Uint8Array): string {
-  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 ```
 
@@ -2211,6 +2320,7 @@ git commit -m "feat(extension): HMAC-SHA256 pseudonymization with key gen, expor
 ## Task 9: Tier 1 Local Analysis — Temporal Co-Action Detection
 
 **Files:**
+
 - Create: `extension/src/analysis/tier1-analysis.ts`
 - Create: `extension/tests/tier1-analysis.test.ts`
 
@@ -2226,7 +2336,7 @@ import { LocalAccountRepo } from '../src/repositories/local-account.repo';
 import { detectTemporalCoAction } from '../src/analysis/tier1-analysis';
 import type { StoredAccount, StoredObservation } from '../src/shared/types/observation.types';
 
-const now     = new Date('2026-05-17T10:00:00.000Z');
+const now = new Date('2026-05-17T10:00:00.000Z');
 const minus10 = new Date(now.getTime() - 10_000).toISOString();
 const minus20 = new Date(now.getTime() - 20_000).toISOString();
 const minus60 = new Date(now.getTime() - 60_000).toISOString();
@@ -2235,19 +2345,44 @@ const SHARED_TEXT_HASH = 'd'.repeat(64);
 
 function account(idHash: string): StoredAccount {
   return {
-    author_id_hash: idHash, platform: 'x_twitter',
-    first_seen_at: minus60, last_seen_at: now.toISOString(),
-    obs_count: 1, followers: null, following: null,
+    author_id_hash: idHash,
+    platform: 'x_twitter',
+    first_seen_at: minus60,
+    last_seen_at: now.toISOString(),
+    obs_count: 1,
+    followers: null,
+    following: null,
   };
 }
 
-function obs(postHash: string, authorHash: string, observedAt: string, textHash = SHARED_TEXT_HASH): StoredObservation {
+function obs(
+  postHash: string,
+  authorHash: string,
+  observedAt: string,
+  textHash = SHARED_TEXT_HASH
+): StoredObservation {
   return {
-    platform: 'x_twitter', post_id_hash: postHash, author_id_hash: authorHash,
-    observed_at: observedAt, obs_type: 'post', text_hash: textHash,
-    text_length: 50, likes: 0, reposts: 0, replies: 0, quotes: 0, views: 0, bookmarks: 0,
-    has_url: false, has_media: false, media_count: 0, hashtags: [], urls_hashed: [],
-    cascade_depth: 0, bot_score: null, session_id: 'test-session',
+    platform: 'x_twitter',
+    post_id_hash: postHash,
+    author_id_hash: authorHash,
+    observed_at: observedAt,
+    obs_type: 'post',
+    text_hash: textHash,
+    text_length: 50,
+    likes: 0,
+    reposts: 0,
+    replies: 0,
+    quotes: 0,
+    views: 0,
+    bookmarks: 0,
+    has_url: false,
+    has_media: false,
+    media_count: 0,
+    hashtags: [],
+    urls_hashed: [],
+    cascade_depth: 0,
+    bot_score: null,
+    session_id: 'test-session',
   };
 }
 
@@ -2271,7 +2406,11 @@ describe('detectTemporalCoAction', () => {
     accRepo = new LocalAccountRepo(store);
 
     // Three authors posting identical text within 30s window
-    for (const [a, p, t] of [[A1, P1, minus10], [A2, P2, minus20], [A3, P3, minus10]]) {
+    for (const [a, p, t] of [
+      [A1, P1, minus10],
+      [A2, P2, minus20],
+      [A3, P3, minus10],
+    ]) {
       await accRepo.upsert(account(a));
       await obsRepo.upsert(obs(p, a, t));
     }
@@ -2353,17 +2492,17 @@ export interface CoActionResult {
 export async function detectTemporalCoAction(
   obsRepo: LocalObservationRepo,
   textHash: string,
-  windowMs: number,
+  windowMs: number
 ): Promise<CoActionResult> {
   const CO_ACTION_THRESHOLD = 3;
 
   const observations: StoredObservation[] = await obsRepo.findInWindow(textHash, windowMs);
-  const uniqueAuthors = new Set(observations.map(o => o.author_id_hash));
+  const uniqueAuthors = new Set(observations.map((o) => o.author_id_hash));
 
   return {
     isCoAction: uniqueAuthors.size >= CO_ACTION_THRESHOLD,
     authorCount: uniqueAuthors.size,
-    coordinated_post_hashes: observations.map(o => o.post_id_hash),
+    coordinated_post_hashes: observations.map((o) => o.post_id_hash),
     text_hash: textHash,
     window_ms: windowMs,
   };
@@ -2392,6 +2531,7 @@ git commit -m "feat(extension): Tier 1 temporal co-action detection (3+ authors,
 ## Task 10: Feed Overlay Renderer — Bot Risk Badge
 
 **Files:**
+
 - Create: `extension/src/content-scripts/ui/feed-overlay.ts`
 - Create: `extension/tests/feed-overlay.test.ts`
 
@@ -2427,13 +2567,13 @@ describe('FeedOverlay', () => {
 
   it('does not inject duplicate badges on repeated calls', () => {
     overlay.setBotScore(article, POST_HASH, 0.75);
-    overlay.setBotScore(article, POST_HASH, 0.80);
+    overlay.setBotScore(article, POST_HASH, 0.8);
     expect(article.querySelectorAll('[data-dissipate-badge]').length).toBe(1);
   });
 
   it('updates the score text if badge already exists', () => {
-    overlay.setBotScore(article, POST_HASH, 0.30);
-    overlay.setBotScore(article, POST_HASH, 0.90);
+    overlay.setBotScore(article, POST_HASH, 0.3);
+    overlay.setBotScore(article, POST_HASH, 0.9);
     expect(article.querySelector('[data-dissipate-badge]')!.textContent).toContain('90%');
   });
 
@@ -2545,6 +2685,7 @@ git commit -m "feat(extension): feed overlay badge renderer for bot score and co
 This task adds the canonical HMAC property tests mandated by the plan constraints.
 
 **Files:**
+
 - Modify: `extension/tests/hmac.test.ts` (extend with installation key contract tests)
 
 - [ ] **Step 1: Add additional test cases to tests/hmac.test.ts**
@@ -2628,6 +2769,7 @@ The `pipeline.worker.ts` created in Task 2 has a stub `onmessage` handler that d
 This task completes it by routing `OBSERVATION_BATCH` messages into the repository layer.
 
 **Files:**
+
 - Modify: `extension/src/workers/pipeline.worker.ts`
 - Modify: `extension/tests/local-sqlite.test.ts` (add worker message handler test)
 
@@ -2640,10 +2782,9 @@ import { describe, it, expect } from 'vitest';
 
 describe('pipeline.worker.ts message handler', () => {
   it('responds BATCH_STORED when OBSERVATION_BATCH message is sent', async () => {
-    const worker = new Worker(
-      new URL('../src/workers/pipeline.worker.ts', import.meta.url),
-      { type: 'module' },
-    );
+    const worker = new Worker(new URL('../src/workers/pipeline.worker.ts', import.meta.url), {
+      type: 'module',
+    });
 
     await new Promise<void>((resolve, reject) => {
       worker.onmessage = (e: MessageEvent) => {
@@ -2728,12 +2869,13 @@ self.onmessage = async (event: MessageEvent) => {
   self.postMessage({ type: 'UNKNOWN_MESSAGE', originalType: type });
 };
 
-init().catch(err => {
+init().catch((err) => {
   self.postMessage({ type: 'WORKER_INIT_ERROR', error: String(err) });
 });
 ```
 
 > **Note:** `LocalSQLiteStore.open()` is a static factory method. Update `LocalSQLiteStore` to add:
+>
 > ```typescript
 > static async open(): Promise<LocalSQLiteStore> {
 >   const store = new LocalSQLiteStore();
@@ -2774,35 +2916,36 @@ git commit -m "feat(extension): wire LocalObservationRepo and LocalAccountRepo i
 
 **Spec coverage check:**
 
-| Spec requirement | Task covering it |
-|---|---|
-| MV3 scaffold, Vite + @crxjs/vite-plugin | Task 1 |
-| `wasm-unsafe-eval` in manifest CSP | Task 1 (manifest.json) |
-| wa-sqlite + OPFSCoopSyncVFS (not IDBBatchAtomicVFS) | Task 2 |
-| `accounts` and `observations` schema with indexes | Task 2 |
-| Field-level filter: raw_text never stored | Task 3 (types + schema comment) |
-| `LocalObservationRepo.upsert`, `findInWindow` | Task 3 |
-| `LocalAccountRepo.upsert`, `findById`, `incrementObsCount` | Task 3 |
-| MV3 Service Worker + `chrome.alarms` keep-alive | Task 4 |
-| Message routing: `OBSERVATION_BATCH`, `SELECTOR_VALIDATION` | Task 4 |
-| Popup tier selection with consent descriptions | Task 5 |
-| `ConfigManager.getTier/setTier` persisted to chrome.storage.local | Task 5 |
-| HMAC key bytes stored in chrome.storage.local | Task 5 (ConfigManager) |
-| `PlatformAdapter` interface | Task 6 |
-| `MutationObserver` with dedupe and batch flushing | Task 6 |
-| Twitter/X adapter: data-testid selectors, count parsing (K/M/B) | Task 7 |
-| `AdapterRegistry` hostname → adapter mapping | Task 7 |
-| HMAC-SHA256 output: exactly 64 hex chars | Tasks 8 + 11 |
-| Per-installation key (NOT per-platform) | Tasks 8 + 11 |
-| Key gen, export bytes, import bytes for SW restart resilience | Task 8 |
-| Temporal co-action: same text_hash, 30s window, 3+ authors | Task 9 |
-| Feed overlay badge: bot risk percentage, co-action alert | Task 10 |
-| `pipeline.worker.ts` OBSERVATION_BATCH → repo upsert wired end-to-end | Task 11.5 |
-| Full test suite (HMAC contract, adapter, collector, repo, worker handler) | Tasks 2–11.5 |
+| Spec requirement                                                          | Task covering it                |
+| ------------------------------------------------------------------------- | ------------------------------- |
+| MV3 scaffold, Vite + @crxjs/vite-plugin                                   | Task 1                          |
+| `wasm-unsafe-eval` in manifest CSP                                        | Task 1 (manifest.json)          |
+| wa-sqlite + OPFSCoopSyncVFS (not IDBBatchAtomicVFS)                       | Task 2                          |
+| `accounts` and `observations` schema with indexes                         | Task 2                          |
+| Field-level filter: raw_text never stored                                 | Task 3 (types + schema comment) |
+| `LocalObservationRepo.upsert`, `findInWindow`                             | Task 3                          |
+| `LocalAccountRepo.upsert`, `findById`, `incrementObsCount`                | Task 3                          |
+| MV3 Service Worker + `chrome.alarms` keep-alive                           | Task 4                          |
+| Message routing: `OBSERVATION_BATCH`, `SELECTOR_VALIDATION`               | Task 4                          |
+| Popup tier selection with consent descriptions                            | Task 5                          |
+| `ConfigManager.getTier/setTier` persisted to chrome.storage.local         | Task 5                          |
+| HMAC key bytes stored in chrome.storage.local                             | Task 5 (ConfigManager)          |
+| `PlatformAdapter` interface                                               | Task 6                          |
+| `MutationObserver` with dedupe and batch flushing                         | Task 6                          |
+| Twitter/X adapter: data-testid selectors, count parsing (K/M/B)           | Task 7                          |
+| `AdapterRegistry` hostname → adapter mapping                              | Task 7                          |
+| HMAC-SHA256 output: exactly 64 hex chars                                  | Tasks 8 + 11                    |
+| Per-installation key (NOT per-platform)                                   | Tasks 8 + 11                    |
+| Key gen, export bytes, import bytes for SW restart resilience             | Task 8                          |
+| Temporal co-action: same text_hash, 30s window, 3+ authors                | Task 9                          |
+| Feed overlay badge: bot risk percentage, co-action alert                  | Task 10                         |
+| `pipeline.worker.ts` OBSERVATION_BATCH → repo upsert wired end-to-end     | Task 11.5                       |
+| Full test suite (HMAC contract, adapter, collector, repo, worker handler) | Tasks 2–11.5                    |
 
 **Placeholder scan:** No TBD, TODO, or stubbed implementations present.
 
 **Type consistency:**
+
 - `StoredObservation` / `StoredAccount` defined in Task 3 → used by repos (Task 3), tier1-analysis (Task 9) — consistent.
 - `PlatformAdapter` interface defined in Task 6 → implemented by `TwitterAdapter` (Task 7) → `AdapterRegistry` returns it (Task 7) → `CollectorConfig.adapter` (Task 6) — consistent.
 - `hmacHex`, `sha256Hex`, `generateHmacKey`, `exportHmacKeyBytes`, `importHmacKey` defined in Task 8 → extended by Task 11 tests — consistent.

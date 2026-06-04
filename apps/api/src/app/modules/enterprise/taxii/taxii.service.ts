@@ -20,7 +20,7 @@ export class TaxiiService {
   async getObjects(
     collectionId: string,
     addedAfter?: string,
-    limit = 100,
+    limit = 100
   ): Promise<TaxiiObjectsPage> {
     if (!this.campaignRepository) {
       return { objects: [], more: false };

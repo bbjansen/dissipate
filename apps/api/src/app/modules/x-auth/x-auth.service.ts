@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 import { Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -9,13 +10,14 @@ import { TokenService } from '@dissipate/common/services/token.service';
 import { computeApiKeyLookupHash } from '@dissipate/crypto/api-key-hash';
 import { XAuthRepository, CommunityUser } from './x-auth.repository';
 
-const OAUTH_STATE_TTL = 300;         // 5 minutes
-const ONE_TIME_CODE_TTL = 60;        // 1 minute
+const OAUTH_STATE_TTL = 300; // 5 minutes
+const ONE_TIME_CODE_TTL = 60; // 1 minute
 const X_SCOPES = 'users.read tweet.read follows.read offline.access';
 const X_AUTHORIZE_URL = 'https://twitter.com/i/oauth2/authorize';
 const X_TOKEN_URL = 'https://api.twitter.com/2/oauth2/token';
 const X_USER_URL = 'https://api.twitter.com/2/users/me';
-const X_USER_FIELDS = 'id,username,name,profile_image_url,profile_banner_url,description,location,url,verified,verified_type,pinned_tweet_id,public_metrics,created_at';
+const X_USER_FIELDS =
+  'id,username,name,profile_image_url,profile_banner_url,description,location,url,verified,verified_type,pinned_tweet_id,public_metrics,created_at';
 
 interface XTokens {
   access_token: string;
@@ -60,7 +62,7 @@ export class XAuthService {
     private readonly repo: XAuthRepository,
     private readonly tokenService: TokenService,
     private readonly jwtService: JwtService,
-    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis,
+    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis
   ) {
     this.clientId = this.configService.getOrThrow<string>('X_CLIENT_ID');
     this.clientSecret = this.configService.getOrThrow<string>('X_CLIENT_SECRET');
@@ -68,7 +70,7 @@ export class XAuthService {
     this.dashboardUrl = this.configService.getOrThrow<string>('DASHBOARD_URL');
     this.encryptionKey = Buffer.from(
       this.configService.getOrThrow<string>('X_TOKEN_ENCRYPTION_KEY'),
-      'hex',
+      'hex'
     );
     this.apiKeyPepper = this.configService.getOrThrow<string>('API_KEY_LOOKUP_PEPPER');
   }
@@ -82,7 +84,7 @@ export class XAuthService {
       `x-oauth:${state}`,
       JSON.stringify({ code_verifier: codeVerifier }),
       'EX',
-      OAUTH_STATE_TTL,
+      OAUTH_STATE_TTL
     );
 
     const params = new URLSearchParams({
@@ -98,10 +100,7 @@ export class XAuthService {
     return `${X_AUTHORIZE_URL}?${params.toString()}`;
   }
 
-  async handleCallback(
-    code: string,
-    state: string,
-  ): Promise<string> {
+  async handleCallback(code: string, state: string): Promise<string> {
     const stored = await this.redis.get(`x-oauth:${state}`);
     if (!stored) {
       throw new UnauthorizedException('Invalid or expired OAuth state');
@@ -146,18 +145,13 @@ export class XAuthService {
     });
 
     const otc = uuidv4();
-    await this.redis.set(
-      `x-otc:${otc}`,
-      JSON.stringify(tokens),
-      'EX',
-      ONE_TIME_CODE_TTL,
-    );
+    await this.redis.set(`x-otc:${otc}`, JSON.stringify(tokens), 'EX', ONE_TIME_CODE_TTL);
 
     return `${this.dashboardUrl}/auth/x/callback?code=${otc}`;
   }
 
   async exchangeOneTimeCode(
-    code: string,
+    code: string
   ): Promise<{ access_token: string; refresh_token: string } | null> {
     const stored = await this.redis.get(`x-otc:${code}`);
     if (!stored) return null;
@@ -166,9 +160,7 @@ export class XAuthService {
     return JSON.parse(stored);
   }
 
-  async refresh(
-    refreshToken: string,
-  ): Promise<{ access_token: string; refresh_token: string }> {
+  async refresh(refreshToken: string): Promise<{ access_token: string; refresh_token: string }> {
     let payload: { sub: string; jti: string };
     try {
       payload = this.jwtService.verify(refreshToken, { algorithms: ['RS256'] });
@@ -207,16 +199,11 @@ export class XAuthService {
     return this.repo.findById(userId);
   }
 
-  async updatePreferences(
-    userId: string,
-    preferences: Record<string, unknown>,
-  ): Promise<void> {
+  async updatePreferences(userId: string, preferences: Record<string, unknown>): Promise<void> {
     await this.repo.updatePreferences(userId, preferences);
   }
 
-  async registerCollector(
-    userId: string,
-  ): Promise<{ collector_key: string }> {
+  async registerCollector(userId: string): Promise<{ collector_key: string }> {
     const key = `dsp_col_${randomBytes(24).toString('hex')}`;
     const lookupHash = computeApiKeyLookupHash(key, this.apiKeyPepper);
     await this.repo.registerCollector(userId, lookupHash);
@@ -241,20 +228,12 @@ export class XAuthService {
     const data = Buffer.from(parts[2]!, 'hex');
     const decipher = createDecipheriv('aes-256-gcm', this.encryptionKey, iv);
     decipher.setAuthTag(tag);
-    const decrypted = Buffer.concat([
-      decipher.update(data),
-      decipher.final(),
-    ]);
+    const decrypted = Buffer.concat([decipher.update(data), decipher.final()]);
     return JSON.parse(decrypted.toString('utf8'));
   }
 
-  private async exchangeCodeForTokens(
-    code: string,
-    codeVerifier: string,
-  ): Promise<XTokens> {
-    const credentials = Buffer.from(
-      `${this.clientId}:${this.clientSecret}`,
-    ).toString('base64');
+  private async exchangeCodeForTokens(code: string, codeVerifier: string): Promise<XTokens> {
+    const credentials = Buffer.from(`${this.clientId}:${this.clientSecret}`).toString('base64');
 
     const body = new URLSearchParams({
       grant_type: 'authorization_code',
@@ -278,7 +257,11 @@ export class XAuthService {
       throw new UnauthorizedException('Failed to exchange code for X tokens');
     }
 
-    const data = await response.json() as { access_token: string; refresh_token: string; expires_in: number };
+    const data = (await response.json()) as {
+      access_token: string;
+      refresh_token: string;
+      expires_in: number;
+    };
     return {
       access_token: data.access_token,
       refresh_token: data.refresh_token,
@@ -301,7 +284,7 @@ export class XAuthService {
       throw new UnauthorizedException('Failed to fetch X user profile');
     }
 
-    const json = await response.json() as { data: XUserProfile };
+    const json = (await response.json()) as { data: XUserProfile };
     return json.data;
   }
 

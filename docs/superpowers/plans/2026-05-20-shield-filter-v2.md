@@ -17,6 +17,7 @@
 ## File Structure
 
 ### Extension (modify)
+
 ```
 extension/src/content-scripts/feed-filter.ts        # Add rule types, async evaluateRules, evaluateRulesDetailed
 extension/src/content-scripts/bootstrap.ts           # Async extractFields, audit logging in applyFilters
@@ -24,29 +25,34 @@ extension/src/background/service-worker.ts           # New message handlers
 ```
 
 ### Extension (create)
+
 ```
 extension/src/background/shield-audit.ts             # SQLite audit table, insert, query functions
 extension/src/background/shield-score-sync.ts        # Periodic score pull (Tier 2/3), upsert to local accounts
 ```
 
 ### API (modify)
+
 ```
 apps/api/src/app/modules/shield/shield.controller.ts # Add account-scores and audit endpoints
 apps/api/src/app/modules/shield/shield.module.ts     # Register new repository
 ```
 
 ### API (create)
+
 ```
 apps/api/src/app/modules/shield/shield-audit.repository.ts  # Score query + audit insert methods
 apps/api/src/app/modules/shield/dto/shield-audit.dto.ts      # DTOs for audit and score endpoints
 ```
 
 ### Database (create)
+
 ```
 infrastructure/database/schema/shield-audit-events.schema.ts  # Server-side audit events table
 ```
 
 ### Tests
+
 ```
 extension/src/__tests__/feed-filter.test.ts          # Unit tests for new rule types + async evaluation
 extension/src/__tests__/shield-audit.test.ts          # Unit tests for audit insert/query
@@ -57,6 +63,7 @@ extension/src/__tests__/shield-audit.test.ts          # Unit tests for audit ins
 ## Task 1: Server-Side Schema -- shield_audit_events Table
 
 **Files:**
+
 - Create: `infrastructure/database/schema/shield-audit-events.schema.ts`
 - Modify: `infrastructure/database/schema/index.ts`
 
@@ -70,21 +77,27 @@ Create `infrastructure/database/schema/shield-audit-events.schema.ts`:
 import { pgTable, uuid, text, timestamp, index } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
-export const shieldAuditEvents = pgTable('shield_audit_events', {
-  id:             uuid('id').defaultRandom().primaryKey(),
-  user_id:        uuid('user_id').notNull(),
-  post_id_hash:   text('post_id_hash').notNull(),
-  rule_id:        text('rule_id').notNull(),
-  rule_type:      text('rule_type').notNull(),
-  action:         text('action').notNull(),
-  matched_value:  text('matched_value'),
-  created_at:     timestamp('created_at', { withTimezone: true }).notNull(),
-  received_at:    timestamp('received_at', { withTimezone: true }).notNull().default(sql`now()`),
-}, (table) => ({
-  userCreatedIdx:   index('idx_shield_audit_user_created').on(table.user_id, table.created_at),
-  ruleTypeIdx:      index('idx_shield_audit_rule_type').on(table.rule_type, table.created_at),
-  createdAtIdx:     index('idx_shield_audit_created_at').on(table.created_at),
-}));
+export const shieldAuditEvents = pgTable(
+  'shield_audit_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    user_id: uuid('user_id').notNull(),
+    post_id_hash: text('post_id_hash').notNull(),
+    rule_id: text('rule_id').notNull(),
+    rule_type: text('rule_type').notNull(),
+    action: text('action').notNull(),
+    matched_value: text('matched_value'),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull(),
+    received_at: timestamp('received_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (table) => ({
+    userCreatedIdx: index('idx_shield_audit_user_created').on(table.user_id, table.created_at),
+    ruleTypeIdx: index('idx_shield_audit_rule_type').on(table.rule_type, table.created_at),
+    createdAtIdx: index('idx_shield_audit_created_at').on(table.created_at),
+  })
+);
 ```
 
 - [ ] **Step 2: Export from barrel**
@@ -114,6 +127,7 @@ feat(schema): add shield_audit_events table for filter audit trail
 ## Task 2: API Endpoints -- Account Scores + Audit Batch
 
 **Files:**
+
 - Create: `apps/api/src/app/modules/shield/dto/shield-audit.dto.ts`
 - Create: `apps/api/src/app/modules/shield/shield-audit.repository.ts`
 - Modify: `apps/api/src/app/modules/shield/shield.controller.ts`
@@ -126,7 +140,14 @@ feat(schema): add shield_audit_events table for filter audit trail
 Create `apps/api/src/app/modules/shield/dto/shield-audit.dto.ts`:
 
 ```typescript
-import { IsString, IsArray, IsOptional, IsISO8601, ValidateNested, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsArray,
+  IsOptional,
+  IsISO8601,
+  ValidateNested,
+  MaxLength,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class ShieldAuditEventDto {
@@ -195,18 +216,13 @@ import type { AccountScoreItem, ShieldAuditEventDto } from './dto/shield-audit.d
 
 @Injectable()
 export class ShieldAuditRepository {
-  constructor(
-    @Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase,
-  ) {}
+  constructor(@Inject(DRIZZLE_CONNECTION) private readonly db: NodePgDatabase) {}
 
   /**
    * Batch insert audit events from the extension.
    * Returns the number of inserted rows.
    */
-  async insertAuditEvents(
-    userId: string,
-    events: ShieldAuditEventDto[],
-  ): Promise<number> {
+  async insertAuditEvents(userId: string, events: ShieldAuditEventDto[]): Promise<number> {
     if (events.length === 0) return 0;
 
     const values = events.map((e) => ({
@@ -231,13 +247,11 @@ export class ShieldAuditRepository {
   async getScoresSince(
     since: string,
     cursor: string | null,
-    limit = 500,
+    limit = 500
   ): Promise<{ accounts: AccountScoreItem[]; cursor: string | null }> {
     const sinceDate = new Date(since);
 
-    const cursorClause = cursor
-      ? sql`AND a.platform_author_id > ${cursor}`
-      : sql``;
+    const cursorClause = cursor ? sql`AND a.platform_author_id > ${cursor}` : sql``;
 
     const result = await this.db.execute(sql`
       SELECT
@@ -260,9 +274,7 @@ export class ShieldAuditRepository {
       updated_at: new Date(row.updated_at).toISOString(),
     }));
 
-    const nextCursor = rows.length === limit
-      ? rows[rows.length - 1]!.author_id_hash
-      : null;
+    const nextCursor = rows.length === limit ? rows[rows.length - 1]!.author_id_hash : null;
 
     return { accounts: rows, cursor: nextCursor };
   }
@@ -365,6 +377,7 @@ feat(shield): add account-scores and audit batch API endpoints
 ## Task 3: Feed Filter Engine -- New Rule Types + Async Evaluation
 
 **Files:**
+
 - Modify: `extension/src/content-scripts/feed-filter.ts`
 
 **Depends on:** Nothing (pure logic, no I/O).
@@ -437,7 +450,7 @@ Change the signature and add the `async` keyword. The body is unchanged -- it al
 
 ```typescript
 export async function evaluateRules(fields: ObservationFields): Promise<FilterAction> {
-  const enabled = filterRules.filter(r => r.enabled);
+  const enabled = filterRules.filter((r) => r.enabled);
   if (enabled.length === 0) return null;
 
   let resultAction: FilterAction = null;
@@ -472,7 +485,7 @@ export interface FilterResult {
  * Same precedence as evaluateRules: allow > hide > flag.
  */
 export async function evaluateRulesDetailed(fields: ObservationFields): Promise<FilterResult> {
-  const enabled = filterRules.filter(r => r.enabled);
+  const enabled = filterRules.filter((r) => r.enabled);
   if (enabled.length === 0) return { action: null, matchedRule: null, matchedValue: '' };
 
   let resultAction: FilterAction = null;
@@ -483,7 +496,11 @@ export async function evaluateRulesDetailed(fields: ObservationFields): Promise<
     if (!matchesRule(rule, fields)) continue;
 
     if (rule.action === 'allow') {
-      return { action: 'allow', matchedRule: rule, matchedValue: resolveMatchedValue(rule, fields) };
+      return {
+        action: 'allow',
+        matchedRule: rule,
+        matchedValue: resolveMatchedValue(rule, fields),
+      };
     }
 
     if (rule.action === 'hide') {
@@ -506,31 +523,50 @@ export async function evaluateRulesDetailed(fields: ObservationFields): Promise<
  */
 function resolveMatchedValue(rule: FilterRule, fields: ObservationFields): string {
   switch (rule.type) {
-    case 'automation_score': return String(fields.botScore ?? '');
-    case 'coordination_score': return String(fields.coordinationScore ?? '');
-    case 'identical_posts': return String(fields.identicalPostCount ?? '');
-    case 'repost': return String(fields.obsType ?? '');
-    case 'account_age': return fields.accountCreationDate ?? '';
-    case 'text': return (fields.rawText ?? '').slice(0, 100);
-    case 'source': return fields.sourceApp ?? '';
-    case 'location': return fields.location ?? '';
-    case 'followers': return String(fields.followers ?? '');
-    case 'following': return String(fields.following ?? '');
+    case 'automation_score':
+      return String(fields.botScore ?? '');
+    case 'coordination_score':
+      return String(fields.coordinationScore ?? '');
+    case 'identical_posts':
+      return String(fields.identicalPostCount ?? '');
+    case 'repost':
+      return String(fields.obsType ?? '');
+    case 'account_age':
+      return fields.accountCreationDate ?? '';
+    case 'text':
+      return (fields.rawText ?? '').slice(0, 100);
+    case 'source':
+      return fields.sourceApp ?? '';
+    case 'location':
+      return fields.location ?? '';
+    case 'followers':
+      return String(fields.followers ?? '');
+    case 'following':
+      return String(fields.following ?? '');
     case 'follower_ratio': {
       if (fields.followers != null && fields.following != null && fields.following !== 0) {
         return String((fields.followers / fields.following).toFixed(2));
       }
       return '';
     }
-    case 'engagement': return String(fields.likes + fields.reposts);
-    case 'views': return String(fields.views);
-    case 'has_links': return String(fields.hasUrl);
-    case 'has_media': return String(fields.hasMedia);
-    case 'hashtag': return fields.hashtags.join(', ');
-    case 'content_type': return fields.obsType ?? '';
-    case 'language': return fields.language ?? '';
-    case 'sensitive': return String(fields.possiblySensitive);
-    default: return '';
+    case 'engagement':
+      return String(fields.likes + fields.reposts);
+    case 'views':
+      return String(fields.views);
+    case 'has_links':
+      return String(fields.hasUrl);
+    case 'has_media':
+      return String(fields.hasMedia);
+    case 'hashtag':
+      return fields.hashtags.join(', ');
+    case 'content_type':
+      return fields.obsType ?? '';
+    case 'language':
+      return fields.language ?? '';
+    case 'sensitive':
+      return String(fields.possiblySensitive);
+    default:
+      return '';
   }
 }
 ```
@@ -554,6 +590,7 @@ feat(feed-filter): add coordination_score, identical_posts, repost rule types an
 ## Task 4: Shield Audit Module (Extension SQLite)
 
 **Files:**
+
 - Create: `extension/src/background/shield-audit.ts`
 
 **Depends on:** Nothing (uses existing `LocalSQLiteStore` pattern).
@@ -623,7 +660,7 @@ export async function initFilterAuditTable(store: LocalSQLiteStore): Promise<voi
  */
 export async function insertAuditEvents(
   store: LocalSQLiteStore,
-  events: AuditEvent[],
+  events: AuditEvent[]
 ): Promise<void> {
   for (const event of events) {
     await store.run(
@@ -636,7 +673,7 @@ export async function insertAuditEvents(
         event.action,
         event.matched_value,
         event.created_at,
-      ],
+      ]
     );
   }
 }
@@ -648,14 +685,14 @@ export async function getAuditStats(store: LocalSQLiteStore): Promise<AuditStats
   // Threats blocked today
   const blockedRows = await store.query<{ cnt: number }>(
     `SELECT COUNT(*) as cnt FROM filter_audit
-     WHERE action = 'hide' AND date(created_at) = date('now')`,
+     WHERE action = 'hide' AND date(created_at) = date('now')`
   );
   const threats_blocked_today = blockedRows[0]?.cnt ?? 0;
 
   // Accounts flagged today (distinct post_id_hash with action='flag')
   const flaggedRows = await store.query<{ cnt: number }>(
     `SELECT COUNT(DISTINCT post_id_hash) as cnt FROM filter_audit
-     WHERE action = 'flag' AND date(created_at) = date('now')`,
+     WHERE action = 'flag' AND date(created_at) = date('now')`
   );
   const accounts_flagged_today = flaggedRows[0]?.cnt ?? 0;
 
@@ -663,7 +700,7 @@ export async function getAuditStats(store: LocalSQLiteStore): Promise<AuditStats
   const topRuleRows = await store.query<{ rule_type: string; cnt: number }>(
     `SELECT rule_type, COUNT(*) as cnt FROM filter_audit
      WHERE created_at > datetime('now', '-7 days')
-     GROUP BY rule_type ORDER BY cnt DESC LIMIT 1`,
+     GROUP BY rule_type ORDER BY cnt DESC LIMIT 1`
   );
   const top_rule = topRuleRows[0]
     ? { rule_type: topRuleRows[0].rule_type, count: topRuleRows[0].cnt }
@@ -672,7 +709,7 @@ export async function getAuditStats(store: LocalSQLiteStore): Promise<AuditStats
   // Total in last 24h
   const totalRows = await store.query<{ cnt: number }>(
     `SELECT COUNT(*) as cnt FROM filter_audit
-     WHERE created_at > datetime('now', '-1 day')`,
+     WHERE created_at > datetime('now', '-1 day')`
   );
   const total_24h = totalRows[0]?.cnt ?? 0;
 
@@ -680,7 +717,7 @@ export async function getAuditStats(store: LocalSQLiteStore): Promise<AuditStats
   const breakdownRows = await store.query<{ rule_type: string; action: string; cnt: number }>(
     `SELECT rule_type, action, COUNT(*) as cnt FROM filter_audit
      WHERE created_at > datetime('now', '-1 day')
-     GROUP BY rule_type, action ORDER BY cnt DESC`,
+     GROUP BY rule_type, action ORDER BY cnt DESC`
   );
   const breakdown_by_type = breakdownRows.map((r) => ({
     rule_type: r.rule_type,
@@ -705,7 +742,7 @@ export async function getAuditStats(store: LocalSQLiteStore): Promise<AuditStats
 export async function getUnsentAuditEvents(
   store: LocalSQLiteStore,
   since: string,
-  limit = 100,
+  limit = 100
 ): Promise<AuditEvent[]> {
   const rows = await store.query<AuditEvent>(
     `SELECT post_id_hash, rule_id, rule_type, action, matched_value, created_at
@@ -713,7 +750,7 @@ export async function getUnsentAuditEvents(
      WHERE created_at > ?
      ORDER BY created_at ASC
      LIMIT ?`,
-    [since, limit],
+    [since, limit]
   );
   return rows;
 }
@@ -723,9 +760,7 @@ export async function getUnsentAuditEvents(
  * Keeps the last 30 days of data.
  */
 export async function pruneOldAuditEvents(store: LocalSQLiteStore): Promise<void> {
-  await store.run(
-    `DELETE FROM filter_audit WHERE created_at < datetime('now', '-30 days')`,
-  );
+  await store.run(`DELETE FROM filter_audit WHERE created_at < datetime('now', '-30 days')`);
 }
 ```
 
@@ -746,6 +781,7 @@ feat(shield-audit): add local SQLite audit table and query functions
 ## Task 5: Shield Score Sync Module (Extension)
 
 **Files:**
+
 - Create: `extension/src/background/shield-score-sync.ts`
 - Modify: `extension/src/workers/storage/local-sqlite.store.ts`
 
@@ -852,7 +888,7 @@ async function syncScoresFromApi(): Promise<void> {
       const url = `${apiBaseUrl}/v1/shield/account-scores?${params.toString()}`;
       const response = await fetch(url, {
         headers: {
-          'Authorization': `Bearer ${jwtToken}`,
+          Authorization: `Bearer ${jwtToken}`,
           'Content-Type': 'application/json',
         },
       });
@@ -869,7 +905,7 @@ async function syncScoresFromApi(): Promise<void> {
         return;
       }
 
-      const data = await response.json() as AccountScoresResponse;
+      const data = (await response.json()) as AccountScoresResponse;
       const accounts = data.accounts ?? [];
 
       // Upsert enriched scores into local accounts table.
@@ -882,11 +918,7 @@ async function syncScoresFromApi(): Promise<void> {
              automation_score = MAX(COALESCE(automation_score, 0), ?),
              coordination_score = MAX(COALESCE(coordination_score, 0), ?)
            WHERE author_id_hash = ?`,
-          [
-            account.automation_score ?? 0,
-            account.coordination_score ?? 0,
-            account.author_id_hash,
-          ],
+          [account.automation_score ?? 0, account.coordination_score ?? 0, account.author_id_hash]
         );
         totalUpserted++;
       }
@@ -916,7 +948,7 @@ export function initShieldScoreSync(getStore: () => Promise<LocalSQLiteStore>): 
 
   // Set up periodic sync via chrome.alarms
   chrome.alarms.create(SYNC_ALARM_NAME, {
-    delayInMinutes: 0.5,  // First sync ~30 seconds after startup
+    delayInMinutes: 0.5, // First sync ~30 seconds after startup
     periodInMinutes: SYNC_INTERVAL_MINUTES,
   });
 
@@ -960,6 +992,7 @@ feat(shield-score-sync): add periodic server score pull for Tier 2/3 enrichment
 ## Task 6: Bootstrap Async Migration + Audit Logging
 
 **Files:**
+
 - Modify: `extension/src/content-scripts/bootstrap.ts`
 
 **Depends on:** Task 3 (async evaluateRules), Task 4 (audit module).
@@ -1147,6 +1180,7 @@ feat(bootstrap): async extractFields with SQLite score lookups and audit logging
 ## Task 7: Service Worker Message Handlers
 
 **Files:**
+
 - Modify: `extension/src/background/service-worker.ts`
 
 **Depends on:** Task 4 (shield-audit module), Task 5 (shield-score-sync module).
@@ -1173,9 +1207,11 @@ After the existing `initShieldCache()` call (around line 69), add:
 
 ```typescript
 // Initialize filter audit table (runs migration)
-getStore().then((store) => {
-  initFilterAuditTable(store);
-}).catch(console.error);
+getStore()
+  .then((store) => {
+    initFilterAuditTable(store);
+  })
+  .catch(console.error);
 
 // Initialize score sync (Tier 2/3 enrichment)
 initShieldScoreSync(getStore);
@@ -1369,7 +1405,7 @@ async function syncAuditEventsToServer(): Promise<void> {
     const response = await fetch(`${apiBaseUrl}/v1/shield/audit`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${jwtToken}`,
+        Authorization: `Bearer ${jwtToken}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ events }),

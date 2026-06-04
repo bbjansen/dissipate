@@ -19,36 +19,39 @@ describe('Privacy Invariant: dp_epsilon required', () => {
     void dp_epsilon;
     const dto = plainToInstance(ObservationItemDto, without);
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'dp_epsilon')).toBe(true);
+    expect(errors.some((e) => e.property === 'dp_epsilon')).toBe(true);
   });
 
   it('rejects when dp_epsilon is 0', async () => {
     const dto = plainToInstance(ObservationItemDto, { ...VALID_BASE, dp_epsilon: 0 });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'dp_epsilon')).toBe(true);
+    expect(errors.some((e) => e.property === 'dp_epsilon')).toBe(true);
   });
 
   it('rejects when dp_epsilon is 0.05 (below 0.1 minimum)', async () => {
     const dto = plainToInstance(ObservationItemDto, { ...VALID_BASE, dp_epsilon: 0.05 });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'dp_epsilon')).toBe(true);
+    expect(errors.some((e) => e.property === 'dp_epsilon')).toBe(true);
   });
 
   it('accepts dp_epsilon = 0.1 (minimum valid)', async () => {
     const dto = plainToInstance(ObservationItemDto, { ...VALID_BASE, dp_epsilon: 0.1 });
     const errors = await validate(dto);
-    expect(errors.filter(e => e.property === 'dp_epsilon')).toHaveLength(0);
+    expect(errors.filter((e) => e.property === 'dp_epsilon')).toHaveLength(0);
   });
 
   it('rejects platform_post_id with wrong length', async () => {
     const dto = plainToInstance(ObservationItemDto, { ...VALID_BASE, platform_post_id: 'abc' });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'platform_post_id')).toBe(true);
+    expect(errors.some((e) => e.property === 'platform_post_id')).toBe(true);
   });
 
   it('rejects platform_post_id with non-hex characters', async () => {
-    const dto = plainToInstance(ObservationItemDto, { ...VALID_BASE, platform_post_id: 'Z'.repeat(64) });
+    const dto = plainToInstance(ObservationItemDto, {
+      ...VALID_BASE,
+      platform_post_id: 'Z'.repeat(64),
+    });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'platform_post_id')).toBe(true);
+    expect(errors.some((e) => e.property === 'platform_post_id')).toBe(true);
   });
 });

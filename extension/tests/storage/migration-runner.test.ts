@@ -10,10 +10,15 @@ describe('migration-runner', () => {
     const applied = await listAppliedMigrations(db);
     expect(applied).toEqual(['0001_baseline.sql']);
     const tables = await db.query<{ name: string }>(
-      "SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name",
+      "SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name"
     );
-    expect(tables.map(t => t.name)).toEqual(
-      expect.arrayContaining(['_schema_migrations', 'accounts', 'observations', 'debug_identity_map']),
+    expect(tables.map((t) => t.name)).toEqual(
+      expect.arrayContaining([
+        '_schema_migrations',
+        'accounts',
+        'observations',
+        'debug_identity_map',
+      ])
     );
   });
 

@@ -9,6 +9,7 @@
 ## Context
 
 When community users connect with X (Tier 2 opt-in), we gain access to their tweets via OAuth tokens. This spec covers the server-side tweet sync that:
+
 - Fetches their recent tweets on first login (instant `/personal` dashboard value)
 - Runs a background cron every 30 minutes to keep data fresh for ALL Tier 2+ users
 - Backfills historical tweets (up to 3,200) over time via checkpoint pagination
@@ -17,13 +18,13 @@ This data feeds the same observation pipeline as extension-collected data, power
 
 ## Privacy Tier Alignment
 
-| Tier | Data source | Processing | Route |
-|---|---|---|---|
-| Guest | None | Browse collective data | Public pages |
-| Tier 1 (extension only) | Browser extension, local wa-sqlite | On-device only, nothing leaves browser | `/extension` |
-| Tier 2 (X connected) | Server-side X API fetch using OAuth tokens | Server-processed, feeds collective pipeline | `/personal` |
-| Tier 2 + extension | Both sources merged | Local real-time + server enrichment | `/extension` + `/personal` |
-| Tier 3 | Extension anonymous contribution | Aggregated signals via crypto thresholding | `/personal` |
+| Tier                    | Data source                                | Processing                                  | Route                      |
+| ----------------------- | ------------------------------------------ | ------------------------------------------- | -------------------------- |
+| Guest                   | None                                       | Browse collective data                      | Public pages               |
+| Tier 1 (extension only) | Browser extension, local wa-sqlite         | On-device only, nothing leaves browser      | `/extension`               |
+| Tier 2 (X connected)    | Server-side X API fetch using OAuth tokens | Server-processed, feeds collective pipeline | `/personal`                |
+| Tier 2 + extension      | Both sources merged                        | Local real-time + server enrichment         | `/extension` + `/personal` |
+| Tier 3                  | Extension anonymous contribution           | Aggregated signals via crypto thresholding  | `/personal`                |
 
 Connecting with X IS the Tier 2 consent moment. Users explicitly grant access to their tweets. The cron runs continuously for all Tier 2+ users — this is the value exchange for free platform access.
 
@@ -75,13 +76,13 @@ Backfill is low-priority — one page per cycle, interleaved with the forward sy
 
 ### community_users — New Columns
 
-| Column | Type | Default | Purpose |
-|---|---|---|---|
-| `tweet_sync_cursor` | text | null | X API pagination token for forward sync |
-| `tweet_backfill_cursor` | text | null | Pagination token for walking backwards |
-| `tweet_backfill_complete` | boolean | false | True when 3,200 limit or no more tweets |
-| `tweet_last_synced_at` | timestamptz | null | Last successful sync |
-| `tweet_sync_error` | text | null | Error state (token_revoked, account_not_found, etc.) |
+| Column                    | Type        | Default | Purpose                                              |
+| ------------------------- | ----------- | ------- | ---------------------------------------------------- |
+| `tweet_sync_cursor`       | text        | null    | X API pagination token for forward sync              |
+| `tweet_backfill_cursor`   | text        | null    | Pagination token for walking backwards               |
+| `tweet_backfill_complete` | boolean     | false   | True when 3,200 limit or no more tweets              |
+| `tweet_last_synced_at`    | timestamptz | null    | Last successful sync                                 |
+| `tweet_sync_error`        | text        | null    | Error state (token_revoked, account_not_found, etc.) |
 
 ### Migration
 
@@ -192,24 +193,24 @@ In `XAuthService.handleCallback()`, after user creation:
 ```typescript
 // After upsertByXUserId and JWT issuance:
 // Trigger initial tweet sync (7 days) — fire and forget
-this.tweetSyncService.initialSync(user.id).catch(err =>
-  this.logger.warn(`Initial tweet sync failed for ${user.id}: ${err.message}`)
-);
+this.tweetSyncService
+  .initialSync(user.id)
+  .catch((err) => this.logger.warn(`Initial tweet sync failed for ${user.id}: ${err.message}`));
 ```
 
 The initial sync runs async — the user doesn't wait for it. By the time they navigate to `/personal`, most or all of the 7-day fetch has completed.
 
 ## Error States
 
-| Error | Action | Recovery |
-|---|---|---|
-| Access token expired | Refresh token flow | Automatic |
-| Refresh token revoked | `tweet_sync_error = 'token_revoked'` | User must re-auth via X |
-| Account suspended/deleted | `tweet_sync_error = 'account_not_found'` | Manual |
-| Rate limited (429) | Skip this cycle | Automatic next cycle |
-| X API 5xx | Skip all users this cycle | Automatic next cycle |
-| Network error | Skip, increment retry counter | Automatic |
-| Decryption failure | `tweet_sync_error = 'decryption_failed'` | Manual investigation |
+| Error                     | Action                                   | Recovery                |
+| ------------------------- | ---------------------------------------- | ----------------------- |
+| Access token expired      | Refresh token flow                       | Automatic               |
+| Refresh token revoked     | `tweet_sync_error = 'token_revoked'`     | User must re-auth via X |
+| Account suspended/deleted | `tweet_sync_error = 'account_not_found'` | Manual                  |
+| Rate limited (429)        | Skip this cycle                          | Automatic next cycle    |
+| X API 5xx                 | Skip all users this cycle                | Automatic next cycle    |
+| Network error             | Skip, increment retry counter            | Automatic               |
+| Decryption failure        | `tweet_sync_error = 'decryption_failed'` | Manual investigation    |
 
 When `tweet_sync_error` is set, the `/personal` page shows the error state with a "Reconnect with X" button that re-triggers OAuth to get fresh tokens.
 

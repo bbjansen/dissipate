@@ -1,35 +1,45 @@
-'use client'
+'use client';
 
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace'
-import { activityPanelComponents } from './panels'
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { activityPanelComponents } from './panels';
 import {
   ACTIVITY_PANELS,
   ACTIVITY_PRESETS,
   ACTIVITY_DEFAULT_PRESET,
   buildActivityPreset,
-} from './activity.workspace'
-import { useActivityFeed } from '@/features/home/hooks/useStats'
+} from './activity.workspace';
+import { useActivityFeed } from '@/features/home/hooks/useStats';
 
 // ---------------------------------------------------------------------------
 // Stats row
 // ---------------------------------------------------------------------------
 
-function StatCard({ label, value, color }: { label: string; value: string | number; color?: string }) {
+function StatCard({
+  label,
+  value,
+  color,
+}: {
+  label: string;
+  value: string | number;
+  color?: string;
+}) {
   return (
     <div className="rounded bg-surface-card px-2 py-0.5 text-center">
-      <span className={`font-mono tabular-nums text-xs font-bold ${color ?? 'text-content'}`}>{value}</span>
+      <span className={`font-mono tabular-nums text-xs font-bold ${color ?? 'text-content'}`}>
+        {value}
+      </span>
       <span className="ml-1 text-[9px] uppercase tracking-wider text-content-muted">{label}</span>
     </div>
-  )
+  );
 }
 
 function ActivityStats() {
-  const { data } = useActivityFeed()
-  const items = data ?? []
-  const interesting = items.filter(i => i.narrative_domain !== 'other')
-  const withTactics = items.filter(i => (i.manipulation_tactics ?? []).some(t => t !== 'none'))
-  const withThreats = items.filter(i => i.threat_level && i.threat_level !== 'none')
-  const actors = new Set(items.map(i => i.threat_actor_type).filter(a => a && a !== 'none'))
+  const { data } = useActivityFeed();
+  const items = data ?? [];
+  const interesting = items.filter((i) => i.narrative_domain !== 'other');
+  const withTactics = items.filter((i) => (i.manipulation_tactics ?? []).some((t) => t !== 'none'));
+  const withThreats = items.filter((i) => i.threat_level && i.threat_level !== 'none');
+  const actors = new Set(items.map((i) => i.threat_actor_type).filter((a) => a && a !== 'none'));
 
   return (
     <>
@@ -39,7 +49,7 @@ function ActivityStats() {
       <StatCard label="threats" value={withThreats.length} color="text-orange-400" />
       <StatCard label="actors" value={actors.size} color="text-purple-400" />
     </>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -55,7 +65,7 @@ function LiveIndicator() {
       </span>
       <span className="text-[10px] font-mono font-bold text-emerald-400">LIVE</span>
     </div>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -71,14 +81,10 @@ const config: WorkspaceConfig = {
   presets: ACTIVITY_PRESETS,
   buildPreset: buildActivityPreset,
   defaultPreset: ACTIVITY_DEFAULT_PRESET,
-}
+};
 
 export function ActivityPageInner() {
   return (
-    <DockviewWorkspace
-      config={config}
-      stats={<ActivityStats />}
-      actions={<LiveIndicator />}
-    />
-  )
+    <DockviewWorkspace config={config} stats={<ActivityStats />} actions={<LiveIndicator />} />
+  );
 }

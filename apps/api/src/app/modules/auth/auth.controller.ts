@@ -1,5 +1,15 @@
 // apps/api/src/app/modules/auth/auth.controller.ts
-import { Body, Controller, Get, HttpCode, Post, Req, Request, Res, UnauthorizedException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Req,
+  Request,
+  Res,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '@dissipate/common/decorators/public.decorator';
@@ -35,7 +45,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly accountRepo: AuthAccountRepository,
-    private readonly auditService: AuditService,
+    private readonly auditService: AuditService
   ) {}
 
   @Public()
@@ -43,7 +53,10 @@ export class AuthController {
   @HttpCode(200)
   @Throttle(AUTH_THROTTLE)
   @ApiOperation({ summary: 'Authenticate with email and password' })
-  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) reply: any): Promise<LoginResponse> {
+  async login(
+    @Body() dto: LoginDto,
+    @Res({ passthrough: true }) reply: any
+  ): Promise<LoginResponse> {
     const tokens = await this.authService.login(dto.email, dto.password);
     this.setRefreshCookie(reply, tokens.refresh_token);
     this.auditService.log({
@@ -76,7 +89,8 @@ export class AuthController {
   async me(@Request() req: any) {
     const payload = req.user as JwtAccessPayload;
     const account = await this.accountRepo.findById(payload.sub);
-    if (!account) return { id: payload.sub, role: payload.role, trust_score_band: payload.trust_score_band };
+    if (!account)
+      return { id: payload.sub, role: payload.role, trust_score_band: payload.trust_score_band };
     return {
       id: account.id,
       email: account.email,

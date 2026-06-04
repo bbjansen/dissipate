@@ -36,17 +36,21 @@ export async function destroyRedisAdapter(): Promise<void> {
 
   if (activeSubClient) {
     tasks.push(
-      activeSubClient.quit().catch((err: Error) =>
-        logger.error({ event: 'redis_sub_disconnect_error', message: err.message }),
-      ),
+      activeSubClient
+        .quit()
+        .catch((err: Error) =>
+          logger.error({ event: 'redis_sub_disconnect_error', message: err.message })
+        )
     );
     activeSubClient = null;
   }
   if (activePubClient) {
     tasks.push(
-      activePubClient.quit().catch((err: Error) =>
-        logger.error({ event: 'redis_pub_disconnect_error', message: err.message }),
-      ),
+      activePubClient
+        .quit()
+        .catch((err: Error) =>
+          logger.error({ event: 'redis_pub_disconnect_error', message: err.message })
+        )
     );
     activePubClient = null;
   }

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import type { PanelDefinition, LayoutPresetDefinition } from './PanelCatalogDrawer'
+import { describe, expect, it } from 'vitest';
+import type { PanelDefinition, LayoutPresetDefinition } from './PanelCatalogDrawer';
 
 describe('PanelCatalogDrawer types', () => {
   it('PanelDefinition requires size field', () => {
@@ -10,9 +10,9 @@ describe('PanelCatalogDrawer types', () => {
       category: 'X',
       icon: 'square',
       size: 'small',
-    }
-    expect(panel.size).toBe('small')
-  })
+    };
+    expect(panel.size).toBe('small');
+  });
 
   it('LayoutPresetDefinition accepts optional group and requiredTier', () => {
     const preset: LayoutPresetDefinition = {
@@ -22,10 +22,10 @@ describe('PanelCatalogDrawer types', () => {
       icon: 'square',
       group: 'narrative',
       requiredTier: 2,
-    }
-    expect(preset.group).toBe('narrative')
-    expect(preset.requiredTier).toBe(2)
-  })
+    };
+    expect(preset.group).toBe('narrative');
+    expect(preset.requiredTier).toBe(2);
+  });
 
   it('LayoutPresetDefinition is backwards compatible without group/requiredTier', () => {
     const preset: LayoutPresetDefinition = {
@@ -33,7 +33,7 @@ describe('PanelCatalogDrawer types', () => {
       name: 'N',
       description: 'D',
       icon: 'square',
-    }
-    expect(preset.key).toBe('k')
-  })
-})
+    };
+    expect(preset.key).toBe('k');
+  });
+});

@@ -16,11 +16,20 @@ describe('router', () => {
   it('returns typed error on unknown message type', async () => {
     const router = createRouter();
     const result = await router.handle({ type: 'NOPE' } as MessageEnvelope, ctx);
-    expect(result).toEqual({ ok: false, error: { code: 'UNKNOWN_MESSAGE', message: expect.stringContaining('NOPE') } });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: 'UNKNOWN_MESSAGE', message: expect.stringContaining('NOPE') },
+    });
   });
   it('catches handler errors and returns typed result', async () => {
     const router = createRouter();
-    router.register(defineHandlers({ BAD: async () => { throw new Error('boom'); } }));
+    router.register(
+      defineHandlers({
+        BAD: async () => {
+          throw new Error('boom');
+        },
+      })
+    );
     const result = await router.handle({ type: 'BAD' } as MessageEnvelope, ctx);
     expect(result).toEqual({ ok: false, error: { code: 'HANDLER_ERROR', message: 'boom' } });
   });
@@ -31,7 +40,10 @@ describe('router', () => {
       const router = createRouter({ policy });
       router.register(defineHandlers({ PING: async () => ({ pong: true }) }));
       const result = await router.handle({ type: 'PING' } as MessageEnvelope, ctx);
-      expect(result).toEqual({ ok: false, error: { code: 'UNAUTHORIZED', message: 'denied PING' } });
+      expect(result).toEqual({
+        ok: false,
+        error: { code: 'UNAUTHORIZED', message: 'denied PING' },
+      });
     });
 
     it('does not invoke the handler when policy denies', async () => {

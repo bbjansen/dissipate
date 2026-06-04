@@ -5,13 +5,13 @@ services:
   timescaledb-test:
     image: timescale/timescaledb:2.21.0-pg16
     environment:
-      POSTGRES_DB:       dissipate_test
-      POSTGRES_USER:     dissipate_test
+      POSTGRES_DB: dissipate_test
+      POSTGRES_USER: dissipate_test
       POSTGRES_PASSWORD: test_only
-    ports: ["5433:5432"]
-    tmpfs: ["/var/lib/postgresql/data"]   # ephemeral — no persistence
+    ports: ['5433:5432']
+    tmpfs: ['/var/lib/postgresql/data'] # ephemeral — no persistence
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U dissipate_test -d dissipate_test"]
+      test: ['CMD-SHELL', 'pg_isready -U dissipate_test -d dissipate_test']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -19,12 +19,12 @@ services:
   rabbitmq-test:
     image: rabbitmq:4.1.1-management
     # Management UI bound to loopback only (audit 2026-05-21 HIGH-17).
-    ports: ["5673:5672", "127.0.0.1:15673:15672"]
+    ports: ['5673:5672', '127.0.0.1:15673:15672']
     environment:
       RABBITMQ_DEFAULT_USER: test
       RABBITMQ_DEFAULT_PASS: test
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      test: ['CMD', 'rabbitmq-diagnostics', 'ping']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -38,9 +38,9 @@ services:
       - ${REDIS_TEST_PASSWORD:-test_only}
     environment:
       REDIS_TEST_PASSWORD: ${REDIS_TEST_PASSWORD:-test_only}
-    ports: ["6380:6379"]
+    ports: ['6380:6379']
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_TEST_PASSWORD\" --no-auth-warning ping"]
+      test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_TEST_PASSWORD" --no-auth-warning ping']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -49,13 +49,13 @@ services:
     build:
       context: ../../apps/api
       dockerfile: Dockerfile.dev
-    ports:   ["3100:3000"]
+    ports: ['3100:3000']
     environment:
-      NODE_ENV:      test
-      DATABASE_URL:  postgres://dissipate_test:test_only@timescaledb-test:5432/dissipate_test
-      REDIS_URL:     redis://default:${REDIS_TEST_PASSWORD:-test_only}@redis-test:6379
-      RABBITMQ_URL:  amqp://test:test@rabbitmq-test:5672
-      HMAC_SERVER_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+      NODE_ENV: test
+      DATABASE_URL: postgres://dissipate_test:test_only@timescaledb-test:5432/dissipate_test
+      REDIS_URL: redis://default:${REDIS_TEST_PASSWORD:-test_only}@redis-test:6379
+      RABBITMQ_URL: amqp://test:test@rabbitmq-test:5672
+      HMAC_SERVER_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
     depends_on:
       timescaledb-test:
         condition: service_healthy
@@ -69,8 +69,8 @@ services:
       context: ../../
       dockerfile: tests/integration/Dockerfile.testrunner
     environment:
-      API_URL:       http://api-test:3000
-      RABBITMQ_URL:  amqp://test:test@rabbitmq-test:5672
-      DATABASE_URL:  postgres://dissipate_test:test_only@timescaledb-test:5432/dissipate_test
+      API_URL: http://api-test:3000
+      RABBITMQ_URL: amqp://test:test@rabbitmq-test:5672
+      DATABASE_URL: postgres://dissipate_test:test_only@timescaledb-test:5432/dissipate_test
     depends_on: [api-test]
     command: pnpm vitest run tests/integration/e2e-pipeline.test.ts

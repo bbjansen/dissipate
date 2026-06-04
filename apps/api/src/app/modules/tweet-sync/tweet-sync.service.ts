@@ -26,7 +26,7 @@ export class TweetSyncService {
     private readonly fetcher: TweetFetcher,
     private readonly transformer: TweetTransformer,
     private readonly ingestion: ObservationIngestion,
-    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis,
+    @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis
   ) {
     this.clientId = this.config.get<string>('X_CLIENT_ID')!;
     this.clientSecret = this.config.get<string>('X_CLIENT_SECRET')!;
@@ -158,7 +158,7 @@ export class TweetSyncService {
           { collector_id: user.id, trust_tier: 'community' } as any,
           '0.0.0-server',
           0,
-          3,
+          3
         );
       } catch (err) {
         this.logger.warn(`Failed to process tweet ${tweet.id}: ${err}`);
@@ -166,8 +166,15 @@ export class TweetSyncService {
     }
   }
 
-  private async handleTokenRefresh(user: CommunityUser, refreshToken: string): Promise<string | null> {
-    const newTokens = await this.fetcher.refreshToken(refreshToken, this.clientId, this.clientSecret);
+  private async handleTokenRefresh(
+    user: CommunityUser,
+    refreshToken: string
+  ): Promise<string | null> {
+    const newTokens = await this.fetcher.refreshToken(
+      refreshToken,
+      this.clientId,
+      this.clientSecret
+    );
     if (!newTokens) {
       await this.repo.updateSyncState(user.id, { tweet_sync_error: 'token_revoked' });
       this.logger.warn(`Token revoked for user ${user.id}`);
@@ -184,6 +191,6 @@ export class TweetSyncService {
   }
 
   private delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }

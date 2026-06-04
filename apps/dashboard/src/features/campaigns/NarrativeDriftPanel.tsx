@@ -1,56 +1,57 @@
-'use client'
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+'use client';
 
-import type { CampaignDto } from './campaign.types'
+import type { CampaignDto } from './campaign.types';
 
-type TimeSegment = 'early' | 'peak' | 'late'
+type TimeSegment = 'early' | 'peak' | 'late';
 
 interface SegmentData {
-  segment: TimeSegment
-  label: string
-  dateRange: string
-  narratives: NarrativeTag[]
-  hashtags: HashtagTag[]
+  segment: TimeSegment;
+  label: string;
+  dateRange: string;
+  narratives: NarrativeTag[];
+  hashtags: HashtagTag[];
 }
 
 interface NarrativeTag {
-  text: string
-  status: 'active' | 'new' | 'dropped'
+  text: string;
+  status: 'active' | 'new' | 'dropped';
 }
 
 interface HashtagTag {
-  text: string
-  status: 'active' | 'new' | 'dropped'
+  text: string;
+  status: 'active' | 'new' | 'dropped';
 }
 
 const SEGMENT_COLORS: Record<TimeSegment, string> = {
   early: '#22c55e',
   peak: '#ef4444',
   late: '#6b7280',
-}
+};
 
 const SEGMENT_LABELS: Record<TimeSegment, string> = {
   early: 'Early Phase',
   peak: 'Peak Phase',
   late: 'Late Phase',
-}
+};
 
 function formatDateShort(iso: string | null): string {
-  if (!iso) return '--'
+  if (!iso) return '--';
   return new Date(iso).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
-  })
+  });
 }
 
 function buildSegments(campaign: CampaignDto): SegmentData[] {
-  const narratives = campaign.primary_narratives ?? []
-  const hashtags = campaign.primary_hashtags ?? []
+  const narratives = campaign.primary_narratives ?? [];
+  const hashtags = campaign.primary_hashtags ?? [];
 
-  const firstDate = formatDateShort(campaign.first_activity_at)
-  const peakDate = formatDateShort(campaign.peak_activity_at)
-  const lastDate = formatDateShort(campaign.last_activity_at)
+  const firstDate = formatDateShort(campaign.first_activity_at);
+  const peakDate = formatDateShort(campaign.peak_activity_at);
+  const lastDate = formatDateShort(campaign.last_activity_at);
 
-  const hasPeak = Boolean(campaign.peak_activity_at)
+  const hasPeak = Boolean(campaign.peak_activity_at);
 
   // With current data we show all narratives/hashtags across segments.
   // The UI framework supports per-segment breakdowns when the backend
@@ -58,18 +59,16 @@ function buildSegments(campaign: CampaignDto): SegmentData[] {
   // showing the full set with status markers that indicate the display
   // framework is ready for real per-segment data.
 
-  const segments: SegmentData[] = []
+  const segments: SegmentData[] = [];
 
   // Early phase: first_activity -> peak (or midpoint to last)
   segments.push({
     segment: 'early',
     label: SEGMENT_LABELS.early,
-    dateRange: hasPeak
-      ? `${firstDate} - ${peakDate}`
-      : `${firstDate} - ${lastDate}`,
-    narratives: narratives.map(n => ({ text: n, status: 'active' })),
-    hashtags: hashtags.map(h => ({ text: h, status: 'active' })),
-  })
+    dateRange: hasPeak ? `${firstDate} - ${peakDate}` : `${firstDate} - ${lastDate}`,
+    narratives: narratives.map((n) => ({ text: n, status: 'active' })),
+    hashtags: hashtags.map((h) => ({ text: h, status: 'active' })),
+  });
 
   // Peak phase: around peak_activity
   if (hasPeak) {
@@ -77,9 +76,9 @@ function buildSegments(campaign: CampaignDto): SegmentData[] {
       segment: 'peak',
       label: SEGMENT_LABELS.peak,
       dateRange: peakDate,
-      narratives: narratives.map(n => ({ text: n, status: 'active' })),
-      hashtags: hashtags.map(h => ({ text: h, status: 'active' })),
-    })
+      narratives: narratives.map((n) => ({ text: n, status: 'active' })),
+      hashtags: hashtags.map((h) => ({ text: h, status: 'active' })),
+    });
   }
 
   // Late phase: peak (or midpoint) -> last_activity
@@ -87,20 +86,26 @@ function buildSegments(campaign: CampaignDto): SegmentData[] {
     segments.push({
       segment: 'late',
       label: SEGMENT_LABELS.late,
-      dateRange: hasPeak
-        ? `${peakDate} - ${lastDate}`
-        : lastDate,
-      narratives: narratives.map(n => ({ text: n, status: 'active' })),
-      hashtags: hashtags.map(h => ({ text: h, status: 'active' })),
-    })
+      dateRange: hasPeak ? `${peakDate} - ${lastDate}` : lastDate,
+      narratives: narratives.map((n) => ({ text: n, status: 'active' })),
+      hashtags: hashtags.map((h) => ({ text: h, status: 'active' })),
+    });
   }
 
-  return segments
+  return segments;
 }
 
-function TagBadge({ text, status, prefix }: { text: string; status: NarrativeTag['status']; prefix?: string }) {
-  const isNew = status === 'new'
-  const isDropped = status === 'dropped'
+function TagBadge({
+  text,
+  status,
+  prefix,
+}: {
+  text: string;
+  status: NarrativeTag['status'];
+  prefix?: string;
+}) {
+  const isNew = status === 'new';
+  const isDropped = status === 'dropped';
 
   return (
     <span
@@ -115,28 +120,24 @@ function TagBadge({ text, status, prefix }: { text: string; status: NarrativeTag
               : 'bg-gray-800 text-content ring-gray-700',
       ].join(' ')}
     >
-      {isNew && (
-        <span className="mr-1 text-[10px] font-bold text-emerald-400">NEW</span>
-      )}
-      {prefix}{text}
+      {isNew && <span className="mr-1 text-[10px] font-bold text-emerald-400">NEW</span>}
+      {prefix}
+      {text}
     </span>
-  )
+  );
 }
 
 interface Props {
-  campaign: CampaignDto
+  campaign: CampaignDto;
 }
 
 export function NarrativeDriftPanel({ campaign }: Props) {
-  const narratives = campaign.primary_narratives ?? []
-  const hashtags = campaign.primary_hashtags ?? []
+  const narratives = campaign.primary_narratives ?? [];
+  const hashtags = campaign.primary_hashtags ?? [];
 
   if (narratives.length === 0 && hashtags.length === 0) {
     return (
-      <section
-        aria-label="Narrative drift"
-        className="space-y-5"
-      >
+      <section aria-label="Narrative drift" className="space-y-5">
         <div className="flex h-32 flex-col items-center justify-center text-center">
           <p className="text-xs text-content-muted">No narratives or hashtags recorded</p>
           <p className="mt-1 text-xs text-content-muted">
@@ -144,16 +145,13 @@ export function NarrativeDriftPanel({ campaign }: Props) {
           </p>
         </div>
       </section>
-    )
+    );
   }
 
-  const segments = buildSegments(campaign)
+  const segments = buildSegments(campaign);
 
   return (
-    <section
-      aria-label="Narrative drift"
-      className="space-y-5"
-    >
+    <section aria-label="Narrative drift" className="space-y-5">
       <div className="flex items-center justify-end">
         <div className="flex items-center gap-3 text-[10px] text-content-muted">
           <span className="flex items-center gap-1">
@@ -173,8 +171,8 @@ export function NarrativeDriftPanel({ campaign }: Props) {
 
       <div className="space-y-0">
         {segments.map((seg, idx) => {
-          const color = SEGMENT_COLORS[seg.segment]
-          const isLast = idx === segments.length - 1
+          const color = SEGMENT_COLORS[seg.segment];
+          const isLast = idx === segments.length - 1;
 
           return (
             <div key={seg.segment} className="relative flex gap-4">
@@ -187,9 +185,7 @@ export function NarrativeDriftPanel({ campaign }: Props) {
                     boxShadow: `0 0 6px ${color}60`,
                   }}
                 />
-                {!isLast && (
-                  <div className="w-0.5 flex-1 bg-gray-800" />
-                )}
+                {!isLast && <div className="w-0.5 flex-1 bg-gray-800" />}
               </div>
 
               {/* Segment content */}
@@ -198,9 +194,7 @@ export function NarrativeDriftPanel({ campaign }: Props) {
                   <span className="text-xs font-semibold" style={{ color }}>
                     {seg.label}
                   </span>
-                  <span className="text-[10px] text-content-muted">
-                    {seg.dateRange}
-                  </span>
+                  <span className="text-[10px] text-content-muted">{seg.dateRange}</span>
                 </div>
 
                 {/* Narratives */}
@@ -238,9 +232,9 @@ export function NarrativeDriftPanel({ campaign }: Props) {
                 )}
               </div>
             </div>
-          )
+          );
         })}
       </div>
     </section>
-  )
+  );
 }

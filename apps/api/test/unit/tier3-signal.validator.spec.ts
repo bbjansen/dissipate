@@ -19,24 +19,24 @@ describe('Tier3SignalDto - minimum aggregate threshold', () => {
   it('accepts post_count = 50 (minimum threshold)', async () => {
     const dto = plainToInstance(Tier3SignalDto, VALID_TIER3);
     const errors = await validate(dto);
-    expect(errors.filter(e => e.property === 'post_count')).toHaveLength(0);
+    expect(errors.filter((e) => e.property === 'post_count')).toHaveLength(0);
   });
 
   it('rejects post_count = 49 (below minimum aggregate threshold of 50)', async () => {
     const dto = plainToInstance(Tier3SignalDto, { ...VALID_TIER3, post_count: 49 });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'post_count')).toBe(true);
+    expect(errors.some((e) => e.property === 'post_count')).toBe(true);
   });
 
   it('rejects author_count = 9 (below minimum of 10)', async () => {
     const dto = plainToInstance(Tier3SignalDto, { ...VALID_TIER3, author_count: 9 });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'author_count')).toBe(true);
+    expect(errors.some((e) => e.property === 'author_count')).toBe(true);
   });
 
   it('rejects dp_epsilon = 0.05 (below 0.1 minimum)', async () => {
     const dto = plainToInstance(Tier3SignalDto, { ...VALID_TIER3, dp_epsilon: 0.05 });
     const errors = await validate(dto);
-    expect(errors.some(e => e.property === 'dp_epsilon')).toBe(true);
+    expect(errors.some((e) => e.property === 'dp_epsilon')).toBe(true);
   });
 });

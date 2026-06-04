@@ -11,7 +11,10 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return outputArray;
 }
 
-export async function registerPushSubscription(apiBaseUrl: string, token: string): Promise<boolean> {
+export async function registerPushSubscription(
+  apiBaseUrl: string,
+  token: string
+): Promise<boolean> {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
     console.warn('[push] Push notifications not supported');
     return false;
@@ -23,7 +26,8 @@ export async function registerPushSubscription(apiBaseUrl: string, token: string
 
     const subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+      // TS 5.8 lib.dom narrows applicationServerKey to BufferSource; Uint8Array is structurally compatible.
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
     });
 
     const key = subscription.getKey('p256dh');
@@ -39,7 +43,7 @@ export async function registerPushSubscription(apiBaseUrl: string, token: string
 
     const res = await fetch(`${apiBaseUrl}/v1/notifications/subscribe`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(body),
     });
 
