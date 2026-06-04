@@ -7,9 +7,8 @@ import {
 } from 'typeorm';
 
 /**
- * `entities` is declared in `infrastructure/database/schema/entities.schema.ts`
- * but no canonical migration creates the table yet. The migration must be
- * generated as part of phase 2 (Drizzle removal).
+ * `entities` table — no canonical TypeORM migration creates it yet. The
+ * migration must be generated as a follow-up to the Drizzle removal.
  */
 @Entity({ name: 'entities' })
 @Index('idx_entities_type', ['entity_type'])

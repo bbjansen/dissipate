@@ -4,7 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import Redis from 'ioredis';
-import { REDIS_AUTH_CONNECTION } from '../../../../../../infrastructure/database/tokens';
+import { REDIS_AUTH_CONNECTION } from '@dissipate/infrastructure/database/tokens';
 import { TokenService } from '@dissipate/common/services/token.service';
 import { computeApiKeyLookupHash } from '@dissipate/crypto/api-key-hash';
 import { XAuthRepository, CommunityUser } from './x-auth.repository';

@@ -3,8 +3,8 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
-import { REDIS_AUTH_CONNECTION } from '../../../../../../../infrastructure/database/tokens';
-import { JwtRefreshPayload } from '../../../../../../../libs/domain/auth/jwt-payload.interface';
+import { REDIS_AUTH_CONNECTION } from '@dissipate/infrastructure/database/tokens';
+import type { JwtRefreshPayload } from '@dissipate/domain/auth/jwt-payload.interface';
 
 /**
  * Refresh tokens travel ONLY in the `dsp_refresh` HttpOnly cookie. We do not

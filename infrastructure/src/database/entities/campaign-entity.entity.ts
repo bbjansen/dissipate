@@ -2,8 +2,8 @@ import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
 /**
  * Junction table mapping campaigns to entities (people, orgs, places).
- * Declared in `infrastructure/database/schema/entities.schema.ts` — no canonical
- * migration exists yet; create alongside the `entities`/`entity_mentions` tables.
+ * No canonical TypeORM migration exists yet; create alongside the
+ * `entities`/`entity_mentions` tables.
  */
 @Entity({ name: 'campaign_entities' })
 @Index('idx_campaign_entities_entity', ['entity_id'])

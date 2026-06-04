@@ -4,7 +4,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import { ObservationPublisher } from '../publishers/observation.publisher';
 import { Tier3SignalDto } from '../dto/request/tier3-signal.dto';
 import { Tier3IngestResultResponseDto } from '../dto/response/tier3-ingest-result.response.dto';
-import { EXCHANGE } from '../../../../../../../infrastructure/database/tokens';
+import { EXCHANGE } from '@dissipate/infrastructure/database/tokens';
 import { createHash } from 'crypto';
 import { EpsilonBudgetService } from '../budget/epsilon-budget.service';
 import { EpsilonBudgetExhaustedException } from '../budget/epsilon-budget-exhausted.exception';

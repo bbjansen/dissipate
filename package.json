@@ -8,7 +8,6 @@
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
     "test:int": "docker compose -f tests/integration/docker-compose.test.yml up --abort-on-container-exit --exit-code-from test-runner",
-    "db:seed:test": "tsx src/infrastructure/database/seed/test-seed.ts",
     "migration:run": "TS_NODE_PROJECT=infrastructure/tsconfig.json pnpm exec typeorm-ts-node-commonjs migration:run -d infrastructure/src/database/data-source.ts",
     "migration:revert": "TS_NODE_PROJECT=infrastructure/tsconfig.json pnpm exec typeorm-ts-node-commonjs migration:revert -d infrastructure/src/database/data-source.ts",
     "migration:show": "TS_NODE_PROJECT=infrastructure/tsconfig.json pnpm exec typeorm-ts-node-commonjs migration:show -d infrastructure/src/database/data-source.ts",

@@ -1,6 +1,5 @@
 /**
  * Postgres enum values shared across entities.
- * Names match the canonical Drizzle schema at `infrastructure/database/schema/enums.schema.ts`.
  *
  * IMPORTANT: When adding/changing values, update the matching DDL migration —
  * TypeORM `synchronize` is permanently disabled.

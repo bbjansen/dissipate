@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
-import { REDIS_AUTH_CONNECTION } from '../../../../../../infrastructure/database/tokens';
+import { REDIS_AUTH_CONNECTION } from '@dissipate/infrastructure/database/tokens';
 import { XAuthRepository, CommunityUser } from '../x-auth/x-auth.repository';
 import { XAuthService } from '../x-auth/x-auth.service';
 import { TweetFetcher, FetchResult } from './tweet-fetcher';

@@ -43,12 +43,11 @@ export interface CascadeResult {
 /**
  * Canonical list of tables touched. Surfaced in deletion_log for audit.
  *
- * NOTE the project currently ships TWO event-history schemas with different
- * physical names: `events` (the runtime ingestion table — apps/api/) and
- * `events_log` (the analytics schema in src/infrastructure/database/...).
- * The cascade tombstones whichever table the executor's `db` connection
- * resolves at runtime; both names appear in the canonical list so the
- * downstream privacy-check tooling matches either deployment topology.
+ * NOTE the project ships TWO event-history schemas with different physical
+ * names: `events` (runtime ingestion) and `events_log` (analytics). The
+ * cascade tombstones whichever table the executor's `db` connection resolves
+ * at runtime; both names appear in the canonical list so the downstream
+ * privacy-check tooling matches either deployment topology.
  */
 export const CASCADE_TABLES = Object.freeze([
   'observations',
