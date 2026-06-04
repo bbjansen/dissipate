@@ -28,9 +28,7 @@
     "fake-indexeddb": "6.0.0",
     "jiti": "2.4.2",
     "jsdom": "25.0.1",
-    "typescript": "5.5.4",
     "typescript-eslint": "8.18.2",
-    "vite": "5.4.21",
-    "vitest": "2.1.8"
+    "vite": "5.4.21"
   }
 }

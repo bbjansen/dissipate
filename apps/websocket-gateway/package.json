@@ -41,8 +41,6 @@
     "amqplib": "0.10.4",
     "socket.io-client": "4.7.5",
     "testcontainers": "10.10.2",
-    "typescript": "5.5.4",
-    "unplugin-swc": "1.4.4",
-    "vitest": "2.0.5"
+    "unplugin-swc": "1.4.4"
   }
 }
