@@ -1,4 +1,4 @@
-/* eslint-disable max-params -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+/* eslint-disable max-params -- TODO: extension file split deferred from D2b. ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 // MAIN world content script — executes in the page's JavaScript context.
 // Has NO access to chrome.* extension APIs.
 // Communicates with the isolated-world bootstrap.ts bridge via window.postMessage.

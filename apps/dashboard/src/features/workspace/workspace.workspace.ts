@@ -1,4 +1,7 @@
-/* eslint-disable @typescript-eslint/no-unused-vars, max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+// Workspace config: primarily declarative panel + preset data. Dockview-API
+// preset builders are thin imperative addPanel() shims kept inline to keep
+// the layout intent visible alongside the data it operates on.
+/* eslint-disable max-lines */
 import type { DockviewApi } from 'dockview-react';
 import type {
   PanelDefinition,
@@ -216,7 +219,7 @@ function buildAnalysis(api: DockviewApi) {
     component: 'kpi-cards',
     title: 'Key Performance Indicators',
   });
-  const throughput = api.addPanel({
+  api.addPanel({
     id: 'throughput',
     component: 'throughput',
     title: 'Throughput',
@@ -243,7 +246,7 @@ function buildMonitoring(api: DockviewApi) {
     component: 'threat-map',
     title: 'Threat Map',
   });
-  const kanban = api.addPanel({
+  api.addPanel({
     id: 'pipeline-kanban',
     component: 'pipeline-kanban',
     title: 'Analysis Pipeline',
@@ -270,7 +273,7 @@ function buildInvestigation(api: DockviewApi) {
     component: 'entity-graph',
     title: 'Entity Graph',
   });
-  const networkGraph = api.addPanel({
+  api.addPanel({
     id: 'network-graph',
     component: 'network-graph',
     title: 'Network Graph',

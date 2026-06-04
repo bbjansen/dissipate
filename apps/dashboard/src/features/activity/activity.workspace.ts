@@ -1,4 +1,7 @@
-/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+// Workspace config: primarily declarative panel + preset data. Dockview-API
+// preset builders are thin imperative addPanel() shims kept inline to keep
+// the layout intent visible alongside the data it operates on.
+/* eslint-disable max-lines */
 import type { DockviewApi } from 'dockview-react';
 import type {
   PanelDefinition,
