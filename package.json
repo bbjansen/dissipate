@@ -23,7 +23,20 @@
     "test:privacy:no-raw-embeddings": "node scripts/privacy-checks/no-raw-embeddings.js",
     "test:privacy:no-hmac-keys": "node scripts/privacy-checks/no-hmac-keys.js",
     "test:privacy:no-plaintext-cookies": "node scripts/privacy-checks/no-plaintext-cookies.js",
-    "test:privacy:pseudonymized-ids": "node scripts/privacy-checks/pseudonymized-ids.js"
+    "test:privacy:pseudonymized-ids": "node scripts/privacy-checks/pseudonymized-ids.js",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix --max-warnings=0",
+      "prettier --write"
+    ],
+    "*.{js,mjs,json,md,yml,yaml}": [
+      "prettier --write"
+    ],
+    "package.json": [
+      "node scripts/check-exact-versions.js"
+    ]
   },
   "devDependencies": {
     "@eslint/js": "9.39.4",
@@ -41,6 +54,8 @@
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-unicorn": "64.0.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.0.7",
     "pg": "8.14.1",
     "prettier": "3.8.3",
     "tsx": "4.19.4",
