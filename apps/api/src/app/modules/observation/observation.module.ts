@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { EventLog as Event } from '@dissipate/infrastructure/database/entities/event-log.entity';
 import { Observation } from '@dissipate/infrastructure/database/entities/observation.entity';
@@ -18,12 +17,10 @@ import { CollectorAuthModule } from '../collector-auth/collector-auth.module';
 import { EpsilonBudgetService } from './budget/epsilon-budget.service';
 import { IngestionMetrics } from './metrics/ingestion.metrics';
 
+// E §6.7: ScheduleModule.forRoot() lives in AppModule (global). Importing
+// it here would, under Nest 11, spawn a second SchedulerRegistry.
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Event, Observation, Outbox]),
-    CollectorAuthModule,
-    ScheduleModule.forRoot(),
-  ],
+  imports: [TypeOrmModule.forFeature([Event, Observation, Outbox]), CollectorAuthModule],
   controllers: [ObservationController],
   providers: [
     ObservationIngestion,

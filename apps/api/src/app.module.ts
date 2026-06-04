@@ -1,6 +1,7 @@
 import { Logger, Module, OnModuleInit } from '@nestjs/common';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
 import Redis from 'ioredis';
 import { ingestionConfigSchema } from './config/ingestion-config.schema';
@@ -62,6 +63,12 @@ const THROTTLER_BUCKETS = [
       },
     }),
     ThrottlerModule.forRoot({ throttlers: THROTTLER_BUCKETS }),
+    // E §6.7: Nest 11 identifies dynamic modules by object reference, so
+    // calling ScheduleModule.forRoot() in every feature module that needs
+    // cron support spawns N separate ScheduleModule instances (each with
+    // its own SchedulerRegistry). Register ONCE at the root; the module is
+    // declared global, so feature modules pick it up without re-import.
+    ScheduleModule.forRoot(),
     InfrastructureModule,
     CollectorAuthModule,
     ObservationModule,
@@ -88,6 +95,7 @@ const THROTTLER_BUCKETS = [
   providers: [
     {
       provide: APP_GUARD,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: sub-project D — align Redis client types between ioredis and the JwtAuthGuard signature once D lands
       useFactory: (reflector: Reflector, redis: Redis) => new JwtAuthGuard(reflector, redis as any),
       inject: [Reflector, REDIS_AUTH_CONNECTION],
     },
