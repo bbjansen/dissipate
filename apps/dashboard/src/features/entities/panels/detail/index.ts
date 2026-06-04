@@ -1,12 +1,12 @@
-import type { IDockviewPanelProps } from '@/shared/components/DockviewWorkspace';
-import { EntityCoOccurrencesPanelWrapper } from './EntityCoOccurrencesPanelWrapper';
-import { EntityGraphPanelWrapper } from './EntityGraphPanelWrapper';
-import { EntityMentionsPanelWrapper } from './EntityMentionsPanelWrapper';
-import { EntityTagsPanelWrapper } from './EntityTagsPanelWrapper';
-import { EntityPlatformsPanelWrapper } from './EntityPlatformsPanelWrapper';
-import { EntityAccountsPanelWrapper } from './EntityAccountsPanelWrapper';
-import { EntitySentimentPanelWrapper } from './EntitySentimentPanelWrapper';
-import { EntityTypeDistributionPanelWrapper } from './EntityTypeDistributionPanelWrapper';
+import type { IDockviewPanelProps } from '@/shared/components/dockview-workspace';
+import { EntityCoOccurrencesPanelWrapper } from './entity-co-occurrences-panel-wrapper';
+import { EntityGraphPanelWrapper } from './entity-graph-panel-wrapper';
+import { EntityMentionsPanelWrapper } from './entity-mentions-panel-wrapper';
+import { EntityTagsPanelWrapper } from './entity-tags-panel-wrapper';
+import { EntityPlatformsPanelWrapper } from './entity-platforms-panel-wrapper';
+import { EntityAccountsPanelWrapper } from './entity-accounts-panel-wrapper';
+import { EntitySentimentPanelWrapper } from './entity-sentiment-panel-wrapper';
+import { EntityTypeDistributionPanelWrapper } from './entity-type-distribution-panel-wrapper';
 
 export const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
   'entity-cooccurrences': EntityCoOccurrencesPanelWrapper,

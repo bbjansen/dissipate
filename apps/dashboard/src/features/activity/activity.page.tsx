@@ -1,6 +1,7 @@
 'use client';
+/* eslint-disable @typescript-eslint/no-explicit-any -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/dockview-workspace';
 import { activityPanelComponents } from './panels';
 import {
   ACTIVITY_PANELS,
@@ -8,7 +9,7 @@ import {
   ACTIVITY_DEFAULT_PRESET,
   buildActivityPreset,
 } from './activity.workspace';
-import { useActivityFeed } from '@/features/home/hooks/useStats';
+import { useActivityFeed } from '@/features/home/hooks/use-stats';
 
 // ---------------------------------------------------------------------------
 // Stats row

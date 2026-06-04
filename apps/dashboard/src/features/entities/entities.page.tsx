@@ -1,6 +1,7 @@
 'use client';
+/* eslint-disable @typescript-eslint/no-explicit-any -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/dockview-workspace';
 import { entityPanelComponents } from './panels';
 import {
   ENTITIES_PANELS,

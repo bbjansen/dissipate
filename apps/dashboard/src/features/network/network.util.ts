@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 import MultiGraph from 'graphology';
 import type { EdgeType } from './network.constants';
 import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP } from './network.constants';

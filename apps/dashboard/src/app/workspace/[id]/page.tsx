@@ -3,7 +3,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/dockview-workspace';
 import {
   WORKSPACE_PANELS,
   WORKSPACE_PRESETS,
@@ -13,7 +13,7 @@ import { allPanelComponents as panelComponents } from '@/shared/workspace/panel-
 import {
   useUpdateWorkspace,
   type WorkspaceProfile,
-} from '@/features/workspace/hooks/useWorkspaces';
+} from '@/features/workspace/hooks/use-workspaces';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api/api.client';
 

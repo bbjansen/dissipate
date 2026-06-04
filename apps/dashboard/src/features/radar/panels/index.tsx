@@ -1,11 +1,11 @@
-import { RadarSummaryPanel } from './RadarSummaryPanel';
-import { RadarWatchlistPanel } from './RadarWatchlistPanel';
-import { RadarAlertFeedPanel } from './RadarAlertFeedPanel';
-import { RadarTrendChartPanel } from './RadarTrendChartPanel';
-import { RadarNetworkHealthPanel } from './RadarNetworkHealthPanel';
-import { RadarQuarantinePanel } from './RadarQuarantinePanel';
-import { RadarScanStatusPanel } from './RadarScanStatusPanel';
-import { RadarScanHistoryPanel } from './RadarScanHistoryPanel';
+import { RadarSummaryPanel } from './radar-summary-panel';
+import { RadarWatchlistPanel } from './radar-watchlist-panel';
+import { RadarAlertFeedPanel } from './radar-alert-feed-panel';
+import { RadarTrendChartPanel } from './radar-trend-chart-panel';
+import { RadarNetworkHealthPanel } from './radar-network-health-panel';
+import { RadarQuarantinePanel } from './radar-quarantine-panel';
+import { RadarScanStatusPanel } from './radar-scan-status-panel';
+import { RadarScanHistoryPanel } from './radar-scan-history-panel';
 
 export const radarPanelComponents: Record<string, React.FC> = {
   'radar-summary': RadarSummaryPanel,

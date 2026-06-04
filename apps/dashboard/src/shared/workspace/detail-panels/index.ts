@@ -1,6 +1,6 @@
-import { workspaceAccountDetailPanels } from './AccountDetailPanels';
-import { workspaceCampaignDetailPanels } from './CampaignDetailPanels';
-import { workspaceEntityDetailPanels } from './EntityDetailPanels';
+import { workspaceAccountDetailPanels } from './account-detail-panels';
+import { workspaceCampaignDetailPanels } from './campaign-detail-panels';
+import { workspaceEntityDetailPanels } from './entity-detail-panels';
 
 /**
  * All detail panel components for the universal workspace.

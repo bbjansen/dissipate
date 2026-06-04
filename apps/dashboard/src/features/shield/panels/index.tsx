@@ -1,16 +1,16 @@
-import { ShieldStatusPanel } from './ShieldStatusPanel';
-import { FeedHealthPanel } from './FeedHealthPanel';
-import { ShieldInsightsPanel } from './ShieldInsightsPanel';
-import { ThreatFeedPanel } from './ThreatFeedPanel';
-import { WatchlistPanel } from './WatchlistPanel';
-import { NarrativeExposurePanel } from './NarrativeExposurePanel';
-import { FilterRulesPanel } from './FilterRulesPanel';
-import { NotificationsPanel } from './NotificationsPanel';
-import { PlatformBreakdownPanel } from './PlatformBreakdownPanel';
-import { ObservationTimelinePanel } from './ObservationTimelinePanel';
-import { NetworkMiniPanel } from './NetworkMiniPanel';
-import { SourceAnalysisPanel } from './SourceAnalysisPanel';
-import { TierGate } from '../components/TierGate';
+import { ShieldStatusPanel } from './shield-status-panel';
+import { FeedHealthPanel } from './feed-health-panel';
+import { ShieldInsightsPanel } from './shield-insights-panel';
+import { ThreatFeedPanel } from './threat-feed-panel';
+import { WatchlistPanel } from './watchlist-panel';
+import { NarrativeExposurePanel } from './narrative-exposure-panel';
+import { FilterRulesPanel } from './filter-rules-panel';
+import { NotificationsPanel } from './notifications-panel';
+import { PlatformBreakdownPanel } from './platform-breakdown-panel';
+import { ObservationTimelinePanel } from './observation-timeline-panel';
+import { NetworkMiniPanel } from './network-mini-panel';
+import { SourceAnalysisPanel } from './source-analysis-panel';
+import { TierGate } from '../components/tier-gate';
 
 // Tier 1 panels — available to all extension users
 const tier1 = {

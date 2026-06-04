@@ -1,8 +1,9 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 import type MultiGraph from 'graphology';
 import type Sigma from 'sigma';
 import type { EdgeType } from '../network.constants';
-import type { NetworkGraphResponse } from '../hooks/useNetworkGraph';
-import type { ContextMenuAction, ContextMenuState } from '../NodeContextMenu';
+import type { NetworkGraphResponse } from '../hooks/use-network-graph';
+import type { ContextMenuAction, ContextMenuState } from '../node-context-menu';
 
 export interface GlobalNetworkGraphHandle {
   getGraph: () => MultiGraph | null;

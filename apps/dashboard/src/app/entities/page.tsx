@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
-import { EntityFilterProvider } from '@/features/entities/EntityFilterContext';
+import { EntityFilterProvider } from '@/features/entities/entity-filter-context';
 import { EntitiesPageInner } from '@/features/entities/entities.page';
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback';
+import { WorkspaceLoadingFallback } from '@/shared/components/workspace-loading-fallback';
 
 export default function EntitiesPage() {
   return (

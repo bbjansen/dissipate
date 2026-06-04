@@ -1,6 +1,7 @@
 'use client';
+/* eslint-disable @typescript-eslint/no-explicit-any -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/dockview-workspace';
 import { networkPanelComponents } from './panels';
 import {
   NETWORK_PANELS,
@@ -9,8 +10,8 @@ import {
   buildNetworkPreset,
   guestPanels,
 } from './network.workspace';
-import { useNetworkContext } from './NetworkContext';
-import { NetworkFilters } from './NetworkFilters';
+import { useNetworkContext } from './network-context';
+import { NetworkFilters } from './network-filters';
 
 // ---------------------------------------------------------------------------
 // Header controls — filters + animate toggle

@@ -1,7 +1,8 @@
 'use client';
+/* eslint-disable @typescript-eslint/no-explicit-any -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 
 import { useCallback } from 'react';
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/dockview-workspace';
 import { accountPanelComponents } from './panels';
 import {
   ACCOUNTS_PANELS,
@@ -10,7 +11,7 @@ import {
   buildAccountsPreset,
   guestPanels,
 } from './accounts.workspace';
-import { useAccountFilters } from './AccountFilterContext';
+import { useAccountFilters } from './account-filter-context';
 import { exportToCsv } from '@/shared/utils/export';
 
 const config: WorkspaceConfig = {

@@ -2,11 +2,11 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useConfigList, useUpdateConfig } from '@/features/settings/hooks/useConfig';
-import { useOverviewStats } from '@/features/home/hooks/useStats';
-import { useToast } from '@/shared/components/ToastProvider';
-import { LoadingSkeleton } from '@/shared/components/LoadingSkeleton';
-import { PageHeader } from '@/shared/components/PageHeader';
+import { useConfigList, useUpdateConfig } from '@/features/settings/hooks/use-config';
+import { useOverviewStats } from '@/features/home/hooks/use-stats';
+import { useToast } from '@/shared/components/toast-provider';
+import { LoadingSkeleton } from '@/shared/components/loading-skeleton';
+import { PageHeader } from '@/shared/components/page-header';
 
 /* ---------- Type definitions ---------- */
 

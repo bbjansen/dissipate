@@ -1,8 +1,8 @@
-/* eslint-disable max-lines, react/no-unescaped-entities -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+/* eslint-disable @typescript-eslint/no-unused-vars, max-lines, react/no-unescaped-entities -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { useAuthStore } from '@/shared/stores/auth.store';
-import { ConnectXButton } from '@/shared/components/ConnectXButton';
+import { ConnectXButton } from '@/shared/components/connect-x-button';
 import { apiClient } from '@/shared/api/api.client';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';

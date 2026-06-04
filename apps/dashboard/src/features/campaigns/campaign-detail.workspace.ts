@@ -3,8 +3,8 @@ import type { DockviewApi } from 'dockview-react';
 import type {
   PanelDefinition,
   LayoutPresetDefinition,
-} from '@/shared/components/DockviewWorkspace';
-import { buildAllWidgets } from '@/shared/workspaces/buildAllWidgets';
+} from '@/shared/components/dockview-workspace';
+import { buildAllWidgets } from '@/shared/workspaces/build-all-widgets';
 
 // ---------------------------------------------------------------------------
 // Panel definitions with metadata

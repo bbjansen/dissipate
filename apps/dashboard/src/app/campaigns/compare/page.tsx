@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense } from 'react';
-import CampaignCompareView from '@/features/campaigns/CampaignCompareView';
+import CampaignCompareView from '@/features/campaigns/campaign-compare-view';
 
 export default function CampaignComparePage() {
   return (

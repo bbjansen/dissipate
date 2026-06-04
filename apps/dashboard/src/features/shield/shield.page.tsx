@@ -1,6 +1,7 @@
 'use client';
+/* eslint-disable @typescript-eslint/no-explicit-any -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/dockview-workspace';
 import { shieldPanelComponents } from './panels';
 import {
   SHIELD_PANELS,
@@ -8,7 +9,7 @@ import {
   SHIELD_DEFAULT_PRESET,
   buildShieldPreset,
 } from './shield.workspace';
-import { useShieldBroadcastListener, useShieldRpc } from './hooks/useShieldRpc';
+import { useShieldBroadcastListener, useShieldRpc } from './hooks/use-shield-rpc';
 
 const config: WorkspaceConfig = {
   pageId: 'shield',

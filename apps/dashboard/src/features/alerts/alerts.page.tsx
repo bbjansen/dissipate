@@ -1,8 +1,8 @@
-/* eslint-disable react-hooks/purity -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/purity -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { useCallback } from 'react';
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/dockview-workspace';
 import { alertPanelComponents } from './panels';
 import {
   ALERTS_PANELS,
@@ -10,7 +10,7 @@ import {
   ALERTS_DEFAULT_PRESET,
   buildAlertsPreset,
 } from './alerts.workspace';
-import { useAlertFilters } from './AlertFilterContext';
+import { useAlertFilters } from './alert-filter-context';
 import { exportToCsv } from '@/shared/utils/export';
 
 const config: WorkspaceConfig = {

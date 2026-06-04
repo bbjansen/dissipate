@@ -1,13 +1,13 @@
-import { KpiCardsPanel } from './KpiCardsPanel';
-import { HomeInsightsPanel } from './InsightsPanel';
-import { RiskMatrixPanel } from './RiskMatrixPanel';
-import { CollectorHealthPanel } from './CollectorHealthPanel';
-import { ThroughputPanel } from './ThroughputPanel';
-import { ScoreDistributionPanel } from './ScoreDistributionPanel';
-import { CampaignHeatmapPanel } from './CampaignHeatmapPanel';
-import { TopSuspiciousPanel } from './TopSuspiciousPanel';
-import { RecentAlertsPanel } from './RecentAlertsPanel';
-import { PersonalThreatCard } from './PersonalThreatCard';
+import { KpiCardsPanel } from './kpi-cards-panel';
+import { HomeInsightsPanel } from './insights-panel';
+import { RiskMatrixPanel } from './risk-matrix-panel';
+import { CollectorHealthPanel } from './collector-health-panel';
+import { ThroughputPanel } from './throughput-panel';
+import { ScoreDistributionPanel } from './score-distribution-panel';
+import { CampaignHeatmapPanel } from './campaign-heatmap-panel';
+import { TopSuspiciousPanel } from './top-suspicious-panel';
+import { RecentAlertsPanel } from './recent-alerts-panel';
+import { PersonalThreatCard } from './personal-threat-card';
 
 // FinOps panels disabled — sysadmin tool, moved to Grafana.
 // Preserved in features/llm-finops/ for enterprise white-label.

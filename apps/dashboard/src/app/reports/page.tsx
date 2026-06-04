@@ -2,12 +2,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { AuthGate } from '@/shared/components/AuthGate';
+import { AuthGate } from '@/shared/components/auth-gate';
 import { useCallback, useState } from 'react';
-import { PageHeader } from '@/shared/components/PageHeader';
-import { ExecutiveSummaryReport } from '@/features/reports/ExecutiveSummaryReport';
-import { AccountRiskReport } from '@/features/reports/AccountRiskReport';
-import { useGeneratedReports } from '@/features/reports/hooks/useReports';
+import { PageHeader } from '@/shared/components/page-header';
+import { ExecutiveSummaryReport } from '@/features/reports/executive-summary-report';
+import { AccountRiskReport } from '@/features/reports/account-risk-report';
+import { useGeneratedReports } from '@/features/reports/hooks/use-reports';
 
 interface ReportTemplate {
   id: string;

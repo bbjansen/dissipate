@@ -1,9 +1,9 @@
-/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+/* eslint-disable @typescript-eslint/no-unused-vars, max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 import type { DockviewApi } from 'dockview-react';
 import type {
   PanelDefinition,
   LayoutPresetDefinition,
-} from '@/shared/components/DockviewWorkspace';
+} from '@/shared/components/dockview-workspace';
 
 // ---------------------------------------------------------------------------
 // Import panel definitions from every feature workspace

@@ -2,9 +2,9 @@
 
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/DockviewWorkspace';
-import { WorkspaceLoadingFallback } from '@/shared/components/WorkspaceLoadingFallback';
-import { useEntityDetailContext } from '@/features/entities/EntityDetailContext';
+import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/dockview-workspace';
+import { WorkspaceLoadingFallback } from '@/shared/components/workspace-loading-fallback';
+import { useEntityDetailContext } from '@/features/entities/entity-detail-context';
 import {
   ENTITY_DETAIL_PANELS,
   ENTITY_DETAIL_PRESETS,
