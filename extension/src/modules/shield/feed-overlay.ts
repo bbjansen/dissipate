@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+/* eslint-disable max-lines -- TODO: extension file split deferred from D2b. ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 /**
  * FeedOverlayUI injects bot-score badges, coordination-alert banners, and
  * a one-time tier-upgrade prompt onto observed feed items.
