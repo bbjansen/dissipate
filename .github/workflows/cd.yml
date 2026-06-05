@@ -25,7 +25,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # TODO(cd-dockerize-apps): apps/api lacks a production Dockerfile.
+      # Re-enable once apps/api/Dockerfile is added (only Dockerfile.dev exists at repo root).
       - name: Build and push API image
+        if: false
         uses: docker/build-push-action@v6
         with:
           context: apps/api
@@ -34,7 +37,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # TODO(cd-dockerize-apps): apps/websocket-gateway lacks a production Dockerfile.
+      # Re-enable once apps/websocket-gateway/Dockerfile is added.
       - name: Build and push websocket-gateway image
+        if: false
         uses: docker/build-push-action@v6
         with:
           context: apps/websocket-gateway
@@ -43,7 +49,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # TODO(cd-dockerize-apps): apps/dashboard only has Dockerfile.dev (no production Dockerfile).
+      # Re-enable once apps/dashboard/Dockerfile (production) is added.
       - name: Build and push dashboard image
+        if: false
         uses: docker/build-push-action@v6
         with:
           context: apps/dashboard
@@ -52,10 +61,14 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # TODO(cd-dockerize-apps): apps/analysis-pipeline (the NestJS analysis service —
+      # previously referenced here as the non-existent `services/analysis`) lacks a
+      # Dockerfile. Re-enable once apps/analysis-pipeline/Dockerfile is added.
       - name: Build and push analysis-worker image
+        if: false
         uses: docker/build-push-action@v6
         with:
-          context: services/analysis
+          context: apps/analysis-pipeline
           push: true
           tags: ghcr.io/${{ github.repository }}/analysis-worker:${{ github.sha }}
           cache-from: type=gha
@@ -75,6 +88,11 @@ jobs:
     runs-on: ubuntu-24.04
     needs: build-and-push
     environment: staging
+    # TODO(cd-dockerize-apps): scripts/deploy-order.sh references images that are
+    # currently gated off in build-and-push (api, websocket-gateway, dashboard,
+    # analysis-worker). Re-enable once those production Dockerfiles exist and the
+    # corresponding build steps above are un-gated.
+    if: false
     steps:
       - uses: actions/checkout@v4
 
