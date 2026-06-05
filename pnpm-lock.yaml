@@ -222,6 +222,9 @@ importers:
       '@nestjs/testing':
         specifier: 11.1.24
         version: 11.1.24(@nestjs/common@11.1.24(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.24)(@nestjs/microservices@11.1.24)(@nestjs/platform-express@11.1.24)
+      '@swc/core':
+        specifier: 1.15.33
+        version: 1.15.33(@swc/helpers@0.5.17)
       '@types/amqplib':
         specifier: 0.10.5
         version: 0.10.5
@@ -234,6 +237,9 @@ importers:
       testcontainers:
         specifier: 10.16.0
         version: 10.16.0
+      unplugin-swc:
+        specifier: 1.5.1
+        version: 1.5.1(@swc/core@1.15.33(@swc/helpers@0.5.17))(rollup@4.60.4)
 
   apps/api:
     dependencies:
