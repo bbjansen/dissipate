@@ -3,4 +3,4 @@ node_modules/
 
 # Generated MAIN world interceptor (compiled from src/content-scripts/x-api-interceptor.ts)
 # Rebuilt by: pnpm build
-content-scripts/
+/content-scripts/

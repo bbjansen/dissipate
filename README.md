@@ -30,7 +30,7 @@ Users choose their participation level at install and can change it any time:
 | Layer             | Technology                                                              |
 | ----------------- | ----------------------------------------------------------------------- |
 | Browser extension | TypeScript, wa-sqlite + OPFS, Transformers.js (ONNX), WebExtensions API |
-| API & ingestion   | NestJS (TypeScript), PostgreSQL + TimescaleDB, Drizzle ORM              |
+| API & ingestion   | NestJS (TypeScript), PostgreSQL + TimescaleDB, TypeORM                  |
 | Message bus       | RabbitMQ                                                                |
 | Analysis          | Python workers — NetworkX, scikit-learn, Flower (federated learning)    |
 | Real-time         | Socket.IO over WebSocket, Redis adapter                                 |
