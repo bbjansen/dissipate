@@ -1,74 +1,81 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AlertsRepository } from '../../../src/app/modules/alerts/alerts.repository';
+import type { Repository } from 'typeorm';
+import type { Alert } from '@dissipate/persistence/database/entities/alert.entity';
+
+/**
+ * Re-authored for the TypeORM-era AlertsRepository (sub-project B).
+ *
+ * The pre-refactor spec mocked a Drizzle update().set().where().returning()
+ * chain. The current implementation calls `repo.update(criteria, patch)`
+ * followed by `repo.findOne({ where: { alert_id } })`, returning the row
+ * or null. The mocks below model that exact surface.
+ */
+function buildRepo() {
+  return {
+    update: vi.fn().mockResolvedValue({ affected: 1 }),
+    findOne: vi.fn(),
+  };
+}
 
 describe('AlertsRepository', () => {
-  let repo: AlertsRepository;
-  let mockDb: any;
+  let repo: ReturnType<typeof buildRepo>;
+  let alertsRepo: AlertsRepository;
+
+  beforeEach(() => {
+    repo = buildRepo();
+    alertsRepo = new AlertsRepository(repo as unknown as Repository<Alert>);
+  });
 
   describe('acknowledge', () => {
-    it('updates alert and returns the result', async () => {
-      const alert = { alert_id: 'a1', acknowledged_at: new Date(), acknowledged_by: 'u1' };
-      const chain: any = {};
-      chain.update = vi.fn().mockReturnValue(chain);
-      chain.set = vi.fn().mockReturnValue(chain);
-      chain.where = vi.fn().mockReturnValue(chain);
-      chain.returning = vi.fn().mockResolvedValue([alert]);
+    it('updates the alert row and returns the freshly-loaded entity', async () => {
+      const ack = {
+        alert_id: 'a1',
+        acknowledged_at: new Date(),
+        acknowledged_by: 'u1',
+      } as unknown as Alert;
+      repo.findOne.mockResolvedValue(ack);
 
-      mockDb = { update: chain.update };
-      repo = new AlertsRepository(mockDb);
+      const result = await alertsRepo.acknowledge('a1', 'u1');
 
-      const result = await repo.acknowledge('a1', 'u1');
-
-      expect(result).toEqual(alert);
-      expect(chain.update).toHaveBeenCalled();
-      expect(chain.set).toHaveBeenCalled();
-      expect(chain.returning).toHaveBeenCalled();
+      expect(repo.update).toHaveBeenCalledWith(
+        { alert_id: 'a1' },
+        expect.objectContaining({ acknowledged_by: 'u1' })
+      );
+      expect(result).toBe(ack);
     });
 
-    it('returns null when alert not found', async () => {
-      const chain: any = {};
-      chain.update = vi.fn().mockReturnValue(chain);
-      chain.set = vi.fn().mockReturnValue(chain);
-      chain.where = vi.fn().mockReturnValue(chain);
-      chain.returning = vi.fn().mockResolvedValue([]);
+    it('returns null when the alert no longer exists', async () => {
+      repo.findOne.mockResolvedValue(null);
 
-      mockDb = { update: chain.update };
-      repo = new AlertsRepository(mockDb);
-
-      const result = await repo.acknowledge('nonexistent', 'u1');
+      const result = await alertsRepo.acknowledge('missing', 'u1');
 
       expect(result).toBeNull();
     });
   });
 
   describe('dismiss', () => {
-    it('updates alert and returns the result', async () => {
-      const alert = { alert_id: 'a1', dismissed_at: new Date(), dismissed_by: 'u1' };
-      const chain: any = {};
-      chain.update = vi.fn().mockReturnValue(chain);
-      chain.set = vi.fn().mockReturnValue(chain);
-      chain.where = vi.fn().mockReturnValue(chain);
-      chain.returning = vi.fn().mockResolvedValue([alert]);
+    it('updates the alert row and returns the freshly-loaded entity', async () => {
+      const dismissed = {
+        alert_id: 'a1',
+        dismissed_at: new Date(),
+        dismissed_by: 'u1',
+      } as unknown as Alert;
+      repo.findOne.mockResolvedValue(dismissed);
 
-      mockDb = { update: chain.update };
-      repo = new AlertsRepository(mockDb);
+      const result = await alertsRepo.dismiss('a1', 'u1');
 
-      const result = await repo.dismiss('a1', 'u1');
-
-      expect(result).toEqual(alert);
+      expect(repo.update).toHaveBeenCalledWith(
+        { alert_id: 'a1' },
+        expect.objectContaining({ dismissed_by: 'u1' })
+      );
+      expect(result).toBe(dismissed);
     });
 
-    it('returns null when alert not found', async () => {
-      const chain: any = {};
-      chain.update = vi.fn().mockReturnValue(chain);
-      chain.set = vi.fn().mockReturnValue(chain);
-      chain.where = vi.fn().mockReturnValue(chain);
-      chain.returning = vi.fn().mockResolvedValue([]);
+    it('returns null when the alert no longer exists', async () => {
+      repo.findOne.mockResolvedValue(null);
 
-      mockDb = { update: chain.update };
-      repo = new AlertsRepository(mockDb);
-
-      const result = await repo.dismiss('nonexistent', 'u1');
+      const result = await alertsRepo.dismiss('missing', 'u1');
 
       expect(result).toBeNull();
     });
