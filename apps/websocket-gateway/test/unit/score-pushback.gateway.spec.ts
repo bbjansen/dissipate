@@ -7,9 +7,14 @@ import type { GatewayConfig } from '../../src/config/gateway.config';
 import type { ParsedAlertMessage } from '../../src/rabbitmq-consumer/alert-message.parser';
 import type { Server, Socket } from 'socket.io';
 
-function makeSocket(overrides: Partial<{ collectorId: string; connected: boolean }> = {}): Socket {
+function makeSocket(
+  overrides: Partial<{ collectorId: string; connected: boolean; tier: string }> = {}
+): Socket {
+  const data: Record<string, string> = {};
+  if (overrides.collectorId) data['collectorId'] = overrides.collectorId;
+  if (overrides.tier) data['tier'] = overrides.tier;
   return {
-    data: overrides.collectorId ? { collectorId: overrides.collectorId } : {},
+    data,
     connected: overrides.connected ?? true,
     join: vi.fn().mockResolvedValue(undefined),
     disconnect: vi.fn(),
@@ -160,16 +165,36 @@ describe('ScorePushbackGateway', () => {
   });
 
   describe('handleCampaignSubscribe', () => {
-    it('joins the campaign room when campaign_id is provided', () => {
-      const client = makeSocket({ collectorId: 'c1' });
+    it('joins the campaign room when campaign_id is provided (internal tier)', () => {
+      const client = makeSocket({ collectorId: 'c1', tier: 'internal' });
 
-      gateway.handleCampaignSubscribe(client, { campaign_id: 'camp-001' });
+      const result = gateway.handleCampaignSubscribe(client, { campaign_id: 'camp-001' });
 
       expect(client.join).toHaveBeenCalledWith('campaign:camp-001');
+      expect(result.ok).toBe(true);
+    });
+
+    it('joins the campaign room when collector tier >= 2', () => {
+      const client = makeSocket({ collectorId: 'c1', tier: '2' });
+
+      const result = gateway.handleCampaignSubscribe(client, { campaign_id: 'camp-002' });
+
+      expect(client.join).toHaveBeenCalledWith('campaign:camp-002');
+      expect(result.ok).toBe(true);
+    });
+
+    it('denies the subscribe when tier is below 2', () => {
+      const client = makeSocket({ collectorId: 'c1', tier: '1' });
+
+      const result = gateway.handleCampaignSubscribe(client, { campaign_id: 'camp-003' });
+
+      expect(client.join).not.toHaveBeenCalled();
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/tier/i);
     });
 
     it('does not join when campaign_id is missing', () => {
-      const client = makeSocket({ collectorId: 'c1' });
+      const client = makeSocket({ collectorId: 'c1', tier: 'internal' });
 
       gateway.handleCampaignSubscribe(client, { campaign_id: '' });
 
@@ -177,7 +202,7 @@ describe('ScorePushbackGateway', () => {
     });
 
     it('does not join when payload is null-ish', () => {
-      const client = makeSocket({ collectorId: 'c1' });
+      const client = makeSocket({ collectorId: 'c1', tier: 'internal' });
 
       gateway.handleCampaignSubscribe(client, null as unknown as { campaign_id: string });
 

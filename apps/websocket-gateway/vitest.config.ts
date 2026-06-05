@@ -20,7 +20,10 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    include: ['test/unit/**/*.spec.ts', 'test/integration/**/*.spec.ts'],
+    // Default `test` runs unit specs only; integration specs require Docker
+    // (testcontainers for RabbitMQ + Redis) and are exercised through the
+    // dedicated `test:integration` script (see package.json).
+    include: ['test/unit/**/*.spec.ts'],
     testTimeout: 30_000,
   },
 });

@@ -37,9 +37,11 @@
   },
   "devDependencies": {
     "@nestjs/testing": "11.1.24",
+    "@swc/core": "1.15.33",
     "@types/amqplib": "0.10.5",
     "@types/node": "20.17.12",
     "@types/pg": "8.11.10",
-    "testcontainers": "10.16.0"
+    "testcontainers": "10.16.0",
+    "unplugin-swc": "1.5.1"
   }
 }
