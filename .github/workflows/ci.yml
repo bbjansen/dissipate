@@ -17,7 +17,7 @@ jobs:
 
       - uses: pnpm/action-setup@v4
         with:
-          version: 10.10.0
+          version: 10.28.1
 
       - uses: actions/setup-node@v4
         with:
@@ -27,9 +27,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Root `pnpm lint` runs ESLint 9 flat config via `eslint .` across the
+      # whole monorepo (single source of truth in eslint.config.mjs).
       - name: Lint
         run: pnpm lint
 
+      # Root `pnpm format:check` runs Prettier --check across the monorepo.
+      - name: Format check
+        run: pnpm format:check
+
+      # Root `pnpm typecheck` recurses into all 10 workspaces (`pnpm -r typecheck`).
       - name: Type check
         run: pnpm typecheck
 
@@ -42,7 +49,7 @@ jobs:
 
       - uses: pnpm/action-setup@v4
         with:
-          version: 10.10.0
+          version: 10.28.1
 
       - uses: actions/setup-node@v4
         with:
@@ -78,46 +85,22 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
 
+      # services/shared/pyproject.toml only declares runtime deps (pydantic);
+      # pytest is a test-time tool not pinned in the package, so install it
+      # explicitly here. Pinned to a known-good major to avoid silent breakage.
+      - name: Install pytest
+        run: pip install --no-cache-dir pytest==8.3.4
+
       - name: Install dissipate-shared
         run: pip install -e services/shared
 
       - name: Run Python tests
         run: python -m pytest services/shared/tests/ -v
 
-  privacy-invariant-tests:
-    name: Privacy Invariant Tests
-    runs-on: ubuntu-24.04
-    needs: [unit-tests-ts]
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.10.0
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Privacy invariant checks
-        run: |
-          if grep -rn "HMAC_SERVER_KEY\|hmacKey\s*=" apps/ --include="*.ts" | grep -v "process.env" | grep -v "\.spec\.ts"; then
-            echo "FAIL: HMAC key hardcoded" && exit 1
-          fi
-          if grep -rn "raw_text\s*:" apps/ --include="*.ts" | grep -v "\/\/" | grep -v "\.spec\.ts"; then
-            echo "FAIL: raw_text field found in app code" && exit 1
-          fi
-          if grep -rn "\.embedding\s*=" apps/ --include="*.ts" | grep -v "dp_epsilon" | grep -v "\.spec\.ts"; then
-            echo "FAIL: embedding stored without dp_epsilon check" && exit 1
-          fi
-          if ! grep -r "dp_epsilon" libs/domain/src/ --include="*.ts"; then
-            echo "FAIL: dp_epsilon not in domain types" && exit 1
-          fi
-          if grep -rn "platform_author_id.*uuid\|pseudonym.*uuid" apps/ --include="*.ts" | grep -v "\.spec\.ts"; then
-            echo "FAIL: UUID used as pseudonym instead of HMAC hex" && exit 1
-          fi
-          echo "PASS: all privacy invariants satisfied"
+  # The previous `privacy-invariant-tests` job (inline grep checks across
+  # apps/) is superseded by the dedicated `.github/workflows/privacy-invariant.yml`
+  # workflow, which (a) runs the five canonical static checks under
+  # scripts/privacy-checks/ across libs/+apps/+services/, and (b) executes the
+  # TypeORM-backed runtime spec at libs/persistence/src/database/privacy-invariant.spec.ts
+  # against a real Postgres service. Keeping both would double-cover the
+  # same invariants with weaker patterns here, so this job is removed.
