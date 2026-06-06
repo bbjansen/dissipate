@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import * as amqp from 'amqplib';
-import { MessageSigner } from './message.signer.js';
-import { RabbitmqConnectionManager } from './rabbitmq-connection.manager.js';
+import { MessageSigner } from './message.signer';
+import { RabbitmqConnectionManager } from './rabbitmq-connection.manager';
 
 export type ExchangeType = 'topic' | 'fanout' | 'direct' | 'headers';
 

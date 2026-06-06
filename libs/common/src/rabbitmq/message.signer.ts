@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createHmac, randomBytes } from 'crypto';
-import { RabbitmqSigningKeyLoader } from './rabbitmq-signing-key.loader.js';
+import { RabbitmqSigningKeyLoader } from './rabbitmq-signing-key.loader';
 
 /**
  * Builds the `x-signature` / `x-timestamp` / `x-nonce` header bag that

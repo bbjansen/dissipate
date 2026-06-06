@@ -2,11 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, type EntityManager } from 'typeorm';
 import type { ObservationItemDto } from '../dto/request/observation-item.dto';
-import { AccountUpserter } from './writers/account.upserter.js';
-import { CollectorStatsUpdater } from './writers/collector-stats.updater.js';
-import { EventLogWriter } from './writers/event-log.writer.js';
-import { ObservationWriter } from './writers/observation.writer.js';
-import { OutboxWriter, type OutboxRawPayload } from './writers/outbox.writer.js';
+import { AccountUpserter } from './writers/account.upserter';
+import { CollectorStatsUpdater } from './writers/collector-stats.updater';
+import { EventLogWriter } from './writers/event-log.writer';
+import { ObservationWriter } from './writers/observation.writer';
+import { OutboxWriter, type OutboxRawPayload } from './writers/outbox.writer';
 
 export interface IngestTxInput {
   item: ObservationItemDto;

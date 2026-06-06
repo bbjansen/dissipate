@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { XAuthRepository } from '../x-auth/x-auth.repository.js';
-import { XCommunityTokenRefresher } from '../x-auth/x-community-token.refresher.js';
-import { XTokenCrypto } from '../x-auth/x-token.crypto.js';
-import { TweetFetcher } from './tweet-fetcher.js';
-import { TweetFetchResultProcessor } from './tweet-fetch-result.processor.js';
+import { XAuthRepository } from '../x-auth/x-auth.repository';
+import { XCommunityTokenRefresher } from '../x-auth/x-community-token.refresher';
+import { XTokenCrypto } from '../x-auth/x-token.crypto';
+import { TweetFetcher } from './tweet-fetcher';
+import { TweetFetchResultProcessor } from './tweet-fetch-result.processor';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 

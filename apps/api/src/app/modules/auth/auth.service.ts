@@ -3,9 +3,9 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { TokenService } from '@dissipate/common/services/token.service';
 import type { JwtRefreshPayload } from '@dissipate/domain/auth/jwt-payload.interface';
-import { AuthAccountRepository } from './auth-account.repository.js';
-import { LoginAttemptTracker } from './login-attempt.tracker.js';
-import { TokenPairIssuer, type IssuedTokens } from './token-pair.issuer.js';
+import { AuthAccountRepository } from './auth-account.repository';
+import { LoginAttemptTracker } from './login-attempt.tracker';
+import { TokenPairIssuer, type IssuedTokens } from './token-pair.issuer';
 import { verifyPassword } from '../../../../../../libs/crypto/src/password';
 
 // Static OWASP-strength scrypt hash of a fixed never-matching plaintext. Used
@@ -17,7 +17,7 @@ import { verifyPassword } from '../../../../../../libs/crypto/src/password';
 const DUMMY_HASH =
   'scrypt$N=131072,r=8,p=1,dkLen=64$AAAAAAAAAAAAAAAAAAAAAA$5f_5JGE5HbOPdsZ3oee3_lJ881tHw5Sp1A4UlqCMhCw73kk9l4GG0TcP7X9O2_xhY3KYlCWY3hBhj1Hnu8wuOg';
 
-export type { IssuedTokens } from './token-pair.issuer.js';
+export type { IssuedTokens } from './token-pair.issuer';
 
 export interface LoginResponse {
   access_token: string;
@@ -118,4 +118,4 @@ export class AuthService {
 }
 
 // Re-exports kept so existing consumers of the old service surface keep working.
-export { MAX_LOGIN_ATTEMPTS, LOCKOUT_WINDOW_SECONDS } from './login-attempt.tracker.js';
+export { MAX_LOGIN_ATTEMPTS, LOCKOUT_WINDOW_SECONDS } from './login-attempt.tracker';

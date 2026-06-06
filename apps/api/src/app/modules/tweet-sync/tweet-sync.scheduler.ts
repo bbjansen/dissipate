@@ -5,8 +5,8 @@ import { Cron } from '@nestjs/schedule';
 import Redis from 'ioredis';
 import { delay } from '@dissipate/common/utils/delay.util';
 import { REDIS_AUTH_CONNECTION } from '@dissipate/persistence/database/tokens';
-import { XAuthRepository } from '../x-auth/x-auth.repository.js';
-import { UserTweetSyncer } from './user-tweet.syncer.js';
+import { XAuthRepository } from '../x-auth/x-auth.repository';
+import { UserTweetSyncer } from './user-tweet.syncer';
 
 const LOCK_KEY = 'tweet-sync:running';
 const LOCK_TTL_SECONDS = 25 * 60; // 25 minutes

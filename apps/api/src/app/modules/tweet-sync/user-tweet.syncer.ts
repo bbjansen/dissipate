@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { XAuthRepository, type CommunityUser } from '../x-auth/x-auth.repository.js';
-import { XCommunityTokenRefresher } from '../x-auth/x-community-token.refresher.js';
-import { XTokenCrypto } from '../x-auth/x-token.crypto.js';
-import { TweetFetcher } from './tweet-fetcher.js';
-import { TweetFetchResultProcessor } from './tweet-fetch-result.processor.js';
+import { XAuthRepository, type CommunityUser } from '../x-auth/x-auth.repository';
+import { XCommunityTokenRefresher } from '../x-auth/x-community-token.refresher';
+import { XTokenCrypto } from '../x-auth/x-token.crypto';
+import { TweetFetcher } from './tweet-fetcher';
+import { TweetFetchResultProcessor } from './tweet-fetch-result.processor';
 
 /**
  * Per-user tweet sync: forward (since last cursor) + a backfill page

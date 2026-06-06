@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import * as amqp from 'amqplib';
 import { type ChannelWrapper } from 'amqp-connection-manager';
-import { RabbitmqConnectionManager } from './rabbitmq-connection.manager.js';
+import { RabbitmqConnectionManager } from './rabbitmq-connection.manager';
 
 /**
  * Public consume-side API. Each call to {@link consume} creates an

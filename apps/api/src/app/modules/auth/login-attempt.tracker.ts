@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import Redis from 'ioredis';
 import { REDIS_AUTH_CONNECTION } from '@dissipate/persistence/database/tokens';
-import { AccountLockedException } from './account-locked.exception.js';
+import { AccountLockedException } from './account-locked.exception';
 
 /**
  * Brute-force defense parameters. The thresholds intentionally favour
