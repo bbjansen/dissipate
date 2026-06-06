@@ -2,11 +2,11 @@ import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
-import { XApiClient } from './x-api.client.js';
-import type { CommunityUser } from './x-auth.repository.js';
-import { XOauthStateStore } from './x-oauth-state.store.js';
-import { XSessionIssuer, type IssuedXSession } from './x-session.issuer.js';
-import { XUserGateway } from './x-user.gateway.js';
+import { XApiClient } from './x-api.client';
+import type { CommunityUser } from './x-auth.repository';
+import { XOauthStateStore } from './x-oauth-state.store';
+import { XSessionIssuer, type IssuedXSession } from './x-session.issuer';
+import { XUserGateway } from './x-user.gateway';
 import type { AnalystRole } from '@dissipate/domain/auth/jwt-payload.interface';
 
 /**
@@ -104,4 +104,4 @@ export class XAuthService {
 }
 
 // Re-export so existing direct imports from this module keep working.
-export type { CommunityUser } from './x-auth.repository.js';
+export type { CommunityUser } from './x-auth.repository';

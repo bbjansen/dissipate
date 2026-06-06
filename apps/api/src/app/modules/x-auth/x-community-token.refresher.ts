@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { XAuthRepository, type CommunityUser } from './x-auth.repository.js';
-import { XTokenCrypto, type XTokens } from './x-token.crypto.js';
+import { XAuthRepository, type CommunityUser } from './x-auth.repository';
+import { XTokenCrypto, type XTokens } from './x-token.crypto';
 
 const X_TOKEN_URL = 'https://api.twitter.com/2/oauth2/token';
 

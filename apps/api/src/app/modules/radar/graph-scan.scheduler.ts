@@ -3,8 +3,8 @@ import { Cron } from '@nestjs/schedule';
 import Redis from 'ioredis';
 import { delay } from '@dissipate/common/utils/delay.util';
 import { REDIS_AUTH_CONNECTION } from '@dissipate/persistence/database/tokens';
-import { XAuthRepository, type CommunityUser } from '../x-auth/x-auth.repository.js';
-import { UserGraphSyncer } from './user-graph.syncer.js';
+import { XAuthRepository, type CommunityUser } from '../x-auth/x-auth.repository';
+import { UserGraphSyncer } from './user-graph.syncer';
 
 const LOCK_KEY = 'graph-scanner:running';
 const LOCK_TTL_SECONDS = 25 * 60; // 25 minutes

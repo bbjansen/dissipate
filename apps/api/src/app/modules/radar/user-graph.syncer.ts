@@ -1,15 +1,15 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { XAuthRepository, type CommunityUser } from '../x-auth/x-auth.repository.js';
-import { XCommunityTokenRefresher } from '../x-auth/x-community-token.refresher.js';
-import { XTokenCrypto } from '../x-auth/x-token.crypto.js';
+import { XAuthRepository, type CommunityUser } from '../x-auth/x-auth.repository';
+import { XCommunityTokenRefresher } from '../x-auth/x-community-token.refresher';
+import { XTokenCrypto } from '../x-auth/x-token.crypto';
 import { delay } from '@dissipate/common/utils/delay.util';
-import { GraphFetcher, type GraphFetchResult } from './graph-fetcher.js';
+import { GraphFetcher, type GraphFetchResult } from './graph-fetcher';
 import {
   GraphFetchResultProcessor,
   type GraphFetchEntry,
   type ProcessedScanResult,
-} from './graph-fetch-result.processor.js';
-import { ScanDispatcher } from './scan.dispatcher.js';
+} from './graph-fetch-result.processor';
+import { ScanDispatcher } from './scan.dispatcher';
 
 const MAX_PAGES = 50;
 const PAGE_DELAY_MS = 200;

@@ -9,7 +9,7 @@ import amqpManager, {
   type AmqpConnectionManager,
   type ChannelWrapper,
 } from 'amqp-connection-manager';
-import { RabbitmqUrlResolver } from './rabbitmq-url.resolver.js';
+import { RabbitmqUrlResolver } from './rabbitmq-url.resolver';
 
 /**
  * Owns the long-lived AMQP connection (via `amqp-connection-manager`) and

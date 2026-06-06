@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'crypto';
 import { computeApiKeyLookupHash } from '@dissipate/crypto/api-key-hash';
-import { XAuthRepository, type CommunityUser } from './x-auth.repository.js';
-import { XTokenCrypto, type XTokens } from './x-token.crypto.js';
-import type { XUserProfile } from './x-api.client.js';
+import { XAuthRepository, type CommunityUser } from './x-auth.repository';
+import { XTokenCrypto, type XTokens } from './x-token.crypto';
+import type { XUserProfile } from './x-api.client';
 
 export interface UpsertedXUser {
   user: CommunityUser;

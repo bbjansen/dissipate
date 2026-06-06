@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RabbitmqPublisher } from '@dissipate/common/rabbitmq/rabbitmq.publisher';
-import { GraphQueryReadModel } from './graph-query.read-model.js';
-import { GraphRepository } from './graph.repository.js';
+import { GraphQueryReadModel } from './graph-query.read-model';
+import { GraphRepository } from './graph.repository';
 
 export interface FlaggedAccount {
   target_author_id: string;

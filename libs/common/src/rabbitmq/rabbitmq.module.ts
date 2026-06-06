@@ -1,10 +1,10 @@
 import { Global, Module } from '@nestjs/common';
-import { MessageSigner } from './message.signer.js';
-import { RabbitmqConnectionManager } from './rabbitmq-connection.manager.js';
-import { RabbitmqConsumer } from './rabbitmq.consumer.js';
-import { RabbitmqPublisher } from './rabbitmq.publisher.js';
-import { RabbitmqSigningKeyLoader } from './rabbitmq-signing-key.loader.js';
-import { RabbitmqUrlResolver } from './rabbitmq-url.resolver.js';
+import { MessageSigner } from './message.signer';
+import { RabbitmqConnectionManager } from './rabbitmq-connection.manager';
+import { RabbitmqConsumer } from './rabbitmq.consumer';
+import { RabbitmqPublisher } from './rabbitmq.publisher';
+import { RabbitmqSigningKeyLoader } from './rabbitmq-signing-key.loader';
+import { RabbitmqUrlResolver } from './rabbitmq-url.resolver';
 
 @Global()
 @Module({

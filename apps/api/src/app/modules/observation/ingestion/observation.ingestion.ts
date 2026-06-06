@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { ObservationInputChecker } from './observation-input.checker.js';
-import { ObservationPublishDispatcher } from './observation-publish.dispatcher.js';
-import { TransactionalIngestWriter } from './transactional-ingest.writer.js';
+import { ObservationInputChecker } from './observation-input.checker';
+import { ObservationPublishDispatcher } from './observation-publish.dispatcher';
+import { TransactionalIngestWriter } from './transactional-ingest.writer';
 import type { ObservationItemDto } from '../dto/request/observation-item.dto';
 import type { ObservationResultDto } from '../dto/response/batch-ingest-result.response.dto';
 

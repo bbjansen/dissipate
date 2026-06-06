@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { ObservationDedupChecker } from '../dedup/observation-dedup.checker.js';
-import { ObservationValidator } from '../validators/observation.validator.js';
-import { EpsilonBudgetService } from '../budget/epsilon-budget.service.js';
-import { EpsilonBudgetExhaustedException } from '../budget/epsilon-budget-exhausted.exception.js';
-import { IngestionMetrics } from '../metrics/ingestion.metrics.js';
+import { ObservationDedupChecker } from '../dedup/observation-dedup.checker';
+import { ObservationValidator } from '../validators/observation.validator';
+import { EpsilonBudgetService } from '../budget/epsilon-budget.service';
+import { EpsilonBudgetExhaustedException } from '../budget/epsilon-budget-exhausted.exception';
+import { IngestionMetrics } from '../metrics/ingestion.metrics';
 import type { ObservationItemDto } from '../dto/request/observation-item.dto';
 
 export interface InputCheckPass {

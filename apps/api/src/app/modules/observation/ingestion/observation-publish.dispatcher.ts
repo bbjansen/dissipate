@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ObservationPublisher } from '../publishers/observation.publisher.js';
+import { ObservationPublisher } from '../publishers/observation.publisher';
 import { StegoTriage } from '../../../../../../../libs/domain/src/enums/stego-triage.enum';
 import type { ObservationItemDto } from '../dto/request/observation-item.dto';
 import type { IngestRawMessage } from '../../../../../../../libs/queues/src/schemas/ingest-raw.message';

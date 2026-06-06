@@ -13,7 +13,7 @@ import { Edge } from '@dissipate/persistence/database/entities/edge.entity';
 import { AccountScoreSnapshot } from '@dissipate/persistence/database/entities/account-score-snapshot.entity';
 import { Campaign } from '@dissipate/persistence/database/entities/campaign.entity';
 import { CampaignObservation } from '@dissipate/persistence/database/entities/campaign-observation.entity';
-import { AccountsSearcher } from './accounts.searcher.js';
+import { AccountsSearcher } from './accounts.searcher';
 
 export interface FindAllParams {
   page?: number;

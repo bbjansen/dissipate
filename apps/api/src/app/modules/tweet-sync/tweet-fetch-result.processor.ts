@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { XAuthRepository, type CommunityUser } from '../x-auth/x-auth.repository.js';
-import { ObservationIngestion } from '../observation/ingestion/observation.ingestion.js';
-import type { FetchResult } from './tweet-fetcher.js';
-import { TweetTransformer, type XApiUser } from './tweet-transformer.js';
+import { XAuthRepository, type CommunityUser } from '../x-auth/x-auth.repository';
+import { ObservationIngestion } from '../observation/ingestion/observation.ingestion';
+import type { FetchResult } from './tweet-fetcher';
+import { TweetTransformer, type XApiUser } from './tweet-transformer';
 
 /**
  * Converts a {@link FetchResult} into ingestion calls. Encapsulates
