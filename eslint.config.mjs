@@ -12,6 +12,7 @@
 //   - eslint-plugin-react-hooks — hooks rules for dashboard
 //   - eslint-plugin-jsx-a11y    — accessibility for dashboard JSX
 //   - eslint-plugin-unicorn     — filename-case enforcement for dashboard
+//   - @next/eslint-plugin-next  — Next.js App Router rules (dashboard only)
 
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
@@ -19,6 +20,7 @@ import reactPlugin from 'eslint-plugin-react';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import jsxA11yPlugin from 'eslint-plugin-jsx-a11y';
 import unicornPlugin from 'eslint-plugin-unicorn';
+import nextPlugin from '@next/eslint-plugin-next';
 
 /**
  * Constructor-injection parameters that are explicitly exempt from `max-params`
@@ -138,12 +140,15 @@ export default tseslint.config(
       'react-hooks': reactHooksPlugin,
       'jsx-a11y': jsxA11yPlugin,
       unicorn: unicornPlugin,
+      '@next/next': nextPlugin,
     },
     settings: { react: { version: 'detect' } },
     rules: {
       ...reactPlugin.configs.recommended.rules,
       ...reactHooksPlugin.configs.recommended.rules,
       ...jsxA11yPlugin.configs.recommended.rules,
+      ...nextPlugin.configs.recommended.rules,
+      ...nextPlugin.configs['core-web-vitals'].rules,
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
       // Enforce kebab-case filenames in the dashboard per
