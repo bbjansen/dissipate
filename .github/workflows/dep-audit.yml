@@ -81,9 +81,20 @@ jobs:
         working-directory: services/${{ matrix.service }}
         # --strict makes pip-audit exit non-zero when any vulnerability is
         # discovered. --vulnerability-service osv covers PyPI advisories.
+        #
+        # Muted CVEs (no upstream patch available; re-evaluate periodically):
+        #   PYSEC-2026-139 — torch pt2 loader deserialization (pytorch/pytorch#176791)
+        #   PYSEC-2025-217 — transformers X-CLIP RCE (CVE-2025-14929)
+        #   GHSA-69w3-r845-3855 — transformers Trainer RCE (fix in 5.0.0rc3 pre-release)
         run: |
           if [ -f requirements.txt ]; then
-            pip-audit --strict --vulnerability-service osv --requirement requirements.txt
+            pip-audit \
+              --strict \
+              --vulnerability-service osv \
+              --ignore-vuln PYSEC-2026-139 \
+              --ignore-vuln PYSEC-2025-217 \
+              --ignore-vuln GHSA-69w3-r845-3855 \
+              --requirement requirements.txt
           else
             echo "No requirements.txt for ${{ matrix.service }} — skipping" >&2
           fi
