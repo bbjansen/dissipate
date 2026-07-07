@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import type MultiGraph from 'graphology';
-import Sigma from 'sigma';
 import type { NetworkGraphResponse } from '../hooks/use-network-graph';
 import type { EdgeTooltipState, GraphRefs, TooltipState } from './types';
 import { buildGraph } from './use-graph-data';
@@ -69,66 +68,81 @@ export function useGraphSetup({
       getPulsePhase: () => pulsePhase,
     });
 
-    const renderer = new Sigma(graph, container, {
-      renderEdgeLabels: false,
-      defaultEdgeType: 'line',
-      defaultEdgeColor: '#1f2937',
-      labelColor: { color: '#d1d5db' },
-      labelFont: 'JetBrains Mono, Menlo, monospace',
-      labelSize: 10,
-      labelRenderedSizeThreshold: 10,
-      allowInvalidContainer: true,
-      zIndex: true,
-      enableEdgeEvents: true,
-      edgeReducer,
-      nodeReducer,
-    });
+    // sigma touches WebGL globals at module scope; load it on the client only
+    let cancelled = false;
+    let dispose: (() => void) | undefined;
 
-    function animationLoop(now: number) {
-      stepEntranceAnimation(graph, entrance, now);
-      pulsePhase = (pulsePhase + 0.03) % (Math.PI * 2);
-      if (refs.animateFlowsRef.current) {
-        flowOffset = (flowOffset + 0.3) % 100;
+    void (async () => {
+      const { default: Sigma } = await import('sigma');
+      if (cancelled) return;
+
+      const renderer = new Sigma(graph, container, {
+        renderEdgeLabels: false,
+        defaultEdgeType: 'line',
+        defaultEdgeColor: '#1f2937',
+        labelColor: { color: '#d1d5db' },
+        labelFont: 'JetBrains Mono, Menlo, monospace',
+        labelSize: 10,
+        labelRenderedSizeThreshold: 10,
+        allowInvalidContainer: true,
+        zIndex: true,
+        enableEdgeEvents: true,
+        edgeReducer,
+        nodeReducer,
+      });
+
+      function animationLoop(now: number) {
+        stepEntranceAnimation(graph, entrance, now);
+        pulsePhase = (pulsePhase + 0.03) % (Math.PI * 2);
+        if (refs.animateFlowsRef.current) {
+          flowOffset = (flowOffset + 0.3) % 100;
+        }
+        renderer.refresh();
+        animFrameId = requestAnimationFrame(animationLoop);
       }
-      renderer.refresh();
+
       animFrameId = requestAnimationFrame(animationLoop);
-    }
+      sigmaRef.current = renderer;
 
-    animFrameId = requestAnimationFrame(animationLoop);
-    sigmaRef.current = renderer;
+      const drag = createDragHandlers({ graph, renderer, refs });
+      drag.attach();
 
-    const drag = createDragHandlers({ graph, renderer, refs });
-    drag.attach();
+      attachTooltipHandlers({ graph, renderer, setTooltip, setEdgeTooltip });
 
-    attachTooltipHandlers({ graph, renderer, setTooltip, setEdgeTooltip });
+      const click = createClickHandlers({
+        graph,
+        renderer,
+        refs,
+        onNodeClick,
+        onNodeSelect,
+        onToggleNodeSelection,
+        setContextMenu,
+      });
+      click.attach();
 
-    const click = createClickHandlers({
-      graph,
-      renderer,
-      refs,
-      onNodeClick,
-      onNodeSelect,
-      onToggleNodeSelection,
-      setContextMenu,
-    });
-    click.attach();
+      const box = createBoxSelectHandlers({
+        graph,
+        renderer,
+        refs,
+        setBoxRect,
+        onBoxSelect,
+      });
+      box.attach();
 
-    const box = createBoxSelectHandlers({
-      graph,
-      renderer,
-      refs,
-      setBoxRect,
-      onBoxSelect,
-    });
-    box.attach();
+      dispose = () => {
+        cancelAnimationFrame(animFrameId);
+        drag.detach();
+        click.detach();
+        box.detach();
+        renderer.kill();
+        sigmaRef.current = null;
+        graphRef.current = null;
+      };
+    })();
 
     return () => {
-      cancelAnimationFrame(animFrameId);
-      drag.detach();
-      click.detach();
-      box.detach();
-      renderer.kill();
-      sigmaRef.current = null;
+      cancelled = true;
+      dispose?.();
       graphRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intentionally depends only on data + click identity; ref-backed state is read inside via refs
