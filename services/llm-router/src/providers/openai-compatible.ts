@@ -49,11 +49,32 @@ export class OpenAICompatibleProvider implements LLMProvider {
       body['response_format'] = { type: 'json_object' };
     }
 
-    const response = await fetch(`${this.baseUrl}/chat/completions`, {
+    let response = await fetch(`${this.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: this.buildHeaders(),
       body: JSON.stringify(body),
     });
+
+    // Newer Claude models (Opus 4.8+) reject `temperature` as deprecated.
+    // Retry once without it rather than pinning a per-model capability list.
+    if (response.status === 400 && 'temperature' in body) {
+      const errorText = await response
+        .clone()
+        .text()
+        .catch(() => '');
+      if (errorText.includes('temperature')) {
+        logger.warn(
+          { provider: this.name, model: options.model },
+          'Upstream rejected temperature as deprecated — retrying without it'
+        );
+        delete body['temperature'];
+        response = await fetch(`${this.baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: this.buildHeaders(),
+          body: JSON.stringify(body),
+        });
+      }
+    }
 
     if (!response.ok) {
       const errorText = await response.text().catch(() => 'unknown');

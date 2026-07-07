@@ -49,10 +49,13 @@ export function loadConfig(): AppConfig {
       name: 'claude-proxy',
       type: 'openai-compatible',
       baseUrl: claudeProxyUrl,
+      // Required when the proxy is the remote Cloudflare Worker (bearer
+      // auth); the legacy localhost proxy ignores it.
+      apiKey: process.env['CLAUDE_PROXY_API_KEY'],
       models: [
-        optionalEnv('FULL_MODEL', 'claude-sonnet-4'),
-        optionalEnv('FULL_FALLBACK_MODEL', 'claude-opus-4'),
-        optionalEnv('TRIAGE_MODEL', 'claude-sonnet-4'),
+        optionalEnv('FULL_MODEL', 'claude-sonnet-4-6'),
+        optionalEnv('FULL_FALLBACK_MODEL', 'claude-opus-4-8'),
+        optionalEnv('TRIAGE_MODEL', 'claude-haiku-4-5'),
       ],
     });
   }
@@ -91,11 +94,11 @@ export function loadConfig(): AppConfig {
     providers,
     tiers: {
       triage: {
-        model: optionalEnv('TRIAGE_MODEL', 'claude-sonnet-4'),
+        model: optionalEnv('TRIAGE_MODEL', 'claude-haiku-4-5'),
         maxTokens: parseInt(optionalEnv('TRIAGE_MAX_TOKENS', '512'), 10),
       },
       full: {
-        model: optionalEnv('FULL_MODEL', 'claude-sonnet-4'),
+        model: optionalEnv('FULL_MODEL', 'claude-sonnet-4-6'),
         fallbackModel: process.env['FULL_FALLBACK_MODEL'],
         maxTokens: parseInt(optionalEnv('FULL_MAX_TOKENS', '2048'), 10),
       },
