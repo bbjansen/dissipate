@@ -365,25 +365,7 @@ async def compute_clustering_coefficient_sql(pool: asyncpg.Pool) -> int:
         return count
 
 
-async def ensure_sql_metric_columns(pool: asyncpg.Pool) -> None:
-    """Ensure all SQL metric columns exist."""
-    async with pool.acquire() as conn:
-        columns = [
-            ("accounts", "degree_centrality", "INTEGER DEFAULT 0"),
-            ("accounts", "co_timing_degree", "INTEGER DEFAULT 0"),
-            ("accounts", "co_content_degree", "INTEGER DEFAULT 0"),
-            ("accounts", "behavioral_drift", "double precision DEFAULT 0"),
-            ("accounts", "clustering_coefficient", "double precision DEFAULT 0"),
-        ]
-        for table, col, col_type in columns:
-            await conn.execute(f"""
-                DO $$ BEGIN
-                    IF NOT EXISTS (
-                        SELECT 1 FROM information_schema.columns
-                        WHERE table_name = '{table}' AND column_name = '{col}'
-                    ) THEN
-                        ALTER TABLE {table} ADD COLUMN {col} {col_type};
-                    END IF;
-                END $$
-            """)
-    log.info("sql_metric_columns_ensured")
+# SQL metric columns (degree_centrality, co_timing_degree, co_content_degree,
+# behavioral_drift, clustering_coefficient) are owned by the TypeORM migration
+# GraphMetricColumnsAndEdgeDedup. The runtime ensure_sql_metric_columns helper
+# was removed — schema is migration-owned, not ALTER-added at runtime.
