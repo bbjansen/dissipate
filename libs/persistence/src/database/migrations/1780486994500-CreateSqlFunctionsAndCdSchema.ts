@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- TypeORM migration with embedded SQL; data-only file, the service-LOC rule does not apply. */
-import { MigrationInterface, QueryRunner } from 'typeorm';
+import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
  * Campaign-detection schema + the SQL functions the workers call.
