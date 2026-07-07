@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- TypeORM baseline migration with embedded SQL; data-only file, the service-LOC rule does not apply. */
-import { MigrationInterface, QueryRunner } from 'typeorm';
+import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class Baseline1780486994027 implements MigrationInterface {
   name = 'Baseline1780486994027';
