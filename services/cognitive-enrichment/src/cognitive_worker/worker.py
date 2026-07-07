@@ -356,9 +356,14 @@ class CognitiveWorker:
             async with self._rate_limiter:
                 enrichment = await enrich_observation(text_excerpt, language, observation_id=msg.observation_id)
         except LLMError as exc:
-            log.warning("llm_call_failed", error=str(exc))
-            await publish_completion(self._exchange, msg, success=False, error=str(exc))
-            return
+            # enrich_observation only raises LLMError when EVERY call failed —
+            # i.e. the LLM/router is unavailable (503 / unreachable). This is
+            # transient: re-raise so _flush_batch nacks with requeue (retried
+            # once, then DLQ) instead of persisting defaults or acking a drop.
+            # Do NOT publish a failure completion here — the observation will
+            # be retried, not permanently failed.
+            log.warning("llm_unavailable_requeue", error=str(exc))
+            raise
 
         # Step 9: Validate against schema
         try:

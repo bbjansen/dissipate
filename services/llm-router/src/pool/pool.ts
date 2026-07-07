@@ -5,6 +5,22 @@ import type { AppConfig } from '../config.js';
 import { OpenAICompatibleProvider } from '../providers/openai-compatible.js';
 import { OllamaProvider } from '../providers/ollama.js';
 
+/**
+ * Thrown when every provider slot for a tier is unavailable or failing.
+ * The completions route maps this to HTTP 503 so callers (cognitive
+ * worker) can requeue and retry, rather than receiving a 200 with an
+ * error string in the body and persisting it as real enrichment.
+ */
+export class ProvidersExhaustedError extends Error {
+  constructor(
+    readonly tier: string,
+    readonly lastError: string
+  ) {
+    super(`All providers exhausted for tier "${tier}": ${lastError}`);
+    this.name = 'ProvidersExhaustedError';
+  }
+}
+
 export class ProviderPool {
   private triageSlots: Slot[] = [];
   private fullSlots: Slot[] = [];
@@ -141,16 +157,12 @@ export class ProviderPool {
     const errorMessage = lastError?.message ?? 'unknown error';
     logger.error(
       { tier, slotsAttempted: slots.length, lastError: errorMessage },
-      'All provider slots exhausted — returning error response'
+      'All provider slots exhausted'
     );
 
-    return {
-      text: `[error] All providers exhausted for tier "${tier}": ${errorMessage}`,
-      inputTokens: 0,
-      outputTokens: 0,
-      model: 'none',
-      latencyMs: 0,
-    };
+    // Fail loud. Returning a synthetic 200 with an error string in the
+    // body made callers persist it as a real (defaulted) enrichment.
+    throw new ProvidersExhaustedError(tier, errorMessage);
   }
 
   getStatus(): Array<{ provider: string; model: string; state: string; failures: number }> {

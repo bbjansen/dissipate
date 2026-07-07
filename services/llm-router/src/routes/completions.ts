@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { ProviderPool } from '../pool/pool.js';
+import { ProviderPool, ProvidersExhaustedError } from '../pool/pool.js';
 import type { Message } from '../providers/types.js';
 import type { AppConfig } from '../config.js';
 import { enforceSchema, SchemaEnforcementError } from '../schema/enforcer.js';
@@ -102,9 +102,19 @@ export function registerCompletionsRoute(
         observationId,
       });
 
-      const statusCode = err instanceof SchemaEnforcementError ? 422 : 502;
+      // 503 (retryable) when upstreams are exhausted/rate-limited so the
+      // caller requeues; 422 for schema failures; 502 for everything else.
+      const statusCode =
+        err instanceof ProvidersExhaustedError
+          ? 503
+          : err instanceof SchemaEnforcementError
+            ? 422
+            : 502;
       return reply.status(statusCode).send({
-        error: { message, type: 'server_error' },
+        error: {
+          message,
+          type: err instanceof ProvidersExhaustedError ? 'providers_exhausted' : 'server_error',
+        },
       });
     }
   });
