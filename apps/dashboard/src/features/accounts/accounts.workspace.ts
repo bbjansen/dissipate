@@ -82,16 +82,19 @@ export function buildAccountsPreset(api: DockviewApi, key: string) {
 }
 
 function buildBrowse(api: DockviewApi) {
-  const filters = api.addPanel({
-    id: 'account-filters',
-    component: 'account-filters',
-    title: 'Filters',
-  });
-  api.addPanel({
+  const table = api.addPanel({
     id: 'account-table',
     component: 'account-table',
     title: 'Account Table',
-    position: { referencePanel: filters, direction: 'right' },
+  });
+  // Filters are a narrow control rail; without the size hint dockview
+  // splits 50/50 and starves the table of the width it needs.
+  api.addPanel({
+    id: 'account-filters',
+    component: 'account-filters',
+    title: 'Filters',
+    position: { referencePanel: table, direction: 'left' },
+    initialWidth: 340,
   });
 }
 

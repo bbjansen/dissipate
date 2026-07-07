@@ -108,16 +108,19 @@ export function buildCampaignsPreset(api: DockviewApi, key: string) {
 }
 
 function buildWhatExist(api: DockviewApi) {
-  const filters = api.addPanel({
-    id: 'campaign-filters',
-    component: 'campaign-filters',
-    title: 'Filters',
-  });
-  api.addPanel({
+  const list = api.addPanel({
     id: 'campaign-list',
     component: 'campaign-list',
     title: 'Campaign List',
-    position: { referencePanel: filters, direction: 'right' },
+  });
+  // Filters are a narrow control rail; without the size hint dockview
+  // splits 50/50 and starves the list of the width it needs.
+  api.addPanel({
+    id: 'campaign-filters',
+    component: 'campaign-filters',
+    title: 'Filters',
+    position: { referencePanel: list, direction: 'left' },
+    initialWidth: 340,
   });
 }
 

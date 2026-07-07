@@ -160,16 +160,20 @@ export function buildHomePreset(api: DockviewApi, presetKey: string) {
 
 // -- Threat landscape — kpi strip top, risk + alerts middle, insights+heatmap below
 function buildThreatLandscape(api: DockviewApi) {
-  const kpi = api.addPanel({
-    id: 'kpi-cards',
-    component: 'kpi-cards',
-    title: 'Key Performance Indicators',
-  });
   const risk = api.addPanel({
     id: 'risk-matrix',
     component: 'risk-matrix',
     title: 'Campaign Risk Matrix',
-    position: { referencePanel: kpi, direction: 'below' },
+  });
+  // The KPI strip is a single row of stat cards; without the size hint
+  // dockview gives each of the three rows a third of the viewport and the
+  // strip is mostly dead space.
+  api.addPanel({
+    id: 'kpi-cards',
+    component: 'kpi-cards',
+    title: 'Key Performance Indicators',
+    position: { referencePanel: risk, direction: 'above' },
+    initialHeight: 180,
   });
   api.addPanel({
     id: 'recent-alerts',
