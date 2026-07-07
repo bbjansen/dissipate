@@ -1,40 +1,9 @@
 /* eslint-disable max-lines, react/no-unescaped-entities -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
 import { ShieldPageInner } from '@/features/shield/shield.page';
+import { useExtensionDetection } from '@/shared/hooks/use-extension-detection.hook';
 import Link from 'next/link';
-
-type ExtensionState = 'detecting' | 'not-installed' | 'installed';
-
-function useExtensionDetection() {
-  const [state, setState] = useState<ExtensionState>('detecting');
-  const stateRef = useRef<ExtensionState>('detecting');
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (stateRef.current === 'detecting') setState('not-installed');
-    }, 2500);
-
-    function handleMessage(event: MessageEvent) {
-      if (event.source !== window) return;
-      if (event.data?.type === 'dissipate:pong') {
-        stateRef.current = 'installed';
-        setState('installed');
-      }
-    }
-
-    window.addEventListener('message', handleMessage);
-    window.postMessage({ type: 'dissipate:ping', version: '1.0' }, '*');
-
-    return () => {
-      clearTimeout(timeout);
-      window.removeEventListener('message', handleMessage);
-    };
-  }, []);
-
-  return { state };
-}
 
 // ── Shield Animation ────────────────────────────────────────────────────────
 

@@ -352,7 +352,11 @@ function createGatedComponent(
 ): React.FC<IDockviewPanelProps> {
   function GatedPanel(props: IDockviewPanelProps) {
     return (
-      <AuthGate feature={panelTitle} preview="Connect with X to unlock this panel">
+      <AuthGate
+        feature={panelTitle}
+        preview="Install the extension or connect with X to unlock this panel"
+        requires="extension"
+      >
         <OriginalComponent {...props} />
       </AuthGate>
     );
