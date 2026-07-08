@@ -57,6 +57,8 @@ const THROTTLER_BUCKETS = [
   { name: 'default', ttl: 60_000, limit: 300 },
   { name: 'auth', ttl: 60_000, limit: 300 },
   { name: 'privacy', ttl: 3_600_000, limit: 300 },
+  // Extension enrollment mints an identity key — tight per-IP to blunt farming.
+  { name: 'enroll', ttl: 60_000, limit: 5 },
 ];
 
 @Module({
