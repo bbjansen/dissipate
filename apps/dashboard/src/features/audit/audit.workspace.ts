@@ -73,8 +73,6 @@ export const AUDIT_PRESETS: LayoutPresetDefinition[] = [
 
 export const AUDIT_DEFAULT_PRESET = 'what-happened';
 
-export const guestPanels: string[] = [];
-
 export function buildAuditPreset(api: DockviewApi, key: string) {
   switch (key) {
     case 'what-happened':

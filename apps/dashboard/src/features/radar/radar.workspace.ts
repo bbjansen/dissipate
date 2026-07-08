@@ -116,8 +116,6 @@ export const RADAR_PRESETS: LayoutPresetDefinition[] = [
 
 export const RADAR_DEFAULT_PRESET = 'whats-spiking';
 
-export const guestPanels: string[] = [];
-
 export function buildRadarPreset(api: DockviewApi, key: string): void {
   switch (key) {
     case 'whats-spiking':

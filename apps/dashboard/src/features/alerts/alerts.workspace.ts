@@ -89,8 +89,6 @@ export const ALERTS_PRESETS: LayoutPresetDefinition[] = [
 
 export const ALERTS_DEFAULT_PRESET = 'needs-attention';
 
-export const guestPanels: string[] = [];
-
 export function buildAlertsPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'needs-attention':

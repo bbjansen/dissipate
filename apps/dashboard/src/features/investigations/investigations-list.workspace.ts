@@ -58,8 +58,6 @@ export const INVESTIGATIONS_LIST_PRESETS: LayoutPresetDefinition[] = [
 
 export const INVESTIGATIONS_LIST_DEFAULT_PRESET = 'needs-attention';
 
-export const guestPanels: string[] = [];
-
 export function buildInvestigationsListPreset(api: DockviewApi, key: string) {
   switch (key) {
     case 'needs-attention':

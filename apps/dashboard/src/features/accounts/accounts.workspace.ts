@@ -66,8 +66,6 @@ export const ACCOUNTS_PRESETS: LayoutPresetDefinition[] = [
 
 export const ACCOUNTS_DEFAULT_PRESET = 'browse-accounts';
 
-export const guestPanels: string[] = [];
-
 export function buildAccountsPreset(api: DockviewApi, key: string) {
   switch (key) {
     case 'browse-accounts':

@@ -140,8 +140,6 @@ export const ACTIVITY_PRESETS: LayoutPresetDefinition[] = [
 
 export const ACTIVITY_DEFAULT_PRESET = 'whats-happening-now';
 
-export const guestPanels: string[] = [];
-
 export function buildActivityPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'whats-happening-now':

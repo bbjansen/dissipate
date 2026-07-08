@@ -1,0 +1,3 @@
+model,mode,calls,json_valid_pct,schema_match_pct,lat_p50_ms,lat_p95_ms
+qwen3:1.7b,constrained,30,100.0,100.0,5040,14586
+qwen3:1.7b,unconstrained,30,100.0,83.3,4550,13755

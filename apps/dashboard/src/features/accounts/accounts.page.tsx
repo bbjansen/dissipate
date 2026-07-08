@@ -9,7 +9,6 @@ import {
   ACCOUNTS_PRESETS,
   ACCOUNTS_DEFAULT_PRESET,
   buildAccountsPreset,
-  guestPanels,
 } from './accounts.workspace';
 import { useAccountFilters } from './account-filter-context';
 import { exportToCsv } from '@/shared/utils/export';
@@ -105,7 +104,6 @@ export function AccountsPageInner() {
       config={config}
       stats={<AccountStatsBadges />}
       actions={<AccountActionButtons />}
-      guestPanels={guestPanels}
     />
   );
 }

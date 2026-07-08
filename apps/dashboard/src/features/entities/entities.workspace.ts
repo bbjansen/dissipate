@@ -43,8 +43,6 @@ export const ENTITIES_PRESETS: LayoutPresetDefinition[] = [
 
 export const ENTITIES_DEFAULT_PRESET = 'browse-entities';
 
-export const guestPanels: string[] = [];
-
 export function buildEntitiesPreset(api: DockviewApi, key: string) {
   switch (key) {
     case 'browse-entities':

@@ -8,7 +8,6 @@ import {
   NETWORK_PRESETS,
   NETWORK_DEFAULT_PRESET,
   buildNetworkPreset,
-  guestPanels,
 } from './network.workspace';
 import { useNetworkContext } from './network-context';
 import { NetworkFilters } from './network-filters';
@@ -101,7 +100,5 @@ const config: WorkspaceConfig = {
 };
 
 export function NetworkPageInner() {
-  return (
-    <DockviewWorkspace config={config} actions={<NetworkHeaderRight />} guestPanels={guestPanels} />
-  );
+  return <DockviewWorkspace config={config} actions={<NetworkHeaderRight />} />;
 }

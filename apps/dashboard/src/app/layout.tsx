@@ -9,6 +9,7 @@ import { KeyboardShortcutsProvider } from '@/shared/components/keyboard-shortcut
 import { BottomBar } from '@/shared/components/bottom-bar';
 import { NudgeProvider } from '@/shared/components/nudge-provider';
 import { ErrorBoundary } from '@/shared/components/error-boundary';
+import { ExtensionGate } from '@/shared/components/extension-gate';
 import { useAuthStore } from '@/shared/stores/auth.store';
 import '../globals.css';
 
@@ -44,17 +45,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
             <SocketProvider>
-              <CommandPalette />
-              <KeyboardShortcutsProvider />
-              <Sidebar />
-              <main className="flex-1 min-w-0 overflow-hidden pb-7 flex flex-col">
-                <ErrorBoundary>
-                  <NudgeProvider>
-                    <AuthHydrator>{children}</AuthHydrator>
-                  </NudgeProvider>
-                </ErrorBoundary>
-              </main>
-              <BottomBar />
+              <AuthHydrator>
+                <ExtensionGate>
+                  <CommandPalette />
+                  <KeyboardShortcutsProvider />
+                  <Sidebar />
+                  <main className="flex-1 min-w-0 overflow-hidden pb-7 flex flex-col">
+                    <ErrorBoundary>
+                      <NudgeProvider>{children}</NudgeProvider>
+                    </ErrorBoundary>
+                  </main>
+                  <BottomBar />
+                </ExtensionGate>
+              </AuthHydrator>
             </SocketProvider>
           </ToastProvider>
         </QueryClientProvider>
