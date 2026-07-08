@@ -1,9 +1,9 @@
 'use client';
 
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useExtensionDetection } from '@/shared/hooks/use-extension-detection.hook';
-import { LandingPage, ShieldIcon } from './landing-page';
+import { LandingPage, ShieldIcon, WelcomeAffirmation } from './landing-page';
 
 /**
  * Routes that must render regardless of extension state — the OAuth callback
@@ -12,22 +12,46 @@ import { LandingPage, ShieldIcon } from './landing-page';
  */
 const ALLOWLIST = ['/auth/x/callback'];
 
+/** How long the "extension detected — welcome" affirmation lingers. */
+const WELCOME_DURATION_MS = 1600;
+
 /**
  * The single top-level gate for the extension-first product: the dashboard is
  * a view onto the user's *own* extension data, so there is nothing to show
  * without it. While detecting we splash; with no extension we show the unified
  * landing/onboarding; once the extension answers the ping the whole app
  * unlocks live (the detection hook keeps re-pinging).
+ *
+ * When the flip happens *live* (a visitor installs while sitting on the
+ * landing page, i.e. not-installed → installed) we linger on a brief welcome
+ * affirmation so the unlock feels intentional rather than an abrupt swap. A
+ * returning user whose extension is already on (detecting → installed) drops
+ * straight into the app with no interstitial.
  */
 export function ExtensionGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { state } = useExtensionDetection();
 
+  // Track a live install: only true if we ever rendered the landing page first.
+  const sawLanding = useRef(false);
+  const [welcoming, setWelcoming] = useState(false);
+
+  useEffect(() => {
+    if (state === 'not-installed') sawLanding.current = true;
+    if (state !== 'installed' || !sawLanding.current) return;
+    setWelcoming(true);
+    const t = setTimeout(() => setWelcoming(false), WELCOME_DURATION_MS);
+    return () => clearTimeout(t);
+  }, [state]);
+
   if (pathname && ALLOWLIST.some((p) => pathname.startsWith(p))) {
     return <>{children}</>;
   }
 
-  if (state === 'installed') return <>{children}</>;
+  if (state === 'installed') {
+    if (welcoming) return <WelcomeAffirmation />;
+    return <>{children}</>;
+  }
 
   if (state === 'detecting') {
     return (
