@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/shared/stores/auth.store';
-import { ConnectXButton } from './connect-x-button';
+import { DownloadExtensionButton } from './download-extension-button';
 
 interface NudgeContextValue {
   dismissForSession: () => void;
@@ -65,10 +65,11 @@ export function NudgeProvider({ children }: { children: ReactNode }) {
       {showBanner && !isAuthenticated && (
         <div className="relative z-40 flex items-center justify-between gap-3 border-b border-[var(--border-primary)] bg-[var(--bg-card)] px-4 py-2">
           <p className="text-xs text-[var(--text-secondary)]">
-            Enjoying Dissipate? Connect with X to save your session and unlock all features.
+            Enjoying Dissipate? Install the extension to unlock everything and protect your feed —
+            on any platform, no account needed.
           </p>
           <div className="flex items-center gap-2 shrink-0">
-            <ConnectXButton size="sm" />
+            <DownloadExtensionButton size="sm" />
             <button
               type="button"
               onClick={dismissForSession}

@@ -17,7 +17,7 @@ export default function WorkspacePage() {
   );
 
   return (
-    <AuthGate feature="Workspace" preview="Create custom dashboards tailored to your workflow">
+    <AuthGate requires="x-account" feature="Workspace" preview="Create custom dashboards tailored to your workflow">
       <WorkspaceBrowser onOpen={handleOpen} />
     </AuthGate>
   );
