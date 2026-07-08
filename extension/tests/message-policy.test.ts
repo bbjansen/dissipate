@@ -92,11 +92,11 @@ describe('authoriseMessage', () => {
     ).toBe(true);
   });
 
-  it('accepts RPC from a dissipate.io content-script', () => {
+  it('accepts RPC from a dissipate.com content-script', () => {
     expect(
       authoriseMessage('RPC', {
         id: OUR_ID,
-        tab: { id: 1, url: 'https://app.dissipate.io/shield' } as chrome.tabs.Tab,
+        tab: { id: 1, url: 'https://app.dissipate.com/shield' } as chrome.tabs.Tab,
       }).allowed
     ).toBe(true);
   });

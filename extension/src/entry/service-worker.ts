@@ -164,7 +164,7 @@ async function countRows(db: SqliteDriver, table: string): Promise<number> {
   const jwtToken = await getJwtToken();
   const tier = await getTier();
   if (jwtToken && tier >= 2) {
-    const gatewayUrl = 'wss://gateway.dissipate.io/ws';
+    const gatewayUrl = 'wss://gateway.dissipate.com/ws';
     wsClient.connect(gatewayUrl, jwtToken);
   }
 

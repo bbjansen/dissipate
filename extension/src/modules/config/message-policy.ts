@@ -46,7 +46,7 @@ const DASHBOARD_SENDER_HOSTNAMES: ReadonlySet<string> = new Set([
   'localhost',
   '127.0.0.1',
   '[::1]',
-  'dissipate.io',
+  'dissipate.com',
 ]);
 
 /**
@@ -64,7 +64,7 @@ function isDashboardSender(sender: chrome.runtime.MessageSender | undefined): bo
   } catch {
     return false;
   }
-  return DASHBOARD_SENDER_HOSTNAMES.has(host) || host.endsWith('.dissipate.io');
+  return DASHBOARD_SENDER_HOSTNAMES.has(host) || host.endsWith('.dissipate.com');
 }
 
 /**

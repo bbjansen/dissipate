@@ -36,7 +36,7 @@ async function setupConfig(
   } = {}
 ) {
   const config = {
-    apiBaseUrl: 'https://api.dissipate.io',
+    apiBaseUrl: 'https://api.dissipate.com',
     collectorHash: 'test-collector-hash' as string | null,
     tier: 2 as 1 | 2 | 3,
     ...overrides,
