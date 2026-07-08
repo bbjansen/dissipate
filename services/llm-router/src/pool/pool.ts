@@ -64,18 +64,23 @@ export class ProviderPool {
       this.fullSlots.push(new Slot(provider, 'gpt-4o', failureThreshold, probeIntervalMs));
     }
 
-    // Ollama slots (if available, for local inference tasks)
+    // Local Ollama fallback for the full (enrichment) tier: when the remote
+    // proxy is rate-limited/exhausted, enrichment still completes on the local
+    // micro-model instead of silently defaulting all 52 fields. Must use a
+    // model actually pulled on the host (llama3.1:8b was hardcoded but not
+    // present, so this slot always failed).
+    const ollamaModel = this.config.ollamaModel;
     for (const provider of localProviders) {
-      this.fullSlots.push(new Slot(provider, 'llama3.1:8b', failureThreshold, probeIntervalMs));
+      this.fullSlots.push(new Slot(provider, ollamaModel, failureThreshold, probeIntervalMs));
     }
 
-    // Detection → local providers (Ollama), fall back to cloud if no local available
+    // Detection → local providers (Ollama), fall back to cloud if no local
+    // available. Local slots use the pulled Ollama model.
     const detectionModel = this.config.tiers.detection.model;
     const detectionProviders = localProviders.length > 0 ? localProviders : cloudProviders;
     for (const provider of detectionProviders) {
-      this.detectionSlots.push(
-        new Slot(provider, detectionModel, failureThreshold, probeIntervalMs)
-      );
+      const model = provider.name.includes('ollama') ? ollamaModel : detectionModel;
+      this.detectionSlots.push(new Slot(provider, model, failureThreshold, probeIntervalMs));
     }
 
     logger.info(

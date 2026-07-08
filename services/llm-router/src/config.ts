@@ -17,6 +17,12 @@ export interface AppConfig {
   maxRetries: number;
   databaseUrl?: string;
   providers: ProviderConfig[];
+  /**
+   * Local Ollama model used for the full (enrichment) and detection tiers when
+   * the remote proxy is exhausted/rate-limited. Must be a model actually
+   * pulled on the Ollama host — defaults to qwen3:4b (small, JSON-capable).
+   */
+  ollamaModel: string;
   tiers: {
     triage: TierConfig;
     full: TierConfig;
@@ -92,6 +98,7 @@ export function loadConfig(): AppConfig {
     maxRetries: parseInt(optionalEnv('MAX_RETRIES', '2'), 10),
     databaseUrl: process.env['DATABASE_URL'],
     providers,
+    ollamaModel: optionalEnv('OLLAMA_MODEL', 'qwen3:1.7b'),
     tiers: {
       triage: {
         model: optionalEnv('TRIAGE_MODEL', 'claude-haiku-4-5'),

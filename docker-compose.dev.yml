@@ -464,19 +464,22 @@ services:
       # .env to fall back to the local claude-proxy container.
       CLAUDE_PROXY_URL: ${CLAUDE_PROXY_URL:-https://claudette.bobjansen.workers.dev/v1}
       CLAUDE_PROXY_API_KEY: ${CLAUDE_PROXY_API_KEY:-}
-      OLLAMA_URL: http://ollama:11434
+      # Local micro-LLM fallback for the enrichment (full) tier when the remote
+      # proxy is rate-limited. Points at the HOST Ollama (qwen3 models are
+      # pulled there); the in-compose `ollama` service conflicts on :11434 with
+      # the host and is unused. host.docker.internal is mapped via extra_hosts.
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:1.7b}
       TRIAGE_MODEL: claude-haiku-4-5
       FULL_MODEL: claude-sonnet-4-6
       FULL_FALLBACK_MODEL: claude-opus-4-8
-      DETECTION_MODEL: llama3.1:8b
+      DETECTION_MODEL: qwen3:1.7b
       PORT: '3457'
       MAX_RETRIES: '2'
     ports:
       - '3457:3457'
     extra_hosts:
       - 'host.docker.internal:host-gateway'
-    depends_on:
-      - ollama
     networks:
       - dissipate-dev
 
