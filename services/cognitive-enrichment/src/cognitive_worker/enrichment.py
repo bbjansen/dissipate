@@ -60,6 +60,44 @@ PROMPTS = {
     },
 }
 
+# The exact fields each call is asked to produce. Used to build a per-call JSON
+# Schema (subset of the master ENRICHMENT_JSON_SCHEMA) that constrains the local
+# model to valid enum values instead of free text that later coerces to
+# defaults.
+CALL_FIELDS: dict[str, list[str]] = {
+    "topic": ["narrative_domain", "narrative_topic", "content_format"],
+    "sentiment": ["emotional_valence", "cc_sentiment", "tone_labels", "urgency_level"],
+    "entities": ["extracted_entities", "cc_who", "cc_what", "cc_about_whom", "cc_citing"],
+    "rhetoric": [
+        "manipulation_tactics", "key_claims", "authenticity_signals",
+        "virality_indicators", "call_to_action",
+    ],
+    "actor": [
+        "language_quality", "actor_sophistication", "actor_resources",
+        "author_age_range", "geographic_signals",
+    ],
+    "threat": [
+        "threat_level", "harm_type", "criminal_indicators",
+        "criminal_severity", "coordination_hints", "scam_indicators",
+    ],
+}
+
+
+def _call_schema(name: str) -> dict | None:
+    """Build the JSON Schema for one enrichment call from the master schema."""
+    from .prompt import ENRICHMENT_JSON_SCHEMA
+
+    props = ENRICHMENT_JSON_SCHEMA.get("properties", {})
+    selected = {f: props[f] for f in CALL_FIELDS.get(name, []) if f in props}
+    if not selected:
+        return None
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "properties": selected,
+        "required": list(selected.keys()),
+    }
+
 
 async def enrich_observation(
     text: str, language: str, observation_id: str | None = None
@@ -80,6 +118,10 @@ async def enrich_observation(
             max_tokens=512,
             tier="triage" if name == "topic" else "full",
             observation_id=observation_id,
+            # Constrain the local model to schema-valid output (correct enums),
+            # eliminating out-of-enum values that would otherwise coerce to
+            # defaults. The router prompt-injects + validates this too.
+            json_schema=_call_schema(name),
         )
 
     results_list = await asyncio.gather(*tasks.values(), return_exceptions=True)

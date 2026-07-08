@@ -38,6 +38,10 @@ export async function enforceSchema(
       maxTokens: options.maxTokens,
       temperature: options.temperature,
       jsonMode: true,
+      // Hand the schema to providers that support native constrained decoding
+      // (Ollama). The schema is already prompt-injected above and validated
+      // below, so providers without native support are unaffected.
+      jsonSchema: schema as unknown as Record<string, unknown>,
     });
 
     lastRaw = result;
