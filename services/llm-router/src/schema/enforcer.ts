@@ -46,7 +46,7 @@ export async function enforceSchema(
 
     lastRaw = result;
 
-    const fullText = result.text.trim();
+    let fullText = result.text.trim();
 
     // Strip markdown fences before validation
     let cleanedText = fullText;
@@ -57,6 +57,19 @@ export async function enforceSchema(
         lines.pop(); // remove closing ```
       }
       cleanedText = lines.join('\n').trim();
+    }
+
+    // Every attempt primes the model with a leading '{' assistant prefill
+    // (attempt 1 above, and addRetryFeedback on retries). Anthropic (and most
+    // OpenAI-compatible providers) do NOT echo an assistant prefill back, so the
+    // response is the object body without its opening brace (`"field": ...}`).
+    // A JSON object body always starts with a quoted key, so reattach the '{'
+    // when the response starts with '"' — this rescues the prefill case while
+    // letting genuine prose/refusals fall through to the non-JSON check below.
+    // (Ollama's native constrained output already includes the '{'.)
+    if (cleanedText.startsWith('"')) {
+      cleanedText = `{${cleanedText}`;
+      fullText = cleanedText;
     }
 
     // Detect non-JSON responses — if it doesn't start with { or [

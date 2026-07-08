@@ -185,6 +185,24 @@ describe('enforceSchema', () => {
     expect(result.attempts).toBe(1);
   });
 
+  it('reattaches the prefilled "{" when the provider omits it (Anthropic prefill)', async () => {
+    // The enforcer prefills an assistant "{" on attempt 1. Anthropic (and most
+    // OpenAI-compatible providers) continue from it WITHOUT echoing the brace,
+    // so the response body arrives without its opening "{". The enforcer must
+    // reattach it rather than rejecting the response as non-JSON.
+    const pool = createMockPool(['"result": "ok", "confidence": 0.9}']);
+
+    const result = await enforceSchema(pool, [{ role: 'user', content: 'test' }], testSchema, {
+      tier: 'triage',
+      maxTokens: 100,
+      temperature: 0,
+      maxRetries: 0,
+    });
+
+    expect(result.data).toEqual({ result: 'ok', confidence: 0.9 });
+    expect(result.attempts).toBe(1);
+  });
+
   it('retries on validation failure then succeeds', async () => {
     const pool = createMockPool([
       '{"result": "ok"}', // missing required 'confidence'
