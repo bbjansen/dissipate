@@ -189,6 +189,42 @@ async function getAccounts(
   return { items, total };
 }
 
+async function getAccount(db: SqliteDriver, params: Params): Promise<AccountRow | null> {
+  const hash = typeof params.id === 'string' ? params.id : null;
+  if (!hash) return null;
+  const rows = await db.query<AccountRow>(
+    `SELECT author_id_hash, platform, first_seen_at, last_seen_at, obs_count, followers, following
+     FROM accounts WHERE author_id_hash = ? LIMIT 1`,
+    [hash]
+  );
+  return rows[0] ?? null;
+}
+
+async function getAccountObservations(
+  db: SqliteDriver,
+  params: Params
+): Promise<{ items: ObservationRow[]; total: number }> {
+  const hash = typeof params.id === 'string' ? params.id : null;
+  if (!hash) return { items: [], total: 0 };
+  const limit = clampInt(params.limit, 50, 1, 1000);
+  const offset = clampInt(params.offset, 0, 0, 1_000_000);
+  const items = await db.query<ObservationRow>(
+    `SELECT id, platform, post_id_hash, author_id_hash, observed_at, obs_type,
+            COALESCE(text_excerpt, '') AS text_excerpt, text_length,
+            likes, reposts, replies, views, has_url, has_media, hashtags_json
+     FROM observations WHERE author_id_hash = ?
+     ORDER BY observed_at DESC
+     LIMIT ? OFFSET ?`,
+    [hash, limit, offset]
+  );
+  const total = await countScalar(
+    db,
+    `SELECT COUNT(*) AS n FROM observations WHERE author_id_hash = ?`,
+    [hash]
+  );
+  return { items, total };
+}
+
 async function getSourceBreakdown(
   db: SqliteDriver
 ): Promise<{ items: Array<{ source: string; count: number }> }> {
@@ -309,6 +345,8 @@ export function createRpcHandlers(deps: RpcDeps): HandlerMap {
     getStats: () => getStats(deps.db, deps.version),
     getObservations: (p) => getObservations(deps.db, p),
     getAccounts: (p) => getAccounts(deps.db, p),
+    getAccount: (p) => getAccount(deps.db, p),
+    getAccountObservations: (p) => getAccountObservations(deps.db, p),
     getSourceBreakdown: () => getSourceBreakdown(deps.db),
     getCoActionAlerts: () => getCoActionAlerts(deps.db),
     getNarratives: () => Promise.resolve(getNarratives()),
@@ -343,6 +381,8 @@ export const __rpcInternals = {
   getStats,
   getObservations,
   getAccounts,
+  getAccount,
+  getAccountObservations,
   getSourceBreakdown,
   getCoActionAlerts,
   getNarratives,
