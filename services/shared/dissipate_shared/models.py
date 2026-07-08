@@ -24,7 +24,7 @@ _MAX_TEXT_EXCERPT = 50_000
 
 PlatformType = Literal[
     "x_twitter", "reddit", "facebook", "bluesky", "mastodon", "telegram",
-    "threads", "instagram", "youtube", "tiktok",
+    "threads", "instagram", "youtube", "tiktok", "other",
 ]
 ObsType = Literal[
     "post", "reply", "repost", "quote", "comment", "media", "thread", "poll"
