@@ -130,9 +130,6 @@ class TestSteganalysisWorkerProcess:
         mock_download.return_value = Image.new("RGB", (224, 224))
         mock_predict.return_value = 0.0
 
-        # Mock _ensure_stego_columns to avoid schema checks
-        mock_conn.fetchval.return_value = True
-
         msg = _make_msg(observation_id=observation_id)
         result = await self.worker.process(msg, mock_pool)
 

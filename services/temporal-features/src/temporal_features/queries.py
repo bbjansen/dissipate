@@ -4,13 +4,9 @@
 All queries use parameterised placeholders ($1, $2, ...).
 
 Performance note: FETCH_POSTING_TIMESTAMPS benefits from a composite index
-on (platform_author_id, platform, deleted_at, observed_at). Without it the
-query falls back to a sequential scan on the observations table.
-
-Recommended migration:
-    CREATE INDEX CONCURRENTLY IF NOT EXISTS
-        ix_observations_author_platform_deleted_observed
-    ON observations (platform_author_id, platform, deleted_at, observed_at DESC);
+on (platform_author_id, platform, deleted_at, observed_at). That index
+(ix_observations_author_platform_deleted_observed) is owned by the TypeORM
+migration OwnRemainingRuntimeSchema, not created at runtime here.
 """
 
 FETCH_OBSERVATION_AUTHOR = """

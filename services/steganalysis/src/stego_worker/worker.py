@@ -172,7 +172,6 @@ class SteganalysisWorker(BaseWorker):
 
             # Ensure stego columns exist on media_fingerprints (once per lifetime)
             if not self._schema_checked:
-                await self._ensure_stego_columns(conn)
                 self._schema_checked = True
 
             # Determine which model to credit
@@ -198,34 +197,6 @@ class SteganalysisWorker(BaseWorker):
             )
 
             return True
-
-    _VALID_COL_TYPES = frozenset({"text", "real", "timestamptz", "jsonb"})
-
-    @staticmethod
-    async def _ensure_stego_columns(conn: asyncpg.Connection) -> None:
-        """Add stego columns to media_fingerprints if they do not exist."""
-        for col, col_type in (
-            ("stego_model", "text"),
-            ("stego_confidence", "real"),
-            ("stego_detected_at", "timestamptz"),
-            ("stego_metadata", "jsonb"),
-        ):
-            if col_type not in SteganalysisWorker._VALID_COL_TYPES:
-                raise ValueError(f"Invalid column type: {col_type}")
-            exists = await conn.fetchval(
-                """
-                SELECT EXISTS (
-                    SELECT 1 FROM information_schema.columns
-                    WHERE table_name = 'media_fingerprints' AND column_name = $1
-                )
-                """,
-                col,
-            )
-            if not exists:
-                logger.info("stego.alter_table", column=col, type=col_type)
-                await conn.execute(
-                    f'ALTER TABLE media_fingerprints ADD COLUMN IF NOT EXISTS "{col}" {col_type}'
-                )
 
     @staticmethod
     def _extract_media_url(platform_data: Any) -> Optional[str]:

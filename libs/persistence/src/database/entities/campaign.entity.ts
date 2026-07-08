@@ -158,4 +158,21 @@ export class Campaign {
 
   @Column({ name: 'metadata', type: 'text', nullable: true })
   metadata: string | null;
+
+  // Cohesion metrics computed by graph-features (compute_campaign_metrics).
+  // Previously ALTER-added at runtime; now migration-owned.
+  @Column({ name: 'internal_edge_density', type: 'double precision', default: 0 })
+  internal_edge_density: number;
+
+  @Column({ name: 'avg_coordination_score', type: 'double precision', default: 0 })
+  avg_coordination_score: number;
+
+  @Column({ name: 'member_edge_count', type: 'integer', default: 0 })
+  member_edge_count: number;
+
+  @Column({ name: 'entity_count', type: 'integer', default: 0 })
+  entity_count: number;
+
+  @Column({ name: 'top_entities', type: 'jsonb', default: () => "'[]'::jsonb" })
+  top_entities: unknown[];
 }

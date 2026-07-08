@@ -34,7 +34,6 @@ from .enrichment import enrich_observation
 from .events import publish_completion, setup_publisher
 from .llm_client import LLMError, configure as configure_llm
 from .persistence import (
-    ensure_enrichment_columns,
     fetch_observation,
     persist_entities,
     update_observation,
@@ -106,7 +105,6 @@ class CognitiveWorker:
         log.info("cognitive_worker_starting")
 
         self._pool = await create_pool(get_database_url(), min_size=2, max_size=10)
-        await ensure_enrichment_columns(self._pool)
 
         self._redis = redis.from_url(REDIS_URL, decode_responses=True)
         # Replay protection rides on the existing Redis instance — see

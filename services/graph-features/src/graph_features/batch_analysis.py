@@ -231,7 +231,7 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
                         total_evaluated=len(interval_rows))
         results["bot_regular_accounts"] = bot_regular_count
 
-        # Store snapshot — table created at startup via ensure_graph_tables()
+        # Store snapshot — table owned by TypeORM migration
         snapshot = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "edge_count": len(edges),
@@ -241,7 +241,7 @@ async def _run_python_algorithms(pool: asyncpg.Pool) -> dict:
             "clique_count": len(cliques),
             "largest_clique_size": len(cliques[0]) if cliques else 0,
         }
-        # Table created at startup via ensure_graph_tables()
+        # Table owned by TypeORM migration
         try:
             await conn.execute(
                 "INSERT INTO graph_snapshots (snapshot_data) VALUES ($1)",
@@ -397,19 +397,6 @@ async def _run_ccm_analysis(pool: asyncpg.Pool) -> dict:
         "ccm_pairs_with_coupling": pairs_scored,
         "ccm_edges_updated": updated,
     }
-
-
-async def ensure_graph_tables(pool: asyncpg.Pool) -> None:
-    """Ensure graph_snapshots table exists. Called once on startup, not in the hot path."""
-    async with pool.acquire() as conn:
-        await conn.execute("""
-            CREATE TABLE IF NOT EXISTS graph_snapshots (
-                id SERIAL PRIMARY KEY,
-                snapshot_data JSONB NOT NULL,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-            )
-        """)
-    log.info("graph_tables_ensured")
 
 
 # Graph-metric columns on accounts/edges (pagerank, eigenvector_centrality,

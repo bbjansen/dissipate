@@ -58,5 +58,8 @@ jobs:
           pnpm run test:privacy:no-plaintext-cookies
           pnpm run test:privacy:pseudonymized-ids
 
+      - name: Static schema-check (no runtime DDL in services — schema is migration-owned)
+        run: pnpm run test:schema:no-runtime-ddl
+
       - name: Runtime privacy invariant spec
         run: pnpm exec vitest run libs/persistence/src/database/privacy-invariant.spec.ts
