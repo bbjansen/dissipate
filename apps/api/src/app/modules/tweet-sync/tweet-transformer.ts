@@ -99,7 +99,7 @@ export class TweetTransformer {
     const metrics = tweet.public_metrics;
 
     return {
-      platform: 'x',
+      platform: 'x_twitter',
       post_id: tweet.id,
       author_id: tweet.author_id,
       observed_at: new Date(tweet.created_at),
