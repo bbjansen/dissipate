@@ -497,6 +497,10 @@ services:
       REDIS_URL: redis://redis-ephemeral:6379
       LLM_ROUTER_URL: http://llm-router:3457
       OPENAI_DIRECT_API_KEY: ${OPENAI_DIRECT_API_KEY:-}
+      # Enrichment coverage profile: 'full' (9 calls, all 52 fields) for a rich
+      # dev dashboard; qwen3:1.7b handles it. Override to 'standard'/'lite' in
+      # .env to trade richness for throughput. See enrichment.py PROFILES.
+      ENRICHMENT_PROFILE: ${ENRICHMENT_PROFILE:-full}
       LLM_MAX_CONCURRENT: ${LLM_MAX_CONCURRENT:-2}
       LLM_MAX_RPM: ${LLM_MAX_RPM:-10}
       LLM_BATCH_SIZE: ${LLM_BATCH_SIZE:-5}
