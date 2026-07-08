@@ -170,6 +170,36 @@ export async function getAuditStats(store: SqliteDriver): Promise<AuditStats> {
 }
 
 /**
+ * Paginated individual audit events, newest first — the local base for the
+ * dashboard Audit surface (each row is one Shield filter action the user's
+ * own extension took). This is the user's personal activity log; the server
+ * `/audit` compliance log (staff actors, IPs) is separate tier-2+ enrichment.
+ */
+export async function getAuditEvents(
+  store: SqliteDriver,
+  limit: number,
+  offset: number
+): Promise<{ items: Array<AuditEvent & { id: number }>; total: number }> {
+  try {
+    const items = await store.query<AuditEvent & { id: number }>(
+      `SELECT id, post_id_hash, rule_id, rule_type, action,
+              COALESCE(matched_value, '') AS matched_value, created_at
+       FROM filter_audit
+       ORDER BY created_at DESC, id DESC
+       LIMIT ? OFFSET ?`,
+      [limit, offset]
+    );
+    const totalRows = await store.query<{ cnt: number }>(
+      `SELECT COUNT(*) as cnt FROM filter_audit`
+    );
+    return { items, total: totalRows[0]?.cnt ?? 0 };
+  } catch (err) {
+    console.error(LOG_PREFIX, 'Failed to query audit events:', err);
+    return { items: [], total: 0 };
+  }
+}
+
+/**
  * Get unsynchronized audit events for server upload (Tier 2/3).
  */
 export async function getUnsentAuditEvents(

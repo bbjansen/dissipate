@@ -24,7 +24,11 @@
 
 import { defineHandlers, type HandlerMap } from '../messaging/handler-registry';
 import { getTier } from '../modules/config';
-import { getAuditStats as getShieldAuditStats, getShieldCacheStats } from '../modules/shield';
+import {
+  getAuditStats as getShieldAuditStats,
+  getAuditEvents as getShieldAuditEvents,
+  getShieldCacheStats,
+} from '../modules/shield';
 import type { AuditStats } from '../modules/shield';
 import {
   filterRulesStore,
@@ -309,6 +313,12 @@ export function createRpcHandlers(deps: RpcDeps): HandlerMap {
     getCoActionAlerts: () => getCoActionAlerts(deps.db),
     getNarratives: () => Promise.resolve(getNarratives()),
     getAuditStats: (): Promise<AuditStats> => getShieldAuditStats(deps.db),
+    getAuditEvents: (p) =>
+      getShieldAuditEvents(
+        deps.db,
+        clampInt(p.limit, 50, 1, 500),
+        clampInt(p.offset, 0, 0, 1_000_000)
+      ),
     getCacheStats: () => Promise.resolve(getShieldCacheStats()),
     getSettings: () => getSettings(),
     updateSettings: (p) => updateSettings(p),

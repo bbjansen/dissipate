@@ -4,7 +4,7 @@ import { createRpcHandlers, __rpcInternals } from '../../src/entry/rpc-methods';
 import { AccountRepo } from '../../src/modules/observations/account.repo';
 import { ObservationRepo } from '../../src/modules/observations/observation.repo';
 import type { StoredAccount, StoredObservation } from '../../src/modules/observations/types';
-import { initFilterAuditTable } from '../../src/modules/shield';
+import { initFilterAuditTable, insertAuditEvents } from '../../src/modules/shield';
 import {
   filterRulesStore,
   notificationSettingsStore,
@@ -232,5 +232,35 @@ describe('rpc-methods — dispatch', () => {
     await expect(
       handlers.RPC!({ type: 'RPC', payload: { method: 'nope', params: {} } }, ctx)
     ).rejects.toThrow(/Unknown RPC method/);
+  });
+
+  it('getAuditEvents returns paginated local filter actions, newest first', async () => {
+    await insertAuditEvents(db, [
+      {
+        post_id_hash: 'h1'.padEnd(64, '1'),
+        rule_id: 'r-bot',
+        rule_type: 'automation',
+        action: 'hide',
+        matched_value: '0.9',
+        created_at: '2026-07-01T10:00:00.000Z',
+      },
+      {
+        post_id_hash: 'h2'.padEnd(64, '2'),
+        rule_id: 'r-scam',
+        rule_type: 'text',
+        action: 'flag',
+        matched_value: 'free crypto',
+        created_at: '2026-07-02T10:00:00.000Z',
+      },
+    ]);
+    const handlers = createRpcHandlers({ db, version: '2.0.0' });
+    const result = (await handlers.RPC!(
+      { type: 'RPC', payload: { method: 'getAuditEvents', params: { limit: 1, offset: 0 } } },
+      ctx
+    )) as { items: Array<{ rule_id: string; created_at: string }>; total: number };
+    expect(result.total).toBe(2);
+    expect(result.items).toHaveLength(1);
+    // newest first → the 2026-07-02 flag event
+    expect(result.items[0]!.rule_id).toBe('r-scam');
   });
 });
