@@ -3,6 +3,18 @@ import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from 
 import { EDGE_TYPE_VALUES, EdgeType, PLATFORM_TYPE_VALUES, PlatformType } from './enums';
 
 @Entity({ name: 'edges' })
+// Unique dedup key: the graph worker upserts one edge per
+// (source, target, platform, edge_type) and accumulates weight via
+// `ON CONFLICT ... DO UPDATE`. Without this unique index every upsert
+// failed with "no unique or exclusion constraint matching the ON CONFLICT
+// specification" and the edges table stayed empty.
+@Index(
+  'uq_edges_dedup',
+  ['source_platform_author_id', 'target_platform_author_id', 'platform', 'edge_type'],
+  {
+    unique: true,
+  }
+)
 @Index('idx_edges_source', ['source_platform_author_id', 'created_at'])
 @Index('idx_edges_target', ['target_platform_author_id', 'created_at'])
 @Index('idx_edges_type', ['edge_type', 'created_at'])

@@ -22,7 +22,6 @@ from .sql_metrics import (
     compute_hashtag_entropy_sql,
     compute_behavioral_drift_sql,
     compute_clustering_coefficient_sql,
-    ensure_sql_metric_columns,
 )
 from .metrics import (
     compute_pagerank,
@@ -413,43 +412,9 @@ async def ensure_graph_tables(pool: asyncpg.Pool) -> None:
     log.info("graph_tables_ensured")
 
 
-async def ensure_graph_metric_columns(pool: asyncpg.Pool) -> None:
-    """Ensure all graph metric columns exist on accounts and edges tables."""
-    await ensure_sql_metric_columns(pool)
-    await ensure_graph_tables(pool)
-    account_columns = [
-        ("pagerank", "double precision DEFAULT 0"),
-        ("eigenvector_centrality", "double precision DEFAULT 0"),
-        ("posting_entropy", "double precision DEFAULT 0"),
-        ("hashtag_entropy", "double precision DEFAULT 0"),
-        ("clique_score", "double precision DEFAULT 0"),
-        ("identity_cluster_id", "text DEFAULT NULL"),
-        ("acf_lag1", "double precision DEFAULT 0"),
-    ]
-    edge_columns = [
-        ("ccm_score", "double precision DEFAULT NULL"),
-    ]
-    async with pool.acquire() as conn:
-        for col_name, col_type in account_columns:
-            await conn.execute(f"""
-                DO $$ BEGIN
-                    IF NOT EXISTS (
-                        SELECT 1 FROM information_schema.columns
-                        WHERE table_name = 'accounts' AND column_name = '{col_name}'
-                    ) THEN
-                        ALTER TABLE accounts ADD COLUMN {col_name} {col_type};
-                    END IF;
-                END $$
-            """)
-        for col_name, col_type in edge_columns:
-            await conn.execute(f"""
-                DO $$ BEGIN
-                    IF NOT EXISTS (
-                        SELECT 1 FROM information_schema.columns
-                        WHERE table_name = 'edges' AND column_name = '{col_name}'
-                    ) THEN
-                        ALTER TABLE edges ADD COLUMN {col_name} {col_type};
-                    END IF;
-                END $$
-            """)
-    log.info("graph_metric_columns_ensured")
+# Graph-metric columns on accounts/edges (pagerank, eigenvector_centrality,
+# clique/degree metrics, ccm_score, …) are owned by the TypeORM migration
+# GraphMetricColumnsAndEdgeDedup, not ALTER-added at runtime. The previous
+# ensure_graph_metric_columns / ensure_sql_metric_columns helpers were
+# removed: they ran only after BATCH_INTERVAL observations, so the columns
+# were missing on a fresh DB and downstream workers failed.

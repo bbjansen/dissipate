@@ -1,5 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Slot, CircuitState } from '../pool/slot.js';
+import { ProviderPool, ProvidersExhaustedError } from '../pool/pool.js';
+import type { AppConfig } from '../config.js';
 import type { LLMProvider, LLMResult, Message, CompletionOptions } from '../providers/types.js';
 
 function createMockProvider(name: string, shouldFail = false): LLMProvider {
@@ -185,5 +187,49 @@ describe('ProviderPool round-robin behavior', () => {
 
     expect(results).toEqual(['response from provider-b']);
     expect(providerA.complete).not.toHaveBeenCalled();
+  });
+});
+
+describe('ProviderPool.complete exhaustion', () => {
+  const cfg: AppConfig = {
+    port: 3457,
+    maxRetries: 0,
+    providers: [
+      {
+        name: 'claude-proxy',
+        type: 'openai-compatible',
+        baseUrl: 'http://unit-test-router/v1',
+        apiKey: 'k',
+        models: ['m'],
+      },
+    ],
+    tiers: {
+      triage: { model: 'm', maxTokens: 10 },
+      full: { model: 'm', maxTokens: 10 },
+      detection: { model: 'm', maxTokens: 10 },
+    },
+    circuitBreaker: { failureThreshold: 5, probeIntervalMs: 60_000 },
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('throws ProvidersExhaustedError (not a synthetic 200) when every slot fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('network down');
+      })
+    );
+    const pool = new ProviderPool(cfg);
+
+    await expect(
+      pool.complete('full', [{ role: 'user', content: 'hi' }], {
+        maxTokens: 10,
+        temperature: 0,
+        jsonMode: false,
+      })
+    ).rejects.toBeInstanceOf(ProvidersExhaustedError);
   });
 });

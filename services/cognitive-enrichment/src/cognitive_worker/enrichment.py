@@ -87,9 +87,12 @@ async def enrich_observation(
     # Merge results
     merged = {**TRIAGE_DEFAULTS}
     models = []
+    llm_error_count = 0
 
     for name, result in zip(tasks.keys(), results_list):
         if isinstance(result, BaseException):
+            if isinstance(result, LLMError):
+                llm_error_count += 1
             log.warning("enrichment_call_failed", call=name, error=str(result)[:200])
             continue
 
@@ -114,6 +117,17 @@ async def enrich_observation(
         except (json.JSONDecodeError, AttributeError) as exc:
             log.warning("enrichment_parse_failed", call=name, error=str(exc)[:100],
                        response=llm_result.text[:200] if hasattr(llm_result, 'text') else "")
+
+    # If every call failed because the LLM was unavailable (router 503 /
+    # unreachable), this observation was NOT enriched — raise so the worker
+    # nacks and requeues it, rather than persisting a record full of
+    # TRIAGE_DEFAULTS that looks like a real (low-confidence) enrichment.
+    # A partial success (at least one call returned) is legitimate data and
+    # falls through to the normal low-confidence path below.
+    if llm_error_count == len(tasks):
+        raise LLMError(
+            f"enrichment unavailable: all {llm_error_count} LLM calls failed"
+        )
 
     # Detect over-reliance on defaults — if too many fields still hold
     # TRIAGE_DEFAULTS values after merging LLM responses, the enrichment
