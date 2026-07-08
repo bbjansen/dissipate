@@ -57,7 +57,7 @@ export function localObsToObservation(r: LocalObservationRow): Observation {
     hashtags = [];
   }
   return {
-    id: String(r.id),
+    observation_id: String(r.id),
     observed_at: r.observed_at,
     obs_type: r.obs_type,
     text_excerpt: r.text_excerpt,

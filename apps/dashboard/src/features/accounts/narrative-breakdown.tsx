@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Cell, ResponsiveContainer } from 'recharts';
 import { useAccountObservations } from './hooks/use-accounts';
 import { LoadingSkeleton } from '@/shared/components/loading-skeleton';
+import { domainMeta, formatEnumLabel } from '@/shared/enrichment/enrichment-labels';
 
 interface Props {
   accountId: string;
@@ -24,25 +25,6 @@ interface TooltipPayloadEntry {
 interface CustomTooltipProps {
   active?: boolean;
   payload?: TooltipPayloadEntry[];
-}
-
-const CATEGORY_COLORS: Record<string, string> = {
-  health: '#22c55e',
-  election: '#3b82f6',
-  economic: '#f59e0b',
-  military: '#ef4444',
-  technology: '#a855f7',
-  climate: '#14b8a6',
-  education: '#6366f1',
-  justice: '#f97316',
-  identity: '#ec4899',
-  media: '#0ea5e9',
-  governance: '#8b5cf6',
-  other: '#6b7280',
-};
-
-function formatLabel(s: string): string {
-  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function ChartTooltip({ active, payload }: CustomTooltipProps) {
@@ -76,9 +58,9 @@ export function NarrativeBreakdown({ accountId }: Props) {
       .sort((a, b) => b[1] - a[1])
       .map(([category, count]) => ({
         category,
-        label: formatLabel(category),
+        label: formatEnumLabel(category),
         count,
-        color: CATEGORY_COLORS[category] ?? '#6b7280',
+        color: domainMeta(category).hex,
       }));
   }, [data]);
 

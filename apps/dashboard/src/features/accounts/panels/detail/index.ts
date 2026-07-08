@@ -18,6 +18,7 @@ import { AccountHashtagCloudPanelWrapper } from './account-hashtag-cloud-panel-w
 import { AccountEngagementChartPanelWrapper } from './account-engagement-chart-panel-wrapper';
 import { AccountCoordinationNetworkPanelWrapper } from './account-coordination-network-panel-wrapper';
 import { AccountRiskTimelinePanelWrapper } from './account-risk-timeline-panel-wrapper';
+import { AccountToneSentimentPanelWrapper } from './account-tone-sentiment-panel-wrapper';
 
 export const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
   'threat-profile': AccountThreatProfilePanelWrapper,
@@ -39,4 +40,5 @@ export const panelComponents: Record<string, React.FC<IDockviewPanelProps>> = {
   'engagement-chart': AccountEngagementChartPanelWrapper,
   'coordination-network': AccountCoordinationNetworkPanelWrapper,
   'risk-timeline': AccountRiskTimelinePanelWrapper,
+  'tone-sentiment': AccountToneSentimentPanelWrapper,
 };

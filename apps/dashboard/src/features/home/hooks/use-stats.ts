@@ -90,22 +90,27 @@ export interface CollectorHealthBucket {
   avg_trust_score: number;
 }
 
+/**
+ * Shape returned by `GET /stats/activity-feed`. Field names/types mirror the
+ * columns the stats repository projects (apps/api stats.repository.ts,
+ * getActivityFeed) — the controller returns raw rows, so this must stay in
+ * lockstep with that SELECT. Do NOT declare columns the query does not select
+ * (e.g. extracted_entities / author demographics live on other endpoints).
+ */
 export interface ActivityFeedItem {
   observation_id: string;
+  platform: string | null;
   narrative_domain: string;
-  narrative_topic?: string | null;
   emotional_valence: string | null;
+  cc_sentiment: string | null;
   manipulation_tactics: string[] | null;
   threat_actor_type: string | null;
   threat_level: string | null;
   geographic_signals: string | string[] | null;
   subculture_indicators: string[] | null;
   key_claims: string[] | null;
-  extracted_entities: Record<string, unknown>[] | null;
   llm_provider: string | null;
   llm_enriched_at: string;
-  author_age_range: string | null;
-  author_gender_signals: string | null;
 }
 
 export function useActivityFeed() {

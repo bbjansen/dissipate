@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Cell, ResponsiveContainer } from 'recharts';
 import { useAccountObservations } from './hooks/use-accounts';
 import { LoadingSkeleton } from '@/shared/components/loading-skeleton';
+import { formatEnumLabel } from '@/shared/enrichment/enrichment-labels';
 
 interface Props {
   accountId: string;
@@ -24,10 +25,6 @@ interface TooltipPayloadEntry {
 interface CustomTooltipProps {
   active?: boolean;
   payload?: TooltipPayloadEntry[];
-}
-
-function formatLabel(s: string): string {
-  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function getBarColor(index: number, total: number): string {
@@ -77,7 +74,7 @@ export function TacticUsageChart({ accountId }: Props) {
 
     return sorted.map(([tactic, count], idx) => ({
       tactic,
-      label: formatLabel(tactic),
+      label: formatEnumLabel(tactic),
       count,
       color: getBarColor(idx, sorted.length),
     }));
