@@ -4,14 +4,24 @@ export interface Account {
   platform_author_id: string;
   platform: string;
   pseudonym: string;
-  automation_score: number;
-  coordination_score: number;
-  bot_score: number;
+  /**
+   * Threat scores are SERVER enrichment (tier-2+). They are absent on the
+   * local base an extension-only user sees; the threat helpers below all
+   * null-coalesce to 0 so a missing score reads as "low / not yet scored".
+   */
+  automation_score?: number;
+  coordination_score?: number;
+  bot_score?: number;
   observation_count: number;
   first_seen_at: string;
   last_seen_at: string;
   posting_regularity?: number;
   burst_score?: number;
+  /** Local-only counts the extension observes directly. */
+  followers?: number | null;
+  following?: number | null;
+  /** Which source produced this row — drives "connect for more" affordances. */
+  source?: 'local' | 'enriched';
 }
 
 export interface AccountListResponse {

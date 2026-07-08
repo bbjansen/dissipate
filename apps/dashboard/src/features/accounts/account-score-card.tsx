@@ -295,7 +295,7 @@ export function AccountScoreCard({ account }: Props) {
               </span>
             </div>
             <p className="mt-0.5 font-mono tabular-nums text-xs font-semibold text-content">
-              {(Number.isFinite(account.bot_score) ? account.bot_score : 0).toFixed(2)}
+              {(account.bot_score ?? 0).toFixed(2)}
             </p>
           </div>
           <div className="rounded-lg bg-gray-800/50 px-3 py-2">
