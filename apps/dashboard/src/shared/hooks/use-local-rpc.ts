@@ -82,6 +82,8 @@ export interface DualSourceResult<TMerged> {
   /** True when the tier is high enough but no account is connected yet. */
   needsConnect: boolean;
   tier: number;
+  /** Timestamp (ms) of the last successful local read — for "updated Xs ago". */
+  dataUpdatedAt: number;
   refetch: () => void;
 }
 
@@ -135,6 +137,7 @@ export function useDualSource<TLocal, TServer, TMerged>(cfg: {
     canEnrich,
     needsConnect: tierOk && !hasAuth,
     tier,
+    dataUpdatedAt: source === 'enriched' ? server.dataUpdatedAt : local.dataUpdatedAt,
     refetch: () => {
       local.refetch();
       if (canEnrich) server.refetch();

@@ -1,5 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api/api.client';
+import { useDualSource, type DualSourceResult } from '@/shared/hooks/use-local-rpc';
 
 export interface Alert {
   alert_id: string;
@@ -42,12 +43,76 @@ function buildQueryString(params: AlertFilters): string {
   return qs.toString();
 }
 
-export function useAlerts(params: AlertFilters, options?: { enabled?: boolean }) {
-  return useQuery<AlertsResponse>({
-    queryKey: ['alerts', params],
-    queryFn: () => apiClient<AlertsResponse>(`/alerts?${buildQueryString(params)}`),
-    staleTime: 15_000,
-    ...options,
+// ── Local base: co-action alerts from the extension's own observations ──────
+
+interface CoActionAlert {
+  text_hash: string;
+  author_count: number;
+  latest: string;
+}
+
+function coActionSeverity(authorCount: number): Alert['severity'] {
+  if (authorCount >= 10) return 'critical';
+  if (authorCount >= 5) return 'high';
+  if (authorCount >= 3) return 'medium';
+  return 'low';
+}
+
+function coActionToAlert(c: CoActionAlert): Alert {
+  return {
+    alert_id: `coaction:${c.text_hash}`,
+    type: 'new_coordination',
+    severity: coActionSeverity(c.author_count),
+    title: `Coordinated content across ${c.author_count} accounts`,
+    body: `The same content was posted by ${c.author_count} distinct accounts in the last 24h — a local co-action signal.`,
+    account_id: null,
+    campaign_id: null,
+    created_at: c.latest,
+    acknowledged_at: null,
+    dismissed_at: null,
+  };
+}
+
+function toLocalAlertsPage(
+  items: CoActionAlert[] | undefined,
+  page: number,
+  limit: number
+): AlertsResponse {
+  const all = (items ?? []).map(coActionToAlert);
+  const total = all.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const start = (page - 1) * limit;
+  return {
+    items: all.slice(start, start + limit),
+    total,
+    page,
+    limit,
+    totalPages,
+    hasNextPage: page < totalPages,
+    hasPreviousPage: page > 1,
+  };
+}
+
+/**
+ * Alerts, extension-first. The local base is the co-action signal the
+ * extension computes from its own observations (same content posted by
+ * multiple accounts). When the user is tier-2+ AND connected, the server's
+ * richer alert stream (score thresholds, campaign detection, acknowledge/
+ * dismiss state) supersedes it.
+ */
+export function useAlerts(
+  params: AlertFilters,
+  options?: { enabled?: boolean }
+): DualSourceResult<AlertsResponse> {
+  return useDualSource<{ items: CoActionAlert[] }, AlertsResponse, AlertsResponse>({
+    localMethod: 'getCoActionAlerts',
+    server: {
+      queryKey: ['alerts', params],
+      queryFn: () => apiClient<AlertsResponse>(`/alerts?${buildQueryString(params)}`),
+    },
+    merge: (local, server) =>
+      server ? server : toLocalAlertsPage(local?.items, params.page, params.limit),
+    enabled: options?.enabled,
   });
 }
 
@@ -56,7 +121,11 @@ export function useAcknowledgeAlert() {
 
   return useMutation({
     mutationFn: (alertId: string) =>
-      apiClient<Alert>(`/alerts/${alertId}/acknowledge`, { method: 'POST' }),
+      // Local co-action alerts are live-computed, not server-stored — ack is a
+      // client-side no-op for them (the optimistic update below still applies).
+      alertId.startsWith('coaction:')
+        ? Promise.resolve(null as unknown as Alert)
+        : apiClient<Alert>(`/alerts/${alertId}/acknowledge`, { method: 'POST' }),
     onMutate: async (alertId) => {
       await queryClient.cancelQueries({ queryKey: ['alerts'] });
       const previous = queryClient.getQueriesData<AlertsResponse>({
@@ -91,7 +160,9 @@ export function useDismissAlert() {
 
   return useMutation({
     mutationFn: (alertId: string) =>
-      apiClient<Alert>(`/alerts/${alertId}/dismiss`, { method: 'POST' }),
+      alertId.startsWith('coaction:')
+        ? Promise.resolve(null as unknown as Alert)
+        : apiClient<Alert>(`/alerts/${alertId}/dismiss`, { method: 'POST' }),
     onMutate: async (alertId) => {
       await queryClient.cancelQueries({ queryKey: ['alerts'] });
       const previous = queryClient.getQueriesData<AlertsResponse>({
