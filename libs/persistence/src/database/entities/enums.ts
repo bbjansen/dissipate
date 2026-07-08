@@ -15,6 +15,7 @@ export const PLATFORM_TYPE_VALUES = [
   'telegram',
   'youtube',
   'mastodon',
+  'threads',
   'other',
 ] as const;
 export type PlatformType = (typeof PLATFORM_TYPE_VALUES)[number];

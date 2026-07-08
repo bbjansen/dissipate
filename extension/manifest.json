@@ -26,7 +26,7 @@
       "run_at": "document_start"
     },
     {
-      "matches": ["http://localhost:*/*", "https://dissipate.io/*", "https://*.dissipate.io/*"],
+      "matches": ["http://localhost:*/*", "https://dissipate.com/*", "https://*.dissipate.com/*"],
       "js": ["src/entry/content-scripts/dashboard-bridge.ts"],
       "run_at": "document_start"
     }
@@ -38,7 +38,7 @@
       "use_dynamic_url": false
     },
     {
-      "matches": ["http://localhost:*/*", "https://dissipate.io/*", "https://*.dissipate.io/*"],
+      "matches": ["http://localhost:*/*", "https://dissipate.com/*", "https://*.dissipate.com/*"],
       "resources": ["icons/icon-16.png"],
       "use_dynamic_url": false
     }
@@ -48,9 +48,9 @@
     "*://x.com/*",
     "*://twitter.com/*",
     "http://localhost:*/*",
-    "https://*.dissipate.io/*"
+    "https://*.dissipate.com/*"
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' http://localhost:*/* ws://localhost:*/* https://*.dissipate.io/* wss://*.dissipate.io/*"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' http://localhost:*/* ws://localhost:*/* https://*.dissipate.com/* wss://*.dissipate.com/*"
   }
 }

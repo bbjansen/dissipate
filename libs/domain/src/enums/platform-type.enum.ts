@@ -9,4 +9,5 @@ export enum PlatformType {
   YOUTUBE = 'youtube',
   TIKTOK = 'tiktok',
   TELEGRAM = 'telegram',
+  OTHER = 'other',
 }
