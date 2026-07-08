@@ -63,8 +63,6 @@ const QUEUES: Array<{
   { name: 'q.feature.clip', args: dlqArgs('q.feature.clip') },
   { name: 'q.feature.stego', args: dlqArgs('q.feature.stego') },
   { name: 'q.feature.ml_score', args: dlqArgs('q.feature.ml_score') },
-  { name: 'q.feature.url', args: dlqArgs('q.feature.url') },
-  { name: 'q.feature.llm', args: dlqArgs('q.feature.llm') },
 
   // Tier 2 deep analysis
   { name: 'q.deep_analysis', args: dlqArgs('q.deep_analysis') },
@@ -98,8 +96,6 @@ const Q_BINDINGS = [
   { queue: 'q.feature.clip', exchange: 'analysis.ready', pattern: '#' },
   { queue: 'q.feature.stego', exchange: 'analysis.ready', pattern: '#' },
   { queue: 'q.feature.ml_score', exchange: 'analysis.ready', pattern: '#' },
-  { queue: 'q.feature.url', exchange: 'analysis.ready', pattern: '#' },
-  { queue: 'q.feature.llm', exchange: 'analysis.ready', pattern: '#' },
 ];
 
 async function setup(): Promise<void> {
