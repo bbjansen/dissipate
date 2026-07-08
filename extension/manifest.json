@@ -31,6 +31,11 @@
       "run_at": "document_start"
     },
     {
+      "matches": ["*://bsky.app/*"],
+      "js": ["src/entry/content-scripts/x-feed.ts"],
+      "run_at": "document_start"
+    },
+    {
       "matches": ["http://localhost:*/*", "https://dissipate.com/*", "https://*.dissipate.com/*"],
       "js": ["src/entry/content-scripts/dashboard-bridge.ts"],
       "run_at": "document_start"
@@ -38,7 +43,7 @@
   ],
   "web_accessible_resources": [
     {
-      "matches": ["*://x.com/*", "*://twitter.com/*"],
+      "matches": ["*://x.com/*", "*://twitter.com/*", "*://bsky.app/*"],
       "resources": ["content-scripts/interceptor.js"],
       "use_dynamic_url": false
     },
@@ -53,6 +58,7 @@
     "*://x.com/*",
     "*://twitter.com/*",
     "*://old.reddit.com/*",
+    "*://bsky.app/*",
     "http://localhost:*/*",
     "https://dissipate.com/*",
     "https://*.dissipate.com/*"

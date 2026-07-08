@@ -4,8 +4,16 @@
 // MAIN world content script — executes in the page's JavaScript context.
 // Has NO access to chrome.* extension APIs.
 // Communicates with the isolated-world bootstrap.ts bridge via window.postMessage.
-import { isXTimelineUrl, parseXTimelineResponse } from '../../platform/twitter/twitter.api-parser';
+import { BlueskyInterceptor } from '../../platform/bluesky/bluesky.interceptor';
+import { interceptorRegistry } from '../../platform/interceptor.registry';
+import { TwitterInterceptor } from '../../platform/twitter/twitter.interceptor';
 import type { RawObservation } from '../../shared/types/observation.types';
+
+// Register the pluggable per-platform interceptors. Registration order is match
+// priority; the URL predicates are mutually exclusive (X GraphQL/REST paths vs
+// Bluesky /xrpc/app.bsky.feed.* paths) so order is not significant here.
+interceptorRegistry.register(new TwitterInterceptor());
+interceptorRegistry.register(new BlueskyInterceptor());
 
 const SESSION_ID = crypto.randomUUID();
 const DISSIPATE_MSG_TYPE = 'DISSIPATE_OBSERVATIONS';
@@ -71,16 +79,21 @@ Object.defineProperty(window, 'fetch', {
             ? input.href
             : (input as Request).url;
 
-      const matched = isXTimelineUrl(url);
-      console.log('[DISSIPATE D2] fetch', url.slice(0, 80), '| match:', matched);
-      if (matched) {
+      const interceptor = interceptorRegistry.resolve(url);
+      console.log(
+        '[DISSIPATE D2] fetch',
+        url.slice(0, 80),
+        '| match:',
+        interceptor?.platform ?? false
+      );
+      if (interceptor) {
         response
           .clone()
           .text()
           .then((text: string) => {
             if (!text || !text.startsWith('{')) return; // Skip non-JSON
             const body: unknown = JSON.parse(text);
-            const observations = parseXTimelineResponse(body, SESSION_ID);
+            const observations = interceptor.parse(body, SESSION_ID);
             if (observations.length > 0) {
               console.log(
                 '[DISSIPATE D3] parsed',
@@ -130,16 +143,16 @@ XMLHttpRequest.prototype.send = function (
   body?: Document | XMLHttpRequestBodyInit | null
 ): void {
   const url = this._dUrl ?? '';
-  const matched = isXTimelineUrl(url);
-  console.log('[DISSIPATE D2x] XHR', url.slice(0, 80), '| match:', matched);
+  const interceptor = interceptorRegistry.resolve(url);
+  console.log('[DISSIPATE D2x] XHR', url.slice(0, 80), '| match:', interceptor?.platform ?? false);
 
-  if (matched) {
+  if (interceptor) {
     this.addEventListener('load', () => {
       try {
         const text = this.responseText;
         if (!text || !text.startsWith('{')) return; // Skip non-JSON responses
         const data = JSON.parse(text) as unknown;
-        const observations = parseXTimelineResponse(data, SESSION_ID);
+        const observations = interceptor.parse(data, SESSION_ID);
         if (observations.length > 0) {
           console.log(
             '[DISSIPATE D3x] XHR parsed',
