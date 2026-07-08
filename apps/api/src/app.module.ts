@@ -32,6 +32,8 @@ import { AdminModule } from './app/modules/admin/admin.module';
 import { JwtAuthGuard } from '@dissipate/common/guards/jwt-auth.guard';
 import { RolesGuard } from '@dissipate/common/guards/roles.guard';
 import { TierGuard } from '@dissipate/common/guards/tier.guard';
+import { UnifiedAuthGuard } from './app/guards/unified-auth.guard';
+import { ApiKeyResolver } from './app/modules/collector-auth/resolvers/api-key.resolver';
 import { TierAwareThrottlerGuard } from '@dissipate/common/guards/tier-aware-throttler.guard';
 
 /**
@@ -104,9 +106,12 @@ const THROTTLER_BUCKETS = [
   providers: [
     {
       provide: APP_GUARD,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ioredis client type vs JwtAuthGuard's Redis-like contract differ on minor surface; out of D1 scope.
-      useFactory: (reflector: Reflector, redis: Redis) => new JwtAuthGuard(reflector, redis as any),
-      inject: [Reflector, REDIS_AUTH_CONNECTION],
+      // Unified front door: accepts a collector key (extension identity) OR a
+      // JWT. Delegates the JWT path to JwtAuthGuard unchanged.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ioredis client type vs JwtAuthGuard's Redis-like contract differ on minor surface.
+      useFactory: (reflector: Reflector, redis: Redis, apiKeyResolver: ApiKeyResolver) =>
+        new UnifiedAuthGuard(reflector, new JwtAuthGuard(reflector, redis as any), apiKeyResolver),
+      inject: [Reflector, REDIS_AUTH_CONNECTION, ApiKeyResolver],
     },
     {
       provide: APP_GUARD,

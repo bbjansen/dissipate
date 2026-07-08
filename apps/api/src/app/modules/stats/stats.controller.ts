@@ -1,6 +1,6 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { CommunityAuth } from '@dissipate/common/decorators/community-auth.decorator';
+import { CollectorOrCommunity } from '@dissipate/common/decorators/collector-or-community-auth.decorator';
 import { Public } from '@dissipate/common/decorators/public.decorator';
 import { Roles } from '@dissipate/common/decorators/roles.decorator';
 import { StatsRepository } from './stats.repository';
@@ -10,7 +10,7 @@ import { LlmStatsQueryDto } from './dto/llm-stats-query.dto';
  * Stats endpoints split by audience:
  *   - `@Public()` — aggregate counters, collector tier health, and the
  *     recent activity feed are part of the public free dashboard.
- *   - `@CommunityAuth()` — `personal` returns user-keyed data.
+ *   - `@CollectorOrCommunity()` — `personal` returns user-keyed data.
  *   - `@Roles('staff')` — LLM FinOps cost data is admin-only.
  *
  * The class is intentionally NOT blanket-`@Public()` — the global
@@ -26,7 +26,7 @@ export class StatsController {
    * Personal stats for the authenticated user's radar/shield view.
    * Requires a session — the response is keyed off `req.user`.
    */
-  @CommunityAuth()
+  @CollectorOrCommunity()
   @Get('personal')
   @ApiOperation({ summary: 'Get personal stats for the authenticated user' })
   async getPersonal() {
