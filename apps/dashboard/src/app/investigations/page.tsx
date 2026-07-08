@@ -7,6 +7,7 @@ import { WorkspaceLoadingFallback } from '@/shared/components/workspace-loading-
 export default function InvestigationsPage() {
   return (
     <AuthGate
+      requires="x-account"
       feature="Investigations"
       preview="Build custom cases, track evidence, and collaborate on threat analysis"
     >

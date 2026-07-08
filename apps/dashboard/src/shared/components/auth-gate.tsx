@@ -13,10 +13,13 @@ interface AuthGateProps {
   stat?: string;
   /**
    * What actually unlocks the feature.
-   * - 'x-account' (default): needs an X-authenticated dashboard user —
-   *   reserved for features whose API requires a JWT (persistence, audit).
-   * - 'extension': having the extension installed is enough; an X session
-   *   also unlocks it.
+   * - 'extension' (default): having the extension installed is enough — the
+   *   extension is the platform-agnostic entry point. A linked account also
+   *   unlocks it.
+   * - 'x-account': reserved for the few features whose API still requires a
+   *   JWT login (investigations, reports, workspace, audit). These should
+   *   move to extension/collector auth on the backend to be fully account-
+   *   optional; until then they stay explicitly gated.
    */
   requires?: 'x-account' | 'extension';
 }
@@ -26,7 +29,7 @@ export function AuthGate({
   feature,
   preview,
   stat,
-  requires = 'x-account',
+  requires = 'extension',
 }: AuthGateProps) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { state: extensionState } = useExtensionDetection();

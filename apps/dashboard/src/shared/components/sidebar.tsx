@@ -10,7 +10,7 @@ import { useOverviewStats } from '@/features/home/hooks/use-stats';
 import { ThemeSwitcher } from './theme-switcher';
 import { useAuthStore } from '@/shared/stores/auth.store';
 import { useExtensionDetection } from '@/shared/hooks/use-extension-detection.hook';
-import { ConnectXButton } from './connect-x-button';
+import { DownloadExtensionButton } from './download-extension-button';
 
 const NAV_ITEMS = [
   {
@@ -412,10 +412,14 @@ export function Sidebar() {
           </Link>
         )}
 
-        {/* Connect with X — only when not authenticated */}
-        {!isAuthenticated && !collapsed && (
+        {/* Install the extension — the entry point — when it's not detected */}
+        {!extensionInstalled && !isAuthenticated && !collapsed && (
           <div className="px-2 pt-2">
-            <ConnectXButton size="sm" className="w-full justify-center" />
+            <DownloadExtensionButton
+              size="sm"
+              className="w-full"
+              label="Install the extension"
+            />
           </div>
         )}
       </nav>

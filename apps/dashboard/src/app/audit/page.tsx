@@ -7,6 +7,7 @@ import { WorkspaceLoadingFallback } from '@/shared/components/workspace-loading-
 export default function AuditPage() {
   return (
     <AuthGate
+      requires="x-account"
       feature="Audit Log"
       preview="Review all platform actions for compliance and investigation"
     >

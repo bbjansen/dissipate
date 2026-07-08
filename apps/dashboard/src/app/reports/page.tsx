@@ -119,7 +119,7 @@ export default function ReportsPage() {
   }, []);
 
   return (
-    <AuthGate feature="Reports" preview="Generate pre-built intelligence and compliance reports">
+    <AuthGate requires="x-account" feature="Reports" preview="Generate pre-built intelligence and compliance reports">
       <div className="flex flex-col min-h-screen">
         <PageHeader
           title="Report Templates"
