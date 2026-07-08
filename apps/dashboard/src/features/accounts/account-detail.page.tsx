@@ -7,7 +7,6 @@ import {
   ACCOUNT_DETAIL_PRESETS,
   ACCOUNT_DETAIL_DEFAULT_PRESET,
   buildAccountDetailPreset,
-  guestPanels,
 } from '@/features/accounts/account-detail.workspace';
 import { panelComponents } from './panels/detail';
 
@@ -32,5 +31,5 @@ export function AccountDetailPageInner({ accountId }: { accountId: string }) {
     [accountId]
   );
 
-  return <DockviewWorkspace config={config} guestPanels={guestPanels} />;
+  return <DockviewWorkspace config={config} />;
 }

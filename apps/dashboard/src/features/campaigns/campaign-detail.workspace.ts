@@ -184,8 +184,6 @@ export const CAMPAIGN_DETAIL_DEFAULT_PRESET = 'what-is-this-campaign';
 // Preset builders
 // ---------------------------------------------------------------------------
 
-export const guestPanels = ['campaign-summary', 'campaign-network', 'campaign-threat'];
-
 export function buildCampaignDetailPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'what-is-this-campaign':

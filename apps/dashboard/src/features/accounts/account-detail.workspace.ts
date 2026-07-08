@@ -216,8 +216,6 @@ export const ACCOUNT_DETAIL_DEFAULT_PRESET = 'is-this-a-threat';
 // Preset builders
 // ---------------------------------------------------------------------------
 
-export const guestPanels = ['score-card', 'activity-calendar', 'network-mini'];
-
 export function buildAccountDetailPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'is-this-a-threat':

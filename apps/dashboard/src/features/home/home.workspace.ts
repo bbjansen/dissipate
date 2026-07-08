@@ -132,15 +132,6 @@ export const HOME_PRESETS: LayoutPresetDefinition[] = [
 
 export const HOME_DEFAULT_PRESET = 'threat-landscape';
 
-export const guestPanels = [
-  'kpi-cards',
-  'throughput',
-  'campaign-heatmap',
-  'top-suspicious',
-  'recent-alerts',
-  'personal-threat',
-];
-
 export function buildHomePreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'threat-landscape':
