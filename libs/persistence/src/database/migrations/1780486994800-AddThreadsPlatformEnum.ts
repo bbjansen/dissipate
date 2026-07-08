@@ -7,12 +7,13 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * set; this adds the missing `threads` value to the DB enum so a
  * `platform='threads'` observation can persist.
  *
- * `transaction = false`: Postgres `ALTER TYPE ... ADD VALUE` is safest run
- * outside a transaction block.
+ * Runs inside the migration transaction (the data-source uses global mode
+ * "all", which forbids per-migration overrides). On PG12+ `ALTER TYPE ...
+ * ADD VALUE` is allowed in a transaction as long as the new value isn't
+ * *used* in the same transaction — which it isn't here.
  */
 export class AddThreadsPlatformEnum1780486994800 implements MigrationInterface {
   name = 'AddThreadsPlatformEnum1780486994800';
-  transaction = false as const;
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
