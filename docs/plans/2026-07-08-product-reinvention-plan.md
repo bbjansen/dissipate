@@ -46,6 +46,16 @@ didn't get invented wrong.**
 
 So this is **realignment + finishing**, not a rewrite. That de-risks it.
 
+**Strongest evidence:** the auth audit found the product is coded **JWT-first
+(X-OAuth-first)** — the _inverse_ of the vision — but the authoritative ADRs
+describe the vision exactly. **ADR-010** (local-first: "Tier 1 = no account,
+the extension is a standalone product") and **ADR-018** (collector-key =
+identity, JWT = for analysts) never mention X OAuth. X login was a later
+bolt-on (`docs/superpowers/plans/2026-05-20-x-sso-auth-guest-access.md`) that
+turned X into the master identity — even the extension's collector key can
+only be minted behind an X login. **The reinvention is a return to
+ADR-010/018**, demoting X from "identity" to "optional link."
+
 ---
 
 ## Audit findings that drive the plan
@@ -78,14 +88,34 @@ extension installed**. Only individual panels gate. There's no top-level
 "extension enabled → access" gate the vision calls for. Shield/Radar correctly
 show an install landing.
 
-### D. Auth confusion (too many coexisting paths)
+### D. Auth confusion — and the deeper blocker: no extension identity
 
 Three auth systems: staff `dashboard_users` (email/pw), community
 `community_users` (X OAuth — the only social login), extension `collectors`
-(platform-neutral API key). Plus a guest/"watch-along" mode and the
-`AuthGate` `extension|x-account` split. The mixed messaging ("connect X" /
-"need extension" / "either" / "nothing") must collapse to one model:
-**extension = identity + access; account link = optional enrichment.**
+(platform-neutral API key). Plus a guest mode and the `AuthGate`
+`extension|x-account` split, with five different CTA stories across surfaces.
+
+But the **real blocker is below the UI**: the product is coded **JWT-first**.
+A global `JwtAuthGuard` protects the whole API, and the **only** way to mint
+any user identity — **including the extension's own `dsp_col_` collector key**
+— is to log in with X (`POST /v1/auth/x/collectors/register` requires
+`@Roles('community')`). **There is no extension-only enrollment path.** The
+extension's collector-key data path is **wired but dead**:
+`collectorHashStore` is never written, `GET_CONFIG` omits it, tier defaults to
+1 — so every upload fails "Collector hash not configured." So the local
+pipeline is broken at **two** layers: identity (no key) and transport (no RPC
+handler). The personal API controllers (investigations, reports, radar,
+shield, audit, notifications, stats/personal) all key off `req.user.sub` and
+accept **only** a JWT — no collector-key principal. Making the dashboard
+extension-first is therefore a **backend prerequisite**, not just a frontend
+gating change.
+
+Also: **no `middleware.ts` / zero route-level gating** — `/accounts`,
+`/campaigns`, `/entities`, `/network`, `/settings`, and `[id]` detail routes
+render fully open to anonymous users (dead `guestPanels = []` short-circuits).
+Config bug: the extension `manifest.json` targets `dissipate.io` /
+`api.dissipate.io`, but the product is **dissipate.com** — detection silently
+fails on the real domain.
 
 ### E. Platform-agnostic = an edge-adapter problem
 
@@ -125,28 +155,61 @@ can be fanned out to focused agents with its own task list.
 - [ ] **License decision** (AGPL-3.0 vs BSL) — blocks anything public.
 - [ ] **Fix latent bugs** (small, high-value): `platform:'x'`→`'x_twitter'`;
       reconcile domain/persistence platform enum; `selector_configs.platform`
-      → enum type.
+      → enum type; **fix the `dissipate.io`→`dissipate.com` domain mismatch in
+      the extension manifest + bridge** (detection fails on the real domain).
 - [ ] **Deploy groundwork** (parallel): metered LLM key path, VPS + Cloudflare
       Tunnel/Access decision.
 
 ### Phase 1 — Make the local-data product real (Weeks 2–4)
 
-_Workstream: Extension-first foundation. The core of the reinvention._
+_Workstream: Extension-first foundation. The core of the reinvention. The
+identity backend comes FIRST — the extension can't be an identity today, so
+the RPC bridge and local surfaces are blocked until enrollment exists._
 
+**1. Backend identity (the true #1 blocker — nothing else works without it):**
+
+- [ ] **B1 — extension enrollment endpoint.** A `@Public` route that mints a
+      `collectors` row + `dsp_col_` key from an extension attestation/device
+      fingerprint **without an X JWT** (ADR-010 Tier-2 "free key at account
+      creation"). `Collector.extension_version` + `ApiKeyGuard` fingerprinting
+      already anticipate this.
+- [ ] **B2 — unified principal.** A guard that populates identity from **JWT
+      OR collector key**, scoping personal data by `collector_id`. Make the
+      personal controllers (investigations, reports, radar, shield, audit,
+      notifications, stats/personal, layout-profile writes) accept it.
+- [ ] **B3 — unify the two `ApiKeyGuard`s** (`request.collector` vs
+      `request.collectorPayload`) so Roles/Tier guards see one principal
+      shape; **B4 — derive tier from `collectors.trust_score`**, not the JWT
+      band.
+
+**2. Wire the extension identity + data path (unblocks uploads AND local reads):**
+
+- [ ] **F1 — store the collector key**: on B1 enrollment, write
+      `collectorHashStore`, include it in `GET_CONFIG`; uploads to
+      `/v1/observations/batch` + `/v1/shield/scores/bulk` start working.
 - [ ] **Fix the extension RPC bridge** — add a `type:'RPC'` dispatcher that
       maps `method`→local read; fix `value`/`data`; implement `getStats`,
       `getObservations`, `getAccounts`, `getSettings`/`updateSettings`,
       `getAuditStats` (exists), and compute `getNarratives`/
       `getSourceBreakdown`/`getCoActionAlerts` from SQLite. **Resurrects
-      Shield.**
-- [ ] **Top-level extension gate + landing/onboarding** — dashboard access
-      requires the extension enabled; real landing page; unify the
-      install→enable→access funnel.
-- [ ] **Streamline auth to one model** — extension = identity + access; remove
-      guest-mode ambiguity; resolve the ambiguous widgets (home KPIs, network,
-      live feed) as local vs global explicitly. Collapse the mixed CTAs.
+      Shield.** Also handle `dissipate:request-data` (personal-threat-card).
+- [ ] Collapse the **two conflicting Shield score-fetch paths** (Bearer JWT vs
+      collector key) onto the collector-key path so Shield works extension-only.
+
+**3. Gate + streamline (now that extension = identity):**
+
+- [ ] **Top-level extension gate + landing/onboarding** — add `middleware.ts`/
+      route gating; dashboard access requires the extension; real landing page;
+      delete the ~10 dead `guestPanels = []` short-circuits that leave list
+      pages fully open.
+- [ ] **Collapse AuthGate to one model** — drop `x-account` mode (B2 makes it
+      unnecessary); every gate is `requires:'extension'`; X connect becomes an
+      in-feature _optional_ upsell that only lights up Radar + Shield-personal.
+      Fix `/radar` (add extension path) and `/shield` (accept unified identity).
+      One tier source (collector, not the `??`-merge). Unify CTA copy.
 - [ ] **Move Radar / Accounts / Audit / Alerts to local readers** (tier 0/1
-      local; server = opt-in enrichment for tier 2+).
+      local; server = opt-in enrichment for tier 2+); resolve the ambiguous
+      widgets (home KPIs, network, live feed) as local vs global explicitly.
 
 ### Phase 2 — Platform-agnostic (Weeks 5–8)
 
