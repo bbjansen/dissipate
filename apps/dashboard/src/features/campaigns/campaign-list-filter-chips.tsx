@@ -31,6 +31,12 @@ export function buildActiveChips(filters: CampaignFilters): ActiveFilterChip[] {
       label: `Score: ${Math.round(filters.coordination_score_min * 100)}%-${Math.round(filters.coordination_score_max * 100)}%`,
     });
   }
+  if (filters.confidence_min > 0 || filters.confidence_max < 1) {
+    chips.push({
+      key: 'confidence_range',
+      label: `Confidence: ${Math.round(filters.confidence_min * 100)}%-${Math.round(filters.confidence_max * 100)}%`,
+    });
+  }
   if (filters.date_from || filters.date_to) {
     const from = filters.date_from ?? '...';
     const to = filters.date_to ?? '...';

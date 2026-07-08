@@ -3,6 +3,7 @@
 
 import { useAuthStore } from '@/shared/stores/auth.store';
 import { ConnectXButton } from '@/shared/components/connect-x-button';
+import { LucideIcon } from '@/shared/components/lucide-icon';
 import { apiClient } from '@/shared/api/api.client';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -179,27 +180,27 @@ function ConnectLanding() {
             {[
               {
                 label: 'Bot Swarms',
-                icon: '🤖',
+                icon: 'bot',
                 color: 'text-red-400 bg-red-500/10 border-red-500/20',
               },
               {
                 label: 'Campaigns',
-                icon: '🎯',
+                icon: 'target',
                 color: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
               },
               {
                 label: 'Network Shifts',
-                icon: '🔀',
+                icon: 'shuffle',
                 color: 'text-purple-400 bg-purple-500/10 border-purple-500/20',
               },
               {
                 label: 'Narrative Ops',
-                icon: '📡',
+                icon: 'radio',
                 color: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
               },
             ].map((d) => (
               <div key={d.label} className={`rounded-lg border p-3 text-center ${d.color}`}>
-                <span className="text-lg">{d.icon}</span>
+                <LucideIcon name={d.icon} className="mx-auto h-5 w-5" />
                 <p className="text-[10px] font-semibold mt-1">{d.label}</p>
               </div>
             ))}

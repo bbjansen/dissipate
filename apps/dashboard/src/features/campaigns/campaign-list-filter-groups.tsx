@@ -176,3 +176,4 @@ export function DateRangeFilterGroup({ dateFrom, dateTo, onChange }: DateRangeFi
 }
 
 export { CoordinationTypesFilterGroup } from './campaign-list-filter-coordination-types';
+export { ConfidenceRangeFilterGroup } from './campaign-list-filter-confidence-range';

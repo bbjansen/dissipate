@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useCampaignFilters, type CampaignFilters } from './campaign-filter-context';
 import { buildActiveChips, CampaignFilterChips } from './campaign-list-filter-chips';
 import {
+  ConfidenceRangeFilterGroup,
   CoordinationTypesFilterGroup,
   DateRangeFilterGroup,
   PlatformsFilterGroup,
@@ -29,6 +30,7 @@ export function CampaignListFilters() {
     if (filters.status !== 'all') count++;
     if (filters.platforms.length > 0) count++;
     if (filters.coordination_score_min > 0 || filters.coordination_score_max < 1) count++;
+    if (filters.confidence_min > 0 || filters.confidence_max < 1) count++;
     if (filters.date_from || filters.date_to) count++;
     if (filters.coordination_types.length > 0) count++;
     return count;
@@ -70,6 +72,9 @@ export function CampaignListFilters() {
         case 'score_range':
           setFilters({ coordination_score_min: 0, coordination_score_max: 1 });
           break;
+        case 'confidence_range':
+          setFilters({ confidence_min: 0, confidence_max: 1 });
+          break;
         case 'date_range':
           setFilters({ date_from: '', date_to: '' });
           break;
@@ -91,6 +96,8 @@ export function CampaignListFilters() {
       result.score_min = String(filters.coordination_score_min);
     if (filters.coordination_score_max < 1)
       result.score_max = String(filters.coordination_score_max);
+    if (filters.confidence_min > 0) result.confidence_min = String(filters.confidence_min);
+    if (filters.confidence_max < 1) result.confidence_max = String(filters.confidence_max);
     if (filters.date_from) result.date_from = filters.date_from;
     if (filters.date_to) result.date_to = filters.date_to;
     if (filters.coordination_types.length > 0)
@@ -121,6 +128,11 @@ export function CampaignListFilters() {
             onChange={(low, high) =>
               setFilters({ coordination_score_min: low, coordination_score_max: high })
             }
+          />
+          <ConfidenceRangeFilterGroup
+            confidenceMin={filters.confidence_min}
+            confidenceMax={filters.confidence_max}
+            onChange={(low, high) => setFilters({ confidence_min: low, confidence_max: high })}
           />
           <DateRangeFilterGroup
             dateFrom={filters.date_from ?? ''}
