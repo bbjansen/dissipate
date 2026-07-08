@@ -102,25 +102,6 @@ async def compute_campaign_metrics(pool: asyncpg.Pool) -> int:
     For each campaign: internal edge density, member count,
     average coordination score, temporal span."""
     async with pool.acquire() as conn:
-        # Check if campaigns table has the columns we need
-        has_columns = await conn.fetchval("""
-            SELECT EXISTS (
-                SELECT 1 FROM information_schema.columns
-                WHERE table_name = 'campaigns' AND column_name = 'internal_edge_density'
-            )
-        """)
-
-        if not has_columns:
-            await conn.execute("""
-                DO $$ BEGIN
-                    ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS internal_edge_density DOUBLE PRECISION DEFAULT 0;
-                    ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS avg_coordination_score DOUBLE PRECISION DEFAULT 0;
-                    ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS member_edge_count INTEGER DEFAULT 0;
-                    ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS entity_count INTEGER DEFAULT 0;
-                    ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS top_entities JSONB DEFAULT '[]';
-                END $$
-            """)
-
         # Campaign internal edge density
         result = await conn.execute("""
             WITH campaign_members AS (

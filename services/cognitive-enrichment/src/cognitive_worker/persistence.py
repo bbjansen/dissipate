@@ -11,80 +11,6 @@ import structlog
 
 log = structlog.get_logger()
 
-# --------------------------------------------------------------------------
-# Columns that need to exist in the observations table
-# --------------------------------------------------------------------------
-_ENRICHMENT_COLUMNS = [
-    # Narrative (new hierarchical)
-    ("narrative_domain", "text"),
-    ("narrative_topic", "text"),
-    # Core (existing)
-    ("narrative_category", "text"),  # kept for migration — old data
-    ("emotional_valence", "text"),
-    ("tone_labels", "text[]"),
-    ("authenticity_signals", "text[]"),
-    ("key_claims", "text[]"),
-    ("llm_enriched_at", "timestamptz"),
-    ("llm_provider", "text"),
-    # Manipulation
-    ("manipulation_tactics", "text[]"),
-    ("scam_indicators", "text[]"),
-    ("urgency_level", "text"),
-    # Criminal (new)
-    ("criminal_indicators", "text[]"),
-    ("criminal_severity", "text"),
-    ("exploitation_vectors", "text[]"),
-    # Covert (new)
-    ("covert_communication", "text[]"),
-    ("covert_confidence", "text"),
-    # Threat
-    ("threat_level", "text"),
-    ("harm_type", "text[]"),
-    # Content (new)
-    ("content_format", "text"),
-    ("media_manipulation", "text[]"),
-    ("virality_indicators", "text[]"),
-    # Language
-    ("language_quality", "text"),
-    ("linguistic_markers", "text[]"),
-    # Targeting
-    ("narrative_sub", "text"),  # kept for migration — old data
-    ("target_demographic", "text"),
-    ("call_to_action", "text"),
-    ("target_vulnerability", "text[]"),
-    # Actor
-    ("threat_actor_type", "text"),
-    ("actor_sophistication", "text"),
-    ("actor_motivation", "text[]"),
-    ("actor_resources", "text"),
-    # Campaign (new)
-    ("temporal_pattern", "text"),
-    ("campaign_lifecycle", "text"),
-    ("influence_mechanism", "text[]"),
-    # OpSec (new)
-    ("opsec_level", "text"),
-    ("evasion_tactics", "text[]"),
-    # Coordination
-    ("coordination_hints", "text[]"),
-    # Credibility
-    ("source_credibility", "text"),
-    ("claim_verifiability", "text"),
-    # Demographics
-    ("author_age_range", "text"),
-    ("author_gender_signals", "text"),
-    ("author_socioeconomic", "text"),
-    ("author_education_level", "text"),
-    ("cultural_identity_signals", "text[]"),
-    ("religious_signals", "text"),
-    ("geographic_signals", "text"),
-    # Subculture
-    ("subculture_indicators", "text[]"),
-    ("emoji_coded_signals", "text[]"),
-    ("radicalization_stage", "text"),
-    # Raw LLM response — preserves all signal including non-enum values
-    ("enrichment_raw", "jsonb"),
-]
-
 
 def _fuzzy_ratio(a: str, b: str) -> float:
     """Levenshtein similarity ratio between two strings (0.0 - 1.0).
@@ -114,44 +40,6 @@ def _fuzzy_ratio(a: str, b: str) -> float:
     distance = prev[len_b]
     max_len = max(len_a, len_b)
     return 1.0 - (distance / max_len)
-
-
-async def ensure_enrichment_columns(pool: asyncpg.Pool) -> None:
-    """Add LLM enrichment columns to observations if they don't exist."""
-    async with pool.acquire() as conn:
-        for col_name, col_type in _ENRICHMENT_COLUMNS:
-            await conn.execute(
-                f"""
-                DO $$
-                BEGIN
-                    IF NOT EXISTS (
-                        SELECT 1 FROM information_schema.columns
-                        WHERE table_name = 'observations'
-                          AND column_name = '{col_name}'
-                    ) THEN
-                        ALTER TABLE observations ADD COLUMN {col_name} {col_type};
-                    END IF;
-                END $$;
-                """
-            )
-    log.info("enrichment_columns_ensured")
-
-    # Ensure entity_edges table for co-occurrence graph materialization
-    async with pool.acquire() as conn:
-        await conn.execute("""
-            CREATE TABLE IF NOT EXISTS entity_edges (
-                source_entity_id UUID NOT NULL REFERENCES entities(entity_id) ON DELETE CASCADE,
-                target_entity_id UUID NOT NULL REFERENCES entities(entity_id) ON DELETE CASCADE,
-                edge_type TEXT NOT NULL DEFAULT 'cooccurrence',
-                weight INTEGER NOT NULL DEFAULT 1,
-                first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-                last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-                PRIMARY KEY (source_entity_id, target_entity_id, edge_type)
-            );
-            CREATE INDEX IF NOT EXISTS idx_entity_edges_source ON entity_edges(source_entity_id);
-            CREATE INDEX IF NOT EXISTS idx_entity_edges_target ON entity_edges(target_entity_id);
-        """)
-    log.info("entity_edges_table_ensured")
 
 
 async def fetch_observation(pool: asyncpg.Pool, observation_id: str) -> Optional[dict]:

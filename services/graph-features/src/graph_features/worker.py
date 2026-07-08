@@ -22,7 +22,7 @@ from shared.events import AnalysisReadyMessage
 from .edges import extract_edges
 from .metrics import compute_local_metrics
 from .queries import FETCH_OBSERVATION, UPSERT_EDGE, upsert_edges_batch
-from .batch_analysis import run_batch_analysis, ensure_graph_tables, BATCH_INTERVAL
+from .batch_analysis import run_batch_analysis, BATCH_INTERVAL
 
 logger = structlog.get_logger()
 
@@ -32,7 +32,6 @@ class GraphFeatureWorker(BaseWorker):
     def __init__(self) -> None:
         super().__init__()
         self._processed_since_batch = 0
-        self._batch_columns_ensured = False
 
     @property
     def worker_name(self) -> str:
@@ -102,13 +101,6 @@ class GraphFeatureWorker(BaseWorker):
         if self._processed_since_batch >= BATCH_INTERVAL:
             self._processed_since_batch = 0
             try:
-                if not self._batch_columns_ensured:
-                    # graph_snapshots isn't a TypeORM-owned table, so it's
-                    # still bootstrapped here. The metric COLUMNS on accounts
-                    # are now owned by the TypeORM migration, not ALTER-added
-                    # at runtime.
-                    await ensure_graph_tables(pool)
-                    self._batch_columns_ensured = True
                 await run_batch_analysis(pool)
             except Exception as exc:
                 log.warning("batch_analysis_failed", error=str(exc))

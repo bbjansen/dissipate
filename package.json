@@ -22,6 +22,7 @@
     "test:privacy:no-hmac-keys": "node scripts/privacy-checks/no-hmac-keys.js",
     "test:privacy:no-plaintext-cookies": "node scripts/privacy-checks/no-plaintext-cookies.js",
     "test:privacy:pseudonymized-ids": "node scripts/privacy-checks/pseudonymized-ids.js",
+    "test:schema:no-runtime-ddl": "node scripts/schema-checks/no-runtime-ddl.js",
     "prepare": "husky"
   },
   "lint-staged": {

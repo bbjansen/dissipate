@@ -12,10 +12,11 @@ interface CallLogEntry {
   success: boolean;
   errorMessage?: string;
   observationId?: string;
+  /** Optional upstream provider name; derived from the model when absent. */
+  provider?: string;
 }
 
 let pool: pg.Pool | null = null;
-let tableVerified = false;
 
 export function initCallLogger(databaseUrl: string | undefined): void {
   if (!databaseUrl) {
@@ -37,28 +38,18 @@ export function initCallLogger(databaseUrl: string | undefined): void {
   logger.info('Call logger initialized');
 }
 
-async function ensureTable(): Promise<void> {
-  if (tableVerified || !pool) return;
-
-  try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS llm_calls (
-        id BIGSERIAL PRIMARY KEY,
-        tier TEXT NOT NULL,
-        model TEXT NOT NULL,
-        input_tokens INTEGER NOT NULL DEFAULT 0,
-        output_tokens INTEGER NOT NULL DEFAULT 0,
-        latency_ms INTEGER NOT NULL DEFAULT 0,
-        success BOOLEAN NOT NULL DEFAULT true,
-        error_message TEXT,
-        observation_id TEXT,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )
-    `);
-    tableVerified = true;
-  } catch (err) {
-    logger.warn({ err }, 'Failed to ensure llm_calls table exists');
-  }
+// The `llm_calls` table is owned by the TypeORM migration in
+// libs/persistence (Baseline). llm-router is a standalone service that does
+// NOT run migrations, so it must not create the table itself — a prior
+// runtime CREATE made an incompatible shape (id BIGSERIAL / error_message /
+// observation_id TEXT) that shadowed the migrated schema and broke this
+// INSERT wherever migrations ran first. Insert against the migrated columns.
+function providerFromModel(model: string): string {
+  const m = model.toLowerCase();
+  if (/claude|opus|sonnet|haiku/.test(m)) return 'anthropic';
+  if (/gpt|o1|o3|openai/.test(m)) return 'openai';
+  if (/llama|qwen|gemma|phi|mistral|ollama/.test(m)) return 'ollama';
+  return 'unknown';
 }
 
 export function logCall(entry: CallLogEntry): void {
@@ -67,13 +58,15 @@ export function logCall(entry: CallLogEntry): void {
   // Fire-and-forget — intentionally not awaited
   void (async () => {
     try {
-      await ensureTable();
-
       await pool!.query(
-        `INSERT INTO llm_calls (tier, model, input_tokens, output_tokens, latency_ms, success, error_message, observation_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        `INSERT INTO llm_calls
+           (service, tier, provider, model, input_tokens, output_tokens,
+            latency_ms, success, error, observation_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
         [
+          'llm-router',
           entry.tier,
+          entry.provider ?? providerFromModel(entry.model),
           entry.model,
           entry.inputTokens,
           entry.outputTokens,
