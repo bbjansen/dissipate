@@ -341,6 +341,14 @@ class CognitiveWorker:
         if cached:
             enrichment = cached
             await update_observation(self._pool, msg.observation_id, enrichment)
+            # Embedding is per-observation (its own row), so it must be computed
+            # on cache hits too — otherwise every observation whose text matches
+            # an earlier one is left without a vector and drops out of
+            # similarity/network features.
+            await compute_embedding(
+                self._pool, msg.observation_id, text_excerpt,
+                self._openai_embed_client, self._embedding_model,
+            )
             # Persist entities even on cache hit — critical for coordinated
             # campaign detection where many accounts post identical text.
             entities = enrichment.get("extracted_entities", [])

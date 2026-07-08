@@ -44,11 +44,18 @@ def init_embedding_providers() -> tuple[Any, Any]:
     local_model = None
 
     oai_key = os.environ.get("OPENAI_DIRECT_API_KEY", "")
-    if oai_key:
+    # A placeholder / obviously-invalid key must NOT shadow the local model —
+    # otherwise every embedding call 401s and nothing is stored. Also note the
+    # embedding columns are vector(384): OpenAI text-embedding-3-small is
+    # 1536-dim and would not fit, so the local all-MiniLM-L6-v2 (384-dim) is the
+    # schema-correct provider here regardless.
+    key_is_real = bool(oai_key) and "PLACEHOLDER" not in oai_key.upper() and "ROTATE" not in oai_key.upper()
+    if key_is_real:
         openai_client = AsyncOpenAI(api_key=oai_key, base_url="https://api.openai.com/v1")
         log.info("embedding_using_openai", model="text-embedding-3-small", dim=1536)
-        return openai_client, local_model
 
+    # Always load the local model as well, so a placeholder/absent key or a
+    # failed OpenAI call falls back to a working, schema-correct embedder.
     try:
         from sentence_transformers import SentenceTransformer
         local_model = SentenceTransformer("all-MiniLM-L6-v2")
