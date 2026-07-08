@@ -87,9 +87,20 @@ def validate_enrichment(data: dict) -> dict:
             if isinstance(val, str):
                 val = val.strip().replace("-", "_").replace(" ", "_").lower()
                 data[name] = val
-            # If value not in enum, use a safe default instead of rejecting
+            # If value not in enum, use a NEUTRAL default instead of rejecting.
+            # Falling back to sorted(valid_values)[0] picked the alphabetically
+            # first value (e.g. narrative_topic -> "ai_doom"), which reads as a
+            # real, confident classification when the model actually failed or
+            # returned an out-of-enum topic. Prefer an explicit neutral marker.
             if val not in valid_values:
-                data[name] = "none" if "none" in valid_values else "other" if "other" in valid_values else sorted(valid_values)[0]
+                data[name] = next(
+                    (
+                        neutral
+                        for neutral in ("none", "other", "unclassified", "unspecified", "unknown", "na")
+                        if neutral in valid_values
+                    ),
+                    sorted(valid_values)[0],
+                )
 
         elif kind == "enum_array":
             if not isinstance(val, list):
