@@ -85,7 +85,16 @@ async function ensureInterceptorRegistered(): Promise<void> {
     await chrome.scripting.registerContentScripts([
       {
         id: 'dissipate-main-world-interceptor',
-        matches: ['*://x.com/*', '*://twitter.com/*', '*://bsky.app/*'],
+        matches: [
+          '*://x.com/*',
+          '*://twitter.com/*',
+          '*://bsky.app/*',
+          '*://mastodon.social/*',
+          '*://hachyderm.io/*',
+          '*://infosec.exchange/*',
+          '*://mastodon.online/*',
+          '*://fosstodon.org/*',
+        ],
         js: ['content-scripts/interceptor.js'],
         world: 'MAIN',
         runAt: 'document_start',

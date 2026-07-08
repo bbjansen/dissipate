@@ -6,14 +6,17 @@
 // Communicates with the isolated-world bootstrap.ts bridge via window.postMessage.
 import { BlueskyInterceptor } from '../../platform/bluesky/bluesky.interceptor';
 import { interceptorRegistry } from '../../platform/interceptor.registry';
+import { MastodonInterceptor } from '../../platform/mastodon/mastodon.interceptor';
 import { TwitterInterceptor } from '../../platform/twitter/twitter.interceptor';
 import type { RawObservation } from '../../shared/types/observation.types';
 
 // Register the pluggable per-platform interceptors. Registration order is match
 // priority; the URL predicates are mutually exclusive (X GraphQL/REST paths vs
-// Bluesky /xrpc/app.bsky.feed.* paths) so order is not significant here.
+// Bluesky /xrpc/app.bsky.feed.* paths vs Mastodon /api/v1/timelines/* paths) so
+// order is not significant here.
 interceptorRegistry.register(new TwitterInterceptor());
 interceptorRegistry.register(new BlueskyInterceptor());
+interceptorRegistry.register(new MastodonInterceptor());
 
 const SESSION_ID = crypto.randomUUID();
 const DISSIPATE_MSG_TYPE = 'DISSIPATE_OBSERVATIONS';
