@@ -6,7 +6,6 @@ import {
   type DualSourceResult,
 } from '@/shared/hooks/use-local-rpc';
 import {
-  truncateHash,
   type Account,
   type AccountListResponse,
   type Observation,
@@ -15,38 +14,15 @@ import {
   type AccountCampaign,
   type AccountEntity,
 } from '../account.types';
+import {
+  localObsToObservation,
+  localRowToAccount,
+  type LocalAccountRow,
+  type LocalAccountsResponse,
+  type LocalObservationRow,
+} from './account-local';
 
 // ── Local base (extension SQLite via RPC) ───────────────────────────────────
-
-interface LocalAccountRow {
-  author_id_hash: string;
-  platform: string;
-  first_seen_at: string;
-  last_seen_at: string;
-  obs_count: number;
-  followers: number | null;
-  following: number | null;
-}
-
-interface LocalAccountsResponse {
-  items: LocalAccountRow[];
-  total: number;
-}
-
-function localRowToAccount(r: LocalAccountRow): Account {
-  return {
-    id: r.author_id_hash,
-    platform_author_id: r.author_id_hash,
-    platform: r.platform,
-    pseudonym: truncateHash(r.author_id_hash),
-    observation_count: r.obs_count,
-    first_seen_at: r.first_seen_at,
-    last_seen_at: r.last_seen_at,
-    followers: r.followers,
-    following: r.following,
-    source: 'local',
-  };
-}
 
 function toLocalPage(
   local: LocalAccountsResponse | undefined,
@@ -124,19 +100,27 @@ export function useAccountList(
 }
 
 /**
- * Detail sub-resources (full threat profile, edges, score history, campaigns,
- * entities) are server enrichment — they have no local equivalent yet, so
- * they are only fetched when an account is connected. Extension-only users
- * see the panels' empty states rather than a 401. Local account-detail RPC
- * methods are a follow-up; today the list is fully local, detail enriches.
+ * Account detail, extension-first. The local base is the account's own row
+ * from the extension (getAccount). Server enrichment (threat scores) supersedes
+ * when tier-2+ and connected. The heavier sub-resources below (edges, score
+ * history, campaigns, entities) have no local equivalent and stay gated on
+ * connection — extension-only users see their empty states, not a 401.
  */
-export function useAccountDetail(id: string) {
-  const hasAuth = useHasServerAuth();
-  return useQuery<Account>({
-    queryKey: ['account', id],
-    queryFn: () => apiClient<Account>(`/accounts/${id}`),
-    staleTime: 30_000,
-    enabled: Boolean(id) && hasAuth,
+export function useAccountDetail(id: string): DualSourceResult<Account | undefined> {
+  return useDualSource<LocalAccountRow | null, Account, Account | undefined>({
+    localMethod: 'getAccount',
+    localParams: { id },
+    server: {
+      queryKey: ['account', id],
+      queryFn: () => apiClient<Account>(`/accounts/${id}`),
+    },
+    merge: (local, server) =>
+      server
+        ? { ...server, source: 'enriched' as const }
+        : local
+          ? localRowToAccount(local)
+          : undefined,
+    enabled: Boolean(id),
   });
 }
 
@@ -150,13 +134,38 @@ export interface ObservationsListResponse {
   hasPreviousPage: boolean;
 }
 
-export function useAccountObservations(id: string) {
-  const hasAuth = useHasServerAuth();
-  return useQuery<ObservationsListResponse>({
-    queryKey: ['account', id, 'observations'],
-    queryFn: () => apiClient<ObservationsListResponse>(`/accounts/${id}/observations`),
-    staleTime: 30_000,
-    enabled: Boolean(id) && hasAuth,
+/**
+ * The account's observation timeline. Local base is the extension's own
+ * observations of this author (getAccountObservations); server enrichment
+ * (narrative domain/topic, manipulation tactics, demographics) supersedes when
+ * tier-2+ and connected.
+ */
+export function useAccountObservations(id: string): DualSourceResult<ObservationsListResponse> {
+  return useDualSource<
+    { items: LocalObservationRow[]; total: number },
+    ObservationsListResponse,
+    ObservationsListResponse
+  >({
+    localMethod: 'getAccountObservations',
+    localParams: { id, limit: 50, offset: 0 },
+    server: {
+      queryKey: ['account', id, 'observations'],
+      queryFn: () => apiClient<ObservationsListResponse>(`/accounts/${id}/observations`),
+    },
+    merge: (local, server) => {
+      if (server) return server;
+      const items = (local?.items ?? []).map(localObsToObservation);
+      return {
+        items,
+        total: local?.total ?? items.length,
+        page: 1,
+        limit: 50,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      };
+    },
+    enabled: Boolean(id),
   });
 }
 

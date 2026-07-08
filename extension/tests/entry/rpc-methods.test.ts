@@ -146,6 +146,21 @@ describe('rpc-methods — reads', () => {
     expect(res.items[0]).toHaveProperty('obs_count');
   });
 
+  it('getAccount returns a single account by hash, or null', async () => {
+    const found = await __rpcInternals.getAccount(db, { id: 'a'.repeat(64) });
+    expect(found?.author_id_hash).toBe('a'.repeat(64));
+    expect(found?.obs_count).toBe(3);
+    const missing = await __rpcInternals.getAccount(db, { id: 'z'.repeat(64) });
+    expect(missing).toBeNull();
+  });
+
+  it('getAccountObservations returns only that author observations', async () => {
+    const res = await __rpcInternals.getAccountObservations(db, { id: 'a'.repeat(64) });
+    // author 'a' posted p1, p2, p3 (author 'b' posted p4)
+    expect(res.total).toBe(3);
+    expect(res.items.every((o) => o.author_id_hash === 'a'.repeat(64))).toBe(true);
+  });
+
   it('getSourceBreakdown groups by source_app', async () => {
     const res = await __rpcInternals.getSourceBreakdown(db);
     const sources = Object.fromEntries(res.items.map((i) => [i.source, i.count]));
