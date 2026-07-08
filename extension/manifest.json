@@ -26,6 +26,11 @@
       "run_at": "document_start"
     },
     {
+      "matches": ["*://old.reddit.com/*"],
+      "js": ["src/entry/content-scripts/x-feed.ts"],
+      "run_at": "document_start"
+    },
+    {
       "matches": ["http://localhost:*/*", "https://dissipate.com/*", "https://*.dissipate.com/*"],
       "js": ["src/entry/content-scripts/dashboard-bridge.ts"],
       "run_at": "document_start"
@@ -47,6 +52,7 @@
   "host_permissions": [
     "*://x.com/*",
     "*://twitter.com/*",
+    "*://old.reddit.com/*",
     "http://localhost:*/*",
     "https://dissipate.com/*",
     "https://*.dissipate.com/*"

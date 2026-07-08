@@ -20,6 +20,7 @@ import { initInteractionReporter } from '../../modules/diagnostics/interaction-r
 import { initFilterRules } from '../../modules/shield/feed-filter';
 import { initShieldOverlay } from '../../modules/shield/init';
 import { platformRegistry } from '../../platform/platform.registry';
+import { RedditAdapter } from '../../platform/reddit/reddit.adapter';
 import { TwitterAdapter } from '../../platform/twitter/twitter.adapter';
 import type { RawObservation } from '../../shared/types/observation.types';
 
@@ -28,6 +29,9 @@ import { updateStatus } from './x-feed.status-bar';
 
 // Register the Twitter/X adapter for the hostnames served by X Corp.
 platformRegistry.register(new TwitterAdapter(), ['x.com', 'twitter.com']);
+
+// Register the Reddit adapter for the stable old.reddit.com listing pages.
+platformRegistry.register(new RedditAdapter(), ['old.reddit.com']);
 
 // Load user-defined filter rules from chrome.storage and subscribe to changes.
 // Rules are evaluated inline when observations arrive from the interceptor.
