@@ -16,7 +16,7 @@ import { apiBaseUrlStore } from '../../storage/kv/namespaces/auth-keys.kv';
 import { clearJwtToken, getJwtToken } from './auth';
 import { getTier } from './tier';
 
-const DEFAULT_API_BASE_URL = 'https://api.dissipate.io';
+const DEFAULT_API_BASE_URL = 'https://api.dissipate.com';
 
 export interface ConfigManagerLike {
   getJwtToken(): Promise<string | null>;

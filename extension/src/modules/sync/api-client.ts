@@ -1,14 +1,21 @@
 /**
  * ApiClient — REST upload and score-fetch calls to the Dissipate backend.
  *
- * Auth and configuration are obtained via chrome.runtime.sendMessage({ type: 'GET_CONFIG' })
- * rather than direct imports from modules/config — this respects the no-cross-module-import
- * rule defined in the spec §5.2.
+ * Auth and configuration are read directly from the typed KV namespaces
+ * (storage layer). This respects the no-cross-module-import boundary rule
+ * (sync → storage is permitted) while avoiding a `chrome.runtime.sendMessage`
+ * round-trip to the service worker: a service worker does not receive its own
+ * runtime messages, so the previous GET_CONFIG self-message never resolved and
+ * every upload fell back to the tier-1 default. Reading the stores directly is
+ * both correct and cheaper.
  *
  * Retry policy:
  *  - 401 / 403: no retry — token is invalid or missing; bubble the error.
  *  - Network errors and 5xx: caller is responsible for retry via upload-queue.
  */
+
+import { apiBaseUrlStore, collectorHashStore } from '../../storage/kv/namespaces/auth-keys.kv';
+import { tierStore } from '../../storage/kv/namespaces/tier-state.kv';
 
 import type { UploadJob, JobResult } from './types';
 
@@ -24,26 +31,24 @@ interface ConfigSnapshot {
 }
 
 /**
- * Fetch config from the service-worker via GET_CONFIG message.
- * Falls back to a safe default (tier 1, no hash) on any error so the caller
- * can decide whether to skip the upload.
+ * Read config from the typed KV stores. Falls back to a safe default
+ * (empty base URL, no hash, tier 1) on any error so the caller can decide
+ * whether to skip the upload.
  */
 async function getConfig(): Promise<ConfigSnapshot> {
   try {
-    const response = (await chrome.runtime.sendMessage({
-      type: 'GET_CONFIG',
-      payload: null,
-    })) as unknown;
-    if (response && typeof response === 'object' && 'apiBaseUrl' in response) {
-      const r = response as Record<string, unknown>;
-      return {
-        apiBaseUrl: typeof r['apiBaseUrl'] === 'string' ? r['apiBaseUrl'] : '',
-        collectorHash: typeof r['collectorHash'] === 'string' ? r['collectorHash'] : null,
-        tier: r['tier'] === 2 || r['tier'] === 3 ? r['tier'] : 1,
-      };
-    }
+    const [apiBaseUrl, collectorHash, tier] = await Promise.all([
+      apiBaseUrlStore.get(),
+      collectorHashStore.get(),
+      tierStore.get(),
+    ]);
+    return {
+      apiBaseUrl: apiBaseUrl ?? '',
+      collectorHash: collectorHash ?? null,
+      tier: tier === 2 || tier === 3 ? tier : 1,
+    };
   } catch (err) {
-    console.warn(LOG_PREFIX, 'GET_CONFIG failed:', err);
+    console.warn(LOG_PREFIX, 'config read failed:', err);
   }
   return { apiBaseUrl: '', collectorHash: null, tier: 1 };
 }

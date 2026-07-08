@@ -77,7 +77,7 @@ describe('syncHandlers', () => {
       storage: makeStorage(),
       runtime: {
         sendMessage: vi.fn().mockResolvedValue({
-          apiBaseUrl: 'https://api.dissipate.io',
+          apiBaseUrl: 'https://api.dissipate.com',
           collectorHash: 'test-hash',
           tier: 2,
         }),

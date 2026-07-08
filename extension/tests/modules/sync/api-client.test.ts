@@ -2,6 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fetchScores, uploadJob } from '../../../src/modules/sync/api-client';
 import type { UploadJob } from '../../../src/modules/sync/types';
+import {
+  apiBaseUrlStore,
+  collectorHashStore,
+} from '../../../src/storage/kv/namespaces/auth-keys.kv';
+import { tierStore } from '../../../src/storage/kv/namespaces/tier-state.kv';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -15,30 +20,31 @@ function makeJob(batch: Record<string, unknown>[] = []): UploadJob {
 
 type FetchMock = ReturnType<typeof vi.fn>;
 
-function setupConfig(
+async function clearConfig(): Promise<void> {
+  await apiBaseUrlStore.remove();
+  await collectorHashStore.remove();
+  await tierStore.remove();
+}
+
+// api-client now reads config directly from the typed KV stores (no
+// GET_CONFIG self-message), so seed the stores instead of mocking sendMessage.
+async function setupConfig(
   overrides: {
     apiBaseUrl?: string;
     collectorHash?: string | null;
-    tier?: number;
+    tier?: 1 | 2 | 3;
   } = {}
 ) {
   const config = {
-    apiBaseUrl: 'https://api.dissipate.io',
-    collectorHash: 'test-collector-hash',
-    tier: 2,
+    apiBaseUrl: 'https://api.dissipate.com',
+    collectorHash: 'test-collector-hash' as string | null,
+    tier: 2 as 1 | 2 | 3,
     ...overrides,
   };
-  // Mock chrome.runtime.sendMessage to return the config
-  const existingChrome = (globalThis as Record<string, unknown>)['chrome'] as
-    | Record<string, unknown>
-    | undefined;
-  (globalThis as Record<string, unknown>)['chrome'] = {
-    ...(existingChrome ?? {}),
-    runtime: {
-      sendMessage: vi.fn().mockResolvedValue(config),
-      id: 'test-extension-id',
-    },
-  };
+  await clearConfig();
+  if (config.apiBaseUrl) await apiBaseUrlStore.set(config.apiBaseUrl);
+  if (config.collectorHash) await collectorHashStore.set(config.collectorHash);
+  await tierStore.set(config.tier);
   return config;
 }
 
@@ -56,8 +62,8 @@ function mockFetch(status: number, body: unknown = {}): FetchMock {
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('ApiClient.uploadJob', () => {
-  beforeEach(() => {
-    setupConfig();
+  beforeEach(async () => {
+    await setupConfig();
   });
 
   afterEach(() => {
@@ -117,41 +123,36 @@ describe('ApiClient.uploadJob', () => {
   });
 
   it('returns ok:false when apiBaseUrl is missing', async () => {
-    setupConfig({ apiBaseUrl: '' });
+    await setupConfig({ apiBaseUrl: '' });
     const result = await uploadJob(makeJob([{ id: 'obs-1' }]));
     expect(result.ok).toBe(false);
     expect(result.error).toMatch(/base URL/i);
   });
 
   it('returns ok:false when collectorHash is missing', async () => {
-    setupConfig({ collectorHash: null });
+    await setupConfig({ collectorHash: null });
     const result = await uploadJob(makeJob([{ id: 'obs-1' }]));
     expect(result.ok).toBe(false);
     expect(result.error).toMatch(/collector hash/i);
   });
 
   it('returns ok:false when tier is 1', async () => {
-    setupConfig({ tier: 1 });
+    await setupConfig({ tier: 1 });
     const result = await uploadJob(makeJob([{ id: 'obs-1' }]));
     expect(result.ok).toBe(false);
     expect(result.error).toMatch(/tier/i);
   });
 
-  it('handles GET_CONFIG failure gracefully', async () => {
-    (globalThis as Record<string, unknown>).chrome = {
-      runtime: {
-        sendMessage: vi.fn().mockRejectedValue(new Error('runtime error')),
-        id: 'test-id',
-      },
-    };
+  it('bails gracefully when no config is stored', async () => {
+    await clearConfig();
     const result = await uploadJob(makeJob([{ id: 'obs-1' }]));
     expect(result.ok).toBe(false);
   });
 });
 
 describe('ApiClient.fetchScores', () => {
-  beforeEach(() => {
-    setupConfig();
+  beforeEach(async () => {
+    await setupConfig();
   });
 
   afterEach(() => {
@@ -182,7 +183,7 @@ describe('ApiClient.fetchScores', () => {
   });
 
   it('returns null when tier < 2', async () => {
-    setupConfig({ tier: 1 });
+    await setupConfig({ tier: 1 });
     const result = await fetchScores(['alice']);
     expect(result).toBeNull();
   });
