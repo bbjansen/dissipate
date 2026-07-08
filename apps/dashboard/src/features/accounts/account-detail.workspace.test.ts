@@ -63,7 +63,7 @@ describe('account-detail.workspace', () => {
     ]);
   });
 
-  it('what-they-amplify adds narrative-breakdown, tactic-usage, hashtag-cloud, observation-timeline', () => {
+  it('what-they-amplify adds narrative-breakdown, tactic-usage, tone-sentiment, hashtag-cloud, observation-timeline', () => {
     const api = stubApi();
     buildAccountDetailPreset(api as any, 'what-they-amplify');
     expect(api.ids.sort()).toEqual([
@@ -71,6 +71,7 @@ describe('account-detail.workspace', () => {
       'narrative-breakdown',
       'observation-timeline',
       'tactic-usage',
+      'tone-sentiment',
     ]);
   });
 

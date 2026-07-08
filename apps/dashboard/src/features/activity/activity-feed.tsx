@@ -1,95 +1,18 @@
-/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { useEffect, useRef } from 'react';
 import clsx from 'clsx';
 import type { ActivityFeedItem } from '@/features/home/hooks/use-stats';
-
-const CATEGORY_CONFIG: Record<string, { border: string; badge: string; icon: string }> = {
-  health: {
-    border: 'border-l-green-500',
-    badge: 'bg-green-500/15 text-green-400 ring-green-500/20',
-    icon: 'health',
-  },
-  election: {
-    border: 'border-l-blue-500',
-    badge: 'bg-blue-500/15 text-blue-400 ring-blue-500/20',
-    icon: 'ballot',
-  },
-  economic: {
-    border: 'border-l-amber-500',
-    badge: 'bg-amber-500/15 text-amber-400 ring-amber-500/20',
-    icon: 'chart',
-  },
-  military: {
-    border: 'border-l-red-500',
-    badge: 'bg-red-500/15 text-red-400 ring-red-500/20',
-    icon: 'shield',
-  },
-  technology: {
-    border: 'border-l-purple-500',
-    badge: 'bg-purple-500/15 text-purple-400 ring-purple-500/20',
-    icon: 'tech',
-  },
-  climate: {
-    border: 'border-l-teal-500',
-    badge: 'bg-teal-500/15 text-teal-400 ring-teal-500/20',
-    icon: 'leaf',
-  },
-  education: {
-    border: 'border-l-indigo-500',
-    badge: 'bg-indigo-500/15 text-indigo-400 ring-indigo-500/20',
-    icon: 'book',
-  },
-  justice: {
-    border: 'border-l-orange-500',
-    badge: 'bg-orange-500/15 text-orange-400 ring-orange-500/20',
-    icon: 'scale',
-  },
-  identity: {
-    border: 'border-l-pink-500',
-    badge: 'bg-pink-500/15 text-pink-400 ring-pink-500/20',
-    icon: 'people',
-  },
-  media: {
-    border: 'border-l-sky-500',
-    badge: 'bg-sky-500/15 text-sky-400 ring-sky-500/20',
-    icon: 'media',
-  },
-  governance: {
-    border: 'border-l-violet-500',
-    badge: 'bg-violet-500/15 text-violet-400 ring-violet-500/20',
-    icon: 'gov',
-  },
-  other: {
-    border: 'border-l-gray-600',
-    badge: 'bg-gray-700/40 text-content-secondary ring-gray-600/20',
-    icon: 'dot',
-  },
-};
-
-const DEFAULT_CATEGORY = {
-  border: 'border-l-gray-600',
-  badge: 'bg-gray-700/40 text-content-secondary ring-gray-600/20',
-  icon: 'dot',
-};
-
-const THREAT_BADGE: Record<string, string> = {
-  actionable: 'bg-red-500/20 text-red-300 ring-red-500/30',
-  explicit: 'bg-red-500/15 text-red-400 ring-red-500/20',
-  veiled: 'bg-orange-500/15 text-orange-400 ring-orange-500/20',
-  implicit: 'bg-amber-500/15 text-amber-400 ring-amber-500/20',
-  none: '',
-};
-
-const EMOTION_ICON: Record<string, string> = {
-  anger: 'text-red-400',
-  outrage: 'text-red-300',
-  fear: 'text-amber-400',
-  hope: 'text-emerald-400',
-  pride: 'text-blue-400',
-  neutral: 'text-content-muted',
-};
+import { LucideIcon } from '@/shared/components/lucide-icon';
+import {
+  domainMeta,
+  threatMeta,
+  emotionMeta,
+  sentimentMeta,
+  formatEnumLabel,
+  formatPlatform,
+  notableValues,
+} from '@/shared/enrichment/enrichment-labels';
 
 function timeAgo(iso: string): string {
   const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -101,29 +24,21 @@ function timeAgo(iso: string): string {
   return `${Math.floor(h / 24)}d`;
 }
 
-function label(s: string | undefined | null): string {
-  if (!s) return '';
-  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
 function FeedCard({ item }: { item: ActivityFeedItem }) {
-  const cat = CATEGORY_CONFIG[item.narrative_domain] ?? DEFAULT_CATEGORY;
-  const tactics = (item.manipulation_tactics ?? []).filter((t) => t !== 'none');
+  const cat = domainMeta(item.narrative_domain);
+  const tactics = notableValues(item.manipulation_tactics);
   const claims = item.key_claims ?? [];
-  const subcult = (item.subculture_indicators ?? []).filter((s) => s !== 'none');
+  const subcult = notableValues(item.subculture_indicators);
   const geoRaw = item.geographic_signals ?? [];
   const geoArr = Array.isArray(geoRaw) ? geoRaw : [String(geoRaw)];
   const geoFiltered = geoArr.filter((s: string) => s && s !== 'unknown');
-  const geo = geoFiltered.length > 0 ? geoFiltered.join(', ') : null;
-  const emotion = item.emotional_valence ?? 'neutral';
-  const emotionCls = EMOTION_ICON[emotion] ?? 'text-content-muted';
-  const threatCls = item.threat_level ? THREAT_BADGE[item.threat_level] : '';
-  const age =
-    item.author_age_range && item.author_age_range !== 'unknown' ? item.author_age_range : null;
-  const gender =
-    item.author_gender_signals && item.author_gender_signals !== 'unknown'
-      ? item.author_gender_signals
-      : null;
+  const geo = geoFiltered.length > 0 ? geoFiltered.map(formatEnumLabel).join(', ') : null;
+  const emotion = emotionMeta(item.emotional_valence);
+  const sentiment = sentimentMeta(item.cc_sentiment);
+  const threat = threatMeta(item.threat_level);
+  const platform = formatPlatform(item.platform);
+  const actor =
+    item.threat_actor_type && item.threat_actor_type !== 'none' ? item.threat_actor_type : null;
 
   const isInteresting = item.narrative_domain !== 'other' || tactics.length > 0;
 
@@ -135,37 +50,50 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
         isInteresting && 'ring-1 ring-white/5'
       )}
     >
-      {/* Row 1: Category + Threat + Actor + Emotion + Time */}
+      {/* Row 1: Category + Threat + Actor + Sentiment + Emotion + Time */}
       <div className="flex items-center gap-1.5 flex-wrap">
         <span
           className={clsx(
-            'inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold ring-1 uppercase tracking-wide',
+            'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold ring-1 uppercase tracking-wide',
             cat.badge
           )}
         >
-          {label(item.narrative_domain)}
+          <LucideIcon name={cat.icon} size={11} strokeWidth={2} className="shrink-0" />
+          {formatEnumLabel(item.narrative_domain)}
         </span>
 
-        {item.threat_level && threatCls && (
+        {threat.badge && (
           <span
             className={clsx(
-              'inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold ring-1 uppercase',
-              threatCls
+              'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold ring-1 uppercase',
+              threat.badge
             )}
           >
-            {item.threat_level}
+            <LucideIcon name="shield-alert" size={10} strokeWidth={2} className="shrink-0" />
+            {threat.label}
           </span>
         )}
 
-        {item.threat_actor_type && item.threat_actor_type !== 'none' && (
+        {actor && (
           <span className="inline-flex items-center rounded bg-purple-500/15 px-1.5 py-0.5 text-[10px] font-medium text-purple-400 ring-1 ring-purple-500/20">
-            {label(item.threat_actor_type)}
+            {formatEnumLabel(actor)}
           </span>
         )}
 
-        <span className={clsx('text-[10px]', emotionCls)}>
-          {emotion !== 'neutral' ? label(emotion) : ''}
-        </span>
+        {sentiment && (
+          <span
+            className={clsx(
+              'inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ring-1',
+              sentiment.badge
+            )}
+          >
+            {sentiment.label}
+          </span>
+        )}
+
+        {item.emotional_valence && item.emotional_valence !== 'neutral' && (
+          <span className={clsx('text-[10px]', emotion.text)}>{emotion.label}</span>
+        )}
 
         <span className="ml-auto text-[10px] font-mono text-content-muted tabular-nums">
           {timeAgo(item.llm_enriched_at)} ago
@@ -180,7 +108,7 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
               key={t}
               className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-300/80 ring-1 ring-amber-500/10"
             >
-              {label(t)}
+              {formatEnumLabel(t)}
             </span>
           ))}
         </div>
@@ -200,32 +128,27 @@ function FeedCard({ item }: { item: ActivityFeedItem }) {
         </div>
       )}
 
-      {/* Row 4: Subculture + Geo + Demographics + Model */}
+      {/* Row 4: Subculture + Geo + Platform + Model */}
       <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
         {subcult.map((s) => (
           <span
             key={s}
             className="rounded bg-red-500/10 px-1.5 py-0.5 text-[10px] text-red-300/80 ring-1 ring-red-500/10"
           >
-            {label(s)}
+            {formatEnumLabel(s)}
           </span>
         ))}
 
         {geo && (
-          <span className="rounded bg-cyan-500/10 px-1.5 py-0.5 text-[10px] text-cyan-400 ring-1 ring-cyan-500/15">
+          <span className="inline-flex items-center gap-1 rounded bg-cyan-500/10 px-1.5 py-0.5 text-[10px] text-cyan-400 ring-1 ring-cyan-500/15">
+            <LucideIcon name="map-pin" size={10} strokeWidth={2} className="shrink-0" />
             {geo}
           </span>
         )}
 
-        {age && (
+        {platform && (
           <span className="rounded bg-gray-700/50 px-1.5 py-0.5 text-[10px] text-content-secondary">
-            {label(age)}
-          </span>
-        )}
-
-        {gender && gender !== 'ambiguous' && (
-          <span className="rounded bg-gray-700/50 px-1.5 py-0.5 text-[10px] text-content-secondary">
-            {label(gender)}
+            {platform}
           </span>
         )}
 

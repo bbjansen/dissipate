@@ -5,6 +5,7 @@ import { useMemo, useRef } from 'react';
 import clsx from 'clsx';
 import { useActivityFeed, useOverviewStats } from '@/features/home/hooks/use-stats';
 import type { ActivityFeedItem } from '@/features/home/hooks/use-stats';
+import { domainMeta, formatEnumLabel } from '@/shared/enrichment/enrichment-labels';
 
 /* ── stage definitions ─────────────────────────────────────── */
 
@@ -57,21 +58,6 @@ const STAGES: Stage[] = [
   },
 ];
 
-const CATEGORY_BORDER: Record<string, string> = {
-  health: 'border-l-green-500',
-  election: 'border-l-blue-500',
-  economic: 'border-l-amber-500',
-  military: 'border-l-red-500',
-  technology: 'border-l-purple-500',
-  climate: 'border-l-teal-500',
-  education: 'border-l-indigo-500',
-  justice: 'border-l-orange-500',
-  identity: 'border-l-pink-500',
-  media: 'border-l-sky-500',
-  governance: 'border-l-violet-500',
-  other: 'border-l-gray-600',
-};
-
 /* ── helpers ──────────────────────────────────────────────── */
 
 function timeAgo(iso: string): string {
@@ -84,11 +70,6 @@ function timeAgo(iso: string): string {
   return `${Math.floor(h / 24)}d`;
 }
 
-function label(s: string | null | undefined): string {
-  if (!s) return '';
-  return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
 function isFlagged(item: ActivityFeedItem): boolean {
   const hasTactics = (item.manipulation_tactics ?? []).some((t) => t !== 'none');
   const hasThreat = !!item.threat_level && item.threat_level !== 'none';
@@ -98,10 +79,10 @@ function isFlagged(item: ActivityFeedItem): boolean {
 /* ── compact card ─────────────────────────────────────────── */
 
 function PipelineCard({ item }: { item: ActivityFeedItem }) {
-  const borderCls = CATEGORY_BORDER[item.narrative_domain] ?? 'border-l-gray-600';
+  const borderCls = domainMeta(item.narrative_domain).border;
   const tactics = (item.manipulation_tactics ?? []).filter((t) => t !== 'none');
   const claims = item.key_claims ?? [];
-  const detail = tactics[0] ? label(tactics[0]) : (claims[0]?.slice(0, 50) ?? null);
+  const detail = tactics[0] ? formatEnumLabel(tactics[0]) : (claims[0]?.slice(0, 50) ?? null);
 
   return (
     <div
@@ -112,7 +93,7 @@ function PipelineCard({ item }: { item: ActivityFeedItem }) {
     >
       <div className="flex items-center justify-between">
         <span className="text-[9px] text-content-secondary truncate">
-          {label(item.narrative_domain)}
+          {formatEnumLabel(item.narrative_domain)}
         </span>
         <span className="text-[8px] font-mono text-content-muted">
           {timeAgo(item.llm_enriched_at)}
@@ -137,22 +118,9 @@ function TriagedBreakdown({ items }: { items: ActivityFeedItem[] }) {
       {sorted.slice(0, 5).map(([cat, count]) => (
         <div key={cat} className="flex items-center gap-1.5 py-[2px]">
           <span
-            className={clsx('inline-block h-1 w-1 rounded-full shrink-0', {
-              'bg-green-400': cat === 'health',
-              'bg-blue-400': cat === 'election',
-              'bg-amber-400': cat === 'economic',
-              'bg-red-400': cat === 'military',
-              'bg-purple-400': cat === 'technology',
-              'bg-teal-400': cat === 'climate',
-              'bg-indigo-400': cat === 'education',
-              'bg-orange-400': cat === 'justice',
-              'bg-pink-400': cat === 'identity',
-              'bg-sky-400': cat === 'media',
-              'bg-violet-400': cat === 'governance',
-              'bg-gray-500': cat === 'other',
-            })}
+            className={clsx('inline-block h-1 w-1 rounded-full shrink-0', domainMeta(cat).dot)}
           />
-          <span className="text-[9px] text-content-muted truncate">{label(cat)}</span>
+          <span className="text-[9px] text-content-muted truncate">{formatEnumLabel(cat)}</span>
           <span className="ml-auto text-[9px] font-mono text-content-secondary">{count}</span>
         </div>
       ))}
@@ -251,13 +219,11 @@ export function PipelineKanban() {
   const buckets = useMemo(() => {
     const enriched = [...items];
     const flagged = items.filter(isFlagged);
-    // campaign-linked: items that have extracted_entities (proxy for campaign linkage)
+    // Campaign-linked: the feed does not carry campaign membership, so use the
+    // strongest attributable signal it does return — a flagged item with a
+    // named threat actor (i.e. traced to an operator, not organic noise).
     const campaignLinked = items.filter(
-      (i) =>
-        i.extracted_entities &&
-        Array.isArray(i.extracted_entities) &&
-        i.extracted_entities.length > 0 &&
-        isFlagged(i)
+      (i) => isFlagged(i) && !!i.threat_actor_type && i.threat_actor_type !== 'none'
     );
     return { enriched, flagged, campaignLinked };
   }, [items]);

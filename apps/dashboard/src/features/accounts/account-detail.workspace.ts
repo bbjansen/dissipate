@@ -127,6 +127,14 @@ export const ACCOUNT_DETAIL_PANELS: PanelDefinition[] = [
     size: 'medium',
   },
   {
+    id: 'tone-sentiment',
+    title: 'Tone & Sentiment',
+    description: 'Sentiment, emotional valence, threat level, and tone labels',
+    category: 'Content',
+    icon: 'message-circle',
+    size: 'medium',
+  },
+  {
     id: 'language-profile',
     title: 'Language Profile',
     description: 'Top languages used across account observations',
@@ -306,11 +314,19 @@ function buildWhatAmplify(api: DockviewApi) {
     title: 'Narrative Breakdown',
   });
 
-  api.addPanel({
+  const tactic = api.addPanel({
     id: 'tactic-usage',
     component: 'tactic-usage',
     title: 'Tactic Usage',
     position: { referencePanel: narrative, direction: 'right' },
+  });
+
+  api.addPanel({
+    id: 'tone-sentiment',
+    component: 'tone-sentiment',
+    title: 'Tone & Sentiment',
+    position: { referencePanel: tactic, direction: 'within' },
+    inactive: true,
   });
 
   const hashtag = api.addPanel({

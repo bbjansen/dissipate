@@ -34,8 +34,15 @@ export interface AccountListResponse {
   hasPreviousPage: boolean;
 }
 
+/**
+ * Per-observation shape from `GET /accounts/{id}/observations`. That endpoint
+ * returns the full observation entity (no column projection), so every
+ * enrichment column the cognitive worker writes is available here — keep this
+ * aligned to the entity rather than adding a mapper. `observation_id` is the
+ * primary key returned by the API; there is no bare `id` in the payload.
+ */
 export interface Observation {
-  id: string;
+  observation_id: string;
   observed_at: string;
   obs_type: string;
   text_excerpt: string;
@@ -46,9 +53,19 @@ export interface Observation {
   quotes?: number;
   views?: number;
   hashtags?: string[];
+  // ── Narrative & core enrichment ──────────────────────────────
   narrative_domain?: string | null;
   narrative_topic?: string | null;
+  emotional_valence?: string | null;
+  cc_sentiment?: string | null;
+  tone_labels?: string[] | null;
+  key_claims?: string[] | null;
   manipulation_tactics?: string[] | null;
+  // ── Threat & actor ───────────────────────────────────────────
+  threat_level?: string | null;
+  threat_actor_type?: string | null;
+  geographic_signals?: string | null;
+  // ── Author demographics ──────────────────────────────────────
   author_age_range?: string | null;
   author_gender_signals?: string | null;
   author_socioeconomic?: string | null;

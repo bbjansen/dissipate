@@ -14,31 +14,12 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import type { ActivityFeedItem } from '@/features/home/hooks/use-stats';
+import { domainMeta, threatMeta, formatEnumLabel } from '@/shared/enrichment/enrichment-labels';
 
-/* ── colour maps ─────────────────────────────────────────── */
+/* ── colour helpers (delegate to the shared enrichment palette) ── */
 
-const CATEGORY_COLORS: Record<string, string> = {
-  health: '#22c55e',
-  election: '#3b82f6',
-  economic: '#f59e0b',
-  military: '#ef4444',
-  technology: '#a855f7',
-  climate: '#14b8a6',
-  education: '#6366f1',
-  justice: '#f97316',
-  identity: '#ec4899',
-  media: '#0ea5e9',
-  governance: '#8b5cf6',
-  other: '#6b7280',
-};
-
-const THREAT_COLORS: Record<string, string> = {
-  none: '#6b7280',
-  implicit: '#f59e0b',
-  veiled: '#f97316',
-  explicit: '#ef4444',
-  actionable: '#f43f5e',
-};
+const categoryColor = (domain: string): string => domainMeta(domain).hex;
+const threatColor = (level: string): string => threatMeta(level).hex;
 
 /* ── helpers ──────────────────────────────────────────────── */
 
@@ -86,12 +67,8 @@ function NarrativeTimeline({ items }: { items: ActivityFeedItem[] }) {
         <defs>
           {categories.map((cat) => (
             <linearGradient key={cat} id={`ag-${cat}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={CATEGORY_COLORS[cat] ?? '#6b7280'} stopOpacity={0.4} />
-              <stop
-                offset="100%"
-                stopColor={CATEGORY_COLORS[cat] ?? '#6b7280'}
-                stopOpacity={0.04}
-              />
+              <stop offset="0%" stopColor={categoryColor(cat)} stopOpacity={0.4} />
+              <stop offset="100%" stopColor={categoryColor(cat)} stopOpacity={0.04} />
             </linearGradient>
           ))}
         </defs>
@@ -124,7 +101,7 @@ function NarrativeTimeline({ items }: { items: ActivityFeedItem[] }) {
             type="monotone"
             dataKey={cat}
             stackId="1"
-            stroke={CATEGORY_COLORS[cat] ?? '#6b7280'}
+            stroke={categoryColor(cat)}
             fill={`url(#ag-${cat})`}
             strokeWidth={1.5}
             dot={false}
@@ -227,24 +204,25 @@ function TacticHeatmap({ items }: { items: ActivityFeedItem[] }) {
 
 function EntityGraph({ items }: { items: ActivityFeedItem[] }) {
   const { nodes, edges } = useMemo(() => {
-    // Extract entities from extracted_entities field, falling back to key_claims
+    // The activity-feed endpoint does not project extracted entities (those
+    // live on /accounts/{id}/entities). Derive co-occurrence nodes from the
+    // enrichment fields the feed DOES return: key claims (topic phrases) plus
+    // the attributed actor type, so shared narratives cluster together.
     const entityBuckets: Record<string, Set<string>> = {};
 
     for (const item of items) {
       const obsId = item.observation_id;
       const entities: string[] = [];
 
-      if (item.extracted_entities && item.extracted_entities.length > 0) {
-        for (const ent of item.extracted_entities) {
-          const name = (ent.name ?? ent.entity ?? ent.label ?? '') as string;
-          if (name) entities.push(name);
-        }
-      } else if (item.key_claims && item.key_claims.length > 0) {
+      if (item.key_claims && item.key_claims.length > 0) {
         // Use first 2-3 words of each claim as a proxy entity
         for (const claim of item.key_claims) {
           const short = claim.split(/\s+/).slice(0, 3).join(' ');
           if (short.length > 2) entities.push(short);
         }
+      }
+      if (item.threat_actor_type && item.threat_actor_type !== 'none') {
+        entities.push(formatEnumLabel(item.threat_actor_type));
       }
 
       for (const e of entities) {
@@ -341,7 +319,7 @@ function ThreatGauge({ items }: { items: ActivityFeedItem[] }) {
 
     const d = Object.entries(counts)
       .filter(([, v]) => v > 0)
-      .map(([name, value]) => ({ name, value, color: THREAT_COLORS[name] ?? '#6b7280' }));
+      .map(([name, value]) => ({ name, value, color: threatColor(name) }));
 
     return { data: d, flaggedPct: pct };
   }, [items]);

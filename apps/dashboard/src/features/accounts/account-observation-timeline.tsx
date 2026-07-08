@@ -92,11 +92,11 @@ export function AccountObservationTimeline({ accountId }: Props) {
 
           {observations.map((obs) => {
             const config = OBS_TYPE_CONFIG[obs.obs_type] ?? DEFAULT_OBS_CONFIG;
-            const isExpanded = expandedId === obs.id;
+            const isExpanded = expandedId === obs.observation_id;
             const hasContent = !!(obs.text_excerpt && obs.text_excerpt.length > 0);
 
             return (
-              <div key={obs.id} className="relative pl-9">
+              <div key={obs.observation_id} className="relative pl-9">
                 {/* Timeline dot */}
                 <div
                   className={clsx(
@@ -107,7 +107,7 @@ export function AccountObservationTimeline({ accountId }: Props) {
 
                 <button
                   onClick={() => {
-                    if (hasContent) setExpandedId(isExpanded ? null : obs.id);
+                    if (hasContent) setExpandedId(isExpanded ? null : obs.observation_id);
                   }}
                   className={clsx(
                     'w-full rounded-lg p-3 text-left transition-all',
