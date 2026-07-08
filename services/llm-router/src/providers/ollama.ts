@@ -30,6 +30,10 @@ export class OllamaProvider implements LLMProvider {
       model: options.model,
       messages,
       stream: false,
+      // Qwen3 and other reasoning models default to a slow <think> pass that
+      // wastes tokens and seconds; enrichment wants fast structured JSON, so
+      // disable it. Harmless for non-thinking models.
+      think: false,
       options: {
         num_predict: options.maxTokens,
         temperature: options.temperature,
@@ -37,10 +41,13 @@ export class OllamaProvider implements LLMProvider {
       format: options.jsonMode ? 'json' : undefined,
     };
 
+    // Bound the call so a cold model-load or hung host can't block the whole
+    // request path; the pool will fail this slot over to the next.
     const response = await fetch(`${this.baseUrl}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(60_000),
     });
 
     if (!response.ok) {

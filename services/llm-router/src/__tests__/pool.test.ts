@@ -203,6 +203,7 @@ describe('ProviderPool.complete exhaustion', () => {
         models: ['m'],
       },
     ],
+    ollamaModel: 'qwen3:4b',
     tiers: {
       triage: { model: 'm', maxTokens: 10 },
       full: { model: 'm', maxTokens: 10 },

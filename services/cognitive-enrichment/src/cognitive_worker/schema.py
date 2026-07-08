@@ -109,17 +109,19 @@ def validate_enrichment(data: dict) -> dict:
             data[name] = cleaned if cleaned else ["none"] if valid_values and "none" in valid_values else cleaned
 
         elif kind == "string_array":
+            # Coerce gracefully instead of rejecting — LLMs (especially smaller
+            # local models) return a bare string, null, or dict here. Mirror the
+            # enum_array handling so one malformed field never fails the whole
+            # enrichment and defaults all 52 fields.
             if not isinstance(val, list):
-                raise SchemaValidationError(f"{name} must be a list")
+                val = [val] if isinstance(val, str) and val.strip() else []
+                data[name] = val
             # Truncate gracefully instead of rejecting — LLMs often exceed limits
             if len(val) > max_items:
-                data[name] = val[:max_items]
-                val = data[name]
-            for item in val:
-                if not isinstance(item, str):
-                    raise SchemaValidationError(
-                        f"All items in {name} must be strings, got {type(item)}"
-                    )
+                val = val[:max_items]
+                data[name] = val
+            # Coerce items to strings instead of rejecting
+            data[name] = [item if isinstance(item, str) else str(item) for item in val]
 
         elif kind == "string":
             # Auto-coerce non-string values — LLMs return null, lists, ints
