@@ -38,7 +38,11 @@ export class OllamaProvider implements LLMProvider {
         num_predict: options.maxTokens,
         temperature: options.temperature,
       },
-      format: options.jsonMode ? 'json' : undefined,
+      // Native grammar-constrained decoding: passing the JSON Schema as `format`
+      // forces Ollama to emit only schema-valid output (correct enum values,
+      // required fields), which eliminates the "model returned an out-of-enum
+      // value → coerced to a default" losses. Falls back to plain JSON mode.
+      format: options.jsonSchema ?? (options.jsonMode ? 'json' : undefined),
     };
 
     // Bound the call so a cold model-load or hung host can't block the whole
