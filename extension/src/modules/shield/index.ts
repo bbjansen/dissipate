@@ -58,6 +58,7 @@ export {
   initFilterAuditTable,
   insertAuditEvents,
   getAuditStats,
+  getAuditEvents,
   getUnsentAuditEvents,
   pruneOldAuditEvents,
 } from './audit';
