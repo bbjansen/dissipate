@@ -47,7 +47,7 @@ PREFETCH = int(os.environ.get("PREFETCH_COUNT", "2"))
 
 # LLM config — Tier 2: deep campaign analysis via LLM router
 LLM_ROUTER_URL = os.environ.get("LLM_ROUTER_URL", "http://llm-router:3457")
-DEEP_MODEL = os.environ.get("DEEP_ANALYSIS_MODEL", "claude-sonnet-4")
+DEEP_MODEL = os.environ.get("DEEP_ANALYSIS_MODEL", "claude-sonnet-4-6")
 MAX_TOKENS = 2048
 LLM_TIMEOUT_S = float(os.environ.get("DEEP_ANALYSIS_TIMEOUT_S", "120"))
 

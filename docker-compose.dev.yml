@@ -459,11 +459,15 @@ services:
     container_name: dissipate-llm-router
     restart: on-failure
     environment:
-      CLAUDE_PROXY_URL: http://host.docker.internal:3456/v1
+      # Default: remote claudette Worker (Claude Max pool via Cloudflare
+      # Tunnel). Set CLAUDE_PROXY_URL=http://host.docker.internal:3456/v1 in
+      # .env to fall back to the local claude-proxy container.
+      CLAUDE_PROXY_URL: ${CLAUDE_PROXY_URL:-https://claudette.bobjansen.workers.dev/v1}
+      CLAUDE_PROXY_API_KEY: ${CLAUDE_PROXY_API_KEY:-}
       OLLAMA_URL: http://ollama:11434
-      TRIAGE_MODEL: claude-haiku-4
-      FULL_MODEL: claude-sonnet-4
-      FULL_FALLBACK_MODEL: claude-opus-4
+      TRIAGE_MODEL: claude-haiku-4-5
+      FULL_MODEL: claude-sonnet-4-6
+      FULL_FALLBACK_MODEL: claude-opus-4-8
       DETECTION_MODEL: llama3.1:8b
       PORT: '3457'
       MAX_RETRIES: '2'
