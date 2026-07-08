@@ -23,4 +23,8 @@ export interface ConfigSnapshot {
   debugMode: boolean;
   hasHmacKey: boolean;
   authToken: string | null;
+  /** Resolved API origin used for uploads / enrollment. */
+  apiBaseUrl: string;
+  /** Collector key sent as `X-API-Key`, or null when not yet enrolled. */
+  collectorHash: string | null;
 }

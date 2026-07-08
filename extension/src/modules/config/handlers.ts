@@ -21,7 +21,9 @@
 import { defineHandlers, type HandlerMap } from '../../messaging/handler-registry';
 
 import { getJwtToken, setJwtToken, clearJwtToken } from './auth';
+import { getCollectorHash } from './collector';
 import { keyManager } from './key-manager';
+import { configManager } from './manager';
 import { getDebugMode, setDebugMode } from './runtime-flags';
 import { getTier, setTier, broadcastTierChange } from './tier';
 import { VALID_TIERS } from './types';
@@ -42,14 +44,23 @@ export type { HandlerMap };
 
 async function handleGetConfig(): Promise<HandlerResult> {
   try {
-    const [tier, debugMode, hasHmacKey, authToken] = await Promise.all([
+    const [tier, debugMode, hasHmacKey, authToken, apiBaseUrl, collectorHash] = await Promise.all([
       getTier(),
       getDebugMode(),
       keyManager.has(),
       getJwtToken(),
+      configManager.getApiBaseUrl(),
+      getCollectorHash(),
     ]);
 
-    const snapshot: ConfigSnapshot = { tier, debugMode, hasHmacKey, authToken };
+    const snapshot: ConfigSnapshot = {
+      tier,
+      debugMode,
+      hasHmacKey,
+      authToken,
+      apiBaseUrl,
+      collectorHash,
+    };
     return { ok: true, data: snapshot };
   } catch (err) {
     return { ok: false, error: (err as Error).message };

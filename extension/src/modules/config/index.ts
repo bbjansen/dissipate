@@ -29,6 +29,10 @@ export { getJwtToken, setJwtToken, clearJwtToken } from './auth';
 // Tier
 export { getTier, setTier, broadcastTierChange, onTierChange } from './tier';
 
+// Collector identity (enrollment)
+export { getCollectorHash, ensureCollectorEnrolled } from './collector';
+export type { EnrollOptions, EnrollResult } from './collector';
+
 // Runtime flags
 export { getDebugMode, setDebugMode } from './runtime-flags';
 
