@@ -5,7 +5,6 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import MultiGraph from 'graphology';
 import forceAtlas2 from 'graphology-layout-forceatlas2';
-import Sigma from 'sigma';
 import type { CoOccurrence } from './hooks/use-entities';
 import { ENTITY_TYPE_COLORS } from './entity-graph';
 
@@ -141,6 +140,8 @@ export function EntityCoOccurrenceGraph({
     let cancelled = false;
 
     (async () => {
+      // sigma touches WebGL globals at module scope; load it on the client only
+      const { default: Sigma } = await import('sigma');
       if (cancelled || !container.isConnected) return;
 
       renderer = new Sigma(graph, container, {

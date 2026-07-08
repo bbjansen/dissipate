@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import MultiGraph from 'graphology';
-import Sigma from 'sigma';
+import type Sigma from 'sigma';
 import forceAtlas2 from 'graphology-layout-forceatlas2';
 import type { EntityGraphResponse } from './hooks/use-entities';
 
@@ -129,197 +129,211 @@ export function EntityGraphInner({ data }: Props) {
     if (!container) return;
     if (data.nodes.length === 0) return;
 
-    const graph = buildEntityGraph(data);
+    let cancelled = false;
+    let dispose: (() => void) | undefined;
 
-    // Entrance animation state
-    const nodeTargets = new Map<string, { size: number; color: string }>();
-    const nodeDelays = new Map<string, number>();
-    const maxDelay = 1200;
-    let maxDegree = 1;
-    graph.forEachNode((node) => {
-      const deg = graph.degree(node);
-      if (deg > maxDegree) maxDegree = deg;
-    });
-    graph.forEachNode((node) => {
-      const attrs = graph.getNodeAttributes(node);
-      const deg = graph.degree(node);
-      nodeTargets.set(node, { size: attrs.size as number, color: attrs.color as string });
-      const delay = (1 - deg / maxDegree) * maxDelay;
-      nodeDelays.set(node, delay);
-      graph.setNodeAttribute(node, 'size', 0);
-      graph.setNodeAttribute(node, 'color', 'transparent');
-      graph.setNodeAttribute(node, '_entranceProgress', 0);
-    });
+    void (async () => {
+      // sigma touches WebGL globals at module scope; load it on the client only
+      const { default: Sigma } = await import('sigma');
+      if (cancelled) return;
 
-    let entranceComplete = false;
-    const entranceStart = performance.now();
+      const graph = buildEntityGraph(data);
 
-    let animFrameId: number;
-    function animationLoop(now: number) {
-      let needsRefresh = false;
+      // Entrance animation state
+      const nodeTargets = new Map<string, { size: number; color: string }>();
+      const nodeDelays = new Map<string, number>();
+      const maxDelay = 1200;
+      let maxDegree = 1;
+      graph.forEachNode((node) => {
+        const deg = graph.degree(node);
+        if (deg > maxDegree) maxDegree = deg;
+      });
+      graph.forEachNode((node) => {
+        const attrs = graph.getNodeAttributes(node);
+        const deg = graph.degree(node);
+        nodeTargets.set(node, { size: attrs.size as number, color: attrs.color as string });
+        const delay = (1 - deg / maxDegree) * maxDelay;
+        nodeDelays.set(node, delay);
+        graph.setNodeAttribute(node, 'size', 0);
+        graph.setNodeAttribute(node, 'color', 'transparent');
+        graph.setNodeAttribute(node, '_entranceProgress', 0);
+      });
 
-      if (!entranceComplete) {
-        const elapsed = now - entranceStart;
-        let allDone = true;
-        graph.forEachNode((node) => {
-          const target = nodeTargets.get(node);
-          const delay = nodeDelays.get(node) ?? 0;
-          if (!target) return;
+      let entranceComplete = false;
+      const entranceStart = performance.now();
 
-          const localElapsed = elapsed - delay;
-          if (localElapsed <= 0) {
-            allDone = false;
-            return;
-          }
+      let animFrameId: number;
+      function animationLoop(now: number) {
+        let needsRefresh = false;
 
-          const duration = 400;
-          const t = Math.min(1, localElapsed / duration);
-          const eased = 1 - Math.pow(1 - t, 3);
-          const overshoot = t < 1 ? 1 + 0.15 * Math.sin(t * Math.PI) : 1;
-          const currentSize = target.size * eased * overshoot;
-
-          graph.setNodeAttribute(node, 'size', currentSize);
-          graph.setNodeAttribute(node, '_entranceProgress', eased);
-
-          if (eased > 0) {
-            graph.setNodeAttribute(node, 'color', target.color);
-          }
-
-          if (t < 1) allDone = false;
-        });
-
-        if (allDone && elapsed > maxDelay + 400) {
-          entranceComplete = true;
+        if (!entranceComplete) {
+          const elapsed = now - entranceStart;
+          let allDone = true;
           graph.forEachNode((node) => {
             const target = nodeTargets.get(node);
-            if (target) {
-              graph.setNodeAttribute(node, 'size', target.size);
-              graph.setNodeAttribute(node, 'color', target.color);
-              graph.setNodeAttribute(node, '_entranceProgress', 1);
+            const delay = nodeDelays.get(node) ?? 0;
+            if (!target) return;
+
+            const localElapsed = elapsed - delay;
+            if (localElapsed <= 0) {
+              allDone = false;
+              return;
             }
+
+            const duration = 400;
+            const t = Math.min(1, localElapsed / duration);
+            const eased = 1 - Math.pow(1 - t, 3);
+            const overshoot = t < 1 ? 1 + 0.15 * Math.sin(t * Math.PI) : 1;
+            const currentSize = target.size * eased * overshoot;
+
+            graph.setNodeAttribute(node, 'size', currentSize);
+            graph.setNodeAttribute(node, '_entranceProgress', eased);
+
+            if (eased > 0) {
+              graph.setNodeAttribute(node, 'color', target.color);
+            }
+
+            if (t < 1) allDone = false;
           });
+
+          if (allDone && elapsed > maxDelay + 400) {
+            entranceComplete = true;
+            graph.forEachNode((node) => {
+              const target = nodeTargets.get(node);
+              if (target) {
+                graph.setNodeAttribute(node, 'size', target.size);
+                graph.setNodeAttribute(node, 'color', target.color);
+                graph.setNodeAttribute(node, '_entranceProgress', 1);
+              }
+            });
+          }
+          needsRefresh = true;
         }
-        needsRefresh = true;
-      }
 
-      if (needsRefresh) {
-        renderer.refresh();
-      }
-
-      if (!entranceComplete) {
-        animFrameId = requestAnimationFrame(animationLoop);
-      }
-    }
-
-    const renderer = new Sigma(graph, container, {
-      renderEdgeLabels: false,
-      defaultEdgeType: 'line',
-      defaultEdgeColor: '#1f2937',
-      labelColor: { color: '#d1d5db' },
-      labelFont: 'JetBrains Mono, Menlo, monospace',
-      labelSize: 10,
-      labelRenderedSizeThreshold: 10,
-      allowInvalidContainer: true,
-      zIndex: true,
-      nodeReducer: (_node, attrs) => {
-        const entranceProgress = (attrs._entranceProgress as number) ?? 1;
-        const showLabel = entranceProgress > 0.7;
-        if (!showLabel) {
-          return { ...attrs, label: '', zIndex: 0 };
+        if (needsRefresh) {
+          renderer.refresh();
         }
-        return { ...attrs, zIndex: 0 };
-      },
-      edgeReducer: (_edge, attrs) => {
-        return { ...attrs, type: 'line' };
-      },
-    });
 
-    animFrameId = requestAnimationFrame(animationLoop);
-    sigmaRef.current = renderer;
-
-    // Drag support
-    const dragState: { node: string | null; isDragging: boolean } = {
-      node: null,
-      isDragging: false,
-    };
-
-    renderer.on('downNode', ({ node, event }) => {
-      dragState.node = node;
-      dragState.isDragging = true;
-      graph.setNodeAttribute(node, 'highlighted', true);
-      renderer.getCamera().disable();
-      renderer.getContainer().style.cursor = 'grabbing';
-      event.preventSigmaDefault();
-    });
-
-    renderer.on('enterNode', () => {
-      if (!dragState.isDragging) {
-        renderer.getContainer().style.cursor = 'grab';
+        if (!entranceComplete) {
+          animFrameId = requestAnimationFrame(animationLoop);
+        }
       }
-    });
 
-    renderer.on('leaveNode', () => {
-      if (!dragState.isDragging) {
-        renderer.getContainer().style.cursor = 'default';
-      }
-    });
-
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!dragState.isDragging || !dragState.node) return;
-      const pos = renderer.viewportToGraph({ x: e.offsetX, y: e.offsetY });
-      graph.setNodeAttribute(dragState.node, 'x', pos.x);
-      graph.setNodeAttribute(dragState.node, 'y', pos.y);
-    };
-
-    const handleMouseUp = () => {
-      if (!dragState.node) return;
-      graph.removeNodeAttribute(dragState.node, 'highlighted');
-      dragState.node = null;
-      dragState.isDragging = false;
-      renderer.getCamera().enable();
-      renderer.getContainer().style.cursor = 'default';
-    };
-
-    const sigmaContainer = renderer.getContainer();
-    sigmaContainer.addEventListener('mousemove', handleMouseMove);
-    sigmaContainer.addEventListener('mouseup', handleMouseUp);
-    sigmaContainer.addEventListener('mouseleave', handleMouseUp);
-
-    // Hover tooltip
-    renderer.on('enterNode', ({ node }) => {
-      const nodeAttrs = graph.getNodeAttributes(node);
-      const nodeDisplay = renderer.getNodeDisplayData(node);
-      if (!nodeDisplay) return;
-
-      const viewportPos = renderer.graphToViewport({ x: nodeDisplay.x, y: nodeDisplay.y });
-
-      setTooltip({
-        visible: true,
-        x: viewportPos.x,
-        y: viewportPos.y - nodeDisplay.size - 10,
-        name: nodeAttrs.entity_name ?? node,
-        type: nodeAttrs.entity_type ?? 'unknown',
-        mentionCount: nodeAttrs.mention_count ?? 0,
+      const renderer = new Sigma(graph, container, {
+        renderEdgeLabels: false,
+        defaultEdgeType: 'line',
+        defaultEdgeColor: '#1f2937',
+        labelColor: { color: '#d1d5db' },
+        labelFont: 'JetBrains Mono, Menlo, monospace',
+        labelSize: 10,
+        labelRenderedSizeThreshold: 10,
+        allowInvalidContainer: true,
+        zIndex: true,
+        nodeReducer: (_node, attrs) => {
+          const entranceProgress = (attrs._entranceProgress as number) ?? 1;
+          const showLabel = entranceProgress > 0.7;
+          if (!showLabel) {
+            return { ...attrs, label: '', zIndex: 0 };
+          }
+          return { ...attrs, zIndex: 0 };
+        },
+        edgeReducer: (_edge, attrs) => {
+          return { ...attrs, type: 'line' };
+        },
       });
-    });
 
-    renderer.on('leaveNode', () => {
-      setTooltip(TOOLTIP_INITIAL);
-    });
+      animFrameId = requestAnimationFrame(animationLoop);
+      sigmaRef.current = renderer;
 
-    // Click to navigate
-    renderer.on('clickNode', ({ node }) => {
-      if (dragState.isDragging) return;
-      handleNodeClick(node);
-    });
+      // Drag support
+      const dragState: { node: string | null; isDragging: boolean } = {
+        node: null,
+        isDragging: false,
+      };
+
+      renderer.on('downNode', ({ node, event }) => {
+        dragState.node = node;
+        dragState.isDragging = true;
+        graph.setNodeAttribute(node, 'highlighted', true);
+        renderer.getCamera().disable();
+        renderer.getContainer().style.cursor = 'grabbing';
+        event.preventSigmaDefault();
+      });
+
+      renderer.on('enterNode', () => {
+        if (!dragState.isDragging) {
+          renderer.getContainer().style.cursor = 'grab';
+        }
+      });
+
+      renderer.on('leaveNode', () => {
+        if (!dragState.isDragging) {
+          renderer.getContainer().style.cursor = 'default';
+        }
+      });
+
+      const handleMouseMove = (e: MouseEvent) => {
+        if (!dragState.isDragging || !dragState.node) return;
+        const pos = renderer.viewportToGraph({ x: e.offsetX, y: e.offsetY });
+        graph.setNodeAttribute(dragState.node, 'x', pos.x);
+        graph.setNodeAttribute(dragState.node, 'y', pos.y);
+      };
+
+      const handleMouseUp = () => {
+        if (!dragState.node) return;
+        graph.removeNodeAttribute(dragState.node, 'highlighted');
+        dragState.node = null;
+        dragState.isDragging = false;
+        renderer.getCamera().enable();
+        renderer.getContainer().style.cursor = 'default';
+      };
+
+      const sigmaContainer = renderer.getContainer();
+      sigmaContainer.addEventListener('mousemove', handleMouseMove);
+      sigmaContainer.addEventListener('mouseup', handleMouseUp);
+      sigmaContainer.addEventListener('mouseleave', handleMouseUp);
+
+      // Hover tooltip
+      renderer.on('enterNode', ({ node }) => {
+        const nodeAttrs = graph.getNodeAttributes(node);
+        const nodeDisplay = renderer.getNodeDisplayData(node);
+        if (!nodeDisplay) return;
+
+        const viewportPos = renderer.graphToViewport({ x: nodeDisplay.x, y: nodeDisplay.y });
+
+        setTooltip({
+          visible: true,
+          x: viewportPos.x,
+          y: viewportPos.y - nodeDisplay.size - 10,
+          name: nodeAttrs.entity_name ?? node,
+          type: nodeAttrs.entity_type ?? 'unknown',
+          mentionCount: nodeAttrs.mention_count ?? 0,
+        });
+      });
+
+      renderer.on('leaveNode', () => {
+        setTooltip(TOOLTIP_INITIAL);
+      });
+
+      // Click to navigate
+      renderer.on('clickNode', ({ node }) => {
+        if (dragState.isDragging) return;
+        handleNodeClick(node);
+      });
+
+      dispose = () => {
+        cancelAnimationFrame(animFrameId);
+        sigmaContainer.removeEventListener('mousemove', handleMouseMove);
+        sigmaContainer.removeEventListener('mouseup', handleMouseUp);
+        sigmaContainer.removeEventListener('mouseleave', handleMouseUp);
+        renderer.kill();
+        sigmaRef.current = null;
+      };
+    })();
 
     return () => {
-      cancelAnimationFrame(animFrameId);
-      sigmaContainer.removeEventListener('mousemove', handleMouseMove);
-      sigmaContainer.removeEventListener('mouseup', handleMouseUp);
-      sigmaContainer.removeEventListener('mouseleave', handleMouseUp);
-      renderer.kill();
-      sigmaRef.current = null;
+      cancelled = true;
+      dispose?.();
     };
   }, [data, handleNodeClick]);
 

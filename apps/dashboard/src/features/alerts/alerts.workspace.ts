@@ -107,22 +107,26 @@ export function buildAlertsPreset(api: DockviewApi, presetKey: string) {
 }
 
 function buildNeedsAttention(api: DockviewApi) {
-  const filters = api.addPanel({
-    id: 'alert-filters',
-    component: 'alert-filters',
-    title: 'Filters',
-  });
   const feed = api.addPanel({
     id: 'alert-feed',
     component: 'alert-feed',
     title: 'Alert Feed',
-    position: { referencePanel: filters, direction: 'right' },
+  });
+  // Filters are a narrow control rail; without the size hint dockview
+  // splits evenly and starves the feed of the width it needs.
+  api.addPanel({
+    id: 'alert-filters',
+    component: 'alert-filters',
+    title: 'Filters',
+    position: { referencePanel: feed, direction: 'left' },
+    initialWidth: 340,
   });
   api.addPanel({
     id: 'alert-stats',
     component: 'alert-stats',
     title: 'Alert Stats',
     position: { referencePanel: feed, direction: 'right' },
+    initialWidth: 360,
   });
   api.addPanel({
     id: 'alert-geographic',

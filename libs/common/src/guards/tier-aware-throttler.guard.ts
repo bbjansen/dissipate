@@ -33,8 +33,15 @@ export class TierAwareThrottlerGuard extends ThrottlerGuard {
     const req = requestProps.context.switchToHttp().getRequest<any>();
     const payload = req.collectorPayload as CollectorApiKeyPayload | undefined;
 
-    const tier = payload?.tier ?? 'free';
-    const effectiveLimit = TIER_LIMITS[tier] ?? TIER_LIMITS['free'] ?? 1;
+    // Tier limits apply to collector (API-key) traffic only. Everything else
+    // — dashboard, auth, privacy — keeps its named bucket from
+    // THROTTLER_BUCKETS; overriding those here silently reduced every
+    // browser session to the free-tier 1 req/s.
+    if (!payload?.collectorId) {
+      return super.handleRequest(requestProps);
+    }
+
+    const effectiveLimit = TIER_LIMITS[payload.tier ?? 'free'] ?? TIER_LIMITS['free'] ?? 1;
 
     return super.handleRequest({
       ...requestProps,

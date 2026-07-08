@@ -36,20 +36,27 @@ import { TierAwareThrottlerGuard } from '@dissipate/common/guards/tier-aware-thr
 
 /**
  * Named throttle buckets, evaluated per-request and per-IP unless a custom
- * tracker overrides the key. Routes opt in to a specific bucket via
- * `@Throttle({ <name>: { limit, ttl } })`. Routes without a `@Throttle`
- * decorator inherit the `default` bucket (60 req / minute) which keeps
- * the dashboard interactive while blunting blind enumeration attempts.
+ * tracker overrides the key. @nestjs/throttler applies EVERY registered
+ * throttler to EVERY route — a route-level `@Throttle({ <name>: {...} })`
+ * only overrides that name's limit/ttl for that route, it does not opt in.
+ * The `auth` and `privacy` limits are therefore permissive here and
+ * tightened on the sensitive routes themselves (auth.controller.ts: 5/min,
+ * privacy.controller.ts: 5/hour); registering them globally with tight
+ * limits rate-limited the whole API to the strictest bucket (5 req/hour
+ * per IP).
  *
- * Sibling modules — AuthModule, PrivacyModule, DashboardModule — reference
- * these named buckets via the `@Throttle()` decorator. The TierAwareThrottlerGuard
- * (registered below as APP_GUARD) consumes these definitions and overrides
- * limits for collector requests based on subscription tier.
+ * `default` is the real global ceiling: one dashboard page load fans out
+ * ~13 panel queries and several panels poll, so it is sized for an
+ * interactive session while still blunting blind enumeration attempts.
+ *
+ * The TierAwareThrottlerGuard (registered below as APP_GUARD) consumes
+ * these definitions and overrides limits for collector requests based on
+ * subscription tier.
  */
 const THROTTLER_BUCKETS = [
-  { name: 'default', ttl: 60_000, limit: 60 },
-  { name: 'auth', ttl: 60_000, limit: 5 },
-  { name: 'privacy', ttl: 3_600_000, limit: 5 },
+  { name: 'default', ttl: 60_000, limit: 300 },
+  { name: 'auth', ttl: 60_000, limit: 300 },
+  { name: 'privacy', ttl: 3_600_000, limit: 300 },
 ];
 
 @Module({

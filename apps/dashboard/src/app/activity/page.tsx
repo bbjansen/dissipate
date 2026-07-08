@@ -8,6 +8,7 @@ export default function ActivityPage() {
     <AuthGate
       feature="Live Feed"
       preview="Real-time stream of enrichment findings from the detection pipeline"
+      requires="extension"
     >
       <Suspense fallback={<WorkspaceLoadingFallback />}>
         <ActivityPageInner />

@@ -1,7 +1,9 @@
 'use client';
 
 import { ReactNode } from 'react';
+import Link from 'next/link';
 import { useAuthStore } from '@/shared/stores/auth.store';
+import { useExtensionDetection } from '@/shared/hooks/use-extension-detection.hook';
 import { ConnectXButton } from './connect-x-button';
 
 interface AuthGateProps {
@@ -9,12 +11,30 @@ interface AuthGateProps {
   feature: string;
   preview?: string;
   stat?: string;
+  /**
+   * What actually unlocks the feature.
+   * - 'x-account' (default): needs an X-authenticated dashboard user —
+   *   reserved for features whose API requires a JWT (persistence, audit).
+   * - 'extension': having the extension installed is enough; an X session
+   *   also unlocks it.
+   */
+  requires?: 'x-account' | 'extension';
 }
 
-export function AuthGate({ children, feature, preview, stat }: AuthGateProps) {
+export function AuthGate({
+  children,
+  feature,
+  preview,
+  stat,
+  requires = 'x-account',
+}: AuthGateProps) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const { state: extensionState } = useExtensionDetection();
 
   if (isAuthenticated) return <>{children}</>;
+  if (requires === 'extension' && extensionState === 'installed') return <>{children}</>;
+
+  const resolving = requires === 'extension' && extensionState === 'detecting';
 
   return (
     <div className="relative h-full w-full overflow-hidden">
@@ -57,7 +77,26 @@ export function AuthGate({ children, feature, preview, stat }: AuthGateProps) {
 
           {stat && <p className="text-xs font-mono text-[var(--accent-primary)]">{stat}</p>}
 
-          <ConnectXButton size="md" className="mt-1" />
+          {resolving ? (
+            <p className="text-xs text-[var(--text-muted)]">Checking for the extension…</p>
+          ) : requires === 'extension' ? (
+            <>
+              <Link
+                href="/shield"
+                className="mt-1 inline-flex items-center justify-center rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-black transition-opacity hover:opacity-90"
+              >
+                Install the extension — it&apos;s free
+              </Link>
+              <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+                <span className="h-px w-8 bg-[var(--border-primary)]" />
+                or
+                <span className="h-px w-8 bg-[var(--border-primary)]" />
+              </div>
+              <ConnectXButton size="sm" />
+            </>
+          ) : (
+            <ConnectXButton size="md" className="mt-1" />
+          )}
         </div>
       </div>
     </div>
