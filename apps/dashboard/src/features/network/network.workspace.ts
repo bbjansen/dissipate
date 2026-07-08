@@ -116,8 +116,6 @@ export const NETWORK_PRESETS: LayoutPresetDefinition[] = [
 
 export const NETWORK_DEFAULT_PRESET = 'topology';
 
-export const guestPanels: string[] = [];
-
 export function buildNetworkPreset(api: DockviewApi, key: string) {
   switch (key) {
     case 'topology':

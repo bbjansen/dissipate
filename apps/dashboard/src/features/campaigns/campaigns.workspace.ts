@@ -90,8 +90,6 @@ export const CAMPAIGNS_PRESETS: LayoutPresetDefinition[] = [
 
 export const CAMPAIGNS_DEFAULT_PRESET = 'what-campaigns-exist';
 
-export const guestPanels: string[] = [];
-
 export function buildCampaignsPreset(api: DockviewApi, key: string) {
   switch (key) {
     case 'what-campaigns-exist':

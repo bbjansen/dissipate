@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, max-lines, react-hooks/globals, react-hooks/refs -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   DockviewReact,
   type DockviewApi,
@@ -11,8 +11,6 @@ import {
   type IDockviewHeaderActionsProps,
   type IWatermarkPanelProps,
 } from 'dockview-react';
-import { useAuthStore } from '@/shared/stores/auth.store';
-import { AuthGate } from '@/shared/components/auth-gate';
 import { useLayoutProfiles } from '@/shared/hooks/use-layout-profiles.hook';
 import { LayoutProfileSwitcher } from '@/shared/components/layout-profile-switcher';
 import {
@@ -343,53 +341,6 @@ function DockviewInner({ config, onApiReady, initialLayoutData, onLayoutChange }
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// Gated panel wrapper — wraps locked panels in AuthGate for unauthenticated users
-// ---------------------------------------------------------------------------
-
-function createGatedComponent(
-  OriginalComponent: React.FC<IDockviewPanelProps>,
-  panelTitle: string
-): React.FC<IDockviewPanelProps> {
-  function GatedPanel(props: IDockviewPanelProps) {
-    return (
-      <AuthGate
-        feature={panelTitle}
-        preview="Install the extension or connect with X to unlock this panel"
-        requires="extension"
-      >
-        <OriginalComponent {...props} />
-      </AuthGate>
-    );
-  }
-  GatedPanel.displayName = `GatedPanel(${panelTitle})`;
-  return GatedPanel;
-}
-
-function useGatedComponents(
-  config: WorkspaceConfig,
-  guestPanels?: string[]
-): Record<string, React.FC<IDockviewPanelProps>> {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-
-  return useMemo(() => {
-    if (!guestPanels?.length || isAuthenticated) return config.components;
-
-    const titleMap = new Map(config.panels.map((p) => [p.id, p.title]));
-    const guestSet = new Set(guestPanels);
-
-    const gated: Record<string, React.FC<IDockviewPanelProps>> = {};
-    for (const [id, component] of Object.entries(config.components)) {
-      if (guestSet.has(id)) {
-        gated[id] = component;
-      } else {
-        gated[id] = createGatedComponent(component, titleMap.get(id) ?? id);
-      }
-    }
-    return gated;
-  }, [config.components, config.panels, guestPanels, isAuthenticated]);
-}
-
-// ---------------------------------------------------------------------------
 // Public component
 // ---------------------------------------------------------------------------
 
@@ -398,7 +349,6 @@ export function DockviewWorkspace({
   stats,
   actions,
   banner,
-  guestPanels,
   currentTier,
 }: {
   config: WorkspaceConfig;
@@ -408,19 +358,10 @@ export function DockviewWorkspace({
   actions?: React.ReactNode;
   /** Static content below header, never a panel (reactive) */
   banner?: React.ReactNode;
-  /** Panel IDs that guests (unauthenticated users) can see without gating */
-  guestPanels?: string[];
   /** Extension tier of the current user — used by the catalog drawer to hide
    *  tier-locked narratives. Defaults to 1 inside the drawer if undefined. */
   currentTier?: number;
 }) {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const gatedComponents = useGatedComponents(config, guestPanels);
-  const gatedConfig = useMemo(
-    () => ({ ...config, components: gatedComponents }),
-    [config, gatedComponents]
-  );
-
   const apiRef = useRef<DockviewApi | null>(null);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [openPanelIds, setOpenPanelIds] = useState<Set<string>>(new Set());
@@ -573,8 +514,8 @@ export function DockviewWorkspace({
       {/* ── Dockview ── */}
       <div className="relative flex-1 min-h-0">
         <DockviewInner
-          key={`${activeProfile?.id ?? 'default'}:${isAuthenticated ? 'auth' : 'guest'}`}
-          config={gatedConfig}
+          key={activeProfile?.id ?? 'default'}
+          config={config}
           onApiReady={handleApiReady}
           initialLayoutData={activeProfile?.layout_data ?? undefined}
           onLayoutChange={handleLayoutChange}

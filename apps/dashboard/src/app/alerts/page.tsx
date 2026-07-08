@@ -6,11 +6,7 @@ import { WorkspaceLoadingFallback } from '@/shared/components/workspace-loading-
 
 export default function AlertsPage() {
   return (
-    <AuthGate
-      feature="Alert Center"
-      preview="Real-time threat alerts and response tracking"
-      requires="extension"
-    >
+    <AuthGate feature="Alert Center" preview="Real-time threat alerts and response tracking">
       <Suspense fallback={<WorkspaceLoadingFallback />}>
         <AlertFilterProvider>
           <AlertsPageInner />

@@ -6,13 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useSocketEvent, useSocketRoom } from '@/shared/hooks/use-socket.hook';
 import { DockviewWorkspace, type WorkspaceConfig } from '@/shared/components/dockview-workspace';
 import { homePanelComponents } from './panels';
-import {
-  HOME_PANELS,
-  HOME_PRESETS,
-  HOME_DEFAULT_PRESET,
-  buildHomePreset,
-  guestPanels,
-} from './home.workspace';
+import { HOME_PANELS, HOME_PRESETS, HOME_DEFAULT_PRESET, buildHomePreset } from './home.workspace';
 
 const config: WorkspaceConfig = {
   pageId: 'home',
@@ -43,5 +37,5 @@ export function HomePageInner() {
   useSocketEvent('new_alert', handleNewAlert);
   useSocketEvent('score_update', handleScoreUpdate);
 
-  return <DockviewWorkspace config={config} guestPanels={guestPanels} />;
+  return <DockviewWorkspace config={config} />;
 }

@@ -150,7 +150,6 @@ export const SHIELD_PRESETS: LayoutPresetDefinition[] = [
 export const SHIELD_DEFAULT_PRESET = 'is-shield-protecting-me';
 
 // Tier 1 (extension installed): all panels visible — Shield is the hook
-export const guestPanels: string[] = [];
 
 // Panels that require Tier 2+ (gated by TierGate, not AuthGate)
 export const tier2Panels = [

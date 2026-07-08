@@ -117,8 +117,6 @@ export const ENTITY_DETAIL_DEFAULT_PRESET = 'what-connected-to';
 // Preset builders
 // ---------------------------------------------------------------------------
 
-export const guestPanels = ['entity-cooccurrences', 'entity-mentions'];
-
 export function buildEntityDetailPreset(api: DockviewApi, presetKey: string) {
   switch (presetKey) {
     case 'what-connected-to':

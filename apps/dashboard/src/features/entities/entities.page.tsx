@@ -8,7 +8,6 @@ import {
   ENTITIES_PRESETS,
   ENTITIES_DEFAULT_PRESET,
   buildEntitiesPreset,
-  guestPanels,
 } from './entities.workspace';
 
 const config: WorkspaceConfig = {
@@ -23,5 +22,5 @@ const config: WorkspaceConfig = {
 };
 
 export function EntitiesPageInner() {
-  return <DockviewWorkspace config={config} guestPanels={guestPanels} />;
+  return <DockviewWorkspace config={config} />;
 }
