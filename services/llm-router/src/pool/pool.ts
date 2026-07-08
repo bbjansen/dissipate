@@ -21,6 +21,13 @@ export class ProvidersExhaustedError extends Error {
   }
 }
 
+/**
+ * Number of local (Ollama) slots to add to the full/enrichment tier per local
+ * provider. >1 gives the tier redundant local capacity so a transient local
+ * error can't momentarily exhaust it while the remote proxy is rate-limited.
+ */
+const FULL_TIER_LOCAL_SLOTS = 3;
+
 export class ProviderPool {
   private triageSlots: Slot[] = [];
   private fullSlots: Slot[] = [];
@@ -69,9 +76,17 @@ export class ProviderPool {
     // micro-model instead of silently defaulting all 52 fields. Must use a
     // model actually pulled on the host (llama3.1:8b was hardcoded but not
     // present, so this slot always failed).
+    //
+    // Add several slots per local provider: the remote proxy is frequently
+    // rate-limited and its circuit periodically half-opens (probes 429 and
+    // re-opens), so a single local slot can leave the tier momentarily
+    // exhausted on a transient local error. Redundant local slots keep the
+    // enrichment tier reliably served by the micro-model.
     const ollamaModel = this.config.ollamaModel;
     for (const provider of localProviders) {
-      this.fullSlots.push(new Slot(provider, ollamaModel, failureThreshold, probeIntervalMs));
+      for (let i = 0; i < FULL_TIER_LOCAL_SLOTS; i++) {
+        this.fullSlots.push(new Slot(provider, ollamaModel, failureThreshold, probeIntervalMs));
+      }
     }
 
     // Detection → local providers (Ollama), fall back to cloud if no local
