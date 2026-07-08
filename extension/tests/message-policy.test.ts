@@ -82,6 +82,51 @@ describe('authoriseMessage', () => {
       }).allowed
     ).toBe(true);
   });
+
+  it('accepts RPC from a dashboard content-script (localhost)', () => {
+    expect(
+      authoriseMessage('RPC', {
+        id: OUR_ID,
+        tab: { id: 1, url: 'http://localhost:3000/shield' } as chrome.tabs.Tab,
+      }).allowed
+    ).toBe(true);
+  });
+
+  it('accepts RPC from a dissipate.io content-script', () => {
+    expect(
+      authoriseMessage('RPC', {
+        id: OUR_ID,
+        tab: { id: 1, url: 'https://app.dissipate.io/shield' } as chrome.tabs.Tab,
+      }).allowed
+    ).toBe(true);
+  });
+
+  it('rejects RPC from a non-dashboard content-script (x.com)', () => {
+    expect(
+      authoriseMessage('RPC', {
+        id: OUR_ID,
+        tab: { id: 1, url: 'https://x.com/home' } as chrome.tabs.Tab,
+      }).allowed
+    ).toBe(false);
+  });
+
+  it('rejects RPC when the sender tab URL is unavailable', () => {
+    expect(
+      authoriseMessage('RPC', {
+        id: OUR_ID,
+        tab: { id: 1 } as chrome.tabs.Tab,
+      }).allowed
+    ).toBe(false);
+  });
+
+  it('accepts RPC from an internal extension page', () => {
+    expect(
+      authoriseMessage('RPC', {
+        id: OUR_ID,
+        url: `chrome-extension://${OUR_ID}/popup.html`,
+      }).allowed
+    ).toBe(true);
+  });
 });
 
 describe('validateApiBaseUrl', () => {

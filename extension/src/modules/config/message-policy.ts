@@ -35,6 +35,39 @@ export const PRIVILEGED_MESSAGE_TYPES = new Set([
 export const CONTENT_SCRIPT_MESSAGE_TYPES = new Set(['OBSERVATION_BATCH', 'SELECTOR_VALIDATION']);
 
 /**
+ * Hosts whose tabs are trusted to invoke the generic `RPC` bridge (the Shield
+ * dashboard). RPC only exposes local reads + non-privileged UI preference
+ * writes, but we still gate it on origin so a compromised host page running in
+ * another content script's isolated world (e.g. x.com) cannot read the user's
+ * local observation store. Matches the dashboard-bridge content_scripts
+ * origins in manifest.json.
+ */
+const DASHBOARD_SENDER_HOSTNAMES: ReadonlySet<string> = new Set([
+  'localhost',
+  '127.0.0.1',
+  '[::1]',
+  'dissipate.io',
+]);
+
+/**
+ * True when the sender is a tab (or extension page) on one of the dashboard
+ * origins. Relies on `sender.tab.url`, which Chrome populates when the
+ * extension holds host permission for the tab's URL — the case for all
+ * dashboard-bridge origins.
+ */
+function isDashboardSender(sender: chrome.runtime.MessageSender | undefined): boolean {
+  const url = sender?.tab?.url ?? sender?.url;
+  if (typeof url !== 'string' || url.length === 0) return false;
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return DASHBOARD_SENDER_HOSTNAMES.has(host) || host.endsWith('.dissipate.io');
+}
+
+/**
  * Hosts that the extension is willing to use as the API origin. The audit
  * mandates a hardcoded allowlist — wildcards or runtime-supplied lists would
  * defeat the purpose of validating SET_API_BASE_URL. localhost variants are
@@ -106,6 +139,19 @@ export function authoriseMessage(
   sender: chrome.runtime.MessageSender | undefined
 ): AuthorisationResult {
   const inspection = classifySender(sender);
+  // Generic dashboard RPC bridge — gated on origin, not just sender class.
+  if (messageType === 'RPC') {
+    if (inspection.classification === 'internal') {
+      return { allowed: true };
+    }
+    if (inspection.classification === 'content-script' && isDashboardSender(sender)) {
+      return { allowed: true };
+    }
+    return {
+      allowed: false,
+      reason: `RPC rejected: ${inspection.classification} is not a trusted dashboard sender`,
+    };
+  }
   if (PRIVILEGED_MESSAGE_TYPES.has(messageType)) {
     if (inspection.classification !== 'internal') {
       return {

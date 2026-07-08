@@ -14,6 +14,7 @@ import {
   authoriseMessage,
   configHandlers,
   configManager,
+  ensureCollectorEnrolled,
   keyManager,
   getJwtToken,
   getTier,
@@ -26,6 +27,8 @@ import { openSqlite } from '../storage/sqlite/driver';
 import type { SqliteDriver } from '../storage/sqlite/driver';
 import { runMigrations } from '../storage/sqlite/migration-runner';
 
+import { createRpcHandlers } from './rpc-methods';
+
 // ── Alarms ────────────────────────────────────────────────────────────────────
 
 const KEEPALIVE_ALARM = 'dissipate_keepalive';
@@ -37,9 +40,43 @@ chrome.alarms.get(KEEPALIVE_ALARM, (existing) => {
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === KEEPALIVE_ALARM) {
-    // No-op: alarm fires to keep the service worker alive.
+    // Keep the SW warm; also use the tick to retry collector enrollment until
+    // it succeeds (network / server hiccups on first run must not be fatal).
+    ensureCollectorEnrollment().catch(console.error);
   }
 });
+
+// ── Collector enrollment ────────────────────────────────────────────────────
+
+let enrollmentSettled = false;
+
+function extensionVersion(): string {
+  try {
+    return chrome.runtime.getManifest().version;
+  } catch {
+    return '0.0.0';
+  }
+}
+
+/**
+ * Ensures the extension holds a collector key. Idempotent and safe to call
+ * repeatedly: once a key is stored (or freshly enrolled) it flips a latch and
+ * becomes a no-op. Failures are swallowed so the keepalive alarm can retry.
+ */
+async function ensureCollectorEnrollment(): Promise<void> {
+  if (enrollmentSettled) return;
+  const apiBaseUrl = await configManager.getApiBaseUrl();
+  const result = await ensureCollectorEnrolled({
+    apiBaseUrl,
+    extensionVersion: extensionVersion(),
+  });
+  if (result.collectorHash) {
+    enrollmentSettled = true;
+    if (result.enrolled) {
+      console.log('[Dissipate SW] Collector enrolled; X-API-Key ready');
+    }
+  }
+}
 
 // ── Interceptor registration ──────────────────────────────────────────────────
 
@@ -113,9 +150,15 @@ async function countRows(db: SqliteDriver, table: string): Promise<number> {
     syncHandlers,
     observationHandlers,
     shieldHandlers,
-    diagnosticsHandlers
+    diagnosticsHandlers,
+    // Generic dashboard RPC bridge — dispatches { method, params } to local reads.
+    createRpcHandlers({ db, version: extensionVersion() })
   );
   router.listen();
+
+  // Enroll the collector (obtain X-API-Key) as early as possible. Non-fatal:
+  // retried on each keepalive tick until it succeeds.
+  await ensureCollectorEnrollment().catch(console.error);
 
   // 5. Start the sync WebSocket transport (connects when JWT + Tier 2+ available)
   const jwtToken = await getJwtToken();

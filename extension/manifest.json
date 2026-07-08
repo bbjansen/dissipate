@@ -48,6 +48,7 @@
     "*://x.com/*",
     "*://twitter.com/*",
     "http://localhost:*/*",
+    "https://dissipate.io/*",
     "https://*.dissipate.io/*"
   ],
   "content_security_policy": {
