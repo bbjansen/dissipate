@@ -58,6 +58,16 @@ PROMPTS = {
     "threat": {
         "question": 'Does this post contain any safety concerns? Reply with ONLY this JSON:\n{"threat_level": "<none|implicit|veiled|explicit|actionable>", "harm_type": ["<harassment|doxxing|incitement|hate_speech|intimidation|none>"], "criminal_indicators": ["<any illegal activity references or none>"], "criminal_severity": "<none|ambient|coded|direct|imminent>", "coordination_hints": ["<signs of coordinated posting or none>"], "scam_indicators": ["<scam patterns or none>"]}\n\nPost:\n',
     },
+    # ── Extended calls (only run in the "full" profile — see PROFILES) ────────
+    "credibility": {
+        "question": 'Assess the credibility and targeting of this post. Reply with ONLY this JSON:\n{"source_credibility": "<verifiable|partially_verifiable|unverifiable|fabricated|misattributed|outdated|no_source>", "claim_verifiability": "<verifiable|partially_verifiable|unverifiable|not_applicable>", "media_manipulation": ["<unaltered|cropped_misleading|out_of_context|cheapfake|deepfake|ai_generated_image|ai_generated_text|doctored_screenshot|synthetic_voice|none>"], "target_demographic": "<youth|elderly|veterans|parents|workers|minorities|religious|political_left|political_right|general|unidentifiable>", "target_vulnerability": ["<financial_distress|health_anxiety|grief|loneliness|ideological_commitment|youth_naivety|elderly_trust|political_disillusion|immigration_stress|none>"], "exploitation_vectors": ["<financial_pressure|emotional_manipulation|isolation_tactics|grooming|false_identity|authority_abuse|dependency_creation|blackmail_leverage|community_pressure|platform_entrapment|encrypted_redirect|none>"], "influence_mechanism": ["<authority_appeal|grassroots_simulation|celebrity_amplification|media_citation_loop|academic_laundering|think_tank_legitimization|bot_amplification|paid_promotion|community_infiltration|none>"]}\n\nPost:\n',
+    },
+    "campaign": {
+        "question": 'Profile the likely actor and campaign behind this post. Reply with ONLY this JSON:\n{"threat_actor_type": "<state_sponsored|state_proxy|military_intelligence|organized_crime|cartel|darknet_criminal|hacktivist|slacktivist|script_kiddie|activist|volunteer|influencer|grifter|troll_farm|disinformation_agency|commercial_spam|cult_leader|extremist_cell|lone_wolf|unknown|none>", "actor_motivation": ["<financial_gain|political_influence|ideological_commitment|ego_attention|revenge|recruitment|destabilization|intelligence_gathering|market_manipulation|religious_zeal|territorial_control|personal_vendetta|unknown|none>"], "temporal_pattern": "<one_off|recurring|escalating|coordinated_burst|slow_drip|event_reactive|pre_positioned|dormant_reactivated|none>", "campaign_lifecycle": "<seeding|amplification|mainstream_crossover|counter_narrative|cleanup|dormant|none>", "opsec_level": "<none|basic|moderate|advanced|state_grade>", "evasion_tactics": ["<vpn_indicators|burner_account|rapid_deletion|name_variation|platform_hopping|language_switching|plausible_deniability|legal_threat_hedging|none>"]}\n\nPost:\n',
+    },
+    "profiling": {
+        "question": 'Infer author demographics and any covert signals from this post. Reply with ONLY this JSON:\n{"author_gender_signals": "<male|female|non_binary|ambiguous|unknown>", "author_socioeconomic": "<lower|working|middle|upper_middle|upper|unknown>", "author_education_level": "<low|moderate|high|academic|unknown>", "cultural_identity_signals": ["<western|eastern_european|middle_eastern|south_asian|east_asian|african|latin_american|indigenous|diasporic|multicultural|none>"], "religious_signals": "<christian|muslim|jewish|hindu|buddhist|atheist_secular|spiritual|anti_religious|none>", "subculture_indicators": ["<alt_right|far_left|qanon|incel|militia|sovereign_citizen|cult|gang|drug_trade|crypto_bro|tradfi|prepper|gamer|religious_extremist|eco_radical|none>"], "linguistic_markers": ["<formal_register|slang_heavy|emoji_heavy|mixed_script|unusual_punctuation|repetitive_phrasing|hashtag_stuffing|excessive_caps|none>"], "covert_communication": ["<steganography_suspected|emoji_cipher|first_letter_encoding|unicode_homoglyph|double_meaning_phrases|zero_width_characters|base64_fragments|none>"], "covert_confidence": "<none|speculative|pattern_match|high_confidence>", "emoji_coded_signals": ["<drug_trade|gang_affiliation|crypto_signals|political_coding|hate_symbols|sexual_coding|recruitment|none>"], "radicalization_stage": "<none|pre_radicalization|self_identification|indoctrination|action|unknown>"}\n\nPost:\n',
+    },
 }
 
 # The exact fields each call is asked to produce. Used to build a per-call JSON
@@ -80,7 +90,46 @@ CALL_FIELDS: dict[str, list[str]] = {
         "threat_level", "harm_type", "criminal_indicators",
         "criminal_severity", "coordination_hints", "scam_indicators",
     ],
+    "credibility": [
+        "source_credibility", "claim_verifiability", "media_manipulation",
+        "target_demographic", "target_vulnerability", "exploitation_vectors",
+        "influence_mechanism",
+    ],
+    "campaign": [
+        "threat_actor_type", "actor_motivation", "temporal_pattern",
+        "campaign_lifecycle", "opsec_level", "evasion_tactics",
+    ],
+    "profiling": [
+        "author_gender_signals", "author_socioeconomic", "author_education_level",
+        "cultural_identity_signals", "religious_signals", "subculture_indicators",
+        "linguistic_markers", "covert_communication", "covert_confidence",
+        "emoji_coded_signals", "radicalization_stage",
+    ],
 }
+
+# Configurable enrichment profiles — pick the call set to match the LLM in use.
+# Smaller local models degrade when asked for too many niche fields, so the
+# default stays lean; set ENRICHMENT_PROFILE=full on a capable model to populate
+# all 52 fields. Unknown/absent → "standard".
+PROFILES: dict[str, list[str]] = {
+    # Core signal only — cheapest, for the smallest models.
+    "lite": ["topic", "sentiment", "entities", "threat"],
+    # The original 6-call set (~28 fields) — good for qwen3:1.7b.
+    "standard": ["topic", "sentiment", "entities", "rhetoric", "actor", "threat"],
+    # Every field the schema defines (~9 calls) — for larger models.
+    "full": [
+        "topic", "sentiment", "entities", "rhetoric", "actor", "threat",
+        "credibility", "campaign", "profiling",
+    ],
+}
+
+
+def _active_calls() -> list[str]:
+    """The enrichment calls to run, per the ENRICHMENT_PROFILE env (default standard)."""
+    import os
+
+    profile = os.environ.get("ENRICHMENT_PROFILE", "standard").strip().lower()
+    return PROFILES.get(profile, PROFILES["standard"])
 
 
 def _call_schema(name: str) -> dict | None:
@@ -109,9 +158,11 @@ async def enrich_observation(
     """
     from .prompt import TRIAGE_DEFAULTS
 
-    # Run all prompts in parallel — each is just a user message
+    # Run the active profile's prompts in parallel — each is just a user message
     tasks = {}
-    for name, cfg in PROMPTS.items():
+    active = _active_calls()
+    for name in active:
+        cfg = PROMPTS[name]
         user_message = cfg["question"] + text
         tasks[name] = llm_complete(
             messages=[{"role": "user", "content": user_message}],
