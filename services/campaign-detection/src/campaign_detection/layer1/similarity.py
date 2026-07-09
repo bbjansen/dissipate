@@ -5,6 +5,7 @@ from typing import Any
 from scipy.stats import poisson
 
 from campaign_detection.config import SimilarityConfig
+from campaign_detection.nullrates import NullRates
 
 # Expected rate of paraphrase-level text similarity across independent authors.
 # pg_trgm similarity > 0.6 is rare between unrelated posts; we use a generous
@@ -16,21 +17,27 @@ _PARAPHRASE_COLLISION_RATE = 5e-4
 _HASHTAG_VARIANT_RATE = 1e-3
 
 
-def _paraphrase_pvalue(n_peers: int, similarity: float) -> float:
+def _paraphrase_pvalue(
+    n_peers: int, similarity: float, rate: float = _PARAPHRASE_COLLISION_RATE
+) -> float:
     """P-value for co_text_paraphrase.
 
     Higher similarity scores reduce the expected collision rate (exact
     copies are rarer than loose paraphrases).  The Poisson survival function
-    gives the probability of seeing n_peers or more matches by chance.
+    gives the probability of seeing n_peers or more matches by chance.  *rate*
+    is the per-platform paraphrase collision base rate.
     """
     # Scale collision rate inversely with similarity (similarity 1.0 = rarest)
-    adjusted_rate = _PARAPHRASE_COLLISION_RATE * (1.0 - similarity + 0.1)
+    adjusted_rate = rate * (1.0 - similarity + 0.1)
     return float(poisson.sf(n_peers - 1, max(adjusted_rate, 1e-12)))
 
 
-def _hashtag_variant_pvalue(n_peers: int) -> float:
-    """P-value for co_hashtag_variant using Poisson survival function."""
-    return float(poisson.sf(n_peers - 1, _HASHTAG_VARIANT_RATE))
+def _hashtag_variant_pvalue(n_peers: int, rate: float = _HASHTAG_VARIANT_RATE) -> float:
+    """P-value for co_hashtag_variant using Poisson survival function.
+
+    *rate* is the per-platform hashtag-variant match base rate.
+    """
+    return float(poisson.sf(n_peers - 1, rate))
 
 
 CO_TEXT_PARAPHRASE_SQL = """
@@ -109,6 +116,7 @@ async def detect_co_text_paraphrase(
     config: SimilarityConfig,
     platform: str,
     window_start,
+    null_rates: "NullRates | None" = None,
 ) -> list[dict[str, Any]]:
     """Detect coordinated posting of paraphrased text using pg_trgm similarity.
 
@@ -116,6 +124,7 @@ async def detect_co_text_paraphrase(
     probability of this level of text similarity across authors by chance.
     """
     flags: list[dict[str, Any]] = []
+    rates = null_rates if null_rates is not None else NullRates()
 
     async with pool.acquire() as conn:
         rows = await conn.fetch(
@@ -139,7 +148,7 @@ async def detect_co_text_paraphrase(
             "confidence": round(confidence, 4),
             "peer_ids": peer_ids,
             "signal_key": row["text_a"][:60],
-            "p_value": _paraphrase_pvalue(len(peer_ids), avg_sim),
+            "p_value": _paraphrase_pvalue(len(peer_ids), avg_sim, rates.paraphrase),
         })
 
     return flags
@@ -150,6 +159,7 @@ async def detect_co_hashtag_variant(
     config: SimilarityConfig,
     platform: str,
     window_start,
+    null_rates: "NullRates | None" = None,
 ) -> list[dict[str, Any]]:
     """Detect coordinated use of hashtag variants using pg_trgm similarity.
 
@@ -157,6 +167,7 @@ async def detect_co_hashtag_variant(
     probability of this many accounts using similar hashtag variants by chance.
     """
     flags: list[dict[str, Any]] = []
+    rates = null_rates if null_rates is not None else NullRates()
 
     async with pool.acquire() as conn:
         rows = await conn.fetch(
@@ -175,7 +186,7 @@ async def detect_co_hashtag_variant(
             "confidence": 0.5,
             "peer_ids": peer_ids,
             "signal_key": f"{row['tag_a']}~{row['tag_b']}",
-            "p_value": _hashtag_variant_pvalue(len(peer_ids)),
+            "p_value": _hashtag_variant_pvalue(len(peer_ids), rates.hashtag_variant),
         })
 
     return flags

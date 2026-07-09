@@ -4,6 +4,8 @@ from typing import Any
 
 from scipy.stats import binomtest, poisson
 
+from campaign_detection.nullrates import NullRates
+
 CO_TWEET_SQL = """
 SELECT text_hash, ARRAY_AGG(id ORDER BY observed_at) AS peer_ids
 FROM cd_observations
@@ -111,37 +113,41 @@ _URL_SHARE_RATE = 5e-3
 _REPLY_RATE = 1e-2
 
 
-def _co_tweet_pvalue(n_peers: int, lookback_hours: int) -> float:
+def _co_tweet_pvalue(n_peers: int, lookback_hours: int, rate: float = _TEXT_HASH_COLLISION_RATE) -> float:
     """P-value for co_tweet: probability of n_peers or more accounts posting the
     exact same text hash within lookback_hours by chance.
 
     Uses the Poisson survival function with lambda = expected number of
     collisions in the window.  Wider windows increase the expected collision
-    count, making the test appropriately less significant.
+    count, making the test appropriately less significant.  *rate* is the
+    per-window text-hash duplication base rate (per-platform empirical value
+    when available; defaults to the built-in constant).
     """
-    expected = _TEXT_HASH_COLLISION_RATE * lookback_hours
+    expected = rate * lookback_hours
     return float(poisson.sf(n_peers - 1, expected))
 
 
-def _co_link_pvalue(n_peers: int, lookback_hours: int) -> float:
+def _co_link_pvalue(n_peers: int, lookback_hours: int, rate: float = _URL_SHARE_RATE) -> float:
     """P-value for co_link: probability of n_peers or more accounts sharing the
     same URL within lookback_hours by chance.
 
     Uses the Poisson survival function.  The null rate is higher than
-    text-hash because URL sharing is more common organically.
+    text-hash because URL sharing is more common organically.  *rate* is the
+    per-platform URL-sharing base rate.
     """
-    expected = _URL_SHARE_RATE * lookback_hours
+    expected = rate * lookback_hours
     return float(poisson.sf(n_peers - 1, expected))
 
 
-def _co_reply_pvalue(n_peers: int) -> float:
+def _co_reply_pvalue(n_peers: int, rate: float = _REPLY_RATE) -> float:
     """P-value for co_reply: probability of n_peers or more accounts replying to
     the same post within a 10-minute window by chance.
 
     Uses a binomial test: each of n_peers accounts independently has
-    probability _REPLY_RATE of replying to this specific post in the window.
+    probability *rate* of replying to this specific post in the window
+    (per-platform empirical reply density when available).
     """
-    result = binomtest(n_peers, n_peers, _REPLY_RATE, alternative="greater")
+    result = binomtest(n_peers, n_peers, rate, alternative="greater")
     return float(result.pvalue)
 
 
@@ -149,6 +155,7 @@ async def detect_co_signals(
     pool: asyncpg.Pool,
     lookback_hours: int = 1,
     platform_author_id: str | None = None,
+    null_rates: "NullRates | None" = None,
 ) -> list[dict[str, Any]]:
     """Aggregate co-tweet (2+ authors same text_hash), co-link (3+ authors same URL
     within lookback_hours), and co-reply (3+ accounts same reply_to_id in 10 min).
@@ -165,6 +172,7 @@ async def detect_co_signals(
     """
     flags: list[dict[str, Any]] = []
     scoped = platform_author_id is not None
+    rates = null_rates if null_rates is not None else NullRates()
 
     async with pool.acquire() as conn:
         if scoped:
@@ -179,7 +187,7 @@ async def detect_co_signals(
                 "peer_ids": peer_ids,
                 "signal_key": row["text_hash"],
                 "window_hours": lookback_hours,
-                "p_value": _co_tweet_pvalue(len(peer_ids), lookback_hours),
+                "p_value": _co_tweet_pvalue(len(peer_ids), lookback_hours, rates.text_hash),
             })
 
         if scoped:
@@ -194,7 +202,7 @@ async def detect_co_signals(
                 "peer_ids": peer_ids,
                 "signal_key": row["url"],
                 "window_hours": lookback_hours,
-                "p_value": _co_link_pvalue(len(peer_ids), lookback_hours),
+                "p_value": _co_link_pvalue(len(peer_ids), lookback_hours, rates.url_share),
             })
 
         if scoped:
@@ -209,7 +217,7 @@ async def detect_co_signals(
                 "peer_ids": peer_ids,
                 "signal_key": row["reply_to_id"],
                 "window_hours": lookback_hours,
-                "p_value": _co_reply_pvalue(len(peer_ids)),
+                "p_value": _co_reply_pvalue(len(peer_ids), rates.reply),
             })
 
     return flags
