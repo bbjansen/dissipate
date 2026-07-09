@@ -132,16 +132,10 @@ async def compute_embedding(
                     str(embedding),  # pgvector accepts string format '[0.1, 0.2, ...]'
                     observation_id,
                 )
-
-                # Set DP metadata columns if they exist
-                try:
-                    await conn.execute(
-                        """UPDATE observations
-                           SET dp_epsilon = $1, dp_mechanism = $2
-                           WHERE observation_id = $3""",
-                        1.0, "gaussian", observation_id,
-                    )
-                except Exception:
-                    pass  # columns may not exist yet
+                # NB: do NOT write dp_epsilon/dp_mechanism here — dp_epsilon is
+                # already set at ingest (overwriting it to 1.0 would corrupt the
+                # per-observation privacy budget) and dp_mechanism is not a column
+                # on observations (the old best-effort write just spammed the
+                # Postgres log with "column dp_mechanism does not exist").
     except Exception as exc:
         log.warning("embedding_failed", error=str(exc))
