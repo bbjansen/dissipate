@@ -12,6 +12,11 @@ const TEMPLATE_STYLES: Record<string, { bg: string; text: string }> = {
   account_risk: { bg: 'bg-amber-900/30', text: 'text-amber-300' },
   alert_summary: { bg: 'bg-red-900/30', text: 'text-red-300' },
   campaign_detail: { bg: 'bg-cyan-900/30', text: 'text-cyan-300' },
+  'threat-intel-brief': { bg: 'bg-red-900/30', text: 'text-red-300' },
+  'entity-network': { bg: 'bg-emerald-900/30', text: 'text-emerald-300' },
+  'demographic-analysis': { bg: 'bg-violet-900/30', text: 'text-violet-300' },
+  'network-analysis': { bg: 'bg-sky-900/30', text: 'text-sky-300' },
+  'compliance-audit': { bg: 'bg-slate-800/60', text: 'text-slate-300' },
 };
 
 const TEMPLATE_LABELS: Record<string, string> = {
@@ -19,6 +24,11 @@ const TEMPLATE_LABELS: Record<string, string> = {
   account_risk: 'Account Risk',
   alert_summary: 'Alert Summary',
   campaign_detail: 'Campaign Detail',
+  'threat-intel-brief': 'Threat Intel Brief',
+  'entity-network': 'Entity Network',
+  'demographic-analysis': 'Demographic Analysis',
+  'network-analysis': 'Network Analysis',
+  'compliance-audit': 'Compliance Audit',
 };
 
 function formatDate(iso: string): string {

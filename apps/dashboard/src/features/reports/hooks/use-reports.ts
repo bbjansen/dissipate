@@ -104,6 +104,45 @@ export function useDeleteSchedule() {
   });
 }
 
+export interface GenerateReportParams {
+  days?: number;
+  limit?: number;
+}
+
+export interface GenerateReportData {
+  type: string;
+  params?: GenerateReportParams;
+}
+
+export interface GeneratedReportSummary {
+  id: string;
+  type: string;
+  title: string;
+  summary: string;
+  created_at: string;
+}
+
+/**
+ * Triggers server-side generation of one of the aggregation report types
+ * (threat-intel-brief, entity-network, demographic-analysis, network-analysis,
+ * compliance-audit). On success the generated-reports list is invalidated so
+ * the new report appears in the library.
+ */
+export function useGenerateReport() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: GenerateReportData) =>
+      apiClient<GeneratedReportSummary>('/reports/generate', {
+        method: 'POST',
+        body: data,
+      }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['reports', 'generated'] });
+    },
+  });
+}
+
 export function useGeneratedReports(params: { page: number; limit: number }) {
   const qs = new URLSearchParams({
     page: String(params.page),
