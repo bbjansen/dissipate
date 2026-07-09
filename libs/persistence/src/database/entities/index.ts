@@ -34,6 +34,7 @@ export { ObservationAnnotation } from './observation-annotation.entity';
 export { Outbox } from './outbox.entity';
 export { PushNotificationLog } from './push-notification-log.entity';
 export { RadarEvent } from './radar-event.entity';
+export { RadarScan } from './radar-scan.entity';
 export { RadarWatchlist } from './radar-watchlist.entity';
 export { ReportSchedule } from './report-schedule.entity';
 export { SelectorConfig } from './selector-config.entity';
