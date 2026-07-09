@@ -4,9 +4,25 @@ import { resolve } from 'path';
 
 export default defineConfig({
   resolve: {
-    alias: {
-      amqplib: resolve(__dirname, 'node_modules/amqplib'),
-    },
+    // Array form so we can use regex finds. The @dissipate/* workspace packages
+    // are pnpm `injected` copies under node_modules (node-linker=hoisted +
+    // dependenciesMeta.injected), NOT symlinks — so a newly-added source file in
+    // a lib (e.g. a new decorator) is absent from the stale injected copy until
+    // the next full re-inject, which made vitest fail to resolve it even though
+    // tsc + the running app resolve it fine via tsconfig paths. Resolve
+    // @dissipate/* to the live lib source here, mirroring tsconfig `paths`, so
+    // tests never see a stale copy.
+    alias: [
+      { find: 'amqplib', replacement: resolve(__dirname, 'node_modules/amqplib') },
+      {
+        find: /^@dissipate\/([^/]+)$/,
+        replacement: resolve(__dirname, '../../libs/$1/src/index.ts'),
+      },
+      {
+        find: /^@dissipate\/([^/]+)\/(.*)$/,
+        replacement: resolve(__dirname, '../../libs/$1/src/$2'),
+      },
+    ],
   },
   plugins: [
     swc.vite({
