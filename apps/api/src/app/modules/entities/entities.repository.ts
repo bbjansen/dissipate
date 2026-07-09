@@ -114,7 +114,7 @@ export class EntitiesRepository extends BaseRepository {
         e.name,
         e.normalized,
         e.mention_count,
-        count(*)::int AS co_occurrence_count
+        count(DISTINCT em2.observation_id)::int AS co_occurrence_count
       FROM entity_mentions em1
       JOIN entity_mentions em2 ON em1.observation_id = em2.observation_id
         AND em1.entity_id != em2.entity_id
@@ -203,7 +203,7 @@ export class EntitiesRepository extends BaseRepository {
       `SELECT
         em1.entity_id AS source,
         em2.entity_id AS target,
-        count(*)::int AS weight
+        count(DISTINCT em1.observation_id)::int AS weight
       FROM entity_mentions em1
       JOIN entity_mentions em2 ON em1.observation_id = em2.observation_id
         AND em1.entity_id < em2.entity_id
