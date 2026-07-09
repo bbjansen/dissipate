@@ -10,12 +10,16 @@ const mockRepo = {
   getScoreHistory: vi.fn(),
 };
 
+const mockThreatRepo = {
+  getThreat: vi.fn(),
+};
+
 describe('AccountsController', () => {
   let controller: AccountsController;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    controller = new AccountsController(mockRepo as any);
+    controller = new AccountsController(mockRepo as any, mockThreatRepo as any);
   });
 
   it('findAll delegates to repo.findAll with parsed params', async () => {

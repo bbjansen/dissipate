@@ -2,6 +2,7 @@
 
 import clsx from 'clsx';
 import type { Account } from './account.types';
+import { UnifiedThreatScore } from './account-threat-score';
 
 type Classification = 'Bot' | 'Coordinated Actor' | 'Amplifier' | 'Suspicious' | 'Low Risk';
 type RiskLevel = 'HIGH' | 'MEDIUM' | 'LOW';
@@ -127,6 +128,10 @@ export function AccountThreatProfile({ account }: Props) {
 
   return (
     <div className="space-y-4">
+      {/* Unified backend-derived threat score (falls back to the local
+          classification below when the account has no server score yet). */}
+      <UnifiedThreatScore platformAuthorId={account.platform_author_id} />
+
       {/* Classification + Risk Level */}
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className={clsx('flex items-center gap-2 rounded-lg px-3 py-2', classStyle.bg)}>
