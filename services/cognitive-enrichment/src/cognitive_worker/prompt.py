@@ -409,19 +409,28 @@ ENRICHMENT_JSON_SCHEMA: dict = {
                 "required": ["name", "type", "role"],
                 "properties": {
                     "name": {"type": "string"},
+                    # type/role are free-text here and normalised to the canonical
+                    # sets at persistence. A nested object with TWO enums made the
+                    # whole array unsatisfiable for the 1.7B model under
+                    # constrained decoding — it returned [] even when it had
+                    # clearly identified the entities (cf. the cc_who field). Plain
+                    # strings let the model actually emit them.
                     "type": {
                         "type": "string",
-                        "enum": [
-                            "person", "organization", "country", "region", "location",
-                            "political_bloc", "political_party", "narrative",
-                            "hashtag_campaign", "crypto_asset", "url_domain",
-                            "event", "ideology", "military", "media_outlet",
-                            "social_account", "nation_state", "technology", "product",
-                        ],
+                        "description": (
+                            "person | organization | country | region | location | "
+                            "political_bloc | political_party | narrative | "
+                            "hashtag_campaign | crypto_asset | url_domain | event | "
+                            "ideology | military | media_outlet | social_account | "
+                            "nation_state | technology | product"
+                        ),
                     },
                     "role": {
                         "type": "string",
-                        "enum": ["subject", "target", "source", "promoted", "attacked", "actor", "speaker", "recipient", "mentioned"],
+                        "description": (
+                            "subject | target | source | promoted | attacked | "
+                            "actor | speaker | recipient | mentioned"
+                        ),
                     },
                 },
             },
