@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { RadarWatchlist } from '@dissipate/persistence/database/entities/radar-watchlist.entity';
 import { RadarEvent } from '@dissipate/persistence/database/entities/radar-event.entity';
+import { RadarScan } from '@dissipate/persistence/database/entities/radar-scan.entity';
 import { UserGraph } from '@dissipate/persistence/database/entities/user-graph.entity';
 import { CommunityUser } from '@dissipate/persistence/database/entities/community-user.entity';
 import { XAuthModule } from '../x-auth/x-auth.module';
@@ -9,6 +10,9 @@ import { NetworkModule } from '../network/network.module';
 import { RadarController } from './radar.controller';
 import { RadarWatchlistRepository } from './radar-watchlist.repository';
 import { RadarEventRepository } from './radar-event.repository';
+import { RadarScanRepository } from './radar-scan.repository';
+import { RadarScanner } from './radar-scanner';
+import { RadarNetworkReadModel } from './radar-network.read-model';
 import { GraphQueryReadModel } from './graph-query.read-model';
 import { GraphRepository } from './graph.repository';
 import { GraphFetcher } from './graph-fetcher';
@@ -22,7 +26,7 @@ import { ScanIngestion } from './scan.ingestion';
 // it here would, under Nest 11, spawn a second SchedulerRegistry.
 @Module({
   imports: [
-    TypeOrmModule.forFeature([RadarWatchlist, RadarEvent, UserGraph, CommunityUser]),
+    TypeOrmModule.forFeature([RadarWatchlist, RadarEvent, RadarScan, UserGraph, CommunityUser]),
     XAuthModule,
     NetworkModule,
   ],
@@ -30,6 +34,9 @@ import { ScanIngestion } from './scan.ingestion';
   providers: [
     RadarWatchlistRepository,
     RadarEventRepository,
+    RadarScanRepository,
+    RadarScanner,
+    RadarNetworkReadModel,
     GraphRepository,
     GraphQueryReadModel,
     GraphFetcher,
