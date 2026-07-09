@@ -190,13 +190,18 @@ class MLEnsembleWorker(BaseWorker):
         DEEP_ANALYSIS_THRESHOLD = 0.75
         if coordination_score >= DEEP_ANALYSIS_THRESHOLD:
             try:
+                # The deep-analysis worker's DeepAnalysisRequest sets
+                # extra='forbid' and only accepts trigger_type/entity_id/
+                # campaign_id/platform/trace_id. Sending coordination_score/
+                # automation_score/observation_id got the message rejected +
+                # dead-lettered, so account-level deep analysis never actually
+                # ran. Send only the allowed fields (the scores are already on
+                # the account row the worker re-reads).
                 deep_msg = {
                     "trigger_type": "high_coordination",
                     "entity_id": platform_author_id,
                     "platform": platform,
-                    "coordination_score": coordination_score,
-                    "automation_score": automation_score,
-                    "observation_id": msg.observation_id,
+                    "trace_id": msg.trace_id,
                 }
                 await self._publish_to_exchange(
                     "analysis.deep",
