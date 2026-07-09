@@ -1,8 +1,14 @@
 from __future__ import annotations
 import uuid
 import json
+from datetime import datetime, timedelta, timezone
 from typing import Any
 import asyncpg
+
+# A hashtag/URL-similarity merge only applies when the existing campaign is
+# still temporally active — otherwise a current cluster gets folded into a
+# days-old campaign that merely shares a hashtag.
+_MERGE_OVERLAP_WINDOW = timedelta(hours=24)
 
 
 def _jaccard(a: set[str], b: set[str]) -> float:
@@ -86,8 +92,13 @@ async def upsert_campaign_candidate(
                 await conn.execute(MERGE_SQL, row["id"], list(incoming_members))
                 return str(row["id"])
 
-            # New: hashtag/URL cluster similarity with temporal overlap
-            has_temporal_overlap = True  # simplified — both are recent open campaigns
+            # New: hashtag/URL cluster similarity — only when the existing
+            # campaign is still active (last activity within the merge window).
+            last_seen = row["last_seen"]
+            has_temporal_overlap = (
+                last_seen is not None
+                and (datetime.now(timezone.utc) - last_seen) < _MERGE_OVERLAP_WINDOW
+            )
             if has_temporal_overlap and incoming_hashtags and existing_hashtags:
                 if _jaccard(incoming_hashtags, existing_hashtags) > hashtag_jaccard_threshold:
                     await conn.execute(MERGE_SQL, row["id"], list(incoming_members))

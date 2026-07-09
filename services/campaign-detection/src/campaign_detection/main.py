@@ -390,8 +390,15 @@ class DetectionEngine:
         if len(member_ids) < 2:
             return
 
-        # Compute Layer 1 score as mean of flag confidences
-        layer1_score = sum(f["confidence"] for f in all_flags) / len(all_flags)
+        # Combine flag confidences with noisy-OR, not a mean. A mean DILUTES:
+        # one strong signal (0.9) plus two weak ones (0.3) scored 0.5 — LOWER
+        # than the strong signal alone. Noisy-OR (1 - Π(1 - c)) treats each flag
+        # as independent evidence, so corroborating signals only ever raise the
+        # score and a single strong signal is never dragged down.
+        _prod = 1.0
+        for _f in all_flags:
+            _prod *= 1.0 - max(0.0, min(1.0, _f["confidence"]))
+        layer1_score = 1.0 - _prod
 
         # Collect hashtags and URLs from the current observation for consolidation
         obs_hashtags = body.get("hashtags") or []
