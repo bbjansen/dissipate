@@ -11,6 +11,7 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { useAccountScoreHistory } from './hooks/use-accounts';
+import { AccountEmptyState } from './account-empty-state';
 import { LoadingSkeleton } from '@/shared/components/loading-skeleton';
 
 interface Props {
@@ -88,7 +89,10 @@ export function ScoreHistoryChart({ accountId }: Props) {
   return (
     <div className="space-y-2">
       {chartData.length === 0 ? (
-        <p className="py-12 text-center text-xs text-content-muted">No score history available.</p>
+        <AccountEmptyState
+          feature="score history"
+          connectedEmptyMessage="No score history available."
+        />
       ) : (
         <ResponsiveContainer width="100%" height={300}>
           <AreaChart data={chartData} margin={{ top: 5, right: 10, bottom: 5, left: 0 }}>

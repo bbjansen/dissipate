@@ -13,6 +13,7 @@ import {
   Legend,
 } from 'recharts';
 import { useAccountScoreHistory, useAccountObservations } from './hooks/use-accounts';
+import { AccountEmptyState } from './account-empty-state';
 import { LoadingSkeleton } from '@/shared/components/loading-skeleton';
 
 interface Props {
@@ -199,9 +200,10 @@ export function AccountRiskTimeline({ accountId }: Props) {
 
   if (chartData.length === 0) {
     return (
-      <p className="py-8 text-center text-xs text-content-muted">
-        No risk timeline data for this account.
-      </p>
+      <AccountEmptyState
+        feature="the risk timeline"
+        connectedEmptyMessage="No risk timeline data for this account."
+      />
     );
   }
 

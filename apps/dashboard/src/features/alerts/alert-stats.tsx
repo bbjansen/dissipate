@@ -1,9 +1,9 @@
-/* eslint-disable max-lines, react-hooks/purity -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
+/* eslint-disable max-lines -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import clsx from 'clsx';
 import { PieChart, Pie, Cell } from 'recharts';
-import { useAlerts } from './hooks/use-alerts';
+import { useAlertStats, type SeverityCounts } from './hooks/use-alerts';
 
 const SEVERITY_CARDS = [
   {
@@ -81,38 +81,25 @@ function SeverityDonut({ count, total, color }: { count: number; total: number; 
   );
 }
 
-function stableSince(hoursAgo: number): string {
-  // Round to the nearest 5 minutes to keep the query key stable across renders
-  const now = Math.floor(Date.now() / 300_000) * 300_000;
-  return new Date(now - hoursAgo * 3_600_000).toISOString();
-}
-
 export function AlertStats() {
-  const since24h = stableSince(24);
-  const since48h = stableSince(48);
-  const recent = useAlerts({ page: 1, limit: 1000, since: since24h });
-  const previous = useAlerts({ page: 1, limit: 1000, since: since48h });
+  // Server-aggregated over the full 24h window (and the prior 24-48h window for
+  // the trend delta) — accurate past the list endpoint's 100-row cap.
+  const { data, isLoading } = useAlertStats(24);
 
-  const counts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
-  const prevCounts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
-
-  if (recent.data) {
-    for (const alert of recent.data.items) {
-      if (alert.severity in counts) counts[alert.severity]++;
-    }
-  }
-
-  if (previous.data) {
-    const cutoff = Date.now() - 86_400_000;
-    for (const alert of previous.data.items) {
-      const created = new Date(alert.created_at).getTime();
-      if (created < cutoff && alert.severity in prevCounts) {
-        prevCounts[alert.severity]++;
-      }
-    }
-  }
-
-  const isLoading = recent.isLoading;
+  const counts: SeverityCounts = data?.by_severity ?? {
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0,
+    info: 0,
+  };
+  const prevCounts: SeverityCounts = data?.by_severity_previous ?? {
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0,
+    info: 0,
+  };
 
   if (isLoading) {
     return (
@@ -142,7 +129,7 @@ export function AlertStats() {
     );
   }
 
-  const hasData = !!recent.data;
+  const hasData = !!data;
   const totalAlerts = Object.values(counts).reduce((sum, c) => sum + c, 0);
 
   return (
@@ -152,7 +139,7 @@ export function AlertStats() {
           const count = hasData ? counts[s.key] : null;
           const prev = prevCounts[s.key];
           const diff = count != null ? count - prev : 0;
-          const hasTrend = hasData && previous.data && prev > 0;
+          const hasTrend = hasData && prev > 0;
 
           return (
             <div

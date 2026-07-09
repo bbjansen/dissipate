@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import { useAccountEntities } from './hooks/use-accounts';
+import { AccountEmptyState } from './account-empty-state';
 import { LoadingSkeleton } from '@/shared/components/loading-skeleton';
 
 interface Props {
@@ -71,9 +72,10 @@ export function AccountEntityPanel({ accountId }: Props) {
   return (
     <div className="space-y-1.5">
       {list.length === 0 ? (
-        <p className="py-8 text-center text-xs text-content-muted">
-          No entity mentions extracted yet
-        </p>
+        <AccountEmptyState
+          feature="linked entities"
+          connectedEmptyMessage="No entity mentions extracted yet"
+        />
       ) : (
         <div className="space-y-1.5">
           {list.map((entity) => {

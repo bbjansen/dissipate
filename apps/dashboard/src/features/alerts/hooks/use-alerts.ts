@@ -1,6 +1,43 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/shared/api/api.client';
 import { useDualSource, type DualSourceResult } from '@/shared/hooks/use-local-rpc';
+
+export interface SeverityCounts {
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  info: number;
+}
+
+/**
+ * Server-aggregated alert stats — mirrors GET /v1/alerts/stats
+ * (AlertStatsResponse). Counts are computed over the FULL non-dismissed set for
+ * the window, so the stat/timeline/response/geo widgets are accurate even past
+ * the 100-row cap the list endpoint enforces.
+ */
+export interface AlertStatsResponse {
+  window_hours: number;
+  by_severity: SeverityCounts;
+  by_severity_previous: SeverityCounts;
+  timeline: Array<{ hour: string } & SeverityCounts>;
+  response: {
+    acknowledged_count: number;
+    total_count: number;
+    avg_ack_minutes: number | null;
+    by_hour: Array<{ hour: string; avg_minutes: number | null; count: number }>;
+  };
+  by_geo: Array<{ region: string; count: number }>;
+}
+
+export function useAlertStats(hours = 24) {
+  return useQuery<AlertStatsResponse>({
+    queryKey: ['alerts', 'stats', hours],
+    queryFn: () => apiClient<AlertStatsResponse>(`/alerts/stats?hours=${hours}`),
+    staleTime: 15_000,
+    retry: false,
+  });
+}
 
 export interface Alert {
   alert_id: string;

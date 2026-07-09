@@ -25,7 +25,12 @@ describe('AlertsController', () => {
     };
     mockRepo.findAll.mockResolvedValue(response);
 
-    const result = await controller.findAll(1, 25, 'high', 'coordination', undefined);
+    const result = await controller.findAll({
+      page: 1,
+      limit: 25,
+      severity: 'high',
+      type: 'coordination',
+    });
 
     expect(mockRepo.findAll).toHaveBeenCalledWith({
       page: 1,
@@ -40,7 +45,7 @@ describe('AlertsController', () => {
     const response = { data: [], meta: { total: 0, page: 1, limit: 25 } };
     mockRepo.findAll.mockResolvedValue(response);
 
-    const result = await controller.findAll(1, 25, undefined, undefined, undefined);
+    const result = await controller.findAll({ page: 1, limit: 25 });
 
     expect(mockRepo.findAll).toHaveBeenCalledWith({
       page: 1,
@@ -54,7 +59,7 @@ describe('AlertsController', () => {
     mockRepo.findAll.mockResolvedValue(response);
 
     const since = '2026-05-17T00:00:00.000Z';
-    const result = await controller.findAll(1, 25, undefined, undefined, since);
+    const result = await controller.findAll({ page: 1, limit: 25, since });
 
     expect(mockRepo.findAll).toHaveBeenCalledWith({
       page: 1,
