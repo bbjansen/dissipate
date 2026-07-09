@@ -13,19 +13,28 @@ import {
 } from 'recharts';
 import { useScoreDistribution } from './hooks/use-stats';
 
-function getThreatColor(bucket: number): string {
-  if (bucket >= 80) return '#ef4444';
-  if (bucket >= 60) return '#f97316';
-  if (bucket >= 40) return '#f59e0b';
-  if (bucket >= 20) return '#3b82f6';
+// The `bucket` field from mv_score_distribution is a width_bucket(score,0,1,10)
+// INDEX (1..11), not a 0-100 score. Map the index to the low edge of its score
+// band (bucket 1 -> 0, bucket 2 -> 10, … bucket 11 -> 100) before colouring,
+// labelling, or building the account filter — otherwise every bar reads as
+// "Minimal" and clicking any bar filters to the same 0.01-0.11 sliver.
+function bucketScore(bucket: number): number {
+  return (bucket - 1) * 10;
+}
+
+function getThreatColor(score: number): string {
+  if (score >= 80) return '#ef4444';
+  if (score >= 60) return '#f97316';
+  if (score >= 40) return '#f59e0b';
+  if (score >= 20) return '#3b82f6';
   return '#06b6d4';
 }
 
-function getThreatLabel(bucket: number): string {
-  if (bucket >= 80) return 'Critical';
-  if (bucket >= 60) return 'High';
-  if (bucket >= 40) return 'Medium';
-  if (bucket >= 20) return 'Low';
+function getThreatLabel(score: number): string {
+  if (score >= 80) return 'Critical';
+  if (score >= 60) return 'High';
+  if (score >= 40) return 'Medium';
+  if (score >= 20) return 'Low';
   return 'Minimal';
 }
 
@@ -39,15 +48,16 @@ function CustomTooltip({
   label?: number;
 }) {
   if (!active || !payload?.length || label == null) return null;
+  const score = bucketScore(label);
   return (
     <div className="rounded-md border border-border bg-surface-secondary px-3 py-2 shadow-xl">
       <p className="text-[10px] font-mono uppercase tracking-wider text-content-muted">
-        Score Range {label}&ndash;{label + 10}
+        Score Range {score}&ndash;{score + 10}
       </p>
-      <p className="mt-0.5 text-xs font-bold font-mono" style={{ color: getThreatColor(label) }}>
+      <p className="mt-0.5 text-xs font-bold font-mono" style={{ color: getThreatColor(score) }}>
         {payload[0].value.toLocaleString()} accounts
       </p>
-      <p className="text-[10px] text-content-muted">Threat: {getThreatLabel(label)}</p>
+      <p className="text-[10px] text-content-muted">Threat: {getThreatLabel(score)}</p>
     </div>
   );
 }
@@ -74,8 +84,10 @@ export function ScoreDistributionChart() {
   const router = useRouter();
 
   function handleBarClick(bucket: number) {
-    const minScore = bucket / 100;
-    const maxScore = (bucket + 10) / 100;
+    // bucket is the 1..11 index; its score band is [(bucket-1)/10, bucket/10] on
+    // the 0-1 automation scale the /accounts filter expects.
+    const minScore = (bucket - 1) / 10;
+    const maxScore = bucket / 10;
     router.push(`/accounts?min_automation=${minScore}&max_automation=${maxScore}`);
   }
 
@@ -124,7 +136,7 @@ export function ScoreDistributionChart() {
           <BarChart data={data ?? []} margin={{ top: 20, right: 4, bottom: 0, left: -8 }}>
             <defs>
               {(data ?? []).map((entry, i) => {
-                const baseColor = getThreatColor(entry.bucket);
+                const baseColor = getThreatColor(bucketScore(entry.bucket));
                 return (
                   <linearGradient
                     key={`grad-${i}`}
@@ -145,7 +157,7 @@ export function ScoreDistributionChart() {
               tick={{ fill: '#6b7280', fontSize: 9, fontFamily: 'monospace' }}
               tickLine={false}
               axisLine={false}
-              tickFormatter={(v: number) => `${v}`}
+              tickFormatter={(v: number) => `${bucketScore(v)}`}
             />
             <YAxis
               tick={{ fill: '#6b7280', fontSize: 9, fontFamily: 'monospace' }}
