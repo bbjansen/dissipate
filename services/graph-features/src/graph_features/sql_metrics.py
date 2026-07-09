@@ -63,6 +63,7 @@ async def compute_entity_metrics(pool: asyncpg.Pool) -> int:
             )
             UPDATE entities e SET
                 mention_count = s.mention_count,
+                unique_accounts = s.unique_accounts,
                 first_seen_at = s.first_seen,
                 last_seen_at = s.last_seen
             FROM stats s
