@@ -130,26 +130,32 @@ class MLEnsembleWorker(BaseWorker):
         # Average of both classifiers — take the positive-class probability
         automation_score = float((mlp_proba[1] + xgb_proba[1]) / 2.0)
 
-        # Coordination score: weighted blend of automation and edge density.
+        # Coordination score: derived ONLY from graph coordination evidence,
+        # NOT from the automation model. The previous blend
+        # (automation*0.6 + edge*0.4) double-counted automation, so a lone bot
+        # with zero coordination edges still scored as "coordinated" — bot-ness
+        # and coordination are orthogonal (a human troll farm coordinates; an
+        # isolated bot does not).
         #
-        # edge_signal measures the fraction of coordination-relevant edges
-        # (reposts + co-timing) out of total interaction edges (replies +
-        # reposts + co-timing). Reply edges represent organic interaction and
-        # are excluded from the numerator.  A high edge_signal means the
-        # account's graph neighborhood is dominated by amplification and
-        # synchronized activity rather than genuine conversation.
+        # Two independent pieces of graph evidence, whichever is stronger:
+        #   1. edge_ratio × edge_volume — the fraction of the account's edges
+        #      that are amplification/synchronisation (repost + co_timing vs
+        #      total), gated by a saturation on the *count* so a single edge
+        #      can't max the score out.
+        #   2. clique_score — 2-hop dense-cluster membership from graph-features.
         #
         # Feature indices (from features.py):
         #   [5] reply_edge_count      — organic, excluded from numerator
         #   [6] repost_edge_count     — amplification signal
-        #   [7] co_timing_edge_count  — synchronization signal
-        #
-        # Final score = 60% automation model + 40% edge density signal.
-        edge_signal = min(
-            (features[6] + features[7]) / max(features[5] + features[6] + features[7], 1.0),
-            1.0,
-        )
-        coordination_score = float(automation_score * 0.6 + edge_signal * 0.4)
+        #   [7] co_timing_edge_count  — synchronisation signal
+        #   [16] clique_score         — 0-1 dense-cluster membership
+        coord_edges = features[6] + features[7]
+        total_edges = features[5] + features[6] + features[7]
+        edge_ratio = coord_edges / max(total_edges, 1.0)
+        # Require ~5 coordination edges before the ratio is fully trusted.
+        edge_volume = min(coord_edges / 5.0, 1.0)
+        clique_score = min(max(float(features[16]), 0.0), 1.0)
+        coordination_score = float(min(max(edge_ratio * edge_volume, clique_score), 1.0))
 
         logger.info(
             "scores_computed",
@@ -184,13 +190,18 @@ class MLEnsembleWorker(BaseWorker):
         DEEP_ANALYSIS_THRESHOLD = 0.75
         if coordination_score >= DEEP_ANALYSIS_THRESHOLD:
             try:
+                # The deep-analysis worker's DeepAnalysisRequest sets
+                # extra='forbid' and only accepts trigger_type/entity_id/
+                # campaign_id/platform/trace_id. Sending coordination_score/
+                # automation_score/observation_id got the message rejected +
+                # dead-lettered, so account-level deep analysis never actually
+                # ran. Send only the allowed fields (the scores are already on
+                # the account row the worker re-reads).
                 deep_msg = {
                     "trigger_type": "high_coordination",
                     "entity_id": platform_author_id,
                     "platform": platform,
-                    "coordination_score": coordination_score,
-                    "automation_score": automation_score,
-                    "observation_id": msg.observation_id,
+                    "trace_id": msg.trace_id,
                 }
                 await self._publish_to_exchange(
                     "analysis.deep",
