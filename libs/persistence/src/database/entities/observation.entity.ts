@@ -370,6 +370,15 @@ export class Observation {
   @Column({ name: 'enrichment_raw', type: 'jsonb', nullable: true })
   enrichment_raw: Record<string, unknown> | null;
 
+  // How reliably the model produced this enrichment (call success + defaulted-
+  // field ratio), and a flag when most fields fell back to defaults. Let
+  // consumers filter low-confidence rows instead of trusting coerced defaults.
+  @Column({ name: 'enrichment_confidence', type: 'real', nullable: true })
+  enrichment_confidence: number | null;
+
+  @Column({ name: 'enrichment_low_confidence', type: 'boolean', default: false })
+  enrichment_low_confidence: boolean;
+
   // pgvector column — TypeORM 0.3.27+ has native 'vector' type support.
   // The runtime mapping is provided by the `pgvector` npm package.
   // `select: false` keeps 384-dim float arrays out of default reads.
