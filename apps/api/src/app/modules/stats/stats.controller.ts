@@ -30,14 +30,17 @@ export class StatsController {
   @Get('personal')
   @ApiOperation({ summary: 'Get personal stats for the authenticated user' })
   async getPersonal() {
-    const overview = await this.repo.getOverview();
+    const [overview, personal] = await Promise.all([
+      this.repo.getOverview(),
+      this.repo.getPersonal(),
+    ]);
     return {
       total_observations: overview.observations,
       total_accounts: overview.accounts,
-      high_risk_accounts: 0,
+      high_risk_accounts: personal.high_risk_accounts,
       campaigns_detected: overview.open_campaigns,
-      top_narratives: [],
-      top_suspicious: [],
+      top_narratives: personal.top_narratives,
+      top_suspicious: personal.top_suspicious,
       sync_status: {
         last_synced_at: new Date().toISOString(),
         backfill_complete: true,
