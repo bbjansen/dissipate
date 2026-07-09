@@ -26,6 +26,7 @@ import { AccountEngagementChart } from '@/features/accounts/account-engagement-c
 import { AccountCoordinationNetwork } from '@/features/accounts/account-coordination-network';
 import { AccountRiskTimeline } from '@/features/accounts/account-risk-timeline';
 import { AccountNetworkMini } from '@/features/accounts/account-network-mini';
+import { ToneSentimentProfile } from '@/features/accounts/tone-sentiment-profile';
 
 // ---------------------------------------------------------------------------
 // Helper: wraps an inner renderer with the ID prompt + provider pattern
@@ -232,6 +233,15 @@ function RiskTimelineInner() {
   );
 }
 
+function ToneSentimentInner() {
+  const { accountId } = useAccountDetailContext();
+  return (
+    <PanelShell>
+      <ToneSentimentProfile accountId={accountId} />
+    </PanelShell>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Exported workspace panel components
 // ---------------------------------------------------------------------------
@@ -256,4 +266,5 @@ export const workspaceAccountDetailPanels: Record<string, React.FC> = {
   'engagement-chart': withAccountId(EngagementChartInner),
   'coordination-network': withAccountId(CoordinationNetworkInner),
   'risk-timeline': withAccountId(RiskTimelineInner),
+  'tone-sentiment': withAccountId(ToneSentimentInner),
 };

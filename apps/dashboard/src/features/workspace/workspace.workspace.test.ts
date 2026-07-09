@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { WORKSPACE_PANELS, WORKSPACE_PRESETS } from './workspace.workspace';
+import { allPanelComponents } from '@/shared/workspace/panel-registry';
 
 describe('workspace.workspace', () => {
   it('WORKSPACE_PANELS has unique panel ids (no duplicates after dedupe)', () => {
     const ids = WORKSPACE_PANELS.map((p) => p.id);
     const unique = new Set(ids);
     expect(ids.length).toBe(unique.size);
+  });
+
+  it('every WORKSPACE_PANELS id resolves to a registered component', () => {
+    const missing = WORKSPACE_PANELS.map((p) => p.id).filter(
+      (id) => !Object.prototype.hasOwnProperty.call(allPanelComponents, id)
+    );
+    expect(missing).toEqual([]);
   });
 
   it('every WORKSPACE_PANELS entry declares a size', () => {

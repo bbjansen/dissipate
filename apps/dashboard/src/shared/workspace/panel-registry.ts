@@ -8,6 +8,7 @@ import { networkPanelComponents } from '@/features/network/panels';
 import { homePanelComponents } from '@/features/home/panels';
 import { activityPanelComponents } from '@/features/activity/panels';
 import { radarPanelComponents } from '@/features/radar/panels';
+import { workspaceNativePanelComponents } from '@/features/workspace/panels/native-panels';
 import { workspaceDetailPanelComponents } from '@/shared/workspace/detail-panels';
 
 // Central panel registry — aggregates all feature panel exports for the universal workspace.
@@ -25,5 +26,6 @@ export const allPanelComponents: Record<string, React.FC> = {
   ...homePanelComponents,
   ...activityPanelComponents,
   ...radarPanelComponents,
+  ...workspaceNativePanelComponents,
   ...workspaceDetailPanelComponents,
 };
