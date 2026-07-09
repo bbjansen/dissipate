@@ -33,6 +33,11 @@ export class EntityRecord {
   @Column({ name: 'mention_count', type: 'integer', default: 0 })
   mention_count: number;
 
+  // Distinct accounts that have mentioned this entity — a spam-resistant
+  // salience signal (raw mention_count rewards one account repeating an entity).
+  @Column({ name: 'unique_accounts', type: 'integer', default: 0 })
+  unique_accounts: number;
+
   @Column({ name: 'metadata', type: 'jsonb', nullable: true })
   metadata: Record<string, unknown> | null;
 

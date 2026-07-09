@@ -12,7 +12,7 @@ import { EntityRecord as EntityRow } from '@dissipate/persistence/database/entit
 export interface FindAllParams {
   page?: number;
   limit?: number;
-  sort?: 'mention_count' | 'first_seen_at' | 'last_seen_at' | 'name';
+  sort?: 'mention_count' | 'unique_accounts' | 'first_seen_at' | 'last_seen_at' | 'name';
   order?: 'asc' | 'desc';
   type?: string;
 }
@@ -56,6 +56,9 @@ export interface EntityGraph {
 
 const SORT_COLUMNS = {
   mention_count: 'mention_count',
+  // Account spread — a spam-resistant salience sort (one account repeating an
+  // entity inflates mention_count but not unique_accounts).
+  unique_accounts: 'unique_accounts',
   first_seen_at: 'first_seen_at',
   last_seen_at: 'last_seen_at',
   name: 'name',
