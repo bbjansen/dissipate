@@ -208,3 +208,37 @@ export function useAccountEntities(id: string) {
     enabled: Boolean(id) && hasAuth,
   });
 }
+
+export type ThreatBand = 'critical' | 'high' | 'moderate' | 'low';
+
+/** Mirrors the API's AccountThreat (GET /v1/accounts/:id/threat). */
+export interface AccountThreat {
+  platform_author_id: string;
+  threat_score: number;
+  band: ThreatBand;
+  components: {
+    automation: number;
+    coordination: number;
+    llm_threat: number;
+    campaign: number;
+  };
+  freshness: number;
+  reasons: Array<{ code: string; label: string; weight: number }>;
+  scored: boolean;
+}
+
+/**
+ * The unified, backend-derived threat score for an account — one auditable
+ * number + band + explainable reasons, replacing the client-side
+ * max(automation, coordination) heuristics. It is a @Public() endpoint, so no
+ * server-auth gate.
+ */
+export function useAccountThreat(id: string) {
+  return useQuery<AccountThreat>({
+    queryKey: ['account', id, 'threat'],
+    queryFn: () => apiClient<AccountThreat>(`/accounts/${id}/threat`),
+    staleTime: 30_000,
+    retry: false,
+    enabled: Boolean(id),
+  });
+}
