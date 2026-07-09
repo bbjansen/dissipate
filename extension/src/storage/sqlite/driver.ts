@@ -88,7 +88,21 @@ export async function openSqlite(): Promise<SqliteDriver> {
   }
 
   const db = await sqlite.open_v2(DB_NAME);
+  await applyConnectionPragmas(sqlite, db);
   return createDriver(sqlite, db);
+}
+
+/**
+ * Connection-level pragmas. These MUST run at open, outside any transaction:
+ * `foreign_keys` is per-connection (setting it inside the one-time baseline
+ * migration did nothing for later opens), and `journal_mode=WAL` cannot be set
+ * inside a transaction at all — that raised "cannot change into wal mode from
+ * within a transaction" and failed the whole baseline migration. WAL is also
+ * unsupported by the OPFS VFS and pointless here (wa-sqlite is single-connection,
+ * non-re-entrant), so we simply enable foreign keys and keep the default journal.
+ */
+async function applyConnectionPragmas(sqlite: SQLiteAPI, db: number): Promise<void> {
+  await sqlite.exec(db, 'PRAGMA foreign_keys = ON;');
 }
 
 /** Opens an in-memory SQLite database. Always uses the default VFS — for tests. */
@@ -96,5 +110,6 @@ export async function openInMemorySqlite(): Promise<SqliteDriver> {
   const module = await SQLiteESMFactory();
   const sqlite = SQLite.Factory(module);
   const db = await sqlite.open_v2(':memory:');
+  await applyConnectionPragmas(sqlite, db);
   return createDriver(sqlite, db);
 }
