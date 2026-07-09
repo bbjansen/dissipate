@@ -10,6 +10,7 @@ import {
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '@dissipate/common/decorators/public.decorator';
 import { AccountsListReadModel } from './accounts-list.read-model';
+import { AccountThreatReadModel } from './account-threat.read-model';
 
 /**
  * Account read endpoints are part of the public free dashboard. Personal
@@ -21,7 +22,10 @@ import { AccountsListReadModel } from './accounts-list.read-model';
 @ApiTags('Accounts')
 @Controller({ path: 'accounts', version: '1' })
 export class AccountsController {
-  constructor(private readonly repo: AccountsListReadModel) {}
+  constructor(
+    private readonly repo: AccountsListReadModel,
+    private readonly threatRepo: AccountThreatReadModel
+  ) {}
 
   // eslint-disable-next-line max-params -- HTTP query parameter surface; each @Query() decorator maps a distinct query-string key.
   @Get()
@@ -58,6 +62,16 @@ export class AccountsController {
     const account = await this.repo.findById(id);
     if (!account) throw new NotFoundException(`Account ${id} not found`);
     return account;
+  }
+
+  @Get(':id/threat')
+  @ApiOperation({
+    summary: 'Derived, explainable account threat score (band + reasons)',
+  })
+  async getThreat(@Param('id') id: string) {
+    const threat = await this.threatRepo.getThreat(id);
+    if (!threat) throw new NotFoundException(`Account ${id} not found`);
+    return threat;
   }
 
   @Get(':id/observations')

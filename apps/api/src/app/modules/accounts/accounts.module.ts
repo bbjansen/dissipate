@@ -9,6 +9,7 @@ import { CampaignObservation } from '@dissipate/persistence/database/entities/ca
 import { AccountsController } from './accounts.controller';
 import { AccountsListReadModel } from './accounts-list.read-model';
 import { AccountsSearcher } from './accounts.searcher';
+import { AccountThreatReadModel } from './account-threat.read-model';
 
 @Module({
   imports: [
@@ -22,6 +23,6 @@ import { AccountsSearcher } from './accounts.searcher';
     ]),
   ],
   controllers: [AccountsController],
-  providers: [AccountsListReadModel, AccountsSearcher],
+  providers: [AccountsListReadModel, AccountsSearcher, AccountThreatReadModel],
 })
 export class AccountsModule {}
