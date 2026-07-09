@@ -20,14 +20,17 @@ interface IOCEntry {
   context?: string;
 }
 
+// Mirrors GET /v1/campaigns/:id/observations (campaign.repository.ts:127-128):
+// the observation row exposes a hashed `platform_author_id`, not a pseudonym.
 interface ObservationDto {
-  id: string;
-  author_pseudonym: string;
+  observation_id: string;
   platform: string;
-  timestamp: string;
-  text_excerpt: string;
-  coordination_signals: string[];
-  is_hypothetical: boolean;
+  platform_author_id: string;
+  text_excerpt: string | null;
+  observed_at: string;
+  hashtags: string[];
+  urls: string[];
+  text_hash: string;
 }
 
 const CATEGORY_CONFIG: Record<IOCCategory, { label: string; className: string; icon: string }> = {
@@ -227,14 +230,16 @@ export function IOCPanel({ campaign, campaignId }: Props) {
     const entries: IOCEntry[] = [];
     const seen = new Set<string>();
 
-    // Account pseudonyms from observations
+    // Account identifiers from observations. The API exposes a hashed
+    // `platform_author_id` (the canonical account IOC); skip any row missing it.
     for (const obs of observations) {
-      const key = `account:${obs.author_pseudonym}`;
+      if (!obs.platform_author_id) continue;
+      const key = `account:${obs.platform_author_id}`;
       if (!seen.has(key)) {
         seen.add(key);
         entries.push({
           category: 'account',
-          value: obs.author_pseudonym,
+          value: obs.platform_author_id,
           context: `Platform: ${obs.platform}`,
         });
       }

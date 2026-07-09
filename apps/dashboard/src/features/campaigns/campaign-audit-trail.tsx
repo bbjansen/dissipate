@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { apiClient } from '@/shared/api/api.client';
+import { apiClient, ApiError } from '@/shared/api/api.client';
 
 interface AuditEntry {
   id: string;
@@ -59,10 +59,16 @@ function renderDetails(details: Record<string, unknown> | null): string | null {
 }
 
 export function CampaignAuditTrail({ campaignId }: Props) {
-  const { data: entries = [], isLoading } = useQuery<AuditEntry[]>({
+  const {
+    data: entries = [],
+    isLoading,
+    isError,
+    error,
+  } = useQuery<AuditEntry[]>({
     queryKey: ['campaign', campaignId, 'audit'],
     queryFn: () => apiClient<AuditEntry[]>(`/v1/campaigns/${campaignId}/audit`),
     staleTime: 30_000,
+    retry: false,
   });
 
   if (isLoading) {
@@ -73,6 +79,22 @@ export function CampaignAuditTrail({ campaignId }: Props) {
             <div key={i} className="h-10 rounded bg-gray-800/50" />
           ))}
         </div>
+      </div>
+    );
+  }
+
+  // The audit trail is staff-gated (@Roles('analyst','guardian','staff')); a
+  // community/collector session gets 403. Say so explicitly rather than
+  // implying the campaign simply has no history.
+  if (isError) {
+    const restricted = (error as ApiError | undefined)?.status === 403;
+    return (
+      <div className="space-y-3">
+        <p className="text-xs text-content-muted">
+          {restricted
+            ? 'The audit trail is restricted to analysts and above.'
+            : 'Unable to load the audit trail.'}
+        </p>
       </div>
     );
   }

@@ -8,32 +8,31 @@ import { formatRelativeTime } from './campaign.types';
 // Types
 // ---------------------------------------------------------------------------
 
+// Mirrors the API's `PublicAnalysis` projection returned by
+// GET /v1/campaigns/analysis/recent (see campaign-analysis.repository.ts +
+// campaign-analysis.entity.ts). Field names/types match the server exactly —
+// `confidence_level` is a string label ('low'|'medium'|'high'), tactics and
+// techniques are one combined `tactics_techniques` array, and `campaign_id`
+// and `narrative_summary` are nullable.
 interface AnalysisResult {
-  id: string;
-  campaign_id: string;
-  campaign_name: string | null;
-  narrative_summary: string;
-  confidence: number;
-  tactics: string[];
-  techniques: string[];
+  analysis_id: string;
+  campaign_id: string | null;
+  narrative_summary: string | null;
+  confidence_level: string;
+  tactics_techniques: string[];
   recommended_actions: string[];
-  model: string;
-  analyzed_at: string;
+  model_used: string;
+  created_at: string;
 }
 
 interface AnalysisResponse {
   items: AnalysisResult[];
+  next_cursor: string | null;
 }
 
 // ---------------------------------------------------------------------------
 // Confidence badge
 // ---------------------------------------------------------------------------
-
-function confidenceLevel(score: number): 'high' | 'medium' | 'low' {
-  if (score >= 0.8) return 'high';
-  if (score >= 0.5) return 'medium';
-  return 'low';
-}
 
 const CONFIDENCE_STYLES: Record<string, { bg: string; text: string; ring: string; label: string }> =
   {
@@ -47,15 +46,13 @@ const CONFIDENCE_STYLES: Record<string, { bg: string; text: string; ring: string
     low: { bg: 'bg-green-500/10', text: 'text-green-400', ring: 'ring-green-500/20', label: 'Low' },
   };
 
-function ConfidenceBadge({ score }: { score: number }) {
-  const level = confidenceLevel(score);
-  const style = CONFIDENCE_STYLES[level];
+function ConfidenceBadge({ level }: { level: string }) {
+  const style = CONFIDENCE_STYLES[level] ?? CONFIDENCE_STYLES['low']!;
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ${style.bg} ${style.text} ${style.ring}`}
     >
       {style.label}
-      <span className="font-mono tabular-nums">{Math.round(score * 100)}%</span>
     </span>
   );
 }
@@ -65,25 +62,28 @@ function ConfidenceBadge({ score }: { score: number }) {
 // ---------------------------------------------------------------------------
 
 function AnalysisCard({ analysis }: { analysis: AnalysisResult }) {
-  const tags = [...analysis.tactics, ...analysis.techniques];
+  const tags = analysis.tactics_techniques ?? [];
+  const actions = analysis.recommended_actions ?? [];
 
   return (
     <article className="rounded-lg border border-border bg-tint p-4 space-y-3 transition-colors hover:bg-tint-hover">
-      {/* Header: campaign name + confidence + timestamp */}
+      {/* Header: campaign + confidence + timestamp */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-medium text-content">
-            {analysis.campaign_name ?? analysis.campaign_id}
+            {analysis.campaign_id ?? 'Unlinked analysis'}
           </h3>
           <p className="mt-0.5 text-[10px] text-content-muted">
-            {formatRelativeTime(analysis.analyzed_at)}
+            {formatRelativeTime(analysis.created_at)}
           </p>
         </div>
-        <ConfidenceBadge score={analysis.confidence} />
+        <ConfidenceBadge level={analysis.confidence_level} />
       </div>
 
       {/* Narrative summary */}
-      <p className="text-xs leading-relaxed text-content-secondary">{analysis.narrative_summary}</p>
+      <p className="text-xs leading-relaxed text-content-secondary">
+        {analysis.narrative_summary ?? 'No narrative summary available.'}
+      </p>
 
       {/* Tactics / techniques tags */}
       {tags.length > 0 && (
@@ -100,13 +100,13 @@ function AnalysisCard({ analysis }: { analysis: AnalysisResult }) {
       )}
 
       {/* Recommended actions */}
-      {analysis.recommended_actions.length > 0 && (
+      {actions.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-[10px] font-medium uppercase tracking-wider text-content-muted">
             Recommended actions
           </p>
           <ul className="space-y-1 pl-3.5">
-            {analysis.recommended_actions.map((action, i) => (
+            {actions.map((action, i) => (
               <li key={i} className="relative text-xs text-content-secondary">
                 <span className="absolute -left-3 top-0.5 text-accent">&#8226;</span>
                 {action}
@@ -119,7 +119,7 @@ function AnalysisCard({ analysis }: { analysis: AnalysisResult }) {
       {/* Footer: model info */}
       <div className="flex items-center justify-end border-t border-border pt-2">
         <span className="rounded bg-surface-subtle px-1.5 py-0.5 text-[9px] font-mono text-content-muted">
-          {analysis.model}
+          {analysis.model_used}
         </span>
       </div>
     </article>
@@ -135,7 +135,7 @@ export function DeepAnalysisPanel() {
     queryKey: ['campaigns-deep-analysis'],
     queryFn: async () => {
       const res = await apiClient<AnalysisResponse>('/v1/campaigns/analysis/recent');
-      return res.items;
+      return res.items ?? [];
     },
     staleTime: 60_000,
   });
@@ -218,7 +218,7 @@ export function DeepAnalysisPanel() {
       {/* Scrollable card list */}
       <div className="flex-1 space-y-3 overflow-y-auto">
         {data.map((analysis) => (
-          <AnalysisCard key={analysis.id} analysis={analysis} />
+          <AnalysisCard key={analysis.analysis_id} analysis={analysis} />
         ))}
       </div>
     </div>
