@@ -171,7 +171,11 @@ async def enrich_observation(
             # mid-object and fails schema validation after retries. 1536 gives the
             # local model room to close the object.
             max_tokens=1536,
-            tier="triage" if name == "topic" else "full",
+            # All calls use the "full" tier: it includes the local Ollama slot
+            # as a fallback. The "triage" tier is cloud-only, so routing `topic`
+            # there left the core narrative fields (narrative_domain/topic) with
+            # no fallback — they failed whenever the Claude proxy 429'd (usual).
+            tier="full",
             observation_id=observation_id,
             # Constrain the local model to schema-valid output (correct enums),
             # eliminating out-of-enum values that would otherwise coerce to
@@ -249,8 +253,12 @@ async def enrich_observation(
     # The worker uses this flag to decide whether to cache the result —
     # partial enrichments (where some LLM calls failed) are not cached
     # to prevent persisting incomplete analysis.
+    # Completeness is relative to the ACTIVE profile, not every prompt that
+    # exists. Using len(PROMPTS) (9) meant standard/lite (6/4 calls) could never
+    # be "complete", so the worker never cached them — every observation (incl.
+    # identical coordinated posts) re-ran the whole fan-out.
     successful_calls = len(models)
-    total_calls = len(PROMPTS)
+    total_calls = len(active)
     merged["_complete"] = successful_calls == total_calls
 
     return merged
