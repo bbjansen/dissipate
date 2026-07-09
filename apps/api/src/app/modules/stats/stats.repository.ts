@@ -194,6 +194,45 @@ export class StatsRepository extends BaseRepository {
     });
   }
 
+  /**
+   * The personalized dashboard aggregates: high-risk account count, the top
+   * narrative domains, and the most-suspicious accounts. Global aggregation
+   * (matching the existing overview scope) so the home/radar widgets show real
+   * data instead of the old hardcoded zeros/empties.
+   */
+  async getPersonal(): Promise<{
+    high_risk_accounts: number;
+    top_narratives: { category: string; count: number }[];
+    top_suspicious: { pseudonym: string; automation_score: number; coordination_score: number }[];
+  }> {
+    return this.cached('personal', OVERVIEW_CACHE_TTL_MS, async () => {
+      const [highRisk] = await this.ds.query(`
+        SELECT count(*)::int AS n FROM accounts
+        WHERE automation_score >= 0.6 OR coordination_score >= 0.6
+      `);
+      const top_narratives = await this.ds.query(`
+        SELECT narrative_domain AS category, count(*)::int AS count
+        FROM observations
+        WHERE narrative_domain IS NOT NULL
+          AND narrative_domain NOT IN ('other', 'unclassified')
+        GROUP BY narrative_domain
+        ORDER BY count DESC
+        LIMIT 5
+      `);
+      const top_suspicious = await this.ds.query(`
+        SELECT
+          left(platform_author_id, 8) || '…'     AS pseudonym,
+          COALESCE(automation_score, 0)::float        AS automation_score,
+          COALESCE(coordination_score, 0)::float      AS coordination_score
+        FROM accounts
+        WHERE automation_score IS NOT NULL OR coordination_score IS NOT NULL
+        ORDER BY GREATEST(COALESCE(automation_score, 0), COALESCE(coordination_score, 0)) DESC
+        LIMIT 5
+      `);
+      return { high_risk_accounts: highRisk?.n ?? 0, top_narratives, top_suspicious };
+    });
+  }
+
   async refreshMaterializedViews(): Promise<void> {
     await this.ds.query(`REFRESH MATERIALIZED VIEW CONCURRENTLY mv_throughput_hourly`);
     await this.ds.query(`REFRESH MATERIALIZED VIEW CONCURRENTLY mv_score_distribution`);
