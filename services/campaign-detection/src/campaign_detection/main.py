@@ -191,6 +191,7 @@ class DetectionEngine:
         self._alert_connection: aio_pika.abc.AbstractRobustConnection | None = None
         self._alert_channel: aio_pika.abc.AbstractChannel | None = None
         self._alert_exchange: aio_pika.abc.AbstractExchange | None = None
+        self._deep_exchange: aio_pika.abc.AbstractExchange | None = None
         self._recent_alerts: dict[str, float] = {}  # campaign_id -> timestamp
         self._alert_throttle_window = 900  # seconds
         self._signing_config: SigningConfig = SigningConfig.from_env()
@@ -252,6 +253,44 @@ class DetectionEngine:
             logger.info("Published campaign alert to alerts.trigger")
         except Exception:
             logger.exception("Failed to publish campaign alert")
+
+    async def _publish_deep_analysis(self, campaign_id: str) -> None:
+        """Trigger Tier-2 LLM deep analysis for a newly-detected campaign.
+
+        Without this, campaigns get NO narrative/tactic/actor analysis — the
+        deep-analysis service only ever received ml-ensemble's
+        ``high_coordination`` account events, never a ``campaign_detected``
+        one. Reuses the alert connection/channel and declares the
+        ``analysis.deep`` topic exchange (bound to q.deep_analysis with '#').
+        The message carries only the fields the worker's schema allows
+        (``extra='forbid'``): trigger_type + campaign_id.
+        """
+        try:
+            if self._alert_channel is None or self._alert_channel.is_closed:
+                if self._alert_connection is None or self._alert_connection.is_closed:
+                    self._alert_connection = await aio_pika.connect_robust(AMQP_URL)
+                self._alert_channel = await self._alert_connection.channel()
+                self._deep_exchange = None  # re-declare on the fresh channel
+            if self._deep_exchange is None:
+                self._deep_exchange = await self._alert_channel.declare_exchange(
+                    'analysis.deep', aio_pika.ExchangeType.TOPIC, durable=True,
+                )
+            body = json.dumps({
+                "trigger_type": "campaign_detected",
+                "campaign_id": campaign_id,
+            }).encode()
+            signing_headers = sign_payload(self._signing_config, body)
+            await self._deep_exchange.publish(
+                aio_pika.Message(
+                    body=body,
+                    content_type='application/json',
+                    headers=signing_headers or None,
+                ),
+                routing_key='campaign.deep_analysis.campaign',
+            )
+            logger.info("Triggered deep analysis for campaign %s", campaign_id)
+        except Exception:
+            logger.exception("Failed to trigger deep analysis for %s", campaign_id)
 
     # ── Layer 1: per-message handler ─────────────────────────────────────
 
@@ -491,6 +530,11 @@ class DetectionEngine:
                             },
                         })
                         await self._publish_alert(alert_body)
+
+                    # Fire the Tier-2 LLM deep-analysis trigger regardless of the
+                    # alert throttle — narrative/tactic analysis should run once
+                    # per promotion even if the notification was rate-limited.
+                    await self._publish_deep_analysis(campaign_id)
 
     async def _check_burst_multi(self, platform_author_id: str) -> list[dict[str, Any]]:
         """Run burst detection against 24h, 7d, and 30d baselines.

@@ -387,6 +387,23 @@ class DeepAnalysisWorker:
                     recommended_actions, confidence_level,
                     raw_llm_response
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                -- One current analysis per campaign: re-running deep analysis
+                -- refreshes the row instead of stacking duplicate narratives
+                -- (which the /analysis/recent widget would otherwise surface).
+                -- Account-level analyses (campaign_id NULL) fall outside the
+                -- partial unique index and continue to insert.
+                ON CONFLICT (campaign_id) WHERE campaign_id IS NOT NULL
+                DO UPDATE SET
+                    trigger_type = EXCLUDED.trigger_type,
+                    model_used = EXCLUDED.model_used,
+                    narrative_summary = EXCLUDED.narrative_summary,
+                    threat_actor_profile = EXCLUDED.threat_actor_profile,
+                    tactics_techniques = EXCLUDED.tactics_techniques,
+                    target_analysis = EXCLUDED.target_analysis,
+                    recommended_actions = EXCLUDED.recommended_actions,
+                    confidence_level = EXCLUDED.confidence_level,
+                    raw_llm_response = EXCLUDED.raw_llm_response,
+                    created_at = now()
             """,
                 campaign_id,
                 entity_id if trigger_type == "high_coordination" else None,
