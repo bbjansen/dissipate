@@ -120,7 +120,9 @@ async def update_observation(
                 subculture_indicators     = $51,
                 emoji_coded_signals       = $52,
                 radicalization_stage      = $53,
-                enrichment_raw            = $54
+                enrichment_raw            = $54,
+                enrichment_confidence     = $55,
+                enrichment_low_confidence = $56
             WHERE observation_id = $1
             """,
             observation_id,
@@ -177,6 +179,8 @@ async def update_observation(
             enrichment.get("emoji_coded_signals", ["none"]),
             enrichment.get("radicalization_stage", "none"),
             json.dumps(enrichment),  # enrichment_raw — full LLM response for search/ETL
+            float(enrichment.get("_confidence", 0.0)),
+            bool(enrichment.get("_low_confidence", False)),
         )
 
 

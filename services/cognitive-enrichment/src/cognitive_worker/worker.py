@@ -31,6 +31,7 @@ from shared.validation import (
 from .cache import assess_confidence, get_cached_enrichment, set_cached_enrichment
 from .embedding import compute_embedding, init_embedding_providers
 from .enrichment import enrich_observation
+from .prompt import sanitize_text
 from .events import publish_completion, setup_publisher
 from .llm_client import LLMError, configure as configure_llm
 from .persistence import (
@@ -357,10 +358,15 @@ class CognitiveWorker:
             await publish_completion(self._exchange, msg, success=True)
             return
 
-        # Step 5-6: Call LLM with sanitized input (rate-limited)
+        # Step 5-6: Call LLM with sanitized input (rate-limited). sanitize_text
+        # strips known prompt-injection patterns from the post before it is
+        # concatenated into the LLM prompt — previously advertised but never
+        # actually invoked (raw text reached the model).
         try:
             async with self._rate_limiter:
-                enrichment = await enrich_observation(text_excerpt, language, observation_id=msg.observation_id)
+                enrichment = await enrich_observation(
+                    sanitize_text(text_excerpt), language, observation_id=msg.observation_id
+                )
         except LLMError as exc:
             # enrich_observation only raises LLMError when EVERY call failed —
             # i.e. the LLM/router is unavailable (503 / unreachable). This is
@@ -382,6 +388,13 @@ class CognitiveWorker:
         # Capture model tag before update_observation pops it
         model_used = enrichment.get("_model", "unknown")
 
+        # Certainty of this enrichment (call success + defaulted-field ratio).
+        # Computed before the write so update_observation can persist it — the
+        # dashboard + campaign-detection can then filter out low-confidence rows
+        # instead of treating coerced defaults as confident classifications.
+        confidence = assess_confidence(enrichment)
+        enrichment["_confidence"] = confidence
+
         # Step 10: Update observations
         await update_observation(self._pool, msg.observation_id, enrichment)
 
@@ -398,7 +411,6 @@ class CognitiveWorker:
 
         # Step 11: Cache result — only cache complete enrichments to avoid
         # persisting partial results when some LLM providers failed.
-        confidence = assess_confidence(enrichment)
         if enrichment.get("_complete", False):
             await set_cached_enrichment(self._redis, text_hash, enrichment, confidence, language)
         else:

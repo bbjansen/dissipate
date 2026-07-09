@@ -45,46 +45,22 @@ async def set_cached_enrichment(
 
 
 def assess_confidence(enrichment: dict) -> float:
-    """Heuristic confidence score based on enrichment completeness.
+    """How RELIABLY the model produced this enrichment — 0.0-1.0.
 
-    Returns a float 0.0-1.0 indicating how confident we are in the
-    enrichment result. Used to determine cache TTL.
+    Based on model CERTAINTY, not on how "interesting" the labels are. The old
+    version added confidence for any non-default manipulation/coordination/
+    threat label, so a hallucinated ``rage_farming`` or ``state_sponsored`` tag
+    *raised* confidence and *extended* its cache TTL — exactly backwards.
+
+    Certainty signals, both set upstream in enrich_observation:
+      - ``_complete``: every active LLM call returned valid structured output.
+      - ``_low_confidence``: more than a handful of fields fell back to their
+        defaults, i.e. the model gave up on most of the schema.
+
+    Persisted so downstream consumers (dashboard, campaign-detection) can filter
+    unreliable rows instead of treating coerced defaults as confident calls.
     """
-    score = 0.0
-    # Core fields
-    if enrichment.get("narrative_domain") != "other":
-        score += 0.1
-    if enrichment.get("cc_sentiment") != "mixed":
-        score += 0.05
-    if enrichment.get("key_claims"):
-        score += 0.1
-    if enrichment.get("cc_who"):
-        score += 0.05
-    if enrichment.get("cc_what"):
-        score += 0.05
-    if enrichment.get("authenticity_signals"):
-        score += 0.1
-    tones = enrichment.get("tone_labels", [])
-    if tones and tones != ["informational"]:
-        score += 0.05
-    # Manipulation & Scam — high CIB weight
-    tactics = enrichment.get("manipulation_tactics", ["none"])
-    if tactics != ["none"]:
-        score += 0.15
-    scams = enrichment.get("scam_indicators", ["none"])
-    if scams != ["none"]:
-        score += 0.1
-    # Threat & Harm
-    if enrichment.get("threat_level", "none") != "none":
-        score += 0.05
-    # Language fingerprinting
-    if enrichment.get("language_quality") in ("machine_translated", "template", "garbled"):
-        score += 0.1
-    # Coordination signals from text — strong CIB indicator
-    hints = enrichment.get("coordination_hints", ["none"])
-    if hints != ["none"]:
-        score += 0.15
-    # Actor type identified
-    if enrichment.get("threat_actor_type", "none") not in ("none", "unknown"):
-        score += 0.1
-    return min(score, 1.0)
+    base = 0.85 if enrichment.get("_complete") else 0.45
+    if enrichment.get("_low_confidence"):
+        base -= 0.30
+    return round(max(0.1, min(base, 1.0)), 3)
