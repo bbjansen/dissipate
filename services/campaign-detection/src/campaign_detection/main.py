@@ -118,6 +118,7 @@ from campaign_detection.layer1.similarity import detect_co_text_paraphrase, dete
 from campaign_detection.candidate import upsert_campaign_candidate
 from campaign_detection.config import load_similarity_config, SimilarityConfig
 from campaign_detection.scoring import compute_confidence, compute_ccm_delta
+from campaign_detection.nullrates import load_null_rates, estimate_and_store_null_rates
 
 from campaign_detection.layer2.leiden import build_graph, run_leiden, filter_communities
 
@@ -328,6 +329,11 @@ class DetectionEngine:
     async def _run_layer1(self, body: dict[str, Any]) -> None:
         observation_id = body.get("observation_id")
         platform_author_id = body.get("platform_author_id", "")
+        platform = body.get("platform", "")
+
+        # Per-platform null-hypothesis base rates for the Layer 1 significance
+        # tests (empirical when available, built-in defaults otherwise).
+        null_rates = await load_null_rates(self.pool, platform)
 
         # Run all Layer 1 detectors
         temporal_flags = await detect_temporal_co_action(
@@ -341,6 +347,7 @@ class DetectionEngine:
                 self.pool,
                 lookback_hours=window_h,
                 platform_author_id=platform_author_id or None,
+                null_rates=null_rates,
             )
             co_signal_flags.extend(window_flags)
 
@@ -366,13 +373,14 @@ class DetectionEngine:
             from datetime import datetime, timezone, timedelta
             sim_window = datetime.now(timezone.utc) - timedelta(hours=sim_config.paraphrase_window_hours)
 
-        platform = body.get("platform", "")
         if platform:
             paraphrase_flags = await detect_co_text_paraphrase(
                 self.pool, sim_config, platform=platform, window_start=sim_window,
+                null_rates=null_rates,
             )
             hashtag_flags = await detect_co_hashtag_variant(
                 self.pool, sim_config, platform=platform, window_start=sim_window,
+                null_rates=null_rates,
             )
             all_flags.extend(paraphrase_flags)
             all_flags.extend(hashtag_flags)
@@ -663,6 +671,13 @@ class DetectionEngine:
                 await self.refresh_text_similarity()
                 await self.run_layer2_cycle()
                 await self.auto_archive_stale_candidates()
+                # Refresh empirical per-platform null rates for Layer 1 tests.
+                try:
+                    updated = await estimate_and_store_null_rates(self.pool)
+                    if updated:
+                        logger.info("Refreshed null rates for %d platform(s)", len(updated))
+                except Exception:
+                    logger.exception("Null-rate estimation failed")
             except Exception:
                 logger.exception("Layer 2 cycle failed")
             try:

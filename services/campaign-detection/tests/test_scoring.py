@@ -208,3 +208,43 @@ def test_no_flag_pvalues_omits_correction():
     )
     assert "holm_bonferroni" not in result
     assert "bonferroni_summary" not in result
+
+
+def test_gate_closes_when_no_flag_survives_correction():
+    """Strong temporal/content but all chance-level flags: gate closes, no detection."""
+    result = compute_confidence(
+        structural=0.0, temporal=0.9, content=0.9, behavioral=0.0,
+        flag_pvalues=[("co_tweet", 0.6), ("co_link", 0.7), ("co_reply", 0.8)],
+    )
+    assert result["significance_gate_closed"] is True
+    assert result["confidence_score"] < DETECTED_THRESHOLD
+    assert result["triggers_detected"] is False
+
+
+def test_gate_open_when_one_flag_survives_correction():
+    """A single flag surviving Holm-Bonferroni keeps the gate open."""
+    result = compute_confidence(
+        structural=0.0, temporal=0.9, content=0.9, behavioral=0.0,
+        flag_pvalues=[("co_tweet", 1e-9), ("co_link", 0.7), ("co_reply", 0.8)],
+    )
+    assert result["significance_gate_closed"] is False
+    assert result["triggers_detected"] is True
+
+
+def test_gate_closed_but_structural_rescues():
+    """Gate closed on tested flags, but untested structural dimension qualifies solo."""
+    result = compute_confidence(
+        structural=STRUCTURAL_SOLO_THRESHOLD, temporal=0.9, content=0.0, behavioral=0.0,
+        flag_pvalues=[("co_tweet", 0.6)],
+    )
+    assert result["significance_gate_closed"] is True
+    assert result["triggers_detected"] is True
+
+
+def test_gate_never_engages_without_pvalues():
+    """Layer 2 path (no p-values) is never gated."""
+    result = compute_confidence(
+        structural=STRUCTURAL_SOLO_THRESHOLD, temporal=0.0, content=0.0, behavioral=0.0,
+    )
+    assert result["significance_gate_closed"] is False
+    assert result["triggers_detected"] is True

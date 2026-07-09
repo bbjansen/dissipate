@@ -33,6 +33,11 @@ CONTENT_SOLO_THRESHOLD = 0.85
 R0_BOOST_MAX = 0.15    # Max boost for strongly growing cascades
 R0_PENALTY_MAX = -0.10  # Max penalty for dying cascades
 
+# When the significance gate closes (no Layer 1 flag survives multiple-testing
+# correction), cap the score just below the detection threshold so a campaign
+# built purely on chance-level flags cannot be promoted.
+_GATE_EPSILON = 1e-6
+
 
 def estimate_r0(
     cascade_events: list[dict],
@@ -213,14 +218,35 @@ def compute_confidence(
     raw = weighted_sum + ccm_delta + r0_delta + clamped_breadth
     score = max(0.0, min(1.0, raw))
 
+    # Holm-Bonferroni multi-flag correction, computed up-front so it can GATE
+    # the score (not merely annotate it).  The Layer 1 p-values quantify how
+    # likely the temporal/content evidence is to have arisen by chance; if not
+    # a single flag survives family-wise correction, that evidence is
+    # statistically indistinguishable from noise.
+    hb_results: list[tuple[str, bool]] | None = None
+    bf_results: dict | None = None
+    gate_closed = False
+    if flag_pvalues:
+        hb_results = holm_bonferroni(flag_pvalues, alpha=alpha)
+        bf_results = bonferroni_corrected_flags(
+            [p for _, p in flag_pvalues], alpha=alpha,
+        )
+        surviving = sum(1 for _, sig in hb_results if sig)
+        gate_closed = surviving == 0
+
     # Per-dimension detection: strong evidence in a single dimension can
     # trigger detection even when other dimensions have no data.  This
     # handles the case where Layer 2 provides only a structural score and
     # the weighted sum alone cannot reach DETECTED_THRESHOLD.
+    #
+    # When the significance gate is closed, the temporal/content solo paths are
+    # suppressed — they are derived from the same flags that failed correction.
+    # The structural path is NOT gated: Layer 2 structural evidence carries no
+    # per-flag p-values and stands on its own.
     solo_trigger = (
         structural >= STRUCTURAL_SOLO_THRESHOLD
-        or temporal >= TEMPORAL_SOLO_THRESHOLD
-        or content >= CONTENT_SOLO_THRESHOLD
+        or (not gate_closed and temporal >= TEMPORAL_SOLO_THRESHOLD)
+        or (not gate_closed and content >= CONTENT_SOLO_THRESHOLD)
     )
 
     if solo_trigger and score < DETECTED_THRESHOLD:
@@ -236,6 +262,21 @@ def compute_confidence(
         )
         score = DETECTED_THRESHOLD
 
+    # Apply the gate last: even if the weighted sum or breadth bonus pushed the
+    # score over the line, a campaign whose flags all failed correction must not
+    # be promoted — unless the (un-tested) structural dimension independently
+    # qualifies.
+    if gate_closed and structural < STRUCTURAL_SOLO_THRESHOLD:
+        if score >= DETECTED_THRESHOLD:
+            log.info(
+                "significance_gate_closed",
+                total_flags=len(flag_pvalues) if flag_pvalues else 0,
+                gated_from=round(score, 4),
+                gated_to=round(DETECTED_THRESHOLD - _GATE_EPSILON, 6),
+                corrected_alpha=(bf_results or {}).get("corrected_alpha"),
+            )
+        score = min(score, DETECTED_THRESHOLD - _GATE_EPSILON)
+
     result: dict[str, Any] = {
         "confidence_score": score,
         "confidence_structural": structural,
@@ -247,16 +288,12 @@ def compute_confidence(
         "r0_delta": r0_delta,
         "window_breadth_bonus": clamped_breadth,
         "solo_trigger": solo_trigger,
+        "significance_gate_closed": gate_closed,
         "triggers_detected": score >= DETECTED_THRESHOLD,
     }
 
-    # Holm-Bonferroni multi-flag correction (additive, non-replacing)
-    if flag_pvalues:
-        hb_results = holm_bonferroni(flag_pvalues, alpha=alpha)
-        bf_results = bonferroni_corrected_flags(
-            [p for _, p in flag_pvalues], alpha=alpha,
-        )
-
+    # Attach the correction metadata (non-replacing; callers can inspect it).
+    if flag_pvalues and hb_results is not None and bf_results is not None:
         result["holm_bonferroni"] = hb_results
         result["bonferroni_summary"] = bf_results
 
