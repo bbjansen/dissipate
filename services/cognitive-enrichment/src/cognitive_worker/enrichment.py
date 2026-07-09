@@ -166,7 +166,11 @@ async def enrich_observation(
         user_message = cfg["question"] + text
         tasks[name] = llm_complete(
             messages=[{"role": "user", "content": user_message}],
-            max_tokens=512,
+            # The extended full-profile calls (e.g. profiling = 11 fields, several
+            # of them arrays) do not fit in 512 tokens — the JSON gets truncated
+            # mid-object and fails schema validation after retries. 1536 gives the
+            # local model room to close the object.
+            max_tokens=1536,
             tier="triage" if name == "topic" else "full",
             observation_id=observation_id,
             # Constrain the local model to schema-valid output (correct enums),
