@@ -5,7 +5,7 @@ from typing import Any
 from scipy.stats import binomtest, poisson
 
 CO_TWEET_SQL = """
-SELECT text_hash, ARRAY_AGG(id ORDER BY observed_at) AS peer_ids
+SELECT text_hash, ARRAY_AGG(DISTINCT platform_author_id) AS peer_ids
 FROM cd_observations
 WHERE observed_at > NOW() - make_interval(hours => $1)
   AND text_hash IS NOT NULL
@@ -16,7 +16,7 @@ HAVING COUNT(DISTINCT platform_author_id) >= 2
 CO_TWEET_SCOPED_SQL = """
 SELECT g.text_hash, g.peer_ids
 FROM (
-    SELECT text_hash, ARRAY_AGG(id ORDER BY observed_at) AS peer_ids
+    SELECT text_hash, ARRAY_AGG(DISTINCT platform_author_id) AS peer_ids
     FROM cd_observations
     WHERE observed_at > NOW() - make_interval(hours => $1)
       AND text_hash IS NOT NULL
@@ -32,21 +32,24 @@ WHERE EXISTS (
 """
 
 CO_LINK_SQL = """
-SELECT url, ARRAY_AGG(DISTINCT id) AS peer_ids
+SELECT url, ARRAY_AGG(DISTINCT platform_author_id) AS peer_ids
 FROM cd_observations, UNNEST(urls) AS url
 WHERE observed_at > NOW() - make_interval(hours => $1)
   AND deleted_at IS NULL
 GROUP BY url
 HAVING COUNT(DISTINCT platform_author_id) >= 3
 """
-# NOTE: PostgreSQL does NOT allow ORDER BY inside ARRAY_AGG(DISTINCT ...).
-# Using ARRAY_AGG(DISTINCT id) without ORDER BY is the correct form.
-# If a sorted result is required, wrap in: ARRAY(SELECT unnest(...) ORDER BY 1).
+# peer_ids MUST aggregate platform_author_id (the account), NOT the observation
+# id. Members of a campaign are accounts; the id column is the observation UUID.
+# Emitting observation ids corrupted member counts, merge Jaccard, and the sync
+# trigger's account/edge joins (which match ON platform_author_id).
+# NOTE: PostgreSQL does NOT allow ORDER BY inside ARRAY_AGG(DISTINCT ...), so the
+# distinct-account aggregation drops the ORDER BY (member order is irrelevant).
 
 CO_LINK_SCOPED_SQL = """
 SELECT g.url, g.peer_ids
 FROM (
-    SELECT url, ARRAY_AGG(DISTINCT id) AS peer_ids
+    SELECT url, ARRAY_AGG(DISTINCT platform_author_id) AS peer_ids
     FROM cd_observations, UNNEST(urls) AS url
     WHERE observed_at > NOW() - make_interval(hours => $1)
       AND deleted_at IS NULL
@@ -65,7 +68,7 @@ WHERE EXISTS (
 CO_REPLY_SQL = """
     -- NOTE: co_reply always uses a fixed 10-minute window per spec (section 2.3),
     -- regardless of the lookback_hours parameter (which applies to co_tweet and co_link only).
-    SELECT reply_to_id, ARRAY_AGG(id ORDER BY observed_at) AS peer_ids
+    SELECT reply_to_id, ARRAY_AGG(DISTINCT platform_author_id) AS peer_ids
     FROM cd_observations
     WHERE observed_at > NOW() - INTERVAL '10 minutes'
       AND reply_to_id IS NOT NULL
@@ -77,7 +80,7 @@ CO_REPLY_SQL = """
 CO_REPLY_SCOPED_SQL = """
     SELECT g.reply_to_id, g.peer_ids
     FROM (
-        SELECT reply_to_id, ARRAY_AGG(id ORDER BY observed_at) AS peer_ids
+        SELECT reply_to_id, ARRAY_AGG(DISTINCT platform_author_id) AS peer_ids
         FROM cd_observations
         WHERE observed_at > NOW() - INTERVAL '10 minutes'
           AND reply_to_id IS NOT NULL
