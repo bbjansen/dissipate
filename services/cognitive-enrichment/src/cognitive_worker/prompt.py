@@ -61,45 +61,19 @@ ENRICHMENT_JSON_SCHEMA: dict = {
                 "governance", "other",
             ],
         },
+        # Free-text (NOT an enum). A single flat ~60-value enum spanning every
+        # domain is unsatisfiable for a 1.7B model — it 422'd the whole topic
+        # call, so narrative_domain (the small, reliable 12-value enum above)
+        # never got populated either. narrative_domain carries the structured
+        # signal; narrative_topic is the model's best free-form sub-topic.
         "narrative_topic": {
             "type": "string",
-            "enum": [
-                # health
-                "anti_vax", "anti_pharma", "pandemic_denial", "bioweapon",
-                "natural_cure", "food_safety", "mental_health",
-                # election
-                "voter_fraud", "mail_ballot", "machine_tampering",
-                "foreign_meddling", "voter_suppression", "gerrymandering",
-                # economic
-                "inflation_panic", "crypto_fraud", "bank_collapse",
-                "housing_crisis", "job_automation", "sanctions",
-                # military
-                "conflict_propaganda", "nuclear_threat", "draft_fear",
-                "war_crimes", "defense_spending", "proxy_wars",
-                # technology
-                "ai_doom", "surveillance", "big_tech_censorship",
-                "data_harvesting", "deepfakes", "cyber_attack",
-                # climate
-                "denial", "greenwash", "eco_collapse",
-                "geoengineering", "fossil_lobby", "just_transition",
-                # education
-                "curriculum_wars", "campus_protest", "indoctrination",
-                "school_safety", "student_debt",
-                # justice
-                "police_violence", "prison_reform", "judicial_corruption",
-                "immigration_enforcement", "drug_policy",
-                # identity
-                "gender_ideology", "racial_division", "religious_persecution",
-                "cultural_erasure", "lgbtq_rights",
-                # media
-                "fake_news_claims", "state_media", "censorship",
-                "algorithm_manipulation", "journalist_threat",
-                # governance
-                "deep_state", "sovereignty", "corruption",
-                "authoritarianism", "civil_liberties", "secession",
-                # other
-                "unclassified",
-            ],
+            "maxLength": 48,
+            "description": (
+                "Short snake_case sub-topic within the domain — e.g. "
+                "inflation_panic, voter_fraud, ai_doom, deep_state, war_crimes. "
+                "Pick the most specific phrase; use 'unclassified' if none fits."
+            ),
         },
 
         # ── Core ────────────────────────────────────────────────────
@@ -435,19 +409,28 @@ ENRICHMENT_JSON_SCHEMA: dict = {
                 "required": ["name", "type", "role"],
                 "properties": {
                     "name": {"type": "string"},
+                    # type/role are free-text here and normalised to the canonical
+                    # sets at persistence. A nested object with TWO enums made the
+                    # whole array unsatisfiable for the 1.7B model under
+                    # constrained decoding — it returned [] even when it had
+                    # clearly identified the entities (cf. the cc_who field). Plain
+                    # strings let the model actually emit them.
                     "type": {
                         "type": "string",
-                        "enum": [
-                            "person", "organization", "country", "region", "location",
-                            "political_bloc", "political_party", "narrative",
-                            "hashtag_campaign", "crypto_asset", "url_domain",
-                            "event", "ideology", "military", "media_outlet",
-                            "social_account", "nation_state", "technology", "product",
-                        ],
+                        "description": (
+                            "person | organization | country | region | location | "
+                            "political_bloc | political_party | narrative | "
+                            "hashtag_campaign | crypto_asset | url_domain | event | "
+                            "ideology | military | media_outlet | social_account | "
+                            "nation_state | technology | product"
+                        ),
                     },
                     "role": {
                         "type": "string",
-                        "enum": ["subject", "target", "source", "promoted", "attacked", "actor", "speaker", "recipient", "mentioned"],
+                        "description": (
+                            "subject | target | source | promoted | attacked | "
+                            "actor | speaker | recipient | mentioned"
+                        ),
                     },
                 },
             },
@@ -537,8 +520,9 @@ ENRICHMENT_JSON_SCHEMA: dict = {
 def _enum_set(field: str) -> set[str]:
     prop = ENRICHMENT_JSON_SCHEMA["properties"][field]
     if prop["type"] == "array":
-        return set(prop["items"]["enum"])
-    return set(prop["enum"])
+        return set(prop["items"].get("enum", []))
+    # Free-text fields (e.g. narrative_topic) have no enum → empty set.
+    return set(prop.get("enum", []))
 
 # Narrative
 VALID_NARRATIVE_DOMAINS    = _enum_set("narrative_domain")
