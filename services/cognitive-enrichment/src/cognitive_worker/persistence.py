@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import re
+import unicodedata
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -10,6 +12,60 @@ import asyncpg
 import structlog
 
 log = structlog.get_logger()
+
+# Entity extraction emits free-text type/role (a nested two-enum object is
+# unsatisfiable for the 1.7B model). Canonicalise the type here so the same
+# real-world entity doesn't fragment across "Person"/"people"/"human" etc — the
+# fuzzy merger is type-scoped, so a mistyped entity never merges.
+_CANONICAL_ENTITY_TYPES = frozenset({
+    "person", "organization", "country", "region", "location",
+    "political_bloc", "political_party", "narrative", "hashtag_campaign",
+    "crypto_asset", "url_domain", "event", "ideology", "military",
+    "media_outlet", "social_account", "nation_state", "technology", "product",
+})
+
+_ENTITY_TYPE_SYNONYMS = {
+    "people": "person", "human": "person", "individual": "person",
+    "org": "organization", "company": "organization", "corporation": "organization",
+    "business": "organization", "agency": "organization", "institution": "organization",
+    "gov": "organization", "government": "organization",
+    "nation": "country", "state": "country", "nationstate": "nation_state",
+    "place": "location", "city": "location", "geo": "location",
+    "party": "political_party", "bloc": "political_bloc",
+    "hashtag": "hashtag_campaign", "tag": "hashtag_campaign",
+    "crypto": "crypto_asset", "cryptocurrency": "crypto_asset", "coin": "crypto_asset",
+    "url": "url_domain", "domain": "url_domain", "website": "url_domain", "link": "url_domain",
+    "media": "media_outlet", "news": "media_outlet", "outlet": "media_outlet",
+    "account": "social_account", "handle": "social_account", "user": "social_account",
+    "tech": "technology", "software": "technology", "platform": "technology",
+}
+
+_LEADING_ARTICLES = ("the ", "a ", "an ")
+
+
+def _canonicalize_entity_type(raw: str) -> str:
+    """Fold a free-text entity type to the canonical set (fallback 'other')."""
+    t = raw.replace("-", "_").replace(" ", "_").strip().lower()
+    if t in _CANONICAL_ENTITY_TYPES:
+        return t
+    if t in _ENTITY_TYPE_SYNONYMS:
+        return _ENTITY_TYPE_SYNONYMS[t]
+    if t.endswith("s") and t[:-1] in _CANONICAL_ENTITY_TYPES:  # simple plural
+        return t[:-1]
+    return "other"
+
+
+def _normalize_name(name: str) -> str:
+    """Canonical dedup key: NFKC-fold, lowercase, drop a leading @/# and article,
+    collapse whitespace. Merges 'the Central Bank' / 'Central  Bank' / 'central
+    bank' onto one entity (plain lower().strip() kept them distinct)."""
+    n = unicodedata.normalize("NFKC", name).strip().lower()
+    n = n.lstrip("@#").strip()
+    for art in _LEADING_ARTICLES:
+        if n.startswith(art):
+            n = n[len(art):]
+            break
+    return re.sub(r"\s+", " ", n).strip()
 
 
 def _fuzzy_ratio(a: str, b: str) -> float:
@@ -196,11 +252,13 @@ async def persist_entities(
     async with pool.acquire() as conn:
         for ent in entities:
             name = ent.get("name", "").strip()
-            etype = ent.get("type", "unknown").replace("-", "_").replace(" ", "_").lower()
+            etype = _canonicalize_entity_type(ent.get("type", "unknown"))
             role = ent.get("role", "mentioned").replace("-", "_").replace(" ", "_").lower()
             if not name or len(name) < 2:
                 continue
-            normalized = name.lower().strip()
+            normalized = _normalize_name(name)
+            if not normalized:
+                continue
 
             try:
                 # Try exact match first
