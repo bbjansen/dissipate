@@ -75,7 +75,7 @@ export function RadarAlertFeedPanel() {
     );
   }
 
-  const items = events ?? [];
+  const items = events?.data ?? [];
 
   if (items.length === 0) {
     return (

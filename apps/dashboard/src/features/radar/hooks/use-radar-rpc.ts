@@ -36,6 +36,17 @@ interface RadarEventStats {
   by_watchlist_item: Record<string, number>;
 }
 
+/**
+ * The events endpoint is cursor-paginated on the server
+ * (`CursorPaginatedResponse<RadarEventResponse>`): the rows live under `data`,
+ * not at the top level. Typing the consumer to the real envelope keeps the
+ * panel from calling `.map` on the wrapper object.
+ */
+interface CursorPaginated<T> {
+  data: T[];
+  meta: { nextCursor: string | null; hasMore: boolean; count: number };
+}
+
 interface RadarTrendDataPoint {
   timestamp: string;
   volume: number;
@@ -117,9 +128,12 @@ export function useDeleteWatchlistItem() {
 }
 
 export function useRadarEvents(limit?: number) {
-  return useQuery<RadarEvent[]>({
+  return useQuery<CursorPaginated<RadarEvent>>({
     queryKey: ['radar', 'events', { limit }],
-    queryFn: () => apiClient<RadarEvent[]>(`${RADAR_BASE}/events${limit ? `?limit=${limit}` : ''}`),
+    queryFn: () =>
+      apiClient<CursorPaginated<RadarEvent>>(
+        `${RADAR_BASE}/events${limit ? `?limit=${limit}` : ''}`
+      ),
     staleTime: 15_000,
     retry: false,
   });
