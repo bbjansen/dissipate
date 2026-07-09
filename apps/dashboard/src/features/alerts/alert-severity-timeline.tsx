@@ -1,9 +1,8 @@
-/* eslint-disable react-hooks/purity -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { useAlerts, type Alert } from './hooks/use-alerts';
+import { useAlertStats, type AlertStatsResponse } from './hooks/use-alerts';
 
 const SEVERITY_COLORS: Record<string, string> = {
   critical: '#ef4444',
@@ -23,9 +22,22 @@ interface HourBucket {
   low: number;
 }
 
-function buildTimeline(alerts: Alert[]): HourBucket[] {
+function buildTimeline(timeline: AlertStatsResponse['timeline'] | undefined): HourBucket[] {
   const now = new Date();
   const buckets: HourBucket[] = [];
+
+  // Index server-aggregated counts by ISO hour key ('YYYY-MM-DDTHH'). The
+  // server's timeline only includes hours that have alerts, so we fill from
+  // this map while still rendering a bucket for every hour in the window.
+  const byHour = new Map<string, { critical: number; high: number; medium: number; low: number }>();
+  for (const entry of timeline ?? []) {
+    byHour.set(entry.hour.slice(0, 13), {
+      critical: entry.critical,
+      high: entry.high,
+      medium: entry.medium,
+      low: entry.low,
+    });
+  }
 
   for (let i = 23; i >= 0; i--) {
     const bucketTime = new Date(now.getTime() - i * 3_600_000);
@@ -35,24 +47,15 @@ function buildTimeline(alerts: Alert[]): HourBucket[] {
       minute: '2-digit',
       hour12: false,
     });
+    const counts = byHour.get(hourKey);
     buckets.push({
       hour: hourKey,
       label,
-      critical: 0,
-      high: 0,
-      medium: 0,
-      low: 0,
+      critical: counts?.critical ?? 0,
+      high: counts?.high ?? 0,
+      medium: counts?.medium ?? 0,
+      low: counts?.low ?? 0,
     });
-  }
-
-  for (const alert of alerts) {
-    const created = new Date(alert.created_at);
-    const hourKey = created.toISOString().slice(0, 13);
-    const bucket = buckets.find((b) => b.hour === hourKey);
-    if (bucket && alert.severity in bucket) {
-      const sev = alert.severity as keyof Pick<HourBucket, 'critical' | 'high' | 'medium' | 'low'>;
-      bucket[sev]++;
-    }
   }
 
   return buckets;
@@ -100,14 +103,9 @@ function TimelineTooltip({
 }
 
 export function AlertSeverityTimeline() {
-  const since = useMemo(() => new Date(Date.now() - 86_400_000).toISOString(), []);
-  const { data, isLoading, isError } = useAlerts({
-    page: 1,
-    limit: 1000,
-    since,
-  });
+  const { data, isLoading, isError } = useAlertStats(24);
 
-  const timeline = useMemo(() => buildTimeline(data?.items ?? []), [data]);
+  const timeline = useMemo(() => buildTimeline(data?.timeline), [data]);
 
   const severityLegend = (
     <div className="mb-2 flex flex-wrap items-center gap-3 px-2">

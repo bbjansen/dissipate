@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import { useAccountEdges } from './hooks/use-accounts';
 import { truncateHash } from './account.types';
+import { AccountEmptyState } from './account-empty-state';
 import { LoadingSkeleton } from '@/shared/components/loading-skeleton';
 
 const EDGES_PER_PAGE = 10;
@@ -87,7 +88,10 @@ export function AccountEdgeList({ accountId }: Props) {
   return (
     <div className="space-y-2">
       {edgeList.length === 0 ? (
-        <p className="py-8 text-center text-xs text-content-muted">No connections found.</p>
+        <AccountEmptyState
+          feature="coordination edges"
+          connectedEmptyMessage="No connections found."
+        />
       ) : (
         <div className="overflow-x-auto rounded-lg bg-white/[0.02]">
           <table className="w-full text-left text-xs">

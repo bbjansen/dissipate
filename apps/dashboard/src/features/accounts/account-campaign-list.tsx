@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import { useAccountCampaigns } from './hooks/use-accounts';
+import { AccountEmptyState } from './account-empty-state';
 import { LoadingSkeleton } from '@/shared/components/loading-skeleton';
 
 interface Props {
@@ -61,9 +62,10 @@ export function AccountCampaignList({ accountId }: Props) {
   return (
     <div className="space-y-2">
       {list.length === 0 ? (
-        <p className="py-8 text-center text-xs text-content-muted">
-          Not associated with any campaigns
-        </p>
+        <AccountEmptyState
+          feature="linked campaigns"
+          connectedEmptyMessage="Not associated with any campaigns"
+        />
       ) : (
         <div className="space-y-2">
           {list.map((campaign) => {

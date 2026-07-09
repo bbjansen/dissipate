@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import MultiGraph from 'graphology';
 import forceAtlas2 from 'graphology-layout-forceatlas2';
 import { useAccountEdges } from './hooks/use-accounts';
+import { AccountEmptyState } from './account-empty-state';
 import { EDGE_COLOR_MAP, EDGE_THICKNESS_MAP } from '@/features/network/network.constants';
 import type { EdgeType } from '@/features/network/network.constants';
 
@@ -123,7 +124,12 @@ export function AccountNetworkMini({ accountId, automationScore }: Props) {
   }
 
   if (!edges || edges.length === 0) {
-    return <p className="text-xs text-content-muted">No edges found for this account.</p>;
+    return (
+      <AccountEmptyState
+        feature="the network view"
+        connectedEmptyMessage="No edges found for this account."
+      />
+    );
   }
 
   return (

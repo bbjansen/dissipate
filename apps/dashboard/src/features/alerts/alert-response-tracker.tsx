@@ -1,9 +1,8 @@
-/* eslint-disable react-hooks/purity -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { useAlerts, type Alert } from './hooks/use-alerts';
+import { useAlertStats, type AlertStatsResponse } from './hooks/use-alerts';
 
 interface DayBucket {
   label: string;
@@ -11,51 +10,26 @@ interface DayBucket {
   count: number;
 }
 
-function computeResponseTimes(alerts: Alert[]): {
+function computeResponseTimes(response: AlertStatsResponse['response'] | undefined): {
   avgMinutes: number;
   dailyBuckets: DayBucket[];
 } {
-  const acknowledged = alerts.filter((a) => a.acknowledged_at && a.created_at);
-
-  if (acknowledged.length === 0) {
+  if (!response) {
     return { avgMinutes: 0, dailyBuckets: [] };
   }
 
-  // Overall average
-  let totalMs = 0;
-  for (const a of acknowledged) {
-    totalMs += new Date(a.acknowledged_at!).getTime() - new Date(a.created_at).getTime();
-  }
-  const avgMinutes = totalMs / acknowledged.length / 60_000;
+  const avgMinutes = response.avg_ack_minutes ?? 0;
 
-  // Daily buckets for last 7 days
-  const now = new Date();
-  const bucketMap = new Map<string, { totalMs: number; count: number }>();
-
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(now.getTime() - i * 86_400_000);
-    const key = d.toISOString().slice(0, 10);
-    bucketMap.set(key, { totalMs: 0, count: 0 });
-  }
-
-  for (const a of acknowledged) {
-    const dayKey = new Date(a.created_at).toISOString().slice(0, 10);
-    const bucket = bucketMap.get(dayKey);
-    if (bucket) {
-      bucket.totalMs += new Date(a.acknowledged_at!).getTime() - new Date(a.created_at).getTime();
-      bucket.count++;
-    }
-  }
-
-  const dailyBuckets: DayBucket[] = Array.from(bucketMap.entries()).map(
-    ([key, { totalMs: ms, count }]) => ({
-      label: new Date(key).toLocaleDateString('en-US', {
-        weekday: 'short',
-      }),
-      avgMinutes: count > 0 ? Math.round(ms / count / 60_000) : 0,
-      count,
-    })
-  );
+  // Per-hour buckets from the server (only hours with acknowledged alerts).
+  const dailyBuckets: DayBucket[] = (response.by_hour ?? []).map((entry) => ({
+    label: new Date(entry.hour).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }),
+    avgMinutes: entry.avg_minutes != null ? Math.round(entry.avg_minutes) : 0,
+    count: entry.count,
+  }));
 
   return { avgMinutes, dailyBuckets };
 }
@@ -89,17 +63,9 @@ function ResponseTooltip({
 }
 
 export function AlertResponseTracker() {
-  const since = useMemo(() => new Date(Date.now() - 7 * 86_400_000).toISOString(), []);
-  const { data, isLoading, isError } = useAlerts({
-    page: 1,
-    limit: 1000,
-    since,
-  });
+  const { data, isLoading, isError } = useAlertStats(24);
 
-  const { avgMinutes, dailyBuckets } = useMemo(
-    () => computeResponseTimes(data?.items ?? []),
-    [data]
-  );
+  const { avgMinutes, dailyBuckets } = useMemo(() => computeResponseTimes(data?.response), [data]);
 
   if (isLoading) {
     return (

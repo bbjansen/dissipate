@@ -1,9 +1,8 @@
-/* eslint-disable react-hooks/purity -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import { useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { useAlerts, type Alert } from './hooks/use-alerts';
+import { useAlertStats, type AlertStatsResponse } from './hooks/use-alerts';
 
 interface GeoBucket {
   region: string;
@@ -21,44 +20,10 @@ const REGION_COLORS = [
   '#ef4444', // red
 ];
 
-function aggregateByGeography(alerts: Alert[]): GeoBucket[] {
-  const counts = new Map<string, number>();
-
-  for (const alert of alerts) {
-    // Parse geographic signals from alert body.
-    // Alerts generated from observations include "[geo: Region]" markers.
-    const geoMatch = alert.body?.match(/\[geo:\s*([^\]]+)\]/g);
-    if (geoMatch) {
-      for (const m of geoMatch) {
-        const region = m
-          .replace(/\[geo:\s*/, '')
-          .replace(/\]$/, '')
-          .trim();
-        if (region) {
-          counts.set(region, (counts.get(region) ?? 0) + 1);
-        }
-      }
-    }
-
-    // Also check for common geographic keywords when explicit geo markers
-    // are not present
-    if (!geoMatch && alert.body) {
-      const geoPatterns =
-        /\b(?:region|country|location|origin):\s*([A-Z][a-zA-Z\s]+?)(?:[,.\];\n]|$)/g;
-      let match: RegExpExecArray | null;
-      while ((match = geoPatterns.exec(alert.body)) !== null) {
-        const region = match[1].trim();
-        if (region.length > 1 && region.length < 40) {
-          counts.set(region, (counts.get(region) ?? 0) + 1);
-        }
-      }
-    }
-  }
-
-  return Array.from(counts.entries())
-    .map(([region, count]) => ({ region, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 10);
+function aggregateByGeography(byGeo: AlertStatsResponse['by_geo'] | undefined): GeoBucket[] {
+  // The server extracts explicit "[geo: Region]" markers over the full
+  // non-dismissed set (already descending by count). Take the top regions.
+  return (byGeo ?? []).map(({ region, count }) => ({ region, count })).slice(0, 10);
 }
 
 function GeoTooltip({
@@ -84,14 +49,9 @@ function GeoTooltip({
 }
 
 export function AlertGeographicBreakdown() {
-  const since = useMemo(() => new Date(Date.now() - 7 * 86_400_000).toISOString(), []);
-  const { data, isLoading, isError } = useAlerts({
-    page: 1,
-    limit: 1000,
-    since,
-  });
+  const { data, isLoading, isError } = useAlertStats(24);
 
-  const geoBuckets = useMemo(() => aggregateByGeography(data?.items ?? []), [data]);
+  const geoBuckets = useMemo(() => aggregateByGeography(data?.by_geo), [data]);
 
   if (isLoading) {
     return (

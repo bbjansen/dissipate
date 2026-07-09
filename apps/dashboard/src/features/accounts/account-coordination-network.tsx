@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import { useAccountEdges } from './hooks/use-accounts';
 import { truncateHash } from './account.types';
+import { AccountEmptyState } from './account-empty-state';
 import { LoadingSkeleton } from '@/shared/components/loading-skeleton';
 
 interface Props {
@@ -85,9 +86,10 @@ export function AccountCoordinationNetwork({ accountId }: Props) {
 
   if (neighbors.length === 0) {
     return (
-      <p className="py-8 text-center text-xs text-content-muted">
-        No coordination neighbors found.
-      </p>
+      <AccountEmptyState
+        feature="the coordination network"
+        connectedEmptyMessage="No coordination neighbors found."
+      />
     );
   }
 

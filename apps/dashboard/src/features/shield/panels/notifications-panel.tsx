@@ -156,7 +156,11 @@ export function NotificationsPanel() {
     );
   }
 
-  const threshold = (notifications.severity_threshold as number) ?? 50;
+  // severity_threshold comes from an untyped settings blob; `as number` would
+  // let a string through to the range <input>, tripping a React warning and a
+  // NaN slider. Coerce and fall back to 50 for any non-finite value.
+  const parsedThreshold = Number(notifications.severity_threshold);
+  const threshold = Number.isFinite(parsedThreshold) ? parsedThreshold : 50;
 
   return (
     <div className="h-full overflow-y-auto p-4 space-y-4">
