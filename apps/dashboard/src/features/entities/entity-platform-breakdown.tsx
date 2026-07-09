@@ -55,7 +55,12 @@ export function EntityPlatformBreakdown({ accounts }: Props) {
     return null;
   }
 
-  const total = chartData.reduce((sum, d) => sum + d.value, 0);
+  // Guard the percentage denominator: an all-zero dataset would otherwise make
+  // (value / total) * 100 render "NaN%"/"Infinity%".
+  const total = Math.max(
+    chartData.reduce((sum, d) => sum + d.value, 0),
+    1
+  );
 
   return (
     <div className="h-full w-full">

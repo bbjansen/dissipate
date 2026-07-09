@@ -16,8 +16,14 @@ export function WorkspaceDashboardCard({
   onDelete,
   isDeleting,
 }: WorkspaceDashboardCardProps) {
-  const tags = (workspace.layout_data?.tags as string[]) ?? [];
-  const description = (workspace.layout_data?.description as string) ?? '';
+  // layout_data is an untyped JSON blob; `?? []` only guards null/undefined, so
+  // a malformed `tags` (string/object) would slip through the `as string[]` cast
+  // and blow up on `.slice`/`.length`. Validate the runtime type instead.
+  const tags = Array.isArray(workspace.layout_data?.tags)
+    ? (workspace.layout_data.tags as string[])
+    : [];
+  const description =
+    typeof workspace.layout_data?.description === 'string' ? workspace.layout_data.description : '';
 
   return (
     <div className="group relative rounded-xl border border-border/60 bg-white/[0.02] p-4 transition-all hover:bg-white/[0.04] hover:border-gray-700/60">

@@ -9,13 +9,26 @@ export interface NetworkNode {
   observation_count: number;
 }
 
+// GET /v1/network/graph returns raw graph rows: edges are keyed by
+// `source_platform_author_id`/`target_platform_author_id`/`edge_type`, and
+// `weight` arrives as a Postgres numeric string. The declared type previously
+// claimed `source`/`target`/`type` (the campaign graph-DTO shape), which the
+// endpoint never sends — consumers only worked because they bridged with
+// `as any`. These are now the canonical fields; the legacy aliases stay
+// optional so those defensive fallbacks keep compiling.
 export interface NetworkEdge {
-  source: string;
-  target: string;
-  type: string;
-  weight: number;
+  source_platform_author_id: string;
+  target_platform_author_id: string;
+  edge_type: string;
+  weight: number | string;
   window_start: string;
   window_end: string;
+  /** @deprecated graph-DTO alias; not populated by /network/graph */
+  source?: string;
+  /** @deprecated graph-DTO alias; not populated by /network/graph */
+  target?: string;
+  /** @deprecated graph-DTO alias; not populated by /network/graph */
+  type?: string;
 }
 
 export interface NetworkGraphResponse {

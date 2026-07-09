@@ -68,8 +68,11 @@ export function TopEdgesPanel({ data, onEdgeSelect, maxEdges = 10 }: Props) {
     const edgeMap = new Map<string, TopEdge>();
 
     for (const edge of data.edges) {
-      const source = (edge as any).source_platform_author_id ?? edge.source;
-      const target = (edge as any).target_platform_author_id ?? edge.target;
+      // The /network/graph edge uses source_platform_author_id/target_...; the
+      // graph-DTO edge uses source/target. Coalesce to '' so string methods
+      // (charCodeAt/length below) never run on undefined.
+      const source: string = (edge as any).source_platform_author_id ?? edge.source ?? '';
+      const target: string = (edge as any).target_platform_author_id ?? edge.target ?? '';
       const edgeType = ((edge as any).edge_type ?? edge.type) as EdgeType;
       const w = typeof edge.weight === 'string' ? parseFloat(edge.weight) : edge.weight;
       const key = `${source}:${target}:${edgeType}`;
