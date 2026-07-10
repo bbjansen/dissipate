@@ -39,6 +39,7 @@ export interface GraphNode {
   entity_type: string;
   name: string;
   mention_count: number;
+  unique_accounts: number;
   [key: string]: unknown;
 }
 
@@ -168,7 +169,7 @@ export class EntitiesRepository extends BaseRepository {
     });
   }
 
-  async getGraph(minMentions = 2, limit = 200, entityType?: string): Promise<EntityGraph> {
+  async getGraph(minMentions = 1, limit = 200, entityType?: string): Promise<EntityGraph> {
     const safeLimit = Math.min(limit, 500);
 
     const nodeParams: unknown[] = [minMentions];
@@ -185,41 +186,39 @@ export class EntitiesRepository extends BaseRepository {
         entity_id,
         entity_type,
         name,
-        mention_count
+        mention_count,
+        unique_accounts
       FROM entities
       WHERE mention_count >= $1 ${typeFilter}
-      ORDER BY mention_count DESC
+      ORDER BY unique_accounts DESC, mention_count DESC
       LIMIT $${nodeLimitIdx}`,
       nodeParams
     );
 
-    const edgeParams: unknown[] = [minMentions];
-    let edgeTypeFilter = '';
-    if (entityType) {
-      edgeParams.push(entityType);
-      edgeTypeFilter = `AND entity_type = $${edgeParams.length}`;
+    if (nodes.length === 0) {
+      return { nodes, edges: [] };
     }
-    edgeParams.push(safeLimit);
-    const edgeLimitIdx = edgeParams.length;
 
+    // Edges are gated by NODE visibility only: an edge is shown whenever BOTH
+    // of its endpoints are in the returned node set — never dropped because an
+    // individual endpoint sits below the mention threshold.  (The previous
+    // query required each endpoint to independently clear `minMentions`, which
+    // erased every relationship as soon as one side was a low-mention entity.)
+    // Weights come from the persisted cooccurrence graph in `entity_edges`
+    // (kept in sync by graph-features), so we don't recompute them per request.
+    const nodeIds = nodes.map((n) => n.entity_id);
     const edges: GraphEdge[] = await this.ds.query(
       `SELECT
-        em1.entity_id AS source,
-        em2.entity_id AS target,
-        count(*)::int AS weight
-      FROM entity_mentions em1
-      JOIN entity_mentions em2 ON em1.observation_id = em2.observation_id
-        AND em1.entity_id < em2.entity_id
-      WHERE em1.entity_id IN (
-        SELECT entity_id FROM entities WHERE mention_count >= $1 ${edgeTypeFilter}
-      )
-      AND em2.entity_id IN (
-        SELECT entity_id FROM entities WHERE mention_count >= $1 ${edgeTypeFilter}
-      )
-      GROUP BY em1.entity_id, em2.entity_id
+        source_entity_id AS source,
+        target_entity_id AS target,
+        edge_type,
+        weight
+      FROM entity_edges
+      WHERE source_entity_id = ANY($1::uuid[])
+        AND target_entity_id = ANY($1::uuid[])
       ORDER BY weight DESC
-      LIMIT $${edgeLimitIdx}`,
-      edgeParams
+      LIMIT $2`,
+      [nodeIds, safeLimit]
     );
 
     return { nodes, edges };
