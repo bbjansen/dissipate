@@ -11,6 +11,7 @@ export type MessageEnvelope =
   | { type: 'BULK_LOOKUP_IDENTITIES'; payload: { hashes: string[] } }
   | { type: 'GET_STATS'; payload: unknown }
   | { type: 'CLEAR_DATA'; payload: unknown }
+  | { type: 'ENROLL_COLLECTOR'; payload: unknown }
   | { type: 'SET_API_BASE_URL'; payload: string }
   | { type: 'SET_TIER'; payload: 1 | 2 | 3 }
   | { type: 'SET_DEBUG_MODE'; payload: boolean }

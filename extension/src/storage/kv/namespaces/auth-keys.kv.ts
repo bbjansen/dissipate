@@ -40,6 +40,14 @@ const WsGatewayUrlSchema = z.string().regex(/^wss?:\/\//);
 export type WsGatewayUrl = z.infer<typeof WsGatewayUrlSchema>;
 export const wsGatewayUrlStore = localKv<WsGatewayUrl>('config:ws-gateway-url', WsGatewayUrlSchema);
 
+// ─── Dashboard URL ────────────────────────────────────────────────────────────
+// Where the "Open Dashboard" connect action points. Local-first default (no
+// owned domain yet — placeholder, like the API base and WS gateway URLs).
+
+const DashboardUrlSchema = z.string().url();
+export type DashboardUrl = z.infer<typeof DashboardUrlSchema>;
+export const dashboardUrlStore = localKv<DashboardUrl>('config:dashboard-url', DashboardUrlSchema);
+
 // ─── JWT token (session-scoped — cleared on browser close) ───────────────────
 
 const JwtTokenSchema = z.string().min(1);

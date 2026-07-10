@@ -7,6 +7,7 @@
 
 import type { ExtensionStats } from '../../modules/diagnostics/types';
 
+import { showConnectView } from './popup.connect';
 import { PLATFORM_LABELS } from './popup.constants';
 import { updateTierPill } from './popup.tier-pill';
 import { $, formatNumber, formatRelativeTime, sendMessage } from './popup.utils';
@@ -99,6 +100,12 @@ export async function loadDashboard(): Promise<void> {
 
     const stats = response.value.data;
 
+    // No collector id yet → first-run connect view instead of the dashboard.
+    if (!stats.collectorHash) {
+      showConnectView(stats.apiBaseUrl, stats.dashboardUrl);
+      return;
+    }
+
     $('stat-total').textContent = formatNumber(stats.totalObservations);
     $('stat-today').textContent = formatNumber(stats.todayObservations);
     $('stat-week').textContent = formatNumber(stats.weekObservations);
@@ -110,6 +117,7 @@ export async function loadDashboard(): Promise<void> {
 
     $('version-label').textContent = `v${stats.extensionVersion}`;
 
+    $('connect-view').style.display = 'none';
     loadingEl.style.display = 'none';
     contentEl.style.display = 'block';
   } catch (err) {

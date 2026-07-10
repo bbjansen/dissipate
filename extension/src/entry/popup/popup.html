@@ -433,6 +433,43 @@
         opacity: 0.4;
         cursor: not-allowed;
       }
+      .btn-secondary {
+        background: #18181b;
+        color: #a1a1aa;
+        border: 1px solid #27272a;
+        margin-top: 8px;
+      }
+      .btn-secondary:hover {
+        background: #1f1f23;
+      }
+
+      /* ── Connect / first-run view ──────────────────────────────── */
+      .connect-view {
+        padding: 8px 2px;
+        text-align: center;
+      }
+      .connect-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #e4e4e7;
+        margin: 4px 0 6px;
+      }
+      .connect-body {
+        font-size: 12px;
+        color: #a1a1aa;
+        line-height: 1.5;
+        margin-bottom: 12px;
+      }
+      .connect-api {
+        display: block;
+        font-size: 10px;
+        color: #52525b;
+        margin-bottom: 14px;
+        word-break: break-all;
+      }
+      .connect-api code {
+        color: #60a5fa;
+      }
 
       /* ── Toast ─────────────────────────────────────────────────── */
       .toast {
@@ -630,6 +667,17 @@
       <div id="dashboard-loading" class="loading">
         <div class="loading-spinner"></div>
         <div>Loading...</div>
+      </div>
+
+      <div id="connect-view" class="connect-view" style="display: none">
+        <div class="connect-title">Connect your collector</div>
+        <div class="connect-body">
+          This extension needs to enroll before it can protect your feed. Connect now, or open
+          the dashboard to link it there.
+        </div>
+        <span class="connect-api">API: <code id="connect-api-base">—</code></span>
+        <button class="btn btn-primary" id="connect-btn">Connect</button>
+        <button class="btn btn-secondary" id="open-dashboard-btn">Open Dashboard</button>
       </div>
 
       <div id="dashboard-content" style="display: none">

@@ -11,7 +11,7 @@
  * raw `chrome.storage` access stays inside `src/storage/kv/`.
  */
 
-import { apiBaseUrlStore } from '../../storage/kv/namespaces/auth-keys.kv';
+import { apiBaseUrlStore, dashboardUrlStore } from '../../storage/kv/namespaces/auth-keys.kv';
 
 import { clearJwtToken, getJwtToken } from './auth';
 import { getTier } from './tier';
@@ -23,11 +23,15 @@ import { getTier } from './tier';
 // sets it in the popup. Any hardcoded `*.dissipate.*` host elsewhere (CSP /
 // SET_API_BASE_URL allowlist) is a PLACEHOLDER to reconcile once a domain is chosen.
 const DEFAULT_API_BASE_URL = 'http://localhost:3000';
+// Local-first default for the "Open Dashboard" connect action — placeholder, no
+// owned domain yet (matches the API base / WS gateway local-first defaults).
+const DEFAULT_DASHBOARD_URL = 'http://localhost:3002';
 
 export interface ConfigManagerLike {
   getJwtToken(): Promise<string | null>;
   getTier(): Promise<number>;
   getApiBaseUrl(): Promise<string>;
+  getDashboardUrl(): Promise<string>;
   clearJwtToken(): Promise<void>;
 }
 
@@ -35,5 +39,6 @@ export const configManager: ConfigManagerLike = {
   getJwtToken,
   getTier: async () => await getTier(),
   getApiBaseUrl: async () => (await apiBaseUrlStore.get()) ?? DEFAULT_API_BASE_URL,
+  getDashboardUrl: async () => (await dashboardUrlStore.get()) ?? DEFAULT_DASHBOARD_URL,
   clearJwtToken,
 };
