@@ -20,10 +20,13 @@
 
 import { defineHandlers, type HandlerMap } from '../../messaging/handler-registry';
 
+import { apiBaseUrlStore } from '../../storage/kv/namespaces/auth-keys.kv';
+
 import { getJwtToken, setJwtToken, clearJwtToken } from './auth';
 import { getCollectorHash } from './collector';
 import { keyManager } from './key-manager';
 import { configManager } from './manager';
+import { validateApiBaseUrl } from './message-policy';
 import { getDebugMode, setDebugMode } from './runtime-flags';
 import { getTier, setTier, broadcastTierChange } from './tier';
 import { VALID_TIERS } from './types';
@@ -105,6 +108,20 @@ async function handleSetDebugMode(payload: unknown): Promise<HandlerResult> {
   }
 }
 
+async function handleSetApiBaseUrl(payload: unknown): Promise<HandlerResult> {
+  // Same host-allowlist validation as the dashboard handshake path.
+  const validation = validateApiBaseUrl(payload);
+  if (!validation.ok) {
+    return { ok: false, error: validation.reason };
+  }
+  try {
+    await apiBaseUrlStore.set(validation.normalised);
+    return { ok: true, data: { apiBaseUrl: validation.normalised } };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
 async function handleSetJwtToken(payload: unknown): Promise<HandlerResult> {
   try {
     await setJwtToken(payload);
@@ -130,6 +147,7 @@ export const configHandlers = defineHandlers({
   SET_TIER: async (msg) => handleSetTier((msg as { payload?: unknown }).payload),
   ROTATE_KEYS: async () => handleRotateKeys(),
   SET_DEBUG_MODE: async (msg) => handleSetDebugMode((msg as { payload?: unknown }).payload),
+  SET_API_BASE_URL: async (msg) => handleSetApiBaseUrl((msg as { payload?: unknown }).payload),
   SET_JWT_TOKEN: async (msg) => handleSetJwtToken((msg as { payload?: unknown }).payload),
   CLEAR_JWT_TOKEN: async () => handleClearJwtToken(),
 });

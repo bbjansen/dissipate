@@ -74,7 +74,7 @@ export const SetApiBaseUrlMessage = z.object({
 });
 
 export const SetDebugMessage = z.object({
-  type: z.literal('SET_DEBUG'),
+  type: z.literal('SET_DEBUG_MODE'),
   payload: z.boolean(),
 });
 
@@ -154,7 +154,7 @@ export const MESSAGE_SCHEMAS: Record<string, z.ZodTypeAny> = {
   LOOKUP_IDENTITY: LookupIdentityMessage,
   BULK_LOOKUP_IDENTITIES: BulkLookupIdentitiesMessage,
   SET_API_BASE_URL: SetApiBaseUrlMessage,
-  SET_DEBUG: SetDebugMessage,
+  SET_DEBUG_MODE: SetDebugMessage,
   SET_JWT_TOKEN: SetJwtTokenMessage,
   SHIELD_CHECK_ACCOUNT: ShieldCheckAccountMessage,
   SHIELD_CHECK_ACCOUNTS_BULK: ShieldCheckAccountsBulkMessage,

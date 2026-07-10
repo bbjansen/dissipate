@@ -32,10 +32,13 @@ function showMain(): void {
 
 async function loadSettings(): Promise<void> {
   try {
-    const response = await sendMessage<{ handled: boolean; data?: ExtensionStats }>('GET_STATS');
-    if (!response.handled || !response.data) return;
+    const response = await sendMessage<{
+      ok: boolean;
+      value?: { data?: ExtensionStats };
+    }>('GET_STATS');
+    if (!response.ok || !response.value?.data) return;
 
-    const stats = response.data;
+    const stats = response.value.data;
     selectTierCard(stats.tier);
 
     const apiInput = $('api-url-input') as HTMLInputElement;
@@ -104,7 +107,7 @@ function bindDebugToggle(): void {
   $('debug-toggle').addEventListener('change', async () => {
     const enabled = ($('debug-toggle') as HTMLInputElement).checked;
     try {
-      await sendMessage('SET_DEBUG', enabled);
+      await sendMessage('SET_DEBUG_MODE', enabled);
       renderDebugPanel(enabled ? await fetchDebugStats() : null);
       showToast(enabled ? 'Debug on' : 'Debug off');
     } catch (err) {

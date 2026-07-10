@@ -87,14 +87,17 @@ export async function loadDashboard(): Promise<void> {
   const contentEl = $('dashboard-content');
 
   try {
-    const response = await sendMessage<{ handled: boolean; data?: ExtensionStats }>('GET_STATS');
+    const response = await sendMessage<{
+      ok: boolean;
+      value?: { data?: ExtensionStats };
+    }>('GET_STATS');
 
-    if (!response.handled || !response.data) {
+    if (!response.ok || !response.value?.data) {
       loadingEl.textContent = 'Unable to load stats';
       return;
     }
 
-    const stats = response.data;
+    const stats = response.value.data;
 
     $('stat-total').textContent = formatNumber(stats.totalObservations);
     $('stat-today').textContent = formatNumber(stats.todayObservations);

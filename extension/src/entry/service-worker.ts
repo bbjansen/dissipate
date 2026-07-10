@@ -33,6 +33,7 @@ import { wsGatewayUrlStore } from '../storage/kv/namespaces/auth-keys.kv';
 const DEFAULT_WS_GATEWAY_URL = 'ws://localhost:3001/ws';
 
 import { createRpcHandlers } from './rpc-methods';
+import { createPopupHandlers } from './popup-handlers';
 
 // ── Alarms ────────────────────────────────────────────────────────────────────
 
@@ -165,6 +166,8 @@ async function countRows(db: SqliteDriver, table: string): Promise<number> {
     observationHandlers,
     shieldHandlers,
     diagnosticsHandlers,
+    // Popup-facing handlers needing SW deps (GET_STATS snapshot, CLEAR_DATA wipe).
+    createPopupHandlers({ db, version: extensionVersion() }),
     // Generic dashboard RPC bridge — dispatches { method, params } to local reads.
     createRpcHandlers({ db, version: extensionVersion() })
   );

@@ -13,7 +13,7 @@ export type MessageEnvelope =
   | { type: 'CLEAR_DATA'; payload: unknown }
   | { type: 'SET_API_BASE_URL'; payload: string }
   | { type: 'SET_TIER'; payload: 1 | 2 | 3 }
-  | { type: 'SET_DEBUG'; payload: boolean }
+  | { type: 'SET_DEBUG_MODE'; payload: boolean }
   | { type: 'RPC'; payload: { method: string; params?: Record<string, unknown> } }
   | { type: 'SHIELD_CHECK_ACCOUNT'; payload: { handle: string } }
   | { type: 'SHIELD_CHECK_ACCOUNTS_BULK'; payload: { handles: string[] } }
