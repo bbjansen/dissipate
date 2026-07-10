@@ -18,7 +18,7 @@
  * a later tick (the service worker retries via its keepalive alarm).
  */
 
-import { collectorHashStore } from '../../storage/kv/namespaces/auth-keys.kv';
+import { collectorHashStore, collectorIdStore } from '../../storage/kv/namespaces/auth-keys.kv';
 
 import { setTier } from './tier';
 import { VALID_TIERS } from './types';
@@ -53,6 +53,18 @@ interface EnrollResponseBody {
 /** Returns the stored collector key, or null when the extension is not enrolled. */
 export async function getCollectorHash(): Promise<string | null> {
   return collectorHashStore.get();
+}
+
+/** Returns the stored public collector id, or null when not enrolled. */
+export async function getCollectorId(): Promise<string | null> {
+  return collectorIdStore.get();
+}
+
+/** Clears the stored collector identity (key + id) so the next run re-enrolls.
+ *  Used when the API base URL changes — a key minted against one API is not
+ *  valid against another. */
+export async function clearCollectorIdentity(): Promise<void> {
+  await Promise.all([collectorHashStore.remove(), collectorIdStore.remove()]);
 }
 
 /**
@@ -109,6 +121,11 @@ export async function ensureCollectorEnrolled(opts: EnrollOptions): Promise<Enro
   }
 
   await collectorHashStore.set(data.collector_key);
+
+  // Persist the public collector id (safe to expose to the dashboard).
+  if (typeof data.collector_id === 'string' && data.collector_id.length > 0) {
+    await collectorIdStore.set(data.collector_id);
+  }
 
   let appliedTier: Tier | null = null;
   if (typeof data.tier === 'number' && VALID_TIERS.includes(data.tier as Tier)) {
