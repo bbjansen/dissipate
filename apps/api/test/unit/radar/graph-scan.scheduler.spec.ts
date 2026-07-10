@@ -5,7 +5,15 @@ const NOW = Date.now();
 const TWO_DAYS_AGO = new Date(NOW - 48 * 60 * 60 * 1000);
 const ONE_HOUR_AGO = new Date(NOW - 60 * 60 * 1000);
 
-function build(overrides: { acquired?: any; users?: any[]; sync?: any; findById?: any } = {}) {
+function build(
+  overrides: {
+    acquired?: any;
+    users?: any[];
+    sync?: any;
+    findById?: any;
+    wellFormed?: boolean | ((v: unknown) => boolean);
+  } = {}
+) {
   const acquired = 'acquired' in overrides ? overrides.acquired : 'OK';
   const repo = {
     findTier2PlusUsers: vi.fn().mockResolvedValue(overrides.users ?? []),
@@ -19,14 +27,27 @@ function build(overrides: { acquired?: any; users?: any[]; sync?: any; findById?
       overrides.sync ?? (async () => ({ followers: 1, following: 1, flagged: 0, inserted: 2 }))
     ),
   };
+  const crypto = {
+    isWellFormed: vi.fn(
+      typeof overrides.wellFormed === 'function'
+        ? overrides.wellFormed
+        : () => overrides.wellFormed ?? true
+    ),
+  };
   const redis = {
     set: vi.fn().mockResolvedValue(acquired),
     del: vi.fn().mockResolvedValue(1),
   };
   return {
-    scheduler: new GraphScanScheduler(repo as never, userSyncer as never, redis as never),
+    scheduler: new GraphScanScheduler(
+      repo as never,
+      userSyncer as never,
+      crypto as never,
+      redis as never
+    ),
     repo,
     userSyncer,
+    crypto,
     redis,
   };
 }
@@ -36,6 +57,16 @@ describe('GraphScanScheduler', () => {
     const { scheduler, repo } = build({ acquired: null });
     await scheduler.cronScan();
     expect(repo.findTier2PlusUsers).not.toHaveBeenCalled();
+  });
+
+  it('skips users whose tokens are not a well-formed encrypted envelope (no error spam)', async () => {
+    const { scheduler, userSyncer, repo } = build({
+      users: [{ id: 'seed-1', x_tokens_encrypted: 'noop', graph_last_synced_at: TWO_DAYS_AGO }],
+      wellFormed: false,
+    });
+    await scheduler.cronScan();
+    expect(userSyncer.sync).not.toHaveBeenCalled();
+    expect(repo.updateSyncState).not.toHaveBeenCalled();
   });
 
   it('skips users inside the 24h cooldown', async () => {
@@ -87,8 +118,9 @@ describe('GraphScanScheduler', () => {
   it('scanUser throws when X tokens are missing', async () => {
     const { scheduler } = build({
       findById: async () => ({ id: 'u-1', x_tokens_encrypted: null }),
+      wellFormed: false,
     });
-    await expect(scheduler.scanUser('u-1')).rejects.toThrow(/no X tokens/);
+    await expect(scheduler.scanUser('u-1')).rejects.toThrow(/no usable X tokens/);
   });
 
   it('scanUser delegates to userSyncer.sync', async () => {
