@@ -7,6 +7,8 @@ into the edges table.  The base class handles FeatureCompletedEvent publishing.
 """
 from __future__ import annotations
 
+import asyncio
+
 import asyncpg
 import structlog
 
@@ -22,7 +24,7 @@ from shared.events import AnalysisReadyMessage
 from .edges import extract_edges
 from .metrics import compute_local_metrics
 from .queries import FETCH_OBSERVATION, UPSERT_EDGE, upsert_edges_batch
-from .batch_analysis import run_batch_analysis, BATCH_INTERVAL
+from .batch_analysis import run_batch_analysis, BATCH_INTERVAL, BATCH_INTERVAL_S
 
 logger = structlog.get_logger()
 
@@ -32,6 +34,41 @@ class GraphFeatureWorker(BaseWorker):
     def __init__(self) -> None:
         super().__init__()
         self._processed_since_batch = 0
+        self._batch_task: asyncio.Task | None = None
+
+    async def _post_connect(self) -> None:
+        """Spawn the wall-clock batch loop once the pool is ready.
+
+        The per-message counter (BATCH_INTERVAL) only advances under sustained
+        ingest and resets on restart, so entity metrics drift stale when ingest
+        is idle. This time-based loop refreshes them on a fixed cadence
+        regardless of message flow.
+        """
+        self._batch_task = asyncio.create_task(self._periodic_batch_loop())
+
+    async def _periodic_batch_loop(self) -> None:
+        log = logger.bind(worker=self.worker_name)
+        while not self._shutdown_event.is_set():
+            # Wait first so we don't double-run right after a message-triggered
+            # batch during startup; wake early if shutdown is requested.
+            try:
+                await asyncio.wait_for(
+                    self._shutdown_event.wait(), timeout=BATCH_INTERVAL_S,
+                )
+                break  # shutdown requested
+            except asyncio.TimeoutError:
+                pass
+
+            if self._pool is None:
+                continue
+            try:
+                results = await run_batch_analysis(self._pool)
+                log.info("periodic_batch_analysis_ran", **{
+                    k: v for k, v in results.items()
+                    if isinstance(v, (int, float))
+                })
+            except Exception as exc:
+                log.warning("periodic_batch_analysis_failed", error=str(exc))
 
     @property
     def worker_name(self) -> str:
