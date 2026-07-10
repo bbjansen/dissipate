@@ -14,7 +14,6 @@
  */
 
 import { defineHandlers } from '../../messaging/handler-registry';
-import { importHmacKey } from '../../shared/crypto/hmac';
 import { ObservationBatchMessage } from '../../shared/validation/messages';
 
 import { pseudonymize } from './hasher';
@@ -26,7 +25,13 @@ import { enqueueUpload } from './upload';
 // ---------------------------------------------------------------------------
 
 export interface ObservationHandlerDeps {
-  getHmacKeyBytes: () => Promise<ArrayBuffer | null>;
+  /**
+   * The HMAC pseudonymization key as a WebCrypto CryptoKey. It is
+   * non-extractable (ADR-006) and used directly via subtle.sign — the handler
+   * must NOT try to read raw bytes (they are never stored, precisely because
+   * the key is non-extractable).
+   */
+  getHmacKey: () => Promise<CryptoKey | null>;
   /** upsert StoredObservation */
   upsertObservation: (obs: StoredObservation) => Promise<void>;
   /** upsert/increment account */
@@ -81,11 +86,10 @@ export function createObservationHandlers(deps: ObservationHandlerDeps) {
      * it, and persists it locally.
      */
     COLLECT_OBSERVATION: async (msg: { type: string; payload: unknown }, _ctx?: unknown) => {
-      const keyBytes = await deps.getHmacKeyBytes();
-      if (!keyBytes) {
+      const hmacKey = await deps.getHmacKey();
+      if (!hmacKey) {
         throw new Error('HMAC key not available — cannot pseudonymise observation');
       }
-      const hmacKey = await importHmacKey(keyBytes);
       const stored = await storeOne(msg.payload as RawObservation, hmacKey);
       return { stored: true, platform_post_id: stored.platform_post_id };
     },
@@ -103,11 +107,10 @@ export function createObservationHandlers(deps: ObservationHandlerDeps) {
       const batch = parsed.data.payload as RawObservation[];
       if (batch.length === 0) return { stored: 0, enqueued: 0 };
 
-      const keyBytes = await deps.getHmacKeyBytes();
-      if (!keyBytes) {
+      const hmacKey = await deps.getHmacKey();
+      if (!hmacKey) {
         throw new Error('HMAC key not available — cannot pseudonymise observations');
       }
-      const hmacKey = await importHmacKey(keyBytes);
 
       const stored: StoredObservation[] = [];
       for (const raw of batch) {
