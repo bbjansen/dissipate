@@ -103,13 +103,16 @@ export class ObservationItemDto {
   @Matches(HEX64)
   cascade_root_id?: string;
 
-  @ValidateIf((o) => o.reply_to_id !== null)
+  // Validate only when a value is actually present. A normal top-level post
+  // omits these (undefined), and `undefined !== null` is true — so the old
+  // guard ran the hex validators on undefined and rejected every non-reply.
+  @ValidateIf((o) => o.reply_to_id !== null && o.reply_to_id !== undefined)
   @IsString()
   @Length(64, 64)
   @Matches(HEX64)
   reply_to_id?: string | null;
 
-  @ValidateIf((o) => o.repost_of_id !== null)
+  @ValidateIf((o) => o.repost_of_id !== null && o.repost_of_id !== undefined)
   @IsString()
   @Length(64, 64)
   @Matches(HEX64)
