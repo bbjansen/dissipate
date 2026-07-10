@@ -10,6 +10,7 @@
 
 import { hmacHex, sha256Hex } from '../../shared/crypto/hmac';
 
+import { applyEngagementNoise, DEFAULT_DP_EPSILON } from './dp-noise';
 import type { RawObservation, StoredObservation } from './types';
 
 /**
@@ -38,32 +39,33 @@ export async function pseudonymize(
   raw: RawObservation,
   hmacKey: CryptoKey
 ): Promise<StoredObservation> {
-  const [post_id_hash, author_id_hash, text_hash, ...urlHashes] = await Promise.all([
+  const [platform_post_id, platform_author_id, text_hash, ...urlHashes] = await Promise.all([
     hmacHex(raw.platform_post_id.toLowerCase(), hmacKey),
     hmacHex(raw.platform_author_id.toLowerCase(), hmacKey),
     sha256Hex(raw.raw_text),
     ...raw.urls.map((u) => hmacHex(u, hmacKey)),
   ]);
 
-  const reply_to_id_hash = raw.reply_to_id
+  const reply_to_id = raw.reply_to_id
     ? await hmacHex(raw.reply_to_id.toLowerCase(), hmacKey)
     : null;
-  const repost_of_id_hash = raw.repost_of_id
+  const repost_of_id = raw.repost_of_id
     ? await hmacHex(raw.repost_of_id.toLowerCase(), hmacKey)
     : null;
 
   const text_excerpt = raw.raw_text ? raw.raw_text.slice(0, 280) : null;
 
-  return {
+  const stored: StoredObservation = {
     platform: raw.platform,
-    post_id_hash: post_id_hash!,
-    author_id_hash: author_id_hash!,
+    platform_post_id: platform_post_id!,
+    platform_author_id: platform_author_id!,
     observed_at: raw.observed_at,
     obs_type: raw.obs_type,
     text_hash: text_hash!,
     text_length: raw.text_length,
     text_excerpt,
     language: raw.language ?? null,
+    dp_epsilon: DEFAULT_DP_EPSILON,
     likes: raw.likes,
     reposts: raw.reposts,
     replies: raw.replies,
@@ -74,10 +76,10 @@ export async function pseudonymize(
     has_media: raw.has_media,
     media_count: raw.media_count,
     hashtags: raw.hashtags,
-    urls_hashed: urlHashes as string[],
+    urls: urlHashes as string[],
     cascade_depth: raw.cascade_depth,
-    reply_to_id_hash,
-    repost_of_id_hash,
+    reply_to_id,
+    repost_of_id,
     conversation_id: raw.conversation_id ?? null,
     source_app: raw.source_app ?? null,
     possibly_sensitive: raw.possibly_sensitive ?? null,
@@ -90,4 +92,8 @@ export async function pseudonymize(
     bot_score: null,
     session_id: raw.collector_session_id,
   };
+
+  // Spend the DP budget on the engagement counters exactly once, so the stored
+  // value equals what is later uploaded (dp_epsilon records the budget spent).
+  return applyEngagementNoise(stored, DEFAULT_DP_EPSILON);
 }

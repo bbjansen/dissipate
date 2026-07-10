@@ -13,6 +13,15 @@ import { noisyCount } from '../../shared/crypto/dp-noise';
 import type { StoredObservation } from './types';
 
 /**
+ * Default differential-privacy budget spent per observation's engagement
+ * counters (ADR-006). Must sit in the backend DTO's accepted range [0.1, 10.0];
+ * 1.0 is the standard balance of privacy vs. utility. The value actually spent
+ * is recorded on each observation as `dp_epsilon` so the stored value equals
+ * the uploaded value.
+ */
+export const DEFAULT_DP_EPSILON = 1.0;
+
+/**
  * Returns a copy of `obs` with Laplace noise applied to all six engagement
  * counters.  The noised values are clamped to >= 0 and rounded to the nearest
  * integer by `noisyCount`.

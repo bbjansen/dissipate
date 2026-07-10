@@ -104,8 +104,8 @@ describe('pseudonymize', () => {
 
   it('produces a StoredObservation with 64-char hashes', async () => {
     const stored = await pseudonymize(makeRaw(), key);
-    expect(stored.post_id_hash).toHaveLength(64);
-    expect(stored.author_id_hash).toHaveLength(64);
+    expect(stored.platform_post_id).toHaveLength(64);
+    expect(stored.platform_author_id).toHaveLength(64);
     expect(stored.text_hash).toHaveLength(64);
   });
 
@@ -114,7 +114,7 @@ describe('pseudonymize', () => {
     const raw2 = makeRaw({ platform_author_id: 'alice' });
     const s1 = await pseudonymize(raw1, key);
     const s2 = await pseudonymize(raw2, key);
-    expect(s1.author_id_hash).toBe(s2.author_id_hash);
+    expect(s1.platform_author_id).toBe(s2.platform_author_id);
   });
 
   it('sets text_excerpt to first 280 chars of raw_text', async () => {
@@ -128,26 +128,26 @@ describe('pseudonymize', () => {
     expect(stored.bot_score).toBeNull();
   });
 
-  it('carries reply_to_id_hash when raw has reply_to_id', async () => {
+  it('carries reply_to_id when raw has reply_to_id', async () => {
     const stored = await pseudonymize(makeRaw({ reply_to_id: 'parent-post-99' }), key);
-    expect(stored.reply_to_id_hash).toHaveLength(64);
+    expect(stored.reply_to_id).toHaveLength(64);
   });
 
-  it('sets reply_to_id_hash to null when raw has no reply_to_id', async () => {
+  it('sets reply_to_id to null when raw has no reply_to_id', async () => {
     const raw = makeRaw();
     // reply_to_id is optional — omit it entirely to avoid exactOptionalPropertyTypes conflict
     delete (raw as { reply_to_id?: string }).reply_to_id;
     const stored = await pseudonymize(raw, key);
-    expect(stored.reply_to_id_hash).toBeNull();
+    expect(stored.reply_to_id).toBeNull();
   });
 
-  it('maps urls to urls_hashed array', async () => {
+  it('maps urls to urls array', async () => {
     const stored = await pseudonymize(
       makeRaw({ urls: ['https://example.com', 'https://other.com'] }),
       key
     );
-    expect(stored.urls_hashed).toHaveLength(2);
-    for (const h of stored.urls_hashed) {
+    expect(stored.urls).toHaveLength(2);
+    for (const h of stored.urls) {
       expect(h).toHaveLength(64);
     }
   });

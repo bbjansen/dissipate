@@ -43,6 +43,9 @@ export interface UploadJob {
 export interface JobResult {
   ok: boolean;
   error?: string;
+  /** True when the failure is permanent (4xx other than 429) — the queue must
+   *  DROP the job rather than retry it forever. Absent/false = transient. */
+  permanent?: boolean;
 }
 
 // ─── Sync status ──────────────────────────────────────────────────────────────

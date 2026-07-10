@@ -10,14 +10,15 @@ const TEXT_HASH = 'c'.repeat(64);
 function makeStored(overrides: Partial<StoredObservation> = {}): StoredObservation {
   return {
     platform: 'x_twitter',
-    post_id_hash: POST_HASH,
-    author_id_hash: AUTHOR_HASH,
+    platform_post_id: POST_HASH,
+    platform_author_id: AUTHOR_HASH,
     observed_at: new Date().toISOString(),
     obs_type: 'post',
     text_hash: TEXT_HASH,
     text_length: 42,
     text_excerpt: null,
     language: null,
+    dp_epsilon: 1.0,
     likes: 10,
     reposts: 2,
     replies: 1,
@@ -28,10 +29,10 @@ function makeStored(overrides: Partial<StoredObservation> = {}): StoredObservati
     has_media: false,
     media_count: 0,
     hashtags: [],
-    urls_hashed: [],
+    urls: [],
     cascade_depth: 0,
-    reply_to_id_hash: null,
-    repost_of_id_hash: null,
+    reply_to_id: null,
+    repost_of_id: null,
     conversation_id: null,
     source_app: null,
     possibly_sensitive: null,
@@ -59,11 +60,11 @@ describe('enqueueUpload', () => {
 
     expect(sendSpy).toHaveBeenCalledOnce();
     const firstCall = sendSpy.mock.calls[0] as unknown as [
-      { type: string; payload: { observations: unknown[] } },
+      { type: string; payload: { batch: unknown[] } },
     ];
     const [msg] = firstCall;
     expect(msg?.type).toBe('ENQUEUE_UPLOAD');
-    expect(msg?.payload.observations).toHaveLength(1);
+    expect(msg?.payload.batch).toHaveLength(1);
   });
 
   it('does nothing when passed an empty array', () => {
@@ -75,17 +76,15 @@ describe('enqueueUpload', () => {
   it('includes all observations in the payload', () => {
     const sendSpy = vi.spyOn(chrome.runtime, 'sendMessage');
     const obs = [
-      makeStored({ post_id_hash: 'b'.repeat(64) }),
-      makeStored({ post_id_hash: '2'.repeat(64) }),
-      makeStored({ post_id_hash: '3'.repeat(64) }),
+      makeStored({ platform_post_id: 'b'.repeat(64) }),
+      makeStored({ platform_post_id: '2'.repeat(64) }),
+      makeStored({ platform_post_id: '3'.repeat(64) }),
     ];
     enqueueUpload(obs);
 
-    const firstCall = sendSpy.mock.calls[0] as unknown as [
-      { payload: { observations: unknown[] } },
-    ];
+    const firstCall = sendSpy.mock.calls[0] as unknown as [{ payload: { batch: unknown[] } }];
     const [msg] = firstCall;
-    expect(msg?.payload.observations).toHaveLength(3);
+    expect(msg?.payload.batch).toHaveLength(3);
   });
 
   it('silently handles errors from chrome.runtime.sendMessage', () => {

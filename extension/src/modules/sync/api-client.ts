@@ -14,10 +14,53 @@
  *  - Network errors and 5xx: caller is responsible for retry via upload-queue.
  */
 
+import type { StoredObservation } from '../../shared/types/observation.types';
 import { apiBaseUrlStore, collectorHashStore } from '../../storage/kv/namespaces/auth-keys.kv';
 import { tierStore } from '../../storage/kv/namespaces/tier-state.kv';
 
 import type { UploadJob, JobResult } from './types';
+
+/**
+ * Privacy projection: build the wire item from the ingest-DTO fields ONLY.
+ * The local-only fields (media_urls, location, bot_score, session_id) never
+ * leave the device — they have no DTO home and raw location/media must not be
+ * uploaded. This is the device→server privacy boundary, not a convenience map.
+ */
+function toWireItem(o: StoredObservation): Record<string, unknown> {
+  return {
+    platform: o.platform,
+    platform_post_id: o.platform_post_id,
+    platform_author_id: o.platform_author_id,
+    observed_at: o.observed_at,
+    obs_type: o.obs_type,
+    text_hash: o.text_hash,
+    text_length: o.text_length,
+    text_excerpt: o.text_excerpt,
+    language: o.language,
+    dp_epsilon: o.dp_epsilon,
+    likes: o.likes,
+    reposts: o.reposts,
+    replies: o.replies,
+    quotes: o.quotes,
+    views: o.views,
+    bookmarks: o.bookmarks,
+    has_url: o.has_url,
+    has_media: o.has_media,
+    media_count: o.media_count,
+    hashtags: o.hashtags,
+    urls: o.urls,
+    cascade_depth: o.cascade_depth,
+    reply_to_id: o.reply_to_id,
+    repost_of_id: o.repost_of_id,
+    conversation_id: o.conversation_id,
+    source_app: o.source_app,
+    possibly_sensitive: o.possibly_sensitive,
+    media_keys: o.media_keys,
+    account_creation_date: o.account_creation_date,
+    followers: o.followers,
+    following: o.following,
+  };
+}
 
 const LOG_PREFIX = '[sync/ApiClient]';
 const EXTENSION_VERSION = '0.1.0';
@@ -86,7 +129,7 @@ export async function uploadJob(job: UploadJob): Promise<JobResult> {
         'X-API-Key': config.collectorHash,
       },
       body: JSON.stringify({
-        observations: job.batch,
+        observations: job.batch.map((o) => toWireItem(o as unknown as StoredObservation)),
         extension_version: EXTENSION_VERSION,
         tier: config.tier,
       }),
@@ -103,15 +146,24 @@ export async function uploadJob(job: UploadJob): Promise<JobResult> {
     return { ok: true };
   }
 
-  // 401/403 — auth issue; do not retry
+  // 401/403 — auth issue; permanent (retrying won't fix an invalid key)
   if (response.status === 401 || response.status === 403) {
     const text = await response.text().catch(() => '');
     const msg = `Auth error ${response.status}: ${text}`;
     console.error(LOG_PREFIX, msg);
-    return { ok: false, error: msg };
+    return { ok: false, error: msg, permanent: true };
   }
 
-  // Other non-2xx — transient server error; queue will retry
+  // 4xx other than 429 (e.g. 400 malformed / whitelist) — PERMANENT. Retrying
+  // an unfixable payload forever is worse than dropping it; surface and drop.
+  if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+    const text = await response.text().catch(() => '');
+    const msg = `Permanent API error ${response.status}: ${text}`;
+    console.error(LOG_PREFIX, msg);
+    return { ok: false, error: msg, permanent: true };
+  }
+
+  // 429 rate-limit / 5xx / anything else — transient; queue will retry.
   const text = await response.text().catch(() => '');
   const msg = `API ${response.status}: ${text}`;
   console.warn(LOG_PREFIX, msg);

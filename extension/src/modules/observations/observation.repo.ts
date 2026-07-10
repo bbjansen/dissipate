@@ -15,13 +15,13 @@ import type { StoredObservation } from './types';
 const SQL_UPSERT_OBSERVATION = `
   INSERT INTO observations
     (platform, post_id_hash, author_id_hash, observed_at, obs_type,
-     text_hash, text_length, text_excerpt, language,
+     text_hash, text_length, text_excerpt, language, dp_epsilon,
      likes, reposts, replies, quotes, views, bookmarks,
      has_url, has_media, media_count, hashtags_json, urls_hashed_json,
      cascade_depth, reply_to_id_hash, repost_of_id_hash, conversation_id,
      source_app, possibly_sensitive, media_keys_json, media_urls_json,
      account_creation_date, followers, following, location, bot_score, session_id)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT(platform, post_id_hash) DO UPDATE SET
     bot_score = COALESCE(excluded.bot_score, observations.bot_score),
     location  = COALESCE(excluded.location, observations.location),
@@ -60,6 +60,7 @@ interface RawRow {
   text_length: number;
   text_excerpt: string | null;
   language: string | null;
+  dp_epsilon: number;
   likes: number;
   reposts: number;
   replies: number;
@@ -90,14 +91,15 @@ interface RawRow {
 function rowToObs(row: RawRow): StoredObservation {
   return {
     platform: row.platform as StoredObservation['platform'],
-    post_id_hash: row.post_id_hash,
-    author_id_hash: row.author_id_hash,
+    platform_post_id: row.post_id_hash,
+    platform_author_id: row.author_id_hash,
     observed_at: row.observed_at,
     obs_type: row.obs_type as StoredObservation['obs_type'],
     text_hash: row.text_hash,
     text_length: row.text_length,
     text_excerpt: row.text_excerpt,
     language: row.language,
+    dp_epsilon: row.dp_epsilon,
     likes: row.likes,
     reposts: row.reposts,
     replies: row.replies,
@@ -108,10 +110,10 @@ function rowToObs(row: RawRow): StoredObservation {
     has_media: row.has_media === 1,
     media_count: row.media_count,
     hashtags: JSON.parse(row.hashtags_json ?? '[]') as string[],
-    urls_hashed: JSON.parse(row.urls_hashed_json ?? '[]') as string[],
+    urls: JSON.parse(row.urls_hashed_json ?? '[]') as string[],
     cascade_depth: row.cascade_depth,
-    reply_to_id_hash: row.reply_to_id_hash,
-    repost_of_id_hash: row.repost_of_id_hash,
+    reply_to_id: row.reply_to_id_hash,
+    repost_of_id: row.repost_of_id_hash,
     conversation_id: row.conversation_id,
     source_app: row.source_app,
     possibly_sensitive: row.possibly_sensitive === 1,
@@ -145,14 +147,15 @@ export class ObservationRepo {
   async upsert(obs: StoredObservation): Promise<void> {
     await this.driver.run(SQL_UPSERT_OBSERVATION, [
       obs.platform,
-      obs.post_id_hash,
-      obs.author_id_hash,
+      obs.platform_post_id,
+      obs.platform_author_id,
       obs.observed_at,
       obs.obs_type,
       obs.text_hash,
       obs.text_length,
       obs.text_excerpt,
       obs.language,
+      obs.dp_epsilon,
       obs.likes,
       obs.reposts,
       obs.replies,
@@ -163,10 +166,10 @@ export class ObservationRepo {
       obs.has_media ? 1 : 0,
       obs.media_count,
       JSON.stringify(obs.hashtags),
-      JSON.stringify(obs.urls_hashed),
+      JSON.stringify(obs.urls),
       obs.cascade_depth,
-      obs.reply_to_id_hash ?? null,
-      obs.repost_of_id_hash ?? null,
+      obs.reply_to_id ?? null,
+      obs.repost_of_id ?? null,
       obs.conversation_id ?? null,
       obs.source_app ?? null,
       obs.possibly_sensitive ? 1 : 0,

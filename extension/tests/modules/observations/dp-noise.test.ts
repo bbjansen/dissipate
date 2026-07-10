@@ -10,14 +10,15 @@ const TEXT_HASH = 'c'.repeat(64);
 function makeObs(overrides: Partial<StoredObservation> = {}): StoredObservation {
   return {
     platform: 'x_twitter',
-    post_id_hash: POST_HASH,
-    author_id_hash: AUTHOR_HASH,
+    platform_post_id: POST_HASH,
+    platform_author_id: AUTHOR_HASH,
     observed_at: new Date().toISOString(),
     obs_type: 'post',
     text_hash: TEXT_HASH,
     text_length: 42,
     text_excerpt: null,
     language: null,
+    dp_epsilon: 1.0,
     likes: 100,
     reposts: 50,
     replies: 20,
@@ -28,10 +29,10 @@ function makeObs(overrides: Partial<StoredObservation> = {}): StoredObservation 
     has_media: false,
     media_count: 0,
     hashtags: [],
-    urls_hashed: [],
+    urls: [],
     cascade_depth: 0,
-    reply_to_id_hash: null,
-    repost_of_id_hash: null,
+    reply_to_id: null,
+    repost_of_id: null,
     conversation_id: null,
     source_app: null,
     possibly_sensitive: null,
@@ -57,8 +58,8 @@ describe('applyEngagementNoise', () => {
   it('preserves non-engagement fields unchanged', () => {
     const obs = makeObs();
     const noised = applyEngagementNoise(obs, 0.5);
-    expect(noised.post_id_hash).toBe(obs.post_id_hash);
-    expect(noised.author_id_hash).toBe(obs.author_id_hash);
+    expect(noised.platform_post_id).toBe(obs.platform_post_id);
+    expect(noised.platform_author_id).toBe(obs.platform_author_id);
     expect(noised.text_hash).toBe(obs.text_hash);
     expect(noised.platform).toBe(obs.platform);
     expect(noised.session_id).toBe(obs.session_id);

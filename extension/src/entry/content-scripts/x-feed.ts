@@ -60,13 +60,21 @@ window.addEventListener('message', (event: MessageEvent) => {
   applyFilters(batch).catch(console.debug);
 
   try {
-    chrome.runtime.sendMessage({ type: 'OBSERVATION_BATCH', payload: batch }, () => {
-      if (chrome.runtime.lastError) {
-        updateStatus('error', chrome.runtime.lastError.message ?? 'SW error', obsTotal);
-      } else {
-        updateStatus('ok', `${obsTotal} collected`, obsTotal);
+    chrome.runtime.sendMessage(
+      { type: 'OBSERVATION_BATCH', payload: batch },
+      (reply: { ok?: boolean; error?: { code?: string; message?: string } } | undefined) => {
+        // Report success only when the router actually handled it. Previously
+        // this checked only lastError (transport), so an UNKNOWN_MESSAGE /
+        // handler error came back as a valid response and falsely showed "ok".
+        if (chrome.runtime.lastError) {
+          updateStatus('error', chrome.runtime.lastError.message ?? 'SW error', obsTotal);
+        } else if (reply && reply.ok === false) {
+          updateStatus('error', reply.error?.code ?? reply.error?.message ?? 'SW error', obsTotal);
+        } else {
+          updateStatus('ok', `${obsTotal} collected`, obsTotal);
+        }
       }
-    });
+    );
   } catch (err) {
     updateStatus('error', String(err), obsTotal);
   }
