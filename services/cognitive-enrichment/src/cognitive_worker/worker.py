@@ -326,6 +326,19 @@ class CognitiveWorker:
         text_hash = row["text_hash"]
         language = msg.language or row.get("language") or "und"
 
+        # Step 3b: Embed EVERY observation up front — before the enrichment trust
+        # gate and independent of whether the LLM succeeds. The local model is
+        # always available and needs no API key, so similarity / coordination
+        # features must never be starved by the enrichment path failing, being
+        # rate-limited, or gating the text out. (Previously the embedding was
+        # only computed after a successful/cached enrichment, so an LLM outage
+        # left the observation with no vector and it dropped out of the network.)
+        if text_excerpt:
+            await compute_embedding(
+                self._pool, msg.observation_id, text_excerpt,
+                self._openai_embed_client, self._embedding_model,
+            )
+
         # Step 4: Trust gate — derive length from actual text, not metadata
         actual_length = len(text_excerpt) if text_excerpt else 0
         if text_excerpt is None or actual_length < MIN_TEXT_LENGTH:
@@ -341,14 +354,8 @@ class CognitiveWorker:
         if cached:
             enrichment = cached
             await update_observation(self._pool, msg.observation_id, enrichment)
-            # Embedding is per-observation (its own row), so it must be computed
-            # on cache hits too — otherwise every observation whose text matches
-            # an earlier one is left without a vector and drops out of
-            # similarity/network features.
-            await compute_embedding(
-                self._pool, msg.observation_id, text_excerpt,
-                self._openai_embed_client, self._embedding_model,
-            )
+            # (Embedding already computed up front in Step 3b, independent of the
+            # cache/LLM path.)
             # Persist entities even on cache hit — critical for coordinated
             # campaign detection where many accounts post identical text.
             entities = enrichment.get("extracted_entities", [])
@@ -385,11 +392,8 @@ class CognitiveWorker:
         # Step 10: Update observations
         await update_observation(self._pool, msg.observation_id, enrichment)
 
-        # Step 10b: Compute and store text embedding (privacy-safe vector, not reversible)
-        await compute_embedding(
-            self._pool, msg.observation_id, text_excerpt,
-            self._openai_embed_client, self._embedding_model,
-        )
+        # (Embedding already computed up front in Step 3b, independent of the
+        # enrichment outcome.)
 
         # Step 10c: Extract and persist entities
         entities = enrichment.get("extracted_entities", [])
