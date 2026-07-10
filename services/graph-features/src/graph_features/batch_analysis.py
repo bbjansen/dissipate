@@ -8,6 +8,7 @@ Python handles: PageRank, eigenvector centrality, spectral properties, clique de
 """
 from __future__ import annotations
 
+import os
 import time
 
 import asyncpg
@@ -36,6 +37,13 @@ log = structlog.get_logger()
 
 BATCH_INTERVAL = 50
 PYTHON_MIN_EDGES = 50  # Only run expensive Python algos if enough edges
+
+# Wall-clock cadence for the periodic batch loop.  The message-count trigger
+# (BATCH_INTERVAL) only fires under sustained ingest and its counter resets on
+# restart, so entity metrics (mention_count, unique_accounts, entity_edges)
+# drift stale whenever ingest is idle.  A time-based loop keeps them fresh
+# regardless of message flow.  Default 300s; set GRAPH_BATCH_INTERVAL_S to tune.
+BATCH_INTERVAL_S = int(os.environ.get("GRAPH_BATCH_INTERVAL_S", "300"))
 
 
 async def run_batch_analysis(pool: asyncpg.Pool) -> dict:
