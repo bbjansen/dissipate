@@ -23,14 +23,15 @@ const FAKE_ACCOUNT: StoredAccount = {
 
 const FAKE_OBS: StoredObservation = {
   platform: 'x_twitter',
-  post_id_hash: POST_HASH,
-  author_id_hash: AUTHOR_HASH,
+  platform_post_id: POST_HASH,
+  platform_author_id: AUTHOR_HASH,
   observed_at: new Date().toISOString(),
   obs_type: 'post',
   text_hash: TEXT_HASH,
   text_length: 42,
   text_excerpt: 'hello world',
   language: 'en',
+  dp_epsilon: 1.0,
   likes: 10,
   reposts: 2,
   replies: 1,
@@ -41,10 +42,10 @@ const FAKE_OBS: StoredObservation = {
   has_media: false,
   media_count: 0,
   hashtags: [],
-  urls_hashed: [],
+  urls: [],
   cascade_depth: 0,
-  reply_to_id_hash: null,
-  repost_of_id_hash: null,
+  reply_to_id: null,
+  repost_of_id: null,
   conversation_id: null,
   source_app: null,
   possibly_sensitive: null,
@@ -76,10 +77,10 @@ describe('ObservationRepo', () => {
     await obsRepo.upsert(FAKE_OBS);
     const rows = await obsRepo.findByPostHash('x_twitter', POST_HASH);
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.post_id_hash).toBe(POST_HASH);
+    expect(rows[0]?.platform_post_id).toBe(POST_HASH);
   });
 
-  it('upserts idempotently on duplicate (platform, post_id_hash)', async () => {
+  it('upserts idempotently on duplicate (platform, platform_post_id)', async () => {
     await expect(obsRepo.upsert(FAKE_OBS)).resolves.not.toThrow();
     const rows = await obsRepo.findByPostHash('x_twitter', POST_HASH);
     expect(rows).toHaveLength(1);

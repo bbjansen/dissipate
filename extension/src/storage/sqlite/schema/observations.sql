@@ -9,6 +9,7 @@ CREATE TABLE observations (
   text_length           INTEGER NOT NULL,
   text_excerpt          TEXT,
   language              TEXT,
+  dp_epsilon            REAL NOT NULL DEFAULT 1.0,
   likes                 INTEGER NOT NULL DEFAULT 0,
   reposts               INTEGER NOT NULL DEFAULT 0,
   replies               INTEGER NOT NULL DEFAULT 0,

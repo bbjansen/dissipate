@@ -22,7 +22,7 @@ import {
 import { diagnosticsHandlers } from '../modules/diagnostics';
 import { createObservationHandlers, ObservationRepo, AccountRepo } from '../modules/observations';
 import { shieldHandlers, startShieldScoreSync, initFilterAuditTable } from '../modules/shield';
-import { syncHandlers, wsClient } from '../modules/sync';
+import { syncHandlers, wsClient, drainUploadQueue, uploadJob } from '../modules/sync';
 import { openSqlite } from '../storage/sqlite/driver';
 import type { SqliteDriver } from '../storage/sqlite/driver';
 import { runMigrations } from '../storage/sqlite/migration-runner';
@@ -46,9 +46,11 @@ chrome.alarms.get(KEEPALIVE_ALARM, (existing) => {
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === KEEPALIVE_ALARM) {
-    // Keep the SW warm; also use the tick to retry collector enrollment until
-    // it succeeds (network / server hiccups on first run must not be fatal).
+    // Keep the SW warm; retry collector enrollment until it succeeds (network /
+    // server hiccups on first run must not be fatal); and drain any queued
+    // uploads so transient failures retry on the ~25s cadence.
     ensureCollectorEnrollment().catch(console.error);
+    drainUploadQueue(uploadJob).catch(console.error);
   }
 });
 
@@ -153,6 +155,7 @@ async function countRows(db: SqliteDriver, table: string): Promise<number> {
     incrementObsCount: (hash) => accRepo.incrementObsCount(hash),
     countObservations: () => countRows(db, 'observations'),
     countAccounts: () => countRows(db, 'accounts'),
+    getTier: () => getTier(),
   });
 
   // 4. Build and start the message router. The policy gates privileged

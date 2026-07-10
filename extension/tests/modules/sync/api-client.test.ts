@@ -76,13 +76,38 @@ describe('ApiClient.uploadJob', () => {
     expect(result.ok).toBe(true);
   });
 
-  it('sends the batch as JSON in the request body', async () => {
+  it('projects each item to the DTO wire shape, excluding local-only fields', async () => {
     const fetchMock = mockFetch(200);
-    const batch = [{ id: 'obs-1', platform: 'x_twitter' }];
+    // A StoredObservation-shaped item, including local-only fields that must NOT
+    // be uploaded (privacy projection).
+    const batch = [
+      {
+        platform: 'x_twitter',
+        platform_post_id: 'a'.repeat(64),
+        platform_author_id: 'b'.repeat(64),
+        observed_at: '2026-07-10T12:00:00Z',
+        obs_type: 'post',
+        dp_epsilon: 1.0,
+        urls: [],
+        reply_to_id: null,
+        // local-only — must be stripped
+        media_urls: ['https://example.com/x.jpg'],
+        location: 'Berlin',
+        bot_score: 0.9,
+        session_id: 'sess-1',
+      },
+    ];
     await uploadJob(makeJob(batch));
     const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
-    const body = JSON.parse(options.body as string) as { observations: unknown };
-    expect(body.observations).toEqual(batch);
+    const body = JSON.parse(options.body as string) as { observations: Record<string, unknown>[] };
+    const item = body.observations[0]!;
+    expect(item.platform_post_id).toBe('a'.repeat(64));
+    expect(item.dp_epsilon).toBe(1.0);
+    // Local-only fields are never uploaded.
+    expect(item).not.toHaveProperty('media_urls');
+    expect(item).not.toHaveProperty('location');
+    expect(item).not.toHaveProperty('bot_score');
+    expect(item).not.toHaveProperty('session_id');
   });
 
   it('sends X-API-Key header', async () => {

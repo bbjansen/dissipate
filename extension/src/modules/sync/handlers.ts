@@ -31,12 +31,14 @@ export const syncHandlers = defineHandlers({
       attempts: 0,
     };
 
-    // Attempt immediate upload; on failure enqueue for retry
+    // Attempt immediate upload; enqueue for retry only on TRANSIENT failure.
+    // Permanent failures (4xx) are dropped — retrying can't fix them.
     const result = await uploadJob(job);
-    if (!result.ok) {
+    const queue = !result.ok && !result.permanent;
+    if (queue) {
       await uploadQueue.enqueue(job);
     }
-    return { queued: !result.ok, error: result.error ?? null };
+    return { queued: queue, error: result.error ?? null };
   },
 
   /**

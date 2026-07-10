@@ -37,17 +37,22 @@ export interface RawObservation {
   collector_session_id: string;
 }
 
-// Stored in SQLite after pseudonymization — raw_text has been discarded
+// Stored in SQLite after pseudonymization — raw_text has been discarded.
+// Field names align with the backend ingest DTO (ObservationItemDto) so the
+// upload is a privacy PROJECTION (drop local-only fields) rather than a
+// name-mapper. The SQLite columns keep their own names; ObservationRepo maps
+// between the two at the storage boundary.
 export interface StoredObservation {
   platform: PlatformType;
-  post_id_hash: string; // HMAC-SHA256 hex, exactly 64 chars
-  author_id_hash: string; // HMAC-SHA256 hex, exactly 64 chars
+  platform_post_id: string; // HMAC-SHA256 hex, exactly 64 chars (DTO: platform_post_id)
+  platform_author_id: string; // HMAC-SHA256 hex, exactly 64 chars (DTO: platform_author_id)
   observed_at: string;
   obs_type: ObservationType;
   text_hash: string; // SHA-256 hex, exactly 64 chars
   text_length: number;
   text_excerpt: string | null; // First 280 chars of raw_text; raw_text discarded after extraction
   language: string | null;
+  dp_epsilon: number; // DP budget actually spent on this observation's counters (DTO-required)
   likes: number;
   reposts: number;
   replies: number;
@@ -58,14 +63,15 @@ export interface StoredObservation {
   has_media: boolean;
   media_count: number;
   hashtags: string[];
-  urls_hashed: string[]; // HMAC'd URLs
+  urls: string[]; // HMAC'd URLs (DTO: urls)
   cascade_depth: number;
-  reply_to_id_hash: string | null;
-  repost_of_id_hash: string | null;
+  reply_to_id: string | null; // HMAC'd, or null (DTO: reply_to_id)
+  repost_of_id: string | null; // HMAC'd, or null (DTO: repost_of_id)
   conversation_id: string | null;
   source_app: string | null;
   possibly_sensitive: boolean | null;
   media_keys: string[];
+  // ── Local-only fields (NEVER uploaded — the upload projection drops these) ──
   media_urls: string[];
   account_creation_date: string | null;
   followers: number | null;

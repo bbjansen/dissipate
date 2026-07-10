@@ -44,6 +44,7 @@ function makeDeps(overrides: Partial<ObservationHandlerDeps> = {}): ObservationH
     incrementObsCount: vi.fn().mockResolvedValue(undefined),
     countObservations: vi.fn().mockResolvedValue(42),
     countAccounts: vi.fn().mockResolvedValue(7),
+    getTier: vi.fn().mockResolvedValue(1),
     ...overrides,
   };
 }
@@ -79,10 +80,10 @@ describe('createObservationHandlers', () => {
       expect(upsertAcc).toHaveBeenCalledOnce();
       expect(incObs).toHaveBeenCalledOnce();
       const stored = (upsertObs.mock.calls[0] as [StoredObservation])[0];
-      expect(stored.post_id_hash).toHaveLength(64);
-      expect(stored.author_id_hash).toHaveLength(64);
+      expect(stored.platform_post_id).toHaveLength(64);
+      expect(stored.platform_author_id).toHaveLength(64);
       expect((result as { stored: boolean }).stored).toBe(true);
-      expect((result as { post_id_hash: string }).post_id_hash).toHaveLength(64);
+      expect((result as { platform_post_id: string }).platform_post_id).toHaveLength(64);
     });
 
     it('throws when HMAC key is unavailable', async () => {
@@ -97,6 +98,63 @@ describe('createObservationHandlers', () => {
           { sender: {} as chrome.runtime.MessageSender }
         )
       ).rejects.toThrow(/hmac key not available/i);
+    });
+  });
+
+  describe('OBSERVATION_BATCH (tier-gated upload)', () => {
+    function batchMsg(n: number) {
+      return {
+        type: 'OBSERVATION_BATCH',
+        payload: Array.from({ length: n }, () => makeRaw()),
+      };
+    }
+
+    it('tier 1: stores every item locally but does NOT enqueue an upload', async () => {
+      const sendSpy = vi
+        .spyOn(chrome.runtime, 'sendMessage')
+        .mockImplementation((() => undefined) as never);
+      const upsertObs = vi.fn().mockResolvedValue(undefined);
+      const deps = makeDeps({
+        getHmacKeyBytes: vi.fn().mockResolvedValue(keyBytes),
+        upsertObservation: upsertObs,
+        getTier: vi.fn().mockResolvedValue(1),
+      });
+      const handlers = createObservationHandlers(deps);
+
+      const result = await handlers.OBSERVATION_BATCH(batchMsg(3), {
+        sender: {} as chrome.runtime.MessageSender,
+      });
+
+      expect(upsertObs).toHaveBeenCalledTimes(3);
+      expect(result).toEqual({ stored: 3, enqueued: 0 });
+      const enqueued = sendSpy.mock.calls.some(
+        (c) => (c[0] as { type?: string })?.type === 'ENQUEUE_UPLOAD'
+      );
+      expect(enqueued).toBe(false);
+    });
+
+    it('tier 2: stores every item AND enqueues an upload', async () => {
+      const sendSpy = vi
+        .spyOn(chrome.runtime, 'sendMessage')
+        .mockImplementation((() => undefined) as never);
+      const upsertObs = vi.fn().mockResolvedValue(undefined);
+      const deps = makeDeps({
+        getHmacKeyBytes: vi.fn().mockResolvedValue(keyBytes),
+        upsertObservation: upsertObs,
+        getTier: vi.fn().mockResolvedValue(2),
+      });
+      const handlers = createObservationHandlers(deps);
+
+      const result = await handlers.OBSERVATION_BATCH(batchMsg(2), {
+        sender: {} as chrome.runtime.MessageSender,
+      });
+
+      expect(upsertObs).toHaveBeenCalledTimes(2);
+      expect(result).toEqual({ stored: 2, enqueued: 2 });
+      const enqueued = sendSpy.mock.calls.some(
+        (c) => (c[0] as { type?: string })?.type === 'ENQUEUE_UPLOAD'
+      );
+      expect(enqueued).toBe(true);
     });
   });
 
@@ -118,11 +176,12 @@ describe('createObservationHandlers', () => {
   });
 
   describe('handler map shape', () => {
-    it('has COLLECT_OBSERVATION and GET_OBSERVATION_STATS keys', () => {
+    it('has COLLECT_OBSERVATION, OBSERVATION_BATCH and GET_OBSERVATION_STATS keys', () => {
       const handlers = createObservationHandlers(makeDeps());
       expect(Object.keys(handlers).sort()).toEqual([
         'COLLECT_OBSERVATION',
         'GET_OBSERVATION_STATS',
+        'OBSERVATION_BATCH',
       ]);
     });
 

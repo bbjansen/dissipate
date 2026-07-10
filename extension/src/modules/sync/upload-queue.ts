@@ -99,6 +99,9 @@ export async function drain(consumer: JobConsumer): Promise<number> {
       const result = await consumer(bumped);
       if (result.ok) {
         processed++;
+      } else if (result.permanent) {
+        // Unfixable (e.g. 400/401) — drop rather than retry forever.
+        console.error(LOG_PREFIX, `Job dropped (permanent):`, result.error);
       } else {
         console.warn(LOG_PREFIX, `Job failed (attempt ${bumped.attempts}):`, result.error);
         remaining.push(serialise(bumped));

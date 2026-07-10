@@ -9,11 +9,12 @@
 
 import type { StoredObservation } from './types';
 
-/** The message type consumed by the sync module's `ENQUEUE_UPLOAD` handler. */
+/** The message type consumed by the sync module's `ENQUEUE_UPLOAD` handler.
+ *  Field is `batch` to match sync/handlers.ts, which reads `payload.batch`. */
 export interface EnqueueUploadMessage {
   type: 'ENQUEUE_UPLOAD';
   payload: {
-    observations: StoredObservation[];
+    batch: StoredObservation[];
   };
 }
 
@@ -26,7 +27,7 @@ export function enqueueUpload(observations: StoredObservation[]): void {
 
   const message: EnqueueUploadMessage = {
     type: 'ENQUEUE_UPLOAD',
-    payload: { observations },
+    payload: { batch: observations },
   };
 
   try {
