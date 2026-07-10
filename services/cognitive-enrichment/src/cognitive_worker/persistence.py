@@ -48,7 +48,7 @@ async def fetch_observation(pool: asyncpg.Pool, observation_id: str) -> Optional
         row = await conn.fetchrow(
             """
             SELECT text_excerpt, text_length, text_hash, language,
-                   platform_author_id, platform_post_id
+                   platform_author_id, platform_post_id, platform, observed_at
             FROM observations
             WHERE observation_id = $1
             """,

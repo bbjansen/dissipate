@@ -30,6 +30,7 @@ from shared.validation import (
 
 from .cache import assess_confidence, get_cached_enrichment, set_cached_enrichment
 from .embedding import compute_embedding, init_embedding_providers
+from .similarity_edges import compute_similarity_edges
 from .enrichment import enrich_observation
 from .events import publish_completion, setup_publisher
 from .llm_client import LLMError, configure as configure_llm
@@ -334,10 +335,23 @@ class CognitiveWorker:
         # only computed after a successful/cached enrichment, so an LLM outage
         # left the observation with no vector and it dropped out of the network.)
         if text_excerpt:
-            await compute_embedding(
+            clean_embedding = await compute_embedding(
                 self._pool, msg.observation_id, text_excerpt,
                 self._openai_embed_client, self._embedding_model,
             )
+            # Derive semantic coordination edges on the CLEAN vector, before it
+            # is discarded. The stored vector is DP-noised (cosine unusable), so
+            # co_posts_text edges must be computed here at ingest against an
+            # ephemeral cache of recent clean embeddings — never at rest.
+            if clean_embedding:
+                await compute_similarity_edges(
+                    self._pool, self._redis,
+                    observation_id=msg.observation_id,
+                    platform_author_id=row.get("platform_author_id"),
+                    platform=row.get("platform"),
+                    observed_at=row.get("observed_at"),
+                    embedding=clean_embedding,
+                )
 
         # Step 4: Trust gate — derive length from actual text, not metadata
         actual_length = len(text_excerpt) if text_excerpt else 0

@@ -112,24 +112,29 @@ async def compute_embedding(
     text: str,
     openai_client: Any,
     local_model: Any,
-) -> None:
-    """Compute text embedding and store in DB. Vector is not reversible to text.
+) -> list[float] | None:
+    """Compute a text embedding, store the DP-noised vector, return the CLEAN one.
 
-    Applies differential privacy noise (Gaussian mechanism, epsilon=1.0)
-    before storage to protect individual text content.
+    The vector persisted to the DB has differential-privacy noise applied
+    (Gaussian mechanism, epsilon=1.0) so it is not reversible to text. The
+    *clean* embedding is returned to the caller so ingest-time features (e.g.
+    semantic coordination edges) can run on the un-noised vector while it is
+    still in memory — it is never written to durable storage. Returns None if no
+    embedding could be produced.
     """
     if not text or len(text) < 10:
-        return
+        return None
     try:
         embedding = await get_embedding(text, openai_client, local_model, observation_id=observation_id)
         if embedding:
-            # Apply differential privacy noise before storage
-            embedding = _add_dp_noise(embedding, epsilon=1.0)
+            # Apply differential privacy noise before storage (a copy — the
+            # returned `embedding` stays clean for in-memory use).
+            noised = _add_dp_noise(embedding, epsilon=1.0)
 
             async with pool.acquire() as conn:
                 await conn.execute(
                     "UPDATE observations SET embedding = $1 WHERE observation_id = $2",
-                    str(embedding),  # pgvector accepts string format '[0.1, 0.2, ...]'
+                    str(noised),  # pgvector accepts string format '[0.1, 0.2, ...]'
                     observation_id,
                 )
                 # NB: do NOT write dp_epsilon/dp_mechanism here — dp_epsilon is
@@ -137,5 +142,7 @@ async def compute_embedding(
                 # per-observation privacy budget) and dp_mechanism is not a column
                 # on observations (the old best-effort write just spammed the
                 # Postgres log with "column dp_mechanism does not exist").
+            return embedding
     except Exception as exc:
         log.warning("embedding_failed", error=str(exc))
+    return None
