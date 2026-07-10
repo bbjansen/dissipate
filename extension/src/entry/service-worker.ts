@@ -145,10 +145,11 @@ async function countRows(db: SqliteDriver, table: string): Promise<number> {
   const accRepo = new AccountRepo(db);
 
   const observationHandlers = createObservationHandlers({
-    getHmacKeyBytes: async () => {
-      const nums = await keyManager.getRawBytes();
-      return nums ? new Uint8Array(nums).buffer : null;
-    },
+    // The non-extractable HMAC key (IDB-backed, ADR-006), used directly via
+    // subtle.sign. getRawBytes() is a legacy content-script path that is never
+    // populated for a non-extractable key — reading it returned null and made
+    // every batch throw "HMAC key not available".
+    getHmacKey: async () => keyManager.getOrCreate(),
     upsertObservation: (obs) => obsRepo.upsert(obs),
     upsertAccount: (account) =>
       accRepo.upsert(account as import('../modules/observations').StoredAccount),

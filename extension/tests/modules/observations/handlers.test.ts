@@ -3,11 +3,13 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { createObservationHandlers } from '../../../src/modules/observations/handlers';
 import type { ObservationHandlerDeps } from '../../../src/modules/observations/handlers';
 import type { RawObservation, StoredObservation } from '../../../src/modules/observations/types';
-import { exportHmacKeyBytes } from '../../../src/shared/crypto/hmac';
 
 const HMAC_ALGORITHM = { name: 'HMAC', hash: 'SHA-256' } as const;
-async function makeExtractableKey(): Promise<CryptoKey> {
-  return crypto.subtle.generateKey(HMAC_ALGORITHM, true, ['sign']) as Promise<CryptoKey>;
+// Production keys are NON-EXTRACTABLE (ADR-006). Test with the same kind so the
+// handler is exercised exactly as it runs in the service worker — the previous
+// extractable-key fixture masked the "no raw bytes" bug that broke live sync.
+async function makeNonExtractableKey(): Promise<CryptoKey> {
+  return crypto.subtle.generateKey(HMAC_ALGORITHM, false, ['sign']) as Promise<CryptoKey>;
 }
 
 function makeRaw(overrides: Partial<RawObservation> = {}): RawObservation {
@@ -36,9 +38,11 @@ function makeRaw(overrides: Partial<RawObservation> = {}): RawObservation {
   };
 }
 
+let sharedKey: CryptoKey;
+
 function makeDeps(overrides: Partial<ObservationHandlerDeps> = {}): ObservationHandlerDeps {
   return {
-    getHmacKeyBytes: vi.fn(),
+    getHmacKey: vi.fn().mockResolvedValue(sharedKey),
     upsertObservation: vi.fn().mockResolvedValue(undefined),
     upsertAccount: vi.fn().mockResolvedValue(undefined),
     incrementObsCount: vi.fn().mockResolvedValue(undefined),
@@ -50,11 +54,8 @@ function makeDeps(overrides: Partial<ObservationHandlerDeps> = {}): ObservationH
 }
 
 describe('createObservationHandlers', () => {
-  let keyBytes: ArrayBuffer;
-
   beforeAll(async () => {
-    const key = await makeExtractableKey();
-    keyBytes = await exportHmacKeyBytes(key);
+    sharedKey = await makeNonExtractableKey();
   });
 
   describe('COLLECT_OBSERVATION', () => {
@@ -64,7 +65,7 @@ describe('createObservationHandlers', () => {
       const incObs = vi.fn().mockResolvedValue(undefined);
 
       const deps = makeDeps({
-        getHmacKeyBytes: vi.fn().mockResolvedValue(keyBytes),
+        getHmacKey: vi.fn().mockResolvedValue(sharedKey),
         upsertObservation: upsertObs,
         upsertAccount: upsertAcc,
         incrementObsCount: incObs,
@@ -88,7 +89,7 @@ describe('createObservationHandlers', () => {
 
     it('throws when HMAC key is unavailable', async () => {
       const deps = makeDeps({
-        getHmacKeyBytes: vi.fn().mockResolvedValue(null),
+        getHmacKey: vi.fn().mockResolvedValue(null),
       });
 
       const handlers = createObservationHandlers(deps);
@@ -115,7 +116,7 @@ describe('createObservationHandlers', () => {
         .mockImplementation((() => undefined) as never);
       const upsertObs = vi.fn().mockResolvedValue(undefined);
       const deps = makeDeps({
-        getHmacKeyBytes: vi.fn().mockResolvedValue(keyBytes),
+        getHmacKey: vi.fn().mockResolvedValue(sharedKey),
         upsertObservation: upsertObs,
         getTier: vi.fn().mockResolvedValue(1),
       });
@@ -139,7 +140,7 @@ describe('createObservationHandlers', () => {
         .mockImplementation((() => undefined) as never);
       const upsertObs = vi.fn().mockResolvedValue(undefined);
       const deps = makeDeps({
-        getHmacKeyBytes: vi.fn().mockResolvedValue(keyBytes),
+        getHmacKey: vi.fn().mockResolvedValue(sharedKey),
         upsertObservation: upsertObs,
         getTier: vi.fn().mockResolvedValue(2),
       });
