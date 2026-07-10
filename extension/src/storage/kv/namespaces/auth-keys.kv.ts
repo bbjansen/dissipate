@@ -20,6 +20,14 @@ export const collectorHashStore = localKv<CollectorHash>(
   CollectorHashSchema
 );
 
+// ─── Collector ID (public pseudonymous identity) ─────────────────────────────
+// The enroll response returns collector_id alongside the secret key; unlike the
+// key it is safe to expose to the dashboard (extension-as-login handshake).
+
+const CollectorIdSchema = z.string().min(1);
+export type CollectorId = z.infer<typeof CollectorIdSchema>;
+export const collectorIdStore = localKv<CollectorId>('config:collector-id', CollectorIdSchema);
+
 // ─── API base URL ─────────────────────────────────────────────────────────────
 
 const ApiBaseUrlSchema = z.string().url();

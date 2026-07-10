@@ -1,6 +1,12 @@
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 
 import { createRpcHandlers, __rpcInternals } from '../../src/entry/rpc-methods';
+import {
+  collectorHashStore,
+  collectorIdStore,
+  apiBaseUrlStore,
+  jwtTokenStore,
+} from '../../src/storage/kv/namespaces/auth-keys.kv';
 import { AccountRepo } from '../../src/modules/observations/account.repo';
 import { ObservationRepo } from '../../src/modules/observations/observation.repo';
 import type { StoredAccount, StoredObservation } from '../../src/modules/observations/types';
@@ -277,5 +283,98 @@ describe('rpc-methods — dispatch', () => {
     expect(result.items).toHaveLength(1);
     // newest first → the 2026-07-02 flag event
     expect(result.items[0]!.rule_id).toBe('r-scam');
+  });
+});
+
+describe('rpc-methods — extension-as-login handshake', () => {
+  const ctx = { sender: {} as chrome.runtime.MessageSender };
+  const call = (method: string, params: Record<string, unknown> = {}) =>
+    createRpcHandlers({ db, version: '3.0.0' }).RPC!(
+      { type: 'RPC', payload: { method, params } },
+      ctx
+    );
+
+  beforeEach(async () => {
+    await collectorHashStore.remove();
+    await collectorIdStore.remove();
+    await jwtTokenStore.remove();
+    await apiBaseUrlStore.remove();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('getCollectorIdentity exposes the public id + enrolled flag, never the key', async () => {
+    await collectorHashStore.set('dsp_col_secret');
+    await collectorIdStore.set('col-123');
+    const res = (await call('getCollectorIdentity')) as {
+      collectorId: string | null;
+      enrolled: boolean;
+    };
+    expect(res.collectorId).toBe('col-123');
+    expect(res.enrolled).toBe(true);
+    // The secret key must never leak through the identity surface.
+    expect(JSON.stringify(res)).not.toContain('dsp_col_secret');
+  });
+
+  it('getCollectorIdentity reports not-enrolled when no key is stored', async () => {
+    const res = (await call('getCollectorIdentity')) as {
+      collectorId: string | null;
+      enrolled: boolean;
+    };
+    expect(res.enrolled).toBe(false);
+    expect(res.collectorId).toBeNull();
+  });
+
+  it('setApiBaseUrl rejects a non-allowlisted host', async () => {
+    await expect(call('setApiBaseUrl', { url: 'https://evil.example.com' })).rejects.toThrow(
+      /Invalid API base URL/
+    );
+  });
+
+  it('setApiBaseUrl accepts localhost and enrolls against it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ collector_key: 'dsp_col_new', collector_id: 'col-new', tier: 1 }),
+        text: async () => '',
+      }))
+    );
+    const res = (await call('setApiBaseUrl', { url: 'http://localhost:3000' })) as {
+      apiBaseUrl: string;
+      enrolled: boolean;
+      collectorId: string | null;
+    };
+    expect(res.apiBaseUrl).toBe('http://localhost:3000');
+    expect(res.enrolled).toBe(true);
+    expect(res.collectorId).toBe('col-new');
+    expect(await apiBaseUrlStore.get()).toBe('http://localhost:3000');
+  });
+
+  it('getCollectorToken throws when not enrolled', async () => {
+    await expect(call('getCollectorToken')).rejects.toThrow(/not enrolled/i);
+  });
+
+  it('getCollectorToken exchanges the key and stores the JWT', async () => {
+    await collectorHashStore.set('dsp_col_abc');
+    await apiBaseUrlStore.set('http://localhost:3000');
+    const jwt = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjMSJ9.sig';
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ access_token: jwt, expires_in: 900, collector_id: 'c1', tier: 'free' }),
+      text: async () => '',
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = (await call('getCollectorToken')) as { token: string; collectorId: string | null };
+    expect(res.token).toBe(jwt);
+    expect(res.collectorId).toBe('c1');
+    expect(await jwtTokenStore.get()).toBe(jwt);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toBe('http://localhost:3000/v1/collectors/token');
+    expect(init.headers).toMatchObject({ 'X-API-Key': 'dsp_col_abc' });
   });
 });
