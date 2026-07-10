@@ -12,6 +12,37 @@ import structlog
 log = structlog.get_logger()
 
 
+async def compute_account_profile_embeddings(pool: asyncpg.Pool) -> int:
+    """Materialize each account's profile embedding as the centroid (mean) of
+    its observations' text embeddings.
+
+    Accounts have no free-text bio to embed, so their representation in the
+    shared 384-d cosine space is the average of what they post. This gives
+    account-level semantic similarity (accounts that post alike cluster), which
+    the coordination/network features consume via pgvector. The centroid is not
+    unit-normalized on purpose — cosine ops normalize internally.
+
+    Returns the number of accounts updated.
+    """
+    async with pool.acquire() as conn:
+        result = await conn.execute("""
+            UPDATE accounts a SET
+                profile_embedding = sub.centroid,
+                updated_at = NOW()
+            FROM (
+                SELECT platform_author_id, AVG(embedding) AS centroid
+                FROM observations
+                WHERE embedding IS NOT NULL
+                  AND deleted_at IS NULL
+                GROUP BY platform_author_id
+            ) sub
+            WHERE a.platform_author_id = sub.platform_author_id
+        """)
+        count = int(result.split()[-1]) if result else 0
+        log.info("sql_account_profile_embeddings", accounts_updated=count)
+        return count
+
+
 async def compute_account_degree_metrics(pool: asyncpg.Pool) -> int:
     """Compute degree centrality for all accounts directly in SQL.
     Updates accounts table. Returns count of accounts updated."""

@@ -16,6 +16,7 @@ import structlog
 
 from .sql_metrics import (
     compute_account_degree_metrics,
+    compute_account_profile_embeddings,
     compute_entity_metrics,
     compute_campaign_metrics,
     compute_entity_campaign_links,
@@ -56,6 +57,11 @@ async def run_batch_analysis(pool: asyncpg.Pool) -> dict:
         results["accounts_updated"] = await compute_account_degree_metrics(pool)
     except Exception as exc:
         log.warning("sql_degree_failed", error=str(exc))
+
+    try:
+        results["profile_embeddings"] = await compute_account_profile_embeddings(pool)
+    except Exception as exc:
+        log.warning("sql_profile_embedding_failed", error=str(exc))
 
     try:
         results["entity_edges"] = await compute_entity_metrics(pool)
