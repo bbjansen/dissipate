@@ -470,10 +470,14 @@ services:
       # the host and is unused. host.docker.internal is mapped via extra_hosts.
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:1.7b}
-      TRIAGE_MODEL: claude-haiku-4-5
-      FULL_MODEL: claude-sonnet-4-6
-      FULL_FALLBACK_MODEL: claude-opus-4-8
-      DETECTION_MODEL: qwen3:1.7b
+      # Local-Ollama-only enrichment: the Claude/Opus proxy is unreliable
+      # (opus rejects prefill; chronic 429s). All tiers route to local
+      # qwen3:1.7b — it's fast and JSON-capable on this host; qwen3:4b hangs
+      # (>90s, no response). No cloud fallback — override to re-enable one.
+      TRIAGE_MODEL: ${TRIAGE_MODEL:-qwen3:1.7b}
+      FULL_MODEL: ${FULL_MODEL:-qwen3:1.7b}
+      FULL_FALLBACK_MODEL: ${FULL_FALLBACK_MODEL:-qwen3:1.7b}
+      DETECTION_MODEL: ${DETECTION_MODEL:-qwen3:1.7b}
       PORT: '3457'
       MAX_RETRIES: '2'
     ports:

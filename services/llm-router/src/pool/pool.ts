@@ -49,18 +49,37 @@ export class ProviderPool {
     const localProviders = providers.filter((p) => p.name.includes('ollama'));
     const claudeProviders = cloudProviders.filter((p) => p.name.includes('claude'));
     const openaiProviders = cloudProviders.filter((p) => p.name.includes('openai'));
+    const ollamaModel = this.config.ollamaModel;
 
-    // Triage + full → cloud providers only (Claude/OpenAI)
+    // LOCAL-FIRST for every enrichment tier. The cloud proxy (Claude/Opus) is
+    // unreliable for enrichment — Opus rejects assistant-prefill (used for
+    // constrained JSON) and the proxy is chronically rate-limited — so local
+    // Ollama is the PRIMARY path and cloud providers are appended only as a
+    // last-resort fallback (tried after every local slot fails). Ollama slots
+    // always use `ollamaModel` (the model actually pulled on the host); the
+    // per-tier *_MODEL config applies only to the cloud fallback slots.
+
+    // Triage → local first, then cloud fallback.
     const triageModel = this.config.tiers.triage.model;
+    for (const provider of localProviders) {
+      this.triageSlots.push(new Slot(provider, ollamaModel, failureThreshold, probeIntervalMs));
+    }
     for (const provider of cloudProviders) {
       this.triageSlots.push(new Slot(provider, triageModel, failureThreshold, probeIntervalMs));
     }
 
+    // Full → redundant local slots first (throughput + resilience), then cloud
+    // fallback. Redundancy: a single local slot can be momentarily exhausted on
+    // a transient error, so several keep the enrichment tier reliably served.
     const fullModel = this.config.tiers.full.model;
+    for (const provider of localProviders) {
+      for (let i = 0; i < FULL_TIER_LOCAL_SLOTS; i++) {
+        this.fullSlots.push(new Slot(provider, ollamaModel, failureThreshold, probeIntervalMs));
+      }
+    }
     for (const provider of claudeProviders) {
       this.fullSlots.push(new Slot(provider, fullModel, failureThreshold, probeIntervalMs));
     }
-
     const fallbackModel = this.config.tiers.full.fallbackModel;
     if (fallbackModel) {
       for (const provider of cloudProviders) {
@@ -69,24 +88,6 @@ export class ProviderPool {
     }
     for (const provider of openaiProviders) {
       this.fullSlots.push(new Slot(provider, 'gpt-4o', failureThreshold, probeIntervalMs));
-    }
-
-    // Local Ollama fallback for the full (enrichment) tier: when the remote
-    // proxy is rate-limited/exhausted, enrichment still completes on the local
-    // micro-model instead of silently defaulting all 52 fields. Must use a
-    // model actually pulled on the host (llama3.1:8b was hardcoded but not
-    // present, so this slot always failed).
-    //
-    // Add several slots per local provider: the remote proxy is frequently
-    // rate-limited and its circuit periodically half-opens (probes 429 and
-    // re-opens), so a single local slot can leave the tier momentarily
-    // exhausted on a transient local error. Redundant local slots keep the
-    // enrichment tier reliably served by the micro-model.
-    const ollamaModel = this.config.ollamaModel;
-    for (const provider of localProviders) {
-      for (let i = 0; i < FULL_TIER_LOCAL_SLOTS; i++) {
-        this.fullSlots.push(new Slot(provider, ollamaModel, failureThreshold, probeIntervalMs));
-      }
     }
 
     // Detection → local providers (Ollama), fall back to cloud if no local
