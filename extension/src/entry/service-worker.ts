@@ -26,6 +26,11 @@ import { syncHandlers, wsClient } from '../modules/sync';
 import { openSqlite } from '../storage/sqlite/driver';
 import type { SqliteDriver } from '../storage/sqlite/driver';
 import { runMigrations } from '../storage/sqlite/migration-runner';
+import { wsGatewayUrlStore } from '../storage/kv/namespaces/auth-keys.kv';
+
+// Local-first default — no production domain is owned yet (name not final).
+// Overridable via wsGatewayUrlStore. Only used for tier-2+ live sync.
+const DEFAULT_WS_GATEWAY_URL = 'ws://localhost:3001/ws';
 
 import { createRpcHandlers } from './rpc-methods';
 
@@ -173,7 +178,7 @@ async function countRows(db: SqliteDriver, table: string): Promise<number> {
   const jwtToken = await getJwtToken();
   const tier = await getTier();
   if (jwtToken && tier >= 2) {
-    const gatewayUrl = 'wss://gateway.dissipate.com/ws';
+    const gatewayUrl = (await wsGatewayUrlStore.get()) ?? DEFAULT_WS_GATEWAY_URL;
     wsClient.connect(gatewayUrl, jwtToken);
   }
 

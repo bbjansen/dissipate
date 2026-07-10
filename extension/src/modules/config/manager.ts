@@ -16,7 +16,13 @@ import { apiBaseUrlStore } from '../../storage/kv/namespaces/auth-keys.kv';
 import { clearJwtToken, getJwtToken } from './auth';
 import { getTier } from './tier';
 
-const DEFAULT_API_BASE_URL = 'https://api.dissipate.com';
+// Local-first default: development runs entirely on localhost and we do not own
+// a production domain yet (the name is not final). A fresh install therefore
+// targets the local API out of the box; when a real backend exists the dashboard
+// pushes its own origin into the extension (setApiBaseUrl handshake), or the user
+// sets it in the popup. Any hardcoded `*.dissipate.*` host elsewhere (CSP /
+// SET_API_BASE_URL allowlist) is a PLACEHOLDER to reconcile once a domain is chosen.
+const DEFAULT_API_BASE_URL = 'http://localhost:3000';
 
 export interface ConfigManagerLike {
   getJwtToken(): Promise<string | null>;
