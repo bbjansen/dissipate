@@ -99,18 +99,22 @@ export function loadConfig(): AppConfig {
     databaseUrl: process.env['DATABASE_URL'],
     providers,
     ollamaModel: optionalEnv('OLLAMA_MODEL', 'qwen3:1.7b'),
+    // Local-Ollama-first defaults: the cloud proxy (Claude/Opus) is unreliable
+    // for enrichment (opus rejects prefill; chronic 429s), so every tier
+    // defaults to a local qwen3 model. Override the *_MODEL env vars to route a
+    // tier back to a cloud provider.
     tiers: {
       triage: {
-        model: optionalEnv('TRIAGE_MODEL', 'claude-haiku-4-5'),
+        model: optionalEnv('TRIAGE_MODEL', 'qwen3:1.7b'),
         maxTokens: parseInt(optionalEnv('TRIAGE_MAX_TOKENS', '512'), 10),
       },
       full: {
-        model: optionalEnv('FULL_MODEL', 'claude-sonnet-4-6'),
-        fallbackModel: process.env['FULL_FALLBACK_MODEL'],
+        model: optionalEnv('FULL_MODEL', 'qwen3:1.7b'),
+        fallbackModel: optionalEnv('FULL_FALLBACK_MODEL', 'qwen3:1.7b'),
         maxTokens: parseInt(optionalEnv('FULL_MAX_TOKENS', '2048'), 10),
       },
       detection: {
-        model: optionalEnv('DETECTION_MODEL', 'llama3.1:8b'),
+        model: optionalEnv('DETECTION_MODEL', 'qwen3:1.7b'),
         maxTokens: parseInt(optionalEnv('DETECTION_MAX_TOKENS', '1024'), 10),
       },
     },
