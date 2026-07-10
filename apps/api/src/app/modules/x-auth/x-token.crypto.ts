@@ -36,7 +36,22 @@ export class XTokenCrypto {
     return `${iv.toString('hex')}:${tag.toString('hex')}:${encrypted.toString('hex')}`;
   }
 
+  /**
+   * True when the stored value has the `<iv>:<tag>:<ciphertext>` envelope shape.
+   * Seed/placeholder rows (e.g. the literal `noop`) and any non-encrypted value
+   * are not well-formed, so callers can skip them instead of feeding `undefined`
+   * to Buffer.from and crashing with a cryptic ERR_INVALID_ARG_TYPE.
+   */
+  isWellFormed(encrypted: string | null | undefined): boolean {
+    if (typeof encrypted !== 'string') return false;
+    const parts = encrypted.split(':');
+    return parts.length === 3 && parts.every((p) => p.length > 0 && /^[0-9a-fA-F]+$/.test(p));
+  }
+
   decryptTokens(encrypted: string): XTokens {
+    if (!this.isWellFormed(encrypted)) {
+      throw new Error('malformed x_tokens_encrypted: expected <iv>:<tag>:<ciphertext> hex');
+    }
     const parts = encrypted.split(':');
     const iv = Buffer.from(parts[0]!, 'hex');
     const tag = Buffer.from(parts[1]!, 'hex');

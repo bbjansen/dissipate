@@ -4,6 +4,7 @@ import Redis from 'ioredis';
 import { delay } from '@dissipate/common/utils/delay.util';
 import { REDIS_AUTH_CONNECTION } from '@dissipate/persistence/database/tokens';
 import { XAuthRepository, type CommunityUser } from '../x-auth/x-auth.repository';
+import { XTokenCrypto } from '../x-auth/x-token.crypto';
 import { UserGraphSyncer } from './user-graph.syncer';
 
 const LOCK_KEY = 'graph-scanner:running';
@@ -23,9 +24,12 @@ const GRAPH_SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
 export class GraphScanScheduler {
   private readonly logger = new Logger(GraphScanScheduler.name);
 
+  // DI wiring: repo, syncer, token-crypto (owns the token-format check), redis-lock.
+  // eslint-disable-next-line max-params -- 4 injected deps, not a god constructor
   constructor(
     private readonly repo: XAuthRepository,
     private readonly userSyncer: UserGraphSyncer,
+    private readonly crypto: XTokenCrypto,
     @Inject(REDIS_AUTH_CONNECTION) private readonly redis: Redis
   ) {}
 
@@ -42,6 +46,13 @@ export class GraphScanScheduler {
       this.logger.log(`Graph scan starting for ${users.length} users`);
 
       for (const user of users) {
+        // Skip users whose stored tokens aren't a real encrypted envelope
+        // (e.g. seed/placeholder rows like `noop`) — they can never be scanned,
+        // so treat it as not-scannable rather than erroring every cycle.
+        if (!this.crypto.isWellFormed(user.x_tokens_encrypted)) {
+          this.logger.debug(`Skipping ${user.id}: no usable X tokens`);
+          continue;
+        }
         try {
           if (!this.isScanDue(user)) continue;
           await this.userSyncer.sync(user);
@@ -65,7 +76,9 @@ export class GraphScanScheduler {
   ): Promise<{ followers: number; following: number; flagged: number }> {
     const user = await this.repo.findById(userId);
     if (!user) throw new Error(`User ${userId} not found`);
-    if (!user.x_tokens_encrypted) throw new Error(`User ${userId} has no X tokens`);
+    if (!this.crypto.isWellFormed(user.x_tokens_encrypted)) {
+      throw new Error(`User ${userId} has no usable X tokens`);
+    }
     const result = await this.userSyncer.sync(user);
     return {
       followers: result.followers,
