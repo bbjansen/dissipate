@@ -137,10 +137,15 @@ async def compute_campaign_metrics(pool: asyncpg.Pool) -> int:
         # Campaign internal edge density
         result = await conn.execute("""
             WITH campaign_members AS (
+                -- Member account ids live on cd_campaigns (the detection-layer
+                -- row); the published `campaigns` view only keeps account_count.
+                -- Join on campaigns.campaign_id = cd_campaigns.id.
                 SELECT c.campaign_id,
-                       unnest(c.account_ids) as member_id
+                       unnest(d.member_account_ids) as member_id
                 FROM campaigns c
+                JOIN cd_campaigns d ON d.id = c.campaign_id
                 WHERE c.status NOT IN ('archived', 'retracted')
+                  AND d.member_account_ids IS NOT NULL
             ),
             campaign_edges AS (
                 SELECT cm.campaign_id,
