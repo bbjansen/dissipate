@@ -14,11 +14,13 @@
  *   - popup (this)      — boot
  */
 
+import { initConnect } from './popup.connect';
 import { loadDashboard } from './popup.dashboard';
 import { initSettings } from './popup.settings';
 
 async function init(): Promise<void> {
   initSettings();
+  initConnect();
   await loadDashboard();
 }
 

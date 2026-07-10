@@ -78,6 +78,7 @@ export interface ExtensionStats {
   tier: 1 | 2 | 3;
   collectorHash: string | null;
   apiBaseUrl: string;
+  dashboardUrl: string;
   extensionVersion: string;
   debug: boolean;
   debugStats: DebugStats | null;

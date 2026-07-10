@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 
 import { createPopupHandlers } from '../../src/entry/popup-handlers';
 import { AccountRepo } from '../../src/modules/observations/account.repo';
@@ -8,7 +8,12 @@ import { initFilterAuditTable } from '../../src/modules/shield';
 import { openInMemorySqlite, type SqliteDriver } from '../../src/storage/sqlite/driver';
 import { runMigrations } from '../../src/storage/sqlite/migration-runner';
 import { tierStore } from '../../src/storage/kv/namespaces/tier-state.kv';
-import { collectorHashStore, apiBaseUrlStore } from '../../src/storage/kv/namespaces/auth-keys.kv';
+import {
+  collectorHashStore,
+  collectorIdStore,
+  apiBaseUrlStore,
+  dashboardUrlStore,
+} from '../../src/storage/kv/namespaces/auth-keys.kv';
 
 function account(hash: string, overrides: Partial<StoredAccount> = {}): StoredAccount {
   return {
@@ -91,8 +96,14 @@ beforeEach(async () => {
   await db.exec('DELETE FROM observations; DELETE FROM accounts;');
   await tierStore.remove();
   await collectorHashStore.remove();
+  await collectorIdStore.remove();
   await apiBaseUrlStore.remove();
+  await dashboardUrlStore.remove();
   await seed();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 const call = (method: string) =>
@@ -114,6 +125,7 @@ describe('popup-handlers — GET_STATS', () => {
         tier: number;
         collectorHash: string | null;
         apiBaseUrl: string;
+        dashboardUrl: string;
         extensionVersion: string;
       };
     };
@@ -122,6 +134,8 @@ describe('popup-handlers — GET_STATS', () => {
     expect(res.data.tier).toBe(2);
     expect(res.data.collectorHash).toBe('dsp_col_abc');
     expect(res.data.apiBaseUrl).toBe('http://localhost:3000');
+    // Local-first default surfaced for the "Open Dashboard" connect action.
+    expect(res.data.dashboardUrl).toBe('http://localhost:3002');
     expect(res.data.extensionVersion).toBe('9.9.9');
     const platforms = Object.fromEntries(res.data.topPlatforms.map((p) => [p.platform, p.count]));
     expect(platforms['x_twitter']).toBe(2);
@@ -131,6 +145,29 @@ describe('popup-handlers — GET_STATS', () => {
   it('defaults to tier 1 when nothing stored', async () => {
     const res = (await call('GET_STATS')) as { data: { tier: number } };
     expect(res.data.tier).toBe(1);
+  });
+});
+
+describe('popup-handlers — ENROLL_COLLECTOR', () => {
+  it('enrolls against the API and stores the collector key', async () => {
+    await collectorHashStore.remove();
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ collector_key: 'dsp_col_fresh', collector_id: 'col-1', tier: 1 }),
+      text: async () => '',
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = (await call('ENROLL_COLLECTOR')) as {
+      data: { enrolled: boolean; collectorHash: string | null };
+    };
+    expect(res.data.enrolled).toBe(true);
+    expect(res.data.collectorHash).toBe('dsp_col_fresh');
+
+    // GET_STATS now reflects the enrolled identity → popup leaves the connect view.
+    const stats = (await call('GET_STATS')) as { data: { collectorHash: string | null } };
+    expect(stats.data.collectorHash).toBe('dsp_col_fresh');
   });
 });
 
