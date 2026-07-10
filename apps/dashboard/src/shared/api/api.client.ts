@@ -1,4 +1,7 @@
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+/** The API origin the dashboard talks to. Exported so the extension handshake
+ *  can push the *same* base into the extension (it then targets the same
+ *  backend the dashboard uses — no manual URL config). */
+export const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 const API_PREFIX = '/v1';
 
 const TOKEN_KEY = 'dissipate_access_token';

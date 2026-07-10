@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useExtensionDetection } from '@/shared/hooks/use-extension-detection.hook';
 import { LandingPage, ShieldIcon, WelcomeAffirmation } from './landing-page';
+import { CollectorConnectionBadge } from './collector-connection-badge';
 
 /**
  * Routes that must render regardless of extension state — the OAuth callback
@@ -50,7 +51,14 @@ export function ExtensionGate({ children }: { children: ReactNode }) {
 
   if (state === 'installed') {
     if (welcoming) return <WelcomeAffirmation />;
-    return <>{children}</>;
+    // Mounting the badge drives the extension-as-login handshake (push the API
+    // base the dashboard uses → read the collector identity) and surfaces it.
+    return (
+      <>
+        {children}
+        <CollectorConnectionBadge />
+      </>
+    );
   }
 
   if (state === 'detecting') {
