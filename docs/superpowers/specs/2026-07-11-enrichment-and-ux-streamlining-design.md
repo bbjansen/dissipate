@@ -1,8 +1,15 @@
 # Enrichment & UX Streamlining — Design
 
 **Date:** 2026-07-11
-**Status:** Draft — awaiting approval on gated phases
-**Origin:** Three parallel audits (pipeline data-completeness, coordination/detection signals, dashboard UX friction) surfaced ~30 opportunities. This doc sequences them into four dependency-ordered workstreams.
+**Status:** In progress — Phase 3 (partial) + Phase 4 shipped; Phase 0 purge done, awaiting user live-scrape; Phases 1–2 pending clean data.
+
+**Progress (2026-07-11):**
+
+- Phase 3: nudge tuning + actionable empty states shipped (`2b600f0`). Remaining: tier-gating legibility.
+- Phase 4: tier clamp + tier3-signal guard + tests shipped (`3d93869`), verified e2e.
+- Phase 0: DB re-baselined (observations→0, collectors kept, 26 Extension collectors promoted trusted). Pipeline readiness confirmed (llm-router qwen3:1.7b responding). **Blocked on user live-scrape (Tier 3 mode) to generate clean data.**
+- Phases 1–2: pending clean data from the scrape.
+  **Origin:** Three parallel audits (pipeline data-completeness, coordination/detection signals, dashboard UX friction) surfaced ~30 opportunities. This doc sequences them into four dependency-ordered workstreams.
 
 ## Context & key reframe
 
