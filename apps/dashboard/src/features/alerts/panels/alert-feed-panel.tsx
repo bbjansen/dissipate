@@ -49,7 +49,11 @@ export function AlertFeedPanel() {
   const state = useAlertFeedData();
 
   return (
-    <PanelShell state={state} emptyMessage="No alerts">
+    <PanelShell
+      state={state}
+      emptyMessage="No active alerts"
+      emptyHint="You're clear. Detected threats will surface here in real time as the pipeline flags coordinated behavior."
+    >
       {({ alerts, isLoading, onAcknowledge, onDismiss, onClearFilters }) => (
         <AlertFeed
           alerts={alerts}

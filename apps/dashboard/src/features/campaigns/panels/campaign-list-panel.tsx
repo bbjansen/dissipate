@@ -23,7 +23,11 @@ export function CampaignListPanel() {
   }, []);
 
   return (
-    <PanelShell state={state} emptyMessage="No campaigns detected">
+    <PanelShell
+      state={state}
+      emptyMessage="No campaigns detected yet"
+      emptyHint="The detection pipeline is monitoring continuously — clusters can take hours to form. Check Live Feed for real-time signals."
+    >
       {({ campaigns }) => (
         <div className="space-y-2">
           <div className="flex items-center gap-3 px-4 py-2 text-xs text-content-muted">

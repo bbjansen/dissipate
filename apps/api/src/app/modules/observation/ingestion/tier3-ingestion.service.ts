@@ -10,9 +10,12 @@ import { EpsilonBudgetService } from '../budget/epsilon-budget.service';
 import { EpsilonBudgetExhaustedException } from '../budget/epsilon-budget-exhausted.exception';
 import { IngestionMetrics } from '../metrics/ingestion.metrics';
 
+// Only the fields process() actually consumes. (The prior `tier: 'tier2' |
+// 'tier3'` field was never populated at runtime — the guard attaches a
+// CollectorMetaDto whose tier is the trust level 'free'|'pro'|… — and was
+// unused here, so it's dropped to keep this shape assignable from the DTO.)
 interface CollectorMeta {
   collector_id: string;
-  tier: 'tier2' | 'tier3';
   trust_score: number;
 }
 

@@ -1,8 +1,20 @@
-import { Controller, Post, Body, UseGuards, Req, Res, HttpCode, Logger } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  UseGuards,
+  Req,
+  Res,
+  HttpCode,
+  Logger,
+  ForbiddenException,
+} from '@nestjs/common';
 import { ApiTags, ApiSecurity, ApiOperation } from '@nestjs/swagger';
-import type { FastifyReply } from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import { randomUUID } from 'crypto';
 import { ApiKeyGuard } from '../../collector-auth/guards/api-key.guard';
+import type { CollectorMetaDto } from '../../collector-auth/dto/collector-meta.dto';
+import { clampTier, maxDataTierForTrust } from '../tier-clamp';
 import { Public } from '@dissipate/common/decorators/public.decorator';
 import { AuditService } from '../../audit/audit.service';
 import { BatchObservationDto } from '../dto/request/batch-observation.dto';
@@ -12,6 +24,9 @@ import { Tier3IngestResultResponseDto } from '../dto/response/tier3-ingest-resul
 import { ObservationIngestion } from '../ingestion/observation.ingestion';
 import { Tier3IngestionService } from '../ingestion/tier3-ingestion.service';
 import { EpsilonBudgetExhaustedException } from '../budget/epsilon-budget-exhausted.exception';
+
+/** Request after ApiKeyGuard has resolved and attached the collector identity. */
+type CollectorRequest = FastifyRequest & { collector: CollectorMetaDto };
 
 @ApiTags('Observations')
 @ApiSecurity('api-key')
@@ -32,12 +47,20 @@ export class ObservationController {
   @ApiOperation({ summary: 'Ingest a batch of observations from a collector' })
   async batch(
     @Body() dto: BatchObservationDto,
-    @Req() req: any,
+    @Req() req: CollectorRequest,
     @Res({ passthrough: true }) res: FastifyReply
   ): Promise<BatchIngestResultResponseDto> {
     const collector = req.collector;
-    // Tier 1 is local-only and should never reach the server; default to 3 if invalid
-    const tier: 2 | 3 = dto.tier === 2 ? 2 : 3;
+    // Tier 1 is local-only and should never reach the server; default to 3 if invalid.
+    const requestedTier: 2 | 3 = dto.tier === 2 ? 2 : 3;
+    // The numeric tier is client-declared — clamp it to what this collector's
+    // trust level permits so an untrusted key can't claim tier 3 (paid LLM path).
+    const tier: 2 | 3 = clampTier(requestedTier, collector.tier);
+    if (tier !== requestedTier) {
+      this.logger.debug(
+        `Clamped tier ${requestedTier}->${tier} for collector ${collector.collector_id} (trust=${collector.tier})`
+      );
+    }
 
     // Process in chunks of 10 to bound concurrency (avoid unbounded Promise.all with large batches).
     // Use Promise.allSettled so a budget-exhausted exception from one item doesn't reject the
@@ -74,7 +97,8 @@ export class ObservationController {
     const fatal = settled.find((s): s is PromiseRejectedResult => s.status === 'rejected');
     if (fatal) throw fatal.reason;
 
-    const results = settled.map((s) => (s as PromiseFulfilledResult<any>).value);
+    type ProcessItemResult = Awaited<ReturnType<typeof this.ingestion.processItem>>;
+    const results = settled.map((s) => (s as PromiseFulfilledResult<ProcessItemResult>).value);
 
     const accepted = results.filter((r) => r.status === 'accepted').length;
     const rejected = results.filter((r) => r.status === 'rejected').length;
@@ -106,9 +130,16 @@ export class ObservationController {
   @ApiOperation({ summary: 'Ingest a tier-3 high-fidelity signal' })
   async tier3Signal(
     @Body() dto: Tier3SignalDto,
-    @Req() req: any,
+    @Req() req: CollectorRequest,
     @Res({ passthrough: true }) res: FastifyReply
   ): Promise<Tier3IngestResultResponseDto> {
+    // A tier-3 signal is, by definition, tier-3 data — reject it from collectors
+    // whose trust level isn't permitted to reach tier 3 (same clamp as /batch).
+    if (maxDataTierForTrust(req.collector.tier) < 3) {
+      throw new ForbiddenException(
+        'Collector trust level is not permitted to submit tier-3 signals'
+      );
+    }
     // Delegates to Tier3IngestionService which runs semantic validation (Stage 4),
     // writes event + outbox atomically (spec §9.1), then publishes to broker.
     try {

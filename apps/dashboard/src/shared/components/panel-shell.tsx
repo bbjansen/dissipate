@@ -23,6 +23,12 @@ interface PanelShellProps<T> {
   emptyFallback?: ReactNode;
   errorFallback?: ReactNode;
   emptyMessage?: string;
+  /**
+   * Optional secondary line under the empty message — use it to reassure the
+   * user the system is working and point them at the next action, so an empty
+   * panel reads as "nothing yet" rather than "broken".
+   */
+  emptyHint?: string;
   className?: string;
 }
 
@@ -62,7 +68,7 @@ function DefaultError({ error, retry }: { error?: Error; retry?: () => void }) {
   );
 }
 
-function DefaultEmpty({ message }: { message: string }) {
+function DefaultEmpty({ message, hint }: { message: string; hint?: string }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
       <svg
@@ -79,6 +85,7 @@ function DefaultEmpty({ message }: { message: string }) {
         />
       </svg>
       <p className="text-xs text-content-muted">{message}</p>
+      {hint && <p className="max-w-xs text-[10px] text-content-muted/70">{hint}</p>}
     </div>
   );
 }
@@ -94,6 +101,7 @@ export function PanelShell<T>({
   emptyFallback,
   errorFallback,
   emptyMessage = 'No data available',
+  emptyHint,
   className,
 }: PanelShellProps<T>) {
   const wrapperClass = `flex h-full w-full flex-col overflow-auto p-2 ${className ?? ''}`;
@@ -117,7 +125,9 @@ export function PanelShell<T>({
 
   if (state.isEmpty) {
     return (
-      <div className={wrapperClass}>{emptyFallback ?? <DefaultEmpty message={emptyMessage} />}</div>
+      <div className={wrapperClass}>
+        {emptyFallback ?? <DefaultEmpty message={emptyMessage} hint={emptyHint} />}
+      </div>
     );
   }
 
