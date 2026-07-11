@@ -51,13 +51,23 @@ export type { PanelDataState } from './panel-shell';
 // Storage
 // ---------------------------------------------------------------------------
 
+// Bump when the panel structure changes in a way that makes older persisted
+// layouts stale/incompatible. A saved layout with a different (or missing)
+// version is discarded so the user drops back to the current default instead of
+// restoring a broken layout — the failure mode behind blank/"Something went
+// wrong" panels after a panel refactor.
+const LAYOUT_VERSION = 2;
+
 function storageKey(pageId: string): string {
   return `dissipate:dockview_layout:${pageId}`;
 }
 
 function saveToStorage(pageId: string, api: DockviewApi) {
   try {
-    localStorage.setItem(storageKey(pageId), JSON.stringify(api.toJSON()));
+    localStorage.setItem(
+      storageKey(pageId),
+      JSON.stringify({ v: LAYOUT_VERSION, layout: api.toJSON() })
+    );
   } catch {
     /* full */
   }
@@ -67,9 +77,16 @@ function loadFromStorage(pageId: string): object | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = localStorage.getItem(storageKey(pageId));
-    if (raw) return JSON.parse(raw);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { v?: number; layout?: object };
+    // Discard legacy (unversioned) or version-mismatched layouts.
+    if (parsed?.v !== LAYOUT_VERSION || !parsed.layout) {
+      localStorage.removeItem(storageKey(pageId));
+      return null;
+    }
+    return parsed.layout;
   } catch {
-    /* corrupted */
+    localStorage.removeItem(storageKey(pageId));
   }
   return null;
 }
