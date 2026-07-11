@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect -- TODO: sub-project D, ref docs/audits/2026-06-04-monorepo-refactor-gap-audit.md */
 'use client';
 
 import {
@@ -21,7 +20,18 @@ interface NudgeContextValue {
 const NudgeContext = createContext<NudgeContextValue>({ dismissForSession: () => {} });
 export const useNudge = () => useContext(NudgeContext);
 
-const PAGE_VISIT_THRESHOLD = 3;
+// Show the connect nudge only after real engagement (not on the 3rd click).
+const PAGE_VISIT_THRESHOLD = 8;
+// Once dismissed, respect that intent for a week rather than re-prompting every
+// new browser session.
+const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+const DISMISS_UNTIL_KEY = 'dissipate_nudge_dismissed_until';
+
+/** True while the user's last dismissal is still inside the cooldown window. */
+function inDismissCooldown(): boolean {
+  const until = Number(localStorage.getItem(DISMISS_UNTIL_KEY) ?? 0);
+  return Number.isFinite(until) && Date.now() < until;
+}
 
 export function NudgeProvider({ children }: { children: ReactNode }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -34,38 +44,23 @@ export function NudgeProvider({ children }: { children: ReactNode }) {
     if (isAuthenticated || dismissed) return;
 
     pageVisits.current += 1;
-    if (pageVisits.current >= PAGE_VISIT_THRESHOLD) {
-      const sessionDismissed = sessionStorage.getItem('dissipate_nudge_dismissed');
-      if (!sessionDismissed) {
-        setShowBanner(true);
-      }
+    if (pageVisits.current >= PAGE_VISIT_THRESHOLD && !inDismissCooldown()) {
+      setShowBanner(true);
     }
   }, [pathname, isAuthenticated, dismissed]);
 
   const dismissForSession = useCallback(() => {
     setShowBanner(false);
     setDismissed(true);
-    sessionStorage.setItem('dissipate_nudge_dismissed', '1');
+    localStorage.setItem(DISMISS_UNTIL_KEY, String(Date.now() + DISMISS_COOLDOWN_MS));
   }, []);
-
-  useEffect(() => {
-    if (isAuthenticated) return;
-    const visited = localStorage.getItem('dissipate_visited');
-    if (visited) {
-      const sessionDismissed = sessionStorage.getItem('dissipate_nudge_dismissed');
-      if (!sessionDismissed) {
-        setShowBanner(true);
-      }
-    }
-    localStorage.setItem('dissipate_visited', '1');
-  }, [isAuthenticated]);
 
   return (
     <NudgeContext.Provider value={{ dismissForSession }}>
       {showBanner && !isAuthenticated && (
         <div className="relative z-40 flex items-center justify-between gap-3 border-b border-[var(--border-primary)] bg-[var(--bg-card)] px-4 py-2">
           <p className="text-xs text-[var(--text-secondary)]">
-            Enjoying Dissipate? Connect with X to save your session and unlock all features.
+            Connect with X to sync your data across devices and unlock server-side analysis.
           </p>
           <div className="flex items-center gap-2 shrink-0">
             <ConnectXButton size="sm" />
