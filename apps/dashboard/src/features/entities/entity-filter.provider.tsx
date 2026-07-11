@@ -25,13 +25,13 @@ export function EntityFilterProvider({ children }: { children: ReactNode }) {
     sort,
     order,
     type: entityType || undefined,
-    min_mentions: minMentions > 1 ? minMentions : undefined,
+    min_mentions: minMentions,
     search: deferredSearch || undefined,
   });
 
   const { data: graphData, isLoading: graphLoading } = useEntityGraph({
     type: entityType || undefined,
-    min_mentions: minMentions > 1 ? minMentions : undefined,
+    min_mentions: minMentions,
     limit: 200,
   });
 

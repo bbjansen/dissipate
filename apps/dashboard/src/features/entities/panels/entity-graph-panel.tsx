@@ -11,7 +11,14 @@ import { EntityGraphInner } from '../entity-graph';
 
 function useEntityGraphData(): PanelDataState<{ graphData: any }> {
   const ctx = useOptionalContext(EntityFilterContext);
-  const { data: graphData, isLoading, isError } = useEntityGraph({ limit: 100 }, { enabled: !ctx });
+  // min_mentions: 1 so single-mention entities (and their co-occurrence links)
+  // are included — the API defaults to 2, which hides most of the graph and
+  // drops every edge whose endpoint is a single-mention entity.
+  const {
+    data: graphData,
+    isLoading,
+    isError,
+  } = useEntityGraph({ limit: 100, min_mentions: 1 }, { enabled: !ctx });
 
   if (ctx) {
     return {
